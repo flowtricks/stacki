@@ -42,6 +42,8 @@ interface Props {
   readonly onBranchSwitched?: (() => Promise<unknown>) | undefined;
   /** Drawn just before the branch chip (the pull button), so Publish and the chip hold still as it comes and goes. */
   readonly beforeBranch?: ReactNode;
+  /** The reminder to commit, once due: the branch chip carries a dot and says it (features/git/useGitSession.ts). */
+  readonly commitReminder?: string | undefined;
 }
 
 export function DesktopPublishButton(props: Props) {
@@ -82,7 +84,7 @@ function DesktopPublishSession(props: Props) {
   return (
     <div className="stacki-publish-control stacki-publish-cluster">
       {props.beforeBranch}
-      <BranchIndicator projectPath={projectPath} info={repository} onOpen={onOpenBranches} />
+      <BranchIndicator projectPath={projectPath} info={repository} onOpen={onOpenBranches} reminder={props.commitReminder} />
       <RefreshGitWhenAiTurnEnds refresh={refresh} />
       <PublishControl
         projectPath={projectPath}

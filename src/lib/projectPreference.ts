@@ -1,7 +1,7 @@
 /*
  * A person's remembered choice, kept per project in this app's local storage: the Assets panel's view
- * and sort, the Style selectors panel's tab. They are a way of looking at the project, not part of the
- * site, so they never go in a tracked `.stacki/` file.
+ * and sort, the Style selectors panel's tab, the reminder to commit's interval and when its uncommitted work began.
+ * They are a way of looking at the project, not part of the site, so they never go in a tracked `.stacki/` file.
  *
  * One storage key holds one short list of [project, value] pairs, newest first. Opening many projects
  * forgets the least recently changed first; that bounds the list, never a project's content. Storage is
@@ -94,5 +94,20 @@ export function saveProjectPreference<Value>(spec: ProjectPreferenceSpec<Value>,
     target.setItem(spec.storageKey, JSON.stringify(next));
   } catch {
     /* noop: an unsaved choice lasts until the panel closes */
+  }
+}
+
+/** Forgets the project's value, so it reads as absent again. Storage is written only when there was one. */
+export function forgetProjectPreference<Value>(spec: ProjectPreferenceSpec<Value>, project: string, storage?: PreferenceStorage): void {
+  assert(project.length > 0, 'A remembered choice belongs to a project');
+  try {
+    const target = storage ?? localStorage;
+    const stored = parseStoredPreferences(target.getItem(spec.storageKey), spec);
+    const others = stored.filter(([kept]) => kept !== project);
+    if (others.length < stored.length) {
+      target.setItem(spec.storageKey, JSON.stringify(others));
+    }
+  } catch {
+    /* noop: a value that cannot be forgotten is read again, and the reader decides what it still means */
   }
 }

@@ -33,6 +33,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The reminder to commit is due (features/git/useGitSession.ts): a small accent dot after the name, never a badge
+   or a number, so the chip keeps its width and the dot reads as "something to do", not as an alarm. */
+.stacki-branch-reminder {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .stacki-branch-chip[data-state='warning'] {
   background: rgba(255, 214, 10, 0.16);
   color: var(--amber);

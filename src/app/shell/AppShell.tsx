@@ -37,7 +37,7 @@ import StructurePanel from '../../features/structure/StructurePanel';
 import PanelBoundary from '../../ui/PanelBoundary';
 import GitChip from '../../features/git/GitChip';
 import { GitSessionDialogs } from '../../features/git/GitSessionDialogs';
-import { DesktopGitContext, TitleBarPull, useDesktopGit, useDesktopGitControls } from './DesktopGitPull';
+import { DesktopGitContext, TitleBarPull, useDesktopGit, useDesktopGitControls, useCommitReminderText } from './DesktopGitPull';
 import HistoryPanel from '../../features/history/HistoryPanel';
 import { ConfirmHost, confirmDialog } from '../../ui/ConfirmDialog';
 import { UpdatePopupHost } from '../../features/update/UpdatePopup';
@@ -311,6 +311,7 @@ export function AppOverlays({ app }: { readonly app: ShellView }) {
 export function TitleBar({ app }: { readonly app: ShellView }) {
   const translate = useTranslate();
   const canPublish = can(useCurrentRole(), 'publish');
+  const commitReminder = useCommitReminderText();
   const componentCanvas = useComponentCanvas();
   // On the canvas page the way back leaves the canvas; inside an instance, back steps out one level as anywhere, and
   // Close canvas beside it leaves from any depth.
@@ -386,6 +387,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
           withBranchChange={app.withBranchChange}
           onBranchSwitched={app.reloadFromDisk}
           beforeBranch={<TitleBarPull />}
+          commitReminder={commitReminder}
         />
       )}
       {/* A role that may pull but not publish has no branch chip; the button stands in its place. */}

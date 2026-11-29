@@ -102,7 +102,7 @@ function UpdateDot() {
   if (count === 0) {
     return undefined;
   }
-  return <span className="apps-rail-badge" role="status" aria-label={translate('apps.updates.available', { count })} />;
+  return <span className="rail-badge" role="status" aria-label={translate('apps.updates.available', { count })} />;
 }
 
 /** How a row names a waiting update. */

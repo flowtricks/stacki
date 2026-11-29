@@ -9,7 +9,8 @@ import { useGitSession, type GitSession } from '../../features/git/useGitSession
 import type { ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
-import { useTranslate } from '../../lib/i18n/useTranslate';
+import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
+import { commitReminderDuration } from '../../features/git/useGitSession';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -173,6 +174,33 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   const git = useContext(DesktopGitContext);
   assert(git !== undefined, 'The Git panel is mounted inside the shell');
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
+}
+
+/** The rail's Git tab once the reminder to commit is due: the rail's dot, with the branch chip's sentence for a screen reader. */
+export function CommitReminderRailBadge() {
+  const text = useCommitReminderText();
+  if (text === undefined) {
+    return undefined;
+  }
+  return <span className="rail-badge" role="status" aria-label={text} />;
+}
+
+/**
+ * What the branch chip and the Git tab say once the reminder to commit is due (features/git/useGitSession.ts), or
+ * undefined: while it is quiet, and for a role without the Git panel, which has nowhere to commit from.
+ */
+export function useCommitReminderText(): string | undefined {
+  const git = useContext(DesktopGitContext);
+  const translate = useTranslate();
+  const format = useFormat();
+  if (git === undefined || git.access === 'denied') {
+    return undefined;
+  }
+  const { reminder } = git.session;
+  if (reminder.state.kind === 'quiet') {
+    return undefined;
+  }
+  return translate('git.reminder.chip', { duration: commitReminderDuration(reminder.nowMs - reminder.state.sinceMs, format) });
 }
 
 /** The title bar's button: absent without something to pull, or where pulling is refused. */
