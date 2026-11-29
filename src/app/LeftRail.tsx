@@ -7,6 +7,7 @@ import { shownSettingsView, subscribeShownSettingsView, type SettingsFocusTarget
 import { shortcutOf, railActionOf, type RailAction } from './railShortcuts';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { AppsRailBadge } from '../features/apps/appUpdates';
+import { CommitReminderRailBadge } from './shell/DesktopGitPull';
 import { AppTile } from '../features/apps/AppTile';
 import { RailAppFace, openPinnedApp, railAppId, usePinnedRailApps, useShownPinnedApp } from './railApps';
 import { useAppsRuntime } from '../features/apps/appsRuntime';
@@ -140,7 +141,7 @@ export default function LeftRail({
       tooltip: translate('rail.withShortcut', { label: translate(titleKey), shortcut }),
       pressed: activeId === id,
       select: () => onSelect(id),
-      badge: id === 'apps' ? <AppsRailBadge admin={role.isAdmin} /> : undefined,
+      badge: railBadge(id, { admin: role.isAdmin, pressed: activeId === id }),
     });
   }
   // A Settings view moved onto the rail opens Settings at it, and closes the panel when that view already shows.
@@ -419,6 +420,20 @@ export default function LeftRail({
       )}
     </div>
   );
+}
+
+/**
+ * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab a due reminder to
+ * commit, except while the Git panel is open, where the reminder's note already shows. Exported so a test can pin that.
+ */
+export function railBadge(id: RailPanelId, { admin, pressed }: { readonly admin: boolean; readonly pressed: boolean }): ReactNode {
+  if (id === 'apps') {
+    return <AppsRailBadge admin={admin} />;
+  }
+  if (id === 'history') {
+    return pressed ? undefined : <CommitReminderRailBadge />;
+  }
+  return undefined;
 }
 
 function useRailKeys({ componentOpen }: { readonly componentOpen: boolean }, onAction: (action: RailAction) => void): void {

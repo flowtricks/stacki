@@ -142,6 +142,7 @@ function RepositoryGitChip(props: RepositoryProps) {
         incoming={props.incoming ?? { kind: 'checking' }}
         pullShortcut={props.pullShortcut}
         pullAccess={props.session.host.pullAccess}
+        reminder={props.session.reminder}
       />
       <GitModals
         {...props}

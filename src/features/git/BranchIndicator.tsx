@@ -16,6 +16,8 @@ interface Props {
   readonly info: IpcResults['git:info'] | undefined;
   /** Opens the panel that already holds the branch switcher. */
   readonly onOpen: (() => void) | undefined;
+  /** Once the reminder to commit is due, what it says (useGitSession.ts): the chip carries a dot and adds the sentence. */
+  readonly reminder?: string | undefined;
 }
 
 /** Projects whose last branch is remembered for the first frame of the next open; the oldest is forgotten first. */
@@ -47,7 +49,7 @@ export function forgetRememberedBranches(): void {
   remembered.clear();
 }
 
-export function BranchIndicator({ projectPath, info, onOpen }: Props) {
+export function BranchIndicator({ projectPath, info, onOpen, reminder }: Props) {
   const translate = useTranslate();
   const read = branchStatusOf(info);
   rememberBranchStatus(projectPath, read);
@@ -59,12 +61,28 @@ export function BranchIndicator({ projectPath, info, onOpen }: Props) {
     case 'hidden':
       return undefined;
     case 'default':
-      return <Chip state="quiet" label={status.name} title={translate('git.branch.indicator.tooltip', { name: status.name })} onOpen={onOpen} />;
+      return (
+        <Chip state="quiet" label={status.name} title={translate('git.branch.indicator.tooltip', { name: status.name })} reminder={reminder} onOpen={onOpen} />
+      );
     case 'other':
-      return <Chip state="warning" label={status.name} title={translate('git.branch.indicator.tooltip', { name: status.name })} onOpen={onOpen} />;
+      return (
+        <Chip
+          state="warning"
+          label={status.name}
+          title={translate('git.branch.indicator.tooltip', { name: status.name })}
+          reminder={reminder}
+          onOpen={onOpen}
+        />
+      );
     case 'detached':
       return (
-        <Chip state="warning" label={translate('git.branch.indicator.detached')} title={translate('git.branch.indicator.detachedTooltip')} onOpen={onOpen} />
+        <Chip
+          state="warning"
+          label={translate('git.branch.indicator.detached')}
+          title={translate('git.branch.indicator.detachedTooltip')}
+          reminder={reminder}
+          onOpen={onOpen}
+        />
       );
     default: {
       const exhaustive: never = status;
@@ -73,19 +91,27 @@ export function BranchIndicator({ projectPath, info, onOpen }: Props) {
   }
 }
 
-function Chip(props: { readonly state: 'quiet' | 'warning'; readonly label: string; readonly title: string; readonly onOpen: (() => void) | undefined }) {
+function Chip(props: {
+  readonly state: 'quiet' | 'warning';
+  readonly label: string;
+  readonly title: string;
+  readonly reminder: string | undefined;
+  readonly onOpen: (() => void) | undefined;
+}) {
+  const title = props.reminder === undefined ? props.title : `${props.title}\n${props.reminder}`;
   return (
     <button
       type="button"
       className="stacki-branch-chip"
       data-state={props.state}
-      title={props.title}
-      aria-label={props.title}
+      title={title}
+      aria-label={title}
       disabled={props.onOpen === undefined}
       onClick={props.onOpen}
     >
       <BranchIcon size={12} />
       <span>{props.label}</span>
+      {props.reminder !== undefined && <i className="stacki-branch-reminder" aria-hidden="true" />}
     </button>
   );
 }

@@ -1,8 +1,9 @@
-import { useTranslate } from '../../lib/i18n/useTranslate';
+import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { GitPullControl } from './GitPullControl';
 import type { GitIncomingState } from './useGitIncoming';
-import type { GitHost } from './useGitSession';
+import { COMMIT_REMINDER_MINUTES, commitReminderDuration, type CommitReminder, type CommitReminderSetting, type GitHost } from './useGitSession';
 import React from 'react';
+import Dropdown from '../../ui/Dropdown';
 import { gitBranchColors, gitBranchColor } from '../../lib/gitBranchColors';
 import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
 import BranchCreate from './BranchCreate';
@@ -10,8 +11,9 @@ import BranchActions from './BranchActions';
 import type FileBrowser from './FileBrowser';
 import CommitFilePicker, { ChangesList } from './CommitFilePicker';
 import { CommitSubjectPreview, CommitTypeDetails, CommitTypeScopeError, CommitTypeSelect, type CommitTypeControl } from './CommitTypePicker';
-import { BranchIcon } from '../../ui/Icons';
+import { BranchIcon, ClockIcon } from '../../ui/Icons';
 import Tooltip from '../../ui/Tooltip';
+import TipAnchor from '../../ui/TipAnchor';
 
 type ChangedFiles = React.ComponentProps<typeof FileBrowser>['files'];
 
@@ -44,6 +46,7 @@ interface GitChipViewProps {
   readonly incoming: GitIncomingState;
   readonly pullAccess: GitHost['pullAccess'];
   readonly pullShortcut: string | undefined;
+  readonly reminder: CommitReminder;
 }
 
 interface BranchesProps {
@@ -77,6 +80,7 @@ interface CommitProps {
   readonly onTogglePicking: () => void;
   readonly onPick: (paths: readonly string[]) => void;
   readonly onCommit: () => void;
+  readonly reminder: CommitReminder;
 }
 
 function Branches({ colors, info, working, newBranch, onSwitch, onMerge, onDelete, onNewBranch, onCreateBranch }: BranchesProps) {
@@ -152,6 +156,7 @@ function CommitControls({
   onCommit,
   error,
   busy,
+  reminder,
 }: CommitProps) {
   const translate = useTranslate();
   const pickedCount = picked?.length ?? 0;
@@ -160,14 +165,18 @@ function CommitControls({
   return (
     <>
       <div className="divider" />
-      <h3 className="git-commit-destination">
-        {translate('git.commit.to')}{' '}
-        <span className={`history-graph-color-${color}`} style={{ color: gitBranchColor(color) }}>
-          <BranchIcon size={12} />
-          {branch}
-        </span>
-      </h3>
+      <div className="git-commit-heading">
+        <h3 className="git-commit-destination">
+          {translate('git.commit.to')}{' '}
+          <span className={`history-graph-color-${color}`} style={{ color: gitBranchColor(color) }}>
+            <BranchIcon size={12} />
+            {branch}
+          </span>
+        </h3>
+        <CommitReminderInterval reminder={reminder} disabled={working} />
+      </div>
       <div className="dropdown-row" style={{ flexDirection: 'column', gap: 6 }}>
+        <CommitReminderNote reminder={reminder} />
         <input
           placeholder={translate('git.commit.message')}
           aria-label={translate('git.commit.message')}
@@ -262,8 +271,54 @@ export default function GitChipView(props: GitChipViewProps) {
         onTogglePicking={props.onTogglePicking}
         onPick={props.onPick}
         onCommit={props.onCommit}
+        reminder={props.reminder}
       />
       <ChangesList key={props.changes.projectPath} {...props.changes} />
     </div>
+  );
+}
+
+// The panel's side of the reminder to commit (useGitSession.ts): one line above the commit message once the work has
+// stayed uncommitted for the chosen interval, and a clock beside "Commit to" for the interval. The line never
+// interrupts: no toast, no dialog, no button. It stays until a commit; Off on the clock is the way to silence it.
+
+/** The line, or nothing while the reminder is quiet. It says what the branch chip's tooltip says. */
+export function CommitReminderNote({ reminder }: { readonly reminder: CommitReminder }) {
+  const translate = useTranslate();
+  const format = useFormat();
+  if (reminder.state.kind === 'quiet') {
+    return undefined;
+  }
+  const duration = commitReminderDuration(reminder.nowMs - reminder.state.sinceMs, format);
+  return (
+    <p className="git-commit-reminder" role="status">
+      {translate('git.reminder.chip', { duration })}
+    </p>
+  );
+}
+
+/**
+ * The interval, kept for this project on this computer: the app's dropdown with a clock for its trigger, and the app's
+ * tooltip naming what the clock is for and the interval chosen. The clock dims while the reminder is off.
+ */
+export function CommitReminderInterval({ reminder, disabled }: { readonly reminder: CommitReminder; readonly disabled: boolean }) {
+  const translate = useTranslate();
+  const format = useFormat();
+  const label = (setting: CommitReminderSetting) => (setting === 'off' ? translate('git.reminder.off') : commitReminderDuration(setting * 60_000, format));
+  const settings: readonly CommitReminderSetting[] = ['off', ...COMMIT_REMINDER_MINUTES];
+  const options = settings.map((value) => ({ value, label: label(value), icon: <ClockIcon size={13} /> }));
+  return (
+    <TipAnchor className="git-commit-reminder-tip" text={translate('git.reminder.settingValue', { interval: label(reminder.setting) })}>
+      <Dropdown<CommitReminderSetting>
+        className={`git-commit-reminder-interval ${reminder.setting === 'off' ? 'is-off' : ''}`}
+        menuClassName="git-commit-reminder-menu"
+        menuWidthMin={120}
+        ariaLabel={translate('git.reminder.setting')}
+        disabled={disabled}
+        value={reminder.setting}
+        options={options}
+        onChange={reminder.choose}
+      />
+    </TipAnchor>
   );
 }

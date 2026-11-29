@@ -845,7 +845,7 @@
   pointer-events: none;
 }
 /* With a count in the corner, a waiting update's dot moves below it. */
-.apps-rail-count + .apps-rail-badge {
+.apps-rail-count + .rail-badge {
   top: auto;
   bottom: 5px;
 }

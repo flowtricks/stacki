@@ -910,13 +910,13 @@ test('a waiting update reads on its row and dots the rail; auto-update starts of
   const updates = bundle('src/features/apps/appUpdates.tsx', 'updates');
   updates.noteInstalledApps([waiting]);
   const dot = await mount(React.createElement(updates.AppsRailBadge, { admin: true }));
-  assert.ok(dot.container.querySelector('.apps-rail-badge'), 'an admin sees that an update waits');
+  assert.ok(dot.container.querySelector('.rail-badge'), 'an admin sees that an update waits');
   await act(async () => updates.noteUpdateOutcomes([{ kind: 'updated', id: 'heat-map', version: '1.1.0' }]));
-  assert.equal(dot.container.querySelector('.apps-rail-badge') ?? undefined, undefined, 'an installed update no longer waits');
+  assert.equal(dot.container.querySelector('.rail-badge') ?? undefined, undefined, 'an installed update no longer waits');
   await act(async () => dot.root.unmount());
   updates.noteInstalledApps([waiting]);
   const nonAdmin = await mount(React.createElement(updates.AppsRailBadge, { admin: false }));
-  assert.equal(nonAdmin.container.querySelector('.apps-rail-badge') ?? undefined, undefined, 'only an admin can act on it');
+  assert.equal(nonAdmin.container.querySelector('.rail-badge') ?? undefined, undefined, 'only an admin can act on it');
   await act(async () => nonAdmin.root.unmount());
 });
 
