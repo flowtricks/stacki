@@ -20,6 +20,10 @@ export const studioClientOptions: BuildOptions = {
   platform: 'browser',
   minify: true,
   format: 'esm',
+  // esbuild escapes every non-ASCII character as \uXXXX by default, which costs the editor bundle several megabytes
+  // and pushed dist/studio.js past Cloudflare's 25 MiB per-asset limit. The bundle is loaded as a module script
+  // (index.html), and module scripts are always decoded as UTF-8, so the characters can stay as they are.
+  charset: 'utf8',
   jsx: 'automatic',
   target: [...STUDIO_BROWSER_TARGET],
   define: { 'process.env.NODE_ENV': '"production"' },
