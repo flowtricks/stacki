@@ -5,6 +5,7 @@
 // The buttons sit together at the end: the filter, the "⋯" menu, then "+". The window's own controls (expand to
 // fill the editor, pop out) are rows in that menu, on the list as in an open chat. In the split layout the list is
 // always beside the chat, so there is no way back to show and the filter moves into the list's own search row.
+import { BillingChip } from '../BillingChip';
 import { useEffect, useState } from 'react';
 import type { ChatSummary } from '../../../../shared/properties/ai/chatModel';
 import type { Translator } from '../../../lib/i18n/localeContext';
@@ -61,6 +62,7 @@ export function ChatHeader({ chat, layout = 'stacked', expansion, windowToggle }
   // One button per registered mode (comment pins, and any other) sits before "+", on the list as in a chat.
   const trailing = (
     <>
+      <BillingChip />
       <ModeButtons />
       <TipButton label={translate('ai.sessions.newChat')} onClick={() => void newChat(preferredAgent())}>
         <PlusIcon size={14} />

@@ -120,6 +120,7 @@ import { registerAuditHandlers } from './handlers/auditHandlers';
 import { registerAiHandlers, registerAiSendChannels } from './handlers/ai/aiHandlers';
 import { attachmentThumbnail } from './handlers/ai/attachmentThumbnail';
 import { DeployLinkStore } from './project/deployLinkStore';
+import { ClaudeBillingStore } from './handlers/ai/claudeBillingStore';
 import { createGitHubIdentity, registerRoleHandlers } from './handlers/roleAccess';
 import { createFolderOpenQueue, folderOpenChoice, launchFolderArguments } from './project/folderOpen';
 import { createSerialQueue } from './lib/serialQueue';
@@ -167,6 +168,16 @@ const mediaConnections = new MediaConnectionStore(
 // A custom host's deploy link is a secret too (project/deployLinkStore.ts). Linux's `basic_text` backend is not
 // encryption, so a link is refused there rather than kept readable.
 const deployLinks = new DeployLinkStore(
+  {
+    available: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
+    encrypt: (text) => safeStorage.encryptString(text),
+    decrypt: (data) => safeStorage.decryptString(data),
+  },
+  () => app.getPath('userData'),
+);
+// Whether Claude is billed per use is the person's own choice, sealed the same way (handlers/ai/claudeBillingStore.ts).
+// Linux's `basic_text` backend is not encryption, so a key is refused there rather than kept readable.
+const claudeBilling = new ClaudeBillingStore(
   {
     available: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
     encrypt: (text) => safeStorage.encryptString(text),
@@ -1405,6 +1416,7 @@ registerAssetHandlers(host);
 const aiServices = registerAiHandlers(host, {
   userData: () => app.getPath('userData'),
   version: () => app.getVersion(),
+  claudeBilling,
   askBeforeTrust: () => settings.aiAskBeforeTrust,
   trackChanges: () => settings.aiTrackChanges,
   autoCompact: {

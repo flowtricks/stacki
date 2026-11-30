@@ -268,6 +268,10 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 3, reason: "a pinned adapter's package.json, lockfile and install marker, staged in userData/agents" },
     renameSync: { count: 1, reason: 'puts the staged adapter folder in place whole' },
   },
+  'electron/handlers/ai/claudeBillingStore.ts': {
+    writeFileSync: { count: 1, reason: 'the sealed API key and billing choice, written atomically and owner-only in app data, never a project document' },
+    renameSync: { count: 1, reason: 'puts that sealed file in place whole (atomic save)' },
+  },
   'electron/handlers/ai/chatImageStore.ts': {
     copyFileSync: { count: 1, reason: "a forked chat's own copies of its sent images, in userData/ai" },
     renameSync: { count: 1, reason: 'a sent image put in place whole, in userData/ai' },

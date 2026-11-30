@@ -318,6 +318,7 @@ interface InvokeChannels {
   readonly aiReview: 'ai:review';
   readonly aiSetup: 'ai:setup';
   readonly aiMcpAuth: 'ai:mcpAuth';
+  readonly aiBilling: 'ai:billing';
   readonly startTerminal: 'terminal:start';
   readonly resizeTerminal: 'terminal:resize';
   readonly closeTerminal: 'terminal:close';
