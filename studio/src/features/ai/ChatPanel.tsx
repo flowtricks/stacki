@@ -1,5 +1,4 @@
 import { useTranslate } from '../../../vendor/stacki/src/lib/i18n/useTranslate';
-import { ConfirmHost } from '../../../vendor/stacki/src/ui/ConfirmDialog';
 import { ErrorToast } from '../../../vendor/stacki/src/ui/ErrorToast';
 import { useEffect, useMemo, useState } from 'react';
 import { request, type Project } from '../project/projectClient';
@@ -47,7 +46,6 @@ export function ChatPanel({ file, project, refresh }: PanelProps) {
   }
   return (
     <section className="chat-panel" aria-label={translate('ai.studio.workspace')}>
-      <ConfirmHost />
       <header className="chat-header">
         <button
           className="chat-switcher-button"
