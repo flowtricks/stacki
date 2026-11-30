@@ -25,22 +25,20 @@ export interface RuntimeAccess {
   readonly storage?: KeyValueStorage | undefined;
 }
 
+// Only a runtime without storage is kept per environment. `environment` outlives a Durable Object instance (every
+// instance in an isolate receives the same object), while `ctx.storage` belongs to one instance: a runtime or store
+// cached here with storage would be handed to the next instance, and workerd refuses its first read with "Cannot
+// perform I/O on behalf of a different Durable Object". The Durable Object keeps its own runtime (worker.ts).
 const runtimes = new WeakMap<object, AuthRuntime>();
-const stores = new WeakMap<object, PasskeyStore>();
 
-/** The passkey store of the Durable Object that holds `storage`, created once per environment. */
-export function passkeyStoreFor(environment: object, storage: KeyValueStorage): PasskeyStore {
-  const known = stores.get(environment);
-  if (known) {
-    return known;
-  }
-  const store = createPasskeyStore(storage);
-  stores.set(environment, store);
-  return store;
+/** The passkey store over `storage`. It holds no state of its own, so one is made per call and never outlives its storage. */
+export function passkeyStoreFor(storage: KeyValueStorage): PasskeyStore {
+  return createPasskeyStore(storage);
 }
 
 export function activeAuthRuntime(environment: AuthEnvironment, access: RuntimeAccess = {}): AuthRuntime {
-  const known = runtimes.get(environment);
+  const cache = access.storage === undefined ? runtimes : undefined;
+  const known = cache?.get(environment);
   if (known) {
     return known;
   }
@@ -55,7 +53,7 @@ export function activeAuthRuntime(environment: AuthEnvironment, access: RuntimeA
   } else {
     runtime = createAuthRuntime({ ...base, installed: 'built-in', provider: builtInProvider(environment, access) });
   }
-  runtimes.set(environment, runtime);
+  cache?.set(environment, runtime);
   return runtime;
 }
 
@@ -75,7 +73,7 @@ function builtInProvider(environment: AuthEnvironment, access: RuntimeAccess) {
   if (problems.length > 0) {
     throw new Error(`Studio AUTH_PROVIDER=${chosen.value} is misconfigured: ${problems.join(' ')}`);
   }
-  const store = access.storage === undefined ? undefined : passkeyStoreFor(environment, access.storage);
+  const store = access.storage === undefined ? undefined : passkeyStoreFor(access.storage);
   const github = {
     appId: environment.GITHUB_APP_ID,
     installationId: environment.GITHUB_INSTALLATION_ID,
