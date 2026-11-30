@@ -11,6 +11,7 @@ import { useEditorView } from './useEditorView';
 import { useSession } from '../features/auth/useSession';
 import { useStudioRoles } from '../features/roles/useStudioRoles';
 import { Toast } from '../features/notifications/Toast';
+import { ConfirmHost } from '../../vendor/stacki/src/ui/ConfirmDialog';
 import { useNotifications } from '../features/notifications/useNotifications';
 
 export function App() {
@@ -58,6 +59,10 @@ export function App() {
         />
       )}
       <Toast notices={notices} performAction={performAction} dismiss={dismiss} />
+      {/* One host for every confirm and choice dialog. A panel that mounted its own left the others without one:
+          confirmDialog then answers "no" by itself, so Install in the Marketplace, a merge in the Git panel or a
+          delete in Collections did nothing at all. */}
+      <ConfirmHost />
     </>
   );
 }
