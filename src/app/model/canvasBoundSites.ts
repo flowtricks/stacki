@@ -13,6 +13,7 @@ import {
   parseBoundPath,
   resolveBoundList,
   resolveBoundText,
+  type BoundListOutcome,
   type BoundTextBlock,
   type BoundTextEnvironment,
   type BoundTextLoop,
@@ -20,14 +21,17 @@ import {
 } from '../../editor/boundText';
 
 /** Candidate expressions read per page, and the targets all of them yield. */
-const CANDIDATES_MAX = 200;
+export const CANDIDATES_MAX = 200;
 export const TARGETS_MAX = 400;
+
+/** A loop around a text: its item name and the list it reads, as a path. */
+export type LoopHead = { readonly item: string; readonly list: string };
 
 export interface Candidate {
   readonly node: CanvasSourceNode;
   readonly parent: CanvasSourceNode;
   readonly expression: string;
-  readonly loops: readonly { readonly item: string; readonly list: string }[];
+  readonly loops: readonly LoopHead[];
 }
 
 export interface Resolved {
@@ -76,7 +80,8 @@ export async function resolveCandidate(environment: BoundTextEnvironment, candid
   }
   const combinations: BoundTextLoop[][] = [];
   const failures: { readonly block: BoundTextBlock | undefined }[] = [];
-  await enumerate(environment, candidate.loops, [], combinations, Math.min(budget, BOUND_TEXT_LIMITS.itemsMax), failures);
+  const count = (list: string) => resolveBoundList(environment, list);
+  await enumerate(count, candidate.loops, [], combinations, Math.min(budget, BOUND_TEXT_LIMITS.itemsMax), failures);
   const results: Resolved[] = [];
   for (const combination of combinations) {
     const path = expressionInLoops(candidate.expression, combination);
@@ -94,9 +99,29 @@ export function refused(candidate: Candidate, block: BoundTextBlock): Resolved {
   return { candidate, suffix: '', path: candidate.expression, outcome: { ok: false, block } };
 }
 
+/** How a host counts the items of the list literal a path names: the page's and its modules' own reading, or a test's. */
+export type ListCounter = (list: string) => Promise<BoundListOutcome>;
+
+/**
+ * Every item of the loops around a text, outermost first, in the order the page renders them: one entry per copy the canvas
+ * could show. `failure` names why a list could not be counted. Bounded by `budget`, so a long list cannot flood the canvas.
+ */
+export async function loopCombinations(
+  count: ListCounter,
+  loops: readonly LoopHead[],
+  budget: number,
+): Promise<{ readonly combinations: readonly (readonly BoundTextLoop[])[]; readonly failure: BoundTextBlock | undefined }> {
+  assert(budget >= 0, 'A budget is never negative');
+  const combinations: BoundTextLoop[][] = [];
+  const failures: { readonly block: BoundTextBlock | undefined }[] = [];
+  await enumerate(count, loops, [], combinations, Math.min(budget, BOUND_TEXT_LIMITS.itemsMax), failures);
+  assert(combinations.length <= BOUND_TEXT_LIMITS.itemsMax, 'Loop combinations stay within the item bound');
+  return { combinations, failure: failures[0]?.block };
+}
+
 // The index combinations of the loops around a text, outermost first, in the order the page renders them. A list that cannot be counted says why in `failure`.
 async function enumerate(
-  environment: BoundTextEnvironment,
+  count: ListCounter,
   loops: Candidate['loops'],
   chosen: readonly BoundTextLoop[],
   into: BoundTextLoop[][],
@@ -110,20 +135,53 @@ async function enumerate(
     into.push([...chosen]);
     return;
   }
-  const counted = await resolveBoundList(environment, expressionInLoops(loop.list, chosen));
+  const counted = await count(expressionInLoops(loop.list, chosen));
   if (!counted.ok) {
     failure.push({ block: counted.block });
     return;
   }
   for (let index = 0; index < counted.count && into.length < budget; index++) {
-    await enumerate(environment, loops, [...chosen, { item: loop.item, list: loop.list, index }], into, budget, failure);
+    await enumerate(count, loops, [...chosen, { item: loop.item, list: loop.list, index }], into, budget, failure);
   }
 }
 
+/** A node of a page tree with the loops around it, outermost first; `loops` is undefined when one of them reads code the walk cannot follow. */
+export interface LoopedNode<Node> {
+  readonly node: Node;
+  readonly loops: readonly LoopHead[] | undefined;
+}
+
+/** Every node of the trees, each with the loops around it. Studio's server reads the same answer to know which props a loop prints. */
+export function nodesWithLoops<Node extends { readonly kind: string; readonly head?: string | undefined; readonly children?: readonly Node[] | undefined }>(
+  nodes: readonly Node[],
+): LoopedNode<Node>[] {
+  const found: LoopedNode<Node>[] = [];
+  const stack: LoopedNode<Node>[] = nodes.map((node) => ({ node, loops: NO_LOOPS })).reverse();
+  for (let visited = 0; stack.length > 0 && visited < 20_000; visited++) {
+    const entry = stack.pop();
+    assert(entry !== undefined, 'The loop walk has an entry');
+    found.push(entry);
+    const own = entry.node.kind === 'map' ? boundLoopOf(entry.node.head ?? '') : undefined;
+    const inside =
+      entry.loops === undefined || (entry.node.kind === 'map' && own === undefined) ? undefined : own === undefined ? entry.loops : [...entry.loops, own];
+    for (const child of [...(entry.node.children ?? [])].reverse()) {
+      stack.push({ node: child, loops: inside });
+    }
+  }
+  return found;
+}
+
 /** Every text of the page traced to its source, within the canvas's own bounds. */
-export async function resolvePageTexts(environment: BoundTextEnvironment, nodes: readonly CanvasSourceNode[]): Promise<Resolved[]> {
+export async function resolvePageTexts(
+  environment: BoundTextEnvironment,
+  nodes: readonly CanvasSourceNode[],
+  skip: (candidate: Candidate) => boolean = () => false,
+): Promise<Resolved[]> {
   const resolved: Resolved[] = [];
   for (const candidate of candidatesOf(environment.page.text, nodes).slice(0, CANDIDATES_MAX)) {
+    if (skip(candidate)) {
+      continue;
+    }
     resolved.push(...(await resolveCandidate(environment, candidate, TARGETS_MAX - resolved.length)));
     if (resolved.length >= TARGETS_MAX) {
       break;

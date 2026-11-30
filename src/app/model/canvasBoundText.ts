@@ -20,6 +20,7 @@ import { requestCanvasTextRefresh } from '../../features/preview/canvasTextRefre
 import { CANVAS_TEXT_LIMIT } from '../../../shared/properties/canvasText';
 import { assert } from '../../../shared/core/assert';
 import {
+  resolveBoundList,
   resolveBoundText,
   rewriteBoundText,
   type BoundTextBlock,
@@ -28,8 +29,9 @@ import {
   type BoundTextSite,
 } from '../../editor/boundText';
 import { canvasTypedText } from '../../ui/canvasTextDraft';
-import { TARGETS_MAX, refused, resolvePageTexts, type Resolved } from './canvasBoundSites';
+import { CANDIDATES_MAX, TARGETS_MAX, candidatesOf, refused, resolvePageTexts, type ListCounter, type LoopHead, type Resolved } from './canvasBoundSites';
 import { reportActionToast } from '../../ui/errorNotices';
+import { collectionTexts, type BoundCollectionHost, type CollectionItem } from './canvasCollectionText';
 
 /** What the host gives the canvas to follow and write data modules: Desktop over IPC, Studio from its dev server. */
 export interface BoundTextHost {
@@ -42,6 +44,11 @@ export interface BoundTextHost {
    * Absent: the host cannot write beside the page, and a binding to another file is shown but not edited.
    */
   readonly writeModule?: (write: { readonly file: string; readonly before: string; readonly after: string }) => Promise<void>;
+  /**
+   * The entries of the content collections the page loops over, and the write of one field. Absent: such a loop's text is
+   * named as it was (Studio keeps its content apart from the page).
+   */
+  readonly collections?: BoundCollectionHost;
   /** The history's own Undo, for the toast beside a saved edit. */
   readonly undo?: () => Promise<void>;
 }
@@ -67,7 +74,8 @@ export async function canvasBoundEdits(document: CanvasTextDocument, host: Bound
       return known;
     },
   };
-  const resolved = await resolvePageTexts(environment, document.nodes);
+  const collected = await collectionEdits(document, host, words);
+  const resolved = await resolvePageTexts(environment, document.nodes, (candidate) => collected.handled.has(candidate.node));
   const uses = new Map<string, number>();
   for (const entry of resolved) {
     if (entry.outcome.ok) {
@@ -82,8 +90,118 @@ export async function canvasBoundEdits(document: CanvasTextDocument, host: Bound
       edits.push(edit);
     }
   }
+  edits.push(...collected.edits);
   assert(edits.length <= TARGETS_MAX, 'Bound text stays within its target bound');
   return edits;
+}
+
+// Text a loop prints from the entries of a content collection: one target per entry, written to the entry's own field. The
+// nodes handled here are left out of the tracing, which could only name the call that read the collection.
+async function collectionEdits(
+  document: CanvasTextDocument,
+  host: BoundTextHost,
+  words: BoundTextWords,
+): Promise<{ readonly edits: readonly CanvasTextEdit[]; readonly handled: ReadonlySet<unknown> }> {
+  const edits: CanvasTextEdit[] = [];
+  const handled = new Set<unknown>();
+  const collections = host.collections;
+  if (collections === undefined) {
+    return { edits, handled };
+  }
+  for (const candidate of candidatesOf(document.source, document.nodes).slice(0, CANDIDATES_MAX)) {
+    const texts = await collectionTexts(document.source, collections, candidate.loops, candidate.expression);
+    if (texts === undefined) {
+      continue;
+    }
+    handled.add(candidate.node);
+    if (texts.kind === 'duplicate') {
+      const blocked = blockedEdit(document, refused(candidate, { reason: 'duplicate', file: texts.file, detail: 'Several entries print the same words.' }), {
+        reason: 'duplicate',
+        file: texts.file,
+        detail: 'Several entries print the same words.',
+      });
+      if (blocked !== undefined) {
+        edits.push(blocked);
+      }
+      continue;
+    }
+    for (const [index, item] of texts.items.entries()) {
+      const target = canvasTextTarget(candidate.node, candidate.parent, item.value, 'Edit source', document.pathFor);
+      if (target !== undefined && edits.length < TARGETS_MAX) {
+        edits.push({
+          target: { ...target, key: `${target.key}~c${index}` },
+          bound: collectionBound(item),
+          apply: (value) => commitCollection({ host, words, item, value: canvasTypedText(item.value, value) }),
+        });
+      }
+    }
+  }
+  return { edits, handled };
+}
+
+const collectionBound = (item: CollectionItem): CanvasBoundText => ({
+  kind: 'source',
+  expression: ['data', ...item.fields].join('.'),
+  file: item.file,
+  uses: 1,
+});
+
+/**
+ * A prop an instance in a loop sets from a content collection's entry (`heading={post.data.title}`): each entry's words, with the
+ * write that goes to its field, or a refusal when two entries spell the same words. Undefined when the loop reads no collection.
+ */
+export type BoundCollectionProps =
+  | { readonly kind: 'items'; readonly items: readonly { readonly suffix: string; readonly followed: BoundPropText }[] }
+  | { readonly kind: 'duplicate'; readonly file: string };
+
+export function boundCollectionReader(
+  document: CanvasTextDocument,
+  host: BoundTextHost,
+  words: BoundTextWords,
+): ((loops: readonly LoopHead[], expression: string) => Promise<BoundCollectionProps | undefined>) | undefined {
+  const collections = host.collections;
+  if (collections === undefined) {
+    return undefined;
+  }
+  return async (loops, expression) => {
+    const texts = await collectionTexts(document.source, collections, loops, expression);
+    if (texts === undefined || texts.kind === 'duplicate') {
+      return texts;
+    }
+    return {
+      kind: 'items',
+      items: texts.items.map((item, index) => ({
+        suffix: `~c${index}`,
+        followed: {
+          value: item.value,
+          bound: collectionBound(item),
+          apply: (typed) => commitCollection({ host, words, item, value: canvasTypedText(item.value, typed) }),
+        },
+      })),
+    };
+  };
+}
+
+interface CollectionCommit {
+  readonly host: BoundTextHost;
+  readonly words: BoundTextWords;
+  readonly item: CollectionItem;
+  readonly value: string;
+}
+
+// One undo step: the host writes the entry's field and records its own undo; the toast's Undo is the history's.
+async function commitCollection(commit: CollectionCommit): Promise<void> {
+  const { host, words, item, value } = commit;
+  const collections = host.collections;
+  assert(collections !== undefined, 'A collection text is edited only when the host can write collections');
+  if (value === item.value) {
+    return; // The same words write nothing, so a look is never an edit.
+  }
+  const write = { collection: item.collection, id: item.id, file: item.file, fields: item.fields, before: item.value, after: value };
+  await collections.writeField(write);
+  requestCanvasTextRefresh();
+  const undo = host.undo;
+  reportActionToast(words.saved(['data', ...item.fields].join('.'), item.file), 'success', undo === undefined ? [] : [{ label: words.undo, run: undo }]);
 }
 
 // Items that spell the same words as another of the same text, within one candidate, are dropped: the canvas finds a text by its words. A text with some dropped is refused once, by name.
@@ -244,6 +362,15 @@ export function boundPropReader(
       apply: (typed) => commitSource({ document, host, words, site, expression: path, value: canvasTypedText(site.value, typed) }),
     };
   };
+}
+
+/** Counts the items of the list literal a path names, for a prop an instance in a loop sets from its item (canvasPropText.ts). */
+export function boundListCounter(document: CanvasTextDocument, host: BoundTextHost): ListCounter {
+  const environment: BoundTextEnvironment = {
+    page: { file: document.file, text: document.source },
+    readModule: (fromFile, spec) => host.readModule(fromFile, spec),
+  };
+  return (list) => resolveBoundList(environment, list);
 }
 
 // A prop's binding that cannot be followed to one string: no words to match, the reason for the double click to give.
