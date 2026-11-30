@@ -9593,6 +9593,49 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .git-panel-controls button.git-change:focus-visible {
   background: var(--bg-hover);
 }
+.git-change-item {
+  display: flex;
+  align-items: center;
+}
+.git-panel-controls .git-change-item > .git-change {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+/* Discard sits at the row's end and shows on hover and focus for a pointer, always for a finger, which has no hover to
+   find it with. Its fill is the row's: no border, as everywhere in the panel. */
+.git-change-discard {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 0;
+}
+.git-change-item:hover .git-change-discard,
+.git-change-discard:focus-visible {
+  opacity: 1;
+}
+.git-change-discard:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+@media (pointer: coarse), (hover: none) {
+  .git-change-discard {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+  }
+  .git-panel-controls .git-change-item > .git-change {
+    min-height: 44px;
+    height: auto;
+  }
+}
 .git-change-icon {
   display: flex;
   flex: none;

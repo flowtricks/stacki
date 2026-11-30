@@ -79,6 +79,7 @@ export const messages = {
   'git.busy.pulling': 'Pullen…',
   'git.busy.switching': 'Overschakelen…',
   'git.busy.working': 'Bezig…',
+  'git.changes.discard': 'Wijzigingen in {name} negeren',
   'git.changes.more': { one: 'Nog {count} bestand niet weergegeven', other: 'Nog {count} bestanden niet weergegeven' },
   'git.changes.title': 'Wijzigingen',
   'git.chip.committed': 'Wijzigingen gecommit',
@@ -139,6 +140,11 @@ export const messages = {
   'git.conflict.toReview': '{count} te controleren',
   'git.conflict.yourEdit': 'Jouw bewerking',
   'git.conflict.yourEdits': 'Jouw bewerkingen',
+  'git.discard.body':
+    'Het bestand gaat terug naar hoe het was in de laatst opgeslagen versie. Alles wat je sindsdien hebt gewijzigd, gaat verloren en dit kan niet ongedaan worden gemaakt.',
+  'git.discard.confirm': 'Wijzigingen negeren',
+  'git.discard.done': 'Wijzigingen in {name} genegeerd',
+  'git.discard.title': 'Wijzigingen in {name} negeren?',
   'git.done': 'Klaar',
   'git.error.authFailed': 'GitHub heeft je aanmelding niet geaccepteerd. Meld je opnieuw aan in de publicatie-instellingen en probeer het dan opnieuw.',
   'git.error.branchExists': 'Er bestaat al een branch met die naam.',
@@ -249,6 +255,8 @@ export const messages = {
   'git.reminder.off': 'Uit',
   'git.reminder.setting': 'Herinner me aan committen',
   'git.reminder.settingValue': 'Herinner me aan committen: {interval}',
+  'git.restore.fileBodyFinal':
+    'Het gaat terug naar hoe het was in “{subject}”. Je huidige versie van het bestand wordt vervangen en dit kan niet ongedaan worden gemaakt.',
   'git.studio.branchExists': 'Deze branch bestaat al.',
   'git.studio.branchGone': 'Deze branch bestaat niet meer.',
   'git.studio.branchLimit': 'Studio ondersteunt maximaal {max} branches.',

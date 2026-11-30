@@ -48,11 +48,24 @@ try {
   await saved();
   await page.frameLocator('iframe').getByRole('heading', { name: 'Client role content check', exact: true }).waitFor();
   assert.ok((await readSource()).includes('Client role content check'));
-  await row('Heading').click();
-  await page.keyboard.press('Meta+z');
+  // Undo and Redo are buttons too (issue 111: a client on a tablet has no keyboard), enabled only while there is a step to take.
+  const undoButton = page.getByRole('button', { name: 'Undo', exact: true });
+  const redoButton = page.getByRole('button', { name: 'Redo', exact: true });
+  assert.equal(await undoButton.isEnabled(), true, 'the client’s own edit can be undone');
+  assert.equal(await redoButton.isDisabled(), true, 'nothing is undone yet');
+  await undoButton.click();
   await saved();
-  await page.frameLocator('iframe').getByRole('heading', { name: 'Style Guide', exact: true }).waitFor();
+  await page.frameLocator('iframe').getByRole('heading', { name: 'A shared Stacki editor', exact: true }).waitFor();
   assert.equal(await readSource(), original);
+  assert.equal(await undoButton.isDisabled(), true, 'the history is back at its start');
+  assert.equal(await redoButton.isEnabled(), true, 'the undone edit can be redone');
+  await redoButton.click();
+  await saved();
+  assert.ok((await readSource()).includes('Client role content check'));
+  await undoButton.click();
+  await saved();
+  assert.equal(await readSource(), original);
+  await row('Heading').click();
   await row('Heading').click({ button: 'right' });
   await page.getByRole('menuitem', { name: /Duplicate/ }).click();
   await saved();

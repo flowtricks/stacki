@@ -27,6 +27,8 @@ interface GitChipProps {
   readonly changesSignal?: unknown;
   /** Opens a changed file from that list, where the host has somewhere to open it. */
   readonly onOpenFile?: ((path: string) => void) | undefined;
+  /** Puts a changed file back to the last commit; the list shows a Discard button on each row only where the host gives one. */
+  readonly onDiscardFile?: ((path: string) => void) | undefined;
 }
 
 interface RepositoryProps extends Pick<GitHost, 'project' | 'showToast'>, Omit<GitChipProps, 'session'> {
@@ -115,6 +117,7 @@ function RepositoryGitChip(props: RepositoryProps) {
           info: props.info,
           signal: props.changesSignal,
           onOpenFile: props.onOpenFile,
+          onDiscardFile: props.onDiscardFile,
           showToast: props.showToast,
         }}
         info={props.info}

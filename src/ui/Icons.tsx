@@ -93,6 +93,7 @@ import {
   textSize as centralTextSize,
   toggle as centralToggle,
   trashCanSimple as centralTrashCanSimple,
+  redo as centralRedo,
   undo as centralUndo,
   unlink as centralUnlink,
   upload as centralUpload,
@@ -326,6 +327,8 @@ export const UploadCloudIcon = centralIcon(centralUpload);
 export const BracesIcon = centralIcon(centralBraces);
 
 export const ResetIcon = centralIcon(centralUndo);
+
+export const RedoIcon = centralIcon(centralRedo);
 
 export const DragIcon = centralIcon(centralDrag);
 
