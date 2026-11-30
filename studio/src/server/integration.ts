@@ -21,6 +21,7 @@ import { sourceWatch } from '../features/project/sourceWatch';
 import { parseProfile } from '../features/auth/profile';
 import { requestPerson } from '../features/auth/requestPerson';
 import { GITHUB_PROVIDER_ID, identityProvider } from '../../vendor/stacki/shared/properties/memberIdentity';
+import { parseStudioChunkPath, studioChunkContentType, STUDIO_CHUNK_CACHE_CONTROL, STUDIO_CHUNK_DIRECTORY } from '../shared/studioChunks';
 import type { Duplex } from 'node:stream';
 import type { AstroIntegration } from 'astro';
 import { readFile, writeFile, access, mkdir } from 'node:fs/promises';
@@ -280,6 +281,19 @@ async function handleRequestInWorkspace(
   }
   if (url.pathname === '/studio/api/upload' && request.method === 'POST') {
     await uploadAsset(request, response, options, rooms, url);
+    return;
+  }
+  const chunk = parseStudioChunkPath(url.pathname);
+  if (chunk !== undefined) {
+    // The name matched a strict pattern with no slash or dot in it, so it cannot leave the chunk directory.
+    const bytes = await readFile(path.join(options.assets, STUDIO_CHUNK_DIRECTORY, `${chunk.name}.${chunk.extension}`)).catch(() => undefined);
+    if (bytes === undefined) {
+      json(response, 404, { error: 'Not found' });
+      return;
+    }
+    response.setHeader('Content-Type', studioChunkContentType(chunk));
+    response.setHeader('Cache-Control', STUDIO_CHUNK_CACHE_CONTROL);
+    response.end(bytes);
     return;
   }
   const name = url.pathname === '/studio' || url.pathname === '/studio/' ? 'index.html' : url.pathname.slice('/studio/'.length);
