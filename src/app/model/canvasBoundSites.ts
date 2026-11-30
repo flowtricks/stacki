@@ -25,13 +25,18 @@ export const CANDIDATES_MAX = 200;
 export const TARGETS_MAX = 400;
 
 /** A loop around a text: its item name and the list it reads, as a path. */
-export type LoopHead = { readonly item: string; readonly list: string };
+export type LoopHead = { readonly item: string; readonly list: string; readonly exact: boolean };
 
 export interface Candidate {
   readonly node: CanvasSourceNode;
   readonly parent: CanvasSourceNode;
   readonly expression: string;
   readonly loops: readonly LoopHead[];
+  /**
+   * Copy N of the text is item N: every loop reads its list as written and nothing between the loop and the text
+   * (a condition, an expression) can leave a copy out. Only then is a copy told apart by its position.
+   */
+  readonly ordered: boolean;
 }
 
 export interface Resolved {
@@ -40,6 +45,8 @@ export interface Resolved {
   readonly suffix: string;
   /** What the source holds for this text, as a path: `cards[2].title`. */
   readonly path: string;
+  /** The copy of an ordered loop this entry is, by position. */
+  readonly copy?: { readonly index: number; readonly of: number };
   readonly outcome: { readonly ok: true; readonly site: BoundTextSite } | { readonly ok: false; readonly block: BoundTextBlock };
 }
 
@@ -49,26 +56,34 @@ const NO_LOOPS: Candidate['loops'] = [];
 // inside a loop whose head is code the walk cannot read is left alone.
 export function candidatesOf(source: string, nodes: readonly CanvasSourceNode[]): Candidate[] {
   const found: Candidate[] = [];
-  const stack: { readonly node: CanvasSourceNode; readonly parent: CanvasSourceNode | undefined; readonly loops: Candidate['loops'] | undefined }[] = nodes
-    .map((node) => ({ node, parent: undefined, loops: NO_LOOPS }))
-    .reverse();
+  const stack: {
+    readonly node: CanvasSourceNode;
+    readonly parent: CanvasSourceNode | undefined;
+    readonly loops: Candidate['loops'] | undefined;
+    readonly ordered: boolean;
+  }[] = nodes.map((node) => ({ node, parent: undefined, loops: NO_LOOPS, ordered: true })).reverse();
   for (let visited = 0; stack.length > 0 && visited < 20_000; visited++) {
     const entry = stack.pop();
     assert(entry !== undefined, 'The candidate walk has an entry');
-    const { node, parent, loops } = entry;
+    const { node, parent, loops, ordered } = entry;
     const own = node.kind === 'map' ? boundLoopOf(node.head ?? '') : undefined;
     const inside = loops === undefined || (node.kind === 'map' && own === undefined) ? undefined : own === undefined ? loops : [...loops, own];
     if (node.kind === 'expr' && loops !== undefined && parent !== undefined && (parent.kind === 'element' || parent.kind === 'component')) {
       const expression = node.start === undefined || node.end === undefined ? '' : source.slice(node.start + 1, node.end - 1).trim();
       if (parseBoundPath(expression) !== undefined) {
-        found.push({ node, parent, expression, loops });
+        found.push({ node, parent, expression, loops, ordered: ordered && (loops?.every((loop) => loop.exact) ?? false) });
       }
     }
     for (const child of [...(node.children ?? [])].reverse()) {
-      stack.push({ node: child, parent: node, loops: inside });
+      stack.push({ node: child, parent: node, loops: inside, ordered: ordered && !leavesCopiesOut(node, loops) });
     }
   }
   return found;
+}
+
+// A condition or an expression between a loop and the text can leave a copy out, so copy N would no longer be item N.
+export function leavesCopiesOut(node: { readonly kind: string }, loops: readonly unknown[] | undefined): boolean {
+  return loops !== undefined && loops.length > 0 && ['cond', 'branch', 'expr'].includes(node.kind);
 }
 
 export async function resolveCandidate(environment: BoundTextEnvironment, candidate: Candidate, budget: number): Promise<Resolved[]> {
@@ -83,16 +98,41 @@ export async function resolveCandidate(environment: BoundTextEnvironment, candid
   const count = (list: string) => resolveBoundList(environment, list);
   await enumerate(count, candidate.loops, [], combinations, Math.min(budget, BOUND_TEXT_LIMITS.itemsMax), failures);
   const results: Resolved[] = [];
-  for (const combination of combinations) {
+  // Copy N is item N when the loops are read as written and every item was counted: each field of each copy is then its own text.
+  const copies = candidate.ordered && failures.length === 0 && combinations.length > 0 && combinations.length < budget ? combinations.length : undefined;
+  for (const [position, combination] of combinations.entries()) {
     const path = expressionInLoops(candidate.expression, combination);
     const suffix = combination.map((loop) => `~${loop.index}`).join('');
-    results.push({ candidate, suffix, path, outcome: await resolveBoundText(environment, path) });
+    const copy = copies === undefined ? undefined : { index: position, of: copies };
+    results.push({ candidate, suffix, path, ...(copy === undefined ? {} : { copy }), outcome: await resolveBoundText(environment, path) });
+  }
+  if (copies !== undefined) {
+    return sharedValues(results);
   }
   const editable = results.filter((entry) => entry.outcome.ok);
   const first = results.find((entry) => !entry.outcome.ok)?.outcome;
   // Every text that is not editable says why when it is double-clicked, one refusal per text however many items fail.
   const block = first !== undefined && !first.ok ? first.block : failures[0]?.block;
   return [...editable, ...(block === undefined || (editable.length > 0 && results.length === editable.length) ? [] : [refused(candidate, block)])];
+}
+
+// Copies told apart by position: each one stands on its own, so a copy that cannot be written is refused alone. A literal that
+// several copies print (a const the items point at) is one value used by other items: writing it would change them too.
+function sharedValues(results: readonly Resolved[]): Resolved[] {
+  const uses = new Map<string, number>();
+  for (const entry of results) {
+    if (entry.outcome.ok) {
+      const key = `${entry.outcome.site.file}\u0000${entry.outcome.site.start}`;
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
+  }
+  return results.map((entry) => {
+    if (!entry.outcome.ok || (uses.get(`${entry.outcome.site.file}\u0000${entry.outcome.site.start}`) ?? 0) < 2) {
+      return entry;
+    }
+    const block: BoundTextBlock = { reason: 'shared', file: entry.outcome.site.file, detail: 'Other items print this same value.' };
+    return { ...entry, outcome: { ok: false as const, block } };
+  });
 }
 
 export function refused(candidate: Candidate, block: BoundTextBlock): Resolved {

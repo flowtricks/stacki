@@ -55,11 +55,23 @@ it was the case the first release never covered (`canvasTextBinding.ts` reads a 
 
 ### Loops over data and collections (1.4.23)
 
-A loop's copies share one source line, so the canvas finds a copy by its words and keys it by its item (`~2`, nested `~1~0`; a
-collection entry `~c3`). Every item is followed to the string it prints; the text is offered only when **all** items lead to a
-plain string and no two print the same words. Otherwise the text stays one refused text that names the first reason (a list
-fetched at run time is `call`, a joined or computed item `concatenation` / `computed`, repeated words `duplicate`, a loop head
-the walk cannot read `loop`) and nothing is written.
+A loop's copies share one source line, so each copy needs its own identity on the canvas. When the loop reads its list as written
+(`features.map(...)`, no filter, sort or slice) and nothing between the loop and the text (a condition, an expression) can leave a
+copy out, **copy N is item N**: the target carries `copy: { path, index, of }`, and the frame matches the click by the copy's
+position among the outermost elements carrying `path` (`inCopy`, `frameTextMatch.ts`), never by its words. Two cards titled
+"Global" are therefore two editable texts, and typing in copy 3 writes item 3's string only. If the page draws another number of
+copies than the editor counted, the frame falls back to the words.
+
+Each field of each copy is traced on its own and refused on its own: a computed item (`lorem.replace(...)`, reason `call`), a joined
+or templated one, or a literal that **other copies also print** (`text: lorem` for several items: reason `shared`, "a shared value
+that other items use too") is read-only with its reason, while the headings of the same loop stay editable. A const only one item
+points at is that item's own text.
+
+Where the position is not trustworthy (a filter, sort or slice on the list, a condition inside the loop, a collection loop) the
+canvas finds a copy by its words, keyed by its item (`~2`, nested `~1~0`; a collection entry `~c3`). Every item is then followed,
+the text is offered only when **all** items lead to a plain string and no two print the same words; otherwise it stays one refused
+text naming the first reason (a list fetched at run time is `call`, a joined or computed item `concatenation` / `computed`,
+repeated words `duplicate`, a loop head the walk cannot read `loop`) and nothing is written.
 
 A collection loop is followed only when the list is a top-level `const` read straight from `getCollection('literal')`
 (imported from `astro:content`). A `map` that builds new objects, a second source, a `let`, or a computed collection name is not

@@ -153,6 +153,8 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Этот текст берётся из изменяемой переменной (let или var) в {file}. Измените его там.',
   'preview.text.source.blocked.notText': '{path} не является строкой.',
   'preview.text.source.blocked.prop': 'Этот текст берётся из свойства. Измените его там, где используется компонент.',
+  'preview.text.source.blocked.shared':
+    'Этот текст — общее значение, которое используют и другие элементы, поэтому здесь его изменить нельзя. Измените его в {file}.',
   'preview.text.source.blocked.template': 'Этот текст строится из шаблона с выражениями в {file}. Измените его там.',
   'preview.text.source.blocked.unreadable': 'Не удалось прочитать файл данных {file}.',
   'preview.text.source.blocked.unsupported': '{file} — не скрипт проекта и не файл JSON, в который редактор может записывать.',

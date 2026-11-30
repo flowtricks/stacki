@@ -14,7 +14,7 @@ import type { ScanComponent } from '../../../shared/properties/projectScan';
 import { assert } from '../../../shared/core/assert';
 import { componentReference } from './componentReference';
 import type { BoundCollectionProps, BoundPropText } from './canvasBoundText';
-import { loopCombinations, type ListCounter, type LoopHead } from './canvasBoundSites';
+import { leavesCopiesOut, loopCombinations, type ListCounter, type LoopHead } from './canvasBoundSites';
 import { boundLoopOf, expressionInLoops, parseBoundPath, type BoundTextBlock } from '../../editor/boundText';
 import {
   REPEATS,
@@ -68,7 +68,7 @@ const EDITS_MAX = 1_000;
 export async function canvasPropEdits(document: CanvasTextDocument, context: PropTextContext): Promise<CanvasTextEdit[]> {
   const sites = propSiteReader(context);
   const edits: CanvasTextEdit[] = [];
-  for (const { instance, repeated, loops } of pageInstances(context.nodes).slice(0, INSTANCES_MAX)) {
+  for (const { instance, repeated, loops, ordered } of pageInstances(context.nodes).slice(0, INSTANCES_MAX)) {
     if (edits.length >= EDITS_MAX) {
       break;
     }
@@ -85,7 +85,7 @@ export async function canvasPropEdits(document: CanvasTextDocument, context: Pro
     }
     for (const site of await sites(component)) {
       if (repeated) {
-        edits.push(...(await loopedEdits({ instance, site, loops, scope, context })));
+        edits.push(...(await loopedEdits({ instance, site, loops, ordered, scope, context })));
         continue;
       }
       const followed = await followedBinding(instance, site, context);
@@ -115,6 +115,8 @@ async function loopedEdits(looped: {
   readonly instance: InstanceNode;
   readonly site: PropTextSite;
   readonly loops: readonly LoopHead[] | undefined;
+  /** Copy N is item N: the loops are read as written and nothing between them and the instance can leave a copy out. */
+  readonly ordered: boolean;
   readonly scope: string;
   readonly context: PropTextContext;
 }): Promise<CanvasTextEdit[]> {
@@ -154,6 +156,9 @@ async function loopedEdits(looped: {
   if (combinations.length === 0) {
     return refuse(failure);
   }
+  if (looped.ordered && failure === undefined && combinations.length < EDITS_MAX && loops.every((loop) => loop.exact)) {
+    return orderedCopies({ ...shown, expression: attr.value, combinations, context });
+  }
   const items: { readonly suffix: string; readonly followed: BoundPropText }[] = [];
   for (const combination of combinations) {
     const followed = await followedBinding(instance, site, context, expressionInLoops(attr.value, combination));
@@ -171,6 +176,46 @@ async function loopedEdits(looped: {
     const edit = boundPropEdit({ ...shown, followed });
     return { ...edit, target: { ...edit.target, key: `${edit.target.key}${suffix}` } };
   });
+}
+
+// Copy N of an ordered loop is item N, so each field of each copy is its own text: it is written alone when it leads to one plain
+// string, and refused alone when it does not. A literal that several copies print (a const the items point at) is a value used by
+// other items, so writing it would change them too: those copies are refused as shared. Repeated words are no problem here:
+// the copy's position says which item is meant, not its words.
+async function orderedCopies(copies: {
+  readonly instance: InstanceNode;
+  readonly site: PropTextSite;
+  readonly scope: string;
+  readonly label: string;
+  readonly expression: string;
+  readonly combinations: readonly (readonly { readonly item: string; readonly list: string; readonly index: number }[])[];
+  readonly context: PropTextContext;
+}): Promise<CanvasTextEdit[]> {
+  const { instance, site, scope, label, expression, combinations, context } = copies;
+  const followed: { readonly path: string; readonly suffix: string; readonly text: BoundPropText | undefined }[] = [];
+  for (const combination of combinations) {
+    const path = expressionInLoops(expression, combination);
+    followed.push({ path, suffix: combination.map((loop) => `~${loop.index}`).join(''), text: await followedBinding(instance, site, context, path) });
+  }
+  const uses = new Map<string, number>();
+  for (const { text } of followed) {
+    if (text?.source !== undefined) {
+      uses.set(text.source, (uses.get(text.source) ?? 0) + 1);
+    }
+  }
+  const edits: CanvasTextEdit[] = [];
+  for (const [index, { path, suffix, text }] of followed.entries()) {
+    if (text === undefined) {
+      continue;
+    }
+    const shared = text.source !== undefined && (uses.get(text.source) ?? 0) > 1;
+    const result: BoundPropText = shared
+      ? blockedLoopText(path, { reason: 'shared', file: text.bound.file, detail: 'Other items print this same value.' })
+      : text;
+    const edit = boundPropEdit({ instance, site, followed: result, scope, label });
+    edits.push({ ...edit, target: { ...edit.target, key: `${edit.target.key}${suffix}`, copy: { path: scope, index, of: followed.length } } });
+  }
+  return edits;
 }
 
 // The refusal a double click names, as the block it was raised from.
@@ -196,6 +241,7 @@ const NAMED_REASONS: readonly BoundTextBlock['reason'][] = [
   'ambiguous',
   'not-text',
   'duplicate',
+  'shared',
 ];
 function blockedLoopText(expression: string, block: BoundTextBlock | undefined): BoundPropText {
   const named = block !== undefined && NAMED_REASONS.includes(block.reason);
@@ -232,6 +278,7 @@ function htmlFollowed(followed: BoundPropText): BoundPropText {
   }
   return {
     value: '',
+    ...(followed.source === undefined ? {} : { source: followed.source }),
     bound: bound.kind === 'source' ? { kind: 'blocked', expression: bound.expression, file: bound.file, reason: 'computed' } : bound,
     apply: () => Promise.reject(new Error('HTML from data is edited in its source')),
   };
@@ -412,26 +459,32 @@ function textRuns(children: readonly InlineNode[]) {
 // expression (`{show && <X />}`) are the page's code and stay out, as before.
 function pageInstances(
   nodes: readonly PropNode[],
-): { readonly instance: InstanceNode; readonly repeated: boolean; readonly loops: readonly LoopHead[] | undefined }[] {
+): { readonly instance: InstanceNode; readonly repeated: boolean; readonly loops: readonly LoopHead[] | undefined; readonly ordered: boolean }[] {
   type Place = 'once' | 'loop' | 'code';
   // `loops` are the loops around a node, outermost first; undefined once one of them reads code the walk cannot follow.
   type Around = readonly LoopHead[] | undefined;
-  const found: { readonly instance: InstanceNode; readonly repeated: boolean; readonly loops: Around }[] = [];
-  const queue: { readonly node: PropNode; readonly place: Place; readonly loops: Around }[] = nodes.map((node) => ({ node, place: 'once', loops: [] }));
+  const found: { readonly instance: InstanceNode; readonly repeated: boolean; readonly loops: Around; readonly ordered: boolean }[] = [];
+  const queue: { readonly node: PropNode; readonly place: Place; readonly loops: Around; readonly ordered: boolean }[] = nodes.map((node) => ({
+    node,
+    place: 'once',
+    loops: [],
+    ordered: true,
+  }));
   for (let index = 0; index < queue.length && index < 10_000; index++) {
     const entry = queue[index];
     if (!entry) {
       continue;
     }
     if (isInstance(entry.node) && entry.place !== 'code') {
-      found.push({ instance: entry.node, repeated: entry.place === 'loop', loops: entry.loops });
+      found.push({ instance: entry.node, repeated: entry.place === 'loop', loops: entry.loops, ordered: entry.ordered });
     }
     // A loop wins over the code around it: its copies print whatever sits inside.
     const place: Place = entry.node.kind === 'map' || entry.place === 'loop' ? 'loop' : REPEATS.includes(entry.node.kind) ? 'code' : entry.place;
     const own = entry.node.kind === 'map' ? boundLoopOf(entry.node.head ?? '') : undefined;
     const loops: Around =
       entry.loops === undefined || (entry.node.kind === 'map' && own === undefined) ? undefined : own === undefined ? entry.loops : [...entry.loops, own];
-    queue.push(...childrenOf(entry.node).map((node) => ({ node, place, loops })));
+    const ordered = entry.ordered && !leavesCopiesOut(entry.node, entry.loops);
+    queue.push(...childrenOf(entry.node).map((node) => ({ node, place, loops, ordered })));
   }
   return found;
 }

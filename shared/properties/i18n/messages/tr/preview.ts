@@ -154,6 +154,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Bu metin {file} içinde değişebilen bir değişkenden (let veya var) geliyor: orada düzenleyin.',
   'preview.text.source.blocked.notText': '{path} bir dizge değil.',
   'preview.text.source.blocked.prop': 'Bu metin bir prop’tan geliyor; bileşenin kullanıldığı yerde düzenleyin.',
+  'preview.text.source.blocked.shared': 'Bu metin diğer öğelerin de kullandığı ortak bir değer, bu yüzden buradan değiştirilmez: {file} içinde düzenleyin.',
   'preview.text.source.blocked.template': 'Bu metin {file} içinde ifadeler içeren bir şablondan oluşturuluyor: orada düzenleyin.',
   'preview.text.source.blocked.unreadable': '{file} veri dosyası okunamadı.',
   'preview.text.source.blocked.unsupported': '{file}, bu düzenleyicinin yazabileceği bir proje betiği veya JSON dosyası değil.',

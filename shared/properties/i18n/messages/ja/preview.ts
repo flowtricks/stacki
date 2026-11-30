@@ -154,6 +154,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'このテキストは {file} の変更可能な変数（let または var）から来ています。そちらで編集してください。',
   'preview.text.source.blocked.notText': '{path} は文字列ではありません。',
   'preview.text.source.blocked.prop': 'このテキストは prop から来ています。コンポーネントを使用している場所で編集してください。',
+  'preview.text.source.blocked.shared': 'このテキストは他の項目でも使われている共有の値のため、ここからは変更できません。{file} で編集してください。',
   'preview.text.source.blocked.template': 'このテキストは {file} で式を含むテンプレートから生成されています。そちらで編集してください。',
   'preview.text.source.blocked.unreadable': 'データファイル {file} を読み込めませんでした。',
   'preview.text.source.blocked.unsupported': '{file} は、このエディターが書き込めるプロジェクトのスクリプトまたは JSON ファイルではありません。',

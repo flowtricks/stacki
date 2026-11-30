@@ -154,6 +154,8 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Ce texte provient d’une variable qui peut changer (let ou var) dans {file} : modifiez-le là-bas.',
   'preview.text.source.blocked.notText': '{path} n’est pas une chaîne de texte.',
   'preview.text.source.blocked.prop': 'Ce texte provient d’une prop ; modifiez-le là où le composant est utilisé.',
+  'preview.text.source.blocked.shared':
+    'Ce texte est une valeur partagée que d’autres éléments utilisent aussi ; il n’est donc pas modifié ici : modifiez-le dans {file}.',
   'preview.text.source.blocked.template': 'Ce texte est construit avec un modèle contenant des expressions dans {file} : modifiez-le là-bas.',
   'preview.text.source.blocked.unreadable': 'Le fichier de données {file} n’a pas pu être lu.',
   'preview.text.source.blocked.unsupported': '{file} n’est pas un script du projet ni un fichier JSON que cet éditeur peut écrire.',

@@ -63,6 +63,7 @@ export const BOUND_TEXT_BLOCKS = [
   'not-text',
   'prop',
   'runtime',
+  'shared',
   'template',
   'unreadable',
   'unsupported',
@@ -205,7 +206,7 @@ export function expressionInLoops(expression: string, loops: readonly BoundTextL
 }
 
 /** The loop a `map` node's head names: its item, and the list as a path. Undefined when the head is code the walk cannot follow. */
-export function boundLoopOf(head: string): { readonly item: string; readonly list: string } | undefined {
+export function boundLoopOf(head: string): { readonly item: string; readonly list: string; readonly exact: boolean } | undefined {
   const parsed = parseLoopHead(head);
   if (parsed === undefined) {
     return undefined;
@@ -214,7 +215,8 @@ export function boundLoopOf(head: string): { readonly item: string; readonly lis
   if (source === undefined || source.kind !== 'list') {
     return undefined;
   }
-  return { item: parsed.item, list: source.path };
+  // `exact`: the loop reads the list as written, so copy N is item N. A filter, sort or slice keeps each item's words but not their place.
+  return { item: parsed.item, list: source.path, exact: parsed.source.trim() === source.path };
 }
 
 /** The string literal `expression` reads, or why it cannot be written back. */

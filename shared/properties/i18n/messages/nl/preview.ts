@@ -155,6 +155,8 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Deze tekst komt uit een variabele die kan veranderen (let of var) in {file}: bewerk hem daar.',
   'preview.text.source.blocked.notText': '{path} is geen string.',
   'preview.text.source.blocked.prop': 'Deze tekst komt uit een prop; bewerk hem waar het component wordt gebruikt.',
+  'preview.text.source.blocked.shared':
+    'Deze tekst is een gedeelde waarde die ook andere items gebruiken, dus hij wordt hier niet gewijzigd: bewerk hem in {file}.',
   'preview.text.source.blocked.template': 'Deze tekst wordt in {file} opgebouwd uit een template met expressies: bewerk hem daar.',
   'preview.text.source.blocked.unreadable': 'Het gegevensbestand {file} kon niet worden gelezen.',
   'preview.text.source.blocked.unsupported': '{file} is geen projectscript of JSON-bestand dat deze editor kan schrijven.',

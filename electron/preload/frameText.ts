@@ -2,7 +2,7 @@ import type { CanvasTextTarget, CanvasTextCatalog } from '../../shared/propertie
 import { isEditableThroughProps, textReach } from '../../shared/properties/closedComponentReach';
 import { pathsOf, canvasTextSourceMatches, runsOf, elementsWithPath } from './frameRegions';
 import { canvasDragged } from './frameInteraction';
-import { matchCanvasText, canvasTextRect, elementsAt } from './frameTextMatch';
+import { matchCanvasText, canvasTextRect, elementsAt, inCopy } from './frameTextMatch';
 import { createCanvasTextSession } from './frameTextSession';
 import { awaitingRichRender, settleRichRender } from './frameRichText';
 import { installTextMarks } from './frameTextMarks';
@@ -404,8 +404,10 @@ export function refuseBlockedText(catalog: CanvasTextCatalog, event: MouseEvent,
   if (!(clicked instanceof Element)) {
     return;
   }
-  const blocked = (catalog.blocked ?? []).find((entry) =>
-    [...(runsOf(entry.path) ?? []), ...inlineTextRuns(entry.path)].some((run) => run.some((node) => node.parentElement === clicked)),
+  const blocked = (catalog.blocked ?? []).find(
+    (entry) =>
+      inCopy(entry.copy, clicked) &&
+      [...(runsOf(entry.path) ?? []), ...inlineTextRuns(entry.path)].some((run) => run.some((node) => node.parentElement === clicked)),
   );
   if (!blocked) {
     return;

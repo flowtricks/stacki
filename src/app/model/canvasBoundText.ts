@@ -210,7 +210,7 @@ function withoutRepeats(resolved: readonly Resolved[]): Resolved[] {
   const wordsKey = (entry: Resolved & { readonly outcome: { readonly ok: true; readonly site: BoundTextSite } }) =>
     `${entry.candidate.node.id ?? ''}\u0000${entry.outcome.site.value.trim()}`;
   for (const entry of resolved) {
-    if (entry.outcome.ok && entry.suffix !== '') {
+    if (entry.outcome.ok && entry.suffix !== '' && entry.copy === undefined) {
       const key = wordsKey({ ...entry, outcome: entry.outcome });
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -218,7 +218,7 @@ function withoutRepeats(resolved: readonly Resolved[]): Resolved[] {
   const kept: Resolved[] = [];
   const reported = new Set<string>();
   for (const entry of resolved) {
-    if (!entry.outcome.ok || entry.suffix === '' || (counts.get(wordsKey({ ...entry, outcome: entry.outcome })) ?? 0) === 1) {
+    if (!entry.outcome.ok || entry.suffix === '' || entry.copy !== undefined || (counts.get(wordsKey({ ...entry, outcome: entry.outcome })) ?? 0) === 1) {
       kept.push(entry);
       continue;
     }
@@ -255,21 +255,29 @@ function sourceEdit(
   };
   const editable = site.file === document.file || host.writeModule !== undefined;
   return {
-    target: { ...target, key: `${target.key}${entry.suffix}` },
+    target: { ...target, key: `${target.key}${entry.suffix}`, ...copyOf(target, entry) },
     bound: editable ? bound : { kind: 'blocked', expression: entry.path, file: site.file, reason: 'unsupported' },
     apply: (value) => commitSource({ document, host, words, site, expression: entry.path, value: canvasTypedText(site.value, value) }),
   };
+}
+
+// Where a copy of the loop is told apart by position: the element that prints the item, counted among the loop's copies of it.
+function copyOf(
+  target: { readonly parent: string },
+  entry: Resolved,
+): { readonly copy?: { readonly path: string; readonly index: number; readonly of: number } } {
+  return entry.copy === undefined ? {} : { copy: { path: target.parent, ...entry.copy } };
 }
 
 function blockedEdit(document: CanvasTextDocument, entry: Resolved, block: BoundTextBlock): CanvasTextEdit | undefined {
   const { candidate } = entry;
   const key = document.pathFor(candidate.node.id ?? '');
   const target = canvasTextTarget(candidate.node, candidate.parent, entry.path, 'Edit source', document.pathFor);
-  if (key === undefined || target === undefined || entry.suffix !== '') {
+  if (key === undefined || target === undefined || (entry.suffix !== '' && entry.copy === undefined)) {
     return undefined;
   }
   return {
-    target: { ...target, value: '' },
+    target: { ...target, key: `${target.key}${entry.suffix}`, value: '', ...copyOf(target, entry) },
     bound: {
       kind: 'blocked',
       expression: entry.path,
@@ -325,6 +333,8 @@ async function commitSource(commit: Commit): Promise<void> {
 /** A prop's binding followed to its string: the words it prints, what the canvas says of it, and the write. */
 export interface BoundPropText {
   readonly value: string;
+  /** Names the literal the words come from, so two copies that print the same one are known to share it. */
+  readonly source?: string;
   readonly bound: CanvasBoundText;
   readonly apply: (typed: string) => Promise<void>;
 }
@@ -358,6 +368,7 @@ export function boundPropReader(
     }
     return {
       value: site.value,
+      source: siteKey(site),
       bound: { kind: 'source', expression: path, file: site.file === document.file ? '' : site.file, uses: 1 },
       apply: (typed) => commitSource({ document, host, words, site, expression: path, value: canvasTypedText(site.value, typed) }),
     };

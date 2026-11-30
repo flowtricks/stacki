@@ -151,6 +151,8 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'यह टेक्स्ट {file} में ऐसे वेरिएबल (let या var) से आता है जो बदल सकता है: इसे वहीं संपादित करें।',
   'preview.text.source.blocked.notText': '{path} स्ट्रिंग नहीं है।',
   'preview.text.source.blocked.prop': 'यह टेक्स्ट किसी prop से आता है; इसे वहाँ संपादित करें जहाँ कंपोनेंट इस्तेमाल हुआ है।',
+  'preview.text.source.blocked.shared':
+    'यह टेक्स्ट एक साझा मान है जिसे दूसरे आइटम भी इस्तेमाल करते हैं, इसलिए इसे यहाँ से नहीं बदला जाता: इसे {file} में संपादित करें।',
   'preview.text.source.blocked.template': 'यह टेक्स्ट {file} में एक्सप्रेशन वाले टेम्पलेट से बनता है: इसे वहीं संपादित करें।',
   'preview.text.source.blocked.unreadable': 'डेटा फ़ाइल {file} पढ़ी नहीं जा सकी।',
   'preview.text.source.blocked.unsupported': '{file} प्रोजेक्ट की ऐसी स्क्रिप्ट या JSON फ़ाइल नहीं है जिसमें यह संपादक लिख सके।',

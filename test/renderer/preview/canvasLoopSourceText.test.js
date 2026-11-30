@@ -174,16 +174,25 @@ async function refusal(source, modules) {
   return found[0].bound;
 }
 
-test('items that print the same words cannot be told apart: refused, naming the reason', async () => {
-  const bound = await refusal(page(LOOP.replace(' text={feature.text}', ''), "const features = [{ title: 'Same' }, { title: 'Same' }];"));
+const FILTERED = '{features.filter(Boolean).map((feature) => <Card heading={feature.title} />)}';
+
+test('where a filter hides the copies’ positions, items that print the same words cannot be told apart: refused, naming the reason', async () => {
+  const bound = await refusal(page(FILTERED, "const features = [{ title: 'Same' }, { title: 'Same' }];"));
   assert.equal(bound.reason, 'duplicate');
 });
 
-test('an item that is joined or computed refuses the whole text with that reason', async () => {
-  const joined = await refusal(page(LOOP.replace(' text={feature.text}', ''), "const features = [{ title: 'a' }, { title: 'b' + 'c' }];"));
-  assert.equal(joined.reason, 'concatenation');
-  const templated = await refusal(page(LOOP.replace(' text={feature.text}', ''), 'const features = [{ title: `a ${name}` }];'));
-  assert.equal(templated.reason, 'template');
+test('items that are joined or computed are refused one copy at a time, and the others stay editable', async () => {
+  const source = page(LOOP.replace(' text={feature.text}', ''), "const features = [{ title: 'a' }, { title: 'b' + 'c' }, { title: `x ${name}` }];");
+  const { found, applied } = await plan(source);
+  assert.deepEqual(
+    found.map((entry) => (entry.bound.kind === 'blocked' ? entry.bound.reason : 'source')),
+    ['source', 'concatenation', 'template'],
+  );
+  await assert.rejects(found[1].apply('Typed'));
+  await found[0].apply('A');
+  assert.equal(applied.length, 1);
+  const unordered = await refusal(page(FILTERED, "const features = [{ title: 'a' }, { title: 'b' + 'c' }];"));
+  assert.equal(unordered.reason, 'concatenation', 'without positions the loop is refused as a whole, as before');
 });
 
 test('a list the editor cannot count, or a loop head it cannot read, is named as a loop and never written', async () => {
@@ -235,4 +244,143 @@ test('sorting, filtering and slicing keep each item’s words, so a copy is stil
     ['Fast', 'Safe', 'Open'],
     'every item is offered; the ones the page does not print never match a word on the canvas',
   );
+});
+
+// The owner's page: duplicate headings, a computed text, and texts that are one shared const. Each field of each copy is traced on
+// its own and keyed by the copy's position, so a repeated heading stays editable and a refusal names only the copy it belongs to.
+const OWNER_FRONTMATTER = [
+  'const lorem = "Lorem ipsum dolor sit amet";',
+  'const features = [',
+  '  { heading: "User focused", icon: featureFocus, text: lorem.replace("dolor sit", "<strong>dolor sit</strong>") },',
+  '  { heading: "Global", icon: featureGlobal, text: lorem },',
+  '  { heading: "Global", icon: featureGlobal, text: lorem },',
+  '  { heading: "User focused", icon: featureFocus, text: lorem },',
+  '];',
+].join('\n');
+const OWNER_LOOP = '{features.map((feature) => <Card heading={feature.heading} icon={feature.icon} text={feature.text} />)}';
+
+test('owner fixture: repeated headings are all editable, each by the position of its copy', async () => {
+  const { found, applied, source } = await plan(page(OWNER_LOOP, OWNER_FRONTMATTER));
+  const headings = forProp(found, 'heading');
+  assert.equal(headings.length, 4);
+  assert.ok(headings.every((entry) => entry.bound.kind === 'source'));
+  assert.deepEqual(
+    headings.map((entry) => entry.target.copy),
+    [0, 1, 2, 3].map((index) => ({ path: headings[0].target.scope, index, of: 4 })),
+  );
+  assert.equal(new Set(headings.map((entry) => entry.target.key)).size, 4);
+  await headings[2].apply('Worldwide');
+  assert.equal(applied.length, 1);
+  const first = source.indexOf('heading: "Global"');
+  const second = source.indexOf('heading: "Global"', first + 1);
+  assert.equal(
+    applied[0].source,
+    source.slice(0, second) + 'heading: "Worldwide"' + source.slice(second + 'heading: "Global"'.length),
+    'copy 3 writes item 3 only',
+  );
+});
+
+test('owner fixture: the computed text and the shared const are refused per copy, headings in the same loop stay editable', async () => {
+  const { found, applied, writes } = await plan(page(OWNER_LOOP, OWNER_FRONTMATTER));
+  const texts = forProp(found, 'text');
+  assert.equal(texts.length, 4, 'one refused text per copy, not one for the loop');
+  assert.deepEqual(
+    texts.map((entry) => [entry.bound.kind, entry.bound.reason]),
+    [
+      ['blocked', 'call'],
+      ['blocked', 'shared'],
+      ['blocked', 'shared'],
+      ['blocked', 'shared'],
+    ],
+  );
+  assert.deepEqual(
+    texts.map((entry) => entry.target.copy.index),
+    [0, 1, 2, 3],
+  );
+  assert.equal(new Set(texts.map((entry) => entry.target.key)).size, 4);
+  for (const entry of texts) {
+    await assert.rejects(entry.apply('Typed'));
+  }
+  assert.deepEqual([applied, writes], [[], []]);
+  assert.equal(forProp(found, 'icon').length, 0, 'a prop that is not text offers nothing');
+});
+
+test('a const used by one item only is that item’s own text and stays editable', async () => {
+  const source = page(LOOP.replace(' text={feature.text}', ''), "const one = 'Solo';\nconst features = [{ title: one }, { title: 'Other' }];");
+  const { found, applied } = await plan(source);
+  assert.deepEqual(
+    found.map((entry) => entry.bound.kind),
+    ['source', 'source'],
+  );
+  await found[0].apply('Alone');
+  assert.match(applied[0].source, /const one = 'Alone'/);
+});
+
+test('a loop whose copies may be filtered, sorted or hidden is not indexed by position: it keeps matching by words', async () => {
+  const { found } = await plan(page('{features.filter(Boolean).map((feature) => <Card heading={feature.heading} />)}', OWNER_FRONTMATTER));
+  assert.ok(found.length > 0);
+  assert.ok(found.every((entry) => entry.target.copy === undefined));
+  const hidden = await plan(page('{features.map((feature) => feature.heading && <Card heading={feature.heading} />)}', OWNER_FRONTMATTER));
+  assert.ok(hidden.found.every((entry) => entry.target.copy === undefined));
+});
+
+test('element text in the same loop is indexed the same way', async () => {
+  const body = '{features.map((feature) => <h3>{feature.heading}</h3>)}';
+  const source = page(body, OWNER_FRONTMATTER);
+  const model = parsed(source);
+  const { canvasBoundEdits } = loadRenderer('src/app/model/canvasBoundText.ts');
+  const tree = createTreeIndex(model.nodes);
+  const applied = [];
+  const document = { file: PAGE_FILE, source, nodes: model.nodes, pathFor: (id) => tree.path(id), apply: async (next) => applied.push(next) };
+  const host = { readModule: async () => undefined, readFile: async () => undefined };
+  const edits = await canvasBoundEdits(document, host, { saved: () => '', undo: '', sourceChanged: '' });
+  const targets = edits.filter((entry) => entry.bound.kind === 'source');
+  assert.deepEqual(
+    targets.map((entry) => entry.target.copy.index),
+    [0, 1, 2, 3],
+  );
+  await targets[3].apply('Last');
+  assert.equal((applied[0].match(/heading: "User focused"/g) ?? []).length, 1, 'only copy 4 changed');
+  assert.match(applied[0], /heading: "Last", icon: featureFocus, text: lorem \}/);
+});
+
+test('frame: with two cards titled alike, a click in copy 3 matches the target of item 3, never item 2', async () => {
+  const { matchCanvasText, inCopy } = loadRenderer('electron/preload/frameTextMatch.ts');
+  const { found } = await plan(page(OWNER_LOOP, OWNER_FRONTMATTER));
+  const headings = forProp(found, 'heading');
+  const scope = headings[0].target.scope;
+  const host = document.createElement('div');
+  host.innerHTML = ['User focused', 'Global', 'Global', 'User focused']
+    .map((words) => `<div data-avb-p="${scope}"><h3 data-avb-p="${headings[0].target.parent}">${words}</h3></div>`)
+    .join('');
+  document.body.append(host);
+  try {
+    const titles = [...host.querySelectorAll('h3')];
+    const matches = (copy) => headings.map((entry) => matchCanvasText(entry.target, titles[copy]) !== undefined);
+    assert.deepEqual(matches(1), [false, true, false, false], 'copy 2 is item 2');
+    assert.deepEqual(matches(2), [false, false, true, false], 'copy 3 is item 3, though item 2 spells the same words');
+    assert.deepEqual(matches(3), [false, false, false, true]);
+    // A page that draws another number of copies than the editor counted cannot be told by position: the words decide.
+    host.firstElementChild.remove();
+    assert.equal(inCopy(headings[1].target.copy, host.querySelector('h3')), true);
+  } finally {
+    host.remove();
+  }
+});
+
+test('frame: a refusal belongs to its own copy, so the editable copy beside it is not refused', async () => {
+  const { found } = await plan(page(OWNER_LOOP, OWNER_FRONTMATTER));
+  const texts = forProp(found, 'text');
+  const { inCopy } = loadRenderer('electron/preload/frameTextMatch.ts');
+  const scope = texts[0].target.scope;
+  const host = document.createElement('div');
+  host.innerHTML = [0, 1, 2, 3].map(() => `<div data-avb-p="${scope}"><p>words</p></div>`).join('');
+  document.body.append(host);
+  try {
+    const paragraphs = [...host.querySelectorAll('p')];
+    const owners = paragraphs.map((paragraph) => texts.findIndex((entry) => inCopy(entry.target.copy, paragraph)));
+    assert.deepEqual(owners, [0, 1, 2, 3], 'each copy is named by exactly its own refusal');
+  } finally {
+    host.remove();
+  }
 });
