@@ -225,7 +225,11 @@ leaves main through `explainGitFailure` (`electron/git/gitFailure.ts`): a locked
 rejected push (never forced), timeout, a missing git or a folder git does not trust becomes a referenced sentence; anything else keeps
 git's words. `git:info` throws, instead of answering "not a repository", when git is missing or refuses the folder's owner.
 `git:status` and `git:info` read `status --porcelain=v1 -z`: paths are unquoted and relative to the project folder, which may sit inside
-a larger repository, and a list over 20,000 files is refused rather than truncated. `git:commit` is scoped to the project folder, treats
+a larger repository, and a list over 20,000 files is refused rather than truncated. `git:info` also carries `changedLines`, the lines added
+plus deleted across the uncommitted work (`git diff --numstat` against HEAD, plus the lines of new text files), for the reminder to commit:
+a safe integer from 0 to 1,000,000 (`MAIN_LIMITS.changedLinesMax`; the renderer refuses more), read only while the worktree is dirty, binary
+files count 0, at most 200 new files and 256 KiB per file / 2 MiB in all are read per refresh (so it is a lower bound past them), and it is
+absent when it could not be counted (Studio reads no line counts) so only the time trigger applies. `git:commit` is scoped to the project folder, treats
 paths literally, takes long lists through a pathspec file, finishes a merge with a plain commit, and refuses to commit during a
 cherry-pick, revert or rebase. `git:checkout`, `git:merge`, `git:pull` and `git:restoreProject` refuse while one of those is unfinished;
 branch names are checked with `git check-ref-format --branch` and refs or names that start with a dash are refused before reaching git.

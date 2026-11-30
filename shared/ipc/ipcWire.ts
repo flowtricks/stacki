@@ -196,6 +196,8 @@ export type WireGitInfo = {
   /** The remote's default branch (origin/HEAD), else main or master: what publishing is expected to send. */
   readonly defaultBranch?: undefined | string;
   readonly dirtyFiles?: ReadonlyArray<string>;
+  /** Lines added plus deleted across the uncommitted work (never negative, capped by main); undefined when it could not be counted. */
+  readonly changedLines?: undefined | number;
   readonly hasUpstream?: boolean;
 };
 

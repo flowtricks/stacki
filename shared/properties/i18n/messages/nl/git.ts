@@ -252,11 +252,9 @@ export const messages = {
   'git.pull.unavailable': 'GitHub kon niet worden gecontroleerd. Er wordt automatisch opnieuw geprobeerd. {message}',
   'git.pull.upToDate': 'Al up-to-date met GitHub',
   'git.reminder.chip': 'Al {duration} niet-gecommitte wijzigingen',
-  'git.reminder.off': 'Uit',
-  'git.reminder.setting': 'Herinner me aan committen',
-  'git.reminder.settingValue': 'Herinner me aan committen: {interval}',
   'git.restore.fileBodyFinal':
     'Het gaat terug naar hoe het was in “{subject}”. Je huidige versie van het bestand wordt vervangen en dit kan niet ongedaan worden gemaakt.',
+  'git.reminder.lines': { one: '{count} gewijzigde regel nog niet gecommit', other: '{count} gewijzigde regels nog niet gecommit' },
   'git.studio.branchExists': 'Deze branch bestaat al.',
   'git.studio.branchGone': 'Deze branch bestaat niet meer.',
   'git.studio.branchLimit': 'Studio ondersteunt maximaal {max} branches.',

@@ -1,7 +1,7 @@
 // Goal: the reminder to commit stays whole in the Git panel at every width the left panel can take (260px to 600px),
-// in every language and for every time it can show: its line never reaches past the panel's edge, the panel never
-// scrolls sideways, the sentence wraps under itself and never under its dot, it takes at most two lines, and the
-// interval's clock stays at the end of the "Commit to" heading, centred on it, whatever the branch name's length.
+// in every language and for each reason it can give (time uncommitted, lines changed): its line never reaches past the
+// panel's edge, the panel never scrolls sideways, the sentence wraps under itself and never under its dot, and it takes
+// at most two lines, whatever the branch name's length.
 //
 //   node test/renderer/git/commitReminderChromium.test.js
 //
@@ -9,7 +9,8 @@
 // bundles the real GitChipView and styles.css into the History panel's own markup (`.panel.left` > `.panel-section` >
 // `.panel-body.history-body`, as src/features/history/HistoryPanel.tsx draws it) at the width under test, inside the
 // real LocaleProvider, with a reminder that is due. Each of the 18 languages is drawn at 260, 340 and 600px with the
-// longest times it can word (59 minutes, then 1, 23 and 9999 hours) under a short and a long branch name. The probe
+// longest times it can word (59 minutes, then 1, 23 and 9999 hours) and the largest line counts (200 and 1,000,000,
+// the most main reports, and the longest number the sentence can hold) under a short and a long branch name. The probe
 // counts the sentence's lines from its text's line boxes and reads every box against the panel's. Every wait is for a
 // condition (the document language the provider sets once a catalog arrives), polled once per animation frame and
 // bounded. Screenshots of the narrowest drawing per language are written to
@@ -23,14 +24,16 @@ const { repoPath } = require('../../helpers/sources.js');
 const WIDTHS_PX = [260, 340, 600];
 const LOCALES = ['en', 'es', 'fr', 'de', 'pt-BR', 'it', 'nl', 'pl', 'tr', 'ru', 'id', 'hi', 'ar', 'he', 'ja', 'ko', 'zh-CN', 'zh-TW'];
 const MINUTE_MS = 60_000;
-const DURATIONS_MS = [59 * MINUTE_MS, 60 * MINUTE_MS, 23 * 60 * MINUTE_MS, 9999 * 60 * MINUTE_MS];
+// Every reminder the panel can show: a time (the work's age in the sentence) and a count of changed lines.
+const REMINDERS = [
+  ...[59 * MINUTE_MS, 60 * MINUTE_MS, 23 * 60 * MINUTE_MS, 9999 * 60 * MINUTE_MS].map((durationMs) => ({ kind: 'time', durationMs })),
+  ...[200, 1_000_000].map((lines) => ({ kind: 'lines', lines })),
+];
 const BRANCHES = ['main', 'feature/a-branch-name-long-enough-to-wrap-the-heading'];
 const LINES_MAX = 2;
 const PANE_HEIGHT_PX = 400;
 // Sub-pixel layout rounds; an element this far past an edge is not overflowing.
 const EDGE_TOLERANCE_PX = 0.5;
-// The clock is centred on the heading when the two centres are this close.
-const CENTRE_TOLERANCE_PX = 1.5;
 
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
@@ -41,7 +44,7 @@ import GitChipView from ${JSON.stringify(repoPath('src/features/git/GitChipView.
 import { useCommitType } from ${JSON.stringify(repoPath('src/features/git/CommitTypePicker.tsx'))};
 
 const noop = () => {};
-function Harness({ branch, durationMs }) {
+function Harness({ branch, reminder }) {
   const commitType = useCommitType({ path: '/fixture', name: 'fixture' });
   const info = { isRepo: true, branch, branches: [branch], parked: [], head: 'a'.repeat(40), dirty: true, ahead: 0, trunk: branch };
   return React.createElement(GitChipView, {
@@ -50,16 +53,18 @@ function Harness({ branch, durationMs }) {
     picking: false, picked: undefined, changed: [], onDismissError: noop, onSwitch: noop, onMerge: noop, onDelete: noop,
     onNewBranch: noop, onCreateBranch: noop, onCommitMessage: noop, onRefreshFiles: noop, onTogglePicking: noop, onPick: noop,
     onCommit: noop, onPull: noop, incoming: { kind: 'ready', commits: 0 }, pullAccess: 'allowed', pullShortcut: undefined,
-    reminder: { setting: 60, state: { kind: 'due', sinceMs: 0 }, nowMs: durationMs, choose: noop },
+    reminder: reminder.kind === 'time'
+      ? { state: { kind: 'time', sinceMs: 0 }, nowMs: reminder.durationMs }
+      : { state: { kind: 'lines', lines: reminder.lines }, nowMs: 0 },
   });
 }
-window.mount = (locale, widthPx, branch, durationMs) => {
+window.mount = (locale, widthPx, branch, reminder) => {
   window.root?.unmount();
   document.documentElement.lang = '';
   const host = document.getElementById('host');
   host.innerHTML = '<div class="panel left" style="width:' + widthPx + 'px;height:${PANE_HEIGHT_PX}px"><div class="panel-section grow"><div id="body" class="panel-body history-body"></div></div></div>';
   window.root = createRoot(document.getElementById('body'));
-  window.root.render(React.createElement(LocaleProvider, { languageTags: [locale] }, React.createElement(Harness, { branch, durationMs })));
+  window.root.render(React.createElement(LocaleProvider, { languageTags: [locale] }, React.createElement(Harness, { branch, reminder })));
 };
 `;
 
@@ -85,9 +90,7 @@ window.steps = (() => {
       const panel = document.querySelector('.panel.left');
       const body = document.querySelector('.panel-body');
       const note = document.querySelector('.git-commit-reminder');
-      const heading = document.querySelector('.git-commit-heading');
-      const title = heading.querySelector('.git-commit-destination');
-      const clock = heading.querySelector('.git-commit-reminder-interval');
+      const title = document.querySelector('.git-commit-destination');
       const range = document.createRange();
       range.selectNodeContents(note);
       // One rectangle per line box of the sentence (a line can hold several runs, so tops are what count).
@@ -98,18 +101,15 @@ window.steps = (() => {
       const textStart = rtl ? box(note).right - 12 : box(note).left + 12;
       const underDot = lineRects.filter((rect) => (rtl ? rect.right > textStart + ${EDGE_TOLERANCE_PX} : rect.left < textStart - ${EDGE_TOLERANCE_PX})).length;
       const edge = box(panel);
-      const past = [note, heading, title, clock, ...lineRects.map((rect) => ({ getBoundingClientRect: () => rect, className: 'line' }))]
+      const past = [note, title, ...lineRects.map((rect) => ({ getBoundingClientRect: () => rect, className: 'line' }))]
         .filter((element) => box(element).right > edge.right + ${EDGE_TOLERANCE_PX} || box(element).left < edge.left - ${EDGE_TOLERANCE_PX})
         .map((element) => String(element.className));
-      const centre = (rect) => rect.top + rect.height / 2;
       return {
         text: note.textContent,
         lines,
         underDot,
         past,
         bodyScroll: [body.scrollWidth, body.clientWidth],
-        clockEnd: rtl ? Math.abs(box(clock).left - box(heading).left) : Math.abs(box(heading).right - box(clock).right),
-        clockOffCentre: Math.abs(centre(box(clock)) - centre(box(title))),
       };
     },
   };
@@ -147,11 +147,11 @@ app.whenReady().then(async () => {
     for (const locale of ${JSON.stringify(LOCALES)}) {
       for (const width of ${JSON.stringify(WIDTHS_PX)}) {
         for (const branch of ${JSON.stringify(BRANCHES)}) {
-          for (const durationMs of ${JSON.stringify(DURATIONS_MS)}) {
-            await host('window.mount(' + JSON.stringify(locale) + ', ' + width + ', ' + JSON.stringify(branch) + ', ' + durationMs + ')');
+          for (const reminder of ${JSON.stringify(REMINDERS)}) {
+            await host('window.mount(' + JSON.stringify(locale) + ', ' + width + ', ' + JSON.stringify(branch) + ', ' + JSON.stringify(reminder) + ')');
             const drawn = await host('window.steps.ready(' + JSON.stringify(locale) + ')');
             const measured = drawn ? await host('window.steps.measure()') : undefined;
-            output.cases.push({ locale, width, branch, durationMs, drawn, measured });
+            output.cases.push({ locale, width, branch, reminder, drawn, measured });
           }
           if (width === ${WIDTHS_PX[0]}) {
             const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
@@ -173,10 +173,10 @@ function check(output) {
       failures.push(detail === undefined ? label : `${label} ${JSON.stringify(detail)}`);
     }
   };
-  expect('every case was drawn', output.cases.length === LOCALES.length * WIDTHS_PX.length * BRANCHES.length * DURATIONS_MS.length, output.cases.length);
-  for (const { locale, width, branch, durationMs, drawn, measured } of output.cases) {
-    const minutes = Math.floor(durationMs / MINUTE_MS);
-    const shown = minutes < 60 ? `${minutes} minutes` : `${Math.floor(minutes / 60)} hours`;
+  expect('every case was drawn', output.cases.length === LOCALES.length * WIDTHS_PX.length * BRANCHES.length * REMINDERS.length, output.cases.length);
+  for (const { locale, width, branch, reminder, drawn, measured } of output.cases) {
+    const minutes = Math.floor((reminder.durationMs ?? 0) / MINUTE_MS);
+    const shown = reminder.kind === 'lines' ? `${reminder.lines} lines` : minutes < 60 ? `${minutes} minutes` : `${Math.floor(minutes / 60)} hours`;
     const where = `${locale} at ${width}px, ${branch === 'main' ? 'short' : 'long'} branch, ${shown}`;
     expect(`${where}: the panel drew the reminder in its language`, drawn === true);
     if (measured === undefined) {
@@ -189,8 +189,6 @@ function check(output) {
       text: measured.text,
     });
     expect(`${where}: the sentence wraps under itself, never under its dot`, measured.underDot === 0, measured.text);
-    expect(`${where}: the clock ends the heading`, measured.clockEnd <= EDGE_TOLERANCE_PX, measured.clockEnd);
-    expect(`${where}: the clock is centred on "Commit to"`, measured.clockOffCentre <= CENTRE_TOLERANCE_PX, measured.clockOffCentre);
   }
   return failures;
 }

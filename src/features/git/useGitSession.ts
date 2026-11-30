@@ -172,30 +172,49 @@ function useActionRunner({ flushSave, refresh, onWorktreeChanged, showToast, bus
 }
 
 /*
- * The reminder to commit: once a project has held uncommitted changes for a while, the Git panel, the branch chip and
- * the rail's Git tab say so (GitChipView.tsx, BranchIndicator.tsx, DesktopGitPull.tsx).
+ * The reminder to commit: once a project's uncommitted work has grown long or large enough to matter, the Git panel, the
+ * branch chip and the rail's Git tab say so (GitChipView.tsx, BranchIndicator.tsx, DesktopGitPull.tsx).
  *
  * Why a reminder and not automatic backups: a commit is the step people come back to, share and publish. A safety net
  * that saves work on its own teaches people new to Git that committing is optional; a reminder teaches the habit.
  *
- * What is measured is how long the work has stayed uncommitted, never how old the last commit is: a project last
- * committed weeks ago and opened today has nothing to commit until something changes, and an hour with no changes is
- * no reason to remind anyone. The clock starts the first time Stacki sees uncommitted changes on a commit and stops
- * as soon as there are none; a new commit under remaining changes starts it again, since a commit is what it asks for.
- * When it started, and on which commit, is kept per project on this computer: reopened on that same commit with
- * changes, the project is the same uncommitted work, so the clock goes on from then and a reminder already due shows
- * at once. On any other commit (one made elsewhere, an amend, another branch) the changes are newer, and it starts at
- * opening.
+ * Why two triggers, and why neither shows right away: every edit is saved at once, so from the first keystroke there is
+ * something uncommitted, and a dot that is always on is a dot that is ignored. The panel already shows the number of
+ * changes as soon as there is one; the nudge is for when it matters, which is either of
+ *   - time: the work has stayed uncommitted for an hour (COMMIT_REMINDER_INTERVAL_MS), or
+ *   - size: it has grown to a couple of hundred changed lines (COMMIT_REMINDER_LINES), in however many files.
+ * Whichever comes first. Both are fixed: a setting people must find and tune before it helps is a setting few will use,
+ * and a nudge that can be turned off is one that, once off, teaches nothing.
  *
- * Both that start and the person's choice of interval are kept per project on this computer
- * (src/lib/projectPreference.ts), never in the project; on by default at one hour, because the habit is the point and
- * the reminder writes nothing in the project.
+ * Time is how long the work has stayed uncommitted, never how old the last commit is: a project last committed weeks
+ * ago and opened today has nothing to commit until something changes, and an hour with no changes is no reason to remind
+ * anyone. The clock starts the first time Stacki sees uncommitted changes on a commit and stops as soon as there are
+ * none; a new commit under remaining changes starts it again, since a commit is what it asks for. When it started, and
+ * on which commit, is kept per project on this computer (src/lib/projectPreference.ts), never in the project: reopened on
+ * that same commit with changes, the project is the same uncommitted work, so the clock goes on from then and a
+ * reminder already due shows at once. On any other commit (one made elsewhere, an amend, another branch) the changes are
+ * newer, and it starts at opening.
+ *
+ * Size needs no clock: it is read from git with the rest of the project's status (`changedLines`, counted by main on the
+ * refresh the editor already makes), so it is right at opening and falls to zero by itself after a commit. When it is
+ * not known (Studio, which reads no line counts, or a count that failed) only time applies.
+ *
+ * Once due it stays until a commit: nothing snoozes it. It is a quiet dot and one sentence, never a toast or a dialog.
  */
 
-export const COMMIT_REMINDER_MINUTES = [30, 60, 120, 240] as const;
-export type CommitReminderMinutes = (typeof COMMIT_REMINDER_MINUTES)[number];
-export type CommitReminderSetting = 'off' | CommitReminderMinutes;
-export const COMMIT_REMINDER_DEFAULT: CommitReminderSetting = 60;
+/**
+ * How long uncommitted work may wait before the reminder shows. An hour is long enough that a person in the middle of a
+ * task is not nagged mid-thought, and short enough that a day's work never goes uncommitted without a word.
+ */
+export const COMMIT_REMINDER_INTERVAL_MS = 60 * 60_000;
+
+/**
+ * The changed lines (added plus deleted, across all files) at which the reminder shows whatever the time. About two
+ * hundred lines is the size past which a change is hard to review at a glance and costly to lose or to describe in one
+ * commit message: the figure review guidance for a single change commonly gives, and the edge of what one sitting of
+ * visual edits (a section restyled, a page rebuilt) adds up to.
+ */
+export const COMMIT_REMINDER_LINES = 200;
 
 /** How long the work has been uncommitted, and on which commit (undefined in a repository with none yet). */
 export type CommitReminderClock = { readonly kind: 'clean' } | { readonly kind: 'dirty'; readonly sinceMs: number; readonly head: string | undefined };
@@ -209,8 +228,15 @@ export interface CommitReminderStart {
   readonly head: string;
 }
 
-/** What the panel and the chip show. `dueAtMs` is when a quiet reminder becomes due, if one is on its way. */
-export type CommitReminderState = { readonly kind: 'quiet'; readonly dueAtMs: number | undefined } | { readonly kind: 'due'; readonly sinceMs: number };
+/**
+ * What the panel and the chip show: nothing yet (`dueAtMs` is when the time trigger fires, if it is on its way), or why it
+ * is due: the work stayed uncommitted for the interval (`time`), or it grew to the threshold (`lines`). When both hold,
+ * `lines` is the one shown: its sentence is a plain fact that needs no clock to keep up.
+ */
+export type CommitReminderState =
+  | { readonly kind: 'quiet'; readonly dueAtMs: number | undefined }
+  | { readonly kind: 'time'; readonly sinceMs: number }
+  | { readonly kind: 'lines'; readonly lines: number };
 
 export const CLEAN_CLOCK: CommitReminderClock = { kind: 'clean' };
 
@@ -259,25 +285,32 @@ export function parseCommitReminderStart(raw: unknown): CommitReminderStart | un
   }
 }
 
-/** Due once the work has stayed uncommitted for the interval, and until a commit or Off: nothing snoozes it. */
-export function commitReminderState(clock: CommitReminderClock, setting: CommitReminderSetting, nowMs: number): CommitReminderState {
+/**
+ * Due once the work has grown to the lines threshold, or has stayed uncommitted for the interval, whichever comes first,
+ * and until a commit: nothing snoozes it. `changedLines` is undefined when it was not counted, which leaves time alone.
+ */
+export function commitReminderState(clock: CommitReminderClock, changedLines: number | undefined, nowMs: number): CommitReminderState {
   assert(Number.isFinite(nowMs), 'Commit reminder: the time is a number');
-  if (setting === 'off') {
-    return { kind: 'quiet', dueAtMs: undefined };
+  if (changedLines !== undefined) {
+    assert(Number.isSafeInteger(changedLines), 'Commit reminder: changed lines are a whole number');
+    assert(changedLines >= 0, 'Commit reminder: changed lines are not negative');
   }
   if (clock.kind === 'clean') {
     return { kind: 'quiet', dueAtMs: undefined };
   }
-  const dueAtMs = clock.sinceMs + minutesMs(setting);
+  if (changedLines !== undefined && changedLines >= COMMIT_REMINDER_LINES) {
+    return { kind: 'lines', lines: changedLines };
+  }
+  const dueAtMs = clock.sinceMs + COMMIT_REMINDER_INTERVAL_MS;
   assert(dueAtMs > clock.sinceMs, 'Commit reminder: a reminder is due after the work became uncommitted');
   if (nowMs < dueAtMs) {
     return { kind: 'quiet', dueAtMs };
   }
-  return { kind: 'due', sinceMs: clock.sinceMs };
+  return { kind: 'time', sinceMs: clock.sinceMs };
 }
 
 /**
- * When a due reminder's shown time next changes, as commitReminderDuration words it: the next whole minute under an
+ * When a time reminder's shown duration next changes, as commitReminderDuration words it: the next whole minute under an
  * hour, the next whole hour from there.
  */
 export function nextCommitReminderRefreshMs(sinceMs: number, nowMs: number): number {
@@ -288,14 +321,6 @@ export function nextCommitReminderRefreshMs(sinceMs: number, nowMs: number): num
   const refreshMs = sinceMs + minutesNext * 60_000;
   assert(refreshMs > nowMs, 'Commit reminder: the next refresh is ahead');
   return refreshMs;
-}
-
-/** A stored interval, or undefined for anything an earlier build or another hand may have left there. */
-export function parseCommitReminderSetting(raw: unknown): CommitReminderSetting | undefined {
-  if (raw === 'off') {
-    return 'off';
-  }
-  return COMMIT_REMINDER_MINUTES.find((minutes) => minutes === raw);
 }
 
 /** A span of time in the locale's own words, in whole minutes under an hour and whole hours from there ("30 minutes", "2 hours"). */
@@ -309,27 +334,38 @@ export function commitReminderDuration(durationMs: number, format: Pick<Formatte
   return format.formatNumber(Math.floor(minutes / 60), { style: 'unit', unit: 'hour', unitDisplay: 'long' });
 }
 
-export const COMMIT_REMINDER_SPEC: ProjectPreferenceSpec<CommitReminderSetting> = {
-  storageKey: 'stacki.git.commitReminders',
-  // The interval is kept beside the commit type, per project and on this computer, so both remember as many projects;
-  // past the bound the oldest choice falls back to the default.
-  projectsMax: COMMIT_TYPE_PROJECTS_MAX,
-  parseValue: parseCommitReminderSetting,
-};
-
 export const COMMIT_REMINDER_START_SPEC: ProjectPreferenceSpec<CommitReminderStart> = {
   storageKey: 'stacki.git.uncommittedSince',
-  // Kept beside the interval, for as many projects; a project past the bound counts again from its next opening.
+  // Kept per project and on this computer, for as many projects as the commit type beside it; a project past the bound
+  // counts again from its next opening.
   projectsMax: COMMIT_TYPE_PROJECTS_MAX,
   parseValue: parseCommitReminderStart,
 };
 
 export interface CommitReminder {
-  readonly setting: CommitReminderSetting;
   readonly state: CommitReminderState;
   /** The time the state was computed at, so the elapsed time shown agrees with it. */
   readonly nowMs: number;
-  readonly choose: (setting: CommitReminderSetting) => void;
+}
+
+/**
+ * The sentence the panel, the branch chip and the Git tab say for a due reminder, in plain words that name its reason; or
+ * undefined while it is quiet.
+ */
+export function commitReminderText(reminder: CommitReminder, translate: Translator, format: Pick<Formatters, 'formatNumber'>): string | undefined {
+  const { state } = reminder;
+  switch (state.kind) {
+    case 'quiet':
+      return undefined;
+    case 'time':
+      return translate('git.reminder.chip', { duration: commitReminderDuration(reminder.nowMs - state.sinceMs, format) });
+    case 'lines':
+      return translate('git.reminder.lines', { count: state.lines });
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
+  }
 }
 
 type Repository = IpcResults['git:info'] | undefined;
@@ -337,13 +373,13 @@ type Repository = IpcResults['git:info'] | undefined;
 /** The reminder for the project on screen, driven by the git info the editor already keeps current. */
 export function useCommitReminder(info: Repository, project: GitProject): CommitReminder {
   const projectKey = commitTypeProjectKey(project);
-  const setting = useReminderSetting(projectKey);
   const [tracked, setTracked] = useState(() => ({ projectKey, clock: CLEAN_CLOCK }));
   const [nowMs, setNowMs] = useState(() => Date.now());
   // Another project's clock is never carried over.
   const clock = tracked.projectKey === projectKey ? tracked.clock : CLEAN_CLOCK;
   const worktree = worktreeOf(info);
   const head = info?.isRepo ? info.head : undefined;
+  const changedLines = info?.isRepo ? info.changedLines : undefined;
   useEffect(() => {
     // Until git answers, the clock keeps what it knew.
     if (worktree === 'unknown') {
@@ -367,42 +403,44 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
       saveProjectPreference(COMMIT_REMINDER_START_SPEC, projectKey, { sinceMs: clock.sinceMs, head: clock.head });
     }
   }, [worktree, clock, projectKey]);
-  const state = commitReminderState(clock, setting.value, nowMs);
-  // Quiet: wake when it becomes due. Due: wake when the time it shows next changes, since nothing else moves it.
-  const wakeAtMs = state.kind === 'quiet' ? state.dueAtMs : nextCommitReminderRefreshMs(state.sinceMs, nowMs);
+  const state = commitReminderState(clock, countedLines(changedLines), nowMs);
+  // Quiet: wake when the time trigger fires. Time: wake when the duration it shows next changes, since nothing else
+  // moves it. Lines: the sentence is a count that only a git read changes, so there is nothing to wake for.
+  const wakeAtMs = wakeAtOf(state, nowMs);
   useEffect(() => {
     if (wakeAtMs === undefined) {
       return undefined;
     }
-    // The longest wait is the longest interval, well under what a browser timer holds (about 24 days).
+    // The longest wait is the interval, well under what a browser timer holds (about 24 days).
     const delayMs = Math.max(wakeAtMs - Date.now(), 0);
-    assert(delayMs <= minutesMs(240), 'Commit reminder: the wait is at most the longest interval');
+    assert(delayMs <= COMMIT_REMINDER_INTERVAL_MS, 'Commit reminder: the wait is at most the interval');
     const timer = setTimeout(() => setNowMs(Date.now()), delayMs);
     return () => clearTimeout(timer);
   }, [wakeAtMs]);
-  return {
-    setting: setting.value,
-    state,
-    nowMs,
-    choose: setting.choose,
-  };
+  return { state, nowMs };
 }
 
-/** The interval chosen for the project on screen, or the default, and how to change it. */
-function useReminderSetting(projectKey: string): { readonly value: CommitReminderSetting; readonly choose: (value: CommitReminderSetting) => void } {
-  const [choice, setChoice] = useState(() => ({ projectKey, value: loadProjectPreference(COMMIT_REMINDER_SPEC, projectKey) }));
-  // Another project's choice is never carried over: the stored one is read again.
-  const stored = choice.projectKey === projectKey ? choice.value : loadProjectPreference(COMMIT_REMINDER_SPEC, projectKey);
-  if (choice.projectKey !== projectKey) {
-    setChoice({ projectKey, value: stored });
+function wakeAtOf(state: CommitReminderState, nowMs: number): number | undefined {
+  switch (state.kind) {
+    case 'quiet':
+      return state.dueAtMs;
+    case 'time':
+      return nextCommitReminderRefreshMs(state.sinceMs, nowMs);
+    case 'lines':
+      return undefined;
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
   }
-  return {
-    value: stored ?? COMMIT_REMINDER_DEFAULT,
-    choose: (value) => {
-      setChoice({ projectKey, value });
-      saveProjectPreference(COMMIT_REMINDER_SPEC, projectKey, value);
-    },
-  };
+}
+
+/** What main counted, or undefined for a value that is no count: a reminder never trusts a number it cannot use. */
+function countedLines(changedLines: number | undefined): number | undefined {
+  if (changedLines === undefined || !Number.isSafeInteger(changedLines) || changedLines < 0) {
+    return undefined;
+  }
+  return changedLines;
 }
 
 function worktreeOf(info: Repository): 'dirty' | 'clean' | 'unknown' {
@@ -413,8 +451,4 @@ function worktreeOf(info: Repository): 'dirty' | 'clean' | 'unknown' {
     return info.dirty ? 'dirty' : 'clean';
   }
   return 'clean';
-}
-
-function minutesMs(minutes: CommitReminderMinutes): number {
-  return minutes * 60_000;
 }

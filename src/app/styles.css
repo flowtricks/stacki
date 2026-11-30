@@ -10987,42 +10987,7 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   flex-shrink: 0;
 }
 
-/* The reminder to commit (features/git/GitChipView.tsx). "Commit to" shares its row with the interval's clock, which
-   stays at the end, centred on the heading's lines however long the branch name wraps. */
-.git-commit-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.git-commit-heading > .git-commit-destination {
-  min-width: 0;
-}
-/* The clock is the app's dropdown with only its icon showing: the label stays in the DOM, the chevron goes, and the
-   menu keeps its usual rows without the repeated clock. */
-.git-commit-reminder-interval.dd-trigger {
-  flex: none;
-  width: auto;
-  height: 22px;
-  padding: 0 4px;
-  background: transparent;
-  color: var(--text-dim);
-}
-.git-commit-reminder-interval.dd-trigger:hover,
-.git-commit-reminder-interval.dd-trigger:focus-visible {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.git-commit-reminder-interval.is-off {
-  color: var(--text-faint);
-  opacity: 0.6;
-}
-.git-commit-reminder-interval .dd-label,
-.git-commit-reminder-interval .dd-chevron,
-.git-commit-reminder-menu .dd-icon {
-  display: none;
-}
-/* The line once due: an accent dot and the sentence the branch chip shows. The sentence has a column of its own that
+/* The reminder to commit (features/git/GitChipView.tsx). The line once due: an accent dot and the sentence the branch chip shows. The sentence has a column of its own that
    never outgrows the panel: it wraps under itself, never under the dot, and a word too long for the column breaks
    rather than sticking out. At the panel's narrowest, every language fits in two lines (commitReminderChromium.test.js). */
 .git-commit-reminder {

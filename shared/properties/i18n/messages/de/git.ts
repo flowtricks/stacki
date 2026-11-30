@@ -256,11 +256,9 @@ export const messages = {
   'git.pull.unavailable': 'GitHub konnte nicht geprüft werden. Es wird automatisch erneut versucht. {message}',
   'git.pull.upToDate': 'Bereits auf dem Stand von GitHub',
   'git.reminder.chip': 'Seit {duration} ungespeicherte Änderungen',
-  'git.reminder.off': 'Aus',
-  'git.reminder.setting': 'Ans Speichern erinnern',
-  'git.reminder.settingValue': 'Ans Speichern erinnern: {interval}',
   'git.restore.fileBodyFinal':
     'Sie geht zurück auf den Stand von „{subject}“. Deine aktuelle Version der Datei wird ersetzt, und das lässt sich nicht rückgängig machen.',
+  'git.reminder.lines': { one: '{count} geänderte Zeile noch nicht gespeichert', other: '{count} geänderte Zeilen noch nicht gespeichert' },
   'git.studio.branchExists': 'Diesen Branch gibt es bereits.',
   'git.studio.branchGone': 'Diesen Branch gibt es nicht mehr.',
   'git.studio.branchLimit': 'Studio unterstützt höchstens {max} Branches.',

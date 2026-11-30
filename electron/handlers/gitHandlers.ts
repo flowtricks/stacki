@@ -118,6 +118,9 @@ function registerGitInfoHandler({ ipcMain }: Pick<MainHost, 'ipcMain'>): void {
     const changed = parseStatusRecords(out, prefix, MAIN_LIMITS.statusFilesMax);
     info.dirty = changed.length > 0;
     info.dirtyFiles = changed.slice(0, 50).map((file) => file.path);
+    // Read only when there is something to count, and on this same refresh: the reminder to commit asks for it and no
+    // other read of git exists for it (src/features/git/useGitSession.ts).
+    info.changedLines = info.dirty ? await gitHistory.readChangedLines(git, projectPath, { born: info.head !== undefined }) : 0;
     // Without an upstream there's no count to give — and "0 ahead" would read
     // as "nothing to push" when in fact the branch has never been pushed at
     // all, so the two cases have to stay distinguishable.
