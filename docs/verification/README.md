@@ -1,96 +1,48 @@
-# Verification and validation plan
+# Verification: lean plan
 
-**Status: proposal for review.** Nothing in this folder is built, and no source change is implied yet. The package records the verification-first review of the `cac48d00` tree (1.4.22) and turns it into documents a later implementation can follow.
+**Status: proposal, nothing here is built.** Cut down from cusable's original package so it never makes
+a change slower to write, review or release. Ground rule: **no new required step for a contributor, and no
+new blocking CI job.** Anything below that would block a pull request or add paperwork stays out until it
+has run as report-only and proved it saves time.
 
-**Why this exists.** Stacki's static gate is strong: strict TypeScript, hand-written boundary parsers, custom lint rules, a policy scan, a round-trip corpus, a deterministic editor-core simulator, and a real-app soak harness. The weak part is the loop around them. The best oracle — the real desktop app driven by real input — is opt-in, skips on a clean CI runner, and leaves no durable evidence. The checks that judge a change can also be weakened by that change. This package defines the missing loop before anyone writes the code for it.
+Sources: Lauren Tan's [“All Code Is Slop (Except Mine)”](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)
+and the Claude Code team's [“How the Claude Code team thinks about verification”](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/).
 
-## Verification and validation
+## Why
 
-The two words are used deliberately:
+The static gate is strong. The weak spot is the real app: the Style-panel soak is opt-in behind `STACKI_SOAK`,
+the Design-mode soaks skip on a clean CI runner (the fixture's `node_modules` is not installed), and a
+passing run leaves no record of what was exercised.
 
-- **Verification** asks whether the change does what it says: the scenario ran, the outcomes held, the failure path behaved, and the evidence is attached.
-- **Validation** asks whether the change is the right one: the feature map says which user journey it serves, who owns it, and what outcome a person should see.
+## Kept (each one saves time or is free)
 
-The feature map is the validation contract. The scenario and its report are the verification evidence. Neither is a replacement for the other.
-
-## The target loop
-
-```
-request
-  → feature map entry (user goal, entry points, outcomes)
-  → runtime scenario (real app, disposable fixture, real input)
-  → report.json + screenshots (steps, observed state, console errors, files written)
-  → `Verified:` stamp and CI artifact
-  → human reviews evidence, not only the diff
-```
-
-A short version of this loop must fit inside the PR loop. The long version belongs in a nightly job. Neither belongs only on a maintainer's Mac.
-
-## Documents
-
-| Document | Audience | Question it answers |
+| Idea | Why it stays | Cost to contributors |
 |---|---|---|
-| [strategy.md](./strategy.md) | Everyone | What is wrong with the current loop, what is the target model, and what principles govern the work? |
-| [feature-map.md](./feature-map.md) | Feature owners, agents | Which user journeys exist, how are they described, and what proves each one works? |
-| [evidence.md](./evidence.md) | Implementers, reviewers | What is a verify report, what does a commit stamp mean, and how is evidence stored and read? |
-| [integrity.md](./integrity.md) | Reviewers, gate owners | How do we stop a change from weakening the checks that judge it? |
-| [review.md](./review.md) | Reviewers | What should a reviewer ask for, and when is a change done? |
-| [roadmap.md](./roadmap.md) | Owners, planners | In what order do we build this, what are the acceptance criteria, and how do we measure success? |
-| [decisions.md](./decisions.md) | Owners | What decisions are one-way doors, and why were they made? |
+| **Clean checkout just works.** `npm run check:changed` builds or names its missing `dist/` prerequisite in one line. | Stops stale-build errors being mistaken for real bugs. | None, it removes friction. |
+| **`npm run verify -- --feature=<id>`** wraps the existing soak harness (`soakLaunch`, `soakDriver`) and writes `report.json` and screenshots. **Run on demand, never required.** | Fast, reproducible real-app check when you want one. | None unless you run it. |
+| **Gate report.** `npm test -- --report=<path>` lists failed suites, tails and reproduce commands. | Faster diagnosis. | None. |
+| **Nightly real-app run, non-blocking.** Style soak, Design-mode soaks, crash recovery. A red run opens an issue. | Catches what jsdom misses without touching the PR loop. | None. |
+| **Cached fixture install in the nightly job only.** | Lets the soaks run instead of skip. | None. |
+| **Expiry on allowlists and known failures** (owner and expiry date, one report). | Stops permanent holes. | A date on entries you already add. |
 
-## How to use the package
+## Removed (these would have slowed development or releases)
 
-- **A decision maker** reads `strategy.md`, then `decisions.md`, then the phase table in `roadmap.md`.
-- **A feature owner** starts with the entry in `feature-map.md`, then writes the scenario and reads `evidence.md`.
-- **An implementer** reads `feature-map.md` for the schema, `evidence.md` for the report, and `roadmap.md` for the work item.
-- **A reviewer** uses `review.md` and `integrity.md`; the review rubric is deliberately short.
-- **An agent** should be pointed at `feature-map.md` and `evidence.md`; the eventual `npm run verify` command is the only entry point it needs to learn.
+| Removed | Why |
+|---|---|
+| Feature map and policy test that every `src/features/*` folder needs an entry | A second backlog to maintain before a feature counts as done. |
+| `Verified:` commit stamps | Ceremony on every commit. |
+| `Check-change:` trailer, test-integrity blocking check, required CODEOWNERS review | Adds approvals and blocks refactors. `AGENTS.md` already protects the gate files from agents. |
+| `verify-smoke` job on pull requests | Another macOS job in the PR loop. The nightly run covers it. |
+| PR template rubric and finding labels | Paperwork. |
+| Mutation testing, differential-vs-last-release, defect-injection catalogue, timer ratchet and scheduler port, one shared generator/shrinker | Large projects with no clear payoff yet. Reopen one if a specific bug class keeps escaping. |
+| Evidence coverage, check recall and other metrics | Nothing to measure until the report exists. |
 
-The existing documents remain normative:
+## Order, if any of it is built
 
-- `AGENTS.md` — the engineering standard.
-- `docs/enforcement.md` — which rule is held by which check.
-- `docs/contracts.md` — the contract surface and invariants.
-- `test/README.md` — how the gate and the round-trip corpus work.
-- `docs/codebase.md` — the architecture and directory map.
+1. Clean-checkout preflight for `check:changed`.
+2. Cached fixture install and the non-blocking nightly run.
+3. `npm run verify` for the Style panel, then the Design-mode copy-safety check.
+4. Gate report.
+5. Expiry on allowlists.
 
-This package does not edit those files. Where it proposes a change to a gate file, the work item says so and needs a human's approval.
-
-## Sources
-
-This package is built from two public sources plus the repository review:
-
-- **Lauren Tan (poteto), “All Code Is Slop (Except Mine)” — AI Engineer 2025.** [Talk page](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine) · [Written transcript](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine.md). The inverse trust pyramid (codebase, static analysis, verification, prose, human review); feature map + CLI + screenshots; property and formal verification; “whenever you correct your agent, add a lint rule or eliminate the problem.”
-- **The Claude Code team, “How the Claude Code team thinks about verification.”** [Article](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/). E2E, property, and differential tests; the `verify` skill; checks that cannot modify themselves; verification stamps and observe mode; testing the checks against what actually mattered.
-
-An agent reading only this folder should start with `strategy.md`, which restates the parts of both sources that the plan depends on.
-
-## Evidence base and honesty
-
-This is a **static review** of the tree, not a claim that the full 1,588-suite gate passed. The sources above are the reason the plan exists; every recommendation below is an adaptation to this repository, not a copy of either source. I read the gate, the harnesses, CI, the policy scripts, and the docs, and I ran targeted checks while restoring the local install. The full gate was not run for these documents.
-
-One incident is part of the evidence. The first check run in this work failed with what looked like a hundred type errors: missing `@huggingface/transformers` and `onnxruntime-web`, a partially built `dist/`, and tests importing `#dist/...` modules that were not there. `npm ci` and the post-install build fixed them; `npm run typecheck` then passed. The errors were environmental, but the lesson is a verification requirement: **a check that cannot be reproduced from a clean checkout is a verification defect, not a code defect.** `roadmap.md` treats this as work, not an anecdote.
-
-## Non-goals
-
-- Running the full soak matrix on every pull request.
-- Pixel-perfect screenshot comparison as the primary oracle.
-- Replacing the custom gate or adding a second test runner.
-- A coverage percentage target.
-- TLA+ or Lean for UI behavior.
-- Permanent known failures, permanent quarantine, or permanent auto-reruns of real test failures.
-- A generic "AI reviewer" layered on top of the gate.
-
-## Definition of success
-
-A person can ask, for any protected change: **which user journey is this, what proved it, and where is the evidence?** The answer is in the repository and CI, not in a chat log. A green check means the check ran and the evidence exists; a red check says which step failed and what was observed. The checks cannot be quietly weakened by the change they judge.
-
-## Open questions for the owner
-
-1. **Ownership.** Who owns the feature map, the nightly triage, and the debt ledger? A check with no owner will not be kept honest.
-2. **Protected set.** Which journeys block a release, and which are advisory? Start with data writes, publishing, and recovery; do not make every UI journey a release blocker.
-3. **Evidence retention.** Are verify reports and screenshots kept for 7 days, 30 days, or per release? The schema decision depends on whether old reports must remain readable.
-4. **Generator dependency.** Is one small in-repo generator plus a shrinker acceptable, or is `fast-check` worth a written dependency justification? The properties matter more than the library.
-5. **Branch protection.** Can the repository require CODEOWNERS review for gate paths in GitHub? If not, the test-integrity check is the only enforceable layer.
-6. **Platforms.** Is the short smoke macOS-only (matching the pointer soaks), or must Linux and Windows run it too? Every platform adds cost and a failure mode.
-7. **Budget.** What is the p95 ceiling for the short smoke, and who cuts a scenario when it is exceeded? A slow smoke that agents skip is worse than no smoke.
+Stop if any step adds time to the PR loop or to `release:ship`.
