@@ -12,6 +12,9 @@ export const messages = {
   'publish.account.deviceCode.intro': 'יש להזין את הקוד החד־פעמי הזה ב־GitHub כדי לחבר את החשבון.',
   'publish.account.deviceCode.label': 'קוד חד־פעמי',
   'publish.account.deviceCode.openFailed': 'לא ניתן לפתוח את הדפדפן. יש לגלוש אל github.com/login/device ולהזין את הקוד.',
+  'publish.account.error.githubNoAnswer': 'GitHub לא הגיב. ייתכן ש-GitHub CLI שלך מיושן או שהוא כבר ממתין לקלט. יש לעדכן אותו ולנסות שוב.',
+  'publish.account.error.githubOutdated':
+    'GitHub CLI שלך ישן מדי להוספת חשבון נוסף. יש לעדכן את GitHub CLI באמצעות Homebrew, winget או מנהל החבילות שלך, ואז לנסות שוב.',
   'publish.account.error.inProgress': 'יש לסיים או לבטל את ההתחברות לחשבון שכבר מתבצעת.',
   'publish.account.error.providerSignInExpired': 'תוקף ההתחברות ל־{provider} פג. יש לנסות שוב.',
   'publish.account.error.sessionEnded': 'ההתחברות הזו הסתיימה. יש לנסות שוב.',

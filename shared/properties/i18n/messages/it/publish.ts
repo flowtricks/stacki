@@ -12,6 +12,10 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Inserisci questo codice monouso su GitHub per collegare il tuo account.',
   'publish.account.deviceCode.label': 'Codice monouso',
   'publish.account.deviceCode.openFailed': 'Impossibile aprire il browser. Vai su github.com/login/device e inserisci il codice.',
+  'publish.account.error.githubNoAnswer':
+    'GitHub non ha risposto. Il tuo GitHub CLI potrebbe essere obsoleto o essere già in attesa di input. Aggiornalo e riprova.',
+  'publish.account.error.githubOutdated':
+    'Il tuo GitHub CLI è troppo vecchio per aggiungere un altro account. Aggiorna GitHub CLI con Homebrew, winget o il tuo gestore di pacchetti, poi riprova.',
   'publish.account.error.inProgress': 'Completa o annulla l’accesso all’account già in corso.',
   'publish.account.error.providerSignInExpired': 'L’accesso a {provider} è scaduto. Riprova.',
   'publish.account.error.sessionEnded': 'Questa sessione di accesso è terminata. Riprova.',

@@ -12,6 +12,10 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Hesabınızı bağlamak için bu tek kullanımlık kodu GitHub’a girin.',
   'publish.account.deviceCode.label': 'Tek kullanımlık kod',
   'publish.account.deviceCode.openFailed': 'Tarayıcı açılamadı. github.com/login/device adresine gidip kodu girin.',
+  'publish.account.error.githubNoAnswer':
+    'GitHub yanıt vermedi. GitHub CLI’ınız eski olabilir veya zaten girdi bekliyor olabilir. Güncelleyin ve yeniden deneyin.',
+  'publish.account.error.githubOutdated':
+    'GitHub CLI’ınız başka bir hesap eklemek için çok eski. GitHub CLI’ı Homebrew, winget veya paket yöneticinizle güncelleyin, ardından yeniden deneyin.',
   'publish.account.error.inProgress': 'Devam eden hesap girişini tamamlayın veya iptal edin.',
   'publish.account.error.providerSignInExpired': '{provider} oturumunun süresi doldu. Lütfen yeniden deneyin.',
   'publish.account.error.sessionEnded': 'Bu oturum açma oturumu sona erdi. Lütfen yeniden deneyin.',

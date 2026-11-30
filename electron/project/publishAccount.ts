@@ -1,8 +1,10 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { assert } from '../../shared/core/assert';
 import {
+  ACCOUNT_CODE_WAIT_MS,
   ACCOUNT_SIGN_IN_TIMEOUT_MS,
   ACCOUNT_INSTALL_TIMEOUT_MS,
+  ACCOUNT_VERSION_WAIT_MS,
   accountSignInPending,
   parseAccountRequest,
   parseSignInURL,
@@ -15,6 +17,7 @@ import { homedir } from 'node:os';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { err, ok, type Result } from '../../shared/core/result';
 import { ensureToolPath, toolPathHome } from '../lib/nodeTools';
+import { githubCLITooOld, parseGitHubCLIVersion } from './githubCliVersion';
 import { PNPM_TOLERATE_IGNORED_BUILDS } from './packageManager';
 import {
   addPublishToolDirectory,
@@ -50,10 +53,20 @@ export interface ToolInstall {
   readonly discard: () => void;
 }
 
-// What a launched process does: install the provider's tool, sign in, or (Netlify only, whose sign-in does not wait
-// by itself) ask whether the sign-in page has been approved yet.
+// What a launched process does: install the provider's tool, sign in, (GitHub only) read the installed gh's version
+// before signing in, or (Netlify only, whose sign-in does not wait by itself) ask whether the sign-in page has been
+// approved yet.
 export type LaunchStep =
-  { readonly kind: 'installing'; readonly install: ToolInstall } | { readonly kind: 'starting' } | { readonly kind: 'checking'; readonly ticket: string };
+  | { readonly kind: 'installing'; readonly install: ToolInstall }
+  | { readonly kind: 'version' }
+  | { readonly kind: 'starting' }
+  | { readonly kind: 'checking'; readonly ticket: string };
+
+/**
+ * Whether GitHub sign-in first reads the installed gh's version. `required` is the product; `skipped` exists so a test
+ * of the sign-in itself can inject one fake process without a version step before it.
+ */
+export type GitHubVersionCheck = 'required' | 'skipped';
 
 interface Session {
   readonly id: string;
@@ -70,6 +83,8 @@ interface Session {
   timer: ReturnType<typeof setTimeout> | undefined;
   // Netlify's wait between approval checks, or the limit on the check running now.
   checkTimer: ReturnType<typeof setTimeout> | undefined;
+  // GitHub only: the limit on how long gh may stay silent before it prints its one-time code.
+  codeTimer: ReturnType<typeof setTimeout> | undefined;
   // Approval checks that failed in a row.
   checkFailures: number;
 }
@@ -87,6 +102,8 @@ export class PublishingAccount {
   private session: Session | undefined;
   // How often Netlify approval is asked for; a test shortens it.
   netlifyTiming: NetlifySignInTiming = NETLIFY_SIGN_IN;
+  // Whether GitHub sign-in reads gh's version first; a test of the sign-in alone turns it off.
+  versionCheck: GitHubVersionCheck = 'required';
 
   constructor(
     private readonly launch: Launch = launchAccountSignIn,
@@ -112,7 +129,8 @@ export class PublishingAccount {
       return busy;
     }
     if (this.hasTool(root, provider)) {
-      return this.start(root, request.id, provider, { kind: 'starting' });
+      // An old gh cannot add a second account and then waits for an answer nobody can give, so GitHub reads the version first.
+      return this.start(root, request.id, provider, provider === 'github' && this.versionCheck === 'required' ? { kind: 'version' } : { kind: 'starting' });
     }
     const install = this.prepareInstall(root, provider);
     if (!install.ok) {
@@ -158,17 +176,23 @@ export class PublishingAccount {
       provider,
       process: child,
       step,
-      state: { kind: step.kind },
+      // Reading the version is part of starting, so the person sees one "starting" state.
+      state: { kind: step.kind === 'version' ? 'starting' : step.kind },
       output: '',
       outputChars: 0,
       offline: false,
       timer: undefined,
       checkTimer: undefined,
+      codeTimer: undefined,
       checkFailures: 0,
     };
     this.session = session;
-    session.timer = setTimeout(() => this.expire(session), step.kind === 'installing' ? ACCOUNT_INSTALL_TIMEOUT_MS : ACCOUNT_SIGN_IN_TIMEOUT_MS);
+    session.timer = setTimeout(() => this.expire(session), stepTimeoutMs(step));
     session.timer.unref();
+    if (provider === 'github' && step.kind === 'starting') {
+      session.codeTimer = setTimeout(() => this.codeMissing(session), ACCOUNT_CODE_WAIT_MS);
+      session.codeTimer.unref();
+    }
     this.watch(session);
     return session.state;
   }
@@ -192,6 +216,13 @@ export class PublishingAccount {
   // A pending session fails at its timeout. A cancelled installation left to finish in
   // the background is stopped at the same timeout, so it stays bounded too.
   private expire(session: Session): void {
+    if (session.step.kind === 'version') {
+      // A hung `gh --version` is stopped; its closing then counts as an unknown version and the sign-in goes on.
+      if (running(session.process)) {
+        stopAccountSignIn(session.process, session.provider);
+      }
+      return;
+    }
     if (accountSignInPending(session.state)) {
       this.finish(session, {
         kind: 'failed',
@@ -204,6 +235,19 @@ export class PublishingAccount {
     if (running(session.process)) {
       stopAccountSignIn(session.process, session.provider);
     }
+  }
+
+  // GitHub's gh printed no one-time code in time: it is stuck on a question that cannot be answered here (an old gh asking to
+  // re-authenticate) or cannot reach GitHub. Stopping it releases the sign-in, so a retry can start at once.
+  private codeMissing(expected: Session): void {
+    const session = this.current(expected);
+    if (session === undefined) {
+      return;
+    }
+    if (session.state.kind !== 'starting') {
+      return;
+    }
+    this.finish(session, { kind: 'failed', ...described('publish.account.error.githubNoAnswer') });
   }
 
   private watch(session: Session): void {
@@ -240,6 +284,10 @@ export class PublishingAccount {
       this.installed(session, session.step.install, code);
       return;
     }
+    if (session.step.kind === 'version') {
+      this.versionRead(session, code);
+      return;
+    }
     if (!accountSignInPending(session.state)) {
       return;
     }
@@ -260,6 +308,30 @@ export class PublishingAccount {
             ...described('publish.account.error.signInIncomplete', { provider: providerLabel(session.provider) }),
           },
     );
+  }
+
+  // `gh --version` exited. A gh older than multi-account support is not asked to sign in at all; any other answer,
+  // including one that cannot be read, goes on to the sign-in, because an unknown version is not proof of an old one.
+  private versionRead(expected: Session, code: number | undefined): void {
+    assert(expected.step.kind === 'version', 'Only a version step reads a version');
+    clearTimeout(expected.timer);
+    // A cancelled or failed session was already finished and has released its timers.
+    const session = this.current(expected);
+    if (session === undefined) {
+      return;
+    }
+    session.timer = undefined;
+    const version = code === 0 ? parseGitHubCLIVersion(session.output) : undefined;
+    if (version !== undefined && githubCLITooOld(version)) {
+      this.finish(session, { kind: 'failed', ...described('publish.account.error.githubOutdated') });
+      return;
+    }
+    // Session identity keeps late events of the version process from touching the login that replaces it.
+    const login = this.start(session.root, session.id, session.provider, { kind: 'starting' });
+    if (this.session === session) {
+      // The login could not launch, so no new session replaced this one.
+      this.finish(session, login);
+    }
   }
 
   // The session an event belongs to, while it is still the one waiting.
@@ -414,6 +486,9 @@ export class PublishingAccount {
       return;
     }
     session.output += chunk;
+    if (session.step.kind === 'version') {
+      return;
+    }
     if (session.provider === 'cloudflare') {
       const url = /https:\/\/dash\.cloudflare\.com\/oauth2\/auth\?[^\s]+(?=\s)/.exec(session.output)?.[0];
       if (url && url.length <= 4096 && !url.includes('#')) {
@@ -431,6 +506,8 @@ export class PublishingAccount {
     const code = /one-time code: ([A-Z0-9]{4}-[A-Z0-9]{4})/.exec(session.output)?.[1];
     if (code) {
       session.state = { kind: 'waiting', code };
+      clearTimeout(session.codeTimer);
+      session.codeTimer = undefined;
     }
   }
 
@@ -457,8 +534,26 @@ export class PublishingAccount {
     session.timer = undefined;
     clearTimeout(session.checkTimer);
     session.checkTimer = undefined;
+    clearTimeout(session.codeTimer);
+    session.codeTimer = undefined;
     if (running(session.process)) {
       stopAccountSignIn(session.process, session.provider);
+    }
+  }
+}
+
+function stepTimeoutMs(step: LaunchStep): number {
+  switch (step.kind) {
+    case 'installing':
+      return ACCOUNT_INSTALL_TIMEOUT_MS;
+    case 'version':
+      return ACCOUNT_VERSION_WAIT_MS;
+    case 'starting':
+    case 'checking':
+      return ACCOUNT_SIGN_IN_TIMEOUT_MS;
+    default: {
+      const exhaustive: never = step;
+      return exhaustive;
     }
   }
 }
@@ -643,7 +738,7 @@ export function wranglerInstallArguments(manager: PackageManager): readonly stri
   }
 }
 
-function launchAccountSignIn(root: string, provider: AccountProvider, step: LaunchStep): ChildProcessWithoutNullStreams {
+export function launchAccountSignIn(root: string, provider: AccountProvider, step: LaunchStep): ChildProcessWithoutNullStreams {
   if (provider === 'cloudflare') {
     return launchCloudflareSignIn(root, step);
   }
@@ -658,13 +753,17 @@ function launchAccountSignIn(root: string, provider: AccountProvider, step: Laun
   // An inherited automation token would prevent gh from adding a locally stored account.
   delete environment['GH_TOKEN'];
   delete environment['GITHUB_TOKEN'];
-  return spawn('gh', ['auth', 'login', '--hostname', 'github.com', '--web', '--git-protocol', 'https', '--skip-ssh-key'], {
-    cwd: root,
-    env: environment,
-    stdio: 'pipe',
-    shell: false,
-    windowsHide: true,
-  });
+  return spawn(
+    'gh',
+    step.kind === 'version' ? ['--version'] : ['auth', 'login', '--hostname', 'github.com', '--web', '--git-protocol', 'https', '--skip-ssh-key'],
+    {
+      cwd: root,
+      env: environment,
+      stdio: 'pipe',
+      shell: false,
+      windowsHide: true,
+    },
+  );
 }
 
 function launchCloudflareSignIn(root: string, step: LaunchStep): ChildProcessWithoutNullStreams {
@@ -731,6 +830,9 @@ function launchNetlifySignIn(root: string, step: LaunchStep): ChildProcessWithou
 // The CLI's sign-in for programs without a terminal: ask for a ticket, then check it. The CLI stores the token itself.
 export function netlifySignInArguments(step: Exclude<LaunchStep, { readonly kind: 'installing' }>): readonly string[] {
   switch (step.kind) {
+    case 'version':
+      // Only GitHub reads a version; reaching this is a programmer error, not a failure to report.
+      throw new Error('Netlify sign-in has no version step');
     case 'starting':
       return ['login', '--request', 'Stacki', '--json'];
     case 'checking':
