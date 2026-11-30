@@ -257,3 +257,23 @@ test('one selected copy of the loop marks and hovers its own bound text only, an
   assert.equal(layer().children.length, 1, 'its dash gives way, the date stays dashed, no other copy is marked');
   copyFocus = undefined;
 });
+
+// The report that outlived the fix above: a loop's Card picked in the layers panel had every copy's text dashed. A pick there has
+// no clicked copy, so the app sent no copy number, which the frame reads as "every copy", while the outline is drawn on the first.
+// The number the app sends now defaults to the first copy, the outline's own default.
+test('a pick that names no copy (layers panel) dashes the first copy’s text only, as its outline is drawn', () => {
+  const { textFocusCopy, canvasTextFocus } = loadRenderer('shared/properties/canvasTextOverlay.ts');
+  assert.equal(textFocusCopy(undefined), 0, 'no clicked copy means the first, as the outline draws');
+  assert.equal(textFocusCopy(2), 2, 'a clicked copy is kept');
+  assert.throws(() => textFocusCopy(-1));
+  assert.equal(canvasTextFocus(['0.2.0'], textFocusCopy(undefined)).occurrence, 0);
+  move(700, 700); // The pointer from the test before rests on a title: that hover is not what is counted here.
+  focus = new Set(['0.2.0']);
+  copyFocus = undefined;
+  redraw();
+  assert.equal(layer().children.length, 6, 'with no copy named the frame marks every copy: why the app must name one');
+  copyFocus = textFocusCopy(undefined);
+  redraw();
+  assert.deepEqual([...layer().children].map((mark) => mark.style.top).sort(), ['10px', '60px'], 'only the first copy is dashed');
+  copyFocus = undefined;
+});

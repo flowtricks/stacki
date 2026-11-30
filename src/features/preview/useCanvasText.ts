@@ -26,6 +26,7 @@ import {
   canvasTextFocus,
   parseCanvasTextOverlay,
   parseCanvasTextSelection,
+  textFocusCopy,
   type CanvasTextBox,
   type CanvasTextSelection,
   type CanvasTextSelectionRange,
@@ -115,7 +116,7 @@ export function useCanvasText(options: Options): void {
 // frequent, and rebuilding the catalog would reread every component.
 function startCanvasFocus(current: RefObject<Options>, focus: string, occurrence: number | undefined) {
   const paths = focus === '' ? [] : focus.split('\n');
-  const message = canvasTextFocus(paths.slice(0, CANVAS_FOCUS_PATHS_MAX), occurrence);
+  const message = canvasTextFocus(paths.slice(0, CANVAS_FOCUS_PATHS_MAX), textFocusCopy(occurrence));
   const send = () => current.current?.post(message);
   send();
   return current.current?.subscribeLoad(send);
