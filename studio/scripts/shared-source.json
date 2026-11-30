@@ -197,6 +197,7 @@
     "electron/project/cssVarRename.ts",
     "electron/project/cssVarValues.ts",
     "electron/project/cssVars.ts",
+    "electron/project/githubCliVersion.ts",
     "electron/project/lengthUnitMarkers.ts",
     "electron/project/packageManager.ts",
     "electron/project/pageRenameConflicts.ts",

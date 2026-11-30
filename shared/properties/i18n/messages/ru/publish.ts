@@ -12,6 +12,9 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Введите этот одноразовый код на GitHub, чтобы подключить аккаунт.',
   'publish.account.deviceCode.label': 'Одноразовый код',
   'publish.account.deviceCode.openFailed': 'Не удалось открыть браузер. Перейдите на github.com/login/device и введите код.',
+  'publish.account.error.githubNoAnswer': 'GitHub не ответил. Возможно, ваш GitHub CLI устарел или уже ждёт ввода. Обновите его и повторите попытку.',
+  'publish.account.error.githubOutdated':
+    'Ваш GitHub CLI слишком старый, чтобы добавить ещё один аккаунт. Обновите GitHub CLI через Homebrew, winget или ваш менеджер пакетов и повторите попытку.',
   'publish.account.error.inProgress': 'Завершите или отмените уже начатый вход в аккаунт.',
   'publish.account.error.providerSignInExpired': 'Время входа в {provider} истекло. Повторите попытку.',
   'publish.account.error.sessionEnded': 'Сеанс входа завершён. Повторите попытку.',

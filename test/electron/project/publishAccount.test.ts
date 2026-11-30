@@ -1,5 +1,6 @@
 // Goal: account sign-in has one owner, bounded output and time, and no credential disclosure.
-// Method: use real child processes with deterministic CLI output; never authenticate with GitHub.
+// Method: use real child processes with deterministic CLI output; never authenticate with GitHub. GitHub tests here
+// skip the version step (publishAccountGitHubVersion.test.ts covers it) so one fake process stands for the sign-in.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawn } from 'node:child_process';
@@ -18,6 +19,7 @@ test('sign-in extracts the device code and scopes status and cancellation', asyn
     () => child,
     () => true,
   );
+  account.versionCheck = 'skipped';
   assert.equal(account.request(root, { action: 'start', id }).kind, 'starting');
   await once(child.stderr, 'data');
   assert.deepEqual(account.request(root, { action: 'status', id }), {
@@ -41,6 +43,7 @@ test('sign-in reports success and sanitizes CLI failures', async () => {
       () => child,
       () => true,
     );
+    account.versionCheck = 'skipped';
     account.request(root, { action: 'start', id });
     await once(child, 'close');
     const state = account.request(root, { action: 'status', id });
@@ -58,6 +61,7 @@ test('sign-in limits output before retaining it', async () => {
     () => child,
     () => true,
   );
+  account.versionCheck = 'skipped';
   account.request(root, { action: 'start', id });
   await once(child, 'close');
   assert.deepEqual(account.request(root, { action: 'status', id }), {
@@ -74,6 +78,7 @@ test('sign-in expires and terminates a stalled child', async (context) => {
     () => child,
     () => true,
   );
+  account.versionCheck = 'skipped';
   account.request(root, { action: 'start', id });
   await once(child.stderr, 'data');
   context.mock.timers.tick(ACCOUNT_SIGN_IN_TIMEOUT_MS);

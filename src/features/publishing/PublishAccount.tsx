@@ -52,7 +52,7 @@ export function AddPublishAccount(props: Props) {
               <AccountDeviceCode code={state.code} />
             ) : state.kind === 'failed' ? (
               <>
-                <ErrorToast message={translateDescribed(state)} />
+                <ErrorToast message={translateDescribed(state)} recovery={[{ label: translate('publish.common.tryAgain'), run: retry }]} />
                 <button type="button" onClick={retry}>
                   {translate('publish.common.tryAgain')}
                 </button>

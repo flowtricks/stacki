@@ -12,6 +12,10 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Voer deze eenmalige code in op GitHub om je account te koppelen.',
   'publish.account.deviceCode.label': 'Eenmalige code',
   'publish.account.deviceCode.openFailed': 'De browser kon niet worden geopend. Ga naar github.com/login/device en voer de code in.',
+  'publish.account.error.githubNoAnswer':
+    'GitHub heeft niet geantwoord. Je GitHub CLI is mogelijk verouderd of wacht al op invoer. Werk hem bij en probeer het opnieuw.',
+  'publish.account.error.githubOutdated':
+    'Je GitHub CLI is te oud om nog een account toe te voegen. Werk GitHub CLI bij met Homebrew, winget of je pakketbeheerder en probeer het dan opnieuw.',
   'publish.account.error.inProgress': 'Rond het lopende inloggen op het account af of annuleer het.',
   'publish.account.error.providerSignInExpired': 'Het inloggen bij {provider} is verlopen. Probeer het opnieuw.',
   'publish.account.error.sessionEnded': 'Deze inlogsessie is beëindigd. Probeer het opnieuw.',

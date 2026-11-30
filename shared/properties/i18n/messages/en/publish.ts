@@ -12,6 +12,9 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Enter this one-time code on GitHub to connect your account.',
   'publish.account.deviceCode.label': 'One-time code',
   'publish.account.deviceCode.openFailed': 'Could not open the browser. Visit github.com/login/device and enter the code.',
+  'publish.account.error.githubNoAnswer': 'GitHub did not answer. Your GitHub CLI may be out of date or already be waiting for input. Update it and try again.',
+  'publish.account.error.githubOutdated':
+    'Your GitHub CLI is too old to add another account. Update GitHub CLI with Homebrew, winget or your package manager, then try again.',
   'publish.account.error.inProgress': 'Finish or cancel the account sign-in already in progress.',
   'publish.account.error.providerSignInExpired': '{provider} sign-in expired. Please try again.',
   'publish.account.error.sessionEnded': 'This sign-in session has ended. Please try again.',

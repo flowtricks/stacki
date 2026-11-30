@@ -12,6 +12,10 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Saisissez ce code à usage unique sur GitHub pour connecter votre compte.',
   'publish.account.deviceCode.label': 'Code à usage unique',
   'publish.account.deviceCode.openFailed': 'Impossible d’ouvrir le navigateur. Rendez-vous sur github.com/login/device et saisissez le code.',
+  'publish.account.error.githubNoAnswer':
+    'GitHub n’a pas répondu. Votre GitHub CLI est peut-être obsolète ou attend déjà une saisie. Mettez-le à jour et réessayez.',
+  'publish.account.error.githubOutdated':
+    'Votre GitHub CLI est trop ancien pour ajouter un autre compte. Mettez à jour GitHub CLI avec Homebrew, winget ou votre gestionnaire de paquets, puis réessayez.',
   'publish.account.error.inProgress': 'Terminez ou annulez la connexion de compte déjà en cours.',
   'publish.account.error.providerSignInExpired': 'La connexion à {provider} a expiré. Veuillez réessayer.',
   'publish.account.error.sessionEnded': 'Cette session de connexion est terminée. Veuillez réessayer.',
