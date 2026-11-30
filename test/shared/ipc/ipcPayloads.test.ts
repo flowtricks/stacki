@@ -186,7 +186,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'ai:remember': { projectPath: '/site', agent: 'claude', action: { kind: 'reset' } },
   'ai:setup': { projectPath: '/site', agent: 'claude', action: { kind: 'detect' } },
   'ai:mcpAuth': { projectPath: '/site', request: { kind: 'list', freshness: 'cached' } },
-  // Who pays for Claude (shared/ipc/claudeBilling.ts): reading changes nothing.
+  // Who pays for Claude (shared/ipc/claudeBillingChannel.ts): reading changes nothing.
   'ai:billing': { kind: 'read' },
   'ai:review': { ...aiChat, turn: `t${'1'.repeat(16)}`, path: 'src/pages/index.astro', action: { kind: 'keep' } },
   'style:selectorUsage': { projectPath: '/site' },

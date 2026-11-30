@@ -1,4 +1,4 @@
-// Goal: the contract of Claude API billing (shared/ipc/claudeBilling.ts, docs/contracts.md "Claude billing") lets
+// Goal: the contract of Claude API billing (shared/ipc/claudeBillingChannel.ts, docs/contracts.md "Claude billing") lets
 // through only what main means to hear and say. The one that matters most: turning pay-per-use on is a request that
 // cannot be written without the confirmation, so no code path can switch billing on by leaving something out.
 // Methodology: known-good and each known-bad request through the shared payload inventory (the same parser main's
@@ -12,7 +12,7 @@ import {
   parseClaudeBillingReply,
   parseClaudeBillingRequest,
   parseClaudeBillingState,
-} from '#dist/shared/ipc/claudeBilling.js';
+} from '#dist/shared/ipc/claudeBillingChannel.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
 
 const KEY = 'sk-ant-api03-made-up-for-this-test';

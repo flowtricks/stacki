@@ -16,7 +16,7 @@ import path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { record, text } from '../../../shared/core/boundary';
 import { err, ok } from '../../../shared/core/result';
-import type { ClaudeBillingReply, ClaudeBillingRequest, ClaudeBillingState } from '../../../shared/ipc/claudeBilling';
+import type { ClaudeBillingReply, ClaudeBillingRequest, ClaudeBillingState } from '../../../shared/ipc/claudeBillingChannel';
 import { SUBSCRIPTION_BILLING, type ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
 import { parseClaudeApiKey, type ClaudeApiKey } from '../../../shared/properties/ai/claudeApiKey';
 
