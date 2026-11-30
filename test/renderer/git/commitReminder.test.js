@@ -1,16 +1,17 @@
-// Goal: the reminder to commit (src/features/git/useGitSession.ts) speaks only about work that has stayed
-// uncommitted for the chosen interval: never about an open project with nothing to commit, never when it is off,
-// until a commit once due (nothing snoozes it), and its interval and when the work began (on which commit) are kept
-// per project on this computer, nowhere else.
-// Methodology: first the pure pieces through the app's bundler — the clock's transitions, the state for every
-// setting, the stored-preference parser on malformed storage and at its bound, the duration wording, and the pinned
-// assertion messages. Then the real hook, the one-line note, the clock that picks the interval and the branch chip
-// mounted in jsdom under node:test's mocked clock, so an hour passes in a tick: the reminder appears at the interval
-// and not a minute before, with no button, and stays until a commit quiets it; reopened on the same commit after hours
-// closed it shows at once with the whole time, and on another commit it starts afresh; the clock's tooltip says what it is for
-// and names the interval, it dims for Off, Off silences it and is remembered, and another project starts from its own state. Last, Desktop's
-// Git tab: its dot shows only while the reminder is due, and stays away while the Git panel is open or for a role
-// without it.
+// Goal: the reminder to commit (src/features/git/useGitSession.ts) speaks only when the uncommitted work matters:
+// after an hour, or after 200 changed lines (whatever the files), whichever comes first, saying which. Never about an
+// open project with nothing to commit, never right away (every edit is saved at once, so a dot shown from the first
+// change would always be on), until a commit once due (nothing snoozes it), and with no setting: no control, no Off.
+// When the work began (on which commit) is kept per project on this computer, nowhere else.
+// Methodology: first the pure pieces through the app's bundler — the clock's transitions, the state for time alone,
+// lines alone, both and neither (at the threshold and one short of it), the kept-start parser on malformed storage and
+// at its bound, the git info's line count at its bounds, the duration wording, and the pinned assertion messages. Then
+// the real hook and the one-line note mounted in jsdom under node:test's mocked clock, so an hour passes in a tick: the
+// reminder appears at the hour and not a minute before, or at once when the lines reach the threshold, with no button
+// and no clock control, and stays until a commit quiets it; reopened on the same commit after hours closed it shows at
+// once with the whole time, and on another commit it starts afresh; another project starts from its own state. Last,
+// Desktop's Git tab: its dot shows only while the reminder is due, says why, and stays away while the Git panel is open
+// or for a role without it.
 const assert = require('node:assert/strict');
 const { test, mock } = require('node:test');
 const fs = require('node:fs');
@@ -22,19 +23,20 @@ const { repoPath, sourceSpecifier } = require('../../helpers/sources');
 
 const {
   CLEAN_CLOCK,
-  COMMIT_REMINDER_DEFAULT,
+  COMMIT_REMINDER_INTERVAL_MS,
+  COMMIT_REMINDER_LINES,
   commitReminderDuration,
-  COMMIT_REMINDER_SPEC,
   COMMIT_REMINDER_START_SPEC,
   commitReminderState,
   nextCommitReminderClock,
   nextCommitReminderRefreshMs,
-  parseCommitReminderSetting,
   parseCommitReminderStart,
 } = loadRenderer('src/features/git/useGitSession.ts');
 const { createFormatters } = loadRenderer('shared/core/i18n/format.ts');
 const { parseStoredPreferences } = loadRenderer('src/lib/projectPreference.ts');
 const { COMMIT_TYPE_PROJECTS_MAX } = loadRenderer('src/features/git/commitTypePreference.ts');
+const { parseGitInfo, CHANGED_LINES_MAX } = loadRenderer('src/features/git/gitChipBridge.ts');
+const { MAIN_LIMITS } = loadRenderer('electron/lib/mainLimits.ts');
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -44,11 +46,15 @@ const NEXT_HEAD = 'b'.repeat(40);
 const CLEAN = { kind: 'clean' };
 const dirtyOn = (head) => ({ kind: 'dirty', head });
 
+test('the two triggers are fixed: one hour, and 200 changed lines', () => {
+  assert.equal(COMMIT_REMINDER_INTERVAL_MS, HOUR_MS);
+  assert.equal(COMMIT_REMINDER_LINES, 200);
+});
+
 test('the clock counts only time with uncommitted changes', () => {
-  assert.equal(COMMIT_REMINDER_DEFAULT, 60, 'on by default, at one hour');
   // Clean stays clean, however long: an open project with nothing to commit is never reminded of anything.
   assert.equal(nextCommitReminderClock(CLEAN_CLOCK, CLEAN, 5 * HOUR_MS, undefined), CLEAN_CLOCK);
-  assert.deepEqual(commitReminderState(CLEAN_CLOCK, 60, 5 * HOUR_MS), { kind: 'quiet', dueAtMs: undefined });
+  assert.deepEqual(commitReminderState(CLEAN_CLOCK, undefined, 5 * HOUR_MS), { kind: 'quiet', dueAtMs: undefined });
   // The first change starts it; later reads on the same commit keep its start; none left stops it.
   const started = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 1_000, undefined);
   assert.deepEqual(started, { kind: 'dirty', sinceMs: 1_000, head: HEAD });
@@ -62,10 +68,10 @@ test('the clock counts only time with uncommitted changes', () => {
 
 test('reopened on the same commit, the clock goes on from the kept start; on another commit, from now', () => {
   const kept = { sinceMs: 1_000, head: HEAD };
-  // The same work, left uncommitted while the project was closed: due at once when the interval has passed.
+  // The same work, left uncommitted while the project was closed: due at once when the hour has passed.
   const resumed = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 6 * HOUR_MS, kept);
   assert.deepEqual(resumed, { kind: 'dirty', sinceMs: 1_000, head: HEAD });
-  assert.deepEqual(commitReminderState(resumed, 60, 6 * HOUR_MS), { kind: 'due', sinceMs: 1_000 });
+  assert.deepEqual(commitReminderState(resumed, undefined, 6 * HOUR_MS), { kind: 'time', sinceMs: 1_000 });
   // A commit made elsewhere, an amend or another branch: the changes are newer than the kept start.
   assert.deepEqual(nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(NEXT_HEAD), 6 * HOUR_MS, kept), { kind: 'dirty', sinceMs: 6 * HOUR_MS, head: NEXT_HEAD });
   assert.deepEqual(nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(undefined), 6 * HOUR_MS, kept), { kind: 'dirty', sinceMs: 6 * HOUR_MS, head: undefined });
@@ -93,24 +99,47 @@ test('a kept start is parsed like any input, and stays bounded', () => {
   ]) {
     assert.equal(parseCommitReminderStart(bad), undefined, `refuses ${JSON.stringify(bad)}`);
   }
-  assert.equal(COMMIT_REMINDER_START_SPEC.projectsMax, COMMIT_TYPE_PROJECTS_MAX, 'as many projects as the interval beside it');
+  assert.equal(COMMIT_REMINDER_START_SPEC.projectsMax, COMMIT_TYPE_PROJECTS_MAX, 'as many projects as the commit type kept beside it');
   const many = JSON.stringify(
     Array.from({ length: COMMIT_REMINDER_START_SPEC.projectsMax + 5 }, (_, index) => [`project-${index}`, { sinceMs: index, head: HEAD }]),
   );
   assert.equal(parseStoredPreferences(many, COMMIT_REMINDER_START_SPEC).length, COMMIT_REMINDER_START_SPEC.projectsMax);
 });
 
-test('the reminder is due at the interval, not a moment before, and stays due', () => {
+test('the time trigger is due at the hour, not a moment before, and stays due', () => {
   const clock = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 0, undefined);
-  assert.deepEqual(commitReminderState(clock, 60, HOUR_MS - 1), { kind: 'quiet', dueAtMs: HOUR_MS });
-  assert.deepEqual(commitReminderState(clock, 60, HOUR_MS), { kind: 'due', sinceMs: 0 });
-  assert.deepEqual(commitReminderState(clock, 30, 30 * MINUTE_MS), { kind: 'due', sinceMs: 0 });
-  assert.deepEqual(commitReminderState(clock, 240, 3 * HOUR_MS), { kind: 'quiet', dueAtMs: 4 * HOUR_MS });
-  assert.deepEqual(commitReminderState(clock, 'off', 100 * HOUR_MS), { kind: 'quiet', dueAtMs: undefined }, 'off is never due');
-  assert.deepEqual(commitReminderState(clock, 60, 10 * HOUR_MS), { kind: 'due', sinceMs: 0 }, 'still due hours later, counting from the first change');
+  assert.deepEqual(commitReminderState(clock, 0, HOUR_MS - 1), { kind: 'quiet', dueAtMs: HOUR_MS });
+  assert.deepEqual(commitReminderState(clock, 0, HOUR_MS), { kind: 'time', sinceMs: 0 });
+  assert.deepEqual(commitReminderState(clock, 0, 10 * HOUR_MS), { kind: 'time', sinceMs: 0 }, 'still due hours later, counting from the first change');
+  // Without a count (Studio, or a count that failed) time stands alone.
+  assert.deepEqual(commitReminderState(clock, undefined, HOUR_MS - 1), { kind: 'quiet', dueAtMs: HOUR_MS });
+  assert.deepEqual(commitReminderState(clock, undefined, HOUR_MS), { kind: 'time', sinceMs: 0 });
 });
 
-test('a due reminder wakes when the time it shows next changes', () => {
+test('the lines trigger is due at the threshold and not one line before, at any hour', () => {
+  const clock = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 0, undefined);
+  assert.deepEqual(commitReminderState(clock, COMMIT_REMINDER_LINES - 1, 1), { kind: 'quiet', dueAtMs: HOUR_MS }, 'one line short: quiet');
+  assert.deepEqual(commitReminderState(clock, COMMIT_REMINDER_LINES, 1), { kind: 'lines', lines: COMMIT_REMINDER_LINES }, 'at the threshold: due');
+  assert.deepEqual(commitReminderState(clock, 230, 1), { kind: 'lines', lines: 230 });
+  assert.deepEqual(commitReminderState(clock, CHANGED_LINES_MAX, 1), { kind: 'lines', lines: CHANGED_LINES_MAX }, 'the most main reports');
+  // Whatever the work spans: one file or fifty, the count is the total, so the state has no notion of files.
+  // Nothing to commit means no lines to count, whatever number a stale read still holds.
+  assert.deepEqual(commitReminderState(CLEAN_CLOCK, 5_000, 1), { kind: 'quiet', dueAtMs: undefined });
+});
+
+test('whichever comes first: time and lines together show the lines, and either alone shows itself', () => {
+  const clock = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 0, undefined);
+  // Lines first (ten minutes in), then the hour passes: the sentence stays the plain count, needing no clock to keep up.
+  assert.deepEqual(commitReminderState(clock, 300, 10 * MINUTE_MS), { kind: 'lines', lines: 300 });
+  assert.deepEqual(commitReminderState(clock, 300, 3 * HOUR_MS), { kind: 'lines', lines: 300 });
+  // Time first (the hour, with few lines): shows the time; when the lines catch up it moves to the count.
+  assert.deepEqual(commitReminderState(clock, 12, HOUR_MS), { kind: 'time', sinceMs: 0 });
+  assert.deepEqual(commitReminderState(clock, 250, HOUR_MS), { kind: 'lines', lines: 250 });
+  // Reverting lines below the threshold after the hour leaves the time reminder, which a commit alone clears.
+  assert.deepEqual(commitReminderState(clock, 3, 2 * HOUR_MS), { kind: 'time', sinceMs: 0 });
+});
+
+test('a due time reminder wakes when the time it shows next changes', () => {
   // Under an hour the wording moves each minute; from an hour on, each hour.
   assert.equal(nextCommitReminderRefreshMs(0, 30 * MINUTE_MS), 31 * MINUTE_MS);
   assert.equal(nextCommitReminderRefreshMs(0, 59 * MINUTE_MS + 30_000), HOUR_MS);
@@ -120,33 +149,27 @@ test('a due reminder wakes when the time it shows next changes', () => {
 });
 
 test('the reminder refuses what cannot happen, loudly', () => {
+  const clock = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 0, undefined);
   assert.throws(() => nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), Number.NaN, undefined), /Commit reminder: the time is a number/);
+  assert.throws(() => commitReminderState(clock, 1, Number.NaN), /Commit reminder: the time is a number/);
+  assert.throws(() => commitReminderState(clock, -1, 0), /Commit reminder: changed lines are not negative/);
+  assert.throws(() => commitReminderState(clock, 1.5, 0), /Commit reminder: changed lines are a whole number/);
+  assert.throws(() => commitReminderState(clock, Number.NaN, 0), /Commit reminder: changed lines are a whole number/);
   assert.throws(() => nextCommitReminderRefreshMs(HOUR_MS, 0), /Commit reminder: the work became uncommitted before now/);
   const format = createFormatters('en');
   assert.throws(() => commitReminderDuration(-1, format), /Commit reminder: a duration is not negative/);
 });
 
-test('the stored interval is parsed like any input, and stays bounded', () => {
-  assert.equal(parseCommitReminderSetting('off'), 'off');
-  assert.equal(parseCommitReminderSetting(120), 120);
-  // JSON's null is one of the shapes storage can hold.
-  for (const bad of [0, 45, '60', -30, 1e9, JSON.parse('null'), undefined, 'OFF', {}]) {
-    assert.equal(parseCommitReminderSetting(bad), undefined, `refuses ${JSON.stringify(bad)}`);
+test('the line count in the git info is parsed at its bounds and agrees with main', () => {
+  assert.equal(CHANGED_LINES_MAX, MAIN_LIMITS.changedLinesMax, 'the renderer refuses nothing main may send, and nothing past it');
+  const info = (changedLines) => ({ isRepo: true, branch: 'main', branches: ['main'], remote: undefined, dirty: true, ahead: 0, parked: [], changedLines });
+  assert.equal(parseGitInfo(info(0)).changedLines, 0);
+  assert.equal(parseGitInfo(info(230)).changedLines, 230);
+  assert.equal(parseGitInfo(info(CHANGED_LINES_MAX)).changedLines, CHANGED_LINES_MAX);
+  assert.equal(parseGitInfo(info(undefined)).changedLines, undefined, 'not counted is a state, not an error');
+  for (const bad of [-1, 1.5, CHANGED_LINES_MAX + 1, Number.MAX_SAFE_INTEGER + 1, Number.NaN, '200', {}, JSON.parse('null')]) {
+    assert.throws(() => parseGitInfo(info(bad)), `refuses ${JSON.stringify(bad)}`);
   }
-  // The store itself is the shared per-project preference (src/lib/projectPreference.ts, tested on its own); here,
-  // only that the reminder's spec drops what it refuses and keeps its project bound.
-  const stored = JSON.stringify([
-    ['a', 'off'],
-    ['b', 45],
-    ['c', 240],
-  ]);
-  assert.deepEqual(parseStoredPreferences(stored, COMMIT_REMINDER_SPEC), [
-    ['a', 'off'],
-    ['c', 240],
-  ]);
-  assert.equal(COMMIT_REMINDER_SPEC.projectsMax, COMMIT_TYPE_PROJECTS_MAX, 'as many projects as the commit type it is kept beside');
-  const many = JSON.stringify(Array.from({ length: COMMIT_REMINDER_SPEC.projectsMax + 5 }, (_, index) => [`project-${index}`, 30]));
-  assert.equal(parseStoredPreferences(many, COMMIT_REMINDER_SPEC).length, COMMIT_REMINDER_SPEC.projectsMax);
 });
 
 test('a duration reads in whole minutes under an hour and whole hours from there', () => {
@@ -159,7 +182,7 @@ test('a duration reads in whole minutes under an hour and whole hours from there
   assert.match(commitReminderDuration(2 * HOUR_MS, createFormatters('fr')), /^2\sheures$/);
 });
 
-test('in the panel, the reminder appears after an hour of uncommitted work and only then', async (context) => {
+test('in the panel, the reminder appears after an hour or 200 changed lines, and only then', async (context) => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'reminder.cjs');
@@ -167,7 +190,7 @@ test('in the panel, the reminder appears after an hour of uncommitted work and o
     stdin: {
       contents: [
         `export { useCommitReminder } from ${sourceSpecifier('src/features/git/useGitSession.ts')};`,
-        `export { CommitReminderNote, CommitReminderInterval } from ${sourceSpecifier('src/features/git/GitChipView.tsx')};`,
+        `export { CommitReminderNote } from ${sourceSpecifier('src/features/git/GitChipView.tsx')};`,
         `export { BranchIndicator } from ${sourceSpecifier('src/features/git/BranchIndicator.tsx')};`,
       ].join('\n'),
       resolveDir: repoPath('src'),
@@ -193,18 +216,23 @@ test('in the panel, the reminder appears after an hour of uncommitted work and o
   const React = require('react');
   const { act } = React;
   const { createRoot } = require('react-dom/client');
-  const { useCommitReminder, CommitReminderNote, CommitReminderInterval, BranchIndicator } = require(outfile);
+  const { useCommitReminder, CommitReminderNote, BranchIndicator } = require(outfile);
 
   function Harness({ info, project }) {
     const reminder = useCommitReminder(info, project);
-    return React.createElement(
-      React.Fragment,
-      undefined,
-      React.createElement(CommitReminderNote, { reminder }),
-      React.createElement(CommitReminderInterval, { reminder, disabled: false }),
-    );
+    return React.createElement(CommitReminderNote, { reminder });
   }
-  const repository = (dirty, head = HEAD) => ({ isRepo: true, branch: 'main', branches: ['main'], parked: [], head, dirty, ahead: 0, trunk: 'main' });
+  const repository = (dirty, head = HEAD, changedLines = undefined) => ({
+    isRepo: true,
+    branch: 'main',
+    branches: ['main'],
+    parked: [],
+    head,
+    dirty,
+    ahead: 0,
+    trunk: 'main',
+    changedLines: dirty ? changedLines : 0,
+  });
   const site = { path: '/site', name: 'Site' };
   let root = createRoot(document.getElementById('root'));
   // Closing and opening the project again: the window's memory is gone, only what this computer kept remains.
@@ -217,34 +245,24 @@ test('in the panel, the reminder appears after an hour of uncommitted work and o
   const render = (info, project = site) => act(async () => root.render(React.createElement(Harness, { info, project })));
   const pass = (milliseconds) => act(async () => mock.timers.tick(milliseconds));
   const note = () => document.querySelector('.git-commit-reminder')?.textContent;
-  const storedChoice = (project) => JSON.parse(localStorage.getItem('stacki.git.commitReminders')).find(([stored]) => stored === project)?.[1];
-  const clock = () => document.querySelector('[aria-label="Remind me to commit"]');
-  // The app's tooltip keeps its text in the description the wrapper points to, read by screen readers and shown on hover.
-  const tip = () => document.getElementById(clock().closest('.git-commit-reminder-tip').getAttribute('aria-describedby')).textContent;
-  const choose = async (label) => {
-    await act(async () => document.querySelector('[aria-label="Remind me to commit"]').click());
-    const row = [...document.querySelectorAll('.dd-option')].find((option) => option.textContent.includes(label));
-    assert.ok(row, `the interval menu lists ${label}`);
-    await act(async () => row.click());
-  };
   try {
     // Open for two hours with nothing to commit: no reminder at all, and nothing kept.
     await render(repository(false));
     await pass(2 * HOUR_MS);
     assert.equal(note(), undefined, 'nothing to commit, nothing to say');
     assert.equal(keptStart('/site\nSite'), undefined);
-    // The clock's tooltip says what it is for and the interval; no native title doubles it; not dimmed while on.
-    assert.equal(tip(), 'Remind me to commit: 1 hour');
-    assert.equal(clock().hasAttribute('title'), false, 'one tooltip, the app’s');
-    assert.equal(clock().classList.contains('is-off'), false);
 
-    // The first change starts the clock; a minute short of the hour, still quiet; at the hour, the note.
-    await render(repository(true));
+    // The first change shows nothing: the panel's own count of changes is the status, the reminder is for later.
+    await render(repository(true, HEAD, 5));
+    assert.equal(note(), undefined, 'not right away');
+    assert.equal(document.querySelectorAll('button, [role="button"], select').length, 0, 'no setting, no clock, no button');
+
+    // Time alone: a minute short of the hour, still quiet; at the hour, the note, without any lines.
     await pass(59 * MINUTE_MS);
     assert.equal(note(), undefined);
     await pass(MINUTE_MS);
     assert.equal(note(), 'Uncommitted changes for 1 hour', 'the sentence the branch chip shows');
-    assert.equal(document.querySelectorAll('.git-commit-reminder button').length, 0, 'no button: Off on the clock silences it');
+    assert.equal(document.querySelectorAll('.git-commit-reminder button').length, 0, 'no button: nothing snoozes it');
 
     // Nothing snoozes it: it stays, and its time moves on by itself, counting from the first change.
     await pass(HOUR_MS - 1);
@@ -253,41 +271,58 @@ test('in the panel, the reminder appears after an hour of uncommitted work and o
     assert.equal(note(), 'Uncommitted changes for 2 hours', 'the time shown keeps up without a git read');
     assert.deepEqual(keptStart('/site\nSite'), { sinceMs: 1_764_000_000_000 + 2 * HOUR_MS, head: HEAD }, 'the start and its commit are kept');
 
+    // Whichever first: the lines pass the threshold while the time reminder shows, and the count takes over.
+    await render(repository(true, HEAD, 230));
+    assert.equal(note(), '230 changed lines not committed yet');
+    // Back under the threshold (changes reverted) leaves the time reminder, which only a commit clears.
+    await render(repository(true, HEAD, 12));
+    assert.equal(note(), 'Uncommitted changes for 2 hours');
+
+    // A commit quiets it and forgets the start.
+    await render(repository(false));
+    assert.equal(note(), undefined);
+    assert.equal(keptStart('/site\nSite'), undefined, 'nothing to commit, nothing kept');
+
+    // Lines alone: a big change with only seconds on the clock shows at the threshold and not a line before.
+    await render(repository(true, HEAD, COMMIT_REMINDER_LINES - 1));
+    await pass(2 * MINUTE_MS);
+    assert.equal(note(), undefined, 'one line short');
+    await render(repository(true, HEAD, COMMIT_REMINDER_LINES));
+    assert.equal(note(), '200 changed lines not committed yet', 'at the threshold, at once');
+    // It stays: a git read that no longer counts (a failed count) does not hide a reminder that was already due by time,
+    // but a commit does clear it, and the next change starts a fresh clock.
+    await render(repository(false));
+    assert.equal(note(), undefined);
+    await render(repository(true, HEAD, 3));
+    await pass(30 * MINUTE_MS);
+    assert.equal(note(), undefined, 'a fresh clock after the commit');
+    // A count that is not a count is ignored: time alone applies.
+    for (const bad of [-5, 1.5, Number.NaN]) {
+      await render(repository(true, HEAD, bad));
+      assert.equal(note(), undefined, `${bad} lines is no reason to remind`);
+    }
+    await render(repository(true, HEAD, undefined));
+    await pass(30 * MINUTE_MS);
+    assert.equal(note(), 'Uncommitted changes for 1 hour', 'not counted (Studio): time alone still reminds');
+
     // Closed for three hours and opened on the same commit: the same work, so the reminder shows at once.
     await act(async () => root.unmount());
     await pass(3 * HOUR_MS);
     root = createRoot(document.getElementById('root'));
-    await render(repository(true));
-    assert.equal(note(), 'Uncommitted changes for 5 hours', 'counted from the first change, across the closed hours');
+    await render(repository(true, HEAD, 4));
+    assert.equal(note(), 'Uncommitted changes for 4 hours', 'counted from the first change, across the closed hours');
 
     // Opened on another commit (made elsewhere, amended, another branch): newer changes, a fresh hour.
-    await reopen(repository(true, NEXT_HEAD));
+    await reopen(repository(true, NEXT_HEAD, 4));
     assert.equal(note(), undefined, 'a commit since the kept start');
     assert.equal(keptStart('/site\nSite').head, NEXT_HEAD, 'the new start is kept on the new commit');
+    // Reopened with a big change already there: the count shows at once, without waiting for any clock.
+    await reopen(repository(true, NEXT_HEAD, 900));
+    assert.equal(note(), '900 changed lines not committed yet');
 
-    // A commit (nothing left) quiets it, forgets the start, and the next change starts a fresh hour.
-    await render(repository(false, NEXT_HEAD));
-    assert.equal(note(), undefined);
-    assert.equal(keptStart('/site\nSite'), undefined, 'nothing to commit, nothing kept');
-    await render(repository(true));
-    await pass(30 * MINUTE_MS);
-    assert.equal(note(), undefined, 'a fresh clock after the commit');
-
-    // Off: never, however long, and remembered for this project on this computer.
-    await choose('Off');
-    await pass(10 * HOUR_MS);
-    assert.equal(note(), undefined, 'off is silent');
-    assert.equal(storedChoice('/site\nSite'), 'off');
-    assert.equal(tip(), 'Remind me to commit: Off');
-    assert.equal(clock().classList.contains('is-off'), true, 'the clock dims while off');
-    // Back to one hour: remembered like any other choice.
-    await choose('1 hour');
-    assert.equal(storedChoice('/site\nSite'), 60);
-
-    // Another project starts from its own clock and its own choice.
-    await render(repository(true), { path: '/other', name: 'Other' });
+    // Another project starts from its own clock.
+    await render(repository(true, HEAD, 1), { path: '/other', name: 'Other' });
     assert.equal(note(), undefined, 'no carried-over clock');
-    assert.equal(clock().textContent, '1 hour');
   } finally {
     await act(async () => root.unmount());
   }
@@ -299,15 +334,15 @@ test('in the panel, the reminder appears after an hour of uncommitted work and o
   try {
     await chip(undefined);
     assert.equal(document.querySelector('.stacki-branch-reminder') === null, true, 'quiet: no dot');
-    await chip('Uncommitted changes for 1 hour');
+    await chip('230 changed lines not committed yet');
     assert.ok(document.querySelector('.stacki-branch-reminder'), 'due: a dot');
-    assert.match(document.querySelector('.stacki-branch-chip').getAttribute('aria-label'), /Uncommitted changes for 1 hour/);
+    assert.match(document.querySelector('.stacki-branch-chip').getAttribute('aria-label'), /230 changed lines not committed yet/);
   } finally {
     await act(async () => chipRoot.unmount());
   }
 });
 
-test('on Desktop, the Git tab carries a dot while the reminder is due, and none while its panel is open', async () => {
+test('on Desktop, the Git tab carries a dot while the reminder is due, says why, and none while its panel is open', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'railBadge.cjs');
@@ -332,7 +367,7 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, and none 
   const { act } = React;
   const { createRoot } = require('react-dom/client');
   const { DesktopGitContext, railBadge } = require(outfile);
-  const reminder = (state) => ({ setting: 60, state, nowMs: HOUR_MS, choose: () => {} });
+  const reminder = (state) => ({ state, nowMs: HOUR_MS });
   const git = (value, access = 'allowed') => ({ session: { reminder: value }, incoming: 0, access, shortcut: undefined });
   const root = createRoot(document.getElementById('root'));
   const render = (value, { pressed = false, access = 'allowed' } = {}) =>
@@ -343,11 +378,13 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, and none 
   try {
     await render(reminder({ kind: 'quiet', dueAtMs: HOUR_MS }));
     assert.equal(dot(), undefined, 'quiet: no dot');
-    await render(reminder({ kind: 'due', sinceMs: 0 }));
+    await render(reminder({ kind: 'time', sinceMs: 0 }));
     assert.equal(dot().getAttribute('aria-label'), 'Uncommitted changes for 1 hour');
-    await render(reminder({ kind: 'due', sinceMs: 0 }), { pressed: true });
+    await render(reminder({ kind: 'lines', lines: 230 }));
+    assert.equal(dot().getAttribute('aria-label'), '230 changed lines not committed yet');
+    await render(reminder({ kind: 'time', sinceMs: 0 }), { pressed: true });
     assert.equal(dot(), undefined, 'the open panel shows the note instead');
-    await render(reminder({ kind: 'due', sinceMs: 0 }), { access: 'denied' });
+    await render(reminder({ kind: 'lines', lines: 230 }), { access: 'denied' });
     assert.equal(dot(), undefined, 'a role without the Git panel has nowhere to commit from');
   } finally {
     await act(async () => root.unmount());

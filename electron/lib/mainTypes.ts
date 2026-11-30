@@ -43,6 +43,8 @@ export interface GitInfo {
   trunk?: string | undefined;
   defaultBranch?: string | undefined;
   dirtyFiles?: string[];
+  /** Lines added plus deleted across the uncommitted work; undefined when it could not be counted. */
+  changedLines?: number | undefined;
   hasUpstream?: boolean;
 }
 // Null remains the existing process-lifecycle sentinel and wire representation.

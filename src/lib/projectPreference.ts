@@ -1,6 +1,6 @@
 /*
  * A person's remembered choice, kept per project in this app's local storage: the Assets panel's view
- * and sort, the Style selectors panel's tab, the reminder to commit's interval and when its uncommitted work began.
+ * and sort, the Style selectors panel's tab, and when the work behind the reminder to commit began.
  * They are a way of looking at the project, not part of the site, so they never go in a tracked `.stacki/` file.
  *
  * One storage key holds one short list of [project, value] pairs, newest first. Opening many projects
