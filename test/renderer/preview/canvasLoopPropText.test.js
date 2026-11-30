@@ -216,3 +216,20 @@ test('hovering the unrelated Card’s title reports nothing', () => {
   move(500, 20);
   assert.equal(posted.at(-1).hover, undefined);
 });
+
+// The regression behind a hovered dashed mark that vanished with nothing in its place: the frame reported the refused hover
+// without the `owner` every text mark carries, the app's parser rejected the whole message, and the page had already dropped
+// the dash. A message the frame posts must be one the app accepts, so the hover is drawn solid with its label.
+test('the refused hover the frame posts is accepted by the app, so the dash gives way to a drawn outline', () => {
+  const { parsePreviewMessage } = loadRenderer('src/features/preview/previewMessages.ts');
+  focus = new Set(['0.2.0']);
+  move(50, 320);
+  const parsed = parsePreviewMessage(posted.at(-1));
+  assert.notEqual(parsed, undefined, 'the app accepts the message');
+  assert.equal(parsed.kind, 'text-marks');
+  assert.deepEqual([parsed.hover.kind, parsed.hover.owner, parsed.hover.label], ['refused', 'component', 'Heading']);
+  move(700, 700);
+  const away = parsePreviewMessage(posted.at(-1));
+  assert.equal(away.hover, undefined, 'the pointer leaving ends the hover, so the dash returns');
+  assert.equal(layer().children.length, 6);
+});

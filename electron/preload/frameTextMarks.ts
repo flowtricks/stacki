@@ -279,7 +279,9 @@ function refusedAt(source: MarkSource, at: { readonly x: number; readonly y: num
     for (const element of blockedElements(entry)) {
       const box = element.getBoundingClientRect();
       if (holds(box, at)) {
-        return { x: box.left, y: box.top, w: box.width, h: box.height, label: labelOf(element).label, kind: 'refused' };
+        // Prop text is the component's own, so its owner is `component`. The app's parser requires an owner on every mark and ignores
+        // the whole message without one, which left a hovered dashed mark with its dash gone and no outline drawn in its place.
+        return { x: box.left, y: box.top, w: box.width, h: box.height, label: labelOf(element).label, kind: 'refused', owner: 'component' };
       }
     }
   }
