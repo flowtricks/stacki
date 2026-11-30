@@ -58,6 +58,8 @@ export interface PropNode {
   readonly kind: string;
   readonly name?: string | undefined;
   readonly value?: string | undefined;
+  /** A loop's head, `features.map((feature) => (`: only `map` nodes have one. */
+  readonly head?: string | undefined;
   readonly props?: Readonly<Record<string, Attr>> | undefined;
   readonly children?: readonly PropNode[] | undefined;
 }

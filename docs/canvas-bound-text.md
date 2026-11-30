@@ -25,6 +25,8 @@ it was the case the first release never covered (`canvasTextBinding.ts` reads a 
 | A `.json` file imported as data | That JSON file |
 | A prop the page binds (`<Card body={aiCallout1.body} />`) printed by the component as `{body}` | The source the binding leads to |
 | `{card.title}` over `cards.map(...)` where `cards` is a literal list (nested loops too) | The item's own literal; one canvas target per item |
+| `<Card heading={feature.text} />` inside `features.map(...)`, the component printing `{heading}` | The item's own literal, wherever the list lives (page, module, JSON, YAML); one canvas target per copy (`canvasPropText.ts`, `loopedEdits`) |
+| `{post.data.title}` or `<Card heading={post.data.title} />` over `posts.map(...)` where `const posts = await getCollection('blog')` (optionally `.filter` / `.sort` / `.slice` / `.reverse`, or a filter argument) | That entry's own field through the content write channel, one history step; one target per entry, found by its words (`canvasCollectionText.ts`) |
 | A content-collection entry read by `getEntry` | The entry (unchanged, `canvasTextContent.ts`) |
 | A YAML file a module parses: `parse(raw)` / `YAML.parse(raw)` / `Y.parse(raw)` (package `yaml`) or `load(raw)` (`js-yaml`), one argument, where `raw` is `import raw from "./x.yaml?raw"`; or `import data from "./x.yaml"` | That YAML file, one scalar (`boundTextYaml.ts`) |
 | `Object.freeze(x)`, `Object.seal(x)`, `Object.preventExtensions(x)`, `structuredClone(x)` | Whatever `x` leads to |
@@ -50,6 +52,34 @@ it was the case the first release never covered (`canvasTextBinding.ts` reads a 
 | An argument that is a `let` | refused: call | refused: mutable |
 | A YAML block scalar (`|`, `>`) or a scalar folded over lines | — | refused: multiline |
 | A YAML alias (`*base`), a tag (`!!str`), a merge key (`<<`) | — | refused: computed |
+
+### Loops over data and collections (1.4.23)
+
+A loop's copies share one source line, so each copy needs its own identity on the canvas. When the loop reads its list as written
+(`features.map(...)`, no filter, sort or slice) and nothing between the loop and the text (a condition, an expression) can leave a
+copy out, **copy N is item N**: the target carries `copy: { path, index, of }`, and the frame matches the click by the copy's
+position among the outermost elements carrying `path` (`inCopy`, `frameTextMatch.ts`), never by its words. Two cards titled
+"Global" are therefore two editable texts, and typing in copy 3 writes item 3's string only. If the page draws another number of
+copies than the editor counted, the frame falls back to the words.
+
+Each field of each copy is traced on its own and refused on its own: a computed item (`lorem.replace(...)`, reason `call`), a joined
+or templated one, or a literal that **other copies also print** (`text: lorem` for several items: reason `shared`, "a shared value
+that other items use too") is read-only with its reason, while the headings of the same loop stay editable. A const only one item
+points at is that item's own text.
+
+Where the position is not trustworthy (a filter, sort or slice on the list, a condition inside the loop, a collection loop) the
+canvas finds a copy by its words, keyed by its item (`~2`, nested `~1~0`; a collection entry `~c3`). Every item is then followed,
+the text is offered only when **all** items lead to a plain string and no two print the same words; otherwise it stays one refused
+text naming the first reason (a list fetched at run time is `call`, a joined or computed item `concatenation` / `computed`,
+repeated words `duplicate`, a loop head the walk cannot read `loop`) and nothing is written.
+
+A collection loop is followed only when the list is a top-level `const` read straight from `getCollection('literal')`
+(imported from `astro:content`). A `map` that builds new objects, a second source, a `let`, or a computed collection name is not
+followed. A collection the host marks read only (a remote loader) or whose ids are guesses is never written. The write re-reads
+the entry and refuses unless its field still holds the words the canvas traced; Undo and Redo are the same guarded write
+the other way round, recorded as one history command. Studio follows and writes the page's own frontmatter data only (its server
+check, `printedLiterals`, lists each loop item's literal so a role with the text permission may write exactly what the canvas
+offers); it has no collection host.
 
 ### Writing a YAML scalar
 
@@ -151,7 +181,8 @@ the same module are not counted; their dev-server renders update when the write 
 | Tracing a path to its literal, escaping, rewriting (pure) | `src/editor/boundText.ts` |
 | Walking a YAML file to one scalar, and its encoding | `src/editor/boundTextYaml.ts` |
 | Targets per text and loop item, blocked list, write and toast | `src/app/model/canvasBoundText.ts` |
-| Props bound to a path | `src/app/model/canvasPropText.ts` (`bound`) |
+| Props bound to a path, and to a loop's items | `src/app/model/canvasPropText.ts` (`bound`, `boundList`, `boundCollection`) |
+| Collection loops: the list's collection, field path, entries, write | `src/app/model/canvasCollectionText.ts`; host `contentCollectionHost` in `canvasTextContent.ts` |
 | Host: read modules, write them as one history step | `src/app/shell/desktopCanvasText.ts` (Studio: page frontmatter only) |
 | Catalog `blocked`, refusal `key`, `avb:text-active.rect` | `shared/properties/canvasText.ts`, `canvasTextOverlay.ts` |
 | Frame: refuses a double click on blocked text; posts the editing box | `electron/preload/frameText.ts`, `frameTextSession.ts` |

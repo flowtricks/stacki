@@ -153,6 +153,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Teks ini berasal dari variabel yang dapat berubah (let atau var) di {file}: sunting di sana.',
   'preview.text.source.blocked.notText': '{path} bukan string.',
   'preview.text.source.blocked.prop': 'Teks ini berasal dari prop; sunting di tempat komponen dipakai.',
+  'preview.text.source.blocked.shared': 'Teks ini adalah nilai bersama yang juga dipakai item lain, jadi tidak diubah dari sini: sunting di {file}.',
   'preview.text.source.blocked.template': 'Teks ini dibangun dari template dengan ekspresi di {file}: sunting di sana.',
   'preview.text.source.blocked.unreadable': 'File data {file} tidak dapat dibaca.',
   'preview.text.source.blocked.unsupported': '{file} bukan skrip proyek atau file JSON yang dapat ditulis editor ini.',

@@ -1,10 +1,10 @@
 import { editingOffFor } from '../../lib/editorGate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { isComponentCanvasPage } from '../../features/preview/componentCanvas/componentCanvasSession';
-import { canvasContentEdits } from '../model/canvasTextContent';
+import { canvasContentEdits, contentCollectionHost } from '../model/canvasTextContent';
 import { canvasPropEdits, type ComponentSource } from '../model/canvasPropText';
 import { readPage, readText, resolvePath, writeText } from '../../ipc/bridge';
-import { boundPropReader, canvasBoundEdits, type BoundTextHost, type BoundTextWords } from '../model/canvasBoundText';
+import { boundCollectionReader, boundListCounter, boundPropReader, canvasBoundEdits, type BoundTextHost, type BoundTextWords } from '../model/canvasBoundText';
 import type { ShellView } from '../App';
 import type { CanvasTextDocument } from '../../features/preview/useCanvasText';
 import { canvasRichRootsOf, canvasTextBreaksOf, canvasTextFormatter, type CanvasTextBreaking } from '../model/canvasTextFormat';
@@ -53,6 +53,8 @@ export function desktopCanvasText(app: ShellView, translate: Translator): Canvas
         read: readComponent,
         setProp: (nodeId, prop, value) => app.setProp(nodeId, prop, value, true),
         bound: boundPropReader(document, host, words),
+        boundList: boundListCounter(document, host),
+        boundCollection: boundCollectionReader(document, host, words),
       })),
     ],
     source: state.source,
@@ -133,6 +135,7 @@ function boundTextHost(app: ShellView): BoundTextHost {
       await write(file, before, after);
       app.pushCommand({ label: file, undo: () => write(file, after, before), redo: () => write(file, before, after) });
     },
+    collections: contentCollectionHost(root, app.pushCommand),
     undo: async () => {
       await app.undo();
     },

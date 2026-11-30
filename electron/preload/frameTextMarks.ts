@@ -24,7 +24,7 @@ import { isEditableThroughProps, textReach } from '../../shared/properties/close
 import { copyNodesOf, elementsWithPath, pathsOf, runsOf } from './frameRegions';
 import { inlineTextRuns } from './inlineText';
 import { ownClasses } from './frameMeasure';
-import { elementsAt, matchCanvasText } from './frameTextMatch';
+import { elementsAt, inCopy, matchCanvasText } from './frameTextMatch';
 
 // Matches made at most per question; a page with more marked text marks the first ones.
 const MATCHES_MAX = 200;
@@ -313,6 +313,7 @@ function blockedElements(entry: CanvasTextBlocked, accept: (element: Element) =>
     if (
       element &&
       accept(element) &&
+      inCopy(entry.copy, element) &&
       element.getBoundingClientRect().width > 0 &&
       run.every((node) => node.parentElement === element) &&
       (entry.scope === undefined || insideScope(element, entry.scope)) &&
@@ -332,14 +333,14 @@ function boundBoxesNow(source: MarkSource): DOMRect[] {
     return [];
   }
   const focus = source.focus();
-  const inCopy = selectedCopy(source);
+  const inSelectedCopy = selectedCopy(source);
   const boxes: DOMRect[] = [];
   for (const entry of catalog.blocked.filter(isPropBlocked)) {
     if (entry.scope === undefined || !focus.has(entry.scope)) {
       continue;
     }
     const scope = entry.scope;
-    for (const element of blockedElements(entry, (candidate) => inCopy(candidate, scope))) {
+    for (const element of blockedElements(entry, (candidate) => inSelectedCopy(candidate, scope))) {
       if (boxes.length < MATCHES_MAX) {
         boxes.push(element.getBoundingClientRect());
       }

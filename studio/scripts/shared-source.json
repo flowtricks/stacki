@@ -1309,6 +1309,7 @@
     "src/app/inspectorTabKeys.ts",
     "src/app/model/canvasBoundSites.ts",
     "src/app/model/canvasBoundText.ts",
+    "src/app/model/canvasCollectionText.ts",
     "src/app/model/canvasImageExpression.ts",
     "src/app/model/canvasImageTrace.ts",
     "src/app/model/canvasPropSites.ts",

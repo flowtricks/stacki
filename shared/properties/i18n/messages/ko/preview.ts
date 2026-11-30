@@ -151,6 +151,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': '이 텍스트는 {file}에서 변경될 수 있는 변수(let 또는 var)에서 옵니다: 해당 파일에서 편집하세요.',
   'preview.text.source.blocked.notText': '{path}은(는) 문자열이 아닙니다.',
   'preview.text.source.blocked.prop': '이 텍스트는 prop에서 옵니다. 컴포넌트를 사용하는 곳에서 편집하세요.',
+  'preview.text.source.blocked.shared': '이 텍스트는 다른 항목도 함께 쓰는 공유 값이라 여기서 바꿀 수 없습니다. {file}에서 편집하세요.',
   'preview.text.source.blocked.template': '이 텍스트는 {file}에서 표현식이 포함된 템플릿으로 만들어집니다: 해당 파일에서 편집하세요.',
   'preview.text.source.blocked.unreadable': '데이터 파일 {file}을(를) 읽을 수 없습니다.',
   'preview.text.source.blocked.unsupported': '{file}은(는) 이 편집기가 쓸 수 있는 프로젝트 스크립트나 JSON 파일이 아닙니다.',
