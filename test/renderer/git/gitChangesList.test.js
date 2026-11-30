@@ -175,3 +175,54 @@ test('a reply without a state (Studio) reads its letter', () => {
     ['added', 'added', 'deleted', 'renamed', 'conflicted', 'modified', 'modified'],
   );
 });
+
+test('Discard changes: a button on each file the last commit has, only where the host gives one, named for its file', async (context) => {
+  const root = createRoot(document.getElementById('root'));
+  context.after(() => act(() => root.unmount()));
+  const discarded = [];
+  const opened = [];
+  const render = (extra) =>
+    act(async () =>
+      root.render(
+        React.createElement(modules.ChangesList, {
+          projectPath: '/discard',
+          info: { dirty: true },
+          onOpenFile: (file) => opened.push(file),
+          showToast: () => {},
+          ...extra,
+        }),
+      ),
+    );
+  main.files = [
+    entry('src/pages/index.astro', 'M', { state: 'modified' }),
+    entry('src/pages/new.astro', 'A', { untracked: true, state: 'untracked' }),
+    entry('src/pages/gone.astro', 'D', { state: 'deleted' }),
+    entry('src/pages/both.astro', 'U', { state: 'conflicted' }),
+    // Studio's reply has the letter and no state.
+    entry('src/pages/about.astro', 'M'),
+  ];
+  await render({});
+  await settle();
+  await act(async () => one('.git-changes button[aria-expanded]').click());
+  assert.equal(all('.git-change-discard').length, 0, 'a host that gives no Discard shows none');
+
+  await render({ onDiscardFile: (file) => discarded.push(file) });
+  await settle();
+  const items = all('.git-change-item');
+  assert.deepEqual(
+    items.map((item) => [item.querySelector('.git-change-name').textContent, item.querySelector('.git-change-discard')?.getAttribute('aria-label')]),
+    [
+      ['index.astro', 'Discard changes to index.astro'],
+      ['new.astro', undefined],
+      ['gone.astro', 'Discard changes to gone.astro'],
+      ['both.astro', undefined],
+      ['about.astro', 'Discard changes to about.astro'],
+    ],
+    'a new file has nothing to go back to and a conflicted one is the merge review’s; a deleted file comes back',
+  );
+  await act(async () => items[2].querySelector('.git-change-discard').click());
+  await act(async () => items[0].querySelector('.git-change-discard').click());
+  assert.deepEqual(discarded, ['src/pages/gone.astro', 'src/pages/index.astro']);
+  assert.deepEqual(opened, [], 'Discard is its own button: pressing it does not open the file');
+  assert.equal(items[0].querySelector('.git-change-discard').closest('button.git-change') ?? undefined, undefined, 'a button is never inside a button');
+});

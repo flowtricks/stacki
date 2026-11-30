@@ -80,6 +80,7 @@ export const messages = {
   'git.busy.pulling': 'Wird abgerufen …',
   'git.busy.switching': 'Wird gewechselt …',
   'git.busy.working': 'Wird bearbeitet …',
+  'git.changes.discard': 'Änderungen an {name} verwerfen',
   'git.changes.more': { one: '{count} weitere Datei nicht angezeigt', other: '{count} weitere Dateien nicht angezeigt' },
   'git.changes.title': 'Änderungen',
   'git.chip.committed': 'Änderungen gespeichert',
@@ -140,6 +141,11 @@ export const messages = {
   'git.conflict.toReview': '{count} zu prüfen',
   'git.conflict.yourEdit': 'Deine Änderung',
   'git.conflict.yourEdits': 'Deine Änderungen',
+  'git.discard.body':
+    'Die Datei geht zurück auf den Stand der letzten gespeicherten Version. Alles, was du seitdem darin geändert hast, geht verloren, und das lässt sich nicht rückgängig machen.',
+  'git.discard.confirm': 'Änderungen verwerfen',
+  'git.discard.done': 'Änderungen an {name} verworfen',
+  'git.discard.title': 'Änderungen an {name} verwerfen?',
   'git.done': 'Fertig',
   'git.error.authFailed':
     'GitHub hat deine Anmeldung nicht akzeptiert. Melde dich in den Veröffentlichungseinstellungen erneut an und versuche es noch einmal.',
@@ -253,6 +259,8 @@ export const messages = {
   'git.reminder.off': 'Aus',
   'git.reminder.setting': 'Ans Speichern erinnern',
   'git.reminder.settingValue': 'Ans Speichern erinnern: {interval}',
+  'git.restore.fileBodyFinal':
+    'Sie geht zurück auf den Stand von „{subject}“. Deine aktuelle Version der Datei wird ersetzt, und das lässt sich nicht rückgängig machen.',
   'git.studio.branchExists': 'Diesen Branch gibt es bereits.',
   'git.studio.branchGone': 'Diesen Branch gibt es nicht mehr.',
   'git.studio.branchLimit': 'Studio unterstützt höchstens {max} Branches.',

@@ -163,6 +163,23 @@ export function pullGitBranch(projectPath: string, branch: string) {
   const payload = parseIpcPayload('git:pull', { projectPath, branch });
   return gitRequest(parseMergeResult, () => gitTransport.gitPull(payload));
 }
+function parseRestoreFile(input: unknown): IpcResults['git:restoreFile'] {
+  const value = record(input);
+  const missing = optional(boolean)(value['missing']);
+  const message = optional(text)(value['message']);
+  const messageRef = parseOptionalMessageRef(value['messageRef']);
+  return {
+    ok: boolean(value['ok']),
+    ...(missing === undefined ? {} : { missing }),
+    ...(message === undefined ? {} : { message }),
+    ...(messageRef === undefined ? {} : { messageRef }),
+  };
+}
+/** One file back to how `reference` had it: a commit's hash, or `HEAD` for the last commit (what Discard goes back to). */
+export function restoreGitFile(projectPath: string, reference: string, path: string) {
+  const payload = parseIpcPayload('git:restoreFile', { projectPath, ref: reference, path });
+  return gitRequest(parseRestoreFile, () => gitTransport.gitRestoreFile(payload));
+}
 export function resolveGitMerge(projectPath: string, branch: string, choices: unknown) {
   const payload = parseIpcPayload('git:resolveMerge', { projectPath, branch, choices });
   return gitRequest(parseMergeResult, () => gitTransport.gitResolveMerge(payload));

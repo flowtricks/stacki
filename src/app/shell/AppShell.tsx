@@ -49,8 +49,9 @@ import { usePreviewPrewarm } from '../../features/palette/previewTiles';
 import AssetsPanel from '../../features/assets/AssetsPanel';
 import TerminalDock from '../../features/terminal/TerminalDock';
 import { cleanError, cleanErrorKeepingReference } from '../../lib/cleanError';
-import { translateErrorText, translateReference } from '../../lib/i18n/translateErrorText';
+import { translateErrorText } from '../../lib/i18n/translateErrorText';
 import { historyFileLabel } from '../../features/history/historyModel';
+import { discardFileChanges, restoreFileFromCommit, type RestoreFileHost } from '../../features/git/restoreFileFlow';
 import { PlayIcon, RefreshIcon, ExternalIcon, ChevronLeftIcon, ElementComponentIcon, TerminalIcon } from '../../ui/Icons';
 import { openAppSettings } from '../settings/LazySettings';
 import { AssetPickOverlay } from '../../ui/AssetPickOverlay';
@@ -60,7 +61,7 @@ import { useDelayedTooltip } from '../../ui/delayedTooltip';
 import FittedTooltip from '../../ui/FittedTooltip';
 import { type LeftTab } from '../appTypes';
 import type { CodeReveal, SourceRange } from '../../features/code/codePanelModel';
-import { openExternalURL, restoreProjectFile, restoreProjectVersion } from '../../ipc/appBridge';
+import { openExternalURL, restoreProjectVersion } from '../../ipc/appBridge';
 import { PhonePreviewButton } from '../../features/preview/phone/PhonePreviewMenu';
 import type { ReactNode } from 'react';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -1053,6 +1054,7 @@ export function HistoryTab({ app }: { readonly app: ShellView }) {
 function HistoryGitControls({ app }: { readonly app: ShellView }) {
   const { session, shortcut } = useDesktopGitControls();
   const changes = useGitChangesHost(app);
+  const translate = useTranslate();
   return (
     <GitChip
       key={app.project.path}
@@ -1062,34 +1064,38 @@ function HistoryGitControls({ app }: { readonly app: ShellView }) {
       pullShortcut={shortcut}
       changesSignal={changes.changesSignal}
       onOpenFile={changes.onOpenFile}
+      onDiscardFile={(path) => {
+        // Discarding reports its own failures.
+        void discardFileChanges(restoreHost(app, translate), { path });
+      }}
     />
   );
 }
 
 export async function restoreHistoryFile(app: ShellView, commit: HistoryCommit, file: HistoryCommitFile, translate: Translator): Promise<void> {
-  const confirmed = await confirmDialog({
-    title: translate('shell.restore.fileTitle', { name: historyFileLabel(file, translate) }),
-    body: translate('shell.restore.fileBody', { subject: commit.subject }),
-    confirmLabel: translate('shell.restore.fileConfirm'),
-  });
-  if (!confirmed) {
+  if (!commit.hash) {
+    app.showToast(translateErrorText('History commit has no hash', translate), 'error');
     return;
   }
-  try {
-    if (!commit.hash) {
-      throw new Error('History commit has no hash');
-    }
-    const restored = await restoreProjectFile(app.project.path, commit.hash, file.path);
-    if (restored.missing) {
-      app.showToast(translateReference(restored.message ?? translate('shell.restore.fileMissing'), restored.messageRef, translate), 'error');
-      return;
-    }
-    await app.refreshGit();
-    await app.reloadFromDisk();
-    app.showToast(translate('shell.restore.fileDone', { name: historyFileLabel(file, translate) }), 'success');
-  } catch (error: unknown) {
-    app.showToast(translateErrorText(cleanErrorKeepingReference(error), translate), 'error');
-  }
+  await restoreFileFromCommit(restoreHost(app, translate), {
+    commit: { hash: commit.hash, subject: commit.subject },
+    path: file.path,
+    name: historyFileLabel(file, translate),
+    undo: 'undoable',
+  });
+}
+
+/** What the shared restore flow (features/git/restoreFileFlow.ts) needs from the window: git and the open files read again once a file is back. */
+function restoreHost(app: ShellView, translate: Translator): RestoreFileHost {
+  return {
+    projectPath: app.project.path,
+    translate,
+    showToast: app.showToast,
+    refresh: async () => {
+      await app.refreshGit();
+      await app.reloadFromDisk();
+    },
+  };
 }
 
 export async function restoreHistoryProject(app: ShellView, commit: HistoryCommit, translate: Translator): Promise<void> {

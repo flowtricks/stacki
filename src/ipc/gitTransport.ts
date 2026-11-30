@@ -16,4 +16,5 @@ export const gitTransport = {
   gitPark: (payload: Parameters<PreloadBridge['gitPark']>[0]) => window.avb.gitPark(payload),
   gitUnpark: (payload: Parameters<PreloadBridge['gitUnpark']>[0]) => window.avb.gitUnpark(payload),
   gitPublish: (payload: Parameters<PreloadBridge['gitPublish']>[0]) => window.avb.gitPublish(payload),
+  gitRestoreFile: (payload: Parameters<PreloadBridge['gitRestoreFile']>[0]) => window.avb.gitRestoreFile(payload),
 };

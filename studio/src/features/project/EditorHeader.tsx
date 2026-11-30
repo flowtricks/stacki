@@ -16,6 +16,7 @@ import { useStudioRole } from '../roles/useEditorRole';
 import { readOnlyEditor } from '../../../vendor/stacki/shared/properties/projectRoles';
 import { projectPages } from './pageLabels';
 import { SaveStatus } from './SaveStatus';
+import { UndoRedoButtons } from './UndoRedoButtons';
 import { PreviewButton, type InteractivePreviewState } from '../preview/InteractivePreview';
 interface HeaderProps {
   readonly cursorChat: (() => void) | undefined;
@@ -73,6 +74,7 @@ export function EditorHeader({
       </div>
       <div className="studio-titlebar-end">
         <Collaborators document={document} session={session} follow={follow} />
+        <UndoRedoButtons document={document} report={report} />
         <PreviewButton preview={interactivePreview} />
         {/* A read only role publishes nothing, and the server refuses it (editorRoutes.ts). */}
         {!direct && !readOnlyEditor(studioRole.editorOff) && <PublishButton report={report} />}

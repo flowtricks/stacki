@@ -1629,6 +1629,7 @@
     "src/features/git/GitChip.tsx",
     "src/features/git/GitChipView.tsx",
     "src/features/git/GitPanelControls.tsx",
+    "src/features/git/restoreFileFlow.ts",
     "src/features/git/GitPullControl.tsx",
     "src/features/git/GitSessionDialogs.tsx",
     "src/features/git/MergeConflictDetail.tsx",

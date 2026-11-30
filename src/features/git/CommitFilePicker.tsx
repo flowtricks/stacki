@@ -11,7 +11,7 @@ import { SkeletonRows } from '../../ui/Skeleton';
 import { readGitStatus } from './gitChipBridge';
 import type { ShowToast } from './useGitSession';
 import Popup from '../../ui/Popup';
-import { ChevronDownIcon, ChevronRightIcon, CloseIcon, FileIcon } from '../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, CloseIcon, FileIcon, ResetIcon } from '../../ui/Icons';
 import FileBrowser from './FileBrowser';
 import type { BrowserFile } from './FileBrowser';
 
@@ -132,6 +132,8 @@ interface ChangesProps {
   readonly signal?: unknown;
   /** Opens a file that is still on disk; absent where the host has nowhere to open it. */
   readonly onOpenFile?: ((path: string) => void) | undefined;
+  /** Puts a changed file back to the last commit, where the host lets this role do that; absent, a row has no Discard. */
+  readonly onDiscardFile?: ((path: string) => void) | undefined;
   readonly showToast: ShowToast;
 }
 
@@ -159,8 +161,9 @@ export function ChangesList(props: ChangesProps) {
         {open && files !== undefined && (
           <ul className="git-changes-list" aria-label={translate('git.changes.title')}>
             {files.slice(0, CHANGE_ROWS_MAX).map((file) => (
-              <li key={file.path}>
+              <li key={file.path} className="git-change-item">
                 <ChangeRow file={file} onOpenFile={props.onOpenFile} />
+                {props.onDiscardFile !== undefined && <DiscardButton file={file} onDiscard={props.onDiscardFile} />}
               </li>
             ))}
             {hidden > 0 && <li className="git-changes-more">{translate('git.changes.more', { count: hidden })}</li>}
@@ -199,6 +202,25 @@ function ChangeRow({ file, onOpenFile }: { readonly file: StatusFiles[number]; r
   return (
     <button type="button" className="git-change" data-git={gitTone(mark)} onClick={() => onOpenFile(file.path)}>
       {content}
+    </button>
+  );
+}
+
+/**
+ * The button that puts a changed file back to the last commit. Only a file the last commit has can go back to it: a new
+ * file has nothing to return to, and a conflicted one is for the merge review to settle.
+ */
+function DiscardButton({ file, onDiscard }: { readonly file: StatusFiles[number]; readonly onDiscard: (path: string) => void }) {
+  const translate = useTranslate();
+  const state = changeState(file);
+  if (state !== 'modified' && state !== 'deleted') {
+    return undefined;
+  }
+  const name = file.path.slice(file.path.lastIndexOf('/') + 1);
+  const label = translate('git.changes.discard', { name });
+  return (
+    <button type="button" className="git-change-discard" aria-label={label} title={label} onClick={() => onDiscard(file.path)}>
+      <ResetIcon size={14} />
     </button>
   );
 }

@@ -36,6 +36,29 @@
 .studio-titlebar-end .publish-control {
   flex-shrink: 0;
 }
+.studio-undo-redo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.studio-history-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+}
+/* A finger needs 44px to hit a button. The bar grows to hold them, so Undo and Redo are as easy to reach as the keys are on a
+   keyboard, which a tablet in a client's hands does not have. */
+@media (pointer: coarse), (hover: none) {
+  .studio-titlebar {
+    min-height: 52px;
+  }
+  .studio-history-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
 .studio-brand {
   width: 26px;
   height: 26px;

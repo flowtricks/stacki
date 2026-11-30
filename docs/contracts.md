@@ -3602,6 +3602,13 @@ collision, and for `filesystem` the system's error code; never a path or file co
   and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colours and letters
   (`ui/GitStatus.tsx`), deleted files included, at most 200 rows and then a count of the rest. It does not choose what
   a commit takes; the picker still does. Desktop opens a clicked file in the Files panel; Studio's rows only show.
+  Each modified or deleted row has a Discard changes button where the host gives `onDiscardFile` (both do): one
+  confirmation in the app's own dialog (`features/git/restoreFileFlow.ts`, which says it cannot be undone), then
+  `git:restoreFile` with `ref: 'HEAD'`, the last commit. The same flow serves the history's Put it back (a commit's
+  hash). Studio's route (`/studio/api/git/restoreFile`) writes through the rooms under the project coordinator, like any
+  edit, and judges the write by the sender's role: `panel:history` at the route, then the document, code and editing-option
+  rules of a socket edit. A role that writes no code may only go back to the last commit (the project's own published
+  code); an older commit needs `code:edit` or `component:edit`, and the History panel hides Put it back from other roles.
 - **Access.** The panel follows `code:edit` (`src/lib/roleAccess.ts`). Its shortcut is ⌥F. Studio has no Files panel yet.
 
 ## Code intelligence
