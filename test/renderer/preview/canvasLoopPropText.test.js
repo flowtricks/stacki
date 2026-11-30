@@ -161,6 +161,7 @@ regions.set(
   dates.map((element) => [element.firstChild]),
 );
 let focus = new Set();
+let copyFocus;
 const posted = [];
 const CATALOG = {
   type: 'avb:text-catalog',
@@ -178,7 +179,7 @@ const redraw = installTextMarks({
   editing: () => undefined,
   editingElement: () => undefined,
   focus: () => focus,
-  focusCopy: () => undefined,
+  focusCopy: () => copyFocus,
   visible: () => true,
   post: (message) => posted.push(message),
 });
@@ -232,4 +233,27 @@ test('the refused hover the frame posts is accepted by the app, so the dash give
   const away = parsePreviewMessage(posted.at(-1));
   assert.equal(away.hover, undefined, 'the pointer leaving ends the hover, so the dash returns');
   assert.equal(layer().children.length, 6);
+});
+
+// With one copy of a looped instance selected, only that copy's data-bound text is dashed or hovered: every copy shares the
+// instance's path, so the frame is told the copy's number (as the selection outline is) and filters by it.
+test('one selected copy of the loop marks and hovers its own bound text only, and the mark follows the selection', () => {
+  focus = new Set(['0.2.0']);
+  for (const [copyNumber, top] of [
+    [1, 300],
+    [2, 600],
+    [0, 0],
+  ]) {
+    copyFocus = copyNumber;
+    redraw();
+    const tops = [...layer().children].map((mark) => mark.style.top).sort();
+    assert.deepEqual(tops, [`${top + 10}px`, `${top + 60}px`].sort(), `copy ${copyNumber} alone is dashed`);
+  }
+  copyFocus = 1;
+  move(50, 20);
+  assert.equal(posted.at(-1).hover, undefined, 'the title of another copy is not hovered');
+  move(50, 320);
+  assert.equal(posted.at(-1).hover.y, 310, 'the selected copy’s title is');
+  assert.equal(layer().children.length, 1, 'its dash gives way, the date stays dashed, no other copy is marked');
+  copyFocus = undefined;
 });

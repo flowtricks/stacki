@@ -275,8 +275,15 @@ function refusedAt(source: MarkSource, at: { readonly x: number; readonly y: num
     return undefined;
   }
   assert(isEditableThroughProps(textReach({ loaded: true, covering: { from: 'prop' } })), 'Text a prop prints is the instance’s to change');
+  const inCopy = selectedCopy(source);
+  const focus = source.focus();
   for (const entry of catalog.blocked.filter(isPropBlocked)) {
-    for (const element of blockedElements(entry)) {
+    const scope = entry.scope;
+    // While its instance is selected only the selected copy is marked, so only that copy's text answers a hover: the dash is
+    // drawn there alone, and a solid outline on another copy would name text that shows no mark. An unselected instance has no
+    // selected copy, so every copy answers, as before.
+    const accept = (candidate: Element) => scope === undefined || !focus.has(scope) || inCopy(candidate, scope);
+    for (const element of blockedElements(entry, accept)) {
       const box = element.getBoundingClientRect();
       if (holds(box, at)) {
         // Prop text is the component's own, so its owner is `component`. The app's parser requires an owner on every mark and ignores
