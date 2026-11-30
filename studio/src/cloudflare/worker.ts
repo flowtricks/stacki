@@ -4,7 +4,16 @@ import { isStudioAPI, studioError } from './apiResponse';
 import { Container } from '@cloudflare/containers';
 import { authRoutes, installedProviderName } from '../features/auth/authRoutes';
 import { loginPage } from '../features/auth/loginPage';
-import { mayEdit, mayManage, memberAliases, mintSession, principalFromToken, readPrincipal, SESSION_COOKIES } from '../features/auth/authRuntime';
+import {
+  mayEdit,
+  mayManage,
+  memberAliases,
+  mintSession,
+  principalFromToken,
+  readPrincipal,
+  SESSION_COOKIES,
+  type AuthRuntime,
+} from '../features/auth/authRuntime';
 import { SESSION_LIFETIME_MS, SESSION_LIFETIME_SECONDS } from '../features/auth/principalSession';
 import type { Principal } from '../features/auth/authProvider';
 import { activeAuthRuntime, passkeyStoreFor } from './activeAuthRuntime';
@@ -38,12 +47,15 @@ export class PreviewContainer extends Container<Environment> {
   private readonly publishIdle = new PublishIdleGuard();
   private readonly startup = new StartupLog();
   // The authentication runtime inside the Durable Object: it alone has the storage passkeys live in.
-  private runtime() {
-    return activeAuthRuntime(this.env, { storage: durableStorage(this.ctx.storage) });
+  // Kept on the instance, not per environment: its storage is this instance's alone (activeAuthRuntime.ts).
+  private authRuntime: AuthRuntime | undefined;
+  private runtime(): AuthRuntime {
+    this.authRuntime ??= activeAuthRuntime(this.env, { storage: durableStorage(this.ctx.storage) });
+    return this.authRuntime;
   }
   /** Worker to Durable Object: whether a passkey handle may still sign in and use Studio (a lock-out takes effect at once). */
   async passkeyHandleActive(handle: string): Promise<boolean> {
-    return passkeyStoreFor(this.env, durableStorage(this.ctx.storage)).handleActive(handle, Date.now());
+    return passkeyStoreFor(durableStorage(this.ctx.storage)).handleActive(handle, Date.now());
   }
   /** Worker to Durable Object: an admin command for passkeys. The Worker has already checked the session, origin and `canManage`. */
   async passkeyAdmin(
@@ -54,7 +66,7 @@ export class PreviewContainer extends Container<Environment> {
     if (!command.ok) {
       return { ok: false, error: command.error };
     }
-    const store = passkeyStoreFor(this.env, durableStorage(this.ctx.storage));
+    const store = passkeyStoreFor(durableStorage(this.ctx.storage));
     const outcome = await runPasskeyAdmin(store, command.value, { origin: this.env.STUDIO_ORIGIN, actor, nowMs: Date.now() });
     return outcome.ok ? { ok: true, result: outcome.value } : { ok: false, error: outcome.error };
   }
