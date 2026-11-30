@@ -193,6 +193,21 @@ test('an invite enrols a passkey once, then the person signs in as passkey:<hand
   assert.equal(await sessionOf(replay ?? new Response()), undefined);
 });
 
+test('the passkey page runs its script after the elements it looks up, and hidden controls stay hidden', async () => {
+  const w = world();
+  for (const query of ['', `?invite=${(await invite(w)).code}`]) {
+    const { html } = await startFlow(w, query);
+    const script = html.indexOf('<script>');
+    assert.ok(script > 0, 'the page has its inline script');
+    for (const id of ['passkey', 'passkey-button', 'passkey-status']) {
+      const element = html.indexOf(`id="${id}"`);
+      assert.ok(element > 0 && element < script, `#${id} stands before the script that reads it`);
+    }
+    // The page styles `button, a` as inline-flex, which would otherwise show an element carrying `hidden`.
+    assert.match(html, /\[hidden\]\{display:none!important\}/);
+  }
+});
+
 test('an invite is single use, expires after seven days, can be revoked, and is stored only as a hash', async () => {
   const w = world();
   const { code } = await invite(w);
