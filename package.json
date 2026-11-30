@@ -277,6 +277,9 @@
     "@electron/universal": {
       "minimatch": "^11.0.1"
     },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.1"
+    },
     "app-builder-lib": {
       "minimatch": "^11.0.1"
     }
