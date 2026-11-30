@@ -230,6 +230,51 @@ test('roles source: parses, caches, serves a stale answer during an outage, and 
   assert.equal(parseRolesState(undefined).kind, 'none');
 });
 
+test('roles source: no read ever waits on another read\u2019s promise', async () => {
+  // On Workers, awaiting a promise that another request created fails once that request has ended. A load that never
+  // settles stands for such a request: the visitor left while GitHub was still answering.
+  let now = 1_000_000;
+  const file = JSON.stringify({ version: 1, roles: [{ id: 'admin', name: 'Admin', members: ['google:a@b.test'] }] });
+  const loads: { resolve: (text: string) => void }[] = [];
+  const rolesSource = createRolesSource(
+    () =>
+      new Promise<string>((resolve) => {
+        loads.push({ resolve });
+      }),
+    () => now,
+  );
+  const settled = async (read: Promise<RolesState>): Promise<RolesState | 'pending'> =>
+    Promise.race([read, new Promise<'pending'>((resolve) => setImmediate(() => resolve('pending')))]);
+
+  // With no answer yet, two reads each load the file: neither depends on the other finishing.
+  const abandoned = rolesSource.read('cached');
+  const second = rolesSource.read('cached');
+  assert.equal(loads.length, 2);
+  loads[1]?.resolve(file);
+  assert.equal((await second).kind, 'roles', 'the second read answers although the first load never settles');
+  assert.equal(await settled(abandoned), 'pending');
+
+  // Once the cache has expired, one read refreshes and the others serve the older answer instead of waiting for it.
+  now += ROLES_SOURCE_LIMITS.cacheMs + 1;
+  const refreshing = rolesSource.read('cached');
+  assert.equal(loads.length, 3);
+  const during = await settled(rolesSource.read('cached'));
+  assert.notEqual(during, 'pending', 'a read during a refresh does not wait on it');
+  assert.equal(loads.length, 3, 'and does not load the file a second time');
+  // The refreshing request ends without an answer; after `refreshMs` the next read takes over.
+  now += ROLES_SOURCE_LIMITS.refreshMs + 1;
+  const takeover = rolesSource.read('cached');
+  assert.equal(loads.length, 4);
+  loads[3]?.resolve(file);
+  assert.equal((await takeover).kind, 'roles');
+  assert.equal(await settled(refreshing), 'pending');
+  // A sign-in (`fresh`) always reads the file itself.
+  const fresh = rolesSource.read('fresh');
+  assert.equal(loads.length, 5);
+  loads[4]?.resolve(file);
+  assert.equal((await fresh).kind, 'roles');
+});
+
 test('rate limiter: a window, a ceiling on tracked keys, and a safe client key', () => {
   let now = 0;
   const limiter = createRateLimiter({ attemptsMax: 3, windowMs: 1_000, now: () => now });
