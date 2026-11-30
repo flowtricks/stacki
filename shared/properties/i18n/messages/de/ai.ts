@@ -63,6 +63,30 @@ export const messages = {
   'ai.agents.title': 'Agenten',
   'ai.agents.unavailable': 'Starte Stacki neu, um Agenten auszuwählen.',
   'ai.agents.unsupported': '{name} ist ein Codex-Agent, als der ein Chat nicht laufen kann, daher nutzt {surface} den Standard-Agenten.',
+  'ai.apiBilling.chip': 'API-Schlüssel: Abrechnung pro Nutzung',
+  'ai.apiBilling.chip.hint': 'Claude wird für jede Nachricht über dein Anthropic-API-Konto abgerechnet. Klicke, um zu deinem Abo zurückzuwechseln.',
+  'ai.apiBilling.confirm.action': 'API-Schlüssel belasten',
+  'ai.apiBilling.confirm.body':
+    'Jede Nachricht, die Claude bearbeitet, wird pro Token über dein Anthropic-API-Konto abgerechnet, getrennt von einem Abo. Lange Chats und große Projekte können schnell ins Geld gehen. Du kannst jederzeit zurückwechseln.',
+  'ai.apiBilling.confirm.title': 'Claude über deinen API-Schlüssel abrechnen?',
+  'ai.apiBilling.error.badKey': 'Das sieht nicht nach einem Anthropic-API-Schlüssel aus. Er beginnt mit sk-ant-.',
+  'ai.apiBilling.error.noKey': 'Gib zuerst einen API-Schlüssel ein.',
+  'ai.apiBilling.error.saveFailed': 'Stacki konnte die Änderung nicht speichern, daher wurde nichts aktiviert.',
+  'ai.apiBilling.error.unavailable': 'Dieser Computer kann Geheimnisse nicht sicher aufbewahren, daher kann Stacki hier keinen API-Schlüssel speichern.',
+  'ai.apiBilling.info':
+    'Das Abo nutzt deinen Claude-Tarif. Der API-Schlüssel berechnet stattdessen jede Nachricht über dein eigenes Anthropic-API-Konto und wird erst verwendet, nachdem du ihn hier aktivierst.',
+  'ai.apiBilling.key.body':
+    'Füge einen Schlüssel aus deiner Anthropic Console ein. Er bleibt auf diesem Computer, vom System verschlüsselt, und wird nie zu einem Projekt hinzugefügt.',
+  'ai.apiBilling.key.label': 'Anthropic-API-Schlüssel',
+  'ai.apiBilling.key.placeholder': 'sk-ant-…', // same
+  'ai.apiBilling.key.title': 'API-Schlüssel eingeben',
+  'ai.apiBilling.label': 'Claude-Abrechnung',
+  'ai.apiBilling.option.apiKey': 'API-Schlüssel (Zahlung pro Nutzung)',
+  'ai.apiBilling.option.subscription': 'Abo (Standard)',
+  'ai.apiBilling.removeKey': 'Schlüssel entfernen',
+  'ai.apiBilling.removeKey.body': 'Der Schlüssel wird von diesem Computer gelöscht und Claude nutzt wieder dein Abo.',
+  'ai.apiBilling.removeKey.title': 'Gespeicherten API-Schlüssel entfernen?',
+  'ai.apiBilling.switchedBack': 'Der Schlüssel wurde entfernt. Claude nutzt wieder dein Abo.',
   'ai.autoCompact.agentDefault': 'Auto: Standard',
   'ai.autoCompact.default': 'Standard des Agenten',
   'ai.autoCompact.info':

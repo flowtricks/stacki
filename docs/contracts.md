@@ -2876,6 +2876,37 @@ and an API key a session picks up is only known as its turn starts, so that one 
 a `CLAUDE_CODE_OAUTH_TOKEN` was made by a subscription is taken from its documented meaning. `CLAUDE_CONFIG_DIR` is not
 a billing route; the sign-in in that folder is checked like any other. Codex and the built-in terminal are unchanged.
 
+**Claude billing: the person's own opt-in to an API key** (`ai:billing`; `shared/ipc/claudeBilling.ts`,
+`shared/properties/ai/claudeApiKey.ts`, `handlers/ai/claudeBillingStore.ts`, `lib/claudeSubscriptionOnly.ts`; Desktop only,
+Studio has no such setting and handles no key). The subscription stays the default and the three layers above all hold. The one
+way past them is a choice the person makes in Settings > AI > "Claude billing" (a custom dropdown: "Subscription (default)" or
+"API key (pay per use)"):
+
+- *Requests.* `read`, `disable` (back to the subscription, the key stays saved), `remove` (forget the key) and `enable`. An
+  `enable` must carry `acknowledgement: "billed-per-token"`, which only the confirmation dialog's action button sends; the parser
+  throws without it, so no code path can switch billing on by leaving something out. It carries the newly typed `key`, or none to use
+  the saved one (`no-key` when there is none). Replies are `Result<state, failure>`: state is `subscription` (with `key: none | saved`),
+  `api-key` or `unavailable` (this computer cannot seal secrets); failures are `bad-key`, `no-key`, `unavailable`, `save-failed`, each a
+  toast. The key never crosses back to the renderer.
+- *The key* is parsed at the boundary (`parseClaudeApiKey`: `sk-ant-` then letters, digits, `-`, `_`; 24 to 256 characters; a
+  subscription token `sk-ant-oat` and an admin key `sk-ant-admin` are refused). It is sealed with Electron `safeStorage` in
+  `<userData>/claude-billing.json`, together with the choice, so a plain edit of the file cannot turn billing on; a missing, foreign,
+  oversized or damaged file reads as no key. Without working encryption (and on Linux's `basic_text` backend) no key is kept. Per
+  app, on this computer; never in a project, settings file, log, telemetry or the transcript. stderr the adapter prints is passed
+  through `withoutClaudeApiKeys` before it is kept.
+- *Use.* While `api-key`, a Claude adapter's environment (after `claudeSubscriptionEnvironment` has removed every route, including an
+  `ANTHROPIC_API_KEY` from the shell or the app's environment) gets `ANTHROPIC_API_KEY` alone (`claudeBillingEnvironment`); the session
+  settings (`CLAUDE_API_KEY_SETTINGS`) leave that one variable out so they do not blank it, and hold the key nowhere (a settings value
+  would reach a command line). The key is never an argument, a URL, a message to the adapter or another process; Codex, setup commands,
+  MCP sign-in and installers never get it. The sign-in state is `ready` with `source: "api-key"` without asking the CLI, a running
+  session reporting `ANTHROPIC_API_KEY` is expected, and any other key source still stops the turn. Models are whatever the CLI
+  offers for the key through the usual session options.
+- *Change.* A change that alters who pays (`billingDiffers`) calls `AgentHost.billingChanged` (every Claude process is stopped, one with
+  a turn running too, so a turn is never charged after switching back; the next message resumes the chat) and
+  `AgentSetup.billingChanged` (the sign-in is read again and pushed). The panel header shows the chip "API key: billed per use" while
+  it is on; a click on it is `disable`. Not covered: Codex/OpenAI has no equivalent, and a project's own settings `env` block could
+  still name a different key, because a flag setting cannot name ours without putting it on a command line.
+
 **Sign-in settings from the shell** (`lib/loginShellSettings.ts`; macOS and Linux). An app opened from
 the Dock never runs shell startup files, so the person's shell is run once per app run, as a login and
 interactive shell (`-ilc`, as the terminal behaves), the first time an agent is checked or started:

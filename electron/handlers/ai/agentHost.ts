@@ -24,7 +24,14 @@
 // agent's asking mode; the adapter's environment is the person's shell
 // environment with Stacki's own variables and any host agent session's removed.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { claudeSessionMeta, claudeSubscriptionEnvironment } from '../../lib/claudeSubscriptionOnly';
+import {
+  claudeBillingEnvironment,
+  claudeSessionMeta,
+  claudeSubscriptionEnvironment,
+  SUBSCRIPTION_BILLING,
+  type ClaudeBilling,
+} from '../../lib/claudeSubscriptionOnly';
+import { withoutClaudeApiKeys } from '../../../shared/properties/ai/claudeApiKey';
 import type { SessionPermit, SessionVerdict } from './agentSetup';
 import { CLAUDE_RAW_MESSAGE_METHOD, parseClaudeSessionSignal, type ClaudeBillingSignal } from '../../../shared/properties/ai/claudeBilling';
 import fs from 'node:fs';
@@ -176,6 +183,11 @@ export interface AgentHostDeps {
   readonly agentEnvironment?: (agent: AgentId) => Promise<Readonly<Record<string, string | undefined>>>;
   /** Asked before an agent's process starts or takes a message (agentSetup.ts `permit`). Absent: always allowed. */
   readonly permit?: (agent: AgentId) => Promise<SessionPermit>;
+  /**
+   * Who pays for Claude, read each time a Claude process or session starts: the person's own choice, kept by main
+   * (claudeBillingStore.ts). Absent: the subscription. It is the only way a key reaches a process.
+   */
+  readonly claudeBilling?: () => ClaudeBilling;
   /** What a running Claude session says about who pays (agentSetup.ts `sessionSignal`). Absent: nothing is watched. */
   readonly sessionSignal?: (agent: AgentId, signal: ClaudeBillingSignal) => Promise<SessionVerdict>;
   readonly now: () => number;
@@ -237,7 +249,8 @@ class AgentProcess {
   }
 
   noteStderr(chunk: string): void {
-    this.stderr = (this.stderr + chunk).slice(-AI_LIMITS.stderrCharsMax);
+    // A key a program quotes back is left out before it is kept: the text can reach an error the person reads or a log.
+    this.stderr = (this.stderr + withoutClaudeApiKeys(chunk)).slice(-AI_LIMITS.stderrCharsMax);
     assert(this.stderr.length <= AI_LIMITS.stderrCharsMax, 'AgentProcess.noteStderr: bounded');
   }
 
@@ -975,6 +988,21 @@ export class AgentHost {
     }
   }
 
+  /**
+   * Who pays for Claude changed (the person turned API billing on or off, or removed the key). Every Claude process
+   * is let go, one with a turn running too: its environment was made for the old choice, and a turn must not go on
+   * being charged after the person switched back. The next message starts a fresh process, which resumes the chat.
+   */
+  billingChanged(): void {
+    this.dropWarm('claude');
+    for (const process of [...this.processes.values()]) {
+      if (process.agent === 'claude') {
+        this.stop(process);
+      }
+    }
+    assert(![...this.processes.values()].some((process) => process.agent === 'claude'), 'billingChanged: no Claude process outlives the change');
+  }
+
   /** A chat being deleted: its turn is stopped and its runtime forgotten. */
   forget(root: string, chat: ChatId): void {
     this.cancel(root, chat);
@@ -1076,7 +1104,11 @@ export class AgentHost {
 
   // The settings of a session: for Claude, the subscription ones and reading this project's pin pictures without asking.
   private sessionMeta(agent: AgentId, root: string): ReturnType<typeof claudeSessionMeta> {
-    return claudeSessionMeta(agent, agent === 'claude' ? [this.pictures.readRule(root)] : []);
+    return claudeSessionMeta(agent, agent === 'claude' ? [this.pictures.readRule(root)] : [], this.billing());
+  }
+
+  private billing(): ClaudeBilling {
+    return this.deps.claudeBilling?.() ?? SUBSCRIPTION_BILLING;
   }
 
   // A turn's end removes the pictures its pins had, unless a pin asked the person something: the answer may start
@@ -1186,7 +1218,11 @@ export class AgentHost {
   }): AgentProcess {
     const runnable = runnableAdapterCli(cli, this.deps.environment());
     const environment = {
-      ...adapterEnvironment(pinsEnvironment(agent, claudeSubscriptionEnvironment(agent, agentEnvironment)), ADAPTERS[agent].cliVariable, runnable),
+      ...adapterEnvironment(
+        pinsEnvironment(agent, claudeBillingEnvironment(agent, claudeSubscriptionEnvironment(agent, agentEnvironment), this.billing())),
+        ADAPTERS[agent].cliVariable,
+        runnable,
+      ),
       ...autoCompactEnvironment(agent, this.deps.autoCompactPercent?.()),
     };
     const spawnedAt = this.deps.now();

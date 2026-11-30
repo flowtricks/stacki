@@ -62,6 +62,30 @@ export const messages = {
   'ai.agents.title': 'Agents', // same
   'ai.agents.unavailable': 'Redémarrez Stacki pour choisir des agents.',
   'ai.agents.unsupported': '{name} est un agent Codex, avec lequel un chat ne peut pas s’exécuter, donc {surface} utilise l’agent par défaut.',
+  'ai.apiBilling.chip': 'Clé API : facturation à l’usage',
+  'ai.apiBilling.chip.hint': 'Claude est facturé sur votre compte API Anthropic pour chaque message. Cliquez pour revenir à votre abonnement.',
+  'ai.apiBilling.confirm.action': 'Facturer ma clé API',
+  'ai.apiBilling.confirm.body':
+    'Chaque message traité par Claude sera facturé au jeton sur votre compte API Anthropic, séparément de tout abonnement. Les longues conversations et les gros projets peuvent vite coûter cher. Vous pouvez revenir en arrière à tout moment.',
+  'ai.apiBilling.confirm.title': 'Facturer Claude sur votre clé API ?',
+  'ai.apiBilling.error.badKey': 'Cela ne ressemble pas à une clé API Anthropic. Elle commence par sk-ant-.',
+  'ai.apiBilling.error.noKey': 'Saisissez d’abord une clé API.',
+  'ai.apiBilling.error.saveFailed': 'Stacki n’a pas pu enregistrer la modification, rien n’a donc été activé.',
+  'ai.apiBilling.error.unavailable': 'Cet ordinateur ne peut pas conserver les secrets en sécurité, Stacki ne peut donc pas y enregistrer de clé API.',
+  'ai.apiBilling.info':
+    'L’abonnement utilise votre forfait Claude. La clé API facture à la place chaque message sur votre propre compte API Anthropic, et n’est utilisée qu’après son activation ici.',
+  'ai.apiBilling.key.body':
+    'Collez une clé depuis votre Anthropic Console. Elle reste sur cet ordinateur, protégée par le système, et n’est jamais ajoutée à un projet.',
+  'ai.apiBilling.key.label': 'Clé API Anthropic',
+  'ai.apiBilling.key.placeholder': 'sk-ant-…', // same
+  'ai.apiBilling.key.title': 'Saisissez votre clé API',
+  'ai.apiBilling.label': 'Facturation de Claude',
+  'ai.apiBilling.option.apiKey': 'Clé API (paiement à l’usage)',
+  'ai.apiBilling.option.subscription': 'Abonnement (par défaut)',
+  'ai.apiBilling.removeKey': 'Supprimer la clé',
+  'ai.apiBilling.removeKey.body': 'La clé est supprimée de cet ordinateur et Claude repasse sur votre abonnement.',
+  'ai.apiBilling.removeKey.title': 'Supprimer la clé API enregistrée ?',
+  'ai.apiBilling.switchedBack': 'La clé a été supprimée. Claude est de nouveau sur votre abonnement.',
   'ai.autoCompact.agentDefault': 'Auto : défaut',
   'ai.autoCompact.default': 'Valeur par défaut de l’agent',
   'ai.autoCompact.info':

@@ -24,6 +24,11 @@
 // sign-in. Every message and new session asks again (`permit`), and what a running session reports is watched
 // (`sessionSignal`): a reply billed per use stops, and the panel says so.
 //
+// The one exception is the person's own choice: API billing, turned on in the app (lib/claudeSubscriptionOnly.ts,
+// handlers/ai/claudeBillingStore.ts). Then Claude is signed in by the key the app holds, no subscription is asked
+// for, and a running session that reports that key (`ANTHROPIC_API_KEY`) is the expected one; any other key source
+// is stopped as before. Nothing but that choice changes these rules.
+//
 // A status check has three answers, never two: signed in, signed out (the CLI said so), or "couldn't
 // check" (it timed out, stopped, or printed something that cannot be read). Only a real "not signed
 // in" blocks the composer. A check that could not be made is tried again after each delay in
@@ -48,7 +53,7 @@ import { SETUP_DETAILS_CHARS_MAX, type SetupAccount, type SetupAction, type Setu
 import { NO_KEY_SOURCE, SAVED_KEY_SOURCE, type ClaudeBillingSignal } from '../../../shared/properties/ai/claudeBilling';
 import { AGENTS, AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { findCli, type CliFileSystem } from './agentRegistry';
-import { claudeSettingsArguments, claudeSubscriptionEnvironment } from '../../lib/claudeSubscriptionOnly';
+import { CLAUDE_API_KEY_VARIABLE, claudeSettingsArguments, claudeSubscriptionEnvironment, type ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
 import { describeAttempt, realFileSystem, resolveWindowsCommand, type CommandFileSystem, type CommandLine, type ResolvedCommand } from './windowsCommand';
 import { described } from './aiMessages';
 import type { Described, TypedMessageRef } from '../../../shared/properties/i18n/messageRef';
@@ -180,6 +185,11 @@ export interface SetupDeps {
    * Absent: `environment`.
    */
   readonly agentEnvironment?: (agent: AgentId) => Promise<Readonly<Record<string, string | undefined>>>;
+  /**
+   * Whether the person chose API billing for Claude (claudeBillingStore.ts), read at every check. Only the kind
+   * crosses here: this class never holds the key. Absent: the subscription.
+   */
+  readonly claudeBilling?: () => ClaudeBilling['kind'];
   /** A sign-in command succeeded but the status could not be checked: the agent is no longer held as signed out. */
   readonly signInCompleted?: (agent: AgentId) => void;
   /** The clock extra usage ends by; tests set it. */
@@ -304,6 +314,10 @@ export class AgentSetup {
     if (signal.source === NO_KEY_SOURCE) {
       return 'continue';
     }
+    // The key the person chose is the one the session is expected to report; no other source is.
+    if (agent === 'claude' && this.billing() === 'api-key' && signal.source === CLAUDE_API_KEY_VARIABLE) {
+      return 'continue';
+    }
     if (signal.source === SAVED_KEY_SOURCE) {
       return (await this.permit(agent)) === 'allowed' ? 'continue' : 'stop';
     }
@@ -338,6 +352,22 @@ export class AgentSetup {
       return false;
     }
     return true;
+  }
+
+  private billing(): ClaudeBilling['kind'] {
+    return this.deps.claudeBilling?.() ?? 'subscription';
+  }
+
+  /**
+   * The person turned API billing on or off, or removed the key: what was learned under the old choice no longer
+   * holds, so the sign-in is read again at once (the panel gets the new state through `publish`).
+   */
+  billingChanged(): void {
+    this.forgetBilling('claude');
+    this.permits.delete('claude');
+    this.supersede('claude');
+    this.states.delete('claude');
+    void this.detect('claude');
   }
 
   /** The person signed in or out here: what earlier sessions showed no longer describes this sign-in. */
@@ -414,6 +444,10 @@ export class AgentSetup {
     const cli = this.cli(agent);
     if (cli === undefined) {
       return this.set({ agent, step: 'missing' });
+    }
+    if (agent === 'claude' && this.billing() === 'api-key') {
+      // The person's key is the sign-in: there is no account to ask the CLI about, and no process to start for it.
+      return this.set({ agent, step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'api-key' } });
     }
     const environment = await this.agentEnvironment(agent);
     const timeoutMs = this.deps.statusTimeoutMs ?? SETUP_LIMITS.statusMsMax;

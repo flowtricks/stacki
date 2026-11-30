@@ -92,6 +92,7 @@ import { parsePropertyChange, propertyName, propertySource } from '../properties
 import { parseEdit, parseEditBatchRequest, parseEditRequest } from '../engine/editRequest';
 import { parsePreviewRender } from '../page/previewToken';
 import { AI_PAYLOADS } from './aiChat';
+import { CLAUDE_BILLING_PAYLOADS } from './claudeBilling';
 import { AGENT_PAYLOADS } from './projectAgentChannels';
 import { parseEmDashInstallRequest } from '../properties/emdashInstall';
 import { parseModelRequest } from '../properties/voice/dictationModel';
@@ -314,6 +315,8 @@ function parsePickTarget(input: unknown): 'file' {
 export const IPC_PAYLOADS = {
   // The AI chat panel's channels (shared/ipc/aiChat.ts).
   ...AI_PAYLOADS,
+  // Who pays for Claude in the panel: subscription, or an API key the person chose (shared/ipc/claudeBilling.ts).
+  ...CLAUDE_BILLING_PAYLOADS,
   // Settings > Agents (shared/ipc/projectAgentChannels.ts).
   ...AGENT_PAYLOADS,
   // The Files panel (shared/ipc/fileExplorer.ts).

@@ -461,6 +461,7 @@ function aiBridge() {
     aiReview: invoke('ai:review'),
     aiSetup: invoke('ai:setup'),
     aiMcpAuth: invoke('ai:mcpAuth'),
+    aiBilling: invoke('ai:billing'),
     onAiMcpAuth: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown): void => callback(data);
       ipcRenderer.on('ai:mcpAuthState', listener);

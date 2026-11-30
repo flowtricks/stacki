@@ -101,7 +101,7 @@ const NEVER = [
   /^preview:(atCommit|stop)$/,
   /^studio:(?!status$)/,
   /^emdash:install/,
-  /^ai:(prompt|steer|setup|prewarm|compact|installAgent|trust|remember|review|permission|diff)$/,
+  /^ai:(prompt|steer|setup|prewarm|compact|installAgent|trust|remember|review|permission|diff|billing)$/,
   /^settings:set$/,
   /^recents:(add|remove|refreshThumb)$/,
   /^mcp:(apply|applyCodex|saveText|reveal|revealCodex)$/,
