@@ -141,6 +141,14 @@ test('the client may name only reviewed external hosts', () => {
   assert.deepEqual(findTrackingFailures(withClient('fetch("https://github.com/x"); fetch("http://localhost:4350");')), []);
 });
 
+test('a code-split chunk is a client file too, so it may name only reviewed hosts', () => {
+  const chunk = { path: 'dist/chunks/en-ABC123.js', content: 'fetch("https://tracker.example.net/collect");' };
+  assert.deepEqual(findTrackingFailures({ ...fixture(), distribution: [...CLIENT, chunk] }), [
+    'dist/chunks/en-ABC123.js: names external host tracker.example.net, which is not in the reviewed allowlist.',
+  ]);
+  assert.deepEqual(findTrackingFailures({ ...fixture(), distribution: [...CLIENT, { ...chunk, content: 'fetch("https://github.com/x");' }] }), []);
+});
+
 test('a server bundle may name provider APIs, and a build without a client file fails', () => {
   const server = { path: 'dist/integration.mjs', content: 'fetch("https://api.sanity.io/v1");' };
   assert.deepEqual(findTrackingFailures({ ...fixture(), distribution: [...CLIENT, server] }), []);
