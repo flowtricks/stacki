@@ -201,7 +201,7 @@ function paddingSideValues(declarations: readonly Declaration[]): ReadonlyMap<st
     if (sides.size === 0) {
       return undefined;
     }
-    const important = declaration.important;
+    const important = declaration.important === true;
     const opaque = isOpaque(declaration);
     for (const [prop, value] of sides) {
       const earlier = values.get(prop);

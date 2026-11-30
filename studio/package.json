@@ -68,13 +68,13 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "jiti": "^2.7.0",
-    "miniflare": "5.20261012.1-beta",
+    "miniflare": "5.20261127.1-beta",
     "playwright": "^1.56.0",
     "prettier": "^3.9.10",
     "tsx": "^4.20.0",
     "typescript-eslint": "^8.71.2",
     "vite": "^8.3.4",
-    "wrangler": "^4.151.1"
+    "wrangler": "^4.169.1"
   },
   "description": "A collaborative, source-preserving visual CMS for Astro",
   "bin": {
