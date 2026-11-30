@@ -157,7 +157,7 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
     return setup;
   };
   // Who pays for Claude. Only this channel changes it, and only the person's own request does (an `enable` carries the
-  // confirmation, parsed in shared/ipc/claudeBilling.ts). A change lets every Claude process go, so the next message
+  // confirmation, parsed in shared/ipc/claudeBillingChannel.ts). A change lets every Claude process go, so the next message
   // starts one in the new environment, and the sign-in is read again.
   host.ipcMain.handle('ai:billing', (_event, request) => {
     const before = options.claudeBilling.current();

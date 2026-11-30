@@ -2876,7 +2876,7 @@ and an API key a session picks up is only known as its turn starts, so that one 
 a `CLAUDE_CODE_OAUTH_TOKEN` was made by a subscription is taken from its documented meaning. `CLAUDE_CONFIG_DIR` is not
 a billing route; the sign-in in that folder is checked like any other. Codex and the built-in terminal are unchanged.
 
-**Claude billing: the person's own opt-in to an API key** (`ai:billing`; `shared/ipc/claudeBilling.ts`,
+**Claude billing: the person's own opt-in to an API key** (`ai:billing`; `shared/ipc/claudeBillingChannel.ts`,
 `shared/properties/ai/claudeApiKey.ts`, `handlers/ai/claudeBillingStore.ts`, `lib/claudeSubscriptionOnly.ts`; Desktop only,
 Studio has no such setting and handles no key). The subscription stays the default and the three layers above all hold. The one
 way past them is a choice the person makes in Settings > AI > "Claude billing" (a custom dropdown: "Subscription (default)" or

@@ -5,7 +5,7 @@
 import { err, type Result } from '../../../shared/core/result';
 import { count } from '../../../shared/core/boundary';
 import { parseIpcPayload, type IpcPayloads } from '../../../shared/ipc/ipcPayloads';
-import { parseClaudeBillingReply, type ClaudeBillingReply, type ClaudeBillingRequest } from '../../../shared/ipc/claudeBilling';
+import { parseClaudeBillingReply, type ClaudeBillingReply, type ClaudeBillingRequest } from '../../../shared/ipc/claudeBillingChannel';
 import {
   parseAgentAvailability,
   parseAiAgentsReply,
@@ -156,7 +156,7 @@ export function aiPinsWrite(input: IpcPayloads['ai:pinsWrite']): Promise<AiReply
 }
 
 /** The saved "Auto-compact at" percentage (undefined: the agent's default). */
-/** Who pays for Claude: reads the choice, or changes it (shared/ipc/claudeBilling.ts). Never carries a key back. */
+/** Who pays for Claude: reads the choice, or changes it (shared/ipc/claudeBillingChannel.ts). Never carries a key back. */
 export function aiBilling(request: ClaudeBillingRequest): Promise<AiReply<ClaudeBillingReply>> {
   const payload = parseIpcPayload('ai:billing', request);
   return call(() => window.avb.aiBilling(payload), parseClaudeBillingReply);

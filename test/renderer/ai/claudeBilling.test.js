@@ -18,6 +18,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
 const { toastMessages } = require('../../helpers/toastCapture');
+const { waitForSteady } = require('../../helpers/waitFor.js');
 
 const output = repoPath('node_modules/.stacki-test/claude-billing.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -114,7 +115,15 @@ test.afterEach(async () => {
 });
 
 const click = (element) => act(async () => element.click());
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+// Quiet means the requests sent and the page both stopped changing; waited for by state, never by a fixed pause.
+const settle = async () => {
+  await act(async () => undefined);
+  await waitForSteady({
+    what: 'the window and the fake main process stopped changing',
+    read: () => JSON.stringify([main.requests, document.body.innerHTML]),
+    until: () => true,
+  });
+};
 const button = (label, scope = document) =>
   [...scope.querySelectorAll('button')].find((item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label);
 const type = (input, value) =>

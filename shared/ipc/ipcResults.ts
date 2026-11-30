@@ -5,7 +5,7 @@ import type { DictationStatus, DownloadOutcome } from '../properties/voice/dicta
 import type { ClassUsageReply } from '../properties/classUsage';
 import type { PendingStyleMove, StyleMoveResolution } from '../properties/styleMoveJournal';
 import type { AiResults } from './aiChat';
-import type { ClaudeBillingReply } from './claudeBilling';
+import type { ClaudeBillingReply } from './claudeBillingChannel';
 import type { AgentResults } from './projectAgentChannels';
 import type { CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';

@@ -1,11 +1,16 @@
 // Who pays for Claude, kept once in the renderer so the panel's chip and Settings show the same choice at once. The
-// main process owns it (shared/ipc/claudeBilling.ts); this file reads it and asks for changes. The key is typed in a
+// main process owns it (shared/ipc/claudeBillingChannel.ts); this file reads it and asks for changes. The key is typed in a
 // field, handed to `ai:billing` once, and never held here: the state below says only whether a key is saved.
 //
 // Nothing here turns billing on by itself: `enableClaudeBilling` is called only by the confirmation dialog's own
 // button (ClaudeBillingSetting.tsx), and the request it sends carries the acknowledgement the main process requires.
 import { useEffect, useSyncExternalStore } from 'react';
-import { BILLING_ACKNOWLEDGEMENT, type ClaudeBillingFailure, type ClaudeBillingRequest, type ClaudeBillingState } from '../../../shared/ipc/claudeBilling';
+import {
+  BILLING_ACKNOWLEDGEMENT,
+  type ClaudeBillingFailure,
+  type ClaudeBillingRequest,
+  type ClaudeBillingState,
+} from '../../../shared/ipc/claudeBillingChannel';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { aiBilling } from './aiBridge';

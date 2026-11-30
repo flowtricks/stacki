@@ -14,7 +14,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { ClaudeBillingStore, type ClaudeBillingCrypt } from '#dist/electron/handlers/ai/claudeBillingStore.js';
-import { BILLING_ACKNOWLEDGEMENT, type ClaudeBillingRequest } from '#dist/shared/ipc/claudeBilling.js';
+import { BILLING_ACKNOWLEDGEMENT, type ClaudeBillingRequest } from '#dist/shared/ipc/claudeBillingChannel.js';
 
 const KEY = 'sk-ant-api03-the-persons-own-made-up-key';
 const OTHER_KEY = 'sk-ant-api03-a-second-made-up-key-0000';
