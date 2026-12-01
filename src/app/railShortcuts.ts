@@ -56,6 +56,9 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   { action: 'mcp', letter: 'm', alt: true, shift: false },
   { action: 'instructions', letter: 'i', alt: true, shift: false },
   { action: 'agents', letter: 'q', alt: true, shift: false },
+  // T for robots.txt, X for the sitemap's XML.
+  { action: 'robots', letter: 't', alt: true, shift: false },
+  { action: 'sitemap', letter: 'x', alt: true, shift: false },
 ];
 
 /** The interactive preview's toggle: not a rail action, but written here so the table's test holds it apart. */

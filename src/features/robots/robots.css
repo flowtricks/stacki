@@ -1,0 +1,48 @@
+/* The robots.txt editor's own rows; the shared frame is src/ui/seo/seo.css. */
+.robots-access {
+  flex: 0 0 auto;
+  width: 124px;
+}
+.robots-access-blocked {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+}
+.robots-everyone {
+  padding-inline-start: 4px;
+  font-weight: 600;
+}
+.robots-single {
+  padding-inline-start: 30px;
+}
+.robots-group-head {
+  font-weight: 600;
+}
+.robots-rule {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.robots-kind {
+  flex: 0 0 auto;
+  width: 76px;
+}
+.robots-rule input.seo-commit {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.robots-add-rule {
+  width: 100%;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .robots-single {
+    padding-inline-start: 8px;
+  }
+  .robots-rule {
+    flex-wrap: wrap;
+  }
+  .robots-rule input.seo-commit {
+    flex: 1 1 100%;
+    order: 3;
+    font-size: 16px;
+  }
+}

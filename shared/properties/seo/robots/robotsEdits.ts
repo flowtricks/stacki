@@ -217,6 +217,10 @@ export function applyRobotsEdit(document: RobotsDocument, edit: RobotsEdit): Res
       return ok(setAccess(document, edit.agents, edit.access));
     case 'add-rule': {
       const group = outline.groups[edit.group];
+      // The index after the last group starts a general group, for a file with no rules for everyone yet.
+      if (edit.group === outline.groups.length) {
+        return ok(appendGroup(document, ['*'], [`${spelled(document, edit.kind)}: ${edit.path}`]));
+      }
       if (group === undefined) {
         return err('stale');
       }

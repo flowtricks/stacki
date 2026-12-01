@@ -1,0 +1,76 @@
+/* The sitemap editor's own rows; the shared frame is src/ui/seo/seo.css. */
+.sitemap-search {
+  width: 100%;
+}
+.sitemap-row {
+  min-height: 28px;
+}
+.sitemap-folder {
+  font-weight: 600;
+}
+.sitemap-gutter {
+  flex: 0 0 24px;
+  height: 1px;
+}
+.sitemap-out .seo-row-text {
+  color: var(--text-faint);
+}
+.sitemap-state {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+.sitemap-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-inline-start: 24px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.sitemap-field .seo-row-name {
+  color: var(--text-dim);
+}
+.sitemap-choice {
+  flex: 0 0 auto;
+  width: 124px;
+}
+.sitemap-file {
+  flex: 0 1 190px;
+  min-width: 0;
+}
+.sitemap-site {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sitemap-start-choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sitemap-start-choice .seo-wide-button {
+  flex: 1;
+}
+.sitemap-connect {
+  flex-direction: row;
+  align-items: center;
+}
+.sitemap-connect .seo-wide-button {
+  flex: 1;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .sitemap-row {
+    flex-wrap: nowrap;
+  }
+  .sitemap-gutter {
+    flex-basis: 8px;
+  }
+  .sitemap-row .ui-switch {
+    margin-inline: 8px;
+  }
+}

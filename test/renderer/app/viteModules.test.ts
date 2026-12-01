@@ -81,7 +81,12 @@ import { createServer, type ViteDevServer } from 'vite';
 // one oversized file of two subjects. Raised from 195 with the owner's approval, with room for two more.
 // Rich text paste, 200 measured: a paste's images cross the boundary to be saved, and pasteImport is the payload
 // parser docs/contracts.md requires for that request. Raised from 199 with the owner's approval.
-const MODULES_MAX = 200;
+// robots.txt and sitemap editors, 210 measured: their IPC requests and replies are validated by their own contract
+// (seoContract) over the pure parsers the screens and main share (values and limits, robots.txt lines, edits,
+// matching and crawlers, sitemap XML, rules and edits). Each is a parser docs/contracts.md requires or logic both
+// processes must agree on, kept in small files by subject. Raised from 200 with the owner's approval for size
+// limits, with room for two more.
+const MODULES_MAX = 212;
 // Repository paths; the dev server serves each at `/<path>`.
 const ENTRY_MODULES: ReadonlyArray<{ readonly file: string; readonly exportName: string }> = [
   { file: 'src/lib/cleanError.ts', exportName: 'cleanError' },

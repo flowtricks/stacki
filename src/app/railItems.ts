@@ -9,14 +9,15 @@ import { assert } from '../../shared/core/assert';
 import type { MessageKey } from '../lib/i18n/localeContext';
 import { SETTINGS_VIEW_TITLE_KEYS, type SettingsViewId } from '../lib/settingsSections';
 import type { RailContainer } from './railOrder';
-import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon } from '../ui/Icons';
+import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, SearchIcon } from '../ui/Icons';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { shortcutOf } from './railShortcuts';
 import { centralIcon } from '../ui/central/CentralIcon';
-import { folder as centralFolder } from '../ui/central/centralGeometry';
+import { folder as centralFolder, listMenu as centralList } from '../ui/central/centralGeometry';
 
 // A folder at the rail's size: the Files panel lists the project's folders. Central's own drawing (docs/central-icons.md).
 const FilesRailIcon = centralIcon(centralFolder, 20);
+const SitemapIcon = centralIcon(centralList);
 
 export const RAIL_PANEL_TABS = [
   // Add elements is gated by `panel:elements` (shared/properties/projectRoles.ts); inserting through the palette (⌘K) is not.
@@ -40,7 +41,7 @@ export const RAIL_PANEL_TABS = [
 export type RailPanelId = (typeof RAIL_PANEL_TABS)[number]['id'];
 
 /** The Settings views that are items of the rail order: Desktop's root rows. Roles is hosted Studio's and never one. */
-export const RAIL_SETTINGS_VIEWS = ['secrets', 'mcp', 'instructions', 'agents'] as const satisfies readonly SettingsViewId[];
+export const RAIL_SETTINGS_VIEWS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap'] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
 
 const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconComponent>> = {
@@ -48,6 +49,8 @@ const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconCompon
   mcp: PlugIcon,
   instructions: InstructionsIcon,
   agents: AgentIcon,
+  robots: SearchIcon,
+  sitemap: SitemapIcon,
 };
 
 /** What a drawn item needs, whichever kind it is and wherever it lives. */

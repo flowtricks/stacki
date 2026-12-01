@@ -1,0 +1,139 @@
+// The sitemap's pages as a tree of folders, for choosing a page or a whole folder at once, and the changes
+// each choice means: rules for a generated sitemap, addresses for a static one. Pure, so every choice is
+// testable without a screen.
+import { assert } from '../../../shared/core/assert';
+import { ruleCovers, rulePath } from '../../../shared/properties/seo/sitemap/sitemapRules';
+
+export interface PageItem {
+  /** The path as rules see it: decoded, with no closing slash except the homepage's. */
+  readonly path: string;
+  /** The address as the file or the build writes it. */
+  readonly url: string;
+  readonly listed: 'in' | 'out' | 'unknown';
+  readonly kind: 'page' | 'dynamic';
+}
+
+export interface FolderRow {
+  readonly kind: 'folder';
+  readonly path: string;
+  readonly depth: number;
+  readonly pages: readonly PageItem[];
+}
+
+export interface PageRow {
+  readonly kind: 'page';
+  readonly path: string;
+  readonly depth: number;
+  readonly page: PageItem;
+}
+
+export type TreeRow = FolderRow | PageRow;
+
+const DEPTH_MAX = 12;
+
+export function pathOf(url: string): string {
+  let pathname = url;
+  try {
+    pathname = new URL(url, 'https://site.invalid').pathname;
+  } catch {
+    pathname = url;
+  }
+  return rulePath(pathname === '' ? '/' : pathname);
+}
+
+function folderOf(path: string, depth: number): string {
+  return `/${path
+    .split('/')
+    .slice(1, depth + 2)
+    .join('/')}`;
+}
+
+/**
+ * The rows in order: a folder row ahead of the pages under it (its own index page among them). A path is a
+ * folder when something lives under it. `base` is not drawn as a folder: every page is under it.
+ */
+export function treeRows(items: readonly PageItem[], base: string): readonly TreeRow[] {
+  const skip = base === '/' ? 0 : base.split('/').length - 1;
+  const folders = new Set<string>();
+  for (const item of items) {
+    const parts = item.path.split('/').filter((part) => part !== '');
+    for (let length = skip + 1; length < parts.length && length <= DEPTH_MAX; length += 1) {
+      folders.add(`/${parts.slice(0, length).join('/')}`);
+    }
+  }
+  const sorted = [...items].sort((first, second) => first.path.localeCompare(second.path, 'en', { numeric: true }));
+  const under = (folder: string): readonly PageItem[] => sorted.filter((item) => item.path === folder || item.path.startsWith(`${folder}/`));
+  const rows: TreeRow[] = [];
+  const opened = new Set<string>();
+  for (const item of sorted) {
+    let depth = 0;
+    const parts = item.path.split('/').filter((part) => part !== '').length;
+    for (let level = skip; level < parts && level < DEPTH_MAX; level += 1) {
+      const folder = folderOf(item.path, level);
+      if (!folders.has(folder)) {
+        break;
+      }
+      if (!opened.has(folder)) {
+        opened.add(folder);
+        rows.push({ kind: 'folder', path: folder, depth, pages: under(folder) });
+      }
+      depth += 1;
+    }
+    rows.push({ kind: 'page', path: item.path, depth, page: item });
+  }
+  assert(rows.length >= sorted.length, 'Every page has a row');
+  return rows;
+}
+
+/** The rows shown with these folders closed. A search ignores folders and shows the pages that match. */
+export function visibleRows(rows: readonly TreeRow[], closed: ReadonlySet<string>, query: string): readonly TreeRow[] {
+  const wanted = query.trim().toLowerCase();
+  if (wanted !== '') {
+    return rows.flatMap((row) => (row.kind === 'page' && row.path.toLowerCase().includes(wanted) ? [{ ...row, depth: 0 }] : []));
+  }
+  const hidden = (row: TreeRow): boolean => [...closed].some((folder) => row.path.startsWith(`${folder}/`) || (row.kind === 'page' && row.path === folder));
+  return rows.filter((row) => !hidden(row));
+}
+
+export type FolderState = 'in' | 'out' | 'mixed' | 'unknown';
+
+export function folderState(pages: readonly PageItem[]): FolderState {
+  const states = new Set(pages.filter((page) => page.kind === 'page').map((page) => page.listed));
+  if (states.size === 0) {
+    return pages.every((page) => page.listed === 'out') ? 'out' : 'unknown';
+  }
+  const [only = 'unknown'] = states;
+  return states.size === 1 ? only : 'mixed';
+}
+
+export interface RuleChange {
+  readonly add: readonly string[];
+  readonly remove: readonly string[];
+}
+
+/** The rule change that lists or leaves out one page. Undefined when a folder rule holds it out. */
+export function pageRules(rules: readonly string[], path: string): RuleChange | undefined {
+  const covering = rules.filter((rule) => ruleCovers(rule, path));
+  if (covering.length === 0) {
+    return { add: [path], remove: [] };
+  }
+  return covering.every((rule) => rule === path) ? { add: [], remove: covering } : undefined;
+}
+
+/** Leaving a folder out takes one rule, which replaces any rules under it; listing it removes them all. */
+export function folderRules(rules: readonly string[], folder: string, choice: 'list' | 'leave-out'): RuleChange {
+  const whole = `${folder}/*`;
+  const under = rules.filter((rule) => rule === whole || rule === folder || rule.startsWith(`${folder}/`));
+  return choice === 'list' ? { add: [], remove: under } : { add: [whole], remove: under.filter((rule) => rule !== whole) };
+}
+
+/** The folder rule holding `path` out, when one does and it is not the path's own. */
+export function coveringRule(rules: readonly string[], path: string): string | undefined {
+  return rules.find((rule) => rule !== path && ruleCovers(rule, path));
+}
+
+/** Rules that match no page or folder shown: typed by hand, or for pages the build makes. */
+export function otherRules(rules: readonly string[], rows: readonly TreeRow[]): readonly string[] {
+  const shown = new Set(rows.flatMap((row) => (row.kind === 'folder' ? [`${row.path}/*`] : [row.path])));
+  return rules.filter((rule) => !shown.has(rule));
+}

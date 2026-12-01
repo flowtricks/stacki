@@ -50,12 +50,17 @@ const roles = model.parseProjectRoles({
 });
 
 test('the root lists the views a role may open, and the rail button follows', () => {
-  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), ['secrets', 'mcp', 'instructions', 'agents']);
+  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap']);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'ops')), ['secrets', 'mcp']);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'docs')), ['instructions', 'agents']);
-  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), []);
+  // The built-in client manages what search engines see, and nothing else in Settings.
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), ['robots', 'sitemap']);
   assert.equal(model.canRailTab(model.roleViewOf(roles, 'docs'), 'projectSettings'), true);
-  assert.equal(model.canRailTab(model.roleViewOf(roles, 'client'), 'projectSettings'), false);
+  assert.equal(model.canRailTab(model.roleViewOf(roles, 'client'), 'projectSettings'), true);
+  // A saved roles file keeps what it states: this client's list was written without the editors, so it gains none.
+  const saved = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:pages'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(saved, 'client')), []);
+  assert.equal(model.canRailTab(model.roleViewOf(saved, 'client'), 'projectSettings'), false);
 });
 
 test('folded sections parse like stored input: known ids once each, nothing else', () => {

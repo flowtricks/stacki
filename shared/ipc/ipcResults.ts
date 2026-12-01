@@ -1,3 +1,4 @@
+import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
 import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
 import type { BreakpointSyncApplied, BreakpointSyncScan, BreakpointUsage } from '../properties/breakpointSyncPlan';
@@ -777,6 +778,12 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'mcp:revealCodex': McpResult<McpServerConfig>;
   readonly 'mcp:applyCodex': McpResult<McpCodexState>;
   readonly 'emdash:project': EmDashProject;
+  readonly 'seo:read': SeoState;
+  readonly 'seo:change': SeoResult<SeoChanged>;
+  readonly 'seo:setUp': SeoResult<SeoChanged>;
+  readonly 'seo:revert': SeoResult<SeoChanged>;
+  readonly 'seo:readSource': SeoResult<SeoSourceText>;
+  readonly 'seo:saveSource': SeoResult<SeoChanged>;
   readonly 'emdash:installPlan': EmDashInstallPlan;
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };

@@ -150,6 +150,12 @@ interface InvokeChannels {
   readonly resolveStyleMove: 'styleMove:resolve';
   readonly dynamicPaths: 'page:dynamicPaths';
   readonly emDashProject: 'emdash:project';
+  readonly readSeo: 'seo:read';
+  readonly changeSeo: 'seo:change';
+  readonly setUpSeo: 'seo:setUp';
+  readonly revertSeo: 'seo:revert';
+  readonly readSeoSource: 'seo:readSource';
+  readonly saveSeoSource: 'seo:saveSource';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';

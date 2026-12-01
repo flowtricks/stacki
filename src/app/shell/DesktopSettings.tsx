@@ -5,6 +5,8 @@
 // draw the Instructions one. A role with only `panel:instructions` sees Settings with just that link.
 // The root's rows are the rail order's Settings list (SettingsRailRows.tsx): reorderable, and shared with the rail.
 import { settingsViewsOf } from '../../lib/roleAccess';
+import { can } from '../../../shared/properties/projectRoles';
+import { DesktopSearchFiles } from './DesktopSearchFiles';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
 import { shortcutOf } from '../railShortcuts';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -19,14 +21,18 @@ export default function DesktopSettings({
   showToast,
   onOpenPanel,
   componentOpen,
+  pushCommand,
 }: {
+  /** The app's undo, which the robots.txt and sitemap changes join. */
+  readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
   readonly showToast: (message: string, kind?: 'info' | 'success' | 'warning' | 'error') => void;
   /** Opens a rail panel a person moved into Settings, in the panel area. */
   readonly onOpenPanel: (panel: RailPanelId) => void;
   readonly componentOpen: boolean;
 }) {
-  const views = settingsViewsOf(useCurrentRole());
+  const role = useCurrentRole();
+  const views = settingsViewsOf(role);
   return (
     <ProjectSettingsPanel
       projectPath={projectPath}
@@ -37,7 +43,24 @@ export default function DesktopSettings({
           selectInstruction(undefined);
         }
       }}
-      shortcuts={{ secrets: shortcutOf('secrets'), mcp: shortcutOf('mcp'), instructions: shortcutOf('instructions'), agents: shortcutOf('agents') }}
+      shortcuts={{
+        secrets: shortcutOf('secrets'),
+        mcp: shortcutOf('mcp'),
+        instructions: shortcutOf('instructions'),
+        agents: shortcutOf('agents'),
+        robots: shortcutOf('robots'),
+        sitemap: shortcutOf('sitemap'),
+      }}
+      renderSearchFiles={(view) => (
+        <DesktopSearchFiles
+          key={view}
+          view={view}
+          projectPath={projectPath}
+          write={can(role, 'panel:searchFiles')}
+          code={can(role, 'code:edit')}
+          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+        />
+      )}
       renderInstructions={(context) => <InstructionsSections projectPath={projectPath} context={context} showToast={showToast} />}
       // The Agents view: the project's agent definitions; one opens in the Instructions editor over the canvas.
       renderAgents={() => <AgentsSettings projectPath={projectPath} />}

@@ -36,6 +36,7 @@ export const messages = {
   'roles.feature.panelInstructions': 'Instrukcje (w Ustawieniach)',
   'roles.feature.panelAudits': 'Audyty',
   'roles.feature.panelProjectSettings': 'Ustawienia projektu (sekrety, serwery MCP)',
+  'roles.feature.panelSearchFiles': 'Robots.txt i mapa witryny',
   'roles.feature.panelStyle': 'Panel stylów',
   'roles.feature.panelSettings': 'Panel ustawień',
   'roles.feature.pageCreate': 'Tworzenie stron',
