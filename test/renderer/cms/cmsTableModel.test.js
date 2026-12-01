@@ -284,13 +284,20 @@ test('a run of CMS writes goes in order, stops after repeated failures and count
   assert.equal(thrown.failed, 1);
   const chain = table.createWriteChain();
   const log = [];
-  await Promise.all([
+  // The first run is held until the test releases it, so the second is queued behind a run still in flight.
+  let releaseFirst = () => undefined;
+  const firstHeld = new Promise((resolve) => (releaseFirst = resolve));
+  const runs = Promise.all([
     chain(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await firstHeld;
       log.push('first');
     }),
     chain(async () => log.push('second')),
   ]);
+  await Promise.resolve();
+  assert.deepEqual(log, [], 'the second run has not started while the first is held');
+  releaseFirst();
+  await runs;
   assert.deepEqual(log, ['first', 'second'], 'a run waits for the one before it');
 });
 

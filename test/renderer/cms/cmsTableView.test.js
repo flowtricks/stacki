@@ -8,7 +8,7 @@
 // Method: the full CMS view is mounted in jsdom against deferred IPC, as
 // cmsView.test.js does, with the viewer's view choice set to the table. Keys,
 // clipboard events and writes are driven by hand; the writer's own save delay
-// is waited out.
+// is waited on by polling for the write it sends, never a fixed pause.
 const { toastMessages } = require('../../helpers/toastCapture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const output = repoPath('node_modules/.stacki-test/cms-table-view.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -52,8 +53,18 @@ const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
 const View = require(output).default;
-const SAVE_WAIT_MS = 450;
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Flushes React's pending work so a poll reads what the screen shows now.
+const settle = () => act(async () => undefined);
+// Waits for the writer's delayed save to reach the IPC stand-in.
+const waitForWrites = (state, count) =>
+  waitFor({
+    what: `${count} CMS write(s)`,
+    read: async () => {
+      await settle();
+      return state.writes.length;
+    },
+    until: (length) => length >= count,
+  });
 
 const ITEMS = [
   { title: 'One', price: 1, live: true, slug: 'one' },
@@ -85,7 +96,14 @@ async function mount() {
       }),
     ),
   );
-  await act(async () => pause(10));
+  await waitFor({
+    what: 'the CMS table',
+    read: async () => {
+      await settle();
+      return document.querySelector('.cms-table-scroller') !== null;
+    },
+    until: (shown) => shown,
+  });
   return { root, writes, commands, errors };
 }
 
@@ -136,7 +154,7 @@ test('the table pins the title, shows every field, and types into a cell through
     await act(async () => second.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
     assert.equal(cellAt(1, 1).textContent, '2');
     assert.match(toastMessages(), /cms.table.notSaved|wasn’t saved/);
-    await act(async () => pause(SAVE_WAIT_MS));
+    await waitForWrites(state, 1);
     assert.equal(state.writes.length, 1);
     assert.equal(state.writes[0].payload.data[0].price, 12.5);
     assert.deepEqual(state.writes[0].payload.data[1], ITEMS[1], 'an untouched item is written as it was read');
@@ -161,7 +179,7 @@ test('a pasted block is one write and one undo step, and refused values are coun
     await choose(1, 0);
     const titles = clipboard('paste', 'Deux\nTrois');
     await act(async () => grid().dispatchEvent(titles.event));
-    await act(async () => pause(SAVE_WAIT_MS));
+    await waitForWrites(state, 1);
     assert.equal(state.writes.length, 1, 'both pastes in one burst are one write');
     const written = state.writes[0].payload.data;
     assert.equal(written[0].price, 10);
@@ -196,7 +214,7 @@ test('a copied block is tab-separated text; a failed write keeps the edit and sa
     assert.equal(state.writes.length, 0);
     await choose(1, 2);
     await press(' ');
-    await act(async () => pause(SAVE_WAIT_MS));
+    await waitForWrites(state, 1);
     assert.equal(state.writes.length, 1);
     await act(async () => state.writes[0].reject(new Error('Disk full')));
     assert.match(state.errors.join('\n'), /Disk full/);
