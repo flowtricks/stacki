@@ -98,6 +98,10 @@ export function renderRecoveryPage(view: RecoveryView, translate: Translate): st
   a.primary:hover { background: #26a7ff; }
   a.primary:active { background: #0080d6; }
   pre { margin: 0; padding: 12px; max-height: 240px; overflow: auto; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: #b8b8b8; font: 12px/1.5 'SF Mono', 'Cascadia Code', Consolas, monospace; white-space: pre-wrap; word-break: break-word; direction: ltr; text-align: start; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
   h2 { margin: 20px 0 8px; font-size: 12px; font-weight: 600; color: #989898; }
 </style>
 </head>

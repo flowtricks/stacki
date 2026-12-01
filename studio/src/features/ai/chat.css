@@ -209,7 +209,6 @@
 .chat-transcript {
   padding: 0.5rem 0.625rem 1rem;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .chat-message-images {
   display: flex;

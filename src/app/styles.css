@@ -22,6 +22,8 @@
      their own pair; the track is always transparent. */
   --scrollbar-thumb: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
+  /* The bar's thickness: the room a one-row sideways scroller keeps under its line (embedEditor.css). */
+  --scrollbar-size: 8px;
   /* Text, high to low emphasis. Each step clears WCAG AA (4.5:1) on the panel,
      the canvas, and the #232323 popovers with a hover or input fill on them:
      #666 was 2.4:1 on a popover's section fill, too faint to read. Pinned by
@@ -6458,9 +6460,12 @@ body > .embed-editor_provenance {
   color: #fff;
 }
 
+/* Every bar in the app is drawn here, once. Never set `scrollbar-width` (other than `none`) or `scrollbar-color`
+   outside the Firefox block below: Chromium 121 and later then ignores all of these rules on that element and draws
+   the operating system's bar (test/renderer/ui/scrollbarStyle.test.js). */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
@@ -6479,6 +6484,14 @@ body > .embed-editor_provenance {
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+/* Firefox (Studio and the demo) has none of the pseudo-elements above: the same colours on its thin bar. Chromium and
+   Safari know the selector, so they never read this. `:where` keeps a `scrollbar-width: none` rule ahead of it. */
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
 /* ------------------------------------------------------------------ */
