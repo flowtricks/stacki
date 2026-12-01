@@ -5,7 +5,7 @@ import { canvasDragged } from './frameInteraction';
 import { matchCanvasText, canvasTextRect, elementsAt, inCopy } from './frameTextMatch';
 import { createCanvasTextSession } from './frameTextSession';
 import { awaitingRichRender, settleRichRender } from './frameRichText';
-import { installTextMarks } from './frameTextMarks';
+import { installTextMarks, refusedUnder } from './frameTextMarks';
 import { inlineTextRuns } from './inlineText';
 import { isTouchDoubleTap, type TapPoint } from './frameDoubleTap';
 
@@ -404,11 +404,17 @@ export function refuseBlockedText(catalog: CanvasTextCatalog, event: MouseEvent,
   if (!(clicked instanceof Element)) {
     return;
   }
-  const blocked = (catalog.blocked ?? []).find(
+  // The clicked element holds the words, or is an inline tag among them (a `strong` in a paragraph printed as HTML). Else
+  // something lies over them (a card's stretched link), and they are found where they are drawn, as the single click does.
+  const holding = (catalog.blocked ?? []).find(
     (entry) =>
       inCopy(entry.copy, clicked) &&
-      [...(runsOf(entry.path) ?? []), ...inlineTextRuns(entry.path)].some((run) => run.some((node) => node.parentElement === clicked)),
+      [...(runsOf(entry.path) ?? []), ...inlineTextRuns(entry.path)].some((run) =>
+        run.some((node) => node.parentElement === clicked || (node instanceof Element && node.contains(clicked))),
+      ),
   );
+  const under = holding === undefined ? refusedUnder(catalog, { x: event.clientX, y: event.clientY }) : undefined;
+  const blocked = holding ?? (under === undefined ? undefined : { key: under.key });
   if (!blocked) {
     return;
   }

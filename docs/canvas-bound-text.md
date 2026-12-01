@@ -141,7 +141,14 @@ the instance showed the component's default. `canvasPropSites.ts` finds where a 
 | A binding that leads to no one string (`a + b`, `cond ? x : y`, a call, data holding markup) | Refused by name, with the file to edit, like any other bound text; never written |
 
 Pointing at these words outlines and names them at once, with nothing selected (`frameTextMarks.ts`,
-`hoverBeforeSelect`); a click still selects the component. Words from a refused binding show a muted outline.
+`hoverBeforeSelect`); a single click selects the component and picks the words (solid outline and tag, the
+component drawn as their parent).
+
+Read-only prop text (a refused binding: a computed value, a value other loop items share) is hovered, picked and
+dashed the same way, in every loop copy, because being read only decides what a double click does (it says why and
+where to edit, and writes nothing), never whether the words can be selected. Words that are their component's own
+root select the component alone, editable or not.
+
 The first 4,000 instances of a page are read, in tree order, and the edits kept are bounded by the catalog.
 
 Repeated instances each get their own target (keyed by instance), so typing in one writes that instance only.

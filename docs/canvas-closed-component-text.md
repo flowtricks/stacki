@@ -98,7 +98,8 @@ names another element (a stretched link over the card), it is found from where t
 (`caretByGeometry` in `frameTextSelection.ts`); past the end of a line it goes to the end of that line.
 
 Clicks: one click on hovered words selects the owner and picks the words in the same step (the frame keeps the pick until the
-app's selection arrives); a double click enters editing as before. Components that are only their words (a `Heading` or
+app's selection arrives), read-only prop text included (docs/canvas-bound-text.md); a double click enters editing as before.
+Components that are only their words (a `Heading` or
 `Paragraph` written in the page) keep the component's own (green) hover, and their slot words are outlined as a blue run beside it
 (see "Who owns an outline decides its colour").
 
