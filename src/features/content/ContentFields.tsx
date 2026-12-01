@@ -165,7 +165,7 @@ function RecordField(props: FieldProps) {
             </button>
           </div>
           {item && (
-            <FieldControl
+            <ItemValue
               field={{ ...item, key }}
               value={value}
               context={props.context}
@@ -327,7 +327,7 @@ function SimpleList(props: ListProps) {
       {props.values.map((value, index) => (
         <div key={index} className="content-simple-row">
           {props.item && (
-            <FieldControl
+            <ItemValue
               field={props.item}
               value={value}
               context={props.context}
@@ -611,8 +611,7 @@ function ObjectField(props: FieldProps) {
 
 export function FieldRow(props: FieldProps) {
   const translate = useTranslate();
-  const [code, setCode] = useState(false);
-  const codeAccess = useCodeAccess();
+  const codeToggle = useCodeToggle(props);
   const present = props.value !== undefined;
   const issue =
     props.context.issueAt(props.path) ??
@@ -623,9 +622,6 @@ export function FieldRow(props: FieldProps) {
   if (!present && !props.field.required && !props.context.expanded.has(pathKey)) {
     return <AddOptionalField {...props} pathKey={pathKey} />;
   }
-  // While its code is open a field keeps the toggle, even once the code holds no tag.
-  const codeToggle: CodeToggle | undefined =
-    codeAccess && props.value !== null && (code || isRichTextField(props.field, props.value)) ? { on: code, onToggle: () => setCode(!code) } : undefined;
   return (
     <div className={`cms-field ${props.field.control} ${issue ? 'has-issue' : ''}`}>
       <FieldHeader {...props} present={present} synthesized={synthesized} hint={hint} code={codeToggle} />
@@ -666,6 +662,47 @@ interface CodeToggle {
   readonly onToggle: () => void;
 }
 
+// A rich text value's `{}`; undefined for any other value, and for a role without code access.
+// While its code is open a value keeps the toggle, even once the code holds no tag.
+function useCodeToggle(props: Pick<FieldProps, 'field' | 'value'>): CodeToggle | undefined {
+  const [code, setCode] = useState(false);
+  const codeAccess = useCodeAccess();
+  const offered = codeAccess && props.value !== null && (code || isRichTextField(props.field, props.value));
+  return offered ? { on: code, onToggle: () => setCode(!code) } : undefined;
+}
+
+function CodeButton({ code }: { readonly code: CodeToggle }) {
+  const translate = useTranslate();
+  return (
+    <button
+      type="button"
+      className={`prop-expr-toggle${code.on ? ' on' : ''}`}
+      title={code.on ? translate('props.richText.useEditor') : translate('props.richText.viewCode')}
+      aria-label={translate('props.richText.asCode')}
+      aria-pressed={code.on}
+      onClick={code.onToggle}
+    >
+      <BracesIcon size={12} />
+    </button>
+  );
+}
+
+// A list item or a record's value has no label row of its own, so rich text there gets one holding its `{}`.
+function ItemValue(props: FieldProps) {
+  const codeToggle = useCodeToggle(props);
+  if (codeToggle === undefined) {
+    return <FieldControl {...props} />;
+  }
+  return (
+    <div className="content-rich-item">
+      <div className="cms-field-head">
+        <CodeButton code={codeToggle} />
+      </div>
+      <FieldBody {...props} codeOn={codeToggle.on} />
+    </div>
+  );
+}
+
 function isRichTextField(field: FieldDescriptor, value: Data): boolean {
   return ['text', 'longtext', 'unknown'].includes(field.control) && typeof value === 'string' && containsHTML(value);
 }
@@ -697,18 +734,7 @@ function FieldHeader(
         )}
       </label>
       {props.hint !== undefined && props.hint.length > 0 && <InfoHint text={props.hint} />}
-      {props.code !== undefined && (
-        <button
-          type="button"
-          className={`prop-expr-toggle${props.code.on ? ' on' : ''}`}
-          title={props.code.on ? translate('props.richText.useEditor') : translate('props.richText.viewCode')}
-          aria-label={translate('props.richText.asCode')}
-          aria-pressed={props.code.on}
-          onClick={props.code.onToggle}
-        >
-          <BracesIcon size={12} />
-        </button>
-      )}
+      {props.code !== undefined && <CodeButton code={props.code} />}
       {props.field.nullable && (
         <button
           className={`content-none ${props.value === null ? 'on' : ''}`}

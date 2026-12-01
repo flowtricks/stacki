@@ -2,7 +2,7 @@
 // dedents or reflows the file: an unedited view writes the same bytes, an edit keeps every other line's, and the
 // whitespace inside <pre> and <textarea> is exact in both directions.
 // Method: the block code view (codeIndentView.ts) with the Astro line roles (codeLineRoles.ts), on content indented as
-// a Lumos page nests it; and the dialog's HTML view (richTextModel.formatHTML) in JSDOM.
+// a Lumos page nests it; and what the rich text dialog writes back from such a source, in JSDOM.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
@@ -33,14 +33,7 @@ test('content that starts on the opening tag’s line is dedented by the lines a
   assert.equal(editCodeView(view, view.text).source, source);
 });
 
-test('the dialog’s HTML view hangs a paragraph’s further lines under it, and leaves <pre> alone', () => {
-  const { window } = new JSDOM('');
-  const { formatHTML } = loadRenderer('src/ui/richTextModel.ts');
-  const text = formatHTML('<p>\n          Words\n        </p>\n        <pre>a\n   b</pre>', window.document);
-  assert.equal(text, '<p>\n\tWords\n</p>\n<pre>a\n   b</pre>');
-});
-
-test('what the dialog writes carries none of the HTML view’s layout whitespace', () => {
+test('what the rich text dialog writes carries none of an indented source’s layout whitespace', () => {
   const { window } = new JSDOM('');
   const { richTextNodes, withoutLayoutSpace } = loadRenderer('src/features/props/richTextContent.ts');
   const write = (html) => JSON.stringify(withoutLayoutSpace(richTextNodes(html, window.document)));

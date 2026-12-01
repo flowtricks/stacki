@@ -1,5 +1,5 @@
 // A rich text field's content as its own code, highlighted and editable: what a
-// field's `{}` and a Markdown body's source view show. Every edit is written as
+// field's `{}` shows. Every edit is written as
 // typed, and opening the view writes nothing. The editor shows the bytes as they
 // are, with no tab view of the indentation, and a file with Windows line endings
 // keeps them, which CodeMirror's own document would not.
@@ -26,13 +26,12 @@ export function withLineEndings(text: string, options: { readonly windows: boole
 export default function RawCodeView(props: {
   readonly value: string;
   readonly language: 'markdown' | 'html' | 'json';
-  readonly className?: string | undefined;
   readonly onChange: (value: string) => void;
 }) {
   // Kept from when the view opened: deleting every line break must not forget them.
   const windows = useRef(usesWindowsLineEndings(props.value));
   return (
-    <div className={props.className ?? 'html-source rich-raw-code'}>
+    <div className="html-source rich-raw-code">
       <CodeEditor
         value={props.value.replaceAll('\r\n', '\n')}
         language={props.language}
