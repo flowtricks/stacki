@@ -1,18 +1,30 @@
 // What a paste brings into rich text, for both editors: the canvas editor (electron/preload/frameRichText.ts) and the
-// Edit rich text dialog (src/ui/HtmlField.tsx). Pasted HTML keeps its structure and nothing else. Words and links go in
-// where the caret is, with the browser's own command (its undo history keeps them); paragraphs, headings, lists,
-// quotes and images are placed as blocks of their own (richBlockDom.ts), never inside the paragraph the caret is in.
-// A line of words (content that may sit inside a <p>) takes blocks as lines.
+// rich text field (src/ui/HtmlField.tsx). The clipboard is read into the paste tree and written out of it again
+// (paste/), so a paste keeps its structure and nothing else. Words and links go in where the caret is, with the
+// browser's own command (its undo history keeps them); paragraphs, headings, lists, quotes, tables and images are
+// placed as blocks of their own (richBlockDom.ts), never inside the paragraph the caret is in. A line of words (content
+// that may sit inside a <p>) and a table cell take blocks as lines, and code takes the plain text as it is.
 /// <reference lib="dom" />
 import { assert } from '../core/assert';
-import { BOUNDARY_LIMITS } from '../core/boundary';
+import { PASTE_LIMITS, safePasteLink, type PasteImage } from './paste/pasteModel';
+import { clipboardBlocks, plainBlocks, type ClipboardContent } from './paste/pasteSource';
+import { writePaste, type PasteImageDecision, type PasteProfile, type PendingPasteImage } from './paste/pasteWrite';
 import { insertRichBlocks, isBlockElement, richCaret, type RichHistory } from './richBlockDom';
 
+export { safePasteLink as safeHTMLLink };
+
 export interface RichPaste {
-  readonly html: string;
-  readonly text: string;
+  readonly clipboard: ClipboardContent;
   /** ⇧⌘V: the words alone. */
   readonly plain: boolean;
+}
+
+/** What a surface does with images. */
+export interface RichPasteImages {
+  /** Whether pasted images can be saved into the project here. */
+  readonly saves: boolean;
+  /** The address to keep for an image the paste names by address, when it is one the project holds. */
+  readonly keep: (address: string) => string | undefined;
 }
 
 export interface RichPasteTarget {
@@ -20,45 +32,97 @@ export interface RichPasteTarget {
   readonly history: RichHistory;
   /** `rich` takes blocks; `line` is one line of words. */
   readonly kind: 'rich' | 'line';
-  /** Whether images come along. Off for fields that keep text alone. */
-  readonly media: boolean;
+  readonly tables: PasteProfile['tables'];
+  /** A Markdown body, which also keeps task list boxes and column alignment. */
+  readonly markdown: boolean;
+  /** Undefined for a surface that holds no images at all. */
+  readonly images: RichPasteImages | undefined;
+  /** Markdown as the HTML the rich text editor shows it as. */
+  readonly markdownHTML: (markdown: string) => string;
 }
 
-/** Puts a paste in at the caret. */
-export function pasteRichText(target: RichPasteTarget, paste: RichPaste): void {
+export interface RichPasteOutcome {
+  /** Placeholders now in the editor, whose images are still to be saved. */
+  readonly pending: readonly PendingPasteImage[];
+  /** Images the paste had that were left out. */
+  readonly dropped: number;
+}
+
+const NOTHING: RichPasteOutcome = { pending: [], dropped: 0 };
+
+/** Puts a paste in at the caret, in one step of the editor's history. */
+export function pasteRichText(target: RichPasteTarget, paste: RichPaste): RichPasteOutcome {
   const document = target.host.ownerDocument;
-  const text = paste.text.slice(0, BOUNDARY_LIMITS.textLengthMax);
+  const text = paste.clipboard.text.slice(0, PASTE_LIMITS.textCharsMax);
   const address = text.trim();
   const range = richCaret(target.host);
   assert(target.host.contains(range.commonAncestorContainer), 'The paste goes into the editor');
+  if (inLiteralCode(target.host, range)) {
+    if (text !== '') {
+      document.execCommand('insertText', false, text.replaceAll('\r\n', '\n'));
+    }
+    return NOTHING;
+  }
   if (!paste.plain && !range.collapsed && /^(?:https?:\/\/|mailto:|tel:)\S+$/i.test(address)) {
     document.execCommand('createLink', false, address);
-    return;
+    return NOTHING;
   }
-  const markup =
-    !paste.plain && paste.html !== '' && paste.html.length <= BOUNDARY_LIMITS.textLengthMax
-      ? cleanPastedHTML(paste.html, document, { media: target.media })
-      : plainHTML(text);
+  const parser = document.defaultView?.DOMParser;
+  assert(parser !== undefined, 'An editor lives in a window');
+  const blocks = paste.plain ? plainBlocks(text) : clipboardBlocks(paste.clipboard, { parser: new parser(), markdownHTML: target.markdownHTML });
+  const inline = target.kind === 'line' || inCell(target.host, range);
+  const written = writePaste(blocks, profileOf(target, inline ? 'inline' : 'full'), pasteMark());
+  const outcome: RichPasteOutcome = { pending: written.pending, dropped: written.dropped };
+  if (written.html !== '') {
+    place(target, range, written.html, text);
+  } else if (paste.plain && text !== '') {
+    document.execCommand('insertText', false, text);
+  }
+  return outcome;
+}
+
+function profileOf(target: RichPasteTarget, blocks: PasteProfile['blocks']): PasteProfile {
+  const { images } = target;
+  const image = (pasted: PasteImage): PasteImageDecision => {
+    if (images === undefined) {
+      return { kind: 'drop' };
+    }
+    if (pasted.source.kind === 'address') {
+      const kept = images.keep(pasted.source.address);
+      return kept === undefined ? { kind: 'drop' } : { kind: 'keep', address: kept };
+    }
+    return pasted.source.kind !== 'refused' && images.saves ? { kind: 'pending' } : { kind: 'drop' };
+  };
+  return { blocks, tables: target.tables, markdown: target.markdown, image };
+}
+
+// Tokens name placeholders for as long as an editor lives, so no two pastes share one.
+function pasteMark(): string {
+  const random = new Uint32Array(2);
+  crypto.getRandomValues(random);
+  return `p${random[0]?.toString(36) ?? ''}${random[1]?.toString(36) ?? ''}`;
+}
+
+// Places written HTML, which holds only what the paste writer spells out.
+function place(target: RichPasteTarget, range: Range, html: string, text: string): void {
+  const document = target.host.ownerDocument;
   const holder = document.createElement('template');
-  holder.innerHTML = markup;
-  const nodes = Array.from(holder.content.childNodes).filter((node) => !(node instanceof Text && node.data.trim() === ''));
+  holder.innerHTML = html;
+  const nodes = Array.from(holder.content.childNodes);
   const blocks = nodes.filter((node) => node instanceof Element && isBlockElement(node));
   const [only] = nodes;
-  // One paragraph's words are words: they join the paragraph the caret is in.
-  if (nodes.length === 1 && only instanceof Element && only.tagName === 'P') {
-    document.execCommand('insertHTML', false, only.innerHTML);
+  // One paragraph's words are words: they join the paragraph the caret is in, with the space the copy had at either
+  // end, which keeps them apart from the words they land between.
+  const joined = nodes.length === 1 && only instanceof Element && only.tagName === 'P' ? only.innerHTML : blocks.length === 0 ? html : undefined;
+  if (joined !== undefined) {
+    const before = /^[ \u00a0]/.test(text) ? '&nbsp;' : '';
+    const after = /[ \u00a0]$/.test(text) ? '&nbsp;' : '';
+    document.execCommand('insertHTML', false, `${before}${joined}${after}`);
     return;
   }
-  if (blocks.length === 0) {
-    document.execCommand('insertHTML', false, markup);
-    return;
-  }
-  if (target.kind === 'line') {
-    const lines = nodes.map((node) => (node instanceof Element && isBlockElement(node) ? node.innerHTML : wrapped(document, [node]).innerHTML));
-    document.execCommand('insertHTML', false, lines.filter((line) => line !== '').join('<br>'));
-    return;
-  }
-  const placed = asBlocks(document, nodes);
+  assert(target.kind === 'rich', 'A line of words is written no blocks');
+  // Into the editor's own document, where nothing of it loads: a placeholder has no address yet.
+  const placed = asBlocks(document, Array.from(document.importNode(holder.content, true).childNodes));
   target.history.record(() => insertRichBlocks(target.host, range, placed));
 }
 
@@ -68,7 +132,9 @@ function asBlocks(document: Document, nodes: readonly ChildNode[]): readonly Ele
   let run: ChildNode[] = [];
   const close = () => {
     if (run.length > 0) {
-      blocks.push(wrapped(document, run, 'p'));
+      const paragraph = document.createElement('p');
+      paragraph.append(...run);
+      blocks.push(paragraph);
       run = [];
     }
   };
@@ -85,111 +151,17 @@ function asBlocks(document: Document, nodes: readonly ChildNode[]): readonly Ele
   return blocks;
 }
 
-function wrapped(document: Document, nodes: readonly ChildNode[], tag = 'div'): Element {
-  const element = document.createElement(tag);
-  element.append(...nodes);
-  return element;
+function ancestorWithin(host: HTMLElement, node: Node, selector: string): Element | undefined {
+  const element = node instanceof Element ? node : (node.parentElement ?? undefined);
+  const found = element?.closest(selector) ?? undefined;
+  return found !== undefined && found !== host && host.contains(found) ? found : undefined;
 }
 
-// Plain text: one line is words; several are a paragraph each, blank lines only dividing them.
-function plainHTML(text: string): string {
-  const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  assert(!escaped.includes('<'), 'Pasted words hold no markup');
-  const lines = escaped.split(/\r?\n/);
-  if (lines.length === 1) {
-    return escaped;
-  }
-  return lines
-    .filter((line) => line.trim() !== '')
-    .map((line) => `<p>${line}</p>`)
-    .join('');
+function inLiteralCode(host: HTMLElement, range: Range): boolean {
+  return ancestorWithin(host, range.startContainer, 'pre, code') !== undefined;
 }
 
-export function safeHTMLLink(value: string): boolean {
-  const text = value.trim();
-  if (/[\u0000-\u0020\u007f]/.test(text)) {
-    return false;
-  }
-  return /^(?:https?:\/\/|mailto:|tel:|#|\/|\.\.?\/)/i.test(text);
-}
-
-// What a paste may keep, and what other tags become. Anything else is unwrapped
-// to its text, so a page's styles, scripts and tracking never come along.
-const PASTE_TAGS = new Set('p br strong em u s a h1 h2 h3 h4 h5 h6 ul ol li blockquote pre code hr sub sup'.split(' '));
-const PASTE_RENAMES: Readonly<Record<string, string>> = {
-  b: 'strong',
-  i: 'em',
-  strike: 's',
-  del: 's',
-  div: 'p',
-};
-const PASTE_DROPS = new Set('script style meta link title head template iframe object svg'.split(' '));
-
-/**
- * Pasted HTML reduced to the document structure the editor writes: headings,
- * lists, quotes, emphasis and safe links keep their shape; classes, styles and
- * every other tag are dropped, keeping their text.
- */
-export function cleanPastedHTML(html: string, document: Document, options: { readonly media?: boolean } = {}): string {
-  assert(html.length <= BOUNDARY_LIMITS.textLengthMax, 'Rich text: paste limit exceeded');
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const elements = Array.from(template.content.querySelectorAll('*')).reverse();
-  assert(elements.length <= BOUNDARY_LIMITS.itemsMax, 'Rich text: paste element limit exceeded');
-  // Innermost first, so an element is cleaned before the one around it moves it.
-  for (const element of elements) {
-    if (options.media === true && element.localName === 'img' && cleanPastedImage(element)) {
-      continue;
-    }
-    cleanPastedElement(element, document);
-  }
-  const cleaned = template.innerHTML.replace(/<p>\s*<\/p>/g, '');
-  assert(!/<script/i.test(cleaned), 'A cleaned paste holds no script');
-  return cleaned;
-}
-
-// An image at a web or project address comes along with its words for those who cannot see it; any other (a data:
-// URL the size of a file) is dropped with the rest.
-function cleanPastedImage(element: Element): boolean {
-  const source = element.getAttribute('src') ?? '';
-  if (!/^(?:https?:\/\/|\/)/i.test(source)) {
-    return false;
-  }
-  const alt = element.getAttribute('alt') ?? '';
-  for (const attribute of Array.from(element.attributes)) {
-    element.removeAttribute(attribute.name);
-  }
-  element.setAttribute('src', source);
-  element.setAttribute('alt', alt);
-  return true;
-}
-
-function cleanPastedElement(element: Element, document: Document): void {
-  const tag = element.localName;
-  if (PASTE_DROPS.has(tag)) {
-    element.remove();
-    return;
-  }
-  const renamed = PASTE_RENAMES[tag] ?? tag;
-  if (!PASTE_TAGS.has(renamed)) {
-    element.replaceWith(...Array.from(element.childNodes));
-    return;
-  }
-  const href = element.getAttribute('href')?.trim() ?? '';
-  // A link that could act (javascript:) or goes nowhere keeps only its text.
-  if (tag === 'a' && !safeHTMLLink(href)) {
-    element.replaceWith(...Array.from(element.childNodes));
-    return;
-  }
-  const target = renamed === tag ? element : document.createElement(renamed);
-  for (const attribute of Array.from(element.attributes)) {
-    element.removeAttribute(attribute.name);
-  }
-  if (tag === 'a') {
-    target.setAttribute('href', href);
-  }
-  if (target !== element) {
-    target.append(...Array.from(element.childNodes));
-    element.replaceWith(target);
-  }
+// A table cell holds a line or two of words: blocks placed there would break the table apart.
+function inCell(host: HTMLElement, range: Range): boolean {
+  return ancestorWithin(host, range.startContainer, 'td, th') !== undefined;
 }

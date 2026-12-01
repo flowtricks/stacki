@@ -140,8 +140,7 @@ export const messages = {
   'git.conflict.toReview': '{count} por revisar',
   'git.conflict.yourEdit': 'Tu edición',
   'git.conflict.yourEdits': 'Tus ediciones',
-  'git.discard.body':
-    'El archivo vuelve a ser como en la última versión guardada. Todo lo que cambiaste en él desde entonces se pierde, y no se puede deshacer.',
+  'git.discard.body': 'El archivo vuelve a ser como en el último commit. Todo lo que cambiaste en él desde entonces se pierde, y no se puede deshacer.',
   'git.discard.confirm': 'Descartar cambios',
   'git.discard.done': 'Cambios de {name} descartados',
   'git.discard.title': '¿Descartar los cambios de {name}?',
@@ -210,7 +209,7 @@ export const messages = {
   'git.file.moved.why': 'Este archivo se ha movido o renombrado',
   'git.file.new': 'Nuevo',
   'git.file.new.inVersion': 'Nuevo en esta versión',
-  'git.file.new.why': 'Este archivo es nuevo: no está en la última versión guardada',
+  'git.file.new.why': 'Este archivo es nuevo: no está en el último commit',
   'git.file.unknownWhy': 'git lo llama “{status}”',
   'git.publish.checkingCli': 'Comprobando GitHub CLI…',
   'git.publish.cliMissing': 'GitHub CLI (gh) no está instalado. Instálalo desde cli.github.com y ejecuta gh auth login.',

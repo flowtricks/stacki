@@ -34,6 +34,7 @@ import { SanityTypeIcon, typeIcons } from './SanityTypeIcon';
 import { pointingAt } from './RemoteAssetInput';
 import { hasReferenceImage, ReferenceIcon, ReferenceImage, referenceTitle, useReferenceOptions } from './RemoteReferenceInput';
 import { RemoteValueEditor, type RemoteValueProps } from './RemoteValueEditor';
+import { RemoteRichField } from './RemoteField';
 import { fieldTitle, remoteKey } from './remoteValues';
 
 type ListProps = RemoteValueProps & { readonly of: readonly RemoteType[] };
@@ -194,7 +195,20 @@ function ItemRow(
       </div>
       {shape === 'opens' && props.open && (
         <div className="remote-cms-list-body">
-          <RemoteValueEditor type={bodyType(member, props.item)} label={props.label} value={props.item} context={context} onChange={props.onItemChange} />
+          {member.kind === 'richText' ? (
+            // A rich text item has no field of its own to put its `{}` on, so it gets one.
+            <RemoteRichField
+              name={props.label}
+              help=""
+              icon={<Icon size={12} />}
+              type={member}
+              value={props.item}
+              context={context}
+              onChange={props.onItemChange}
+            />
+          ) : (
+            <RemoteValueEditor type={bodyType(member, props.item)} label={props.label} value={props.item} context={context} onChange={props.onItemChange} />
+          )}
         </div>
       )}
     </div>

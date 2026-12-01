@@ -13,6 +13,7 @@ import { relinkMovedDefaults } from '../features/settings/projectMetadata';
 import { describeReplacementRefusal } from '../../vendor/stacki/shared/properties/mediaHosting';
 import { configureRenderPush } from '../features/preview/renderPushServer';
 import { managedAsset, MEDIA_EXT } from '../features/assets/assetStateTypes';
+import { PASTE_REQUEST_BYTES_MAX, importStudioPasteImages } from '../features/assets/pasteImagesServer';
 import { assetFolderPath } from '../features/assets/assetFolders';
 import { readAssetState, saveAssetState } from '../features/assets/assetState';
 import { reauthorizeConnection } from '../features/collaboration/connectionLease';
@@ -281,6 +282,12 @@ async function handleRequestInWorkspace(
   }
   if (url.pathname === '/studio/api/upload' && request.method === 'POST') {
     await uploadAsset(request, response, options, rooms, url);
+    return;
+  }
+  // A paste's images: carried, or fetched under the same rules as Desktop's (features/assets/pasteImagesServer.ts).
+  if (url.pathname === '/studio/api/paste-images' && request.method === 'POST') {
+    const received = (await bodyBytes(request, PASTE_REQUEST_BYTES_MAX)).toString('utf8');
+    json(response, 200, await importStudioPasteImages(options.root, received, (write) => rooms.coordinator.run(write)));
     return;
   }
   const chunk = parseStudioChunkPath(url.pathname);

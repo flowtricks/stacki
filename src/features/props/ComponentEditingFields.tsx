@@ -103,6 +103,8 @@ export function RichTextContentField(props: {
       {open && decision.view === 'rich' && (
         <RichTextDialog
           label={props.label}
+          // A prop's HTML is a string in the page, where nothing turns a path into an import.
+          pasteAs={props.onSetNodes === undefined ? 'html' : undefined}
           html={decision.html}
           onWrite={(html) => {
             props.onSetHTML?.(html);
@@ -118,7 +120,13 @@ export function RichTextContentField(props: {
 // The editor in a dialog. It keeps the HTML it emitted: the page writes it back as the printer lays it out, which is the
 // same content in other whitespace, and putting that into the editor would move the caret. Content that changes in
 // any other way (a canvas edit, undo) is someone else's and replaces what the editor shows.
-function RichTextDialog(props: { readonly label: string; readonly html: string; readonly onWrite: (html: string) => void; readonly onClose: () => void }) {
+function RichTextDialog(props: {
+  readonly label: string;
+  readonly pasteAs: 'html' | undefined;
+  readonly html: string;
+  readonly onWrite: (html: string) => void;
+  readonly onClose: () => void;
+}) {
   const translate = useTranslate();
   const [draft, setDraft] = useState(props.html);
   // What was written lately, newest last: the page may answer an earlier write after a later one was made.
@@ -139,6 +147,7 @@ function RichTextDialog(props: { readonly label: string; readonly html: string; 
               value={draft}
               label={props.label}
               blocks="insert"
+              pasteAs={props.pasteAs}
               onChange={(html) => {
                 written.current = [...written.current.slice(1 - RECENT_WRITES_MAX), html];
                 setDraft(html);

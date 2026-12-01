@@ -10,6 +10,12 @@ import { assert } from '../../shared/core/assert';
 import { pathsOf } from './frameRegions';
 import { ownClasses } from './frameMeasure';
 import { pasteRichText } from '../../shared/page/richPaste';
+import { clipboardContent } from '../../shared/page/paste/pasteSource';
+import { withoutPendingImages } from '../../shared/page/paste/pendingImages';
+import type { PasteImportImage } from '../../shared/properties/pasteImport';
+import { renderedAssetPath } from '../../shared/page/renderedAssetPath';
+import { pastedMarkdownHTML } from '../../shared/page/paste/pasteMarkdown';
+import { createFrameImagePaste, filledImages, holdPendingImages } from './frameRichImages';
 import { holdTextEditing, styleTextEditor } from './frameTextEditing';
 import { installRichPointer, openingCaret } from './frameRichCaret';
 import {
@@ -39,6 +45,10 @@ export interface RichTextCallbacks {
   readonly edit: string;
   /** The instance's content as HTML, posted once when an edit is kept; undefined when nothing changed or it was cancelled. */
   readonly done: (html: string | undefined, base: string) => void;
+  /** A paste's images to save into the project, and how many it had that are left out. */
+  readonly images: (images: readonly PasteImportImage[], dropped: number) => void;
+  /** The content again, with the images that arrived after a kept edit had been posted: written over `base`. */
+  readonly later: (html: string, base: string) => void;
   /** A kept edit did not reach the page: the editor is to open again on what was typed, which is still on screen. */
   readonly unsaved: (kept: RichTextKept) => void;
   /** No rendering and no answer came for a kept edit. */
@@ -160,9 +170,12 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
   }
   const original = kept?.original ?? Array.from(container.childNodes);
   const snapshot = kept?.snapshot ?? original.map((node) => node.cloneNode(true));
-  const read = () => withoutTrailingCaretBreak(place.kind === 'line' ? readWholeHTML(container) : readInstanceHTML(container, original, place.richRoot));
+  const read = (pending: PendingImages = 'left-out') =>
+    withoutTrailingCaretBreak(place.kind === 'line' ? readWholeHTML(container, pending) : readInstanceHTML(container, original, place.richRoot, pending));
   const opened = kept?.opened ?? read();
-  const written = () => (place.kind === 'rich' ? savedRich(read(), opened) : savedLine(read(), opened));
+  const kind = place.kind;
+  const saving = (html: string) => (kind === 'rich' ? savedRich(html, opened) : savedLine(html, opened));
+  const written = () => saving(read());
   const startHTML = kept?.startHTML ?? written();
   const history = createRichHistory(container);
   const attribute = container.getAttribute('contenteditable');
@@ -194,6 +207,8 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
     release();
     callbacks.plus(undefined);
     const html = action === 'apply' ? written() : undefined;
+    // What is written once pasted images still on their way have arrived.
+    const held = action === 'apply' && pasted.pending() ? saving(read('held')) : undefined;
     // Whitespace alone is no change: the host writes nothing for it, so no rendering would ever take it back.
     const saved = html !== undefined && withoutSpacing(html) !== withoutSpacing(startHTML);
     // The rendered nodes go back before the preview patches (its patch knows its own nodes, and one made here would stay
@@ -223,6 +238,15 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
     container.removeAttribute('data-avb-text-blocks');
     container.blur();
     callbacks.done(saved ? html : undefined, startHTML);
+    if (held !== undefined && html !== undefined) {
+      const base = saved ? html : startHTML;
+      void pasted.settled().then((addresses) => {
+        const next = saving(filledImages(held, addresses));
+        if (withoutSpacing(next) !== withoutSpacing(base)) {
+          callbacks.later(next, base);
+        }
+      });
+    }
     if (!saved && rendered && kept !== undefined) {
       // Unsaved words were left behind after the page had moved on: what went back is older than the page, and only
       // loading it again is sure to show it.
@@ -278,6 +302,14 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
     },
     listen,
   );
+  const pasted = createFrameImagePaste(container, {
+    send: (images, dropped) => callbacks.images(images, dropped),
+    changed: () => {
+      if (!closed) {
+        report();
+      }
+    },
+  });
   // A paste keeps its structure and none of its styles, blocks beside the caret's block, never inside it. Nothing is
   // dropped in: the browser would write what it is given, styles and all, wherever the pointer is.
   let plainPaste = false;
@@ -291,11 +323,24 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
       event.stopImmediatePropagation();
       const data = event.clipboardData ?? undefined;
       if (data !== undefined) {
-        pasteRichText(
-          { host: container, history, kind: place.kind, media: place.kind === 'rich' },
-          { html: data.getData('text/html'), text: data.getData('text/plain'), plain: plainPaste },
+        const clipboard = clipboardContent(data);
+        const outcome = pasteRichText(
+          {
+            host: container,
+            history,
+            kind: place.kind,
+            tables: 'html',
+            markdown: false,
+            // A line of words holds no images.
+            images: place.kind === 'rich' ? { saves: true, keep: keptPageAddress } : undefined,
+            markdownHTML: pastedMarkdownHTML,
+          },
+          { clipboard, plain: plainPaste },
         );
         report();
+        if (outcome.pending.length > 0 || outcome.dropped > 0) {
+          pasted.take(outcome, clipboard.files);
+        }
       }
       plainPaste = false;
     },
@@ -462,18 +507,49 @@ function caretPositions(container: Element, original: readonly Node[], richRoot:
  * session made (not among the children the container started with). What the component itself draws in the same
  * element is left out, so it is never written into the content.
  */
-export function readInstanceHTML(container: Element, original: readonly Node[], richRoot: string): string {
+export function readInstanceHTML(container: Element, original: readonly Node[], richRoot: string, pending: PendingImages = 'left-out'): string {
   const own = ownedBy(original, richRoot);
   const parts: string[] = [];
   for (const node of Array.from(container.childNodes)) {
     if (node instanceof Element && own(node) && !isSpareRichLine(node)) {
-      parts.push(tidied(cleanElement(node)));
+      parts.push(readElement(node, pending));
     } else if (node instanceof Text && own(node) && node.data.trim() !== '') {
       parts.push(escapeText(node.data));
     }
   }
   assert(parts.length <= RICH_LIMITS.childrenMax, 'Rich text reads a bounded number of blocks');
   return parts.join('');
+}
+
+/** What reading the content does with a pasted image still on its way. */
+type PendingImages = 'left-out' | 'held';
+
+// One block's copy as it is written. A pasted image not yet in the project is never part of it.
+function readElement(node: Element, pending: PendingImages): string {
+  const holder = node.ownerDocument.createElement('div');
+  holder.append(node.cloneNode(true));
+  if (pending === 'held') {
+    holdPendingImages(holder);
+  }
+  withoutPendingImages(holder);
+  const copy = holder.firstElementChild ?? undefined;
+  return copy === undefined ? '' : tidied(cleanElement(copy));
+}
+
+// An image copied from this page keeps the file it shows: the address the preview serves it from, as the file writes it.
+function keptPageAddress(address: string): string | undefined {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return undefined;
+  }
+  if (url.origin !== window.location.origin) {
+    return undefined;
+  }
+  const path = renderedAssetPath(`${url.pathname}${url.search}`);
+  // An address with a query is one the development server made; the built site serves no such thing.
+  return path.includes('?') || path.startsWith('/@') || path.startsWith('/_') ? undefined : path;
 }
 
 // What a rich text edit writes: the blocks without what typing leaves behind.
@@ -538,11 +614,11 @@ function cleanElement(element: Element): Element {
 }
 
 /** The whole content of a line of words, as HTML without the preview's bookkeeping. */
-function readWholeHTML(container: Element): string {
+function readWholeHTML(container: Element, pending: PendingImages): string {
   const parts: string[] = [];
   for (const node of Array.from(container.childNodes)) {
     if (node instanceof Element) {
-      parts.push(tidied(cleanElement(node)));
+      parts.push(readElement(node, pending));
     } else if (node instanceof Text) {
       parts.push(escapeText(node.data));
     }

@@ -228,6 +228,7 @@ function RichTextControl(props: {
   const own = emitted.current?.value === props.value ? emitted.current?.html : undefined;
   return (
     <HtmlField
+      pasteAs="portable"
       value={own ?? (portableTextHTML(props.value) || '<p></p>')}
       label={props.label}
       onChange={(html) => {

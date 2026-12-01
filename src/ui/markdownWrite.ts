@@ -437,7 +437,7 @@ function plainItemMarkdown(item: Element, marker: string, writer: Writer, depth:
 
 // An edited table: rows still shown as they were keep their bytes, and so does
 // the delimiter row while the columns keep their alignment; the rest is printed
-// as `| a | b |` rows. Pipes in a cell are escaped, line breaks become spaces.
+// as `| a | b |` rows. Pipes in a cell are escaped, line breaks are written as `<br>`.
 function tableMarkdown(table: Element, writer: Writer): string {
   const rows = [...table.querySelectorAll('tr')].filter((row) => row.closest('table') === table);
   const header = rows[0];
@@ -466,9 +466,11 @@ function tableMarkdown(table: Element, writer: Writer): string {
   return lines.join('\n');
 }
 
+// A cell is one line of Markdown: a break inside it is written as the `<br>` a cell may hold, so lines stay apart.
 function cellMarkdown(cell: Element, writer: Writer): string {
   return inlineMarkdown([...cell.childNodes], writer, 0)
-    .replace(/\\\n|\n/g, ' ')
+    .trim()
+    .replace(/(?:\s*(?:\\\n|\n))+\s*/g, '<br>')
     .replace(/(?<!\\)\|/g, '\\|')
     .trim();
 }

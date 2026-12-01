@@ -1,3 +1,4 @@
+import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
 import type { BreakpointSyncApplied, BreakpointSyncScan, BreakpointUsage } from '../properties/breakpointSyncPlan';
 import type { MicrophoneReport } from '../properties/microphone';
@@ -237,6 +238,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'assets:convert': ConversionResult;
   readonly 'assets:rename': {
     readonly ok: true;
+  };
+  readonly 'assets:importPasted': {
+    readonly results: ReadonlyArray<PasteImportResult>;
   };
   readonly 'assets:upload': {
     readonly added: number;

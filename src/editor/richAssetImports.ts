@@ -8,9 +8,9 @@
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import type { Attr, ImportDecl } from '../../shared/page/pageNode';
+import { IMAGE_FILE, VIDEO_FILE, renderedAssetPath } from '../../shared/page/renderedAssetPath';
 
-const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif|svg|tiff?)$/i;
-const VIDEO_FILE = /\.(mp4|webm|mov|m4v|ogv)$/i;
+export { renderedAssetPath };
 /** The elements whose `src` may name a file of the project. */
 const MEDIA_TAGS: ReadonlySet<string> = new Set(['img', 'video', 'source']);
 
@@ -58,19 +58,6 @@ function shownAddress(expression: string, scope: AssetScope): string | undefined
   const path = entry === undefined ? undefined : importedAssetPath(entry.path, scope.directory);
   // An image's import is its metadata and is read through `.src`; any other file's import is the address itself.
   return path !== undefined && IMAGE_FILE.test(path) === (match[2] !== undefined) ? path : undefined;
-}
-
-/** The address the preview renders for a project file, without the development server's own query and prefix. */
-export function renderedAssetPath(address: string): string {
-  const path = address.split(/[?#]/)[0] ?? '';
-  if (!IMAGE_FILE.test(path) && !VIDEO_FILE.test(path)) {
-    return address;
-  }
-  if (path.startsWith('/src/')) {
-    return path;
-  }
-  const at = path.startsWith('/@fs/') ? path.lastIndexOf('/src/') : -1;
-  return at < 0 ? address : path.slice(at);
 }
 
 /** Content as the file holds it, with each imported media `src` shown as its path: what the rich text view reads. */

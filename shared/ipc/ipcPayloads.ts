@@ -1,4 +1,5 @@
 import { parseCodeIntelRequest } from './codeIntel';
+import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
@@ -363,6 +364,7 @@ export const IPC_PAYLOADS = {
   'assets:convert': object({ ...project, rel: parseImagePath, format: parseImageFormat }),
   'assets:rename': object({ ...relative, newName: text }),
   'assets:replace': object({ ...relative }),
+  'assets:importPasted': object({ ...project, use: parsePasteImageUse, images: parsePasteImportImages }),
   'assets:upload': object({ ...project, destRel: pathText, filePaths: optional(list(pathText)) }),
   'assets:writeText': object({ ...relative, text }),
   'cms:assetRef': object({ ...relative, assetRel: pathText }),

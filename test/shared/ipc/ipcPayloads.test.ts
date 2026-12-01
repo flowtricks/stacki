@@ -504,6 +504,12 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'component:planRename': { projectPath: '/site', request: { from: 'src/components/Button.astro', to: 'src/components/forms/Button.astro' } },
   'component:rename': { projectPath: '/site', request: { from: 'src/components/Button.astro', to: 'src/components/ContactButton.astro' } },
   'component:revertRename': { token: 'component-rename-1', direction: 'undo' },
+  // A rich text paste's images: bytes or an https address, never a path (their bad shapes are in pasteImages.test.ts).
+  'assets:importPasted': {
+    projectPath: '/site',
+    use: 'optimized',
+    images: [{ token: 'p-1', name: 'chart', source: { kind: 'url', url: 'https://example.com/chart.png' } }],
+  },
   // Page settings: a step planned and applied by its kind, its undo, and a template page's settings read and changed.
   'page:planSettings': { projectPath: '/site', request: { kind: 'home', page: 'about.astro' } },
   'page:applySettings': { projectPath: '/site', request: { kind: 'rename', from: 'about.astro', to: 'company.astro' } },

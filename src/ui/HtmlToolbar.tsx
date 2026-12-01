@@ -27,16 +27,9 @@ import type { Block } from './richTextModel';
 
 interface Props {
   readonly format: FormatState;
-  readonly source: boolean;
-  /** Markup the editor cannot show locks the visual controls; HTML still edits it. */
+  /** Markup the editor cannot show locks the controls; the field's `{}` still edits it as code. */
   readonly locked: boolean;
-  /** What the source view edits: `HTML`, or a Markdown body's `Markdown`. */
-  readonly sourceLabel: string;
-  /** Whether the source view has a Format button (HTML lays itself out to read). */
-  readonly formattable: boolean;
   readonly onAction: (action: RichTextAction) => void;
-  readonly onToggleSource: () => void;
-  readonly onFormat: () => void;
   /** Inserts a project image; absent where the field holds no images. */
   readonly onImage?: (() => void) | undefined;
 }
@@ -88,7 +81,6 @@ function ScriptIcon(props: { readonly at: 'sup' | 'sub' }) {
 
 export function HtmlToolbar(props: Props) {
   const { format, onAction } = props;
-  const visual = !props.source;
   const translate = useTranslate();
   const blockOptions = BLOCK_CHOICES.map((choice) => ({
     value: choice.value,
@@ -97,48 +89,31 @@ export function HtmlToolbar(props: Props) {
   }));
   return (
     <div className="html-toolbar" role="toolbar" aria-label={translate('ui.htmlToolbar.ariaLabel')}>
-      {visual && (
-        <fieldset className="html-toolbar-controls" disabled={props.locked}>
-          <Dropdown
-            className="html-block-style"
-            ariaLabel={translate('ui.htmlToolbar.textStyle')}
-            value={format.block}
-            // Choosing is a click: hovering a style must not restyle the text.
-            livePreview={false}
-            options={blockOptions}
-            onChange={(block) => onAction({ kind: 'block', block })}
-          />
-          <span className="html-toolbar-group">
-            {MARK_BUTTONS.map((button) => (
-              <ToolButton
-                key={button.mark}
-                label={translate(button.label)}
-                keys={button.keys}
-                pressed={format.marks.has(button.mark)}
-                onPress={() => onAction({ kind: 'mark', mark: button.mark })}
-              >
-                {button.icon}
-              </ToolButton>
-            ))}
-          </span>
-          <InsertButtons format={format} onAction={onAction} onImage={props.onImage} />
-        </fieldset>
-      )}
-      {props.source && props.formattable && (
-        <button type="button" className="html-source-toggle html-format" title={translate('ui.htmlToolbar.formatTitle')} onClick={props.onFormat}>
-          {translate('ui.htmlToolbar.format')}
-        </button>
-      )}
-      <button
-        type="button"
-        className="html-source-toggle"
-        aria-pressed={props.source}
-        title={props.source ? translate('ui.htmlToolbar.backToVisual') : translate('ui.htmlToolbar.editSource', { source: props.sourceLabel })}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={props.onToggleSource}
-      >
-        {props.source ? translate('ui.htmlToolbar.visual') : props.sourceLabel}
-      </button>
+      <fieldset className="html-toolbar-controls" disabled={props.locked}>
+        <Dropdown
+          className="html-block-style"
+          ariaLabel={translate('ui.htmlToolbar.textStyle')}
+          value={format.block}
+          // Choosing is a click: hovering a style must not restyle the text.
+          livePreview={false}
+          options={blockOptions}
+          onChange={(block) => onAction({ kind: 'block', block })}
+        />
+        <span className="html-toolbar-group">
+          {MARK_BUTTONS.map((button) => (
+            <ToolButton
+              key={button.mark}
+              label={translate(button.label)}
+              keys={button.keys}
+              pressed={format.marks.has(button.mark)}
+              onPress={() => onAction({ kind: 'mark', mark: button.mark })}
+            >
+              {button.icon}
+            </ToolButton>
+          ))}
+        </span>
+        <InsertButtons format={format} onAction={onAction} onImage={props.onImage} />
+      </fieldset>
     </div>
   );
 }
