@@ -6,6 +6,7 @@
 // (`href: '/'`, `"url": "/"`, `to="/"`); anywhere else it is left alone.
 import { assert } from '../../shared/core/assert';
 import { pageURLPath } from '../../shared/properties/pageRename';
+import { NON_PAGE_FILE, readsRelative } from './pageRenameLinks';
 
 export interface SwapRoutes {
   /** The route that leaves `/` and the one that arrives: the other page's route, `/about`. */
@@ -37,16 +38,19 @@ const SOURCE_CHARS_MAX = 5_000_000;
 const LINK_CHARS_MAX = 32_768;
 
 /**
- * One left-to-right scan of four alternatives, each match handled once:
+ * One left-to-right scan, each match handled once:
  *   1 2 3  an `href`/`action` attribute with a quoted value
- *   4 5    any other string literal (code files only)
- *   6      a Markdown destination `](…)`
- *   7      an unquoted `href=`/`src=`/`action=` value
- *   8      a sitemap `<loc>`
+ *   4 5    a quoted string on one line (code files only); a prose apostrophe opens none (pageRenameLinks.ts)
+ *   6      a template literal (code files only)
+ *   7      a Markdown destination `](…)`
+ *   8      an unquoted `href=`/`src=`/`action=` value
+ *   9      a sitemap `<loc>`
  */
 const SCANNER_CODE =
-  /(\b(?:href|action)\s*=\s*)(["'])([^"'\r\n]*)\2|(["'`])((?:\\[\s\S]|(?!\4)[^\\])*)\4|\]\(\s*([^\s<>"'`)]+)|\b(?:href|src|action)=([^\s<>"'`)]+)|<loc>([^\s<]+)/g;
-const SCANNER_PROSE = /(\b(?:href|action)\s*=\s*)(["'])([^"'\r\n]*)\2|()()\]\(\s*([^\s<>"'`)]+)|\b(?:href|src|action)=([^\s<>"'`)]+)|<loc>([^\s<]+)/g;
+  /(\b(?:href|action)\s*=\s*)(["'])([^"'\r\n]*)\2|(["'])(?!(?<=[A-Za-zÀ-ɏ]')[A-Za-zÀ-ɏ\s])((?:\\[\s\S]|(?!\4)[^\\\r\n])*)\4|`((?:\\[\s\S]|[^\\`])*)`|\]\(\s*([^\s<>"'`)]+)|\b(?:href|src|action)=([^\s<>"'`)]+)|<loc>([^\s<]+)/g;
+const SCANNER_PROSE = /(\b(?:href|action)\s*=\s*)(["'])([^"'\r\n]*)\2|()()()\]\(\s*([^\s<>"'`)]+)|\b(?:href|src|action)=([^\s<>"'`)]+)|<loc>([^\s<]+)/g;
+// The match offset follows the nine groups in the replacer's arguments.
+const OFFSET_ARGUMENT = 10;
 
 export function swapPageLinks(source: string, context: SwapLinkContext): SwapLinkResult {
   assert(source.length <= SOURCE_CHARS_MAX, 'Swap links: source size is bounded');
@@ -58,7 +62,8 @@ export function swapPageLinks(source: string, context: SwapLinkContext): SwapLin
   let links = 0;
   const text = source.replace(scanner, (...groups: readonly unknown[]) => {
     const match = String(groups[0]);
-    const offset = typeof groups[9] === 'number' ? groups[9] : 0;
+    const offset = groups[OFFSET_ARGUMENT];
+    assert(typeof offset === 'number', 'Swap links: the match offset follows its groups');
     const swapped = swapMatch(match, groups, offset, source, context);
     if (swapped !== match) {
       links += 1;
@@ -75,33 +80,48 @@ function swapMatch(match: string, groups: readonly unknown[], offset: number, so
   if (attribute !== undefined) {
     return (piece(1) ?? '') + (piece(2) ?? '') + swapLink(attribute, context, { kind: 'link' }) + (piece(2) ?? '');
   }
-  const literal = piece(5);
-  if (literal !== undefined && piece(4) !== undefined && piece(4) !== '') {
-    const quote = piece(4) ?? '';
-    const before = source.slice(Math.max(0, offset - CONTEXT_CHARS), offset);
-    const keyed = LINK_KEY_BEFORE.test(before);
-    const escaped = literal.includes('\\/');
-    const plain = escaped ? literal.replace(/\\\//g, '/') : literal;
-    const next = swapLink(plain, context, { kind: keyed ? 'link' : 'string' });
-    return quote + (escaped ? next.replace(/\//g, '\\/') : next) + quote;
+  const literal = piece(5) ?? piece(6);
+  if (literal !== undefined && (match.startsWith('`') || (piece(4) ?? '') !== '')) {
+    return swapLiteral(match, literal, source.slice(Math.max(0, offset - CONTEXT_CHARS), offset), context);
   }
-  const destination = piece(6);
+  const destination = piece(7);
   if (destination !== undefined) {
-    return match.slice(0, match.length - destination.length) + swapLink(destination, context, { kind: 'link' });
+    const prefix = match.slice(0, match.length - destination.length);
+    return prefix + swapLink(destination, context, bareKind(prefix, { source, offset, file: context.file }));
   }
-  const unquoted = piece(7);
+  const unquoted = piece(8);
   if (unquoted !== undefined) {
-    return match.slice(0, match.length - unquoted.length) + swapLink(unquoted, context, { kind: 'link' });
+    const prefix = match.slice(0, match.length - unquoted.length);
+    return prefix + swapLink(unquoted, context, bareKind(prefix, { source, offset, file: context.file }));
   }
-  const location = piece(8);
+  const location = piece(9);
   if (location !== undefined) {
     return '<loc>' + swapLink(location, context, { kind: 'link' });
   }
   return match;
 }
 
+function swapLiteral(match: string, literal: string, before: string, context: SwapLinkContext): string {
+  const quote = match.charAt(0);
+  assert(match.endsWith(quote), 'Swap links: a string literal closes with its own quote');
+  const escaped = literal.includes('\\/');
+  const plain = escaped ? literal.replace(/\\\//g, '/') : literal;
+  // A key names many things besides links (`to: 'top'`), so only a value spelled as a relative path is rebased.
+  const relative = /^\.{1,2}\//.test(plain) ? 'rebase' : 'keep';
+  const next = swapLink(plain, context, LINK_KEY_BEFORE.test(before) ? { kind: 'link', relative } : { kind: 'string' });
+  // Only a link that changes is written: re-spelling anything else would edit text the swap does not own.
+  if (next === plain) {
+    return match;
+  }
+  return quote + (escaped ? next.replace(/\//g, '\\/') : next) + quote;
+}
+
+function bareKind(prefix: string, at: { readonly source: string; readonly offset: number; readonly file: string }): ValueKind {
+  return { kind: 'link', relative: readsRelative(prefix, at) ? 'rebase' : 'keep' };
+}
+
 /** Where a value sits: a link context, where `/` is the homepage, or a bare string, where only the other route is. */
-type ValueKind = { readonly kind: 'link' | 'string' };
+type ValueKind = { readonly kind: 'link' | 'string'; readonly relative?: 'rebase' | 'keep' };
 
 export function swapLink(value: string, context: SwapLinkContext, where: ValueKind): string {
   if (value.length === 0 || value.length > LINK_CHARS_MAX || /[\s]/.test(value)) {
@@ -130,13 +150,13 @@ export function swapLink(value: string, context: SwapLinkContext, where: ValueKi
 // written as the root-relative link it meant, the way a page rename does.
 function swapRelative(value: string, context: SwapLinkContext, where: ValueKind): string {
   const owner = context.owner;
-  if (owner === undefined || where.kind !== 'link') {
+  if (owner === undefined || where.kind !== 'link' || where.relative === 'keep') {
     return value;
   }
-  if (value.startsWith('#') || value.startsWith('?') || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('{')) {
+  if (value.startsWith('#') || value.startsWith('?') || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.includes('{')) {
     return value;
   }
-  if (/\.(astro|mdx?|[cm]?[jt]sx?|css|json|svg|png|jpe?g|webp|gif|avif)(?:[?#]|$)/i.test(value)) {
+  if (NON_PAGE_FILE.test(value)) {
     return value;
   }
   const base = 'https://stacki.invalid' + context.routes.base + (owner.before === '/' ? '/' : owner.before);
