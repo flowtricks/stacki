@@ -12,9 +12,13 @@
 // longest times it can word (59 minutes, then 1, 23 and 9999 hours) and the largest line counts (200 and 1,000,000,
 // the most main reports, and the longest number the sentence can hold) under a short and a long branch name. The probe
 // counts the sentence's lines from its text's line boxes and reads every box against the panel's. Every wait is for a
-// condition (the document language the provider sets once a catalog arrives), polled once per animation frame and
-// bounded. Screenshots of the narrowest drawing per language are written to
-// node_modules/.stacki-test/commit-reminder-chromium/.
+// condition (the document language the provider sets once a catalog arrives), checked each time the DOM changes and
+// bounded. No wait is for an animation frame: reading a box lays the page out by itself, and a hidden window on the
+// Linux and Windows runners draws about two frames a second, so one frame in each of the drawings outlasted the probe's
+// two minutes there. The page's requestAnimationFrame throws, so a frame wait fails here too, where frames are fast.
+// Screenshots of the narrowest drawing per language are written to node_modules/.stacki-test/commit-reminder-chromium/.
+// A screenshot alone waits for frames (two, so the newest drawing is on screen and not the English first paint): there
+// are 36 of them, which slow frames can carry.
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildSync } = require('esbuild');
@@ -32,6 +36,8 @@ const REMINDERS = [
 const BRANCHES = ['main', 'feature/a-branch-name-long-enough-to-wrap-the-heading'];
 const LINES_MAX = 2;
 const PANE_HEIGHT_PX = 400;
+// The longest one drawing may take to reach the page; it takes milliseconds, and a drawing that never comes is reported.
+const READY_TIMEOUT_MS = 10_000;
 // Sub-pixel layout rounds; an element this far past an edge is not overflowing.
 const EDGE_TOLERANCE_PX = 0.5;
 
@@ -70,21 +76,27 @@ window.mount = (locale, widthPx, branch, reminder) => {
 
 // Page-side checks: everything is read from layout, nothing is clicked.
 const STEPS = `
+// A frame wait in every drawing is how this probe ran out of time on CI (see the head of this file).
+const frame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = () => {
+  throw new Error('commit-reminder-chromium: nothing here may wait for an animation frame');
+};
 window.steps = (() => {
+  // Resolves true as soon as the condition holds, looking again at every change to the document; false at the bound.
   const until = (condition) => new Promise((resolve) => {
-    let frames = 0;
-    const frame = () => {
-      let value;
-      try { value = condition(); } catch { value = undefined; }
-      if (value) { resolve(true); return; }
-      frames += 1;
-      if (frames > 600) { resolve(false); return; }
-      requestAnimationFrame(frame);
-    };
-    frame();
+    if (condition()) { resolve(true); return; }
+    const finish = (held) => { observer.disconnect(); clearTimeout(timer); resolve(held); };
+    const observer = new MutationObserver(() => { if (condition()) { finish(true); } });
+    const timer = setTimeout(() => finish(false), ${READY_TIMEOUT_MS});
+    observer.observe(document.documentElement, { attributes: true, childList: true, characterData: true, subtree: true });
   });
   const box = (element) => element.getBoundingClientRect();
   return {
+    // For screenshots only: the second frame's callback runs once the first frame has been drawn.
+    painted: () => new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), ${READY_TIMEOUT_MS});
+      frame(() => frame(() => { clearTimeout(timer); resolve(true); }));
+    }),
     ready: (locale) => until(() => document.documentElement.lang === locale && document.querySelector('.git-commit-reminder') !== null),
     measure: () => {
       const panel = document.querySelector('.panel.left');
@@ -154,6 +166,9 @@ app.whenReady().then(async () => {
             output.cases.push({ locale, width, branch, reminder, drawn, measured });
           }
           if (width === ${WIDTHS_PX[0]}) {
+            if (!(await host('window.steps.painted()'))) {
+              throw new Error('no frame was drawn for the screenshot of ' + locale);
+            }
             const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
             fs.writeFileSync(path.join(DIRECTORY, 'reminder-' + locale + '-' + (branch === 'main' ? 'short' : 'long') + '.png'), image.toPNG());
           }
