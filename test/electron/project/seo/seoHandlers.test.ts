@@ -12,16 +12,15 @@ import { seoProject } from '../../../helpers/seoProject.ts';
 
 // The app's own registrar, over a stand-in for Electron's: it parses every payload before the handler sees it.
 function desktop(openRoot: string) {
-  const handlers = new Map<string, (event: unknown, input: unknown) => unknown>();
+  const handlers = new Map<string, (...args: never[]) => unknown>();
   const written: (string | undefined)[] = [];
-  registerSeoHandlers({
-    ipcMain: {
-      handle: createIpcRegistrar({
-        handle: (channel: string, listener: (event: unknown, input: unknown) => unknown) => {
-          handlers.set(channel, listener);
-        },
-      }),
+  const electron: Parameters<typeof createIpcRegistrar>[0] = {
+    handle: (channel, listener) => {
+      handlers.set(channel, listener);
     },
+  };
+  registerSeoHandlers({
+    ipcMain: { handle: createIpcRegistrar(electron) },
     assertInProject: (file: string) => {
       assert.ok(file.startsWith(openRoot + path.sep), 'outside the open project');
       return file;
@@ -31,7 +30,8 @@ function desktop(openRoot: string) {
   const call = async (channel: string, payload: unknown): Promise<unknown> => {
     const handler = handlers.get(channel);
     assert.ok(handler !== undefined, channel);
-    return handler({}, payload);
+    // The registrar's listener takes Electron's event first, which these handlers never read.
+    return Reflect.apply(handler, undefined, [{}, payload]);
   };
   return { call, written, channels: [...handlers.keys()] };
 }
