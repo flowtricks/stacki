@@ -1,15 +1,14 @@
 // A Markdown body in the rich text editor: shown as formatted text, written back as
 // Markdown that keeps every block the person did not touch (markdownBlocks.ts reads
 // it, markdownWrite.ts writes it). Blocks the editor cannot model are shown as their
-// own source, labelled, and edited as text; the toolbar's Markdown view edits the
-// whole body as it is written.
+// own source, labelled, and edited as text. The whole body as it is written is the
+// `{}` on the field's label (cms/RichFieldFrame.tsx), or the Instructions view's Source.
 import { useMemo, useRef } from 'react';
 import { assert } from '../../shared/core/assert';
 import { useAssetEntries } from './AssetField';
 import { sourceCandidates } from './AssetThumb';
 import HtmlField from './HtmlField';
 import type { RichImages } from './HtmlImages';
-import RawCodeView from './RawCodeView';
 import { imageEntryOf, imageResolver } from './richTextImages';
 import { markdownHTML, parseMarkdown, type MarkdownReadOptions } from './markdownBlocks';
 import { markdownFromHTML } from './markdownWrite';
@@ -58,10 +57,7 @@ function MarkdownEditor({ value, label, extensions = 'commonmark', images, onCha
       value={html}
       label={label}
       images={images}
-      sourceView={{
-        label: 'Markdown', // i18n-ignore: the name of the file format, the same in every language
-        render: () => <RawCodeView className="html-source markdown-source" language="markdown" value={value} onChange={onChange} />,
-      }}
+      pasteAs="markdown"
       onChange={(next) => {
         const markdown = markdownFromHTML(next, parsed, document);
         emitted.current = { markdown, html: next };

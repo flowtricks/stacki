@@ -1,4 +1,11 @@
 import { assert } from '../../../shared/core/assert';
+import { LIMITS } from '../../../shared/core/limits';
+import { clipboardBlocks, clipboardContent, looksLikeMarkdown } from '../../../shared/page/paste/pasteSource';
+import { writePaste } from '../../../shared/page/paste/pasteWrite';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { Translator } from '../../lib/i18n/localeContext';
+import { pastedMarkdownHTML } from '../../../shared/page/paste/pasteMarkdown';
+import { reportPastedImagesFailed } from '../../ui/pastedImages';
 import Popup from '../../ui/Popup';
 import { dataPickerPosition } from './dataPickerPosition';
 import React, { useEffect, useRef, useState } from 'react';
@@ -52,6 +59,8 @@ interface ChipMenu {
 export default function RichContent({ nodes, onChange, bindContext, insertRef }: RichContentProps) {
   const state = useRichState();
   const { hostRef } = state;
+  const translate = useTranslate();
+  const plainPaste = useRef(false);
   const emit = () => richEmit(state, onChange);
   const { onChipMouseDown, pickExpr } = richChipActions(state, emit);
   useRichSync(nodes, state);
@@ -71,16 +80,19 @@ export default function RichContent({ nodes, onChange, bindContext, insertRef }:
         spellCheck={false}
         onBlur={onBlur}
         onInput={emit}
-        // Plain text only: a paste from a page or a document would bring its
-        // fonts, sizes and markup into the content. Its line breaks stay as
-        // the <br> this field writes for Enter.
+        // This field holds one run of words: a rich paste keeps its words, marks and links, its blocks as lines and
+        // none of its styles or images. Plain words, and a ⇧⌘V paste, come in exactly as they are, their line breaks
+        // as the <br> this field writes for Enter.
         onPaste={(event) => {
           event.preventDefault();
-          document.execCommand('insertHTML', false, plainPasteHTML(event.clipboardData.getData('text/plain')));
+          const plain = plainPaste.current;
+          plainPaste.current = false;
+          pasteInline(event.clipboardData, { plain, translate });
           emit();
         }}
         onMouseDown={onChipMouseDown}
         onKeyDown={(event) => {
+          plainPaste.current = (event.metaKey || event.ctrlKey) && event.shiftKey && event.code === 'KeyV';
           // Keep formatting shortcuts local; Enter inserts <br> (inline field).
           if (event.key === 'Enter') {
             event.preventDefault();
@@ -549,6 +561,40 @@ function useRichBlur(state: RichState): () => void {
       setBubble((bubble) => (linkMode ? bubble : undefined));
     }, 150);
   };
+}
+
+function pasteInline(data: DataTransfer, options: { readonly plain: boolean; readonly translate: Translator }): void {
+  const clipboard = clipboardContent(data);
+  if (options.plain || (clipboard.html === '' && !looksLikeMarkdown(clipboard.text))) {
+    document.execCommand('insertHTML', false, plainPasteHTML(clipboard.text));
+    return;
+  }
+  const blocks = clipboardBlocks(clipboard, { parser: new DOMParser(), markdownHTML: pastedMarkdownHTML });
+  const written = writePaste(blocks, { blocks: 'inline', tables: 'lines', markdown: false, image: () => ({ kind: 'drop' }) }, 'inline');
+  if (written.html !== '') {
+    document.execCommand('insertHTML', false, literalBraces(written.html));
+  }
+  reportPastedImagesFailed(written.dropped, options.translate);
+}
+
+// Braces that are pasted are words, never a binding: each run of text holding one is marked as literal.
+function literalBraces(html: string): string {
+  const holder = document.createElement('template');
+  holder.innerHTML = html;
+  const walker = holder.content.ownerDocument.createTreeWalker(holder.content, NodeFilter.SHOW_TEXT);
+  const texts: Node[] = [];
+  for (let node = walker.nextNode(); node !== null && texts.length < LIMITS.treeNodesMax; node = walker.nextNode()) {
+    if (/[{}]/.test(node.textContent ?? '')) {
+      texts.push(node);
+    }
+  }
+  for (const text of texts) {
+    const literal = holder.content.ownerDocument.createElement('span');
+    literal.setAttribute(LITERAL_ATTRIBUTE, '');
+    text.parentNode?.replaceChild(literal, text);
+    literal.append(text);
+  }
+  return holder.innerHTML;
 }
 
 /** Pasted text as markup that holds only its characters and its line breaks. */

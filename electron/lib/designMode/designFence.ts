@@ -80,7 +80,7 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   ...['component:rename', 'component:restoreRemoved', 'component:revertProperties', 'component:revertRename', 'component:usage'],
   // Assets, source text and the Files panel, inside the copy.
   ...['assets:convert', 'assets:delete', 'assets:dimensions', 'assets:list', 'assets:mkdir', 'assets:move', 'assets:pickUpload'],
-  ...['assets:readText', 'assets:rename', 'assets:replace', 'assets:upload', 'assets:writeText'],
+  ...['assets:importPasted', 'assets:readText', 'assets:rename', 'assets:replace', 'assets:upload', 'assets:writeText'],
   ...['src:readSymbol', 'src:readText', 'src:resolvePath', 'src:writeText'],
   ...['files:allowClose', 'files:create', 'files:find', 'files:guardClose', 'files:import', 'files:list', 'files:read'],
   ...['files:rename', 'files:transfer', 'files:trash', 'files:watch', 'files:write'],

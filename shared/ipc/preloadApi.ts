@@ -40,6 +40,7 @@ interface InvokeChannels {
   readonly listAssets: 'assets:list';
   readonly pickUploadAssets: 'assets:pickUpload';
   readonly uploadAssets: 'assets:upload';
+  readonly importPastedImages: 'assets:importPasted';
   readonly moveAsset: 'assets:move';
   readonly convertAsset: 'assets:convert';
   readonly renameAsset: 'assets:rename';

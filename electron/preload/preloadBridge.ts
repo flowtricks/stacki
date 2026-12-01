@@ -174,6 +174,7 @@ function projectBridge() {
     listAssets: invoke('assets:list'),
     pickUploadAssets: invoke('assets:pickUpload'),
     uploadAssets: invoke('assets:upload'),
+    importPastedImages: invoke('assets:importPasted'),
     moveAsset: invoke('assets:move'),
     convertAsset: invoke('assets:convert'),
     renameAsset: invoke('assets:rename'),

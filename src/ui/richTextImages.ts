@@ -185,6 +185,12 @@ export function showImage(image: Element, resolve: ResolveImage): void {
   }
 }
 
+/** Gives an image its written address without asking the editor's own page to load it: only a loadable URL is set. */
+export function showWrittenImage(image: Element, address: string, resolve: ResolveImage): void {
+  image.setAttribute(SHOWN_SOURCE, address);
+  showImage(image, resolve);
+}
+
 /** The editor's HTML with every image dressed to be shown. */
 export function shownImagesHTML(html: string, resolve: ResolveImage, document: Document): string {
   const template = document.createElement('template');

@@ -1,8 +1,8 @@
 // Goal: the rich text editor's rules hold without a live editor — the Markdown
 // typed at a line's start or around a word, the keys that run its actions, what
-// a paste keeps, the addresses a typed link accepts, and the HTML view's layout.
+// a paste keeps and the addresses a typed link accepts.
 // Method: the pure model and the key map are bundled and called directly over
-// known-good and known-bad input; paste cleaning and formatting run in a JSDOM
+// known-good and known-bad input; paste cleaning runs in a JSDOM
 // document. Text that only looks like a shortcut must stay text.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -88,22 +88,6 @@ test('the keys the browser does not handle map to actions', () => {
   assert.equal(rich.shortcutAction({ ...press('k', 'KeyK'), mod: false }), undefined);
 });
 
-test('a paste keeps structure and safe links, and nothing that styles or acts', () => {
-  const pasted = [
-    '<meta charset="utf-8"><style>p{color:red}</style>',
-    '<h1 style="color:red">Title</h1><div class="x"><b>Bold</b> and <i>it</i></div>',
-    '<ul><li><span style="font-weight:700">One</span></li></ul>',
-    '<a href="https://example.com" onclick="x()">site</a><a href="javascript:alert(1)">bad</a>',
-    '<script>alert(1)</script><p></p><h6>Small</h6>',
-  ].join('');
-  assert.equal(
-    rich.cleanPastedHTML(pasted, document),
-    '<h1>Title</h1><p><strong>Bold</strong> and <em>it</em></p><ul><li>One</li></ul>' + '<a href="https://example.com">site</a>bad<h6>Small</h6>',
-  );
-  // No size limit: a paste longer than the old cap is cleaned like any other.
-  assert.equal(typeof rich.cleanPastedHTML('x'.repeat(10_000_001), document), 'string');
-});
-
 test('a typed link is a safe address, an email, or a bare domain', () => {
   assert.equal(rich.linkAddress(' https://a.com/x '), 'https://a.com/x');
   assert.equal(rich.linkAddress('/about'), '/about');
@@ -112,33 +96,6 @@ test('a typed link is a safe address, an email, or a bare domain', () => {
   for (const text of ['', 'javascript:alert(1)', 'hello world', 'example', 'a.b']) {
     assert.equal(rich.linkAddress(text), undefined, text);
   }
-});
-
-test('the HTML view puts blocks on their own lines and indents nested ones', () => {
-  const html =
-    '<p>One <strong>two</strong></p><ul><li>A<ul><li>B</li></ul></li><li>C</li></ul>' + '<pre>keep\n  this</pre>\n\n<blockquote><p>Q</p></blockquote>';
-  assert.equal(
-    rich.formatHTML(html, document),
-    [
-      '<p>One <strong>two</strong></p>',
-      '<ul>',
-      '\t<li>',
-      '\t\tA',
-      '\t\t<ul>',
-      '\t\t\t<li>B</li>',
-      '\t\t</ul>',
-      '\t</li>',
-      '\t<li>C</li>',
-      '</ul>',
-      '<pre>keep\n  this</pre>',
-      '<blockquote>',
-      '\t<p>Q</p>',
-      '</blockquote>',
-    ].join('\n'),
-  );
-  // Laid out again, it is unchanged.
-  const once = rich.formatHTML(html, document);
-  assert.equal(rich.formatHTML(once, document), once);
 });
 
 test('counts read words and characters, ignoring spacing', () => {

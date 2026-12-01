@@ -79,7 +79,9 @@ import { createServer, type ViteDevServer } from 'vite';
 // (publishDeployLink) and the publish target, and project metadata validates the publish destinations file
 // (publishDestinations). Both are payload parsers docs/contracts.md requires, and merging them would only make
 // one oversized file of two subjects. Raised from 195 with the owner's approval, with room for two more.
-const MODULES_MAX = 199;
+// Rich text paste, 200 measured: a paste's images cross the boundary to be saved, and pasteImport is the payload
+// parser docs/contracts.md requires for that request. Raised from 199 with the owner's approval.
+const MODULES_MAX = 200;
 // Repository paths; the dev server serves each at `/<path>`.
 const ENTRY_MODULES: ReadonlyArray<{ readonly file: string; readonly exportName: string }> = [
   { file: 'src/lib/cleanError.ts', exportName: 'cleanError' },

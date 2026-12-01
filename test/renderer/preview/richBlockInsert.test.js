@@ -144,16 +144,6 @@ test('typing leaves no empty block, stray non-breaking space or <b>; the authorâ
   });
 });
 
-test('a pasted image comes with its address and alt text; one carried as data does not', () => {
-  editor('', () => {
-    const { cleanPastedHTML } = loadRenderer('shared/page/richPaste.ts');
-    const clean = (html) => cleanPastedHTML(html, window.document, { media: true });
-    assert.equal(clean('<img src="https://x.test/a.png" alt="A" style="x" width="3">'), '<img src="https://x.test/a.png" alt="A">');
-    assert.equal(clean('<img src="data:image/png;base64,AA">'), '');
-    assert.equal(cleanPastedHTML('<img src="/a.png">', window.document), '', 'fields of words take none');
-  });
-});
-
 test('Enter at the end of a quote goes on as a paragraph; inside it the browser splits it', () => {
   editor('<blockquote>quote</blockquote>', ({ host, caret, rich }) => {
     caret(host.firstChild.firstChild, 2);

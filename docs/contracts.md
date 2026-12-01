@@ -1639,7 +1639,7 @@ Docs sections are remembered per project in `src/lib/settingsSections.ts`)
   refuses absolute, `..`, backslash and duplicate entries. Main applies them during the
   walk.
 - **Editing fidelity.** The view edits the body with `MarkdownField` and
-  `extensions: 'gfm'` (`src/ui/markdownBlocks.ts`): GitHub tables and task items are
+  `extensions: 'gfm'` (`shared/page/markdownRead.ts`): GitHub tables and task items are
   shown as tables and boxes, everything else as before; untouched blocks, table rows and
   list items keep their bytes, and a rewritten block keeps the gap and line endings of
   the block it replaces. The CMS still reads CommonMark. Frontmatter is spliced line by
@@ -2461,6 +2461,29 @@ before applying a source-preserving, actor-witnessed write. Studio uses its coor
 transaction and source versions. A stale snapshot fails without replacing a newer field value.
 CMS notifications refresh the catalog, allowing subsequent edits to use the newly saved data.
 
+
+## Rich text paste
+
+Clipboard content is untrusted. Both rich text editors (`shared/page/richPaste.ts`) read it with DOMParser, whose
+documents run and load nothing, into a small tree (`shared/page/paste/pasteModel.ts`) and write HTML from that tree
+only (`pasteWrite.ts`): no source tag, attribute, class or style is copied. A path or `file:` address named by pasted
+content is never read; Word's pictures come from the clipboard's RTF (`wordPictures.ts`).
+
+Images are saved by the host through `assets:importPasted` (Studio: `POST /studio/api/paste-images`, which takes the
+Assets permission). The request (`shared/properties/pasteImport.ts`) holds bytes or an https address, never a path.
+The host (`electron/lib/pasteImages/`) fetches over https on the default port with no credentials, refuses every
+non-public address at each redirect through the connection's own lookup, bounds redirects, bytes and time, keeps only
+real raster images told by their bytes (never SVG), and creates each file in an asset folder without writing over any.
+
+| Text kept as | Images are saved in | Written as | Astro optimizes |
+| --- | --- | --- | --- |
+| A Markdown entry's body | `src/assets/` | a path relative to the entry | yes |
+| A component instance's content | `src/assets/` | an import and `src={name.src}` | no (hashed copy) |
+| HTML in a prop string or a data file | `public/` | a rooted address | no |
+| A connected CMS's rich text blocks | not saved | left out, with one toast | no |
+
+On the canvas the frame cannot write files: it posts `avb:rich-images` and takes one `avb:rich-image` answer per
+image. A placeholder (`data-avb-paste`) stands meanwhile and is never written.
 
 ## AI panel
 

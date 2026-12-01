@@ -50,6 +50,7 @@ const EXACT: ReadonlyMap<string, RouteRule> = new Map<string, RouteRule>([
   ['/studio/api/create', { kind: 'features', features: ['page:create', 'panel:cms'] }],
   ['/studio/api/pages/rename', { kind: 'features', features: ['page:rename'] }],
   ['/studio/api/upload', { kind: 'features', features: ['panel:assets'] }],
+  ['/studio/api/paste-images', { kind: 'features', features: ['panel:assets'] }],
   ['/studio/api/assets', { kind: 'features', features: ['panel:assets'] }],
   ['/studio/api/variables', { kind: 'features', features: ['panel:variables'] }],
   ['/studio/api/component-properties', { kind: 'features', features: ['panel:properties'] }],

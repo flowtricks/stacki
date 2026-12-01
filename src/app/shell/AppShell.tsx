@@ -89,6 +89,7 @@ import { CanvasPane, CanvasCovers, OldVersionCover, RightPanel, CodeWindowHost, 
 import { selectedPseudo } from '../model/selectionStructure';
 import type { ShellView } from '../App';
 import { useCurrentRole } from '../../lib/useCurrentRole';
+import { usePasteImportHost } from '../../ui/pasteImportSlot';
 import { canPanel, canRailTab } from '../../lib/roleAccess';
 import { requestSettingsSection } from '../../lib/settingsSections';
 import { can } from '../../../shared/properties/projectRoles';
@@ -124,6 +125,8 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   useEffect(() => (gitTracked ? prefetchTimeline(projectPath, gitBranch, gitHead) : undefined), [projectPath, gitTracked, gitBranch, gitHead]);
   // A panel the role hides closes, including one open when "View as" switched roles.
   const role = useCurrentRole();
+  // Where a rich text paste's images go: the open project, for a role that may add assets and change images.
+  usePasteImportHost(can(role, 'panel:assets') && !role.editorOff.has('images') ? projectPath : undefined);
   const leftTab = app.leftTab !== undefined && canRailTab(role, app.leftTab) ? app.leftTab : undefined;
   const aiButton = useAiRailButton(app);
   // The component canvas (useDesktopComponentCanvas.ts): the title bar, the Components panel and the right panel read it.

@@ -1,4 +1,8 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { PasteImportImage } from '../../../shared/properties/pasteImport';
+import { assetValueFor } from '../../ui/assetPath';
+import { reportPastedImagesFailed, savePastedImages } from '../../ui/pastedImages';
+import { editingOffFor } from '../../lib/editorGate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import type { CanvasTextBreaks, CanvasTextRefusal } from '../../../shared/properties/canvasText';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
@@ -264,6 +268,25 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
   };
 }
 
+// The images of a paste typed in the block editor, saved among the project's assets as rich text's images are: under
+// src/, written as their paths, which the page turns into imports. The frame is answered for each, and the rest are
+// said in one toast.
+function saveCanvasImages(
+  message: { readonly images: readonly PasteImportImage[]; readonly dropped: number; readonly edit: CanvasRichEditName },
+  options: CanvasTextReceiverOptions,
+) {
+  // The page that sends this runs the project's own code: it is answered only for the page open now, and only where
+  // this person may change images.
+  const allowed = options.current.current?.document?.file === message.edit.file && editingOffFor('images') === undefined;
+  void savePastedImages('optimized', allowed ? message.images : []).then((saved) => {
+    for (const { token } of message.images) {
+      const path = saved.get(token);
+      options.current.current?.post({ type: 'avb:rich-image', token, ...(path === undefined ? {} : { address: assetValueFor(path) }) });
+    }
+    reportPastedImagesFailed(message.dropped + message.images.length - saved.size, options.current.current?.translate ?? ENGLISH_TRANSLATE);
+  });
+}
+
 // The block editor's content as it is typed, for whoever shows the node it will be written to (ui/liveContent.ts).
 // Nothing is written to the file until the editor saves.
 function publishLiveContent(edit: CanvasRichEdit, message: { readonly html: string; readonly caret: readonly number[] }, options: CanvasTextReceiverOptions) {
@@ -419,6 +442,11 @@ function canvasTextSessionMessage(event: MessageEvent<unknown>, options: CanvasT
   if (message.type === 'avb:text-refused') {
     const translate = options.current.current?.translate ?? ENGLISH_TRANSLATE;
     options.initial.report(blockedRefusal(message, options.plans(), options.initial.file, translate) ?? refusalText(message, translate));
+    return undefined;
+  }
+  if (message.type === 'avb:rich-images') {
+    // As a save is, never dropped for the catalog it was pasted under.
+    saveCanvasImages(message, options);
     return undefined;
   }
   if (message.type === 'avb:rich-save') {

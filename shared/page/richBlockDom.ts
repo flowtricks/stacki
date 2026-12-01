@@ -8,6 +8,7 @@
 // These functions need the DOM's types, which the rest of shared/ does not: only the two editors import this file.
 /// <reference lib="dom" />
 import { assert } from '../core/assert';
+import { withStableImages } from './paste/pendingImages';
 
 /** Walks and collections here are bounded. */
 const RICH_DOM_LIMITS = { depthMax: 64, nodesMax: 20_000, historyMax: 200 } as const;
@@ -69,6 +70,8 @@ interface Snapshot {
 export function createRichHistory(host: HTMLElement): RichHistory {
   const done: { readonly before: Snapshot; readonly after: Snapshot }[] = [];
   const undone: { readonly before: Snapshot; readonly after: Snapshot }[] = [];
+  // An image arriving in its placeholder changes nothing the history tells apart.
+  const written = () => withStableImages(host.innerHTML);
   const take = (): Snapshot => {
     const selection = host.ownerDocument.getSelection();
     // The caret as positions, not a Range: a range moves when the nodes it is in are taken out and put back.
@@ -78,7 +81,7 @@ export function createRichHistory(host: HTMLElement): RichHistory {
       selection !== null && anchor !== undefined && focus !== undefined && host.contains(anchor)
         ? ([anchor, selection.anchorOffset, focus, selection.focusOffset] as const)
         : undefined;
-    return { nodes: Array.from(host.childNodes), html: host.innerHTML, caret };
+    return { nodes: Array.from(host.childNodes), html: written(), caret };
   };
   const restore = (snapshot: Snapshot): void => {
     host.replaceChildren(...snapshot.nodes);
@@ -99,7 +102,7 @@ export function createRichHistory(host: HTMLElement): RichHistory {
     },
     undo: () => {
       const entry = done.at(-1);
-      if (entry === undefined || host.innerHTML !== entry.after.html) {
+      if (entry === undefined || written() !== entry.after.html) {
         return false;
       }
       done.pop();
@@ -109,7 +112,7 @@ export function createRichHistory(host: HTMLElement): RichHistory {
     },
     redo: () => {
       const entry = undone.at(-1);
-      if (entry === undefined || host.innerHTML !== entry.before.html) {
+      if (entry === undefined || written() !== entry.before.html) {
         return false;
       }
       undone.pop();

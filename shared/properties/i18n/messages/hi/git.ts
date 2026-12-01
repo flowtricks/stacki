@@ -140,8 +140,7 @@ export const messages = {
   'git.conflict.toReview': '{count} समीक्षा के लिए',
   'git.conflict.yourEdit': 'आपका संपादन',
   'git.conflict.yourEdits': 'आपके संपादन',
-  'git.discard.body':
-    'फ़ाइल वैसी हो जाती है जैसी वह आख़िरी सहेजे गए वर्शन में थी। तब से आपने इसमें जो भी बदला है वह खो जाता है, और इसे पूर्ववत नहीं किया जा सकता।',
+  'git.discard.body': 'फ़ाइल वैसी हो जाती है जैसी वह आख़िरी कमिट में थी। तब से आपने इसमें जो भी बदला है वह खो जाता है, और इसे पूर्ववत नहीं किया जा सकता।',
   'git.discard.confirm': 'बदलाव हटाएँ',
   'git.discard.done': '{name} के बदलाव हटा दिए गए',
   'git.discard.title': '{name} के बदलाव हटाएँ?',
@@ -209,7 +208,7 @@ export const messages = {
   'git.file.moved.why': 'यह फ़ाइल खिसकाई या उसका नाम बदला गया है',
   'git.file.new': 'नई',
   'git.file.new.inVersion': 'इस वर्शन में नई',
-  'git.file.new.why': 'यह फ़ाइल नई है — यह पिछले सहेजे वर्शन में नहीं है',
+  'git.file.new.why': 'यह फ़ाइल नई है — यह आख़िरी कमिट में नहीं है',
   'git.file.unknownWhy': 'git इसे “{status}” कहता है',
   'git.publish.checkingCli': 'GitHub CLI जाँचा जा रहा है…',
   'git.publish.cliMissing': 'GitHub CLI (gh) इंस्टॉल नहीं है। इसे cli.github.com से इंस्टॉल करें, फिर gh auth login चलाएँ।',

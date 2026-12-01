@@ -1,3 +1,4 @@
+import { usePasteImportHost } from '../../vendor/stacki/src/ui/pasteImportSlot';
 import { useTranslate } from '../../vendor/stacki/src/lib/i18n/useTranslate';
 import { InspectorTabButton } from '../../vendor/stacki/src/app/shell/InspectorTabButton';
 import { inspectorTabOfKey, type InspectorTabId } from '../../vendor/stacki/src/app/inspectorTabKeys';
@@ -62,6 +63,8 @@ export interface EditorProps {
 }
 
 export function Editor(props: EditorProps) {
+  // Where a rich text paste's images go: the project, for a role that may add assets (the server holds the same rule).
+  usePasteImportHost(can(props.view.studioRole, 'panel:assets') ? 'studio' : undefined);
   const interactivePreview = useInteractivePreview(props);
   usePanelPrefetch(props.project.workspaceId ?? props.project.name);
   const { panel, setPanel } = props.view;
