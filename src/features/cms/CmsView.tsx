@@ -21,6 +21,9 @@ import { bestType, withDeclaredTypes } from './cmsTypes';
 import { createCmsWriter } from './cmsWriter';
 import { createCmsReader, cmsCollection } from './cmsReader';
 import { createCmsSchemaOperations } from './cmsOperations';
+import { ItemsViewToggle } from './table/ItemsViewToggle';
+import { LocalCmsTable } from './table/local/LocalCmsTable';
+import { useItemsView } from './table/viewPreference';
 
 export interface CmsViewProps {
   readonly project: { readonly path: string };
@@ -181,6 +184,7 @@ interface ContentProps {
 function CmsContent({ model, snapshot }: ContentProps) {
   const translate = useTranslate();
   const actions = useCmsItems(model, snapshot);
+  const view = useItemsView();
   const schema = createCmsSchemaOperations({
     items: snapshot.items,
     declared: snapshot.declared,
@@ -202,6 +206,29 @@ function CmsContent({ model, snapshot }: ContentProps) {
           showToast={model.showToast}
           onDeleted={model.onDeleted}
           onDone={model.onCloseSettings}
+        />
+      </div>
+    );
+  }
+  if (view === 'table' && !snapshot.collection.single && snapshot.collection.error === undefined) {
+    return (
+      <div className={`cms-view cms-view-table ${model.hidden ? 'hidden' : ''}`}>
+        <LocalCmsTable
+          projectPath={model.project.path}
+          rel={model.rel}
+          title={snapshot.collection.label}
+          items={snapshot.items}
+          declared={snapshot.declared}
+          commit={model.commit}
+          pickAsset={model.rel.includes('#') ? model.pickAsset : undefined}
+          onAdd={actions.addItem}
+          lead={
+            <button className="ghost cms-back" title={translate('cms.view.close')} onClick={model.onClose}>
+              <CloseIcon size={13} />
+            </button>
+          }
+          toggle={<ItemsViewToggle />}
+          renderItem={(index) => <CmsDetailBody model={{ ...model, selection: index }} snapshot={snapshot} />}
         />
       </div>
     );
@@ -285,6 +312,7 @@ function CmsItems({ model, snapshot, actions }: ItemProps) {
     <div className="cms-items">
       <div className="cms-items-head">
         <span className="cms-items-title">{collection.label}</span>
+        {!collection.single && !collection.error && <ItemsViewToggle />}
         {!collection.single && !collection.error && (
           <button className="ghost" title={translate('cms.view.newItem')} onClick={actions.addItem}>
             <PlusIcon size={14} />

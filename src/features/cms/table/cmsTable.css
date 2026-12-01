@@ -1,0 +1,600 @@
+/* The CMS table (CmsTable.tsx). Rows and columns read apart by fills and
+   spacing, never lines: rows alternate two fills, the header and the pinned
+   title column are a shade lighter, and the active cell has a focus ring. Pinned
+   cells carry an opaque fill so content scrolling under them never shows
+   through. Every size a finger touches grows to 44px on a touch screen. */
+
+.cms-items-view-toggle.u-segmented {
+  width: auto;
+  flex: none;
+}
+.cms-items-head .cms-items-view-toggle {
+  margin-inline-start: auto;
+}
+
+.cms-view.cms-view-table {
+  flex-direction: column;
+}
+
+.cms-table-view {
+  --cms-table-fill: var(--bg-panel);
+  --cms-table-fill-odd: color-mix(in srgb, var(--bg-panel), #fff 2.5%);
+  --cms-table-fill-head: color-mix(in srgb, var(--bg-panel), #fff 5%);
+  --cms-table-fill-pinned: color-mix(in srgb, var(--bg-panel), #fff 3.5%);
+  --cms-table-chosen: color-mix(in srgb, var(--accent) 18%, transparent);
+  --cms-table-lead: 36px;
+  --cms-table-title-max: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cms-table-fill);
+  /* Its own width, not the window's, decides the narrow layout: a small Desktop window with the panel open. */
+  container-type: inline-size;
+}
+
+.cms-table-toolbar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  border-bottom: 0;
+  background: var(--cms-table-fill);
+  padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+}
+.cms-table-toolbar .cms-detail-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-table-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  width: min(240px, 30vw);
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-faint);
+}
+.cms-table-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 5px 0;
+}
+.cms-table-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* One scroller for both axes, so the header and the title column stay pinned
+   to it and a touch scroll glides either way. */
+.cms-table-scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  outline: none;
+  font-size: 12px;
+}
+
+.cms-table-row {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: var(--cms-table-row);
+  background: var(--cms-table-fill);
+}
+.cms-table-row.is-odd {
+  background: var(--cms-table-fill-odd);
+}
+.cms-table-row.is-checked {
+  background-image: linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+}
+
+.cms-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--cms-table-fill-head);
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.cms-table-cell,
+.cms-table-lead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.cms-table-cell {
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.cms-table-cell.is-end {
+  justify-content: flex-end;
+}
+
+/* The box column and the title column stay at the left as the table scrolls sideways. */
+.cms-table-lead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: var(--cms-table-lead);
+  justify-content: center;
+  padding-inline-start: env(safe-area-inset-left);
+  box-sizing: content-box;
+  background: var(--cms-table-fill-pinned);
+}
+.cms-table-title {
+  position: sticky;
+  left: calc(var(--cms-table-lead) + env(safe-area-inset-left));
+  z-index: 2;
+  max-width: var(--cms-table-title-max);
+  background-color: var(--cms-table-fill-pinned);
+  font-weight: 500;
+  color: var(--text);
+  /* A shadow, not a line: it shows only while columns pass under the title. */
+  box-shadow: 8px 0 12px -10px rgba(0, 0, 0, 0.6);
+}
+.cms-table-head .cms-table-lead,
+.cms-table-head .cms-table-title {
+  z-index: 4;
+  background-color: var(--cms-table-fill-head);
+}
+.cms-table-row.is-checked .cms-table-lead,
+.cms-table-row.is-checked .cms-table-title {
+  background-image: linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+}
+
+.cms-table-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+/* The real checkbox covers the drawn box, transparent, so it takes the click, the key and the reader. */
+.cms-table-check-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cms-table-check-box {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: #fff;
+  pointer-events: none;
+}
+.cms-table-check:hover .cms-table-check-box {
+  background: var(--bg-pressed);
+}
+.cms-table-check.is-on .cms-table-check-box,
+.cms-table-check.is-mixed .cms-table-check-box {
+  background: var(--accent);
+  box-shadow: none;
+}
+.cms-table-check-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+.cms-table-check-input:focus-visible + .cms-table-check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cms-table-cell.is-chosen {
+  background-image: linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+}
+.cms-table-cell.is-active {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* The ring shows only while the table has focus; elsewhere the active cell is just lit. */
+.cms-table-scroller:not(:focus-within) .cms-table-cell.is-active {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cms-table-cell.is-locked:not(.cms-table-title) .cms-table-preview {
+  color: var(--text-faint);
+}
+
+.cms-table-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.cms-table-cell.is-end .cms-table-preview {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.cms-table-text,
+.cms-table-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cms-table-text.is-dim {
+  color: var(--text-dim);
+}
+.cms-table-empty-value {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--bg-active);
+}
+
+.cms-table-open {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: -4px;
+  padding: 0;
+  color: var(--text-faint);
+}
+
+.cms-table-chips {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.cms-table-chip {
+  flex: none;
+  max-width: 140px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cms-table-chip.is-more,
+.cms-table-chip.is-count {
+  color: var(--text-dim);
+}
+
+.cms-table-switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--bg-active);
+}
+.cms-table-switch.is-on {
+  background: var(--accent);
+}
+.cms-table-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.12s;
+}
+.cms-table-switch.is-on .cms-table-switch-knob {
+  transform: translateX(11px);
+}
+
+.cms-table-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cms-table-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cms-table-image {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cms-table-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-input);
+  color: var(--text-faint);
+}
+.cms-table-thumb img,
+.cms-table-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cms-table-code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cms-table-failed {
+  display: flex;
+  color: var(--amber);
+}
+
+.cms-table-input {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  outline: 2px solid var(--accent);
+}
+
+/* Header names sort; their edge resizes with a mouse. */
+.cms-table-heading {
+  padding-inline-end: 0;
+}
+/* A number column's name sits at the end, over its values. */
+.cms-table-heading.is-end .cms-table-heading-button {
+  justify-content: flex-end;
+}
+.cms-table-heading-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.cms-table-heading-button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.cms-table-heading-button.is-ascending svg:last-child {
+  transform: rotate(180deg);
+}
+.cms-table-heading-icon {
+  display: flex;
+  flex: none;
+  color: var(--text-faint);
+}
+.cms-table-heading-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cms-table-required {
+  color: var(--red);
+}
+.cms-table-resize {
+  flex: none;
+  align-self: stretch;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.cms-table-resize:hover {
+  background: var(--bg-active);
+}
+
+.cms-table-empty {
+  position: sticky;
+  left: 0;
+  width: 100%;
+  padding: 32px 16px;
+}
+
+/* The bar for chosen rows, above the bottom edge and the home indicator. */
+.cms-table-bulk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: var(--cms-table-fill-head);
+}
+.cms-table-bulk-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* A field's editor over the table: a dialog on a wide screen. */
+.modal.cms-table-sheet {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+  border: 0;
+  background: color-mix(in srgb, var(--bg-panel), #fff 4%);
+}
+.cms-table-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cms-table-sheet-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.cms-table-sheet-title,
+.cms-table-sheet-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-table-sheet-subtitle {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.cms-table-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-faint);
+}
+.cms-table-sheet-body {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.cms-table-sheet-body .cms-field:last-child {
+  margin-bottom: 0;
+}
+.cms-table-sheet-footer {
+  border-top: 0;
+}
+/* The item editor inside a sheet scrolls with the sheet, not on its own. */
+.cms-table-item .cms-detail-body {
+  overflow: visible;
+  padding: 0;
+}
+.cms-table-bulk-editor {
+  padding-top: 4px;
+}
+
+/* A finger needs 44px: rows, boxes, the open button and the bar's buttons grow. */
+@media (pointer: coarse), (hover: none) {
+  .cms-table-view {
+    --cms-table-lead: 44px;
+  }
+  .cms-table-check-box {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+  .cms-table-open {
+    width: 44px;
+    height: 44px;
+    margin-inline-end: -10px;
+  }
+  .cms-table-resize {
+    display: none;
+  }
+  .cms-table-bulk button,
+  .cms-table-toolbar button,
+  .cms-table-search {
+    min-height: 44px;
+  }
+  .cms-table-sheet-close {
+    width: 44px;
+    height: 44px;
+  }
+  .cms-items-view-toggle .u-segmented-button {
+    min-width: 44px;
+    min-height: 36px;
+  }
+  .cms-table-new {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .cms-table-sheet-footer button {
+    min-height: 44px;
+  }
+  .cms-table-cell {
+    font-size: 13px;
+  }
+}
+
+/* Phones held either way, and narrow panels: the title column gives most of
+   the width to the columns scrolling past it. */
+@media (max-width: 600px), (max-height: 500px) {
+  .cms-table-view {
+    --cms-table-title-max: min(34vw, 150px);
+  }
+}
+/* A narrow table in a wide window (Desktop with its panel open): the title gives way the same. */
+@container (max-width: 760px) {
+  .cms-table-title {
+    max-width: min(36cqw, 160px);
+  }
+}
+/* A phone upright: the search takes its own line, and New item is its icon. */
+@media (max-width: 600px) {
+  .cms-table-toolbar .cms-table-search {
+    order: 10;
+    width: 100%;
+  }
+  .cms-table-new-label {
+    display: none;
+  }
+}
+/* A phone either way: editors rise from the bottom edge. In landscape the
+   sheet is short, so its body scrolls and the keyboard inset keeps the field in view. */
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  /* A sheet from the bottom edge, full width, above the keyboard and the home indicator. */
+  .modal.cms-table-sheet {
+    position: fixed;
+    inset: auto 0 var(--cms-table-keyboard, 0px) 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 14px 14px 0 0;
+  }
+  .cms-table-sheet-body {
+    max-height: max(96px, calc(100dvh - var(--cms-table-keyboard, 0px) - 160px - env(safe-area-inset-top)));
+  }
+  .cms-table-sheet-footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .cms-table-sheet-footer button {
+    flex: 1;
+  }
+}

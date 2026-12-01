@@ -30,6 +30,9 @@ import { RemoteItemFields } from './RemoteItemFields';
 import { Loading, useRemote, type RemoteCmsSelection } from './remoteCmsShared';
 import { DOCUMENT_LISTS, listKey, prefetchDocument } from './remoteCmsCache';
 import { SanityTypeIcon, typeIcons } from './SanityTypeIcon';
+import { ItemsViewToggle } from './table/ItemsViewToggle';
+import { RemoteCmsTable } from './table/remote/RemoteCmsTable';
+import { useItemsView } from './table/viewPreference';
 
 interface Props {
   readonly projectPath: string;
@@ -64,6 +67,7 @@ export function RemoteCmsView(props: Props) {
     props.onSelect({ ...selection, item: item && { id: item.id, title: item.title } });
   };
   const startNew = () => void newItem({ ...props, setPending }, translate, translateDescribed);
+  const view = useItemsView();
   return (
     <ProjectImagesScope projectPath={projectPath} source={connection}>
       <div className={`cms-view remote-cms-view ${props.hidden ? 'hidden' : ''}`}>
@@ -73,18 +77,40 @@ export function RemoteCmsView(props: Props) {
           <OpenItem {...props} list={list} single={single} pending={pending} setPending={setPending} openItem={openItem} reload={reload} onCreate={startNew} />
         ) : (
           <Loading result={result} retry={retry}>
-            {(loaded) => (
-              <ItemTable
-                {...props}
-                columns={columns}
-                onColumns={setColumns}
-                list={loaded}
-                onOpen={openItem}
-                onMoved={replace}
-                reload={reload}
-                onCreate={startNew}
-              />
-            )}
+            {(loaded) =>
+              view === 'table' ? (
+                <RemoteCmsTable
+                  projectPath={projectPath}
+                  selection={selection}
+                  list={loaded}
+                  title={labelize(collection)}
+                  lead={
+                    <button
+                      className="ghost cms-back remote-cms-collections-back"
+                      title={translate('cmsRemote.collection.allCollections')}
+                      onClick={() => props.onSelect(undefined)}
+                    >
+                      <ChevronLeftIcon size={13} />
+                    </button>
+                  }
+                  toggle={<ItemsViewToggle />}
+                  onOpen={openItem}
+                  onCreate={startNew}
+                  onSaved={reload}
+                />
+              ) : (
+                <ItemTable
+                  {...props}
+                  columns={columns}
+                  onColumns={setColumns}
+                  list={loaded}
+                  onOpen={openItem}
+                  onMoved={replace}
+                  reload={reload}
+                  onCreate={startNew}
+                />
+              )
+            }
           </Loading>
         )}
       </div>
@@ -315,6 +341,7 @@ function TableHead(props: {
           onChange={(event) => props.onQuery(event.target.value)}
         />
       </label>
+      <ItemsViewToggle />
       <button onClick={() => props.onChoose(new Set())}>{translate('cmsRemote.view.select')}</button>
       <button className="primary" onClick={props.onCreate}>
         <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
