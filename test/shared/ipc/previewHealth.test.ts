@@ -148,3 +148,48 @@ test('parsePreviewHealth accepts every verdict and refuses corrupted values', ()
   assert.throws(() => parsePreviewHealth({ kind: 'ok', status: 200, thrown: undefined, logTail: 'x'.repeat(PREVIEW_HEALTH_LIMITS.logTailCharsMax + 1) }));
   assert.throws(() => parsePreviewHealth({ kind: 'ok', status: 200, thrown: 'x'.repeat(PREVIEW_HEALTH_LIMITS.thrownCharsMax + 1), logTail: '' }));
 });
+
+// What may follow `</html>`: space, comments and scripts, to the very end. The long runs are far longer than a
+// reader whose work doubled with each comment could finish, so such a reader times out the suite.
+test('a page ends after its closing tag, comments and scripts, and nothing else', () => {
+  const page = '<!doctype html><html><body><h1>Hello</h1></body>';
+  const verdictFor = (tail: string): string => classifyPreviewResponse(sample({ body: page + tail })).kind;
+  const complete = [
+    '</html>',
+    '</HTML >\n\n',
+    '</html>\n<!--avb-e:0--><!--avb-e:1-->\n',
+    '</html><script type="module" src="/a.js"></script>',
+    '</html><script>const end = "-->";</script >\n<!-- mark -->',
+    '</html><!-- </script> --><script>let a = "<!--";</script>',
+    '</html><script>document.write("</html>")</script>',
+    '</html><!-- a --><p>text</p><!-- b -->',
+    '</html><script></script><p>text</p><script></script>',
+  ];
+  for (const tail of complete) {
+    assert.equal(verdictFor(tail), 'ok', tail);
+  }
+  const unfinished = [
+    '',
+    '</html',
+    '</html>text',
+    '</html><!-- unclosed',
+    '</html><!-->',
+    '</html><script>unclosed',
+    '</html><script></script',
+    '</html><scripts></script>',
+    '</html><!-- a --><style>p{}</style>',
+    '</html><!-- a --></script>',
+    '</html><script></script>-->',
+  ];
+  for (const tail of unfinished) {
+    assert.notEqual(verdictFor(tail), 'ok', tail);
+  }
+});
+
+test('a long run of comments after the closing tag is judged quickly', () => {
+  for (const mark of ['<!---->', '<!--avb-e:0-->', '<script></script>', '<!----><script></script>']) {
+    const run = `<!doctype html><html><body><p>Hello</p></body></html>${mark.repeat(100)}`;
+    assert.equal(classifyPreviewResponse(sample({ body: run })).kind, 'ok', mark);
+    assert.notEqual(classifyPreviewResponse(sample({ body: `${run}<style>p{}</style>` })).kind, 'ok', mark);
+  }
+});
