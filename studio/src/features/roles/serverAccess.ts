@@ -89,6 +89,9 @@ const EXACT: ReadonlyMap<string, RouteRule> = new Map<string, RouteRule>([
   ['/studio/api/file-stamps', { kind: 'features', features: ['panel:pages'] }],
 ]);
 const PREFIXES: readonly (readonly [string, RouteRule])[] = [
+  // The robots.txt and sitemap editors. Their handler (seo/seoRoutes.ts) also checks reads, and code
+  // permission for anything that is not a structured change to a data file.
+  ['/studio/api/seo/', { kind: 'features', features: ['panel:searchFiles'] }],
   // An app's sign-ins are the person's own, like its settings: anyone who can open apps.
   ['/studio/api/apps/auth/', { kind: 'features', features: ['panel:apps'] }],
   // A request made for an app to its declared hosts: anyone who can open apps (appAccessServer.ts checks the app's grant).
