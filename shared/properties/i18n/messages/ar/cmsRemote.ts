@@ -145,6 +145,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'تم إنشاء العنصر، لكن {field}: {message}',
   'cmsRemote.pending.slugFailed': 'تم إنشاء العنصر، لكن الـ slug الخاص به: {message}',
   'cmsRemote.pending.slugPlaceholder': 'يُنشأ من الاسم عند تركه فارغًا',
+  'cmsRemote.richText.invalidCode': 'لم يتم الحفظ: هذه الشيفرة ليست قائمة صالحة من كتل النص المنسّق.',
   'cmsRemote.settings.addField': 'إضافة حقل',
   'cmsRemote.settings.back': 'رجوع',
   'cmsRemote.settings.backToItems': 'العودة إلى العناصر',

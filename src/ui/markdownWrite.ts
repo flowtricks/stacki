@@ -14,9 +14,11 @@ import {
   KEPT_CLASS,
   TASK_CLASS,
   TASK_DONE_CLASS,
+  imageKey,
   printDocument,
   tableShape,
   type MarkdownDocument,
+  type MarkdownImage,
   type MarkdownItem,
   type MarkdownStyle,
 } from './markdownBlocks';
@@ -38,7 +40,7 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
     originals,
     units.map((unit) => unit.key),
   );
-  const writer: Writer = { style: base.style, items: reusableItems(base, document), delimiters: tableDelimiters(base) };
+  const writer: Writer = { style: base.style, items: reusableItems(base, document), delimiters: tableDelimiters(base), replaced: '' };
   // A Windows file keeps its line endings in the blocks an edit rewrites too.
   const eol = printDocument(base).includes('\r\n') ? '\r\n' : '\n';
   const matchedOriginals = new Set(matches.values());
@@ -52,7 +54,8 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
     const replacing = matched === undefined && next < base.blocks.length && !matchedOriginals.has(next) ? next : undefined;
     const original = matched ?? replacing;
     const placed = original === undefined ? undefined : base.blocks[original];
-    const text = matched === undefined ? writeUnit(unit, writer, 0).replace(/\r?\n/g, eol) : (placed?.block.source ?? '');
+    const rewriter: Writer = { ...writer, replaced: placed?.block.source ?? '' };
+    const text = matched === undefined ? unheld(writeUnit(unit, rewriter, 0)).replace(/\r?\n/g, eol) : (placed?.block.source ?? '');
     if (text === '') {
       continue;
     }
@@ -191,6 +194,21 @@ interface Writer {
   readonly items: ReadonlyMap<string, MarkdownItem>;
   /** A table's column alignments (`tableKey`) → the delimiter row the document wrote for them. */
   readonly delimiters: ReadonlyMap<string, string>;
+  /** The source of the block being rewritten, whose own spellings come first; empty for a new block. */
+  readonly replaced: string;
+}
+
+// An image's own bytes pass through a paragraph's layout as one word: its spaces and
+// line breaks are held as noncharacters no wrap or trim touches, then put back.
+const HELD_SPACE = '\uFDD0';
+const HELD_BREAK = '\uFDD1';
+
+function held(source: string): string {
+  return source.replace(/ /g, HELD_SPACE).replace(/\r?\n/g, HELD_BREAK);
+}
+
+function unheld(text: string): string {
+  return text.replaceAll(HELD_SPACE, ' ').replaceAll(HELD_BREAK, '\n');
 }
 
 function tableDelimiters(base: MarkdownDocument): ReadonlyMap<string, string> {
@@ -227,7 +245,7 @@ function reusableItems(base: MarkdownDocument, document: Document): ReadonlyMap<
 function writeUnit(unit: Unit, writer: Writer, depth: number): string {
   switch (unit.kind) {
     case 'inline':
-      return paragraphMarkdown(unit.nodes, writer.style, 0);
+      return paragraphMarkdown(unit.nodes, writer, 0);
     case 'block':
       return blockMarkdown(unit.element, writer, depth);
     default: {
@@ -249,7 +267,7 @@ function blockMarkdown(element: Element, writer: Writer, depth: number): string 
     case 'h4':
     case 'h5':
     case 'h6':
-      return headingMarkdown(element, writer.style);
+      return headingMarkdown(element, writer);
     case 'pre':
       return codeMarkdown(element, writer.style);
     case 'blockquote':
@@ -266,7 +284,7 @@ function blockMarkdown(element: Element, writer: Writer, depth: number): string 
       if (children.some((child) => isElement(child) && BLOCK_TAGS.has(child.localName))) {
         return blocksMarkdown(children, writer, depth + 1);
       }
-      return paragraphMarkdown(children, writer.style, 0);
+      return paragraphMarkdown(children, writer, 0);
   }
 }
 
@@ -277,11 +295,12 @@ function blocksMarkdown(nodes: readonly Node[], writer: Writer, depth: number): 
     .join('\n\n');
 }
 
-function headingMarkdown(element: Element, style: MarkdownStyle): string {
+function headingMarkdown(element: Element, writer: Writer): string {
+  const { style } = writer;
   const level = Number.parseInt(element.localName.slice(1), 10);
   assert(level >= 1, 'A heading is level one or deeper');
   assert(level <= 6, 'A heading is level six or shallower');
-  const text = inlineMarkdown([...element.childNodes], style, 0)
+  const text = inlineMarkdown([...element.childNodes], writer, 0)
     .replace(/\s*\n\s*/g, ' ')
     .trim();
   if (text === '') {
@@ -404,7 +423,7 @@ function plainItemMarkdown(item: Element, marker: string, writer: Writer, depth:
   const children = item.localName === 'li' ? [...item.childNodes] : [item];
   const loose = [...item.children].some((child) => child.localName === 'p');
   const parts = unitsOf(children)
-    .map((unit) => (unit.kind === 'inline' ? paragraphMarkdown(unit.nodes, writer.style, marker.length) : blockMarkdown(unit.element, writer, depth + 1)))
+    .map((unit) => (unit.kind === 'inline' ? paragraphMarkdown(unit.nodes, writer, marker.length) : blockMarkdown(unit.element, writer, depth + 1)))
     .filter((text) => text !== '');
   if (parts.length === 0) {
     return marker.trimEnd();
@@ -433,7 +452,7 @@ function tableMarkdown(table: Element, writer: Writer): string {
     if (reused !== undefined && !reused.source.includes('\n')) {
       return reused.source.replace(/\r$/, '');
     }
-    const cells = [...row.children].slice(0, columns).map((cell) => cellMarkdown(cell, writer.style));
+    const cells = [...row.children].slice(0, columns).map((cell) => cellMarkdown(cell, writer));
     while (cells.length < columns) {
       cells.push('');
     }
@@ -447,8 +466,8 @@ function tableMarkdown(table: Element, writer: Writer): string {
   return lines.join('\n');
 }
 
-function cellMarkdown(cell: Element, style: MarkdownStyle): string {
-  return inlineMarkdown([...cell.childNodes], style, 0)
+function cellMarkdown(cell: Element, writer: Writer): string {
+  return inlineMarkdown([...cell.childNodes], writer, 0)
     .replace(/\\\n|\n/g, ' ')
     .replace(/(?<!\\)\|/g, '\\|')
     .trim();
@@ -458,8 +477,8 @@ function cellMarkdown(cell: Element, style: MarkdownStyle): string {
 // Paragraphs and inline text
 // ---------------------------------------------------------------------------
 
-function paragraphMarkdown(nodes: readonly Node[], style: MarkdownStyle, indent: number): string {
-  return paragraphText(inlineMarkdown(nodes, style, 0), style, indent);
+function paragraphMarkdown(nodes: readonly Node[], writer: Writer, indent: number): string {
+  return paragraphText(inlineMarkdown(nodes, writer, 0), writer.style, indent);
 }
 
 // Inline Markdown laid out as a paragraph: hard breaks kept, wrapped as the document wraps.
@@ -531,11 +550,11 @@ function escapeText(text: string): string {
 
 const RAW_TAGS = new Set('u sub sup mark small kbd'.split(' '));
 
-function inlineMarkdown(nodes: readonly Node[], style: MarkdownStyle, depth: number): string {
+function inlineMarkdown(nodes: readonly Node[], writer: Writer, depth: number): string {
   let text = '';
   for (const [at, node] of nodes.entries()) {
     const next = nodes[at + 1]?.textContent ?? '';
-    text += inlineNode(node, style, { depth, before: text.slice(-1), after: next.slice(0, 1) });
+    text += inlineNode(node, writer, { depth, before: text.slice(-1), after: next.slice(0, 1) });
   }
   return text;
 }
@@ -547,7 +566,8 @@ interface InlinePlace {
   readonly after: string;
 }
 
-function inlineNode(node: Node, style: MarkdownStyle, place: InlinePlace): string {
+function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
+  const { style } = writer;
   if (isText(node)) {
     return escapeText(collapse(node.data));
   }
@@ -558,7 +578,7 @@ function inlineNode(node: Node, style: MarkdownStyle, place: InlinePlace): strin
     return escapeText(collapse(node.textContent ?? ''));
   }
   const children = [...node.childNodes];
-  const inner = (): string => inlineMarkdown(children, style, place.depth + 1);
+  const inner = (): string => inlineMarkdown(children, writer, place.depth + 1);
   const inWord = /[A-Za-z0-9]/.test(place.before) || /[A-Za-z0-9]/.test(place.after);
   switch (node.localName) {
     case 'strong':
@@ -576,7 +596,7 @@ function inlineNode(node: Node, style: MarkdownStyle, place: InlinePlace): strin
     case 'a':
       return linkMarkdown(node, inner(), style);
     case 'img':
-      return imageMarkdown(node, style);
+      return imageMarkdown(node, writer);
     case 'br':
       return '\n';
     default:
@@ -644,11 +664,26 @@ function linkMarkdown(element: Element, inner: string, style: MarkdownStyle): st
   return `[${inner}](${destination(address)}${titlePart(element)})`;
 }
 
-function imageMarkdown(element: Element, style: MarkdownStyle): string {
+// An image the person did not change is its own bytes again, a reference or an
+// unusual title included. One whose alt text alone changed keeps everything after the
+// alt text; any other is written inline.
+function imageMarkdown(element: Element, writer: Writer): string {
   const source = element.getAttribute('src') ?? '';
   if (source === '') {
     return '';
   }
-  const alt = (element.getAttribute('alt') ?? '').replace(/([[\]\\])/g, '\\$1');
-  return `![${alt}](${destination(style.addresses.get(source) ?? source)}${titlePart(element)})`;
+  const alt = element.getAttribute('alt') ?? '';
+  const spellings = writer.style.images.get(imageKey(source, element.getAttribute('title') ?? '')) ?? [];
+  const own = (image: MarkdownImage): number => Number(writer.replaced.includes(image.source));
+  const ordered = [...spellings].sort((left, right) => own(right) - own(left));
+  const unchanged = ordered.find((image) => image.alt === alt);
+  if (unchanged !== undefined) {
+    return held(unchanged.source);
+  }
+  const escaped = alt.replace(/([[\]\\])/g, '\\$1');
+  const same = ordered[0];
+  if (same !== undefined) {
+    return `![${escaped}]${held(same.tail)}`;
+  }
+  return `![${escaped}](${destination(writer.style.addresses.get(source) ?? source)}${titlePart(element)})`;
 }

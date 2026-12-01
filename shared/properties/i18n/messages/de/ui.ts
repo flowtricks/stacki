@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'Dieses HTML enthält Markup, das sich nicht visuell bearbeiten lässt. Verwende HTML, um es beizubehalten.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { one: '{count} Wort', other: '{count} Wörter' },
+  'ui.htmlImage.address': 'Diese Bildadresse kann nicht in den Text geschrieben werden.',
+  'ui.htmlImage.alt': 'Alternativtext',
+  'ui.htmlImage.altPlaceholder': 'Beschreibe das Bild',
+  'ui.htmlImage.outside': 'Wähle ein Bild aus dem Ordner public oder src des Projekts.',
+  'ui.htmlImage.remove': 'Bild entfernen',
+  'ui.htmlImage.replace': 'Bild ersetzen',
+  'ui.htmlImage.type': 'Diese Datei ist kein Bild.',
   'ui.htmlLink.address': 'Link-Adresse',
   'ui.htmlLink.edit': 'Link bearbeiten',
   'ui.htmlLink.open': 'Link öffnen',

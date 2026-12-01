@@ -137,6 +137,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Element został utworzony, ale {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Element został utworzony, ale jego slug: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Utworzony z nazwy, gdy puste',
+  'cmsRemote.richText.invalidCode': 'Nie zapisano: ten kod nie jest prawidłową listą bloków tekstu sformatowanego.',
   'cmsRemote.settings.addField': 'Dodaj pole',
   'cmsRemote.settings.back': 'Wstecz',
   'cmsRemote.settings.backToItems': 'Wróć do elementów',

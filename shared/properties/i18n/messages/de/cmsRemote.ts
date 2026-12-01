@@ -133,6 +133,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Der Eintrag wurde erstellt, aber {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Der Eintrag wurde erstellt, aber sein Slug: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Wird aus dem Namen erzeugt, wenn leer',
+  'cmsRemote.richText.invalidCode': 'Nicht gespeichert: Dieser Code ist keine gültige Liste von Rich-Text-Blöcken.',
   'cmsRemote.settings.addField': 'Feld hinzufügen',
   'cmsRemote.settings.back': 'Zurück',
   'cmsRemote.settings.backToItems': 'Zurück zu den Einträgen',

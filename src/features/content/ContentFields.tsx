@@ -13,11 +13,13 @@ import AssetField from '../../ui/AssetField';
 import AutoTextarea from '../../ui/AutoTextarea';
 import DateField from '../../ui/DateField';
 import HtmlField from '../../ui/HtmlField';
+import RawCodeView from '../../ui/RawCodeView';
+import { useCodeAccess } from '../../ui/CodeAccess';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
 import ExprInput from '../../ui/ExprInput';
 import { ResetLabel } from '../../ui/ResetLabel';
-import { ChevronRightIcon, CloseIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
+import { BracesIcon, ChevronRightIcon, CloseIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
 import useListReorder from '../../ui/useListReorder';
 import Dropdown from '../../ui/Dropdown';
 import { NULL_DATA, isPlainObject, fieldKey, blankFor, omitField, useTargets, type Target } from './contentFieldData';
@@ -609,6 +611,8 @@ function ObjectField(props: FieldProps) {
 
 export function FieldRow(props: FieldProps) {
   const translate = useTranslate();
+  const [code, setCode] = useState(false);
+  const codeAccess = useCodeAccess();
   const present = props.value !== undefined;
   const issue =
     props.context.issueAt(props.path) ??
@@ -619,10 +623,17 @@ export function FieldRow(props: FieldProps) {
   if (!present && !props.field.required && !props.context.expanded.has(pathKey)) {
     return <AddOptionalField {...props} pathKey={pathKey} />;
   }
+  // While its code is open a field keeps the toggle, even once the code holds no tag.
+  const codeToggle: CodeToggle | undefined =
+    codeAccess && props.value !== null && (code || isRichTextField(props.field, props.value)) ? { on: code, onToggle: () => setCode(!code) } : undefined;
   return (
     <div className={`cms-field ${props.field.control} ${issue ? 'has-issue' : ''}`}>
-      <FieldHeader {...props} present={present} synthesized={synthesized} hint={hint} />
-      {props.value === null ? <div className="content-null">{translate('contentUi.field.none')}</div> : <FieldControl {...props} />}
+      <FieldHeader {...props} present={present} synthesized={synthesized} hint={hint} code={codeToggle} />
+      {props.value === null ? (
+        <div className="content-null">{translate('contentUi.field.none')}</div>
+      ) : (
+        <FieldBody {...props} codeOn={codeToggle?.on === true} />
+      )}
       <ErrorToast message={issue || undefined} />
     </div>
   );
@@ -642,7 +653,32 @@ function AddOptionalField(props: FieldProps & { readonly pathKey: string }) {
   );
 }
 
-function FieldHeader(props: FieldProps & { readonly present: boolean; readonly synthesized: boolean; readonly hint: string | undefined }) {
+// A field's control, or, with its `{}` on, its rich text as code.
+function FieldBody(props: FieldProps & { readonly codeOn: boolean }) {
+  if (props.codeOn) {
+    return <RawCodeView language="html" value={typeof props.value === 'string' ? props.value : ''} onChange={props.onChange} />;
+  }
+  return <FieldControl {...props} />;
+}
+
+interface CodeToggle {
+  readonly on: boolean;
+  readonly onToggle: () => void;
+}
+
+function isRichTextField(field: FieldDescriptor, value: Data): boolean {
+  return ['text', 'longtext', 'unknown'].includes(field.control) && typeof value === 'string' && containsHTML(value);
+}
+
+function FieldHeader(
+  props: FieldProps & {
+    readonly present: boolean;
+    readonly synthesized: boolean;
+    readonly hint: string | undefined;
+    /** The `{}` of a rich text field; absent for any other. */
+    readonly code: CodeToggle | undefined;
+  },
+) {
   const translate = useTranslate();
   return (
     <div className="cms-field-head">
@@ -661,6 +697,18 @@ function FieldHeader(props: FieldProps & { readonly present: boolean; readonly s
         )}
       </label>
       {props.hint !== undefined && props.hint.length > 0 && <InfoHint text={props.hint} />}
+      {props.code !== undefined && (
+        <button
+          type="button"
+          className={`prop-expr-toggle${props.code.on ? ' on' : ''}`}
+          title={props.code.on ? translate('props.richText.useEditor') : translate('props.richText.viewCode')}
+          aria-label={translate('props.richText.asCode')}
+          aria-pressed={props.code.on}
+          onClick={props.code.onToggle}
+        >
+          <BracesIcon size={12} />
+        </button>
+      )}
       {props.field.nullable && (
         <button
           className={`content-none ${props.value === null ? 'on' : ''}`}

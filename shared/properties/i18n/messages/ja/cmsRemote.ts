@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': '項目は作成されましたが、{field}: {message}',
   'cmsRemote.pending.slugFailed': '項目は作成されましたが、スラッグ：{message}',
   'cmsRemote.pending.slugPlaceholder': '空のままにすると名前から生成',
+  'cmsRemote.richText.invalidCode': '保存されませんでした。このコードは有効なリッチテキストブロックの一覧ではありません。',
   'cmsRemote.settings.addField': 'フィールドを追加',
   'cmsRemote.settings.back': '戻る',
   'cmsRemote.settings.backToItems': '項目に戻る',

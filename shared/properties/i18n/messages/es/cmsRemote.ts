@@ -133,6 +133,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'El elemento se creó, pero {field}: {message}',
   'cmsRemote.pending.slugFailed': 'El elemento se creó, pero su slug: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Se crea a partir del nombre si se deja vacío',
+  'cmsRemote.richText.invalidCode': 'No se guardó: este código no es una lista válida de bloques de texto enriquecido.',
   'cmsRemote.settings.addField': 'Añadir campo',
   'cmsRemote.settings.back': 'Atrás',
   'cmsRemote.settings.backToItems': 'Volver a los elementos',

@@ -5,6 +5,7 @@ import {
   clearFormat as centralClearFormat,
   code as centralCode,
   divider as centralDivider,
+  image as centralImage,
   italic as centralItalic,
   link as centralLink,
   numberList as centralNumberList,
@@ -48,6 +49,8 @@ export const QuoteIcon = centralIcon(centralQuote);
 export const RuleIcon = centralIcon(centralDivider);
 
 export const ClearFormatIcon = centralIcon(centralClearFormat);
+
+export const ImageToolIcon = centralIcon(centralImage);
 
 export const UndoIcon = centralIcon(centralUndo);
 

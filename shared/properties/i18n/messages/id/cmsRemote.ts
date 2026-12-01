@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Item dibuat, tetapi {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Item dibuat, tetapi slug-nya: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Dibuat dari nama jika dikosongkan',
+  'cmsRemote.richText.invalidCode': 'Tidak disimpan: kode ini bukan daftar blok teks kaya yang valid.',
   'cmsRemote.settings.addField': 'Tambah kolom',
   'cmsRemote.settings.back': 'Kembali',
   'cmsRemote.settings.backToItems': 'Kembali ke item',

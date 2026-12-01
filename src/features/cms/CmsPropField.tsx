@@ -183,6 +183,8 @@ export function CmsFieldFrame(props: {
   readonly plain?: {
     readonly on: boolean;
     readonly onToggle: () => void;
+    /** The tooltip while `{}` is off, where it shows something other than a box for any value. */
+    readonly offTitle?: string | undefined;
     /** The tooltip while `{}` is on: what the field's own control is, so it can be switched back to. */
     readonly useTitle: string;
   };
@@ -202,7 +204,7 @@ export function CmsFieldFrame(props: {
           <button
             type="button"
             className={`prop-expr-toggle${plain.on ? ' on' : ''}`}
-            title={plain.on ? plain.useTitle : translate('cms.prop.typeAny')}
+            title={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))}
             aria-pressed={plain.on}
             onClick={plain.onToggle}
           >

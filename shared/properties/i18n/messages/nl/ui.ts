@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'Deze HTML bevat markup die niet visueel kan worden bewerkt. Gebruik HTML om die te behouden.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { one: '{count} woord', other: '{count} woorden' },
+  'ui.htmlImage.address': 'Dit afbeeldingsadres kan niet in de tekst worden geschreven.',
+  'ui.htmlImage.alt': 'Alt-tekst',
+  'ui.htmlImage.altPlaceholder': 'Beschrijf de afbeelding',
+  'ui.htmlImage.outside': 'Kies een afbeelding uit de map public of src van het project.',
+  'ui.htmlImage.remove': 'Afbeelding verwijderen',
+  'ui.htmlImage.replace': 'Afbeelding vervangen',
+  'ui.htmlImage.type': 'Dat bestand is geen afbeelding.',
   'ui.htmlLink.address': 'Linkadres',
   'ui.htmlLink.edit': 'Link bewerken',
   'ui.htmlLink.open': 'Link openen',

@@ -34,7 +34,7 @@ const DECORATOR_HTML: Readonly<Record<string, string>> = {
 };
 const BLOCK_STYLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
 // Blocks one rich text may hold, and elements read from one edit.
-const BLOCKS_MAX = 2000;
+export const PORTABLE_TEXT_BLOCKS_MAX = 2000;
 const NODES_MAX = 50_000;
 
 /** Portable Text as HTML; list items are gathered into their lists. */
@@ -43,7 +43,7 @@ export function portableTextHTML(value: RemoteValue | undefined): string {
     const block = remoteObject(item);
     return block?.['_type'] === 'block' ? [block] : [];
   });
-  assert(blocks.length <= BLOCKS_MAX, 'Rich text stays within its block bound');
+  assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'Rich text stays within its block bound');
   let html = '';
   let list: string | undefined;
   for (const block of blocks) {
@@ -105,7 +105,7 @@ export function htmlPortableText(
   }
   flush();
   const kept = (remoteList(previous) ?? []).filter((item) => remoteObject(item)?.['_type'] !== 'block');
-  assert(blocks.length <= BLOCKS_MAX, 'An edit stays within the block bound');
+  assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'An edit stays within the block bound');
   return [...blocks, ...kept];
 }
 

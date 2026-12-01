@@ -11,6 +11,7 @@ import {
   BoldIcon,
   BulletListIcon,
   ClearFormatIcon,
+  ImageToolIcon,
   InlineCodeIcon,
   ItalicIcon,
   LinkIcon,
@@ -36,6 +37,8 @@ interface Props {
   readonly onAction: (action: RichTextAction) => void;
   readonly onToggleSource: () => void;
   readonly onFormat: () => void;
+  /** Inserts a project image; absent where the field holds no images. */
+  readonly onImage?: (() => void) | undefined;
 }
 
 /** The platform's modifier as tooltips write it. */
@@ -118,7 +121,7 @@ export function HtmlToolbar(props: Props) {
               </ToolButton>
             ))}
           </span>
-          <InsertButtons format={format} onAction={onAction} />
+          <InsertButtons format={format} onAction={onAction} onImage={props.onImage} />
         </fieldset>
       )}
       {props.source && props.formattable && (
@@ -141,7 +144,7 @@ export function HtmlToolbar(props: Props) {
 }
 
 // Links, lists, quote, rule, clearing, and history.
-function InsertButtons(props: Pick<Props, 'format' | 'onAction'>) {
+function InsertButtons(props: Pick<Props, 'format' | 'onAction' | 'onImage'>) {
   const { format, onAction } = props;
   const translate = useTranslate();
   const quote = format.block === 'blockquote';
@@ -156,6 +159,11 @@ function InsertButtons(props: Pick<Props, 'format' | 'onAction'>) {
         >
           <LinkIcon size={14} />
         </ToolButton>
+        {props.onImage !== undefined && (
+          <ToolButton label={translate('ui.htmlField.image')} keys="" onPress={props.onImage}>
+            <ImageToolIcon size={14} />
+          </ToolButton>
+        )}
       </span>
       <span className="html-toolbar-group">
         <ToolButton
@@ -220,7 +228,7 @@ function ToolButton(props: {
     <button
       type="button"
       className="html-tool"
-      title={`${props.label}  ${props.keys}`}
+      title={props.keys === '' ? props.label : `${props.label}  ${props.keys}`}
       aria-label={props.label}
       aria-pressed={props.pressed}
       // The text keeps focus, and with it the selection this acts on.

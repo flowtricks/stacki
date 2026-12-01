@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Öğe oluşturuldu ancak {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Öğe oluşturuldu ancak slug’ı: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Boş bırakılırsa addan oluşturulur',
+  'cmsRemote.richText.invalidCode': 'Kaydedilmedi: bu kod geçerli bir zengin metin blokları listesi değil.',
   'cmsRemote.settings.addField': 'Alan ekle',
   'cmsRemote.settings.back': 'Geri',
   'cmsRemote.settings.backToItems': 'Öğelere dön',

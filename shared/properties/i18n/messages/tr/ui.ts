@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'Bu HTML görsel olarak düzenlenemeyen işaretleme içeriyor. Korumak için HTML kullanın.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { one: '{count} sözcük', other: '{count} sözcük' },
+  'ui.htmlImage.address': 'Bu görsel adresi metne yazılamıyor.',
+  'ui.htmlImage.alt': 'Alternatif metin',
+  'ui.htmlImage.altPlaceholder': 'Görseli açıklayın',
+  'ui.htmlImage.outside': 'Projenin public veya src klasöründen bir görsel seçin.',
+  'ui.htmlImage.remove': 'Görseli kaldır',
+  'ui.htmlImage.replace': 'Görseli değiştir',
+  'ui.htmlImage.type': 'Bu dosya bir görsel değil.',
   'ui.htmlLink.address': 'Bağlantı adresi',
   'ui.htmlLink.edit': 'Bağlantıyı düzenle',
   'ui.htmlLink.open': 'Bağlantıyı aç',

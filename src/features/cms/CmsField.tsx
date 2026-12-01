@@ -12,6 +12,8 @@ import AssetField from '../../ui/AssetField';
 import AutoTextarea from '../../ui/AutoTextarea';
 import CalendarField from '../../ui/DateField';
 import HtmlField from '../../ui/HtmlField';
+import RawCodeView from '../../ui/RawCodeView';
+import { RichFieldFrame } from './RichFieldFrame';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
 import ExprInput from '../../ui/ExprInput';
@@ -87,7 +89,9 @@ export default function CmsField({ label, type, depth = 0, ...props }: CmsFieldP
 // any other kind keeps its control under the same label row.
 function LocalField(props: ControlProps) {
   const { type, value, label, onChange } = props;
-  const scalar = localScalar(type, value);
+  // While its code is open a field stays rich text, even once the code holds no tag.
+  const [code, setCode] = useState(false);
+  const scalar = code ? undefined : localScalar(type, value);
   if (scalar !== undefined) {
     return (
       <CmsPropField
@@ -101,6 +105,21 @@ function LocalField(props: ControlProps) {
     );
   }
   const Icon = FIELD_TYPES.find((entry) => entry.value === type)?.Icon ?? VariableTextSizeIcon;
+  if (code || isRichText(type, value)) {
+    return (
+      <RichFieldFrame
+        name={label}
+        help=""
+        icon={<Icon size={12} />}
+        set={hasValue(value)}
+        codeOn={code}
+        onCode={setCode}
+        code={<RawCodeView language="html" value={fieldText(value)} onChange={onChange} />}
+      >
+        <HtmlField value={fieldText(value)} label={label} onChange={onChange} />
+      </RichFieldFrame>
+    );
+  }
   return (
     <CmsFieldFrame name={label} help="" icon={<Icon size={12} />} set={hasValue(value)}>
       <FieldControl {...props} />
@@ -120,6 +139,10 @@ function localScalar(type: FieldType, value: unknown): CmsScalarKind | undefined
     return type === 'longtext' ? 'text' : 'string';
   }
   return undefined;
+}
+
+function isRichText(type: FieldType, value: unknown): boolean {
+  return (type === 'text' || type === 'longtext' || type === 'empty') && containsHTML(fieldText(value));
 }
 
 function scalarValue(value: unknown): CmsScalar | undefined {

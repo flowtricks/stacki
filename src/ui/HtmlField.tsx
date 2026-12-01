@@ -12,6 +12,8 @@ import { HtmlSourceEditor } from './HtmlSourceEditor';
 import { HtmlLinkEditor, type LinkBubble, type LinkBubblePlace } from './HtmlLinkEditor';
 import { HtmlToolbar, MOD } from './HtmlToolbar';
 import { containsHTML, editableHTML } from './htmlFieldModel';
+import { HtmlImageBubble, useHtmlImages, type RichImages } from './HtmlImages';
+import { restoredImagesHTML, showImage, shownImagesHTML } from './richTextImages';
 import { RICH_HISTORY_EVENT } from '../editor/canvasTextFocus';
 import { pasteRichText } from '../../shared/page/richPaste';
 import {
@@ -61,6 +63,8 @@ interface Props {
    * list, an image, a video …), and video is content the editor keeps. Off for CMS fields, which keep their list.
    */
   readonly blocks?: 'insert' | undefined;
+  /** Project images in the text: a Markdown body of a project's own entry holds them. */
+  readonly images?: RichImages | undefined;
   readonly onChange: (value: string) => void;
 }
 
@@ -81,14 +85,15 @@ interface Editor {
   readonly restore: () => HTMLDivElement | undefined;
 }
 
-export default function HtmlField({ value, label, sourceView, blocks, onChange }: Props) {
+export default function HtmlField({ value, label, sourceView, blocks, images, onChange }: Props) {
   const translate = useTranslate();
   const fieldLabel = label ?? translate('ui.htmlField.label');
   const [source, setSource] = useState(false);
   const [formatCount, setFormatCount] = useState(0);
   const projection = editableHTML(value, document, { media: blocks === 'insert' });
-  const state = useHtmlEditor({ value, projection, media: blocks === 'insert', onChange });
+  const state = useHtmlEditor({ value, projection, media: blocks === 'insert', images, onChange });
   const { editor, bubble, setBubble } = state;
+  const image = useHtmlImages(editor, images);
   return (
     <div className={blocks === 'insert' ? 'html-field html-field-blocks' : 'html-field'}>
       <HtmlToolbar
@@ -98,15 +103,31 @@ export default function HtmlField({ value, label, sourceView, blocks, onChange }
         sourceLabel={sourceView?.label ?? 'HTML'}
         formattable={sourceView === undefined}
         onAction={state.run}
+        onImage={images === undefined || projection.restricted ? undefined : image.insert}
         onFormat={() => setFormatCount(formatCount + 1)}
         onToggleSource={() => {
           state.forget();
           setBubble(undefined);
+          image.close();
           setFormatCount(0);
           setSource(!source);
         }}
       />
-      <HtmlBody {...{ value, label: fieldLabel, source, sourceView, projection, editor, formatCount, blocks }} onAction={state.run} onChange={onChange} />
+      <HtmlBody
+        {...{ value, label: fieldLabel, source, sourceView, projection, editor, formatCount, blocks }}
+        onAction={state.run}
+        onPress={image.press}
+        onChange={onChange}
+      />
+      {image.bubble && !source && (
+        <HtmlImageBubble
+          bubble={image.bubble}
+          onAlt={(alt) => image.bubble && image.setAlt(image.bubble, alt)}
+          onReplace={() => image.bubble && image.replace(image.bubble)}
+          onRemove={() => image.bubble && image.remove(image.bubble)}
+          onClose={image.close}
+        />
+      )}
       {bubble && !source && (
         <HtmlLinkEditor
           bubble={bubble}
@@ -128,9 +149,10 @@ function useHtmlEditor(options: {
   readonly value: string;
   readonly projection: ReturnType<typeof editableHTML>;
   readonly media: boolean;
+  readonly images: RichImages | undefined;
   readonly onChange: (value: string) => void;
 }) {
-  const { value, projection, media, onChange } = options;
+  const { value, projection, media, images, onChange } = options;
   const [plus, setPlus] = useState<BlockPlace>();
   const host = useRef<HTMLDivElement>();
   const saved = useRef<Range>();
@@ -154,10 +176,15 @@ function useHtmlEditor(options: {
     const changed = value !== seen.current;
     seen.current = value;
     if (host.current && changed && value !== emitted.current) {
-      host.current.innerHTML = projection.html;
+      host.current.innerHTML = images === undefined ? projection.html : shownImagesHTML(projection.html, images.resolve, document);
       emitted.current = value;
       opened.current = value;
       refresh();
+    } else if (host.current && images !== undefined) {
+      // The project's files may have arrived or changed since the images were last shown.
+      for (const element of host.current.querySelectorAll('img')) {
+        showImage(element, images.resolve);
+      }
     }
   });
   const editor: Editor = {
@@ -167,7 +194,8 @@ function useHtmlEditor(options: {
     emit: () => {
       if (host.current !== undefined) {
         // Always leave a paragraph when emptied so the HTML field keeps its editor.
-        const html = editableHTML(writtenHTML(host.current, { rich: media, opened: opened.current }), document, { media }).html;
+        const written = restoredImagesHTML(writtenHTML(host.current, { rich: media, opened: opened.current }), document);
+        const html = editableHTML(written, document, { media }).html;
         emitted.current = containsHTML(html) ? html : `<p>${html}</p>`;
         refresh();
         onChange(emitted.current);
@@ -228,6 +256,8 @@ interface BodyProps extends Props {
   readonly editor: Editor;
   readonly formatCount: number;
   readonly onAction: (action: RichTextAction) => void;
+  /** A press in the text, which may be on an image. */
+  readonly onPress: (target: EventTarget) => void;
 }
 
 function HtmlBody(props: BodyProps) {
@@ -289,6 +319,9 @@ function HtmlBody(props: BodyProps) {
         onClick={(event) => {
           if (props.blocks === 'insert' && event.target instanceof Element && event.target.matches('img, video, hr')) {
             selectRichMedia(event.target);
+          }
+          if (!props.projection.restricted) {
+            props.onPress(event.target);
           }
           followLink(event, { open: event.metaKey || event.ctrlKey });
         }}
