@@ -1,6 +1,7 @@
 // The images of a paste on their way into the project. The editors hand each one over as its bytes or its https address,
 // and the host (Desktop's main process, Studio's server) checks what it really is, saves it among the project's assets
 // and answers with where it went. Nothing in a request names a file of this computer.
+import { assert } from '../core/assert';
 import { list, record } from '../core/boundary';
 
 export const PASTE_IMPORT_LIMITS = {
@@ -22,6 +23,8 @@ export const PASTE_IMPORT_LIMITS = {
 
 /** The base64 characters `bytes` bytes take. */
 export function base64CharsFor(bytes: number): number {
+  assert(Number.isSafeInteger(bytes), 'Pasted images: a size is a whole number of bytes');
+  assert(bytes >= 0, 'Pasted images: a size is never negative');
   return Math.ceil(bytes / 3) * 4;
 }
 
@@ -144,13 +147,14 @@ export function parsePasteImportResults(input: unknown): readonly PasteImportRes
   });
 }
 
+const FILE_STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const WINDOWS_DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)$/;
 
 /** A file name's stem from what an image suggests: plain letters, digits and dashes, on every system. */
 export function pasteImageStem(suggestion: string): string {
   const stem = suggestion
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/\.(?:png|jpe?g|gif|webp|avif|svg)$/, '')
     .replace(/[^a-z0-9]+/g, '-')
@@ -158,11 +162,17 @@ export function pasteImageStem(suggestion: string): string {
     .slice(0, PASTE_IMPORT_LIMITS.stemCharsMax)
     .replace(/-+$/, '');
   const named = stem === '' ? 'pasted-image' : stem;
-  return WINDOWS_DEVICE.test(named) ? `image-${named}` : named;
+  const safe = WINDOWS_DEVICE.test(named) ? `image-${named}` : named;
+  // The name goes into a path: whatever was suggested, nothing but this shape may come out.
+  assert(FILE_STEM.test(safe), 'Pasted images: a file stem is plain letters, digits and single dashes');
+  assert(!WINDOWS_DEVICE.test(safe), 'Pasted images: a file stem is no device name');
+  return safe;
 }
 
 /** The names tried for a file, in order: `photo.png`, `photo-1.png`, and on. */
 export function* pasteImageNames(stem: string, extension: string): Generator<string> {
+  assert(FILE_STEM.test(stem), 'Pasted images: names are made from a safe stem');
+  assert(/^[a-z]{3,4}$/.test(extension), 'Pasted images: an extension is a raster kind');
   yield `${stem}.${extension}`;
   for (let number = 1; number < PASTE_IMPORT_LIMITS.namesTriedMax; number += 1) {
     yield `${stem}-${number}.${extension}`;

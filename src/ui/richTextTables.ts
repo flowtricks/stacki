@@ -24,7 +24,7 @@ function span(cell: HTMLTableCellElement, name: 'rowspan' | 'colspan', covers: n
 function gridOf(table: HTMLTableElement): Grid {
   const rows = Array.from(table.rows);
   const grid: (HTMLTableCellElement | undefined)[][] = rows.map(() => []);
-  let places = 0;
+  let covered = 0;
   rows.forEach((row, rowIndex) => {
     let column = 0;
     for (const cell of Array.from(row.cells)) {
@@ -33,15 +33,18 @@ function gridOf(table: HTMLTableElement): Grid {
       }
       const down = Math.min(Math.max(cell.rowSpan, 1), rows.length - rowIndex);
       const across = Math.min(Math.max(cell.colSpan, 1), PASTE_LIMITS.spanMax);
-      for (let below = 0; below < down; below += 1) {
+      // Every cell has its own place; what merged cells cover beyond that is bounded.
+      const area = down * across - 1;
+      const spread = covered + area <= PASTE_LIMITS.tableGridMax;
+      covered += spread ? area : 0;
+      for (let below = 0; below < (spread ? down : 1); below += 1) {
         const target = grid[rowIndex + below];
         assert(target !== undefined, 'A cell covers rows of its table');
-        for (let along = 0; along < across && places < PASTE_LIMITS.tableCellsMax * 4; along += 1) {
-          places += 1;
+        for (let along = 0; along < (spread ? across : 1); along += 1) {
           target[column + along] = cell;
         }
       }
-      column += across;
+      column += spread ? across : 1;
     }
   });
   return grid;

@@ -24,10 +24,13 @@ export async function preparePastedImages(pending: readonly PendingPasteImage[],
       refused.push(token);
       continue;
     }
+    assert(size <= base64CharsFor(PASTE_IMPORT_LIMITS.imageBytesMax), 'Paste: no image sent is over the bound the host parses');
     characters += size;
     images.push({ token, name: suggestedName(image.alt, source), source });
   }
   assert(images.length + refused.length === pending.length, 'Paste: every image is sent or refused');
+  assert(characters <= base64CharsFor(PASTE_IMPORT_LIMITS.totalBytesMax), 'Paste: the images sent are within their bound together');
+  assert(new Set(images.map((image) => image.token)).size === images.length, 'Paste: a token names one image');
   return { images, refused };
 }
 
@@ -67,7 +70,9 @@ function base64Of(bytes: Uint8Array): string {
   for (let start = 0; start < bytes.length; start += 32_768) {
     binary += String.fromCharCode(...bytes.subarray(start, start + 32_768));
   }
-  return btoa(binary);
+  const encoded = btoa(binary);
+  assert(encoded.length === base64CharsFor(bytes.length), 'Paste: every byte of a file is encoded');
+  return encoded;
 }
 
 // The alt text, or the address's last part when it reads as a file's name (a hosted document's long keys do not). The
@@ -81,5 +86,7 @@ function suggestedName(alt: string, source: PasteImportSource): string {
   }
   const last = source.url.split(/[?#]/)[0]?.split('/').pop() ?? '';
   const named = /^([\w%. -]{1,80})\.(?:png|jpe?g|gif|webp|avif)$/i.exec(last)?.[1];
-  return named ?? '';
+  const name = named ?? '';
+  assert(name.length <= PASTE_IMPORT_LIMITS.nameCharsMax, 'Paste: a suggested name is within the bound the host parses');
+  return name;
 }

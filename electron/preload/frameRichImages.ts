@@ -109,6 +109,7 @@ export function filledImages(html: string, addresses: ReadonlyMap<string, string
     const token = image.getAttribute(HELD_IMAGE_ATTRIBUTE) ?? '';
     image.removeAttribute(HELD_IMAGE_ATTRIBUTE);
     image.setAttribute(PASTE_ATTRIBUTE, token);
+    image.setAttribute(PASTE_STATE_ATTRIBUTE, 'pending');
     settlePendingImage(image, addresses.get(token));
   }
   withoutPendingImages(root);

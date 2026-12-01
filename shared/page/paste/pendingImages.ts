@@ -11,6 +11,8 @@ export const PASTE_ATTRIBUTE = 'data-avb-paste';
 export const PASTE_STATE_ATTRIBUTE = 'data-avb-paste-state';
 
 export function pendingImageHTML(token: string, image: Pick<PasteImage, 'width' | 'height'>, escapedAlt: string): string {
+  assert(/^[a-z0-9-]{1,80}$/i.test(token), 'Paste: a placeholder is named by a plain token');
+  assert(!/["<>]/.test(escapedAlt), 'Paste: alt text arrives escaped');
   // The size the source gave holds the image's room, so the words do not move when it arrives.
   const size = image.width > 0 && image.height > 0 ? ` width="${image.width}" height="${image.height}"` : '';
   return `<img alt="${escapedAlt}" ${PASTE_ATTRIBUTE}="${token}" ${PASTE_STATE_ATTRIBUTE}="pending"${size}>`;
@@ -28,6 +30,7 @@ export function pendingImageElement(host: Element, token: string): HTMLImageElem
  */
 export function settlePendingImage(element: Element, address: string | undefined, show?: (element: Element, address: string) => void): void {
   assert(element.hasAttribute(PASTE_ATTRIBUTE), 'Paste: only a placeholder is settled');
+  assert(element.getAttribute(PASTE_STATE_ATTRIBUTE) === 'pending', 'Paste: a placeholder is settled once');
   element.removeAttribute('width');
   element.removeAttribute('height');
   if (address === undefined) {
@@ -81,4 +84,5 @@ export function withoutPendingImages(root: Element): void {
       parent = above;
     }
   }
+  assert(root.querySelectorAll(`img[${PASTE_ATTRIBUTE}]`).length === 0, 'Paste: nothing written holds a placeholder');
 }

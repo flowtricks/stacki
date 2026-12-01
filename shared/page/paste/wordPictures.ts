@@ -42,10 +42,12 @@ export function wordPictures(rtf: string): readonly WordPicture[] {
   // Runs of what each step reads: a brace, a control word with its number, an escaped character, or plain text.
   const token = /[{}]|\\([a-z]+)(-?\d+)? ?|\\'[0-9a-fA-F]{2}|\\[^a-z]|[^{}\\]+/gy;
   while (token.lastIndex < rtf.length && pictures.length < SCAN_LIMITS.picturesMax) {
+    const from = token.lastIndex;
     const match = token.exec(rtf);
     if (match === null) {
       break;
     }
+    assert(token.lastIndex > from, 'The scan always moves forward, which is what ends it');
     const [read, word, parameter] = match;
     const top = stack.at(-1);
     if (read === '{') {
@@ -80,16 +82,17 @@ export function wordPictures(rtf: string): readonly WordPicture[] {
 // The group as a word in it leaves it. A picture's hexadecimal is the text of its own group; the groups inside it (its
 // properties, its id) keep their text to themselves.
 function controlWord(group: Group, word: string): Group {
+  let next = group;
   if (word === 'pict' && group.picture === undefined) {
-    return { picture: new Picture(), skipped: group.skipped };
-  }
-  if (SKIPPED_DESTINATIONS.has(word)) {
-    return { picture: undefined, skipped: true };
-  }
-  if (word === 'pngblip' || word === 'jpegblip') {
+    next = { picture: new Picture(), skipped: group.skipped };
+  } else if (SKIPPED_DESTINATIONS.has(word)) {
+    next = { picture: undefined, skipped: true };
+  } else if (word === 'pngblip' || word === 'jpegblip') {
     group.picture?.mark('raster');
   }
-  return group;
+  // A copy counted twice would shift every picture after it onto the wrong image.
+  assert(next.skipped || !group.skipped, 'Nothing inside a skipped group is counted again');
+  return next;
 }
 
 function base64OfHex(text: string): string | undefined {
@@ -107,5 +110,8 @@ function base64OfHex(text: string): string | undefined {
     }
     parts.push(btoa(bytes));
   }
-  return parts.join('');
+  const encoded = parts.join('');
+  // Only the last slice may pad: padding anywhere else would corrupt the picture.
+  assert(encoded.length === Math.ceil(hex.length / 2 / 3) * 4, 'The slices join into one base64 text');
+  return encoded;
 }

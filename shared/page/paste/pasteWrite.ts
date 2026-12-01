@@ -81,15 +81,23 @@ export function writePaste(blocks: readonly PasteBlock[], profile: PasteProfile,
           .join('<br>')
       : blocksHTML(writing, blocks, 0);
   assert(writing.pending.length <= PASTE_LIMITS.imagesMax, 'Paste: the images saved are bounded');
+  assert(
+    writing.pending.every((entry) => html.includes(`"${entry.token}"`)),
+    'Paste: every image set aside has its placeholder in what was written',
+  );
   return { html, pending: writing.pending, dropped: writing.dropped };
 }
 
 export function escapeText(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  assert(!escaped.includes('<'), 'Paste: written words open no element');
+  return escaped;
 }
 
 function escapeAttribute(text: string): string {
-  return escapeText(text).replaceAll('"', '&quot;');
+  const escaped = escapeText(text).replaceAll('"', '&quot;');
+  assert(!escaped.includes('"'), 'Paste: a written value cannot close its attribute');
+  return escaped;
 }
 
 // ---------------------------------------------------------------------------
@@ -111,6 +119,9 @@ function blockHTML(writing: Writing, block: PasteBlock, depth: number): string {
     case 'heading':
       return wrapped(`h${block.level}`, inlineHTML(writing, block.content));
     case 'list': {
+      // Written into the attribute as it is, so it must be a count.
+      assert(Number.isSafeInteger(block.start), 'Paste: a list starts at a whole number');
+      assert(block.start >= 0, 'Paste: a list never starts below zero');
       const tag = block.ordered ? 'ol' : 'ul';
       const start = block.ordered && block.start !== 1 ? ` start="${block.start}"` : '';
       const items = block.items.map((item) => itemHTML(writing, item, depth + 1)).join('');
@@ -134,6 +145,7 @@ function blockHTML(writing: Writing, block: PasteBlock, depth: number): string {
 }
 
 function wrapped(tag: string, inner: string): string {
+  assert(/^[a-z][a-z0-9]*$/.test(tag), 'Paste: a tag is one the writer spells out');
   return inner === '' ? '' : `<${tag}>${inner}</${tag}>`;
 }
 
@@ -161,14 +173,18 @@ function itemHTML(writing: Writing, item: PasteItem, depth: number): string {
 type Table = Extract<PasteBlock, { readonly kind: 'table' }>;
 
 function tableHTML(writing: Writing, table: Table, depth: number): string {
-  const caption = wrapped('p', inlineHTML(writing, table.caption));
+  // A caption is written exactly once: writing it sets its images aside, so a second writing would orphan one.
+  const caption = () => wrapped('p', inlineHTML(writing, table.caption));
+  const lines = () => paragraphs(writing, linesOf([{ ...table, caption: [] }], 0));
   switch (writing.profile.tables) {
     case 'html':
       return htmlTable(writing, table, depth);
-    case 'gfm':
-      return caption + gfmTable(writing, table);
+    case 'gfm': {
+      const grid = tableGrid(table);
+      return caption() + (grid === undefined ? lines() : gfmTable(writing, grid));
+    }
     case 'lines':
-      return caption + paragraphs(writing, linesOf([{ ...table, caption: [] }], 0));
+      return caption() + lines();
     default: {
       const exhaustive: never = writing.profile.tables;
       return exhaustive;
@@ -184,6 +200,11 @@ function htmlTable(writing: Writing, table: Table, depth: number): string {
   const row = (cells: readonly PasteCell[]) =>
     `<tr>${cells
       .map((cell) => {
+        // Spans are written into attributes as they are.
+        assert(Number.isSafeInteger(cell.columns), 'Paste: a cell covers a whole number of columns');
+        assert(cell.columns >= 1, 'Paste: a cell covers at least its own column');
+        assert(Number.isSafeInteger(cell.rows), 'Paste: a cell covers a whole number of rows');
+        assert(cell.rows >= 1, 'Paste: a cell covers at least its own row');
         const tag = cell.header ? 'th' : 'td';
         const spans = `${cell.columns > 1 ? ` colspan="${cell.columns}"` : ''}${cell.rows > 1 ? ` rowspan="${cell.rows}"` : ''}`;
         const [only] = cell.blocks;
@@ -197,42 +218,62 @@ function htmlTable(writing: Writing, table: Table, depth: number): string {
   return `<table>${caption}${wrapped('thead', head)}${wrapped('tbody', body)}</table>`;
 }
 
-/** The table's cells laid on a grid: a merged cell's content in its first place, the places it covers empty. */
-export function tableGrid(table: Table): readonly (readonly (PasteCell | undefined)[])[] {
+/**
+ * The table's cells laid on a grid: a merged cell's content in its first place, the places it covers empty. Every cell
+ * has a place: once merged cells have covered all the grid allows, the rest cover only their own. Undefined for a table
+ * whose rows and columns make a grid past the bound, which a few wide rows among thousands of narrow ones would.
+ */
+export function tableGrid(table: Table): readonly (readonly (PasteCell | undefined)[])[] | undefined {
   const grid: (PasteCell | undefined)[][] = [];
   const taken: boolean[][] = [];
-  let places = 0;
+  let covered = 0;
+  let cellCount = 0;
   table.rows.forEach((cells, rowIndex) => {
     let column = 0;
     for (const cell of cells) {
       while (taken[rowIndex]?.[column] === true) {
         column += 1;
       }
-      for (let down = 0; down < cell.rows; down += 1) {
-        // A cell never reaches past the table's last row.
-        if (rowIndex + down >= table.rows.length) {
-          break;
-        }
-        for (let across = 0; across < cell.columns && places < PASTE_LIMITS.tableCellsMax * 2; across += 1) {
-          places += 1;
-          (taken[rowIndex + down] ??= [])[column + across] = true;
-          (grid[rowIndex + down] ??= [])[column + across] = down === 0 && across === 0 ? cell : undefined;
+      cellCount += 1;
+      (taken[rowIndex] ??= [])[column] = true;
+      (grid[rowIndex] ??= [])[column] = cell;
+      // A cell never reaches past the table's last row.
+      const down = Math.min(cell.rows, table.rows.length - rowIndex);
+      const area = down * cell.columns - 1;
+      const spread = covered + area <= PASTE_LIMITS.tableGridMax;
+      if (spread) {
+        covered += area;
+        for (let below = 0; below < down; below += 1) {
+          for (let along = 0; along < cell.columns; along += 1) {
+            if (below > 0 || along > 0) {
+              (taken[rowIndex + below] ??= [])[column + along] = true;
+            }
+          }
         }
       }
-      column += cell.columns;
+      column += spread ? cell.columns : 1;
     }
   });
-  const width = grid.reduce((widest, row) => Math.max(widest, row?.length ?? 0), 0);
-  return table.rows.map((_, row) => Array.from({ length: width }, (_unused, column) => grid[row]?.[column]));
+  // As wide as what is covered, so a merged cell at a row's end still has its columns.
+  const width = taken.reduce((widest, row) => Math.max(widest, row?.length ?? 0), 0);
+  if (width * table.rows.length > PASTE_LIMITS.tableGridMax) {
+    return undefined;
+  }
+  const laid = table.rows.map((_, row) => Array.from({ length: width }, (_unused, column) => grid[row]?.[column]));
+  assert(laid.reduce((total, row) => total + row.filter((cell) => cell !== undefined).length, 0) === cellCount, 'Paste: every cell has a place in the grid');
+  return laid;
 }
 
 // A Markdown table: one header row, every row as wide as it, and one line of words in each cell.
-function gfmTable(writing: Writing, table: Table): string {
-  const grid = tableGrid(table);
+function gfmTable(writing: Writing, grid: NonNullable<ReturnType<typeof tableGrid>>): string {
   const [header, ...body] = grid;
   if (header === undefined || header.length === 0) {
     return '';
   }
+  assert(
+    body.every((cells) => cells.length === header.length),
+    'Paste: every row of a Markdown table is as wide as its header, or the writer would lose cells',
+  );
   const aligns: readonly PasteAlign[] = header.map((_, column) => grid.map((row) => row[column]?.align).find((align) => align !== undefined));
   const row = (cells: readonly (PasteCell | undefined)[], tag: 'th' | 'td') =>
     `<tr>${cells
@@ -293,9 +334,7 @@ export function linesOf(blocks: readonly PasteBlock[], depth: number): readonly 
       case 'rule':
         break;
       case 'table': {
-        if (block.caption.length > 0) {
-          lines.push(block.caption);
-        }
+        lines.push(...splitAtBreaks(block.caption));
         for (const row of block.rows) {
           lines.push(
             row.flatMap((cell, index): readonly PasteInline[] => {
@@ -312,6 +351,10 @@ export function linesOf(blocks: readonly PasteBlock[], depth: number): readonly 
       }
     }
   }
+  assert(
+    lines.every((line) => line.every((inline) => inline.kind !== 'break')),
+    'Paste: a line holds no break, so joining lines is the only thing that parts them',
+  );
   return lines;
 }
 
@@ -377,10 +420,14 @@ function inlineHTML(writing: Writing, content: readonly PasteInline[]): string {
         html += `<${mark}>`;
       }
     }
+    assert(open.length === inline.marks.length, 'Paste: words sit inside their own marks and no others');
+    assert(!open.includes('code') || open.at(-1) === 'code', 'Paste: code holds words alone');
     html += escapeText(inline.text);
   }
   link(undefined);
   closeTo(0);
+  assert(open.length === 0, 'Paste: every mark opened in a line is closed in it');
+  assert(href === undefined, 'Paste: every link opened in a line is closed in it');
   return html;
 }
 
@@ -388,12 +435,16 @@ function imageHTML(writing: Writing, image: PasteImage): string {
   const decision = writing.profile.image(image);
   switch (decision.kind) {
     case 'keep':
+      assert(decision.address !== '', 'Paste: a kept image has an address');
       return `<img src="${escapeAttribute(decision.address)}" alt="${escapeAttribute(image.alt)}">`;
     case 'pending': {
       if (writing.pending.length >= PASTE_LIMITS.imagesMax) {
         writing.drop();
         return '';
       }
+      // Only an image the host can be handed is set aside: a path or a refused source never goes to it.
+      assert(image.source.kind !== 'address', 'Paste: an address is kept or left out, never saved');
+      assert(image.source.kind !== 'refused', 'Paste: a refused image is never saved');
       const token = `${writing.mark}-${writing.pending.length + 1}`;
       writing.pending.push({ token, image });
       return pendingImageHTML(token, image, escapeAttribute(image.alt));

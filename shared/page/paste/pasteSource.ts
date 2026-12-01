@@ -100,6 +100,7 @@ function namesFiles(text: string, files: readonly File[]): boolean {
 
 // The clipboard's own image files, each a paragraph; the one beside a copied picture's markup keeps its alt text.
 function fileImages(files: readonly File[], rich: readonly PasteBlock[]): readonly PasteBlock[] {
+  assert(files.length > 0, 'Paste: the clipboard is read as files only when it holds some');
   const [first] = rich;
   const described = first?.kind === 'paragraph' && first.content[0]?.kind === 'image' ? first.content[0].image.alt : '';
   return files.map((_, index): PasteBlock => ({
