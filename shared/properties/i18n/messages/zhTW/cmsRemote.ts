@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': '項目已建立，但{field}：{message}',
   'cmsRemote.pending.slugFailed': '項目已建立，但其 slug：{message}',
   'cmsRemote.pending.slugPlaceholder': '留空時會依名稱產生',
+  'cmsRemote.richText.invalidCode': '未儲存：此程式碼不是有效的格式化文字區塊清單。',
   'cmsRemote.settings.addField': '新增欄位',
   'cmsRemote.settings.back': '返回',
   'cmsRemote.settings.backToItems': '返回項目',

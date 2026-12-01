@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'आइटम बन गया, लेकिन {field}: {message}',
   'cmsRemote.pending.slugFailed': 'आइटम बन गया, लेकिन उसका स्लग: {message}',
   'cmsRemote.pending.slugPlaceholder': 'खाली छोड़ने पर नाम से बनता है',
+  'cmsRemote.richText.invalidCode': 'सहेजा नहीं गया: यह कोड रिच टेक्स्ट ब्लॉक की मान्य सूची नहीं है।',
   'cmsRemote.settings.addField': 'फ़ील्ड जोड़ें',
   'cmsRemote.settings.back': 'वापस',
   'cmsRemote.settings.backToItems': 'आइटम पर लौटें',

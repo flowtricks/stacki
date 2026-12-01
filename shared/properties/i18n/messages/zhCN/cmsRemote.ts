@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': '项目已创建，但 {field}：{message}',
   'cmsRemote.pending.slugFailed': '项目已创建，但其 slug：{message}',
   'cmsRemote.pending.slugPlaceholder': '留空时根据名称生成',
+  'cmsRemote.richText.invalidCode': '未保存：此代码不是有效的富文本块列表。',
   'cmsRemote.settings.addField': '添加字段',
   'cmsRemote.settings.back': '返回',
   'cmsRemote.settings.backToItems': '返回项目列表',

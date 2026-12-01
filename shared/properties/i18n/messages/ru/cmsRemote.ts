@@ -136,6 +136,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Элемент создан, но поле {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Элемент создан, но его slug: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Если оставить пустым, создаётся из названия',
+  'cmsRemote.richText.invalidCode': 'Не сохранено: этот код не является допустимым списком блоков форматированного текста.',
   'cmsRemote.settings.addField': 'Добавить поле',
   'cmsRemote.settings.back': 'Назад',
   'cmsRemote.settings.backToItems': 'Назад к элементам',

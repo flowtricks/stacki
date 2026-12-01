@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': '此 HTML 包含无法可视化编辑的标记。请使用 HTML 以保留它。',
   'ui.htmlField.video': '视频',
   'ui.htmlField.words': { other: '{count} 个字' }, // review
+  'ui.htmlImage.address': '无法将此图片地址写入文本。',
+  'ui.htmlImage.alt': '替代文本',
+  'ui.htmlImage.altPlaceholder': '描述这张图片',
+  'ui.htmlImage.outside': '请从项目的 public 或 src 文件夹中选择图片。',
+  'ui.htmlImage.remove': '移除图片',
+  'ui.htmlImage.replace': '替换图片',
+  'ui.htmlImage.type': '该文件不是图片。',
   'ui.htmlLink.address': '链接地址',
   'ui.htmlLink.edit': '编辑链接',
   'ui.htmlLink.open': '打开链接',

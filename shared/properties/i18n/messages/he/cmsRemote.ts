@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'הפריט נוצר, אבל {field}: {message}',
   'cmsRemote.pending.slugFailed': 'הפריט נוצר, אבל ה-slug שלו: {message}',
   'cmsRemote.pending.slugPlaceholder': 'נוצר מהשם כשהשדה ריק',
+  'cmsRemote.richText.invalidCode': 'לא נשמר: הקוד הזה אינו רשימה תקינה של בלוקים של טקסט עשיר.',
   'cmsRemote.settings.addField': 'הוספת שדה',
   'cmsRemote.settings.back': 'חזרה',
   'cmsRemote.settings.backToItems': 'חזרה לפריטים',

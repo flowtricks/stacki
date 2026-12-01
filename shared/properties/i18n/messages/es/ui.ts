@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'Este HTML incluye marcado que no se puede editar visualmente. Usa HTML para conservarlo.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { one: '{count} palabra', other: '{count} palabras' },
+  'ui.htmlImage.address': 'Esta dirección de imagen no se puede escribir en el texto.',
+  'ui.htmlImage.alt': 'Texto alternativo',
+  'ui.htmlImage.altPlaceholder': 'Describe la imagen',
+  'ui.htmlImage.outside': 'Elige una imagen de la carpeta public o src del proyecto.',
+  'ui.htmlImage.remove': 'Quitar imagen',
+  'ui.htmlImage.replace': 'Reemplazar imagen',
+  'ui.htmlImage.type': 'Ese archivo no es una imagen.',
   'ui.htmlLink.address': 'Dirección del enlace',
   'ui.htmlLink.edit': 'Editar enlace',
   'ui.htmlLink.open': 'Abrir enlace',
