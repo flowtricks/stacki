@@ -1,0 +1,76 @@
+/* The robots.txt editor's own rows; the shared frame is src/ui/seo/seo.css. */
+.robots-editor {
+  container: robots-editor / inline-size;
+}
+/* Two classes: the app's own dropdown trigger rule sets a full width. */
+.robots-editor .dd-trigger.robots-access {
+  flex: 0 0 124px;
+  width: 124px;
+  min-width: 0;
+}
+.robots-editor .dd-trigger.robots-access-blocked {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+}
+.robots-everyone {
+  padding-inline-start: 4px;
+  font-weight: 600;
+}
+.robots-single {
+  padding-inline-start: 30px;
+}
+.robots-group-head {
+  font-weight: 600;
+}
+.robots-rule {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.robots-editor .dd-trigger.robots-kind {
+  flex: 0 0 78px;
+  width: 78px;
+  min-width: 0;
+}
+.robots-rule input.seo-commit {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.robots-editor .dd-trigger.robots-add-rule {
+  width: 100%;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .robots-single {
+    padding-inline-start: 8px;
+  }
+  .robots-editor .seo-row:not(.robots-choice-row) {
+    flex-wrap: nowrap;
+  }
+  .robots-editor .robots-choice-row.seo-row .seo-row-name {
+    min-height: 44px;
+  }
+  .robots-rule {
+    flex-wrap: wrap;
+  }
+  /* Block or allow, and remove, share the first line; the path takes the second. */
+  .robots-editor .robots-rule .dd-trigger.robots-kind {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .robots-rule input.seo-commit {
+    flex: 1 1 100%;
+    order: 3;
+    font-size: 16px;
+  }
+}
+/* In a narrow panel the name takes the first line and its choice the second: the names must never be cut short. */
+@container robots-editor (max-width: 340px) {
+  .robots-editor .robots-choice-row.seo-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .robots-editor .robots-choice-row .dd-trigger.robots-access {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+}

@@ -19,6 +19,7 @@ import { codeLineClassifier } from './codeLineRoles';
 import { CODE_TOKEN_RULES } from './codeHighlight';
 import { codeStickyScroll } from './codeStickyScroll';
 import { tomlLanguage } from './tomlSyntax';
+import { robotsLanguage } from './robotsSyntax';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
@@ -498,6 +499,9 @@ export function codeEditorLanguage(language: string | undefined): LanguageSuppor
   }
   if (language === 'toml') {
     return new LanguageSupport(tomlLanguage);
+  }
+  if (language === 'robots') {
+    return new LanguageSupport(robotsLanguage);
   }
   if (language === 'plaintext') {
     return new LanguageSupport(plainTextLanguage);

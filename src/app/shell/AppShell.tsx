@@ -652,6 +652,7 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           showToast={app.showToast}
           onOpenPanel={(panel) => app.setLeftTab(panel)}
           componentOpen={app.componentPropertiesOpen}
+          pushCommand={app.pushCommand}
         />
       )}
       {tab === 'ai' && <AiTab app={app} />}

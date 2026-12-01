@@ -1,5 +1,5 @@
 // Goal: hosted Studio offers the project's Settings panel under the same permission Desktop uses
-// (`panel:projectSettings`: admin until a role is given it), draws Desktop's own Settings frame with a root of
+// (`panel:projectSettings`: admin until a role is given it) plus Robots.txt and Sitemap (`panel:searchFiles`), draws Desktop's own Settings frame with a root of
 // links (Secrets and MCP; Instructions is not ported, so it has no link), and says honestly in each view that
 // hosted Studio cannot read `.env` or `.mcp.json` yet. It never draws a control that could not work and never
 // prints a secret.
@@ -32,9 +32,11 @@ const roles = parseProjectRoles({
 test('Settings shows for admin and for a role granted it, and for no one else', () => {
   assert.equal(canStudioPanel(ADMIN_VIEW, 'projectSettings'), true);
   assert.equal(canStudioPanel(roleViewOf(roles, 'ops'), 'projectSettings'), true);
-  assert.equal(canStudioPanel(roleViewOf(roles, 'client'), 'projectSettings'), false);
+  // This file's client states no list of its own, so it is the built-in one.
+  assert.equal(canStudioPanel(roleViewOf(roles, 'client'), 'projectSettings'), true);
   assert.equal(canStudioPanel(roleViewOf(roles, 'writer'), 'projectSettings'), false);
-  assert.equal(canStudioPanel(roleViewOf(DEFAULT_PROJECT_ROLES, 'client'), 'projectSettings'), false);
+  // The built-in client manages robots.txt and the sitemap, so it has Settings, with only those views.
+  assert.equal(canStudioPanel(roleViewOf(DEFAULT_PROJECT_ROLES, 'client'), 'projectSettings'), true);
 });
 
 test('the rail gates and anchors Settings like Desktop: same feature, above the AI button, outside More', () => {
@@ -44,7 +46,7 @@ test('the rail gates and anchors Settings like Desktop: same feature, above the 
   assert.match(rail, /className="rail-anchor"/, 'it sits in the anchored foot');
   assert.ok(rail.indexOf('SETTINGS_PANEL.labelKey') < rail.indexOf("select('ai')"), 'Settings comes before the AI button');
   const sidebar = readFileSync(path.join(studio, 'src/app/EditorSidebar.tsx'), 'utf8');
-  assert.match(sidebar, /panel === 'projectSettings' && <StudioProjectSettings \/>/);
+  assert.match(sidebar, /panel === 'projectSettings' && \(\s*<StudioProjectSettings/);
 });
 
 async function render(view: string | undefined): Promise<string> {
@@ -83,11 +85,11 @@ async function render(view: string | undefined): Promise<string> {
   return html;
 }
 
-test('the root lists Secrets, MCP and Roles as links, and not Instructions', async () => {
+test('the root lists Secrets, MCP, Robots.txt, Sitemap and Roles as links, and not Instructions', async () => {
   const html = await render(undefined);
-  assert.equal((html.match(/settings-link/g) ?? []).length, 3, 'Secrets, MCP and Roles, all in the shared frame');
+  assert.equal((html.match(/settings-link/g) ?? []).length, 5, 'five views, all in the shared frame');
   assert.doesNotMatch(html, /data-hosted-roles-link/, 'no extra row below the list');
-  for (const view of ['Secrets', 'MCP', 'Roles']) {
+  for (const view of ['Secrets', 'MCP', 'Robots\\.txt', 'Sitemap', 'Roles']) {
     assert.match(html, new RegExp(`settings-link[^>]*>.*?<span class="label">${view}</span>`), `${view} link`);
   }
   assert.doesNotMatch(html, /Instructions/, 'Instructions is not ported to hosted Studio');

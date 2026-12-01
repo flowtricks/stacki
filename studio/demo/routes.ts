@@ -233,6 +233,9 @@ function readRoute(context: RouteContext, url: URL): Response | undefined {
       return styleFiles(context, url.searchParams.has('astro'));
     case '/studio/api/component-usage':
       return usage(context, url);
+    // Robots.txt and Sitemap read the project's files and config, which a finished static site does not carry.
+    case '/studio/api/seo':
+      return json(403, { error: FEATURE_REASON });
     default:
       return undefined;
   }

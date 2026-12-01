@@ -36,6 +36,7 @@ export const messages = {
   'roles.feature.panelInstructions': 'Instruksi (di Pengaturan)',
   'roles.feature.panelAudits': 'Audit',
   'roles.feature.panelProjectSettings': 'Pengaturan proyek (secret, server MCP)',
+  'roles.feature.panelSearchFiles': 'Robots.txt dan sitemap',
   'roles.feature.panelStyle': 'Panel gaya',
   'roles.feature.panelSettings': 'Panel pengaturan',
   'roles.feature.pageCreate': 'Membuat halaman',

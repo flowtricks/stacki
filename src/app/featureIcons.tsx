@@ -28,6 +28,7 @@ import {
   PagePanelIcon,
   PencilIcon,
   PlusIcon,
+  SearchIcon,
   SparkleIcon,
   StackiMarkIcon,
   TrashIcon,
@@ -69,6 +70,7 @@ export const FEATURE_ICONS: Readonly<Record<StaticAccessFeature, FeatureIconComp
   'panel:instructions': InstructionsIcon,
   'panel:audits': AuditsIcon,
   'panel:projectSettings': GearIcon,
+  'panel:searchFiles': SearchIcon,
   // The right panels' tabs are text; these are the closest icons.
   'panel:style': DropletIcon,
   'panel:settings': GearIcon,

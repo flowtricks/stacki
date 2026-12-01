@@ -1,3 +1,11 @@
+import {
+  parseSeoChangeRequest,
+  parseSeoReadRequest,
+  parseSeoRevertRequest,
+  parseSeoSaveRequest,
+  parseSeoSetupRequest,
+  parseSeoSourceRequest,
+} from '../properties/seo/seoContract';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -718,6 +726,12 @@ export const IPC_PAYLOADS = {
   // What an EmDash project holds, read from its own files and database (read only).
   'emdash:project': object({ ...project }),
   // Adding EmDash to this project: the plan (read only), the run (which names the command the person was shown) and its cancel.
+  'seo:read': object({ ...project, request: parseSeoReadRequest }),
+  'seo:change': object({ ...project, request: parseSeoChangeRequest }),
+  'seo:setUp': object({ ...project, request: parseSeoSetupRequest }),
+  'seo:revert': object({ ...project, request: parseSeoRevertRequest }),
+  'seo:readSource': object({ ...project, request: parseSeoSourceRequest }),
+  'seo:saveSource': object({ ...project, request: parseSeoSaveRequest }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),

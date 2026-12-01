@@ -19,6 +19,8 @@ export interface ProjectSettingsPanelProps {
   readonly shortcuts?: Readonly<Partial<Record<SettingsViewId, string>>> | undefined;
   /** Draws the Instructions view's sections; called only for that view. */
   readonly renderInstructions: (context: SettingsSectionsContext) => ReactNode;
+  /** Draws the robots.txt and sitemap editors (their own features, from the app layer); called only for those views. */
+  readonly renderSearchFiles?: ((view: 'robots' | 'sitemap') => ReactNode) | undefined;
   /** Draws the Agents view (Settings > Agents, from the app layer); called only for that view. */
   readonly renderAgents?: (() => ReactNode) | undefined;
   /** Draws the root's rows (the app layer's reorderable list); the plain list of `views` when absent. */
@@ -30,6 +32,7 @@ export default function ProjectSettingsPanel({
   views,
   renderInstructions,
   renderAgents,
+  renderSearchFiles,
   renderRoot,
   onLeaveView,
   shortcuts,
@@ -54,6 +57,9 @@ export default function ProjectSettingsPanel({
             return renderInstructions(context);
           case 'agents':
             return renderAgents?.();
+          case 'robots':
+          case 'sitemap':
+            return renderSearchFiles?.(view);
           case 'roles':
             // Desktop's Roles are in its Settings dialog; its root never lists this view.
             return undefined;

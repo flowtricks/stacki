@@ -106,6 +106,12 @@ export const ACCESS_FEATURES = [
   'panel:audits',
   /** The Settings panel's Secrets (`.env`) and MCP servers sections, at the rail's foot. Admin only until a role is given it. */
   'panel:projectSettings',
+  /**
+   * The Settings panel's robots.txt and sitemap editors: choosing what search engines and crawlers see, by
+   * structured changes to those files. Their code view, adding the sitemap package and changing astro.config
+   * also need `code:edit`. A role without code permission can reach nothing else through it.
+   */
+  'panel:searchFiles',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -285,6 +291,8 @@ export const CLIENT_DEFAULT_ACCESS: readonly StaticAccessFeature[] = [
   'panel:cms',
   'panel:history',
   'panel:settings',
+  // The owner's choice: clients manage what search engines see. A saved roles file keeps the list it states.
+  'panel:searchFiles',
   'page:create',
   'page:delete',
   'page:rename',
@@ -392,6 +400,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:instructions', label: 'Instructions (in Settings)', labelRef: messageRef('roles.feature.panelInstructions') },
       { feature: 'panel:audits', label: 'Audits', labelRef: messageRef('roles.feature.panelAudits') },
       { feature: 'panel:projectSettings', label: 'Project settings (secrets, MCP servers)', labelRef: messageRef('roles.feature.panelProjectSettings') },
+      { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
     ],
   },
   {
@@ -1180,6 +1189,7 @@ const WITHHELD_WITHOUT_SIDE_PANEL: readonly string[] = [
 
 // A read only role changes nothing in the project, and publishes nothing.
 const WITHHELD_WHEN_READ_ONLY: readonly string[] = [
+  'panel:searchFiles',
   'page:delete',
   'page:rename',
   'publish',

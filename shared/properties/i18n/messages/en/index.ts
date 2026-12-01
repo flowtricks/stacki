@@ -34,6 +34,7 @@ import { messages as recovery } from './recovery';
 import { messages as rail } from './rail';
 import { messages as roles } from './roles';
 import { messages as selectors } from './selectors';
+import { messages as seo } from './seo';
 import { messages as settings } from './settings';
 import { messages as shell } from './shell';
 import { messages as structure } from './structure';
@@ -79,6 +80,7 @@ export const messages = {
   ...rail,
   ...roles,
   ...selectors,
+  ...seo,
   ...settings,
   ...shell,
   ...structure,

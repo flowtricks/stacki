@@ -1,6 +1,6 @@
 import { studioTranslate } from '../../shared/studioTranslate';
 import { readFile, rm, stat } from 'node:fs/promises';
-import { MEDIA_EXT } from '../assets/assetStateTypes';
+import { storedUpload } from '../assets/assetStateTypes';
 import path from 'node:path';
 import { safePath } from '../project/projectServer';
 import { record, string } from '../../shared/validation';
@@ -58,7 +58,7 @@ export class StorageCleanup {
     });
   }
   async afterPublish(files: readonly PublishedFile[], sha: string) {
-    const published = new Map(files.filter((file) => MEDIA_EXT.test(file.path)).map((file) => [file.path, file.sha]));
+    const published = new Map(files.filter((file) => storedUpload(file.path)).map((file) => [file.path, file.sha]));
     return this.coordinator.run(async () => {
       await this.store.rememberPublished(sha, published);
       const inventory = await this.store.inventory();

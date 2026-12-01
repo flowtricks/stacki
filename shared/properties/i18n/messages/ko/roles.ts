@@ -36,6 +36,7 @@ export const messages = {
   'roles.feature.panelInstructions': '지침(설정 안)',
   'roles.feature.panelAudits': '검사',
   'roles.feature.panelProjectSettings': '프로젝트 설정(시크릿, MCP 서버)',
+  'roles.feature.panelSearchFiles': 'Robots.txt 및 사이트맵',
   'roles.feature.panelStyle': '스타일 패널',
   'roles.feature.panelSettings': '설정 패널',
   'roles.feature.pageCreate': '페이지 만들기',

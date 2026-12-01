@@ -36,6 +36,7 @@ export const messages = {
   'roles.feature.panelInstructions': 'निर्देश (सेटिंग में)',
   'roles.feature.panelAudits': 'ऑडिट',
   'roles.feature.panelProjectSettings': 'प्रोजेक्ट सेटिंग (सीक्रेट, MCP सर्वर)',
+  'roles.feature.panelSearchFiles': 'Robots.txt और साइटमैप',
   'roles.feature.panelStyle': 'स्टाइल पैनल',
   'roles.feature.panelSettings': 'सेटिंग पैनल',
   'roles.feature.pageCreate': 'पेज बनाएँ',
