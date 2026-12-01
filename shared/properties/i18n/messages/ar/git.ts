@@ -297,7 +297,6 @@ export const messages = {
   'git.pull.upToDate': 'محدّث بالفعل مع GitHub',
   'git.reminder.chip': 'تغييرات بلا commit منذ {duration}',
   'git.reminder.lines': {
-  'git.restore.fileBodyFinal': 'يعود إلى ما كان عليه في «{subject}». يُستبدل إصدارك الحالي من الملف، ولا يمكن التراجع عن ذلك.',
     zero: '{count} سطر معدّل بلا commit',
     one: 'سطر معدّل واحد بلا commit',
     two: 'سطران معدّلان بلا commit',
@@ -305,6 +304,7 @@ export const messages = {
     many: '{count} سطرًا معدّلًا بلا commit',
     other: '{count} سطر معدّل بلا commit',
   },
+  'git.restore.fileBodyFinal': 'يعود إلى ما كان عليه في «{subject}». يُستبدل إصدارك الحالي من الملف، ولا يمكن التراجع عن ذلك.',
   'git.studio.branchExists': 'هذا الـ branch موجود بالفعل.',
   'git.studio.branchGone': 'هذا الـ branch لم يعد موجودًا.',
   'git.studio.branchLimit': 'يدعم Studio {max} branches كحد أقصى.',

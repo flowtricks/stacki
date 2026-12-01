@@ -275,12 +275,12 @@ export const messages = {
   'git.pull.upToDate': 'Aktualne względem GitHub',
   'git.reminder.chip': 'Niezatwierdzone zmiany od {duration}',
   'git.reminder.lines': {
-  'git.restore.fileBodyFinal': 'Wraca do stanu z „{subject}”. Obecna wersja pliku zostaje zastąpiona i nie można tego cofnąć.',
     one: '{count} zmieniona linia niezatwierdzona',
     few: '{count} zmienione linie niezatwierdzone',
     many: '{count} zmienionych linii niezatwierdzonych',
     other: '{count} zmienionej linii niezatwierdzonej',
   },
+  'git.restore.fileBodyFinal': 'Wraca do stanu z „{subject}”. Obecna wersja pliku zostaje zastąpiona i nie można tego cofnąć.',
   'git.studio.branchExists': 'Ta gałąź już istnieje.',
   'git.studio.branchGone': 'Ta gałąź już nie istnieje.',
   'git.studio.branchLimit': 'Studio obsługuje co najwyżej {max} gałęzi.',

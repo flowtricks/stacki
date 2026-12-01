@@ -282,12 +282,12 @@ export const messages = {
   'git.pull.upToDate': 'Уже синхронизировано с GitHub',
   'git.reminder.chip': 'Незакоммиченные изменения: {duration}',
   'git.reminder.lines': {
-  'git.restore.fileBodyFinal': 'Он вернётся к тому, каким был в «{subject}». Текущая версия файла будет заменена, и это нельзя отменить.',
     one: '{count} изменённая строка не закоммичена',
     few: '{count} изменённые строки не закоммичены',
     many: '{count} изменённых строк не закоммичено',
     other: '{count} изменённой строки не закоммичено',
   },
+  'git.restore.fileBodyFinal': 'Он вернётся к тому, каким был в «{subject}». Текущая версия файла будет заменена, и это нельзя отменить.',
   'git.studio.branchExists': 'Такая ветка уже существует.',
   'git.studio.branchGone': 'Этой ветки больше нет.',
   'git.studio.branchLimit': 'Studio поддерживает не более {max} веток.',
