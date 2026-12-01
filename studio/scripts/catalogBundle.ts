@@ -6,9 +6,14 @@
 // language's `index.ts` holds every message inline. A namespace that Studio imports on its own
 // (STANDALONE_NAMESPACES) stays a file of its own, and the index spreads it.
 //
-// The types survive the merge: English's keys still define `MessageKey`, and every other language
-// still `satisfies CatalogOf<MessageKey>`, so a missing or unknown key fails Studio's type check,
-// in an installed project too.
+// Every language but English carries its messages as a list of values in English's key order, not
+// as key: value pairs, so a release holds each of the ~8,700 keys once instead of eighteen times:
+// the keys were about 285 KB per language, 4.8 MB of a release that installed clients cap at
+// 32,000,000 bytes (LEGACY_CLIENTS). English still spells every key and defines `MessageKey`.
+// The pairing is proven three times: here (each language's keys equal English's, so a missing or
+// unknown key stops the assemble), in the generated module (the count and the first and last
+// English keys are checked when it loads, so a stale pairing throws rather than mislabels), and in
+// test/catalogBundle.test.ts (every assembled language holds exactly its source's messages).
 //
 // This module runs only where the Stacki source is (assemble.ts). It ships because assemble.ts
 // does, so it imports nothing from outside Studio.
@@ -62,12 +67,25 @@ export async function planCatalogs(root: string, inventory: readonly string[]): 
   for (const [locale, namespaces] of locales) {
     // A language without an index has nothing to merge into: that is a broken inventory.
     assert(namespaces.includes('index'), `The shared source inventory lists ${locale} catalogs without their index`);
-    bundles.set(`${CATALOG_ROOT}${locale}/index.ts`, await bundleLocale(root, locale, namespaces));
+  }
+  // English first: its key order is the order every other language's values are listed in.
+  const english = locales.get('en');
+  const englishEntries = english === undefined ? undefined : await localeEntries(root, 'en', english);
+  for (const [locale, namespaces] of locales) {
+    const entries = locale === 'en' && englishEntries !== undefined ? englishEntries : await localeEntries(root, locale, namespaces);
+    const standalone = STANDALONE_NAMESPACES.filter((name) => namespaces.includes(name));
+    const text =
+      locale === 'en' || englishEntries === undefined
+        ? catalogSource(locale, standalone, entries)
+        : orderedCatalogSource(locale, standalone, inEnglishOrder(locale, entries, englishEntries));
+    assert(text.length <= CATALOG_BUNDLE_LIMITS.bundleCharsMax, `The ${locale} catalog is larger than one release file may be`);
+    bundles.set(`${CATALOG_ROOT}${locale}/index.ts`, text);
   }
   return { files, bundles };
 }
 
-async function bundleLocale(root: string, locale: string, namespaces: readonly string[]): Promise<string> {
+// A language's own messages, without those its standalone namespaces hold (they are spread in).
+async function localeEntries(root: string, locale: string, namespaces: readonly string[]): Promise<readonly (readonly [string, unknown])[]> {
   const folder = path.join(root, CATALOG_ROOT, locale);
   const merged = await readMessages(path.join(folder, 'index.ts'));
   const standalone = STANDALONE_NAMESPACES.filter((name) => namespaces.includes(name));
@@ -79,13 +97,53 @@ async function bundleLocale(root: string, locale: string, namespaces: readonly s
       spread.add(key);
     }
   }
-  const text = catalogSource(
-    locale,
-    standalone,
-    [...merged].filter(([key]) => !spread.has(key)),
-  );
-  assert(text.length <= CATALOG_BUNDLE_LIMITS.bundleCharsMax, `The ${locale} catalog is larger than one release file may be`);
-  return text;
+  return [...merged].filter(([key]) => !spread.has(key));
+}
+
+// The language's values, in English's key order; its keys must be English's exactly.
+function inEnglishOrder(
+  locale: string,
+  entries: readonly (readonly [string, unknown])[],
+  english: readonly (readonly [string, unknown])[],
+): readonly (readonly [string, unknown])[] {
+  const own = new Map(entries);
+  assert(own.size === entries.length, `${locale} names a key twice`);
+  assert(own.size === english.length, `${locale} has ${own.size} messages outside its standalone namespaces; English has ${english.length}`);
+  return english.map(([key]) => {
+    assert(own.has(key), `${locale} has no message for ${key}`);
+    // Object key order is insertion order only for keys that are not array indexes.
+    assert(!/^\d+$/.test(key), `A message key is not a number: ${key}`);
+    return [key, own.get(key)] as const;
+  });
+}
+
+function orderedCatalogSource(locale: string, standalone: readonly string[], entries: readonly (readonly [string, unknown])[]): string {
+  const first = entries[0]?.[0];
+  const last = entries.at(-1)?.[0];
+  assert(first !== undefined, `The ${locale} catalog has messages`);
+  assert(last !== undefined, `The ${locale} catalog has a last message`);
+  return [
+    `// Generated by Stacki's assemble step: every namespace of the ${locale} catalog, merged (scripts/catalogBundle.ts). The`,
+    "// values are listed in the English catalog's key order, so the release carries each key once.",
+    "import type { CatalogOf, MessageValue } from '../../../../core/i18n/catalog';",
+    "import { messages as english, type MessageKey } from '../en/index';",
+    ...standalone.map((name) => `import { messages as ${name} } from './${name}';`),
+    '',
+    'const values: readonly MessageValue[] = [',
+    ...entries.map(([, value]) => `${literal(value)},`),
+    '];',
+    '',
+    `const keys = Object.keys(english).slice(0, ${entries.length});`,
+    `if (values.length !== ${entries.length} || keys[0] !== ${quoted(first)} || keys.at(-1) !== ${quoted(last)}) {`,
+    `  throw new Error('The ${locale} catalog does not line up with the English one: assemble Studio again.');`,
+    '}',
+    '',
+    'export const messages = {',
+    '  ...Object.fromEntries(keys.map((key, index) => [key, values[index]])),',
+    ...standalone.map((name) => `  ...${name},`),
+    '} as CatalogOf<MessageKey>;',
+    '',
+  ].join('\n');
 }
 
 function catalogSource(locale: string, standalone: readonly string[], entries: readonly (readonly [string, unknown])[]): string {
