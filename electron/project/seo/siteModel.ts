@@ -205,6 +205,15 @@ export function outsideSources(model: SiteModel, target: 'robots' | 'sitemap'): 
   return found;
 }
 
+// Build scripts and host rules are only reported. Their files (package.json, netlify.toml, vercel.json) can
+// hold settings and secrets that have nothing to do with these editors, so the code view never opens them.
+const MAKERS: ReadonlySet<SeoSource['kind']> = new Set(['public-file', 'endpoint', 'integration']);
+
+/** The project files that make the file: what an editor's code view may show. */
+export function makerFiles(sources: readonly SeoSource[]): readonly string[] {
+  return [...new Set(sources.flatMap((source) => (MAKERS.has(source.kind) && source.file !== undefined ? [source.file] : [])))];
+}
+
 /** Whether the built site can be read, and the text of one of its files. */
 export function builtFile(model: Pick<SiteModel, 'root' | 'outputDirectory'>, name: string): string | undefined {
   // Server adapters put the static part of a build in `dist/client`.

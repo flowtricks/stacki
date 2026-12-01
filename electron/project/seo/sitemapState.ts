@@ -9,7 +9,7 @@ import { projectText } from './seoFiles';
 import { importedSettingsFile, SETTINGS_FILE_NAME } from './sitemapManaged';
 import { readSitemapOptions, SITEMAP_PACKAGE, sitemapIntegration, type SitemapIntegration, type SitemapOptions } from './sitemapOptions';
 import { previewSitemap } from './sitemapPreview';
-import { builtFile, outsideSources, servedPath, siteUrl, type SiteModel } from './siteModel';
+import { builtFile, makerFiles, outsideSources, servedPath, siteUrl, type SiteModel } from './siteModel';
 
 export interface SitemapDescription {
   readonly view: SitemapView;
@@ -257,10 +257,10 @@ export function describeSitemap(model: SiteModel, chosen: string | undefined): S
   }
   const codeFiles = [
     ...(chosenStatic === undefined ? [] : [chosenStatic]),
-    ...(view.kind === 'integration' || view.kind === 'generated' ? sources.flatMap((source) => (source.file === undefined ? [] : [source.file])) : []),
     ...(view.kind === 'file' || view.kind === 'unreadable' ? [view.file] : []),
+    ...(view.kind === 'integration' || view.kind === 'generated' ? makerFiles(sources) : []),
     ...(settingsFile === undefined ? [] : [settingsFile]),
-    ...sources.flatMap((source) => (source.file === undefined ? [] : [source.file])),
+    ...makerFiles(sources),
   ];
   return {
     view,

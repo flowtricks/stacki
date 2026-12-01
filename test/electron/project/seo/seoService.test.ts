@@ -384,6 +384,15 @@ test('endpoints, other integrations, build scripts, redirects and hosts are dete
     read(integration, 'sitemap').sources.map((source) => source.kind),
     ['build-script'],
   );
+  // Files that only mention these files can hold unrelated secrets: reported, never opened.
+  assert.deepEqual(
+    made.codeFiles.map((entry) => entry.file),
+    ['astro.config.mjs', 'public/robots.txt'],
+  );
+  for (const file of ['netlify.toml', 'package.json']) {
+    const opened = service().readSource(integration, { target: 'robots', file }, CODE);
+    assert.ok(!opened.ok && opened.error.code === 'denied', file);
+  }
   const starlight = seoProject({
     'astro.config.mjs': "import starlight from '@astrojs/starlight';\nexport default { site: 'https://x.test', integrations: [starlight({ title: 'x' })] };\n",
   });

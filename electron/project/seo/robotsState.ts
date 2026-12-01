@@ -6,7 +6,7 @@ import { toRecord } from '../../../shared/core/record';
 import type { RobotsView, SeoNote, SeoSetup, SeoSource } from '../../../shared/properties/seo/seoContract';
 import { hasControlCharacter } from '../../../shared/properties/seo/seoValues';
 import { literalOf } from '../astroConfig/configAst';
-import { builtFile, outsideSources, siteUrl, type SiteModel } from './siteModel';
+import { builtFile, makerFiles, outsideSources, siteUrl, type SiteModel } from './siteModel';
 import { projectText, readProjectFile } from './seoFiles';
 
 export interface RobotsDescription {
@@ -142,7 +142,7 @@ export function describeRobots(model: SiteModel): RobotsDescription {
       notes.push({ code: 'not-enabled', detail: name });
     }
   }
-  const codeFiles = [...new Set(sources.flatMap((source) => (source.file === undefined ? [] : [source.file])))];
+  const codeFiles = makerFiles(sources);
   const base = { sources, notes, codeFiles };
   const active = sources[0];
   if (active === undefined) {

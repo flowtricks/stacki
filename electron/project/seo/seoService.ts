@@ -118,7 +118,7 @@ export class SeoService {
   }
 
   private codeFiles(files: readonly string[]): readonly SeoCodeFile[] {
-    return files.map((file) => ({ file, writable: file !== 'package.json' && this.host.canSave(file) }));
+    return files.map((file) => ({ file, writable: this.host.canSave(file) }));
   }
 
   read(root: string, request: SeoReadRequest): SeoState {
