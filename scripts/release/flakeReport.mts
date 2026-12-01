@@ -14,6 +14,7 @@
 // The parsing and the tally are pure (tested in test/scripts/release/flakeReport.test.ts); only
 // main() talks to GitHub.
 
+import { pathToFileURL } from 'node:url';
 import { runChild } from '../policy/child.mts';
 import { assert } from '../policy/assert.mts';
 
@@ -205,6 +206,6 @@ function main(): void {
   }
 }
 
-if (import.meta.main) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main();
 }
