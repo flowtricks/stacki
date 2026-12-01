@@ -24,6 +24,7 @@
 import fs from 'node:fs';
 import { assert } from '../../shared/core/assert';
 import { CMS_REMOTE_LIMITS, type RemoteFieldGroup } from '../../shared/properties/cmsRemote';
+import { identifierMention, identifierMentionSource } from '../../shared/page/identifierMention';
 import {
   REMOTE_SCHEMA_LIMITS,
   type RemoteOption,
@@ -275,7 +276,7 @@ function subtitleParts(
   const built = prepare === undefined ? undefined : /\bsubtitle\s*:([^\n]*)/.exec(prepare)?.[1];
   if (built !== undefined) {
     return candidates
-      .map((entry) => ({ entry, at: built.search(new RegExp(`\\b${entry.key}\\b`)) }))
+      .map((entry) => ({ entry, at: built.search(identifierMention(entry.key)) }))
       .filter((found) => found.at !== -1)
       .sort((left, right) => left.at - right.at)
       .map((found) => found.entry);
@@ -307,14 +308,17 @@ function inlineHelpers(body: string, text: string): string {
       continue;
     }
     const keys = text.slice(open + 1, close);
-    out = out.replace(new RegExp(`(\\.\\.\\.\\s*)?\\b${name}\\(([^()]{0,400})\\)`, 'g'), (call: string, spread: string | undefined, args: string) => {
-      const values = entries(args).map((arg) => /^\s*(["'`])([^"'`]*)\1\s*$/.exec(arg)?.[2]);
-      if (values.length !== params.length || values.some((value) => value === undefined)) {
-        return call;
-      }
-      const filled = withArguments(keys, params, values);
-      return spread === undefined ? `{${filled}}` : filled;
-    });
+    out = out.replace(
+      new RegExp(`(\\.\\.\\.\\s*)?${identifierMentionSource(name)}\\(([^()]{0,400})\\)`, 'g'),
+      (call: string, spread: string | undefined, args: string) => {
+        const values = entries(args).map((arg) => /^\s*(["'`])([^"'`]*)\1\s*$/.exec(arg)?.[2]);
+        if (values.length !== params.length || values.some((value) => value === undefined)) {
+          return call;
+        }
+        const filled = withArguments(keys, params, values);
+        return spread === undefined ? `{${filled}}` : filled;
+      },
+    );
   }
   return out;
 }
@@ -326,7 +330,7 @@ function withArguments(keys: string, params: readonly string[], values: readonly
   params.forEach((param, index) => {
     const literal = JSON.stringify(values[index] ?? '');
     out = out
-      .replace(new RegExp(`(:\\s*)${param}\\b`, 'g'), `$1${literal}`)
+      .replace(new RegExp(`(:\\s*)${identifierMentionSource(param)}`, 'g'), `$1${literal}`)
       .replace(new RegExp(`(^|[{,\\s])${param}(\\s*(?:,|}|$))`, 'g'), `$1${param}: ${literal}$2`);
   });
   return out;

@@ -18,6 +18,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { parseLoopHead, loopSourcePath } from '../../shared/page/loopSource';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 import { encodeYamlScalar, findYamlValue, isYamlQuote, lineAt, type YamlQuote } from './boundTextYaml';
 
 export const BOUND_TEXT_LIMITS = {
@@ -498,7 +499,7 @@ async function lookupInModule(context: Context, unit: Unit, name: string, steps:
   if (destructured?.kind === 'value') {
     return evaluate(context, unit, destructured.init, [{ kind: 'key', name: destructured.key }, ...steps], want);
   }
-  if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}\\s*=\\s*Astro\\.props`).test(unit.code) || name === 'Astro') {
+  if (new RegExp(`\\{[^}]*${identifierMentionSource(name)}[^}]*\\}\\s*=\\s*Astro\\.props`).test(unit.code) || name === 'Astro') {
     return blocked('prop', unit.file, `${name} is a prop this file receives.`);
   }
   return blocked('runtime', unit.file, `${name} is not a constant this file writes out.`);
@@ -584,7 +585,8 @@ async function exportList(
     if (local === undefined) {
       continue;
     }
-    const aliased = after !== undefined && new RegExp(`\\b${text(unit, local)}\\s+as\\s+${text(unit, after)}\\b`).test(spelled);
+    const aliased =
+      after !== undefined && new RegExp(`${identifierMentionSource(text(unit, local))}\\s+as\\s+${identifierMentionSource(text(unit, after))}`).test(spelled);
     const exportedName = aliased && after !== undefined ? text(unit, after) : text(unit, local);
     if (exportedName !== name) {
       continue;

@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { readComponentSources, packageSourcePath } from '../lib/componentSources';
 import { componentSourceRoot } from '../../shared/properties/componentSources';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 
 // ---------------------------------------------------------------------------
 // Source files behind a symbol
@@ -98,13 +99,14 @@ export function resolveImportPath(projectPath: string, fromFile: string, spec: s
 
 // 1-based line of `name`'s top-level declaration, so the editor can open on it.
 export function declarationLine(text: string, name: string) {
-  if (!name) {
+  const identifier = String(name ?? '').replace(/[^\w$]/g, '');
+  if (!identifier) {
     return 0;
   }
   const re = new RegExp(
     // `[ \t]*`, not `\s*`: with the m flag `\s` eats the newlines before the
     // declaration, and the match would start on a blank line above it.
-    `^[ \\t]*(?:export\\s+)?(?:const|let|var|function|class)\\s+` + `${String(name).replace(/[^\w$]/g, '')}\\b`,
+    `^[ \\t]*(?:export\\s+)?(?:const|let|var|function|class)\\s+${identifierMentionSource(identifier)}`,
     'm',
   );
   const match = re.exec(text);

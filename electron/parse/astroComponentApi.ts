@@ -5,6 +5,7 @@ import type { RenderTag } from './astroParserTypes';
 import { VOID_ELEMENTS, required } from './astroAttrs';
 import { skipStringOrComment } from './astroScan';
 import { frontmatterOf } from './astroFence';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 
 // The slot a use of `Astro.slots` is about, and the const it was read into.
 //
@@ -174,7 +175,7 @@ function dynamicTagLiterals(frontmatter: string, name: string): string[] {
   if (alias) {
     return [alias.tag];
   }
-  const decl = frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`));
+  const decl = frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${identifierMentionSource(name)}\\s*=\\s*([^;\\n]+)`));
   if (!decl) {
     return [];
   }
@@ -191,7 +192,9 @@ function dynamicTagLiterals(frontmatter: string, name: string): string[] {
     return [];
   }
   // `const Tag = tag` — the default sits in the destructure or its own const.
-  const viaDefault = frontmatter.match(new RegExp(`\\b${ident[1]}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`));
+  const viaDefault = frontmatter.match(
+    new RegExp(`${identifierMentionSource(required(ident[1], 'Dynamic tag name capture'))}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`),
+  );
   return viaDefault ? [required(viaDefault[1], 'Dynamic tag default capture')] : [];
 }
 
@@ -268,7 +271,7 @@ export function rootTag(source: string): RenderTag | undefined {
   if (alias) {
     return alias;
   }
-  const decl = frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`));
+  const decl = frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${identifierMentionSource(name)}\\s*=\\s*([^;\\n]+)`));
   if (!decl) {
     return undefined;
   }
@@ -278,7 +281,7 @@ export function rootTag(source: string): RenderTag | undefined {
   const ident = expr.match(/^([A-Za-z_$][\w$]*)$/);
   if (ident) {
     const prop = required(ident[1], 'Dynamic tag prop capture');
-    const dflt = frontmatter.match(new RegExp(`\\b${prop}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`));
+    const dflt = frontmatter.match(new RegExp(`${identifierMentionSource(prop)}\\s*=\\s*["'\`]([A-Za-z][\\w-]*)["'\`]`));
     return dflt ? { prop, tag: required(dflt[1], 'Root tag default capture').toLowerCase() } : { prop };
   }
   // `const Tag = isLink ? "a" : "button"` — it's one of these, and which
@@ -311,7 +314,7 @@ export function rootComponent(source: string): string | undefined {
   if (destructuredTag(frontmatter, name)) {
     return undefined;
   }
-  if (frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`))) {
+  if (frontmatter.match(new RegExp(`\\b(?:const|let|var)\\s+${identifierMentionSource(name)}\\s*=\\s*([^;\\n]+)`))) {
     return undefined;
   }
   return name;

@@ -19,6 +19,7 @@ import { assert } from '../../shared/core/assert';
 import { described, englishText, messageRef, type Described, type MessageKey, type MessageRef } from '../../shared/properties/i18n/messageRef';
 import { toDigest } from '../../shared/core/brand';
 import { keepMatcher, stylesheetLockMatcher, type StyleKeepList } from '../../shared/properties/styleKeepList';
+import { BLOCK_ATTRIBUTES } from '../../shared/page/blockAttributes';
 import {
   SELECTOR_USAGE_LIMITS,
   selectorEntryId,
@@ -437,7 +438,7 @@ function combined(weaknesses: readonly Weakness[]): Weakness | undefined {
 // For data flow a component is its frontmatter and template, which run on the
 // server and pass props down through imports. Its <script> runs in the browser
 // and never reaches a template, so script bodies are left out.
-const SCRIPT_BLOCK = /(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi;
+const SCRIPT_BLOCK = new RegExp(`(<script\\b${BLOCK_ATTRIBUTES})([\\s\\S]*?)(<\\/script\\s*>)`, 'gi');
 
 function serverText(text: string): string {
   return text.replace(SCRIPT_BLOCK, (_match, open: string, body: string, close: string) => open + body.replace(/[^\n]/g, ' ') + close);

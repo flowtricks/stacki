@@ -9,6 +9,7 @@ import type { InsertableComponent } from '../../features/palette/componentVisibi
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import type { ImportDecl, PageModel, PageNode } from '../../../shared/page/pageNode';
+import { identifierMention } from '../../../shared/page/identifierMention';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE } from '../../features/palette/astroAssets';
 import type { Rename, TagOption } from '../../features/props/propNodeEditors';
 import { frontmatterGesture, propsGesture, sequence, tagRenameGesture, wrapGesture } from '../../editor/editGestures';
@@ -359,7 +360,7 @@ export function withPrunedImports(model: EditorModel): EditorModel {
   // because the cost of a false positive is a stray import and the cost of a
   // false negative is deleting something the page still needs.
   const code = codeText(model);
-  const mentioned = (name: string): boolean => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(code);
+  const mentioned = (name: string): boolean => identifierMention(name).test(code);
   const imports = model.imports.filter((i) => !prunableImport(i) || used.has(i.name) || mentioned(i.name));
   return imports.length === model.imports.length ? model : { ...model, imports };
 }

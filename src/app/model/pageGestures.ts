@@ -28,6 +28,7 @@ import { findImportPath, rebaseProjectImport, type ImportPaths } from '../../ipc
 import { newId, defaultText, voided, frontmatterOf } from './nodeFactory';
 import { STYLE_GLOBAL_ATTRIBUTE } from './styleBlockScope';
 import { assert } from '../../../shared/core/assert';
+import { identifierMention } from '../../../shared/page/identifierMention';
 import { chooseImportPath } from './pageModelGestures';
 export { ASSET_IMPORT_RE, chooseImportPath, COMPONENT_IMPORT_RE, prunableImport, withLayoutField, withPrunedImports } from './pageModelGestures';
 
@@ -289,8 +290,7 @@ export async function pasteNeeds(
   // the code hanging off it — `options={jobs}`, a loop's `posts.map`, a
   // condition's test.
   const names = namesUsedIn([clip.node]);
-  const knows = (nm: string): boolean =>
-    model.imports.some((i) => i.name === nm) || new RegExp(`\\b${nm.replace(/\$/g, '\\$')}\\b`).test(model.extraFrontmatter || '');
+  const knows = (nm: string): boolean => model.imports.some((i) => i.name === nm) || identifierMention(nm).test(model.extraFrontmatter || '');
   const missing = [...names].filter((nm) => !knows(nm));
   // A component this project has is imported from where it actually lives,
   // whatever the page it was copied from called it.
