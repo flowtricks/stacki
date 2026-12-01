@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+import SpillCard from '../components/SpillCard.astro';
+import OverlapCard from '../components/OverlapCard.astro';
+import LinkCard from '../components/LinkCard.astro';
+import ComposedCard from '../components/ComposedCard.astro';
+import TextParagraph from '../components/TextParagraph.astro';
+import OwnWordsCard from '../components/OwnWordsCard.astro';
+import SlotCard from '../components/SlotCard.astro';
+import Wrapper from '../components/Wrapper.astro';
+
+const lorem = 'Lorem ipsum dolor sit amet';
+const items = [
+  { title: 'Atlas', body: 'First loop words' },
+  { title: 'Orbit', body: 'Second loop words' },
+];
+const shared = [
+  { title: 'North', body: lorem },
+  { title: 'South', body: lorem },
+];
+---
+
+<Layout>
+  <div class="grid">
+    <div id="plain"><FeatureCard title="Global" body="Plain body words that wrap onto a second line of the card" /></div>
+    <div id="typed"><FeatureCard title="Typed" body="Words beside the typed heading" /></div>
+    <div id="composed"><ComposedCard heading="Composed" text="Composed body words" /></div>
+    <div id="retyped"><ComposedCard heading="Retyped" text="Words beside the retyped heading" /></div>
+    <div id="spill"><SpillCard title="Spill" body="These words run on well past the one line their box has room for" /></div>
+    <div id="clipped"><SpillCard title="Clipped" body="These words are cut off after the one line their box has room for" clipped /></div>
+    <div id="overlap"><OverlapCard title="Overlap" body="Words painted over the heading box" /></div>
+    <div id="linked"><LinkCard title="Linked" body="Words under a stretched link" /></div>
+    <div id="own"><OwnWordsCard title="Owned" /></div>
+    <div id="loop">{items.map((item) => <FeatureCard title={item.title} body={item.body} />)}</div>
+    <div id="shared">{shared.map((item) => <FeatureCard title={item.title} body={item.body} />)}</div>
+    <div id="nested"><Wrapper><FeatureCard title="Nested" body="Nested body words" /></Wrapper></div>
+    <div id="others">
+      <SlotCard><h3 class="heading">Slotted</h3><p class="text">Slotted body words</p></SlotCard>
+      <TextParagraph>A paragraph that is its whole component</TextParagraph>
+    </div>
+  </div>
+</Layout>

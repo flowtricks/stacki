@@ -1,0 +1,15 @@
+---
+const { title, body, clipped } = Astro.props;
+---
+
+<div class:list={['spill', clipped && 'is-clipped']}>
+  <h3 class="heading">{title}</h3>
+  <p class="text">{body}</p>
+</div>
+
+<style is:global>
+  .spill { padding: 14px 14px 60px; background: #151515; color: #fff; }
+  .spill .heading { width: fit-content; margin: 0 0 12px; font-size: 20px; line-height: 1.2; }
+  .spill .text { height: 20px; margin: 0; font-size: 14px; line-height: 20px; }
+  .spill.is-clipped .text { overflow: hidden; }
+</style>

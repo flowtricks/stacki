@@ -45,6 +45,8 @@ export const TEST_SUITES: Readonly<Record<string, SuiteOptions>> = {
   // its timing assumptions hold.
   'test/renderer/style/selectorWell.test.js': { phase: 'alone' },
   'test/electron/project/thumbs.test.js': { phase: 'alone', runner: 'electron' },
+  // The canvas selection table: real mouse input in one hidden window of the built app, on a real Astro dev server.
+  'test/electron/app/canvasSelection.test.js': { phase: 'alone', build: 'renderer' },
   // Both hold the longest event-loop block to lagMsBound(). In the pool, fifteen other suites share a CI runner's
   // three or four cores, so the process is descheduled mid-slice and the measured block is the neighbours' work,
   // not this code's (331 ms on a macOS runner for slices that take about 30 ms alone). Alone, it measures the code.
