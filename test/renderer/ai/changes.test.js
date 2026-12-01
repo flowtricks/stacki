@@ -296,7 +296,7 @@ test('the diff view names the file, counts the change, numbers the lines and sig
 test('the words that changed inside an edited line are marked', async (context) => {
   const { container, root } = await mountDiff({ path: '/site/src/a.ts', ...DIFFS['/site/src/a.ts'] });
   context.after(() => act(() => root.unmount()));
-  const marks = [...container.querySelectorAll('.ai-diff-word')].map((element) => element.textContent);
+  const marks = [...container.querySelectorAll('.history-diff-word')].map((element) => element.textContent);
   assert.deepEqual(marks, ['2', '3']);
 });
 

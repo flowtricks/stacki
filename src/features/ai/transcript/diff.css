@@ -64,15 +64,6 @@
 .ai-diffview .history-diff-code {
   padding-right: 12px; /* physical: diff gutter inside LTR region */
 }
-/* The words that changed inside an edited line: a stronger fill of the line's own colour. */
-.ai-diffview .history-diff-line.added .ai-diff-word {
-  background: rgba(48, 193, 88, 0.3);
-  border-radius: 2px;
-}
-.ai-diffview .history-diff-line.deleted .ai-diff-word {
-  background: rgba(255, 69, 58, 0.3);
-  border-radius: 2px;
-}
 .ai-diffview-gap {
   position: sticky;
   left: 0; /* physical: sticky inside LTR diff scroller */

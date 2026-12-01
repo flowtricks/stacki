@@ -10,21 +10,13 @@
 import { useMemo, useState } from 'react';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
-import { CodeTokens, useCodeLines } from '../../../ui/CodeBlock';
+import { useCodeLines } from '../../../ui/CodeBlock';
 import { languageFor, type CodeLine } from '../../../ui/codeHighlight';
+import { DiffCode } from '../../../ui/DiffCode';
+import { wordRangesByRow, type CharRange } from '../../../ui/diffWords';
 import { ExpandVerticalIcon } from '../../../ui/Icons';
-import type { DiffRow } from '../lineDiff';
-import {
-  buildFileDiff,
-  countsLabel,
-  DIFF_VIEW_LIMITS,
-  markTokens,
-  visibleBlocks,
-  wordRangesByRow,
-  type CharRange,
-  type DiffBlock,
-  type FileDiff,
-} from './diffModel';
+import type { DiffRow } from '../../../lib/lineDiff';
+import { buildFileDiff, countsLabel, DIFF_VIEW_LIMITS, visibleBlocks, type DiffBlock, type FileDiff } from './diffModel';
 import './diff.css';
 import { relativePath } from './paths';
 
@@ -147,17 +139,7 @@ function Line({ row, line, marks }: { readonly row: DiffRow; readonly line: Code
     <div className={`history-diff-line ${row.kind}`}>
       <span className="history-diff-number">{row.kind === 'deleted' ? row.before : row.after}</span>
       <span className="history-diff-sign">{row.kind === 'added' ? '+' : row.kind === 'deleted' ? '−' : ''}</span>
-      <span className="history-diff-code">
-        {row.text === '' ? ' ' : marks === undefined || line === undefined ? <CodeTokens line={line} /> : <MarkedCode line={line} marks={marks} />}
-      </span>
+      <DiffCode text={row.text} line={line} marks={marks} />
     </div>
   );
-}
-
-function MarkedCode({ line, marks }: { readonly line: CodeLine; readonly marks: readonly CharRange[] }) {
-  return markTokens(line, marks).map((token, index) => (
-    <span key={index} className={token.marked === 'changed' ? 'code-token ai-diff-word' : 'code-token'} style={token.style}>
-      {token.text}
-    </span>
-  ));
 }
