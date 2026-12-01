@@ -10,7 +10,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule.js');
 const { measureOperation, scaleMegabytes } = loadRenderer('test/helpers/scaleFixtures.ts');
-const { diffRows } = loadRenderer('src/features/ai/lineDiff.ts');
+const { diffRows } = loadRenderer('src/lib/lineDiff.ts');
 
 const LINE_CHARS = 40;
 

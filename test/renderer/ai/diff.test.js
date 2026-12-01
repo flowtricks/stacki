@@ -16,7 +16,8 @@ fs.mkdirSync(path.dirname(output), { recursive: true });
 esbuild.buildSync({
   stdin: {
     contents: [
-      "export * from './src/features/ai/lineDiff';",
+      "export * from './src/lib/lineDiff';",
+      "export * from './src/ui/diffWords';",
       "export * from './src/features/ai/transcript/diffModel';",
       "export * from './src/features/ai/transcript/messageModel';",
       "export * from './src/features/ai/transcript/permissionModel';",
@@ -259,7 +260,7 @@ test('word ranges pair the k-th deletion with the k-th addition and stop at the 
     lines(500, (index) => `value ${index} old`),
     lines(500, (index) => `value ${index} new`),
   );
-  assert.ok(model.wordRangesByRow(many.rows).size <= model.DIFF_VIEW_LIMITS.wordPairsMax * 2);
+  assert.ok(model.wordRangesByRow(many.rows).size <= model.DIFF_WORD_LIMITS.wordPairsMax * 2);
 });
 
 test('marking tokens cuts a coloured line at range edges and keeps each token its colour', () => {

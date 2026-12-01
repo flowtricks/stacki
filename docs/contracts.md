@@ -2999,8 +2999,9 @@ the task, so the prompt goes to the clipboard.
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
 unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
-uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts` and `lineDiff.ts`
-(shared head and tail are set aside before alignment, so one edit in a long file stays exact). `ChangesCard`
+uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
+(shared head and tail are set aside before alignment, so one edit in a long file stays exact) and
+`src/ui/diffWords.ts` (the marked words, drawn by `src/ui/DiffCode.tsx`). `ChangesCard`
 shows "N files changed +A −R" with a row per file; the counts come from `ai:diff` for pending files
 (`changeDiffs.ts` asks once per file and remembers the counts after Keep or Undo, because the host keeps
 no text for a settled file). Its Keep, Undo, Keep all and Undo all call the caller's `onReview`, which
@@ -3021,7 +3022,7 @@ it sends one HTTP request per message to the model the server is configured with
 session to steer, queue, compact or fork. What is shared is drawn, not reimplemented: Studio's inventory
 (`studio/scripts/shared-source.json`) vendors Desktop's `Menu`, `LoaderDots`, the chip editor (`ChipPicker`,
 `chipEditor`, `chipTrigger`), the sectioned drag (`useSectionedDrag`), `DiffView` with `diffModel.ts`,
-`lineDiff.ts` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
+`lineDiff.ts`, `diffWords.ts`, `DiffCode.tsx` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
 `transcript.css`, `diff.css` and `mentions.css`, so Studio's composer, chat list, diff card and "Worked for
 12s" line carry Desktop's classes. Studio adds only adapters over its own transport and storage: the status
 line's model chip (a `Menu` of the server's models; no effort, mode or context ring, since the model has no
