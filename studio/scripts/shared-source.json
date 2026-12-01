@@ -2340,7 +2340,6 @@
     "src/ui/HtmlField.tsx",
     "src/ui/HtmlImages.tsx",
     "src/ui/HtmlLinkEditor.tsx",
-    "src/ui/HtmlSourceEditor.tsx",
     "src/ui/HtmlTableMenu.tsx",
     "src/ui/HtmlToolbar.tsx",
     "src/ui/IconBase.tsx",

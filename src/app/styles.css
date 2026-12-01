@@ -7342,6 +7342,10 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   gap: 4px;
   margin-bottom: 4px;
 }
+.cms-list-row > .props-field {
+  flex: 1;
+  min-width: 0;
+}
 .cms-list-row .ghost {
   padding: 3px;
   color: var(--text-faint);
@@ -8258,6 +8262,9 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .content-simple-row > *:first-child {
   flex: 1;
   min-width: 0;
+}
+.content-rich-item > .cms-field-head {
+  justify-content: flex-end;
 }
 .content-open-item {
   padding: 10px;

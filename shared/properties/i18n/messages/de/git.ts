@@ -142,7 +142,7 @@ export const messages = {
   'git.conflict.yourEdit': 'Deine Änderung',
   'git.conflict.yourEdits': 'Deine Änderungen',
   'git.discard.body':
-    'Die Datei geht zurück auf den Stand der letzten gespeicherten Version. Alles, was du seitdem darin geändert hast, geht verloren, und das lässt sich nicht rückgängig machen.',
+    'Die Datei geht zurück auf den Stand des letzten Commits. Alles, was du seitdem darin geändert hast, geht verloren, und das lässt sich nicht rückgängig machen.',
   'git.discard.confirm': 'Änderungen verwerfen',
   'git.discard.done': 'Änderungen an {name} verworfen',
   'git.discard.title': 'Änderungen an {name} verwerfen?',
@@ -217,7 +217,7 @@ export const messages = {
   'git.file.moved.why': 'Diese Datei wurde verschoben oder umbenannt',
   'git.file.new': 'Neu',
   'git.file.new.inVersion': 'Neu in dieser Version',
-  'git.file.new.why': 'Diese Datei ist neu – sie ist nicht in der zuletzt gespeicherten Version',
+  'git.file.new.why': 'Diese Datei ist neu – sie ist nicht im letzten Commit',
   'git.file.unknownWhy': 'Git nennt das „{status}“',
   'git.publish.checkingCli': 'GitHub CLI wird geprüft …',
   'git.publish.cliMissing': 'GitHub CLI (gh) ist nicht installiert. Installiere es von cli.github.com und führe dann gh auth login aus.',

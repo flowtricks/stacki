@@ -1,8 +1,8 @@
 // Goal: the rich text editor's rules hold without a live editor — the Markdown
 // typed at a line's start or around a word, the keys that run its actions, what
-// a paste keeps, the addresses a typed link accepts, and the HTML view's layout.
+// a paste keeps and the addresses a typed link accepts.
 // Method: the pure model and the key map are bundled and called directly over
-// known-good and known-bad input; paste cleaning and formatting run in a JSDOM
+// known-good and known-bad input; paste cleaning runs in a JSDOM
 // document. Text that only looks like a shortcut must stay text.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -96,33 +96,6 @@ test('a typed link is a safe address, an email, or a bare domain', () => {
   for (const text of ['', 'javascript:alert(1)', 'hello world', 'example', 'a.b']) {
     assert.equal(rich.linkAddress(text), undefined, text);
   }
-});
-
-test('the HTML view puts blocks on their own lines and indents nested ones', () => {
-  const html =
-    '<p>One <strong>two</strong></p><ul><li>A<ul><li>B</li></ul></li><li>C</li></ul>' + '<pre>keep\n  this</pre>\n\n<blockquote><p>Q</p></blockquote>';
-  assert.equal(
-    rich.formatHTML(html, document),
-    [
-      '<p>One <strong>two</strong></p>',
-      '<ul>',
-      '\t<li>',
-      '\t\tA',
-      '\t\t<ul>',
-      '\t\t\t<li>B</li>',
-      '\t\t</ul>',
-      '\t</li>',
-      '\t<li>C</li>',
-      '</ul>',
-      '<pre>keep\n  this</pre>',
-      '<blockquote>',
-      '\t<p>Q</p>',
-      '</blockquote>',
-    ].join('\n'),
-  );
-  // Laid out again, it is unchanged.
-  const once = rich.formatHTML(html, document);
-  assert.equal(rich.formatHTML(once, document), once);
 });
 
 test('counts read words and characters, ignoring spacing', () => {

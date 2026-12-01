@@ -89,27 +89,6 @@
   background: var(--bg-active);
   color: var(--text);
 }
-.html-source-toggle {
-  margin-inline-start: auto;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.html-source-toggle:hover {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.html-source-toggle[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 /* The text itself. */
 .html-content {
   position: relative;
@@ -347,11 +326,6 @@ button.html-table-menu {
   border-radius: var(--radius);
   background: var(--bg-input);
 }
-.markdown-source {
-  height: 420px;
-  max-height: none;
-  padding: 0;
-}
 .html-notice {
   padding: 10px 16px 0;
   color: var(--text-dim);
@@ -408,9 +382,6 @@ button.html-table-menu {
 }
 .html-image-bubble {
   max-width: min(360px, calc(100% - 16px));
-}
-.html-format + .html-source-toggle {
-  margin-inline-start: 0;
 }
 .html-script-icon {
   font: 500 13px/1 var(--font, inherit);

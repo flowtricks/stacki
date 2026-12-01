@@ -121,6 +121,9 @@ test('Discard names the file, says it cannot be undone, and goes to the last com
     const { flow } = await asking(() => modules.discardFileChanges(host, { path: 'src/pages/index.astro' }));
     assert.match(dialogText(), /Discard changes to index\.astro\?/);
     assert.match(dialogText(), /can’t be undone/);
+    // Every edit is saved as it is made, so "saved" would misname what comes back: it is the last commit.
+    assert.match(dialogText(), /how it was in the last commit\./);
+    assert.doesNotMatch(dialogText(), /saved/);
     assert.equal(document.querySelector('.confirm-dialog .danger')?.textContent, 'Discard changes', 'a destructive answer is drawn as one');
     assert.equal(calls.length, 0, 'nothing is written while the question is open');
     await press('Discard changes');

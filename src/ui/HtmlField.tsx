@@ -5,10 +5,10 @@
 // under the caret shows a bubble to open, change or remove it. Opening a field
 // never rewrites its HTML: only an edit writes, and markup the editor cannot
 // show locks the visual editor rather than being dropped (htmlFieldModel.ts).
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react';
+// It has no source view of its own: the `{}` on the field's label shows the content as saved.
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MutableRefObject } from 'react';
 import { chooseAsset } from './assetPick';
 import { assetValueFor } from './assetPath';
-import { HtmlSourceEditor } from './HtmlSourceEditor';
 import { HtmlLinkEditor, type LinkBubble, type LinkBubblePlace } from './HtmlLinkEditor';
 import { HtmlToolbar, MOD } from './HtmlToolbar';
 import { containsHTML, editableHTML } from './htmlFieldModel';
@@ -62,8 +62,6 @@ import TipAnchor from './TipAnchor';
 interface Props {
   readonly value: string;
   readonly label?: string | undefined;
-  /** The source view in place of the HTML one: a Markdown body shows its Markdown. */
-  readonly sourceView?: SourceView | undefined;
   /**
    * Rich text a component's slot holds: a `+` beside an empty block chooses what the block is (a heading, a quote, a
    * list, an image, a video …), and video is content the editor keeps. Off for CMS fields, which keep their list.
@@ -74,12 +72,6 @@ interface Props {
   /** What a paste may bring in, for text that is not kept as HTML: Markdown, or a CMS's own rich text blocks. */
   readonly pasteAs?: PasteAs | undefined;
   readonly onChange: (value: string) => void;
-}
-
-export interface SourceView {
-  /** The toggle's name for it: `Markdown`. */
-  readonly label: string;
-  readonly render: () => ReactNode;
 }
 
 // The live editor and what it remembers between events.
@@ -95,11 +87,9 @@ interface Editor {
 
 type PastingEditor = Editor & { readonly emitLatest: () => void };
 
-export default function HtmlField({ value, label, sourceView, blocks, images, pasteAs, onChange }: Props) {
+export default function HtmlField({ value, label, blocks, images, pasteAs, onChange }: Props) {
   const translate = useTranslate();
   const fieldLabel = label ?? translate('ui.htmlField.label');
-  const [source, setSource] = useState(false);
-  const [formatCount, setFormatCount] = useState(0);
   const projection = editableHTML(value, document, { media: blocks === 'insert' });
   const pasting = useFieldPaste({ value, images, pasteAs, media: blocks === 'insert' });
   const state = useHtmlEditor({ value, projection, media: blocks === 'insert', resolve: pasting.resolve, onReset: pasting.reset, onChange });
@@ -109,29 +99,12 @@ export default function HtmlField({ value, label, sourceView, blocks, images, pa
     <div className={blocks === 'insert' ? 'html-field html-field-blocks' : 'html-field'}>
       <HtmlToolbar
         format={state.format}
-        source={source}
         locked={projection.restricted}
-        sourceLabel={sourceView?.label ?? 'HTML'}
-        formattable={sourceView === undefined}
         onAction={state.run}
         onImage={images === undefined || projection.restricted ? undefined : image.insert}
-        onFormat={() => setFormatCount(formatCount + 1)}
-        onToggleSource={() => {
-          pasting.reset();
-          state.forget();
-          setBubble(undefined);
-          image.close();
-          setFormatCount(0);
-          setSource(!source);
-        }}
       />
-      <HtmlBody
-        {...{ value, label: fieldLabel, source, sourceView, projection, editor, formatCount, blocks, pasting }}
-        onAction={state.run}
-        onPress={image.press}
-        onChange={onChange}
-      />
-      {image.bubble && !source && (
+      <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting }} onAction={state.run} onPress={image.press} />
+      {image.bubble && (
         <HtmlImageBubble
           bubble={image.bubble}
           onAlt={(alt) => image.bubble && image.setAlt(image.bubble, alt)}
@@ -140,7 +113,7 @@ export default function HtmlField({ value, label, sourceView, blocks, images, pa
           onClose={image.close}
         />
       )}
-      {bubble && !source && (
+      {bubble && (
         <HtmlLinkEditor
           bubble={bubble}
           onEdit={() => setBubble({ ...bubble, kind: 'edit' })}
@@ -149,8 +122,8 @@ export default function HtmlField({ value, label, sourceView, blocks, images, pa
           onClose={state.closeBubble}
         />
       )}
-      {blocks === 'insert' && !source && !projection.restricted && <BlockInsert editor={editor} place={state.plus} onAction={state.run} />}
-      {state.table && !source && !projection.restricted && (
+      {blocks === 'insert' && !projection.restricted && <BlockInsert editor={editor} place={state.plus} onAction={state.run} />}
+      {state.table && !projection.restricted && (
         <HtmlTableMenu
           place={state.table}
           onAction={(action) => {
@@ -162,7 +135,7 @@ export default function HtmlField({ value, label, sourceView, blocks, images, pa
           }}
         />
       )}
-      {!source && <HtmlFooter words={state.counts.words} characters={state.counts.characters} />}
+      <HtmlFooter words={state.counts.words} characters={state.counts.characters} />
     </div>
   );
 }
@@ -273,21 +246,16 @@ function useHtmlEditor(options: {
     setBubble(undefined);
     editor.restore();
   };
-  const forget = (): void => {
-    emitted.current = undefined;
-    seen.current = undefined;
-  };
   // The latest writer, for work that ends after the render it began in.
   const emitLatest = () => emitRef.current();
-  return { editor: { ...editor, emitLatest }, format, bubble, setBubble, counts, run, closeBubble, forget, plus, table };
+  return { editor: { ...editor, emitLatest }, format, bubble, setBubble, counts, run, closeBubble, plus, table };
 }
 
-interface BodyProps extends Props {
-  readonly source: boolean;
+interface BodyProps extends Pick<Props, 'blocks'> {
+  readonly label: string;
   readonly projection: ReturnType<typeof editableHTML>;
   readonly editor: PastingEditor;
   readonly pasting: FieldPaste;
-  readonly formatCount: number;
   readonly onAction: (action: RichTextAction) => void;
   /** A press in the text, which may be on an image. */
   readonly onPress: (target: EventTarget) => void;
@@ -296,14 +264,6 @@ interface BodyProps extends Props {
 function HtmlBody(props: BodyProps) {
   const translate = useTranslate();
   const { editor } = props;
-  if (props.source && props.sourceView !== undefined) {
-    return <>{props.sourceView.render()}</>;
-  }
-  if (props.source) {
-    return (
-      <HtmlSourceEditor value={props.value} label={props.label ?? translate('ui.htmlField.label')} formatCount={props.formatCount} onChange={props.onChange} />
-    );
-  }
   return (
     <>
       {props.projection.restricted && <div className="html-notice">{translate('ui.htmlField.restricted')}</div>}

@@ -2,7 +2,6 @@
 // types and what it becomes, the markup a paste may bring in, and the counts
 // shown under the text. HtmlField.tsx and richTextCommands.ts act on these.
 import { assert } from '../../shared/core/assert';
-import { CODE_INDENT_UNIT } from '../../shared/core/indent';
 import { BOUNDARY_LIMITS } from '../../shared/core/boundary';
 import { safeHTMLLink } from '../../shared/page/richPaste';
 
@@ -11,8 +10,6 @@ export const RICH_TEXT_LIMITS = {
   inlineCharsMax: 200,
   /** The longest block prefix (`######`, `1.`) a block shortcut reads. */
   prefixCharsMax: 6,
-  /** The deepest nesting the HTML view indents; deeper markup stays on one line. */
-  formatDepthMax: 32,
 } as const;
 
 /** The block kinds the editor writes, as their tags. */
@@ -126,95 +123,4 @@ export function linkAddress(typed: string): string | undefined {
     return `https://${text}`;
   }
   return undefined;
-}
-
-// Elements that start their own line in the HTML view.
-const LINE_TAGS = new Set(('p div h1 h2 h3 h4 h5 h6 ul ol li blockquote pre hr table thead tbody tfoot tr td th ' + 'caption figure figcaption').split(' '));
-
-/**
- * Rich text HTML laid out to read, the way Prettier lays out a page: every
- * block on its own line, nested blocks indented a tab, and the text of a
- * paragraph kept whole on its line. Only whitespace between blocks changes, so
- * the page renders the same.
- */
-export function formatHTML(html: string, document: Document): string {
-  assert(html.length <= BOUNDARY_LIMITS.textLengthMax, 'Rich text: text limit exceeded');
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const lines = formatChildren(template.content, 0);
-  const formatted = lines.join('\n');
-  assert(!formatted.startsWith(CODE_INDENT_UNIT), 'The top level is not indented');
-  return formatted;
-}
-
-// The lines a node's children make, at a depth of indentation.
-function formatChildren(parent: ParentNode, depth: number): string[] {
-  const lines: string[] = [];
-  let inline = '';
-  const flush = (): void => {
-    if (inline.trim() !== '') {
-      lines.push(CODE_INDENT_UNIT.repeat(depth) + inline.trim());
-    }
-    inline = '';
-  };
-  for (const node of Array.from(parent.childNodes)) {
-    if (isElement(node) && LINE_TAGS.has(node.localName)) {
-      flush();
-      lines.push(...formatBlock(node, depth));
-    } else {
-      inline += serializeInline(node);
-    }
-  }
-  flush();
-  return lines;
-}
-
-// A block on one line, or, holding blocks of its own, opened and closed around them.
-function formatBlock(element: Element, depth: number): string[] {
-  const indent = CODE_INDENT_UNIT.repeat(depth);
-  const nested = Array.from(element.children).some((child) => LINE_TAGS.has(child.localName));
-  if (!nested || element.localName === 'pre' || depth >= RICH_TEXT_LIMITS.formatDepthMax) {
-    return [indent + hangingLines(element, indent)];
-  }
-  const open = element.outerHTML.slice(0, element.outerHTML.indexOf('>') + 1);
-  return [indent + open, ...formatChildren(element, depth + 1), `${indent}</${element.localName}>`];
-}
-
-// A block's markup with its further lines indented under it, not by wherever the file nested them. Whitespace that
-// shows on the page (a <pre>, a <textarea>) is kept exactly.
-function hangingLines(element: Element, indent: string): string {
-  const markup = element.outerHTML;
-  if (element.localName === 'pre' || element.localName === 'textarea' || element.querySelector('pre, textarea') !== null) {
-    return markup;
-  }
-  const closing = `</${element.localName}>`;
-  return markup
-    .split(/\n[ \t]*/)
-    .map((line, index) => (index === 0 ? line : `${indent}${line === closing ? '' : CODE_INDENT_UNIT}${line}`))
-    .join('\n');
-}
-
-function serializeInline(node: ChildNode): string {
-  if (isElement(node)) {
-    return node.outerHTML;
-  }
-  if (node.nodeType === node.TEXT_NODE) {
-    // Whitespace between blocks is layout; inside a line it is one space.
-    return escapeText(node.textContent ?? '').replace(/\s+/g, ' ');
-  }
-  return '';
-}
-
-function escapeText(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\u00a0/g, '&nbsp;');
-}
-
-// By node type rather than `instanceof`, which fails for a node from another
-// document's realm (a test's JSDOM window).
-function isElement(node: Node): node is Element {
-  return node.nodeType === node.ELEMENT_NODE;
 }

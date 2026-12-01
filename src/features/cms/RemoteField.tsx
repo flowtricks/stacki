@@ -25,6 +25,9 @@ import { fieldTitle, isEmptyValue } from './remoteValues';
 import { RemoteValueEditor, type RemoteEditContext } from './RemoteValueEditor';
 import { useLocale, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import AssetField from '../../ui/AssetField';
+import HtmlField from '../../ui/HtmlField';
+import { containsHTML } from '../../ui/htmlFieldModel';
+import { LIMITS } from '../../../shared/core/limits';
 import MarkdownField from '../../ui/MarkdownField';
 import RawCodeView from '../../ui/RawCodeView';
 import { RichFieldFrame } from './RichFieldFrame';
@@ -54,6 +57,9 @@ export function RemoteField(props: {
   const help = field.descriptionRef === undefined ? field.description : translateDescribed({ message: field.description, messageRef: field.descriptionRef });
   const invalid = missing || problems.some((problem) => problem.level === 'error');
   const scalar = scalarOf(field.type);
+  // While its code is open a text field stays rich text, even once the code holds no tag.
+  const [htmlCode, setHtmlCode] = useState(false);
+  const html = scalar === undefined ? undefined : htmlTextOf(scalar, value, { codeOpen: htmlCode });
   const { icon: Icon } = fieldTypeOf(field.type);
   return (
     <div className={`remote-cms-field${field.required ? ' is-required' : ''}${invalid ? ' is-invalid' : ''}`} data-kind={field.type.kind}>
@@ -71,6 +77,18 @@ export function RemoteField(props: {
         <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
           <TitledChoice label={name} options={titledOptions(field.type) ?? []} value={value} onChange={props.onChange} />
         </CmsFieldFrame>
+      ) : scalar && html !== undefined ? (
+        <RichFieldFrame
+          name={name}
+          help={help}
+          icon={<Icon size={12} />}
+          set={html !== ''}
+          codeOn={htmlCode}
+          onCode={setHtmlCode}
+          code={<RawCodeView language="html" value={html} onChange={(next) => props.onChange(scalar.write(next === '' ? undefined : next))} />}
+        >
+          <HtmlField value={html} label={name} onChange={(next) => props.onChange(scalar.write(next))} />
+        </RichFieldFrame>
       ) : scalar ? (
         <CmsPropField
           name={name}
@@ -96,8 +114,8 @@ export function RemoteField(props: {
   );
 }
 
-// Rich text, a Markdown body or a CMS's own blocks, with `{}` to its code.
-function RemoteRichField(props: {
+/** Rich text, a Markdown body or a CMS's own blocks, with `{}` to its code. */
+export function RemoteRichField(props: {
   readonly name: string;
   readonly help: string;
   readonly icon: ReactNode;
@@ -288,6 +306,20 @@ interface Scalar {
 
 const asText = (value: RemoteValue | undefined) => (typeof value === 'string' ? value : undefined);
 const same = (value: CmsScalar | undefined): RemoteValue | undefined => value;
+
+// The text a scalar field shows as rich text: free text holding HTML, short enough for a prop field (longer text
+// already shows as itself in a plain box, CmsPropField.tsx). Undefined for every other value.
+function htmlTextOf(scalar: Scalar, value: RemoteValue | undefined, view: { readonly codeOpen: boolean }): string | undefined {
+  if (scalar.options.length > 0 || (scalar.kind !== 'string' && scalar.kind !== 'text')) {
+    return undefined;
+  }
+  const read = scalar.read(value);
+  const text = typeof read === 'string' ? read : '';
+  if (view.codeOpen) {
+    return text;
+  }
+  return text.length <= LIMITS.attrCharsMax && containsHTML(text) ? text : undefined;
+}
 
 // A Markdown body is edited as formatted text and written back as Markdown.
 function isMarkdown(type: RemoteType): boolean {
