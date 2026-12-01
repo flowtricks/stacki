@@ -1,9 +1,26 @@
 import { record, string } from './studioValidation';
 
-export const RELEASE_BYTES_MAX = 32_000_000;
-// 1.1.0's Studio carries about 1,700 files once the shared Desktop sources it vendors are
-// counted; 3,000 leaves room to grow while the 32 MB byte bound still caps the release.
-export const RELEASE_FILES_MAX = 3000;
+// What this client accepts in one Studio release file, read before it is parsed: a bounded
+// download and a bounded parse, whatever the server sends. Raised from 32,000,000 bytes and 3,000
+// files in 1.4.24 (decision D5, docs/engineering-plan.md) so later releases have room to grow; the
+// per-file content bound in parseRelease and every path check are unchanged.
+export const RELEASE_BYTES_MAX = 64_000_000;
+export const RELEASE_FILES_MAX = 10_000;
+
+// What every Desktop and Studio up to 1.4.23 accepts, fixed in their installed code: a release
+// over either never reaches them, and their update or setup fails. Every release stays under these
+// (studio/scripts/releaseBundle.ts refuses to write one that is not, test/releaseSize.test.ts holds
+// it). Raising the release targets past them is a deliberate change, safe on or after `untilDay`;
+// a bigger release before then breaks those installs.
+export const LEGACY_CLIENTS = {
+  lastVersion: '1.4.23',
+  releaseBytesMax: 32_000_000,
+  releaseFilesMax: 3000,
+  // The first day a release may pass the old limits: three months after the clients that accept
+  // more first shipped, chosen by the owner because nothing reports which versions are installed.
+  // Moving it later is always safe; moving it earlier is the owner's call.
+  untilDay: '2027-03-01',
+} as const;
 export interface StudioRelease {
   readonly format: 1;
   readonly version: string;

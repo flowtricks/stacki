@@ -1,7 +1,7 @@
 // Each interface language ships as one catalog file instead of one per namespace.
 //
 // Why: Desktop and every Studio already installed refuse a release of more than 3,000 files
-// (RELEASE_FILES_MAX, fixed in their code), and 18 languages of 44 namespace files each were 792
+// (LEGACY_CLIENTS in shared/ipc/studioRelease.ts, fixed in their code), and 18 languages of 44 namespace files each were 792
 // of them. The Stacki source keeps one file per namespace; only the assembled copy is merged. A
 // language's `index.ts` holds every message inline. A namespace that Studio imports on its own
 // (STANDALONE_NAMESPACES) stays a file of its own, and the index spreads it.
@@ -114,7 +114,7 @@ function literal(value: unknown): string {
 }
 
 // Single quotes, because the release file is JSON: every double quote would be stored as two bytes, and installed
-// clients bound the file's size too (RELEASE_BYTES_MAX). JSON's escapes are TypeScript's; only the quotes swap.
+// clients bound the file's size too (LEGACY_CLIENTS.releaseBytesMax). JSON's escapes are TypeScript's; only the quotes swap.
 function quoted(text: string): string {
   const escaped = JSON.stringify(text)
     .slice(1, -1)
