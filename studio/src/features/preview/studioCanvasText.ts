@@ -20,6 +20,8 @@ import { pathFor } from '../project/previewSelection';
 import { request, type Component } from '../project/projectClient';
 import { record, string } from '../../shared/validation';
 import { inlineContentEdit, setAttributes } from '../settings/settingsEdits';
+import { writeAttributes } from '../settings/attributeEdit';
+import type { AttributePlacement } from '../../../vendor/stacki/shared/engine/intent';
 
 // Data beside the page is Desktop's to write: Studio follows and writes the page's own frontmatter only.
 const PAGE_ONLY: BoundTextHost = { readModule: async () => undefined, readFile: async () => undefined };
@@ -69,11 +71,16 @@ export function studioCanvasText(
         file: `${ROOT}/${file}`,
         nodes,
         imports: importsOf(source),
+        frontmatter: frontmatterOf(source),
         components: context.components.map(componentScanOf),
         relative: (path) => path.slice(ROOT.length + 1),
         read: readComponent,
         // A prop typed on the canvas is written as the props panel writes it.
-        setProp: (id: string, prop: string, value: Attr) => replace(setAttributes(source, id, { [prop]: value })),
+        // A value that must stand beside a spread goes through the writer that places it.
+        setProp: (id: string, prop: string, value: Attr, placement?: AttributePlacement) =>
+          replace(
+            placement === undefined ? setAttributes(source, id, { [prop]: value }) : writeAttributes(source, id, { [prop]: value }, { [prop]: placement }),
+          ),
         // A prop bound to the page's own frontmatter data, a loop's items included, is written there.
         bound: boundPropReader(canvas, PAGE_ONLY, words),
         boundList: boundListCounter(canvas, PAGE_ONLY),
@@ -98,6 +105,11 @@ export function studioCanvasText(
     // The selected node's page path: its text from a prop or a slot is marked.
     focus: context.selected ? [pathOf(context.selected)] : [],
   };
+}
+
+function frontmatterOf(source: string): string | undefined {
+  const parsed = parsePage(source);
+  return parsed.editable && 'extraFrontmatter' in parsed.model ? parsed.model.extraFrontmatter : undefined;
 }
 
 function importsOf(source: string) {

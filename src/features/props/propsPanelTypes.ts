@@ -6,6 +6,7 @@ import type { PageNode, PairedNode, ChunkGroupNode, Attr, ValueNode, ImportDecl 
 import type { LoopTarget } from '../../editor/loopQueryPlan';
 import type { PropDeclaration } from '../../editor/propDeclaration';
 import type { ListProp } from '../../editor/listProps';
+import type { PropPlacements } from '../../editor/editGestures';
 import type { LoopApplyResult } from './LoopSettings';
 import type { FieldDefinition, PropValues } from './propRules';
 import type { SetProp, SetProps } from './propAttributes';
@@ -65,7 +66,14 @@ export interface PropsPanelProps {
   /** Writes an element's whole attribute list in a new order: an attributes prop's spread and the defaults before it. */
   readonly onReplaceProps?: ((nodeId: string, props: Readonly<Record<string, Attr>>) => void) | undefined;
   /** `also` are props written in the same edit (one undo step): the alt text an app's pick came with. */
-  readonly onSetAssetProp?: (nodeId: string, name: string, picked: PickedAsset, reference: AssetReference, also?: PropValues) => void;
+  readonly onSetAssetProp?: (
+    nodeId: string,
+    name: string,
+    picked: PickedAsset,
+    reference: AssetReference,
+    also?: PropValues,
+    placements?: PropPlacements,
+  ) => void;
   readonly onRenameProp: (previous: string, next: string) => void;
   readonly onChangeTag?: TagFieldProps['onChangeTag'];
   readonly onSetText: SetText;

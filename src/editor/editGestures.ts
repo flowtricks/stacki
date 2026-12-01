@@ -11,6 +11,7 @@ import type { EditorModel, EditorNode } from './pageView';
 import type { Edit, NodeRef } from '../../shared/engine/editRequest';
 import { singleDeclarationChange } from '../../shared/engine/inlineStyle';
 import { LIMITS } from '../../shared/core/limits';
+import type { AttributePlacement } from '../../shared/engine/intent';
 import type { Attr } from '../../shared/page/pageNode';
 import { labelsNode } from '../../shared/page/leadingNote';
 import { renamedAttr } from './attrOrder';
@@ -40,7 +41,11 @@ export type PropPatch = Readonly<Record<string, Attr | undefined>>;
 /** Set or remove attributes and props of one node: string values and
  * removals (the attribute step), expressions and bare props (the prop step).
  * A spread is rewritten through the gesture's minimal-node fallback. */
-export function propsGesture(nodeId: string, patch: PropPatch, options: { readonly coalesceKey: string | undefined; readonly urgency: Urgency }): EditGesture {
+export function propsGesture(
+  nodeId: string,
+  patch: PropPatch,
+  options: { readonly coalesceKey: string | undefined; readonly urgency: Urgency; readonly placements?: PropPlacements | undefined },
+): EditGesture {
   const names = Object.keys(patch);
   const [only] = names;
   return {
@@ -54,7 +59,7 @@ export function propsGesture(nodeId: string, patch: PropPatch, options: { readon
       }
       const edits: Edit[] = [];
       for (const [name, value] of Object.entries(patch)) {
-        const edit = attributeEdit(target, name, value);
+        const edit = attributeEdit(target, name, { value, beside: placementOf(options.placements, name) });
         if (edit === undefined) {
           return undefined; // All or nothing: one gesture, one way to disk.
         }
@@ -62,20 +67,65 @@ export function propsGesture(nodeId: string, patch: PropPatch, options: { readon
       }
       return edits;
     },
-    apply: (model) => withNode(model, nodeId, (node) => Object.assign({}, node, { props: patchedProps(node.props, patch) })),
+    apply: (model) => withNode(model, nodeId, (node) => Object.assign({}, node, patchedAttributes(node.props, patch, options.placements))),
   };
 }
 
-function attributeEdit(target: NodeRef, name: string, value: Attr | undefined): Edit | undefined {
+/** Where a set prop must stand among the tag's spreads to take effect (spreadFields.ts), by prop name. */
+export type PropPlacements = Readonly<Record<string, AttributePlacement>>;
+
+function placementOf(placements: PropPlacements | undefined, name: string): AttributePlacement | undefined {
+  return placements !== undefined && Object.hasOwn(placements, name) ? placements[name] : undefined;
+}
+
+// The patched props, with each placed one on its side of its spread, as the
+// planner writes it. The order is stated too, so a later restatement of the node
+// prints the attributes where they now stand.
+function patchedAttributes(
+  props: Readonly<Record<string, Attr>> | undefined,
+  patch: PropPatch,
+  placements: PropPlacements | undefined,
+): { readonly props: Record<string, Attr>; readonly attrOrder?: readonly string[] } {
+  let entries = Object.entries(patchedProps(props, patch));
+  let moved = false;
+  for (const [name, value] of Object.entries(patch)) {
+    const beside = value === undefined ? undefined : placementOf(placements, name);
+    if (beside === undefined) {
+      continue;
+    }
+    const from = entries.findIndex(([key]) => key === name);
+    const spread = entries.findIndex(([key]) => key === beside.attribute);
+    const before = beside.side === 'before';
+    if (spread === -1 || (before ? from < spread : from > spread)) {
+      continue;
+    }
+    const entry = entries[from];
+    assert(entry !== undefined, 'patchedAttributes: a set prop is among the patched ones');
+    const rest = entries.filter(([key]) => key !== name);
+    const at = before ? rest.findIndex(([key]) => key === beside.attribute) : rest.length;
+    entries = [...rest.slice(0, at), entry, ...rest.slice(at)];
+    moved = true;
+  }
+  const next = Object.fromEntries(entries);
+  return moved ? { props: next, attrOrder: Object.keys(next) } : { props: next };
+}
+
+function attributeEdit(
+  target: NodeRef,
+  name: string,
+  written: { readonly value: Attr | undefined; readonly beside: AttributePlacement | undefined },
+): Edit | undefined {
+  const { value } = written;
+  const placed = written.beside === undefined ? {} : { beside: written.beside };
   if (value === undefined) {
     return { tag: 'remove-attribute', target, name };
   }
   switch (value.type) {
     case 'string':
     case 'expr':
-      return { tag: 'set-attribute', target, name, value };
+      return { tag: 'set-attribute', target, name, value, ...placed };
     case 'bare':
-      return { tag: 'set-attribute', target, name, value: { type: 'bare' } };
+      return { tag: 'set-attribute', target, name, value: { type: 'bare' }, ...placed };
     case 'spread':
       return undefined;
     default: {

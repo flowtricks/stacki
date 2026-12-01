@@ -16,6 +16,14 @@ import { parseByteSpan, spanContains, spansAscending, utf8ByteLength, type ByteS
 export type AttributeValue =
   { readonly type: 'string'; readonly value: string } | { readonly type: 'expr'; readonly value: string } | { readonly type: 'bare' };
 
+/** Where a written attribute must stand to take effect: before or after one of
+ * the tag's spreads (`{...props}`, named as the page model keys it, `...props`).
+ * A component's later write wins; a plain element's browser keeps the first. */
+export interface AttributePlacement {
+  readonly side: 'before' | 'after';
+  readonly attribute: string;
+}
+
 export const PLACEMENTS = ['before', 'after', 'first-child', 'last-child'] as const;
 export type Placement = (typeof PLACEMENTS)[number];
 
@@ -57,7 +65,13 @@ export type StyleDeclaration = { readonly tag: 'set'; readonly value: string } |
  * the new text differs from the bytes it read, and written only while the file
  * holds exactly those bytes. No operation replaces a whole file. */
 export type Operation =
-  | { readonly tag: 'set-attribute'; readonly name: string; readonly value: AttributeValue }
+  | {
+      readonly tag: 'set-attribute';
+      readonly name: string;
+      readonly value: AttributeValue;
+      /** The attribute is written, or moved, to this side of a spread. */
+      readonly beside?: AttributePlacement;
+    }
   | { readonly tag: 'remove-attribute'; readonly name: string }
   | { readonly tag: 'insert-node'; readonly placement: Placement; readonly source: string }
   | { readonly tag: 'remove-node' }
@@ -377,6 +391,7 @@ function parseOperation(input: unknown): Operation {
         tag,
         name: attributeName(record['name'], 'Operation.name'),
         value: parseAttributeValue(record['value']),
+        ...parseBeside(record['beside'], 'Operation.beside'),
       };
     case 'remove-attribute':
       return { tag, name: attributeName(record['name'], 'Operation.name') };
@@ -500,6 +515,23 @@ function parseAttributeValue(input: unknown): AttributeValue {
     };
   }
   throw new Error(`Operation.value.type: unknown value ${JSON.stringify(type)}`);
+}
+
+/** The `beside` of an attribute write, as the field it adds: absent stays absent. */
+export function parseBeside(input: unknown, where: string): { readonly beside?: AttributePlacement } {
+  if (input === undefined) {
+    return {};
+  }
+  const record = requireRecord(input, where);
+  const side = record['side'];
+  if (side !== 'before' && side !== 'after') {
+    throw new Error(`${where}.side: unknown value ${JSON.stringify(side)}`);
+  }
+  const attribute = boundedText(record['attribute'], `${where}.attribute`, LIMITS.attrCharsMax);
+  if (!attribute.startsWith('...')) {
+    throw new Error(`${where}.attribute: expected a spread`);
+  }
+  return { beside: { side, attribute } };
 }
 
 function parsePlacement(input: unknown): Placement {

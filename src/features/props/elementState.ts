@@ -10,6 +10,10 @@ import type { RichInsertAPI } from './RichContent';
 import type { AssetDimensions } from '../../ui/AssetThumb';
 import type { AltPick, AssetReference, PickedAsset } from '../../ui/AssetField';
 import { createPropRules } from './propRules';
+import type { SpreadReading } from '../../editor/spread/spreadFields';
+import { useSpreadReading } from './spread/useSpreadReading';
+import { effectiveProps } from './spread/effectiveProps';
+import { placedWriters } from './spread/placedWriters';
 import { visibleAttributeNames } from '../../../shared/core/internalAttributes';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
@@ -48,17 +52,21 @@ function storeSettingsGroupOpen(state: { readonly open: boolean }): void {
 
 // Element hooks have a stable lifetime across ordinary selections. Other node
 // kinds mount their own editors, so selecting text cannot change this hook order.
-export function useElementProps(props: ElementPropsPanelProps) {
+export function useElementProps(given: ElementPropsPanelProps) {
+  const spreads = useSpreadReading(given.node, given.bindContext ?? given.loopContext, given.dataContext);
+  const props: ElementPropsPanelProps = { ...given, ...placedWriters(given, spreads) };
   const schema = props.schema ?? [];
   const layouts = props.layouts ?? [];
   assert(schema.length <= LIMITS.propSchemaFieldsMax, 'PropsPanel: schema limit exceeded');
   assert(Object.keys(props.node.props ?? {}).length <= LIMITS.attrsPerNodeMax, 'PropsPanel: attribute limit exceeded');
   assert(layouts.length <= LIMITS.scanEntriesMax, 'PropsPanel: layout limit exceeded');
   const layout = elementFieldLayout(props);
-  const assets = useElementAssets(props);
-  const rules = elementRules(props);
+  // What the component receives, spreads counted: what rules, placeholders and the asset reads see.
+  const received = effectiveProps(props.node.props ?? {}, spreads, schema);
+  const assets = useElementAssets(spreads.spreads ? { ...props, node: { ...props.node, props: definedProps(received) } } : props);
+  const rules = elementRules(props, received);
   const focus = useElementFocus(props);
-  const settings = elementSettings(props, layout, rules.appliesNow);
+  const settings = elementSettings(props, layout, rules.appliesNow, spreads);
   const dimensions = elementDimensionAction(props);
   const layoutMetadata = useLayoutMetadata(props);
   const layoutText = useLayoutText(props);
@@ -72,7 +80,7 @@ export function useElementProps(props: ElementPropsPanelProps) {
     onPickDimensions: dimensions.onPickDimensions,
     srcDims: assets.sourceDimensions,
     onSrcDimensions: assets.setSourceDimensions,
-    siblingProps: props.node.props,
+    siblingProps: received,
     srcKind: assets.sourceKind,
     nodeId: props.node.id,
     onPickWithAlt: altPickWriter(props, schema),
@@ -82,6 +90,7 @@ export function useElementProps(props: ElementPropsPanelProps) {
   };
   return {
     ...props,
+    spreads,
     schema,
     layouts,
     ...layout,
@@ -94,6 +103,10 @@ export function useElementProps(props: ElementPropsPanelProps) {
   };
 }
 export type ElementState = ReturnType<typeof useElementProps>;
+
+function definedProps(values: PropValues): Readonly<Record<string, Attr>> {
+  return Object.fromEntries(Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [[name, value] as const])));
+}
 
 // A plain <img> needs the URL out of an imported asset, and so does a
 // component prop declared as a string: handed the ImageMetadata object, its
@@ -128,6 +141,11 @@ export function elementFieldLayout(props: ElementPropsPanelProps) {
   // With a free-form Attributes section, unknown attrs live there instead of
   // as individual fields — except class and style, which keep dedicated ones.
   let attrNames: string[] = [];
+  // A spread is not a prop with a field. Where there is no Attributes section to list it, it is shown as written.
+  const spreadValues = allowsFreeformAttrs ? [] : Object.values(node.props ?? {}).flatMap((attr) => (attr?.type === 'spread' ? [attr.value] : []));
+  if (!allowsFreeformAttrs) {
+    extraProps = extraProps.filter((key) => node.props?.[key]?.type !== 'spread');
+  }
   if (allowsFreeformAttrs) {
     attrNames = extraProps.filter((key) => key !== 'class' && key !== 'style' && key !== 'slot');
     // `slot` is sorted last so a hand-written one lands where the picker's
@@ -167,6 +185,7 @@ export function elementFieldLayout(props: ElementPropsPanelProps) {
     allowAttrs: allowsFreeformAttrs,
     showSlotField,
     extraProps,
+    spreadValues,
     attrNames,
     showContentField,
     showLooseTextField,
@@ -210,7 +229,7 @@ export function useElementAssets(props: ElementPropsPanelProps) {
   return { sourceDimensions, setSourceDimensions, sourceKind: kind };
 }
 
-export function elementRules(props: ElementPropsPanelProps) {
+export function elementRules(props: ElementPropsPanelProps, received: PropValues) {
   const { node, schema = [], onSetProp, onSetProps, stashRef } = props;
   // Changing the discriminant changes which props exist. The ones that no
   // longer apply are removed, not just hidden — leaving them in the markup
@@ -220,7 +239,7 @@ export function elementRules(props: ElementPropsPanelProps) {
   // Values a discriminant switch took away, per node, kept only while the
   // panel is up: flicking variant → full-width → constrained should hand
   // `sizes` back, but reopening the project shouldn't resurrect it.
-  const { appliesNow, branchDefault, narrowOptions, cascade } = createPropRules(schema, node.props || {});
+  const { appliesNow, branchDefault, narrowOptions, cascade } = createPropRules(schema, received, node.props || {});
   const setPropCascading: SetProp = (fieldName, value, immediate) => {
     const held = stashRef.current.get(node.id);
     if (!held) {
@@ -318,19 +337,20 @@ export function elementSettings(
   props: ElementPropsPanelProps,
   layout: ReturnType<typeof elementFieldLayout>,
   appliesNow: ReturnType<typeof createPropRules>['appliesNow'],
+  spreads: SpreadReading,
 ) {
   const { node, isLayout, layouts = [], onChangeLayout, schema = [], allowAttrs, comment, onSetComment, onChangeTag } = props;
   const { isSlot, showSlotField, attrNames } = layout;
   const classField: FieldDefinition | undefined =
     schema.find((field) => field.name === 'class' && appliesNow(field)) ||
-    (node.props?.['class'] !== undefined ? { name: 'class', type: 'string' } : undefined);
+    (node.props?.['class'] !== undefined || suppliesField(spreads, 'class') ? { name: 'class', type: 'string' } : undefined);
   // Inline styles, directly under the class field. Anything that renders a
   // real element has one, whatever it declares; a component only when it
   // takes the attribute (…rest) or already carries it, so the panel never
   // offers a prop the component would ignore. Always the CSS editor, even
   // when a component types it `style?: string`.
   const styleField: FieldDefinition | undefined =
-    allowAttrs || props.offersStyle === true || node.props?.['style'] !== undefined
+    allowAttrs || props.offersStyle === true || node.props?.['style'] !== undefined || suppliesField(spreads, 'style')
       ? { ...(schema.find((field) => field.name === 'style') || {}), name: 'style', type: 'style' }
       : undefined;
   // The page's wrapper switches through the same Tag field as everything else
@@ -368,6 +388,13 @@ export function elementSettings(
     settingsCount,
   };
 }
+// Whether a spread surely brings a class or a style, so the tag gets the field to show it. One that only may
+// (its keys unknown) adds no field the component never declared.
+function suppliesField(spreads: SpreadReading, name: 'class' | 'style'): boolean {
+  const kind = spreads.field(name).field.kind;
+  return kind !== 'none' && kind !== 'maybe';
+}
+
 // An app's image pick may carry alt text: written to an <img>, or a component that declares `alt`.
 // An app's pick with alt text: the field and the alt in one write, so one undo step. A
 // value goes in as both props at once; a project file goes through the asset write, which

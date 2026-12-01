@@ -1,4 +1,5 @@
 import { projectRelativePath } from '../../lib/projectPath';
+import type { PropPlacements } from '../../editor/editGestures';
 import { DEFAULT_SLOT_FIELD } from '../../../shared/properties/componentDefaults';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { InspectorTabButton } from './InspectorTabButton';
@@ -930,15 +931,15 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
         app.setComment(selectedId, text);
       }
     },
-    onSetProp: (propName: string, value: Attr | undefined, immediate?: boolean) => {
+    onSetProp: (propName: string, value: Attr | undefined, immediate?: boolean, placements?: PropPlacements) => {
       if (selectedId) {
-        app.setProp(selectedId, propName, value, immediate, app.pathFor(selectedId));
+        app.setProp(selectedId, propName, value, immediate, app.pathFor(selectedId), placements);
       }
     },
-    onSetProps: (nodeId: string, patch: PropValues) => app.setProps(nodeId, patch, true, app.pathFor(nodeId)),
+    onSetProps: (nodeId: string, patch: PropValues, placements?: PropPlacements) => app.setProps(nodeId, patch, true, app.pathFor(nodeId), placements),
     onReplaceProps: (nodeId: string, props: Readonly<Record<string, Attr>>) => app.replaceProps(nodeId, props),
-    onSetAssetProp: (nodeId: string, propName: string, picked: PickedAsset, reference: AssetReference, also?: PropValues) => {
-      void app.setAssetProp(nodeId, propName, picked, reference, also).catch(app.reportFailure);
+    onSetAssetProp: (nodeId: string, propName: string, picked: PickedAsset, reference: AssetReference, also?: PropValues, placements?: PropPlacements) => {
+      void app.setAssetProp(nodeId, propName, picked, reference, also, placements).catch(app.reportFailure);
     },
     onRenameProp: (oldName: string, newName: string) => {
       if (selectedId) {

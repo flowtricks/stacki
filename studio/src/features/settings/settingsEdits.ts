@@ -5,6 +5,8 @@ import type { Attr } from '../../../vendor/stacki/shared/page/pageNode';
 import type { InlineNode } from '../../../vendor/stacki/src/features/props/RichContent';
 import { serializeNodes } from '../../../vendor/stacki/electron/parse/astroSerialize';
 import { applyEdits, attributeEdit, bounds, nodeAt, type Edit, type ParserNode } from '../source/source';
+import { writeAttributes } from './attributeEdit';
+import type { PropPlacements } from '../../../vendor/stacki/src/editor/editGestures';
 
 export function setAttributes(source: string, id: string, values: Readonly<Record<string, Attr | undefined>>) {
   for (const [name, value] of Object.entries(values)) {
@@ -114,9 +116,14 @@ export function frontmatterEdit(source: string, value: string): Edit {
     : { start, end: start, text: `---${eol}${content}${eol}---${eol}` };
 }
 
-export function assetProp(source: string, id: string, file: string, name: string, asset: string) {
+export function assetProp(source: string, id: string, file: string, name: string, asset: string, placements?: PropPlacements) {
+  // A value that must stand beside a spread goes through the writer that places it.
+  const write = (page: string, value: Attr): string =>
+    placements !== undefined && Object.hasOwn(placements, name)
+      ? writeAttributes(page, id, { [name]: value }, placements)
+      : setAttributes(page, id, { [name]: value });
   if (asset.startsWith('public/')) {
-    return setAttributes(source, id, { [name]: { type: 'string', value: '/' + asset.slice(7) } });
+    return write(source, { type: 'string', value: '/' + asset.slice(7) });
   }
   const parsed = parsePage(source);
   if (!parsed.editable) {
@@ -133,9 +140,7 @@ export function assetProp(source: string, id: string, file: string, name: string
     throw new Error('No available import name');
   }
   const node = nodeAt(source, id);
-  source = setAttributes(source, id, {
-    [name]: { type: 'expr', value: node.kind === 'element' ? binding + '.src' : binding },
-  });
+  source = write(source, { type: 'expr', value: node.kind === 'element' ? binding + '.src' : binding });
   return existing ? source : withImport(source, `import ${binding} from ${JSON.stringify(specifier)};`, parsed.model);
 }
 

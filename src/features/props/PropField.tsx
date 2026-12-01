@@ -35,6 +35,20 @@ export default function PropField(props: PropFieldProps) {
   if (state.reason && !state.isSet) {
     return undefined;
   }
+  if (props.spread?.underneath === true) {
+    return (
+      <div
+        className="prop-spread-field"
+        onBlur={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+            state.leaveSpreadField();
+          }
+        }}
+      >
+        <PropFieldControls state={state} />
+      </div>
+    );
+  }
   if (extra?.lockedReason === undefined) {
     return <PropFieldControls state={state} />;
   }

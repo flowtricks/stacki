@@ -96,10 +96,10 @@ export function Settings(props: Props) {
         filePath={document.file}
         frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
         frontmatterImports={page.imports}
-        onSetAssetProp={(id, name, picked, _reference, also) =>
+        onSetAssetProp={(id, name, picked, _reference, also, placements) =>
           change((source) => {
-            const withAsset = assetProp(source, id, document.file, name, picked.rel);
-            return also === undefined ? withAsset : writeAttributes(withAsset, id, also);
+            const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
+            return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
           })
         }
         {...handlers}
@@ -133,10 +133,10 @@ export function Settings(props: Props) {
           projectPath: 'studio',
         }}
         // `also` (an app pick's alt text) goes in the same source change, so one undo step.
-        onSetAssetProp={(id, name, picked, _reference, also) =>
+        onSetAssetProp={(id, name, picked, _reference, also, placements) =>
           change((source) => {
-            const withAsset = assetProp(source, id, document.file, name, picked.rel);
-            return also === undefined ? withAsset : writeAttributes(withAsset, id, also);
+            const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
+            return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
           })
         }
         {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
@@ -205,8 +205,8 @@ function settingsHandlers(
         }
       : {}),
     // Attribute and prop writes go through the source planner, as Desktop's do (attributeEdit.ts).
-    onSetProp: (name, value) => change((source) => writeAttributes(source, id, { [name]: value })),
-    onSetProps: (id, values) => change((source) => writeAttributes(source, id, values)),
+    onSetProp: (name, value, _immediate, placements) => change((source) => writeAttributes(source, id, { [name]: value }, placements)),
+    onSetProps: (id, values, placements) => change((source) => writeAttributes(source, id, values, placements)),
     onRenameProp: (previous, next) => change((source) => renameAttribute(source, id, previous, next)),
     onSetContent: (value) => change((source) => applyEdits(source, [contentEdit(source, id, value)])),
     onSetText: (value, renames) =>

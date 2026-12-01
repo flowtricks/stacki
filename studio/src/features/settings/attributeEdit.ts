@@ -24,7 +24,8 @@ import { described, type Described } from '../../../vendor/stacki/shared/propert
 import { toDigest, toFilePath, toIntentId } from '../../../vendor/stacki/shared/core/brand';
 import { LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { toByteSpan, toByteString } from '../../../vendor/stacki/shared/core/span';
-import { toIntent, type Operation } from '../../../vendor/stacki/shared/engine/intent';
+import { toIntent, type AttributePlacement, type Operation } from '../../../vendor/stacki/shared/engine/intent';
+import type { PropPlacements } from '../../../vendor/stacki/src/editor/editGestures';
 import { planIntent } from '../../../vendor/stacki/shared/engine/planner';
 import { parsePageResult, type Attr, type PageNode } from '../../../vendor/stacki/shared/page/pageNode';
 import { toAnchorRef } from '../../../vendor/stacki/shared/page/ref';
@@ -59,12 +60,13 @@ const decoder = new TextDecoder();
 /** The page with node `id`'s attributes set to `values` in order: a value sets
  * the attribute, undefined removes it. Each write is planned on the page the one
  * before it left, as Desktop's gesture sends them as one request. */
-export function writeAttributes(source: string, id: string, values: Readonly<Record<string, Attr | undefined>>): string {
+export function writeAttributes(source: string, id: string, values: Readonly<Record<string, Attr | undefined>>, placements?: PropPlacements): string {
   const entries = Object.entries(values);
   assert(entries.length <= LIMITS.attrsPerNodeMax, 'An attribute write stays inside the per-node bound');
   let next = source;
   for (const [name, value] of entries) {
-    next = applyEdits(next, attributeWrite(next, id, name, value));
+    const beside = placements !== undefined && Object.hasOwn(placements, name) ? placements[name] : undefined;
+    next = applyEdits(next, attributeWrite(next, id, name, { value, beside }));
   }
   return next;
 }
@@ -83,7 +85,14 @@ export function renameAttribute(source: string, id: string, from: string, to: st
   return next;
 }
 
-function attributeWrite(source: string, id: string, name: string, value: Attr | undefined): readonly Edit[] {
+function attributeWrite(
+  source: string,
+  id: string,
+  name: string,
+  written: { readonly value: Attr | undefined; readonly beside: AttributePlacement | undefined },
+): readonly Edit[] {
+  const { value } = written;
+  const placed = written.beside === undefined ? {} : { beside: written.beside };
   if (value === undefined) {
     if (name.startsWith('...')) {
       return spreadRemoval(source, id, name);
@@ -93,9 +102,9 @@ function attributeWrite(source: string, id: string, name: string, value: Attr | 
   switch (value.type) {
     case 'string':
     case 'expr':
-      return plannedEdits(source, id, { tag: 'set-attribute', name, value });
+      return plannedEdits(source, id, { tag: 'set-attribute', name, value, ...placed });
     case 'bare':
-      return plannedEdits(source, id, { tag: 'set-attribute', name, value: { type: 'bare' } });
+      return plannedEdits(source, id, { tag: 'set-attribute', name, value: { type: 'bare' }, ...placed });
     case 'spread':
       // The Attributes section shows a spread read-only; a new one is code.
       throw new Error('Add a spread in Code.');
