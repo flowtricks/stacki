@@ -262,6 +262,15 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   'electron/project/publishSnapshot.ts': {
     symlink: { count: 1, reason: "the publish snapshot's node_modules link, in a temporary checkout, never in the project" },
   },
+  // The robots.txt and sitemap editors write robots.txt, sitemap files and the Astro config, never a page,
+  // chunk or stylesheet; every path is checked to stay inside the project and pass through no link.
+  'electron/project/seo/seoFiles.ts': {
+    writeFileSync: { count: 1, reason: 'the exclusive temporary copy of robots.txt, a sitemap file or the Astro config the SEO editors change' },
+    renameSync: { count: 1, reason: 'puts that file in place whole (atomic save)' },
+  },
+  'electron/project/seo/seoInstall.ts': {
+    writeFileSync: { count: 1, reason: "puts package.json and the lockfiles back as they were when the sitemap package's install fails" },
+  },
   'electron/project/starter.ts': {
     writeFileSync: { count: 1, reason: 'package.json of a new project from a starter' },
   },

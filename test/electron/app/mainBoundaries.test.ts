@@ -146,7 +146,9 @@ test('the complete channel inventory matches real main and terminal registration
   // Opening a sent chat image large adds one (ai:chatImage, the full copy kept under userData), 347 in all.
   // The AI panel's opt-in to API billing adds one (ai:billing; shared/ipc/claudeBillingChannel.ts), 348 in all.
   // A rich text paste's images add one (assets:importPasted: main fetches and checks them), 349 in all.
-  assert.equal(harness.handlers.size, 349); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The robots.txt and sitemap editors add six (seo:read, :change, :setUp, :revert, :readSource and :saveSource;
+  // electron/handlers/seoHandlers.ts), 355 in all.
+  assert.equal(harness.handlers.size, 355); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
