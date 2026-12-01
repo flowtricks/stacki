@@ -23,7 +23,7 @@ import {
 import { parseRobots } from '../../../shared/properties/seo/robots/robotsDocument';
 import { parseSitemapSettings } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
-import { syntaxErrorsIn } from './configAst';
+import { syntaxErrorsIn } from '../astroConfig/configAst';
 import { describeRobots, sitemapAddresses, type RobotsDescription } from './robotsState';
 import { describeSitemap, type SitemapDescription } from './sitemapState';
 import { readSiteModel, type SiteModel } from './siteModel';

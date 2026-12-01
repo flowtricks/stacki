@@ -3,7 +3,7 @@
 // editor previews with (held by test). Code that has been changed in any way is the site's own from then on:
 // it is shown read-only and never rewritten.
 import ts from 'typescript';
-import type { ConfigTree } from './configAst';
+import type { ConfigTree } from '../astroConfig/configAst';
 
 export type ConfigLanguage = 'typescript' | 'javascript';
 

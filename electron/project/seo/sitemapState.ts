@@ -140,7 +140,8 @@ function integrationView(model: SiteModel, options: SitemapOptions, settingsFile
   const preview = previewSitemap(model, { filter, rules, extraUrls });
   // Options such as `lastmod` change what an entry says, not which addresses are listed.
   const changesList = options.custom.some((name) => !KEEPS_LIST.has(name));
-  const exact = filter !== 'custom' && extra !== 'code' && !changesList && model.site !== undefined && preview.every((row) => row.from !== 'dynamic');
+  const addressed = model.site !== undefined && !model.addressesByCode;
+  const exact = filter !== 'custom' && extra !== 'code' && !changesList && addressed && preview.every((row) => row.from !== 'dynamic');
   return {
     kind: 'integration',
     exclude: filter === 'managed' ? 'ready' : filter === 'none' ? 'connectable' : 'custom',

@@ -5,7 +5,7 @@
 import { toRecord } from '../../../shared/core/record';
 import type { RobotsView, SeoNote, SeoSetup, SeoSource } from '../../../shared/properties/seo/seoContract';
 import { hasControlCharacter } from '../../../shared/properties/seo/seoValues';
-import { literalOf } from './configAst';
+import { literalOf } from '../astroConfig/configAst';
 import { builtFile, outsideSources, siteUrl, type SiteModel } from './siteModel';
 import { projectText, readProjectFile } from './seoFiles';
 

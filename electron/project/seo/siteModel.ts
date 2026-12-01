@@ -9,7 +9,17 @@ import { ASTRO_CONFIG_FILES, projectFolderOfLiteral } from '../../../shared/prop
 import type { SeoPage, SeoSource } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { webAddress } from '../../../shared/properties/seo/seoValues';
-import { integrationCalls, propertyOf, readConfigTree, settingOf, stringSetting, type ConfigTree, type IntegrationCall, type Setting } from './configAst';
+import {
+  effectiveProperty,
+  integrationCalls,
+  readConfigTree,
+  settingOf,
+  stringSetting,
+  writtenProperty,
+  type ConfigTree,
+  type IntegrationCall,
+  type Setting,
+} from '../astroConfig/configAst';
 import { projectText, readProjectFile, walkProject } from './seoFiles';
 
 export interface SiteModel {
@@ -29,6 +39,8 @@ export interface SiteModel {
   readonly siteSetting: Setting['kind'];
   /** Always starts with `/`, and ends with one only when it is `/`. */
   readonly base: string;
+  /** `base`, `trailingSlash` or `build` is decided by code, so page addresses are a best guess. */
+  readonly addressesByCode: boolean;
   /** Whether the built page addresses end in a slash. */
   readonly slash: boolean;
   readonly pages: readonly SeoPage[];
@@ -39,7 +51,7 @@ export interface SiteModel {
 const PAGE_FILE = /\.(astro|md|mdx|mdoc|markdown|html)$/i;
 
 function folderSetting(tree: ConfigTree | undefined, key: string, fallback: string): string {
-  const literal = stringSetting(tree?.options, key);
+  const literal = stringSetting(tree, key);
   return (literal === undefined ? undefined : projectFolderOfLiteral(literal)) ?? fallback;
 }
 
@@ -49,7 +61,7 @@ export function basePath(value: string | undefined): string {
 }
 
 function siteAddress(tree: ConfigTree | undefined): string | undefined {
-  const written = stringSetting(tree?.options, 'site');
+  const written = stringSetting(tree, 'site');
   if (written === undefined) {
     return undefined;
   }
@@ -61,10 +73,20 @@ function siteAddress(tree: ConfigTree | undefined): string | undefined {
 }
 
 function slashedAddresses(tree: ConfigTree | undefined): boolean {
-  const trailing = stringSetting(tree?.options, 'trailingSlash') ?? 'ignore';
-  const build = tree?.options === undefined ? undefined : propertyOf(tree.options, 'build');
+  const trailing = stringSetting(tree, 'trailingSlash') ?? 'ignore';
+  const found = tree?.options === undefined ? undefined : effectiveProperty(tree, tree.options, 'build');
+  const build = found?.kind === 'property' ? found.property : undefined;
   const format = build !== undefined && /\bformat\s*:\s*['"`](file|preserve)['"`]/.test(build.getText(tree?.source)) ? 'file' : 'directory';
   return trailing === 'always' || (trailing === 'ignore' && format === 'directory');
+}
+
+function addressesByCode(tree: ConfigTree | undefined): boolean {
+  const options = tree?.options;
+  if (tree === undefined || options === undefined) {
+    return false;
+  }
+  const build = effectiveProperty(tree, options, 'build').kind === 'code';
+  return build || ['base', 'trailingSlash'].some((key) => settingOf(tree, options, key).kind === 'code');
 }
 
 /** The address path of a page route (`''` is the homepage), as the build writes it. */
@@ -124,7 +146,7 @@ export function readSiteModel(root: string): SiteModel {
   const tree = configText === undefined ? undefined : readConfigTree(configText);
   const sourceDirectory = folderSetting(tree, 'srcDir', 'src');
   const publicDirectory = folderSetting(tree, 'publicDir', 'public');
-  const base = basePath(stringSetting(tree?.options, 'base'));
+  const base = basePath(stringSetting(tree, 'base'));
   const slash = slashedAddresses(tree);
   const pagesFolder = `${sourceDirectory}/pages`;
   const pageFiles = walkProject(root, pagesFolder).files;
@@ -139,7 +161,8 @@ export function readSiteModel(root: string): SiteModel {
     publicDirectory,
     outputDirectory: folderSetting(tree, 'outDir', 'dist'),
     site: siteAddress(tree),
-    siteSetting: settingOf(tree?.options, 'site').kind,
+    siteSetting: settingOf(tree, tree?.options, 'site').kind,
+    addressesByCode: addressesByCode(tree),
     base,
     slash,
     pages: readPages(pagesFolder, pageFiles, { base, slash }),
@@ -175,7 +198,7 @@ export function outsideSources(model: SiteModel, target: 'robots' | 'sitemap'): 
       found.push({ kind: 'redirect', file, name: '' });
     }
   }
-  const redirects = model.tree?.options === undefined ? undefined : propertyOf(model.tree.options, 'redirects');
+  const redirects = model.tree?.options === undefined ? undefined : writtenProperty(model.tree.options, 'redirects');
   if (redirects !== undefined && needle.test(redirects.getText(model.tree?.source))) {
     found.push({ kind: 'redirect', file: model.configFile, name: '' });
   }

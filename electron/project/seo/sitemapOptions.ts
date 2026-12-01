@@ -4,7 +4,7 @@ import ts from 'typescript';
 import type { OptionValue } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { CHANGE_FREQUENCIES, type ChangeFrequency } from '../../../shared/properties/seo/sitemap/sitemapEdits';
-import { hasSpread, literalOf, propertyName, propertyOf, settingOf, type IntegrationCall } from './configAst';
+import { effectiveProperty, hasSpread, literalOf, propertyName, settingOf, type ConfigTree, type IntegrationCall } from '../astroConfig/configAst';
 import { isManagedExtra, isManagedFilter } from './sitemapManaged';
 import type { SiteModel } from './siteModel';
 
@@ -52,8 +52,10 @@ export interface SitemapOptions {
 // Options whose effect on the list cannot be worked out without building.
 const BUILD_ONLY = ['serialize', 'chunks', 'i18n', 'customSitemaps', 'lastmod', 'entryLimit', 'canonicalURL'] as const;
 
-function frequencyOption(options: ts.ObjectLiteralExpression | undefined): OptionValue<ChangeFrequency> {
-  const setting = settingOf(options, 'changefreq');
+type OptionsOf = { readonly tree: ConfigTree | undefined; readonly options: ts.ObjectLiteralExpression };
+
+function frequencyOption({ tree, options }: OptionsOf): OptionValue<ChangeFrequency> {
+  const setting = settingOf(tree, options, 'changefreq');
   if (setting.kind !== 'value') {
     return { kind: setting.kind };
   }
@@ -61,8 +63,8 @@ function frequencyOption(options: ts.ObjectLiteralExpression | undefined): Optio
   return found === undefined ? { kind: 'code' } : { kind: 'value', value: found };
 }
 
-function priorityOption(options: ts.ObjectLiteralExpression | undefined): OptionValue<number> {
-  const setting = settingOf(options, 'priority');
+function priorityOption({ tree, options }: OptionsOf): OptionValue<number> {
+  const setting = settingOf(tree, options, 'priority');
   if (setting.kind !== 'value') {
     return { kind: setting.kind };
   }
@@ -71,10 +73,11 @@ function priorityOption(options: ts.ObjectLiteralExpression | undefined): Option
 }
 
 function customPagesOption(model: SiteModel, options: ts.ObjectLiteralExpression): SitemapOptions['customPages'] {
-  const property = propertyOf(options, 'customPages');
-  if (property === undefined) {
-    return { kind: hasSpread(options) ? 'code' : 'unset' };
+  const found = model.tree === undefined ? { kind: 'code' as const } : effectiveProperty(model.tree, options, 'customPages');
+  if (found.kind !== 'property') {
+    return { kind: found.kind };
   }
+  const property = found.property;
   if (!ts.isPropertyAssignment(property)) {
     return { kind: 'code' };
   }
@@ -113,12 +116,16 @@ export function readSitemapOptions(model: SiteModel, integration: SitemapIntegra
       custom: [],
     };
   }
-  const filterProperty = propertyOf(options, 'filter');
-  let filter: SitemapOptions['filter'] = hasSpread(options) ? 'custom' : 'none';
-  if (filterProperty !== undefined) {
-    const managed = model.tree !== undefined && ts.isPropertyAssignment(filterProperty) && isManagedFilter(model.tree, filterProperty.initializer);
+  const tree = model.tree;
+  const found = tree === undefined ? { kind: 'code' as const } : effectiveProperty(tree, options, 'filter');
+  // A call behind a condition, or in an array that later code replaces, may not be what runs.
+  const certain = integration.call?.direct === true;
+  let filter: SitemapOptions['filter'] = found.kind === 'unset' && !hasSpread(options) ? 'none' : 'custom';
+  if (found.kind === 'property' && tree !== undefined) {
+    const managed = ts.isPropertyAssignment(found.property) && isManagedFilter(tree, found.property.initializer);
     filter = managed ? 'managed' : 'custom';
   }
+  const plain: OptionsOf = { tree, options };
   const named = options.properties.map(propertyName);
   const custom = [
     ...BUILD_ONLY.filter((name) => named.includes(name)),
@@ -127,12 +134,12 @@ export function readSitemapOptions(model: SiteModel, integration: SitemapIntegra
     ...(via === SITEMAP_EXTENSION ? [via] : []),
     ...(integration.call?.direct === false ? ['integrations'] : []),
   ];
-  const filenameBase = settingOf(options, 'filenameBase');
+  const filenameBase = settingOf(tree, options, 'filenameBase');
   return {
-    filter,
-    customPages: customPagesOption(model, options),
-    changefreq: frequencyOption(options),
-    priority: priorityOption(options),
+    filter: certain ? filter : 'custom',
+    customPages: certain ? customPagesOption(model, options) : { kind: 'code' },
+    changefreq: certain ? frequencyOption(plain) : { kind: 'code' },
+    priority: certain ? priorityOption(plain) : { kind: 'code' },
     filenameBase:
       filenameBase.kind === 'value' && typeof filenameBase.value === 'string' && /^[\w-]+$/.test(filenameBase.value) ? filenameBase.value : 'sitemap',
     custom,
