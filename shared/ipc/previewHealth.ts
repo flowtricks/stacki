@@ -161,10 +161,48 @@ function isDocument(body: string): boolean {
 // comments (`<!--avb-e:0-->`, the stamp) and the page's script modules. Judging the bare tail called every marked
 // page cut off, so a healthy canvas looked broken and a recovered one never looked healthy.
 const DOCUMENT_TAIL_CHARS = 4_096;
-const AFTER_CLOSING_HTML = /<\/html\s*>(?:\s|<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>)*$/i;
+// What can end the document's closing tag, a comment or a script. The three never overlap one another.
+const TAIL_ENDINGS = /<\/html\s*>|-->|<\/script\s*>/gi;
+const TAIL_SPACE = /\s*/y;
+const TAIL_SCRIPT_OPENING = /<script\b[^>]*>/iy;
 
+// Whether some `</html>` is followed by nothing but space, comments and scripts to the end. A comment or script may
+// end at any later ending of its kind, so it is enough to remember, for each kind, the first place its end may stand.
+// One pass over the endings: a single pattern for this retries every way of grouping the comments, which takes twice
+// as long for each one added.
 function endsDocument(body: string): boolean {
-  return AFTER_CLOSING_HTML.test(body.slice(-DOCUMENT_TAIL_CHARS));
+  const tail = body.slice(-DOCUMENT_TAIL_CHARS);
+  assert(tail.length <= DOCUMENT_TAIL_CHARS, 'Only the end of the body is read');
+  let commentEndFrom = Number.POSITIVE_INFINITY;
+  let scriptEndFrom = Number.POSITIVE_INFINITY;
+  // Bounded by the tail's length.
+  for (const ending of tail.matchAll(TAIL_ENDINGS)) {
+    const text = ending[0].toLowerCase();
+    if (text === '-->') {
+      if (ending.index < commentEndFrom) {
+        continue;
+      }
+    } else if (text.startsWith('</script')) {
+      if (ending.index < scriptEndFrom) {
+        continue;
+      }
+    }
+    TAIL_SPACE.lastIndex = ending.index + text.length;
+    TAIL_SPACE.exec(tail);
+    const next = TAIL_SPACE.lastIndex;
+    if (next === tail.length) {
+      return true;
+    }
+    if (tail.startsWith('<!--', next)) {
+      commentEndFrom = Math.min(commentEndFrom, next + '<!--'.length);
+    } else if (scriptEndFrom === Number.POSITIVE_INFINITY) {
+      TAIL_SCRIPT_OPENING.lastIndex = next;
+      if (TAIL_SCRIPT_OPENING.test(tail)) {
+        scriptEndFrom = TAIL_SCRIPT_OPENING.lastIndex;
+      }
+    }
+  }
+  return false;
 }
 
 // The dev server's error screen: Vite's overlay element, or the script that creates it. The message is in the

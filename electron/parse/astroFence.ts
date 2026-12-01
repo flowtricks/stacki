@@ -33,7 +33,8 @@ export type FenceRead =
 
 const OPENING_FENCE = /^\s*---[ \t]*\r?\n/;
 const FENCE_TAIL = /[ \t]*(?:\r?\n|$)/y;
-const LEADING_COMMENTS = /^(?:\s|<!--[\s\S]*?-->)*---/;
+// A `-->` with a fence next after it. Each run of space follows its own `-->`, so a search reads the text once.
+const COMMENT_END_THEN_FENCE = /-->\s*---/g;
 
 /** `text` is the page as read, a leading byte-order mark included: offsets index it. */
 export function readFence(text: string): FenceRead {
@@ -48,7 +49,7 @@ export function readFence(text: string): FenceRead {
         near: text.slice(start).trimStart().slice(0, 40),
       };
     }
-    return LEADING_COMMENTS.test(text.slice(start))
+    return fenceFollowsComment(text.slice(start))
       ? { kind: 'unreadable', what: 'a frontmatter fence after a comment', near: text.slice(start, start + 40) }
       : { kind: 'none' };
   }
@@ -70,6 +71,18 @@ export function readFence(text: string): FenceRead {
     return { kind: 'unreadable', what: 'text after the closing frontmatter fence on its line', near: text.slice(codeEnd, codeEnd + 40) };
   }
   return { kind: 'fence', codeStart, codeEnd, code: text.slice(codeStart, codeEnd), length: codeEnd + 3 + tail[0].length };
+}
+
+// Whether `text`, which does not open with a fence, opens with a comment that has a fence next after it or after a
+// later comment's end. Searched for rather than matched comment by comment: a pattern that repeats "space or comment"
+// retries every way of grouping the comments, which takes twice as long for each one added.
+function fenceFollowsComment(text: string): boolean {
+  const first = text.length - text.trimStart().length;
+  if (!text.startsWith('<!--', first)) {
+    return false;
+  }
+  COMMENT_END_THEN_FENCE.lastIndex = first + '<!--'.length;
+  return COMMENT_END_THEN_FENCE.test(text);
 }
 
 /** The readable frontmatter block of a page, or undefined when it has none or the fence is unreadable. */
