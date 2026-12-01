@@ -167,8 +167,7 @@ export const messages = {
   'git.conflict.toReview': 'К проверке: {count}',
   'git.conflict.yourEdit': 'Ваша правка',
   'git.conflict.yourEdits': 'Ваши правки',
-  'git.discard.body':
-    'Файл вернётся к тому, каким он был в последней сохранённой версии. Всё, что вы изменили в нём с тех пор, будет потеряно, и это нельзя отменить.',
+  'git.discard.body': 'Файл вернётся к тому, каким он был в последнем коммите. Всё, что вы изменили в нём с тех пор, будет потеряно, и это нельзя отменить.',
   'git.discard.confirm': 'Отменить изменения',
   'git.discard.done': 'Изменения в {name} отменены',
   'git.discard.title': 'Отменить изменения в {name}?',
@@ -237,7 +236,7 @@ export const messages = {
   'git.file.moved.why': 'Этот файл перемещён или переименован',
   'git.file.new': 'Новый',
   'git.file.new.inVersion': 'Новый в этой версии',
-  'git.file.new.why': 'Этот файл новый — его нет в последней сохранённой версии',
+  'git.file.new.why': 'Этот файл новый — его нет в последнем коммите',
   'git.file.unknownWhy': 'git называет это «{status}»',
   'git.publish.checkingCli': 'Проверка GitHub CLI…',
   'git.publish.cliMissing': 'GitHub CLI (gh) не установлен. Установите его с cli.github.com, затем выполните gh auth login.',

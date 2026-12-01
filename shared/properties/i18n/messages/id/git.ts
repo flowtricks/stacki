@@ -139,8 +139,7 @@ export const messages = {
   'git.conflict.toReview': '{count} untuk ditinjau',
   'git.conflict.yourEdit': 'Suntingan Anda',
   'git.conflict.yourEdits': 'Suntingan Anda',
-  'git.discard.body':
-    'File kembali seperti pada versi tersimpan terakhir. Semua yang Anda ubah di dalamnya sejak itu akan hilang, dan ini tidak bisa dibatalkan.',
+  'git.discard.body': 'File kembali seperti pada commit terakhir. Semua yang Anda ubah di dalamnya sejak itu akan hilang, dan ini tidak bisa dibatalkan.',
   'git.discard.confirm': 'Buang perubahan',
   'git.discard.done': 'Perubahan pada {name} dibuang',
   'git.discard.title': 'Buang perubahan pada {name}?',
@@ -211,7 +210,7 @@ export const messages = {
   'git.file.moved.why': 'File ini telah dipindahkan atau diganti namanya',
   'git.file.new': 'Baru',
   'git.file.new.inVersion': 'Baru di versi ini',
-  'git.file.new.why': 'File ini baru — belum ada di versi tersimpan terakhir',
+  'git.file.new.why': 'File ini baru — belum ada di commit terakhir',
   'git.file.unknownWhy': 'git menyebut ini “{status}”',
   'git.publish.checkingCli': 'Memeriksa GitHub CLI…',
   'git.publish.cliMissing': 'GitHub CLI (gh) belum terinstal. Instal dari cli.github.com, lalu jalankan gh auth login.',

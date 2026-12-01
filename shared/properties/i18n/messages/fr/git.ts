@@ -140,8 +140,7 @@ export const messages = {
   'git.conflict.toReview': '{count} à vérifier',
   'git.conflict.yourEdit': 'Votre modification',
   'git.conflict.yourEdits': 'Vos modifications',
-  'git.discard.body':
-    'Le fichier revient à son état de la dernière version enregistrée. Tout ce que vous y avez modifié depuis est perdu, et cette action est irréversible.',
+  'git.discard.body': 'Le fichier revient à son état du dernier commit. Tout ce que vous y avez modifié depuis est perdu, et cette action est irréversible.',
   'git.discard.confirm': 'Abandonner les modifications',
   'git.discard.done': 'Modifications de {name} abandonnées',
   'git.discard.title': 'Abandonner les modifications de {name} ?',
@@ -214,7 +213,7 @@ export const messages = {
   'git.file.moved.why': 'Ce fichier a été déplacé ou renommé',
   'git.file.new': 'Nouveau',
   'git.file.new.inVersion': 'Nouveau dans cette version',
-  'git.file.new.why': 'Ce fichier est nouveau : il n’est pas dans la dernière version enregistrée',
+  'git.file.new.why': 'Ce fichier est nouveau : il n’est pas dans le dernier commit',
   'git.file.unknownWhy': 'git appelle cela « {status} »',
   'git.publish.checkingCli': 'Vérification de GitHub CLI…',
   'git.publish.cliMissing': 'GitHub CLI (gh) n’est pas installé. Installez-le depuis cli.github.com, puis exécutez gh auth login.',

@@ -141,7 +141,7 @@ export const messages = {
   'git.conflict.yourEdit': 'Jouw bewerking',
   'git.conflict.yourEdits': 'Jouw bewerkingen',
   'git.discard.body':
-    'Het bestand gaat terug naar hoe het was in de laatst opgeslagen versie. Alles wat je sindsdien hebt gewijzigd, gaat verloren en dit kan niet ongedaan worden gemaakt.',
+    'Het bestand gaat terug naar hoe het was in de laatste commit. Alles wat je sindsdien hebt gewijzigd, gaat verloren en dit kan niet ongedaan worden gemaakt.',
   'git.discard.confirm': 'Wijzigingen negeren',
   'git.discard.done': 'Wijzigingen in {name} genegeerd',
   'git.discard.title': 'Wijzigingen in {name} negeren?',
@@ -213,7 +213,7 @@ export const messages = {
   'git.file.moved.why': 'Dit bestand is verplaatst of hernoemd',
   'git.file.new': 'Nieuw',
   'git.file.new.inVersion': 'Nieuw in deze versie',
-  'git.file.new.why': 'Dit bestand is nieuw — het staat niet in de laatst opgeslagen versie',
+  'git.file.new.why': 'Dit bestand is nieuw — het staat niet in de laatste commit',
   'git.file.unknownWhy': 'Git noemt dit “{status}”',
   'git.publish.checkingCli': 'GitHub CLI controleren…',
   'git.publish.cliMissing': 'GitHub CLI (gh) is niet geïnstalleerd. Installeer het via cli.github.com en voer daarna gh auth login uit.',
