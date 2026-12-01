@@ -614,9 +614,11 @@ ESLint, production builds, contract tests, and the complete regression suite.
   rule or one named scanner with an allowlist, not a regex in a feature's suite.
 - **Pick the tests that prove your change.** While working, run the suites for
   the folders you touched: `env -u ELECTRON_RUN_AS_NODE npm test -- <folder>/`.
-  Long soak and scale suites (`*Soak`, `*Scale`) prove endurance, not your
-  change; today every push and every CI run still runs all of them, and
-  `docs/engineering-plan.md` proposes moving them to a nightly run.
+  Endurance suites prove the app survives a long session, not your change:
+  they carry `tier: 'nightly'` in `scripts/gate/testSuites.ts`, leave the full
+  gate, the shards and the push, and run every night and on every release
+  candidate (`npm test -- --tier=nightly`). A new soak goes in that tier;
+  `test/scripts/gate/testTiers.test.ts` proves every suite still runs somewhere.
 - When a GitHub release or publishing workflow fails, reproduce the cause locally and add or
   improve a regression test whenever possible before pushing again. This prevents the same
   failure from recurring only in GitHub. Follow [publishing failure handling](docs/releases.md).

@@ -9,8 +9,8 @@ a person, for Claude Code, for Codex, and for Pi, because every gate calls the s
 | Gate | When | What runs | Can it be skipped? |
 |---|---|---|---|
 | Agent pre-tool | Before an agent runs a command or edits a file | `scripts/agent/core.mts` verdicts | No: refusals come from the harness |
-| Agent post-tool | After an agent edits a file | Prettier (writes), policy scan, ESLint on the file | No |
-| Agent stop | When an agent tries to finish | Changed-file formatting, scan and lint; all Desktop compiler targets and test source paths | After 3 refusals for the same findings the session may end, and the human is told; new findings start a new round |
+| Agent post-tool | After an agent edits a file | Prettier (writes), policy scan, ESLint on the file; Studio's whole check waits for the finish (decision D9) | No |
+| Agent stop | When an agent tries to finish | Changed-file formatting, scan and lint; Studio's whole check when Studio's sources changed; all Desktop compiler targets and test source paths | After 3 refusals for the same findings the session may end, and the human is told; new findings start a new round |
 | `pre-commit` | `git commit` | Prettier check, scan, ESLint on staged files | `--no-verify`, which agent hooks refuse |
 | `commit-msg` | `git commit` | Typed subject ≤ 72 characters, blank line, body | As above |
 | Local development | `npm run dev` or `npm run check:local` | All Desktop compiler targets, full lint, formatting, policy, test source paths, Studio static checks | Run directly at any time |
@@ -18,6 +18,7 @@ a person, for Claude Code, for Codex, and for Pi, because every gate calls the s
 | Release (`npm run release:ship`) | Every release | The bump is a GitHub commit made from origin's files (version lines only, read back; subject fixed at 37 characters), so no local hook runs on it; the tag is created only when `Check` and `Candidate` are green on that exact SHA (`promote.mts` proves it again before publishing). The pre-push gate's job moves to CI on the exact commit | None: `release.yml` refuses to publish without both proofs |
 | Quarantine (`scripts/gate/quarantine.json`) | Every gate run | A listed suite's failure is reported and tolerated only with an owner, a reason, two red run URLs and an expiry at most 7 days after it was added; an expired, invalid or protected (correctness, safety, data-write) entry fails the gate (`scripts/gate/quarantine.ts`) | Renewing an entry needs a new commit with a new reason |
 | CI (`npm test -- --shard=k/4`) | Every pull request and push to `main` | Builds, `tsc` (app and scripts), ESLint, Prettier, scan, every test: a desktop static-checks job (`npm test -- --checks=desktop`), a Studio verify job (`--checks=studio`, 25-minute limit) and four test shards per platform, together exactly `npm test` (`scripts/gate/testShard.ts`); `test (<os>)` passes only when all six did | **No**, once `main` requires the `Check` workflow |
+| Nightly tier (`npm test -- --tier=nightly`) | Every night (`nightly.yml`, all three platforms; a red night opens or comments on one issue) and every release candidate (`candidate.yml`, whose final job needs it) | The endurance suites marked `tier: 'nightly'` in `scripts/gate/testSuites.ts`, which `npm test`, the shards and pre-push leave out; `test/scripts/gate/testTiers.test.ts` proves every suite is in exactly one tier and both workflows run this one | No: a release cannot be promoted past a red one |
 
 The adapters are thin: `.claude/settings.json` and `.codex/hooks.json` call
 `scripts/agent/{claude,codex}.mts`; `.pi/extensions/stacki-policy/` imports the same modules. Git

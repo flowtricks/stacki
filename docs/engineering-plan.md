@@ -29,12 +29,12 @@ number below was measured; the method is named next to it. Section 6 lists what 
 
 | Problem | Number | Fix | Saves |
 |---|---|---|---|
-| The push check takes 16 minutes | 40% of it is 4 long "soak" tests | Run soaks nightly instead | ~6.5 min per push |
+| The push check takes 16 minutes | 40% of it is 4 long "soak" tests | Run soaks nightly instead (done) | ~6.5 min per push |
 | CI fails often for no real reason | 15 of the last 100 runs were re-run, and 14 of those then passed | Track and fix the flakiest tests | Fewer red runs |
 | Most Studio browser tests never run | 86 of 91 files | Run them nightly | Real coverage |
 | Every change runs every test | 0 tests chosen by what changed | Pick tests by what a change touches | Push check in minutes |
 | **Studio releases are nearly full** | **2% of the size limit left** | Ship a client that accepts more, now (D5) | Unblocks the next releases |
-| App UI kit is about to hit its size limit | 94% used; half of it is every icon | Load only the icons it uses | −53% size |
+| App UI kit is about to hit its size limit | 94% used; half of it is every icon | Load only the icons it uses (done) | −26% size |
 | Studio has no feature boundaries | 522 imports cross Studio features; one big cycle | Add Desktop's rule to Studio, with a shrinking baseline | Features stop breaking each other |
 
 ## 2. Changed in this pass
