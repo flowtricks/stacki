@@ -57,6 +57,8 @@ export interface EditorProps {
   readonly focus: ComponentFocus | undefined;
   readonly refresh: () => void;
   readonly report: (problem: unknown) => void;
+  /** Tells the app when the idle pause starts and ends, so app-wide streams close with the editor's own. */
+  readonly onPausedChange?: (paused: boolean) => void;
 }
 
 export function Editor(props: EditorProps) {
@@ -68,6 +70,8 @@ export function Editor(props: EditorProps) {
   const [mobileSettings, setMobileSettings] = useState(false);
   const [canPause, setCanPause] = useState(false);
   const session = useIdleSession(canPause);
+  const { onPausedChange } = props;
+  useEffect(() => onPausedChange?.(session.paused), [onPausedChange, session.paused]);
   const model = useEditor(
     props.project,
     props.file,
