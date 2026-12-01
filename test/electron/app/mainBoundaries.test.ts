@@ -145,7 +145,8 @@ test('the complete channel inventory matches real main and terminal registration
   // File > Open Project asks what "Open from folder" asks (project:openSiteDialog), so its own channel is gone, 346 in all.
   // Opening a sent chat image large adds one (ai:chatImage, the full copy kept under userData), 347 in all.
   // The AI panel's opt-in to API billing adds one (ai:billing; shared/ipc/claudeBillingChannel.ts), 348 in all.
-  assert.equal(harness.handlers.size, 348); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 349 in all.
+  assert.equal(harness.handlers.size, 349); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

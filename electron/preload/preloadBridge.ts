@@ -629,6 +629,7 @@ function eventBridge() {
     findFiles: invoke('files:find'),
     watchFiles: invoke('files:watch'),
     fileGitStatus: invoke('files:gitStatus'),
+    fileCommittedText: invoke('files:committedText'),
     guardFilesClose: invoke('files:guardClose'),
     allowFilesClose: invoke('files:allowClose'),
     onFilesChanged: (callback: (data: unknown) => void) => {

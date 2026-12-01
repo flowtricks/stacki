@@ -17,6 +17,7 @@ import {
   writeExplorerFile,
 } from '../project/explorerOps';
 import { createExplorerWatch, createGitDirectoryWatch } from '../project/explorerWatch';
+import { readCommittedText } from '../git/gitCommittedText';
 import { readFileGitStatus } from '../git/gitFileStatus';
 import { git } from '../lib/nodeTools';
 import { relinkMovedDefaultAssets } from '../project/componentDefaultRelink';
@@ -140,6 +141,10 @@ export function registerFileExplorerHandlers(
       gitWatch.follow(read.gitDirectory);
     }
     return read.status;
+  });
+  ipcMain.handle('files:committedText', async (_event, { projectPath, path: entry }) => {
+    const root = explorerRoot(projectPath, openProject());
+    return root.ok ? readCommittedText(git, root.value.lexical, entry) : { kind: 'none' as const };
   });
   ipcMain.handle('files:guardClose', (_event, { unsaved: next }) => {
     unsaved = next;

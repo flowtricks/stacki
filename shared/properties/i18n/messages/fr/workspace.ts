@@ -7,6 +7,12 @@ export const messages = {
   'workspace.code.close': 'Fermer (les modifications sont enregistrées en direct)',
   'workspace.code.title': 'Code', // same
   'workspace.files.cancel': 'Annuler',
+  'workspace.files.changes.close': 'Fermer',
+  'workspace.files.changes.next': 'Modification suivante',
+  'workspace.files.changes.position': 'Modification {index} sur {count}',
+  'workspace.files.changes.previous': 'Modification précédente',
+  'workspace.files.changes.revert': 'Annuler cette modification',
+  'workspace.files.changes.title': 'Modifications depuis le dernier commit',
   'workspace.files.collapseAll': 'Réduire les dossiers',
   'workspace.files.collision.body': 'Déjà présents : {names}',
   'workspace.files.collision.keepBoth': 'Conserver les deux',

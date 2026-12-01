@@ -17,6 +17,7 @@ import {
   chevronDown as centralChevronDown,
   chevronLeft as centralChevronLeft,
   chevronRight as centralChevronRight,
+  chevronUp as centralChevronUp,
   clock as centralClock,
   close as centralClose,
   code as centralCode,
@@ -279,6 +280,8 @@ export const ChevronRightIcon = mirroredInRightToLeft(centralIcon(centralChevron
 export const PinIcon = centralIcon(centralPin);
 
 export const ChevronDownIcon = centralIcon(centralChevronDown);
+
+export const ChevronUpIcon = centralIcon(centralChevronUp);
 
 export const PlusIcon = centralIcon(centralAdd);
 

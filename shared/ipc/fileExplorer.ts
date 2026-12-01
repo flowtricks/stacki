@@ -580,6 +580,39 @@ export function parseFileGitStatus(input: unknown): FileGitStatus {
 }
 
 // ---------------------------------------------------------------------------
+// Committed text
+// ---------------------------------------------------------------------------
+//
+// The answer of `files:committedText`: a file's text as the last commit (HEAD) holds it, which the editor compares
+// with its own text to mark the changed lines. Every reason there is nothing to compare with is the same answer,
+// `none`: no repository, no commit yet, a file the commit does not hold (new, or a folder, link or submodule there),
+// or one that would not open as text (binary, or past `textBytesMax`). The editor then marks nothing.
+
+export type FileCommittedText = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'none' };
+
+export function parseFileCommittedText(input: unknown): FileCommittedText {
+  const value = record(input);
+  const kind = text(value['kind']);
+  switch (kind) {
+    case 'none':
+      return { kind };
+    case 'text': {
+      const committed = text(value['text']);
+      // UTF-16 units never outnumber UTF-8 bytes, so this refuses only text main would not have sent.
+      if (committed.length > FILE_EXPLORER_LIMITS.textBytesMax) {
+        throw new Error('File committed text: the text exceeds its bound');
+      }
+      if (committed.startsWith('﻿')) {
+        throw new Error('File committed text: the byte-order mark is not text');
+      }
+      return { kind, text: committed };
+    }
+    default:
+      throw new Error('File committed text: unknown kind');
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Requests
 // ---------------------------------------------------------------------------
 
@@ -680,6 +713,7 @@ export const FILE_EXPLORER_PAYLOADS = {
   'files:find': object({ ...project, query: findQuery }),
   'files:watch': object({ ...project, directories: watchedDirectories }),
   'files:gitStatus': object({ ...project }),
+  'files:committedText': object({ ...project, path: parseExplorerPath }),
   'files:guardClose': object({ unsaved: boolean }),
   'files:allowClose': object({ proceed: boolean }),
 } as const;
@@ -719,6 +753,7 @@ export interface FileExplorerResults {
   readonly 'files:find': ExplorerResult<FindAnswer>;
   readonly 'files:watch': { readonly watching: number };
   readonly 'files:gitStatus': FileGitStatus;
+  readonly 'files:committedText': FileCommittedText;
   readonly 'files:guardClose': { readonly ok: true };
   readonly 'files:allowClose': { readonly ok: true };
 }
