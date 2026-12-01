@@ -149,7 +149,7 @@ document.elementFromPoint = (x, y) => {
   return inside.at(-1) ?? undefined;
 };
 
-const { installTextMarks, regions } = loadRenderer('test/helpers/frameTextEntry.js');
+const { installTextMarks, refuseBlockedText, regions } = loadRenderer('test/helpers/frameTextEntry.js');
 const headings = [...document.querySelectorAll('h3')];
 const dates = [...document.querySelectorAll('span')];
 regions.set(
@@ -276,4 +276,69 @@ test('a pick that names no copy (layers panel) dashes the first copy’s text on
   redraw();
   assert.deepEqual([...layer().children].map((mark) => mark.style.top).sort(), ['10px', '60px'], 'only the first copy is dashed');
   copyFocus = undefined;
+});
+
+// The report behind the tests below: the description of a looped Card (`text={lorem.replace(...)}`) was outlined on hover, but a
+// click only selected the Card. Read-only prop text is selected like any prop text; only typing in it is refused.
+const click = (x, y) => window.dispatchEvent(new window.MouseEvent('click', { clientX: x, clientY: y }));
+const clickAndPicked = (x, y) => {
+  move(x, y);
+  click(x, y);
+  return posted.at(-1).picked;
+};
+
+test('one click picks read-only text of the selected copy, and the app draws it as picked', () => {
+  const { parsePreviewMessage } = loadRenderer('src/features/preview/previewMessages.ts');
+  focus = new Set(['0.2.0']);
+  copyFocus = 0;
+  move(700, 700);
+  const picked = clickAndPicked(50, 20);
+  assert.deepEqual([picked?.kind, picked?.y, picked?.scope], ['refused', 10, '0.2.0']);
+  assert.equal(parsePreviewMessage(posted.at(-1)).picked.owner, 'component', 'the app accepts the pick');
+  assert.equal(layer().children.length, 1, 'the picked words are drawn by the app; the date stays dashed');
+  move(700, 700);
+  assert.equal(posted.at(-1).picked?.y, 10, 'the pick stays when the pointer leaves');
+  assert.equal(clickAndPicked(700, 700), undefined, 'a click elsewhere drops it');
+});
+
+test('one click picks read-only text before its instance, or its copy, is the selection', () => {
+  focus = new Set();
+  copyFocus = undefined;
+  move(700, 700);
+  assert.equal(clickAndPicked(50, 20)?.y, 10, 'picked at once, nothing selected yet');
+  focus = new Set(['0.2.0']);
+  copyFocus = 0;
+  redraw();
+  assert.equal(posted.at(-1).picked?.y, 10, 'and kept when the selection arrives');
+  // Another copy while the first is still the selection: the words clicked are picked, not the selected copy's.
+  assert.equal(clickAndPicked(50, 320)?.y, 310);
+  copyFocus = 1;
+  redraw();
+  assert.equal(posted.at(-1).picked?.y, 310);
+  focus = new Set(['0.3']);
+  redraw();
+  assert.equal(posted.at(-1).picked, undefined, 'another selection drops the pick');
+  assert.equal(clickAndPicked(500, 20), undefined, 'words no entry names are not picked');
+  copyFocus = undefined;
+});
+
+test('a double click on an inline tag among read-only words says why, and one beside them says nothing', () => {
+  const paragraph = document.createElement('p');
+  paragraph.innerHTML = 'Lorem <strong>dolor sit</strong> amet';
+  const beside = document.createElement('div');
+  document.body.append(paragraph, beside);
+  regions.set('Card.astro|0.2', [[...paragraph.childNodes]]);
+  const sent = [];
+  const refuse = (target) =>
+    refuseBlockedText(
+      { ...CATALOG, blocked: [{ key: 'prop:n:text:Card.astro|0.2', path: 'Card.astro|0.2', scope: '0.2.0' }] },
+      { target, clientX: 900, clientY: 900, preventDefault() {}, stopImmediatePropagation() {} },
+      (message) => sent.push(message),
+    );
+  refuse(beside);
+  assert.equal(sent.length, 0);
+  refuse(paragraph.querySelector('strong'));
+  assert.deepEqual([sent[0]?.reason, sent[0]?.key], ['source-blocked', 'prop:n:text:Card.astro|0.2']);
+  paragraph.remove();
+  beside.remove();
 });
