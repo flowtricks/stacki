@@ -356,8 +356,8 @@ no operation replaces a whole file.
   `SubmissionResult` (`accepted` | `backpressured`), the terminal `Outcome`
   (`applied` | `rejected` | `uncertain`) and the nine `REJECTION_REASONS`, each
   with notice text. `parseIntent` checks every anchor/operation pairing,
-  multi-span sites (inside the anchor, ascending, disjoint, at most
-  `splicesPerIntentMax`) and the summed UTF-8 payload.
+  multi-span sites (inside the anchor, ascending, disjoint; the per-intent splice count and payload caps,
+  `splicesPerIntentMax` and `intentPayloadBytesMax`, were removed on 2026-11-16).
 - `capability.ts` — `editable` | `read-only-opaque` | `repeated-source-node` |
   `runtime-aggregate` | `unsupported`; `editable` and (since step 7)
   `repeated-source-node` accept visual intents: a node a loop repeats is one
@@ -536,9 +536,8 @@ holds, as ascending, disjoint hunks `{ span, expected, text }` of those bytes
 against the named bytes — inside them, on code-point boundaries, holding
 `expected` — and submits `apply-code-patch`. The patch may leave the page
 invalid (plan §3.6): the reply is then `editable: false`, and visual edits are
-refused `source-invalid` until a later patch makes it parse. Bytes past
-`intentPayloadBytesMax` are refused `resource-limit` (the renderer's diff
-refuses them first); a stale patch maps through an outside edit with context
+refused `source-invalid` until a later patch makes it parse. (The `intentPayloadBytesMax` refusal was removed with the
+size limits on 2026-11-16.) A stale patch maps through an outside edit with context
 or is refused `merge-conflict`, as is one whose bytes the host no longer holds
 or whose witness does not hold; behind the app's own commits it rebases only
 where no commit touched a hunk (`shared/engine/rebase.ts`, `shiftUntouched`). Code
@@ -612,7 +611,7 @@ the value cache's selection and history invalidation and never becomes editable 
   `<!--avb-d:<sha256>:<project-relative path>-->` and carried on the file's
   root markup as `data-avb-d`; the attribute survives components that render a
   slot to a string and strip comments. The frame collects both forms into a manifest (sorted
-  by path, one entry per file, at most `previewManifestFilesMax`; one file with
+  by path, one entry per file, with no count cap since 2026-11-16; one file with
   two checksums is no manifest) and its token is the SHA-256 of
   `canonicalManifest`. The frame announces `avb:render` `{ token, stamps }`;
   `avb:hover-node`, `avb:click-node` and `avb:open-node` carry `token` (null
@@ -671,12 +670,12 @@ the value cache's selection and history invalidation and never becomes editable 
   Markdown and MDX pages carry no stamp: their markers come from the Markdown
   processor's tree, which never sees the file's bytes (carried at step 10);
   their layouts' stamps are still checked, and every edit is checked by main.
-- The canvas patch (`electron/previewClient/`, the caps in `morphBudget.ts`) is bounded by
-  `previewMarkersMax` markers per rendering and `previewMorphWorkMax`
-  child-list matrix cells per patch; main prepends `AVB_PREVIEW_LIMITS` from
-  `shared/core/limits.ts` to the source it serves. Past either the page reloads and
-  first posts `avb:preview-reload` `{ reason }` (`markers-over-cap`,
-  `diff-over-cap`, `scripts-changed`, `patch-failed`); the app shows the caps.
+- The canvas patch (`electron/previewClient/`) has no size caps since 2026-11-16 (`a805ae62b`,
+  "no size limits": `morphBudget.ts`, `previewMarkersMax` and `previewMorphWorkMax` are gone; work that
+  scales with the page runs in slices that yield). The page reloads instead of patching when its
+  scripts changed or a patch failed, and first posts `avb:preview-reload` `{ reason }`
+  (`scripts-changed`, `patch-failed`). The renderer still accepts the retired `markers-over-cap` and
+  `diff-over-cap` reasons (`src/features/preview/previewMessages.ts`).
 
 ## Document actors (step 5)
 
@@ -698,8 +697,8 @@ leases its files' actors in sorted canonical order and witnesses each by its
 project’s `.stacki/io` directory (dead or old owners broken), the atomic replace, exclusive creation,
 and canonical keys (directory identity plus the name, case-folded where a probe
 shows the directory ignores case). Bounds: `documentActorsMax`,
-`documentBytesRetainedMax`, `intentsPendingMax`, `parseTasksInFlightMax`,
-`watcherFilesPerTickMax`. Telemetry (`documentTelemetry.ts`, plan §9a): one
+`documentBytesRetainedMax`, `intentsPendingMax`, `parseTasksInFlightMax`
+(`watcherFilesPerTickMax` was removed on 2026-11-16). Telemetry (`documentTelemetry.ts`, plan §9a): one
 JSON line per outcome, backpressure, save-guard conflict and leaked lock, with
 a running count, the intent id and a 16-hex-character path hash — never a path
 or source bytes.
@@ -1508,7 +1507,7 @@ create, delete and `page:dynamicPaths` use `pagesDirectoryOf`). Still assuming `
 rename and move (`pageRename*.ts`, refused with the reason when the folder moved), page templates
 (`pageTemplatePlan.ts`), `.stacki/pages.json` keys, preview markers (`previewMarkers.ts`,
 `markerConfig.ts`'s page glob, `componentPreviewContext.ts`), `defaultsCanvas.ts`, the components
-folder rules, and Studio's paths (`shared/validation.ts` accepts only `src/` and `public/`), its
+folder rules, and Studio's paths (`studio/src/shared/validation.ts` accepts only `src/` and `public/`), its
 page list and route helpers. A project with another `srcDir` is shown and edited in its real pages
 folder, with a `config-folder-custom` warning. Every scanner asks `foldersFor(kind, config)`: Desktop's project scan,
 component creation and undo, the component preview route's globs (written at dev server start),
@@ -3022,7 +3021,7 @@ the task, so the prompt goes to the clipboard.
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
 unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
-uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts` and `lineDiff.ts`
+highlighting that runs in slices; the old `highlightCharsMax` fallback was removed on 2026-11-16). The rules are pure, in `diffModel.ts` and `lineDiff.ts`
 (shared head and tail are set aside before alignment, so one edit in a long file stays exact). `ChangesCard`
 shows "N files changed +A −R" with a row per file; the counts come from `ai:diff` for pending files
 (`changeDiffs.ts` asks once per file and remembers the counts after Keep or Undo, because the host keeps

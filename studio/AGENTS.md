@@ -14,7 +14,7 @@ This CMS follows Stacki's priorities: safety, performance, then developer experi
 - Validate network, filesystem, browser-message, environment, and JSON boundaries. Bound request
   sizes, source sizes, project scans, retries, queues, and AI context/output.
 - Prefer expected failures as typed results in the domain layer. Catch errors at transport boundaries.
-- Keep functions at most 70 nonblank, noncomment lines. Type-aware ESLint enforces unsafe-value checks, readonly private references, exhaustive unions, and React hook rules. Split UI sections and feature responsibilities, not arbitrary slices.
+- Split a long function or file by responsibility; length is a judgement and no check counts lines. Type-aware ESLint enforces unsafe-value checks, readonly private references, exhaustive unions, and React hook rules. Split UI sections and feature responsibilities, not arbitrary slices.
 - Preserve comments explaining why non-obvious decisions exist. Document new runtime dependencies.
 - Use real source-round-trip, collaboration, security, and browser tests. Do not substitute mock
   success responses for working integrations. External setup must be explicitly reported as unverified.

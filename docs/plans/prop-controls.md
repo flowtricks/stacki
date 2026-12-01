@@ -1,6 +1,8 @@
 # Prop controls: a game plan for every prop Astro can express
 
-Status: plan, not built. Nothing here changes source code yet.
+Status: in progress. Phase 1 (one prop model, `shared/properties/propModel.ts`) is built; later
+phases are plans. Where this plan says fast-check, read a seeded random run: the repository has no
+fast-check (AGENTS.md, Testing expectations).
 
 The goal, in the user's words: Stacki must give a no-code designer a visual control for any prop an
 AI agent can write in an Astro component, using only what Astro and TypeScript express natively. No

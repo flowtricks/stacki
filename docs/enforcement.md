@@ -88,7 +88,7 @@ an allow (`withRootAsDot` in `scripts/agent/core.mts`; issue #78).
 | 7 | Total functions | tsc: `strict`, `noImplicitReturns`, `noUncheckedIndexedAccess`; review |
 | 8 | Two error channels | lint: `only-throw-error`, `no-floating-promises`, `no-misused-promises`; review for channel choice |
 | 9 | A limit on everything | lint: `stacki/no-unbounded-loop`, `stacki/bounded-recursion`; review for queues and caches |
-| 10 | Assert invariants | scan: assertion density in `shared/` (floor in `scripts/policy/limits.mts`); lint: `stacki/no-compound-assert` |
+| 10 | Assert invariants | scan: assertion density in `shared/` (an average floor of 0.57 per function, `sharedAssertionsPerFunctionMin` in `scripts/policy/limits.mts`; AGENTS.md sets no per-function quota, and keeping the floor is an open decision in `docs/engineering-plan.md`); lint: `stacki/no-compound-assert`; review for whether an assertion can fail |
 
 ### Configuration
 
@@ -129,6 +129,8 @@ an allow (`withRootAsDot` in `scripts/agent/core.mts`; issue #78).
 | 15 | Performance | review |
 | 16 | File order | review |
 | 16 | Renderer layers and feature edges; main-process and contract areas | lint: `stacki/source-layers` (`SOURCE_LAYERS`, `ELECTRON_AREAS`, `SHARED_AREAS` in `eslint.config.mjs`) |
+| 16 | Small, compartmentalized features: `src/app` reaching into a feature's internals, Studio's features, import cycles | review only: no check yet (`src/app` imports 395 feature-internal files, and Studio has no layer rule); `docs/engineering-plan.md` stages the checks |
+| 10, 16 | Sizes: no quota on lines per file or function, files per folder, or modules in a graph | none, on purpose (AGENTS.md §10, §16). Scanners in tools and tests carry runaway guards far above the tree. Real limits stay checked: the Studio release's files and bytes (`studio/test/releaseSize.test.ts`, what installed clients accept), each Studio asset (`studio/scripts/assetSizes.ts`, Cloudflare's per-file limit), and the app UI kit script (`scripts/build/appUiKitSource.mts`, `test/renderer/apps/appUiKitGraph.test.js`) |
 | 12, 16 | Layout names: camelCase folders and modules, PascalCase components, unique per root | scan: `layout-name`, `layout-unique` |
 | 13, 16 | Tests mirror the source: suites in `test/<root>/<area>/`, helpers in `test/helpers/` | scan: `test-layout`, `test-mirror` |
 | 17 | Dependencies justified | scan: `dependency-record` (`docs/dependencies.md` ↔ `package.json`) |
@@ -139,7 +141,7 @@ an allow (`withRootAsDot` in `scripts/agent/core.mts`; issue #78).
 | — | Code display: code in the UI is syntax highlighted | test: `test/renderer/ui/codeDisplayRule.test.js` (source scan with named allowlists); `test/renderer/ui/codeBlock.test.js` for each site; review for code that looks like a label |
 | — | Dropdowns: the custom dropdown, never a native `<select>` | lint: `stacki/no-native-select` (JSX `<select>` and `createElement('select')`) in `src/` via `eslint.config.mjs`, and in `studio/src/` and `studio/demo/` via `studio/eslint.config.ts`, which loads the vendored rule file |
 | — | Scroll containers keep a stable scrollbar gutter | test: `test/renderer/ui/scrollGutter.test.ts` (scanner `test/helpers/scrollGutter.ts`, exceptions in `test/helpers/scrollGutterAllowlist.json`) |
-| — | Studio's AI chat shows Desktop's components, not copies: the shared menu, diff view, chip editor, sessions list classes and styles reach Studio only through `studio/scripts/shared-source.json`, assembled into `studio/vendor/stacki` | `npm --prefix studio run assemble` fails on a listed file that no longer exists, and `check` and `lint` fail on an adapter that imports one that moved or lost an export; test: `studio/test/chatState.test.ts` (stored history, pin and reorder, mentions), `studio/test/ai.browser.ts` (the panel in a real browser); review for look, since no check compares pixels |
+| — | Studio's AI chat shows Desktop's components, not copies: the shared menu, diff view, chip editor, sessions list classes and styles reach Studio only through `studio/scripts/shared-source.json`, assembled into `studio/vendor/stacki` | `npm --prefix studio run assemble` fails on a listed file that no longer exists, and `check` and `lint` fail on an adapter that imports one that moved or lost an export; test: `studio/test/chatState.test.ts` (stored history, pin and reorder, mentions), `studio/test/ai.browser.ts` (the panel in a real browser, run by hand: no gate or workflow runs it); review for look, since no check compares pixels |
 
 ## Changing a rule
 
