@@ -14,6 +14,7 @@ import { BindHandle, FieldDataPicker } from './propBindings';
 import PropTip from './PropTip';
 import { BracesIcon } from '../../ui/Icons';
 import { FieldTypeIcon } from './FieldTypeIcon';
+import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
 import { defaultForConnectedValue, fitOfFieldType, type NewPropSeed } from './newPropModel';
 import { fieldTooltip } from '../../editor/propDocumentation';
@@ -33,8 +34,12 @@ export function PropFieldPill({ state }: { readonly state: PropState }) {
   const extra = usePropFieldExtra(state.field.name);
   const provenance = extra?.provenance;
   const inherited = provenance?.tone === 'inherited';
-  const classes = ['prop-label', ...(inherited ? ['inherited'] : isSet ? ['set'] : []), ...(deprecated === undefined ? [] : ['deprecated'])];
-  const ownTitle = isSet ? translate('props.field.overridden') : showExpr ? translate('props.field.clickForOptions') : undefined;
+  const spreadMark = state.spreadView?.mark;
+  // A written value a spread replaces has no effect, so the label does not claim it.
+  const set = isSet && state.spreadView?.replaced !== true;
+  const classes = ['prop-label', ...(inherited ? ['inherited'] : set ? ['set'] : []), ...(deprecated === undefined ? [] : ['deprecated'])];
+  const plainTitle = isSet ? translate('props.field.overridden') : showExpr ? translate('props.field.clickForOptions') : undefined;
+  const ownTitle = spreadMark === undefined ? plainTitle : translate(spreadMark.tip, { source: spreadMark.source });
   // A value given from elsewhere has nothing here to reset: the label only says where it is set.
   const resets = provenanceResets(provenance) || extra?.reset !== undefined;
 
@@ -95,6 +100,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   return (
     <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation}>
       {pill}
+      {state.spreadView?.mark !== undefined && <SpreadMark mark={state.spreadView.mark} />}
       {/* The prop's own documentation — the comment above it in the
           component's `interface Props`. */}
       <PropTip text={fieldTooltip(field.doc, state.deprecated, translate)} />
@@ -204,7 +210,8 @@ function PropFieldExtraAction({ name }: { readonly name: string }) {
 }
 
 export function PropFieldPicker({ state }: { readonly state: PropState }) {
-  const { field, value, bindContext, onChange, type, setCustom, insertAt, setInsertAt, bindApiRef } = state;
+  // A new property or a condition starts from what the tag writes, never from a value a spread passes.
+  const { field, written: value, bindContext, onChange, type, setCustom, insertAt, setInsertAt, bindApiRef } = state;
   // The Value conditions editor, opened from the picker's "Create conditional"
   // and placed under the label row this sits beside.
   const [conditional, setConditional] = useState(false);

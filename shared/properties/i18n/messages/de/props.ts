@@ -656,6 +656,18 @@ export const messages = {
   'props.sources.showWhen': 'Anzeigen, wenn',
   'props.sources.sourceLine': 'Codezeile',
   'props.sources.text': 'Text', // same
+  'props.spread.addsClasses': '{source} fügt auch Klassen hinzu.',
+  'props.spread.cannotRemove': 'Dieser Wert stammt aus {source} und kann daher hier nicht entfernt werden.',
+  'props.spread.example': 'Aus {source}. Das ist das aktuelle Beispiel und kann anderswo abweichen. Eine Änderung gilt überall, wo dieses Tag gerendert wird.',
+  'props.spread.from': 'Aus {source}',
+  'props.spread.may': 'Stammt möglicherweise aus {source}',
+  'props.spread.mayReplace': '{source} ersetzt diesen Wert möglicherweise.',
+  'props.spread.nothing': '{source} übergibt hier keinen Wert.',
+  'props.spread.overrides': 'Überschreibt {source}. Zurücksetzen verwendet es wieder.',
+  'props.spread.replaced': '{source} ersetzt den Wert, der auf diesem Tag steht. Bearbeite das Feld, um deinen eigenen zu verwenden.',
+  'props.spread.row': 'Spread', // same
+  'props.spread.rowTip': 'Wird wie geschrieben an die Komponente übergeben. Bearbeite es in Code.',
+  'props.spread.unknown': 'Aus {source}. Der Wert kann hier nicht ermittelt werden.',
   'props.syntax.defaultSingle': 'Gib genau einen Standardausdruck ohne Deklarationen ein.',
   'props.syntax.typeEmpty': 'Gib einen TypeScript-Typ ein.',
   'props.syntax.typeSingle': 'Gib genau einen TypeScript-Typ ohne Deklarationen ein.',

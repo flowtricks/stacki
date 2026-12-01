@@ -11,7 +11,10 @@ export type FieldDefinition = Omit<PropField, 'optional'> & { readonly optional?
 export type PropValues = Readonly<Record<string, Attr | undefined>>;
 interface RuleContext {
   readonly schema: readonly FieldDefinition[];
+  /** What the component receives: written values and what spreads pass. */
   readonly props: PropValues;
+  /** The attributes the tag writes: the only ones a switch of variant may remove. */
+  readonly written: PropValues;
   readonly unions: readonly PropUnion[];
 }
 interface FittingUnion {
@@ -24,12 +27,13 @@ interface CascadeInput {
   readonly stash: PropValues;
 }
 
-export function createPropRules(schema: readonly FieldDefinition[], props: PropValues) {
+export function createPropRules(schema: readonly FieldDefinition[], props: PropValues, written: PropValues = props) {
   assert(schema.length <= LIMITS.propSchemaFieldsMax, 'Prop rules: schema limit exceeded');
   assert(Object.keys(props).length <= LIMITS.attrsPerNodeMax, 'Prop rules: prop limit exceeded');
   const context: RuleContext = {
     schema,
     props,
+    written,
     unions: schema.find((field) => field.unions)?.unions || [],
   };
   assert(context.unions.length <= LIMITS.propOptionsMax, 'Prop rules: union limit exceeded');
@@ -43,8 +47,18 @@ export function createPropRules(schema: readonly FieldDefinition[], props: PropV
   };
 }
 
+// A prop passed as a spread entry has a value only the site can tell (spread/effectiveProps.ts):
+// it pins no variant and rules none out, and its default is not assumed in its place.
+function present(context: RuleContext, name: string): boolean {
+  const value = context.props[name];
+  return value !== undefined && value.type !== 'spread';
+}
+
 function effective(context: RuleContext, name: string): string | undefined {
   const value = context.props[name];
+  if (value?.type === 'spread') {
+    return undefined;
+  }
   if (value) {
     return value.type === 'bare' ? 'true' : value.value;
   }
@@ -76,7 +90,7 @@ function branchesFitting(context: RuleContext, ignore: string | undefined): read
         if (name === ignore) {
           continue;
         }
-        if (context.props[name] !== undefined) {
+        if (present(context, name)) {
           return false;
         }
       }
@@ -285,7 +299,7 @@ function cascadeSets(context: RuleContext, fieldName: string) {
     const fits = union.branches.filter((branch) => {
       if (!pinsField) {
         for (const name of branch.forbids) {
-          if (context.props[name] !== undefined) {
+          if (present(context, name)) {
             return false;
           }
         }
@@ -315,7 +329,7 @@ function cascade(context: RuleContext, { fieldName, value, stash: held }: Cascad
   const patch: Record<string, Attr | undefined> = { [fieldName]: value };
   delete stash[fieldName];
   for (const name of forbidden) {
-    const previous = context.props[name];
+    const previous = context.written[name];
     if (previous === undefined) {
       continue;
     }
@@ -329,7 +343,7 @@ function cascade(context: RuleContext, { fieldName, value, stash: held }: Cascad
     if (forbidden.has(name)) {
       continue;
     }
-    if (context.props[name] !== undefined) {
+    if (context.written[name] !== undefined) {
       continue;
     }
     patch[name] = previous;

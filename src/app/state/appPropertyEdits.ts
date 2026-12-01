@@ -34,6 +34,7 @@ import { readFrontmatter } from '../../../shared/page/frontmatterSource';
 import { isAttributeHost } from '../../../shared/engine/intent';
 import { hasClass, withClass, type ClassPlacement } from '../../editor/classAttr';
 import type { EditGesture } from '../../editor/pageEdits';
+import type { PropPlacements } from '../../editor/editGestures';
 import { attributeRemoval, classRemoval, type PropRemoval } from '../../editor/selectorRemoval';
 import { withAttributes } from '../../editor/attributesBinding';
 import { previewAddedClass, previewClassProps, previewRemovedClass } from '../../editor/previewClassPatch';
@@ -128,9 +129,9 @@ export function useClassEdits(coreState: ReturnType<typeof useCoreState>, lifecy
   // Step 6, attribute: set or remove one prop, as an edit request when it has
   // an intent form (editGestures.ts), else as a whole-model save.
   const setProp = useCallback(
-    (nodeId: string, propName: string, value: Attr | undefined, immediate = false, previewPath?: string) => {
+    (nodeId: string, propName: string, value: Attr | undefined, immediate = false, previewPath?: string, placements?: PropPlacements) => {
       const coalesceKey = `prop:${nodeId}:${propName}`;
-      const options = { coalesceKey, urgency: immediate };
+      const options = { coalesceKey, urgency: immediate, placements };
       const state = pageStateRef.current.pageState;
       const node = state?.editable ? findNodeById(state.model.nodes, nodeId) : undefined;
       const previous = propName === 'style' ? node?.props?.['style'] : undefined;
@@ -150,11 +151,11 @@ export function useClassEdits(coreState: ReturnType<typeof useCoreState>, lifecy
   // Several props in one edit, so picking an image and getting its width and
   // height back is a single undo rather than three.
   const setProps = useCallback(
-    (nodeId: string, patch: PropValues, immediate = true, previewPath?: string) => {
+    (nodeId: string, patch: PropValues, immediate = true, previewPath?: string, placements?: PropPlacements) => {
       const coalesceKey = `props:${nodeId}:${Object.keys(patch).join(',')}`;
       const state = pageStateRef.current.pageState;
       const node = state?.editable ? findNodeById(state.model.nodes, nodeId) : undefined;
-      if (commitEdit(propsGesture(nodeId, patch, { coalesceKey, urgency: immediate }))) {
+      if (commitEdit(propsGesture(nodeId, patch, { coalesceKey, urgency: immediate, placements }))) {
         previewClassProps(previewPath, node, patch);
       }
     },
@@ -412,7 +413,14 @@ export function useAssetProp(coreState: ReturnType<typeof useCoreState>, classEd
   // `also` are props written in the same edit, so one undo step: the alt text an
   // app's image pick came with (assetPick.ts onPickWithAlt).
   const setAssetProp = useCallback(
-    async (nodeId: string, propName: string, picked: PickedAsset & { readonly abs?: string }, reference: AssetReference, also: PropValues = {}) => {
+    async (
+      nodeId: string,
+      propName: string,
+      picked: PickedAsset & { readonly abs?: string },
+      reference: AssetReference,
+      also: PropValues = {},
+      placements?: PropPlacements,
+    ) => {
       assert(also[propName] === undefined, 'setAssetProp: the picked prop is not also written beside itself');
       const { pageState: state, currentPage: page } = pageStateRef.current;
       if (!state?.editable || !page?.path || !picked?.rel) {
@@ -422,9 +430,9 @@ export function useAssetProp(coreState: ReturnType<typeof useCoreState>, classEd
       if (picked.root !== 'src') {
         const value: Attr = { type: 'string', value: '/' + withoutRoot };
         if (Object.keys(also).length === 0) {
-          setProp(nodeId, propName, value, true);
+          setProp(nodeId, propName, value, true, undefined, placements);
         } else {
-          setProps(nodeId, { [propName]: value, ...also }, true);
+          setProps(nodeId, { [propName]: value, ...also }, true, undefined, placements);
         }
         return;
       }
@@ -456,7 +464,7 @@ export function useAssetProp(coreState: ReturnType<typeof useCoreState>, classEd
       // it needs and the one a replaced image leaves behind — one undo step.
       const value = { type: 'expr' as const, value: reference === 'url' ? `${binding}.src` : binding };
       const options = { coalesceKey: undefined, urgency: true };
-      const prop = propsGesture(nodeId, { [propName]: value, ...also }, options);
+      const prop = propsGesture(nodeId, { [propName]: value, ...also }, { ...options, placements });
       const imported = (current: EditorModel): EditorModel => {
         const entry = { name: binding, path: spec, quote: "'" };
         const imports = added ? [...current.imports, entry] : current.imports;

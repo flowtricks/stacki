@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { ResetMenu } from '../../ui/ResetLabel';
 import type { FieldPosition } from './propBindings';
 import { TagField } from './propNodeEditors';
+import { SpreadRow } from './spread/SpreadRow';
 import PropField from './PropField';
 import { ListPropField } from './ListPropField';
 import type { ValueChange } from './bindingTypes';
@@ -170,6 +171,22 @@ export function RichTextPropField({ state, prop }: { readonly state: ElementStat
   const value = state.node.props?.[prop];
   const literal = value === undefined || value.type === 'string';
   const source = value === undefined ? '' : value.type === 'string' ? value.value : value.type === 'expr' ? `{${value.value}}` : `{${prop}}`;
+  const reading = state.spreads.field(prop);
+  if (reading.field.kind !== 'none') {
+    // The rich text editor writes literal HTML; where a spread is involved the plain field shows what is known of it.
+    return (
+      <PropField
+        key={prop}
+        nodeKey={state.node.id}
+        field={state.schema.find((field) => field.name === prop) ?? { name: prop, type: 'string' }}
+        value={value}
+        spread={reading}
+        bindContext={state.bindContext ?? state.loopContext}
+        dataContext={state.dataContext}
+        onChange={(next, immediate) => state.setPropCascading(prop, next, immediate)}
+      />
+    );
+  }
   const write = (html: string) => state.onSetProp(prop, { type: 'string', value: html });
   return <RichTextContentField label={prop} source={source} onSetHTML={literal ? write : undefined} onSetSource={literal ? write : undefined} />;
 }
@@ -199,6 +216,11 @@ export function ElementLooseText({ state }: { readonly state: ElementState }) {
       )}
     </>
   );
+}
+
+// What the tag's spreads pass for a field (spread/useSpreadField.ts).
+function spreadOf(state: ElementState, name: string) {
+  return { spread: state.spreads.field(name) };
 }
 
 export function ElementSchemaFields({ state }: { readonly state: ElementState }) {
@@ -243,6 +265,7 @@ export function ElementSchemaFields({ state }: { readonly state: ElementState })
               field={narrowOptions(field)}
               branchDefault={branchDefault(field.name)}
               value={value}
+              {...spreadOf(state, field.name)}
               slotOptions={slotOptions}
               projectClasses={projectClasses}
               assetContext={assetContext}
@@ -252,9 +275,11 @@ export function ElementSchemaFields({ state }: { readonly state: ElementState })
             />
           );
           // A prop the component's loop reads its filters, sort or picked items from
-          // is edited with the loop's own editor; Show and Skip are numbers.
+          // is edited with the loop's own editor; Show and Skip are numbers. One a
+          // spread supplies is shown by the plain field, which says where it comes from.
           const listProp = listProps?.get(field.name);
-          return listProp !== undefined && (listProp.setting === 'filter' || listProp.setting === 'sort' || listProp.setting === 'curated') ? (
+          const loopSetting = listProp !== undefined && (listProp.setting === 'filter' || listProp.setting === 'sort' || listProp.setting === 'curated');
+          return listProp !== undefined && loopSetting && !state.spreads.field(field.name).underneath ? (
             <ListPropField
               key={field.name}
               name={field.name}
@@ -276,6 +301,9 @@ export function ElementExtraFields({ state }: { readonly state: ElementState }) 
   const { node, slotOptions, projectClasses, loopContext, bindContext, linkContext, onSetProp, dataContext, extraProps, styleField, assetContext } = state;
   return (
     <>
+      {state.spreadValues.map((expression) => (
+        <SpreadRow key={`...${expression}`} expression={expression} />
+      ))}
       {extraProps
         .filter((name) => name !== 'class' && !(styleField && name === 'style'))
         .map((name) => (
@@ -285,6 +313,7 @@ export function ElementExtraFields({ state }: { readonly state: ElementState }) 
             bindContext={bindContext || loopContext}
             field={{ name, type: 'other' }}
             value={node.props?.[name]}
+            {...spreadOf(state, name)}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             assetContext={assetContext}
@@ -349,6 +378,7 @@ export function ElementClass({ state }: { readonly state: ElementState }) {
           bindContext={bindContext || loopContext}
           field={classField}
           value={node.props?.['class']}
+          {...spreadOf(state, 'class')}
           slotOptions={slotOptions}
           projectClasses={projectClasses}
           assetContext={assetContext}
@@ -380,6 +410,7 @@ export function ElementStyle({ state }: { readonly state: ElementState }) {
           bindContext={bindContext || loopContext}
           field={styleField}
           value={node.props?.['style']}
+          {...spreadOf(state, 'style')}
           slotOptions={slotOptions}
           projectClasses={projectClasses}
           linkContext={linkContext}

@@ -47,6 +47,7 @@ function ImagePropFieldsView(props: ElementPropsPanelProps & { readonly fieldNam
               field={field === undefined ? { name, type: 'other' } : narrowOptions(field)}
               branchDefault={branchDefault(name)}
               value={node.props?.[name]}
+              spread={state.spreads.field(name)}
               slotOptions={slotOptions}
               projectClasses={projectClasses}
               assetContext={assetContext}

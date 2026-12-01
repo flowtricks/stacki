@@ -48,10 +48,12 @@ export function desktopCanvasText(app: ShellView, translate: Translator): Canvas
         file,
         nodes: state.model.nodes,
         imports: 'imports' in state.model ? state.model.imports : [],
+        frontmatter: state.model.extraFrontmatter,
         components: app.insertables,
         relative: (path) => projectRelativePath(app.project.path, path, window.avb.platform),
         read: readComponent,
-        setProp: (nodeId, prop, value) => app.setProp(nodeId, prop, value, true),
+        setProp: (nodeId, prop, value, placement) =>
+          app.setProp(nodeId, prop, value, true, undefined, placement === undefined ? undefined : { [prop]: placement }),
         bound: boundPropReader(document, host, words),
         boundList: boundListCounter(document, host),
         boundCollection: boundCollectionReader(document, host, words),

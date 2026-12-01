@@ -223,14 +223,14 @@ export function EnumControl({ state }: { readonly state: PropControlState }) {
           current={current}
           onPick={(next) =>
             // Defaults recipes retain every explicit choice, as a pick over values that differ does.
-            policy === 'instance' && next === defaultText && !mixed ? onChange(undefined, true) : onChange(optionAttr(field, next), true)
+            policy === 'instance' && next === defaultText && !mixed && !state.keepsDefault ? onChange(undefined, true) : onChange(optionAttr(field, next), true)
           }
         />
       </div>
     );
   }
   // Only ordinary instances encode the default as an omitted prop; over values that differ it is written like any other.
-  const omittedDefault = policy === 'instance' && !mixed ? defaultText : undefined;
+  const omittedDefault = policy === 'instance' && !mixed && !state.keepsDefault ? defaultText : undefined;
   // An unset recipe uses the placeholder so choosing its fallback still commits; so does a field over values that differ.
   const selected = raw ?? (policy === 'defaults' || mixed ? '' : (defaultText ?? ''));
   const selectedOption = selected === omittedDefault ? '' : selected;
@@ -308,7 +308,9 @@ export function BooleanControl({ state }: { readonly state: PropControlState }) 
         ]}
         current={current}
         onPick={(next) =>
-          policy === 'instance' && next === fallback && !mixed ? onChange(undefined, true) : onChange({ type: 'expr', value: next ? 'true' : 'false' }, true)
+          policy === 'instance' && next === fallback && !mixed && !state.keepsDefault
+            ? onChange(undefined, true)
+            : onChange({ type: 'expr', value: next ? 'true' : 'false' }, true)
         }
       />
     </div>
@@ -505,7 +507,7 @@ export function MediaControl({ state }: { readonly state: PropControlState }) {
     <div className="props-field">
       {label}
       <AssetField
-        value={state.isSet ? valueText : undefined}
+        value={state.value !== undefined ? valueText : undefined}
         posterValue={poster?.type === 'string' ? poster.value : undefined}
         fallbackValue={renderedFallback ?? fallbackValue}
         mediaKind={mediaKind}
@@ -561,7 +563,9 @@ export function ListControl({ state }: { readonly state: PropControlState }) {
   // A declared item type gives every item its fields and their controls; an
   // unset list shows the component's default items until it is changed.
   const itemShape = field.shapeIsList === true ? itemShapeOf(field.shape) : undefined;
-  const fallback = !state.isSet && typeof field.default === 'string' ? field.default : undefined;
+  // Items a spread passes (or may pass) stand in the default items' place.
+  const supplied = state.value !== undefined || state.spreadView?.supplies === true;
+  const fallback = !state.isSet && !supplied && typeof field.default === 'string' ? field.default : undefined;
 
   return (
     <div className="props-field">

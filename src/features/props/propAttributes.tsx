@@ -1,4 +1,5 @@
 import { useCodeAccess } from '../../ui/CodeAccess';
+import type { PropPlacements } from '../../editor/editGestures';
 import PropTip from './PropTip';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { dataPickerPosition } from './dataPickerPosition';
@@ -53,8 +54,8 @@ interface AttributeEditor extends FieldPosition {
 interface ObjectEditor extends FieldPosition {
   readonly index: number | undefined;
 }
-export type SetProp = (name: string, value: Attr | undefined, immediate?: boolean) => void;
-export type SetProps = (nodeId: string, values: PropValues) => void;
+export type SetProp = (name: string, value: Attr | undefined, immediate?: boolean, placements?: PropPlacements) => void;
+export type SetProps = (nodeId: string, values: PropValues, placements?: PropPlacements) => void;
 interface ContextProps {
   readonly projectPath?: string | undefined;
   readonly bindContext?: RichContext | undefined;
