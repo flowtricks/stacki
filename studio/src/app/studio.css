@@ -36,8 +36,10 @@
 .studio-titlebar-end .publish-control {
   flex-shrink: 0;
 }
+/* Only for touch: with a keyboard, ⌘Z / Ctrl+Z already does this and the buttons would only crowd the bar. A page cannot ask
+   whether a keyboard is attached, so a touch pointer stands in for "no keyboard". */
 .studio-undo-redo {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
@@ -53,6 +55,9 @@
 @media (pointer: coarse), (hover: none) {
   .studio-titlebar {
     min-height: 52px;
+  }
+  .studio-undo-redo {
+    display: flex;
   }
   .studio-history-btn {
     width: 44px;

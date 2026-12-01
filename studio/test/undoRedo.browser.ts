@@ -1,6 +1,6 @@
 // Goal: Undo and Redo are in the title bar for a hand with no keyboard (issue 111): a client sees them, they are at least 44px
 // on a touch screen, they stay on a phone screen beside the page switcher and Publish, and they are disabled while there is no
-// step to take.
+// step to take. With a mouse they are not shown: the keys do the same.
 // Method: the real Studio fixture in a touch context (a tablet, then a phone) as Client, reading each button's box and state.
 // Taking a step with them is checked in clientRole.browser.ts, with the edit and the source it reads back.
 import assert from 'node:assert/strict';
@@ -35,8 +35,13 @@ try {
     const box = await button.boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 390, 'both stay on a phone screen');
   }
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await desktop.goto(url);
+  await saved(desktop);
+  assert.equal(await desktop.getByRole('button', { name: 'Undo', exact: true }).count(), 0, 'a mouse user gets no Undo button');
+  assert.equal(await desktop.getByRole('button', { name: 'Redo', exact: true }).count(), 0, 'a mouse user gets no Redo button');
   assert.deepEqual(errors, []);
-  console.log('Undo and Redo: shown to a client, 44px on touch, on a phone screen.');
+  console.log('Undo and Redo: shown to a client, 44px on touch, on a phone screen, hidden with a mouse.');
 } finally {
   await browser.close();
 }
