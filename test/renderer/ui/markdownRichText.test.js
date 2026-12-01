@@ -285,3 +285,20 @@ test('every page written fresh from the editor’s HTML reads back as the same f
     assert.equal(again, softBreaksAsSpaces(editor.projection.html), `${name}: printing keeps what the editor showed`);
   }
 });
+
+test('a backslash typed just before formatting stays a backslash and the formatting stays', () => {
+  const cases = [
+    ['bold', 'a\\<strong>bold</strong>', 'a\\\\**bold**\n'],
+    ['a link', 'a\\<a href="/x">link</a>', 'a\\\\[link](/x)\n'],
+    ['the end of link text', '<a href="/x">end\\</a> after', '[end\\\\](/x) after\n'],
+    ['the end of bold', '<strong>end\\</strong> after', '**end\\\\** after\n'],
+    ['a hard break', 'one\\<br>two', 'one\\\\\\\ntwo\n'],
+  ];
+  for (const [name, html, expected] of cases) {
+    const editor = open('Old.\n');
+    editor.host.querySelector('p').innerHTML = html;
+    const written = write(editor);
+    assert.equal(written, expected, name);
+    assert.equal(write(open(written)), written, `${name}: reads back the same`);
+  }
+});

@@ -539,13 +539,16 @@ function collapse(text: string): string {
 
 // Text as Markdown reads it literally: every character that would format is escaped.
 function escapeText(text: string): string {
-  return text
-    .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
-    .replace(/[*`[\]]/g, '\\$&')
-    .replace(/~(?=~)/g, '\\~')
-    .replace(/<(?=[A-Za-z/!?])/g, '\\<')
-    .replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
-    .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_');
+  return (
+    text
+      // A backslash that ends the text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
+      .replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\')
+      .replace(/[*`[\]]/g, '\\$&')
+      .replace(/~(?=~)/g, '\\~')
+      .replace(/<(?=[A-Za-z/!?])/g, '\\<')
+      .replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
+      .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_')
+  );
 }
 
 const RAW_TAGS = new Set('u sub sup mark small kbd'.split(' '));
