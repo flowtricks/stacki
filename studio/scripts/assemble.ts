@@ -11,8 +11,10 @@ const studio = fileURLToPath(new URL('../', import.meta.url));
 const root = path.dirname(studio);
 const inventory = record(JSON.parse(await readFile(path.join(studio, 'scripts/shared-source.json'), 'utf8')));
 
-// Files the inventory may list: about 2,450 today, of which 792 are the 18 interface languages' catalogs (44 files each).
-const INVENTORY_FILES_MAX = 4000;
+// Files the inventory may list: a guard on a malformed inventory, not a budget. It listed 2,489 on 2026-12-01 (859 a month
+// earlier), of which 792 are the 18 interface languages' catalogs (44 files each). What a release may carry is a separate,
+// real limit that installed clients enforce, held by test/releaseSize.test.ts.
+const INVENTORY_FILES_MAX = 20_000;
 
 function paths(value: unknown): readonly string[] {
   if (!Array.isArray(value) || value.length > INVENTORY_FILES_MAX) {

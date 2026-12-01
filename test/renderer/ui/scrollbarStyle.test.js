@@ -28,7 +28,8 @@ const BAR_PX = 8;
 const THUMB_EDGE_PX = 2;
 // Rounding of fractional line boxes.
 const SLACK_PX = 0.5;
-const FILES_MAX = 5_000;
+// A runaway guard on the walk of src/, studio/src/ and studio/demo/ (about 2,500 entries on 2026-12-01), not a budget.
+const FILES_MAX = 50_000;
 const FALLBACK = /@supports not selector\(::-webkit-scrollbar\)\s*\{/g;
 
 const failures = [];

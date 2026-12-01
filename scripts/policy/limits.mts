@@ -3,8 +3,11 @@
 // runaway repository or hook payload fails fast instead of hanging a gate.
 
 export const POLICY_LIMITS = {
-  /** Files one scan reads. The tree holds about 900 today. */
-  scanFilesMax: 20_000,
+  /**
+   * Files one scan reads: a runaway guard, not a budget. The tree held 853 files on 2026-10-01 and
+   * 6,817 on 2026-12-01, so the old 20,000 would have stopped every gate within a few months.
+   */
+  scanFilesMax: 200_000,
   /** Bytes read from one file; larger files are reported, not read. */
   fileBytesMax: 4_000_000,
   /** Violations printed in full; the rest are counted. */

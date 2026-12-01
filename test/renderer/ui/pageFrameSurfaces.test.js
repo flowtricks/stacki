@@ -19,7 +19,8 @@ const { repoPath } = require('../../helpers/sources.js');
 
 const SCANNED = ['src', 'electron', 'shared', 'studio/src', 'studio/adapters', 'studio/demo'];
 const SKIPPED_FOLDERS = new Set(['node_modules', 'vendor', 'dist', 'generated']);
-const FILES_MAX = 20_000;
+// A runaway guard on the walk (about 4,300 entries on 2026-12-01, growing fast), not a budget.
+const FILES_MAX = 100_000;
 const FRAME_CREATION =
   /<(?:iframe|webview)(?=\s|$)|createElement\(\s*['"](?:iframe|webview)['"]|new (?:BrowserWindow|WebContentsView|BrowserView)\(|\bopenWindow\(\{/g;
 

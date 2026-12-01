@@ -9,8 +9,11 @@ import path = require('node:path');
 import { TEST_SUITES, type SuiteOptions } from './testSuites';
 
 export const DISCOVERY_LIMITS = {
-  /** Test files in the tree. About 290 today. */
-  testFilesMax: 2_000,
+  /**
+   * Test files in the tree: a runaway guard, not a budget. 1,611 on 2026-12-01, up from 251 two
+   * months earlier; at 2,000 it would have refused new tests within weeks.
+   */
+  testFilesMax: 50_000,
   /** Folder depth below test/. The mirror is three deep. */
   folderDepthMax: 8,
 } as const satisfies Record<string, number>;
