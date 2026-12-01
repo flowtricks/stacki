@@ -77,3 +77,8 @@ test('a declared prop left to ...rest is read where the rest is', () => {
   assert.deepEqual(unused(source, ['label', 'title']), []);
   assert.deepEqual(unused(file('const { label, ...rest } = Astro.props;', '<a>{label}</a>'), ['label', 'title']), ['title']);
 });
+
+test('a self-closing script hides none of the markup after it', () => {
+  const source = file('const { title } = Astro.props;', '<script is:inline src="/a.js" />\n<h2>{title}</h2>\n<script>init();</script>');
+  assert.deepEqual(unused(source, ['title']), []);
+});

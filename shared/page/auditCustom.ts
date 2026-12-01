@@ -13,6 +13,7 @@
 // decides whether they count.
 import { assert } from '../core/assert';
 import { lineOf, lineStarts } from './auditMarkup';
+import { BLOCK_ATTRIBUTES } from './blockAttributes';
 import { blankComments, selectorAt } from './auditTokens';
 
 /** Bounds of one scan, enforced here, at the point where matches accumulate. */
@@ -204,10 +205,6 @@ function bounded(text: string): string {
   const flat = text.replace(/\s+/g, ' ');
   return flat.length > CUSTOM_MATCH_LIMITS.matchCharsMax ? `${flat.slice(0, CUSTOM_MATCH_LIMITS.matchCharsMax - 1)}…` : flat;
 }
-
-// The rest of a `<style>` or `<script>` opening tag that has content. A self-closing one (`<script set:html={data} />`) has none,
-// and must not open a block that runs on to a later closing tag over the template between. An arrow's `>` does not end the tag.
-const BLOCK_ATTRIBUTES = '(?:[^>=]|=>|=(?!>))*(?<!/)>';
 
 /**
  * An .astro file's template as markup patterns read it: the frontmatter and the inside of every `<style>` and `<script>` blanked,

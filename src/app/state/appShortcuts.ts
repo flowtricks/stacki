@@ -33,6 +33,7 @@ import {
 import type { InsertChoice, InsertItem } from '../../features/palette/InsertSearch';
 import type { InsertTarget } from '../../editor/insertTarget';
 import { toRecord } from '../../../shared/core/record';
+import { identifierMention } from '../../../shared/page/identifierMention';
 import { type EditorModel } from '../../editor/pageView';
 import {
   onCmsInventoryChanged,
@@ -890,7 +891,7 @@ export function useQueryCleanup(routes: ReturnType<typeof useRoutes>, history: R
       const fm = current.extraFrontmatter || '';
       const markup = JSON.stringify(current.nodes || []);
       const dead = markedQueries(fm).filter((query) => {
-        const word = new RegExp(`\\b${query.name}\\b`);
+        const word = identifierMention(query.name);
         const elsewhere = fm.slice(0, query.start) + fm.slice(query.end);
         return !word.test(elsewhere) && !word.test(markup);
       });

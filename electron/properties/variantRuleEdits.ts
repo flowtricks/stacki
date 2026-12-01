@@ -24,9 +24,12 @@ import { memberComment } from './propertyMemberEdits';
 import { literalValueOf, propsInterfaceAsAlias, readVariantSyntax, ruleOf, stringLiteralOf, variantGroupsOf } from './variantRuleModel';
 import type { ControllerLiteral, VariantCandidateSyntax, VariantGroupSyntax, VariantSyntax } from './variantRuleModel';
 import { indentUnitOf } from '../../shared/core/indent';
+import { BLOCK_ATTRIBUTES } from '../../shared/page/blockAttributes';
 import { editVariantDefaultTable } from './variantDefaults';
 import { memberEdits } from './propertyMemberEdits';
 import type { DeclaredFields } from './propertyMemberEdits';
+
+const SCRIPT_OR_STYLE = new RegExp(`<(style|script)\\b${BLOCK_ATTRIBUTES}[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
 
 /** Frontmatter edits are offsets into the frontmatter; template edits, into the whole source. */
 interface PlannedEdits {
@@ -1052,7 +1055,7 @@ function isKeyNamed(node: ts.Node, value: string): boolean {
 // names spelled as the option (`marks.close`), which the writer cannot follow.
 function templateMentions(syntax: VariantSyntax, local: string, value: string): { readonly mentions: readonly LiteralMention[]; readonly fixed: number } {
   const offset = syntax.document.end;
-  const text = syntax.document.source.slice(offset).replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, (block) => ' '.repeat(block.length));
+  const text = syntax.document.source.slice(offset).replace(SCRIPT_OR_STYLE, (block) => ' '.repeat(block.length));
   const name = local.replace(/[$]/g, '\\$&');
   const option = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const comparison = '(?:===|!==|==|!=)';

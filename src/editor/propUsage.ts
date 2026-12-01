@@ -13,7 +13,11 @@
 
 import { assert } from '../../shared/core/assert';
 import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
+import { BLOCK_ATTRIBUTES } from '../../shared/page/blockAttributes';
 import { propsPattern, readPropsDestructure, typeDeclarationSpans } from './loopProps';
+
+const SCRIPT_OR_STYLE = new RegExp(`<(style|script)\\b(${BLOCK_ATTRIBUTES})[\\s\\S]*?<\\/\\1>`, 'gi');
 
 /** The declared prop names nothing in the component reads. */
 export function unusedProps(source: string, names: readonly string[]): ReadonlySet<string> {
@@ -37,7 +41,9 @@ export function unusedProps(source: string, names: readonly string[]): ReadonlyS
     // A prop the destructure does not read may still be read as `Astro.props.name`.
     const used =
       local === undefined
-        ? restRead || !/^[A-Za-z_$][\w$]*$/.test(name) || new RegExp(`Astro\\.props\\s*(\\.\\s*${name}\\b|\\[\\s*["']${name}["']\\s*\\])`).test(source)
+        ? restRead ||
+          !/^[A-Za-z_$][\w$]*$/.test(name) ||
+          new RegExp(`Astro\\.props\\s*(\\.\\s*${identifierMentionSource(name)}|\\[\\s*["']${name.replace(/\$/g, '\\$')}["']\\s*\\])`).test(source)
         : identifierIn(reading, local);
     if (!used) {
       unused.add(name);
@@ -71,7 +77,7 @@ function withoutDeclarations(frontmatter: string): string {
 function markupExpressions(body: string): readonly string[] {
   const markup = body
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(style|script)\b([^>]*)>[\s\S]*?<\/\1>/gi, (block: string, _tag: string, attributes: string) => (/define:vars/.test(attributes) ? block : ' '));
+    .replace(SCRIPT_OR_STYLE, (block: string, _tag: string, attributes: string) => (/define:vars/.test(attributes) ? block : ' '));
   const out: string[] = [];
   let depth = 0;
   let start = 0;
