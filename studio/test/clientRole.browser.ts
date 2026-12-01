@@ -82,7 +82,7 @@ try {
   await page.reload();
   await saved();
   await assertClientChrome(page);
-  await page.getByLabel('Stacki account menu', { exact: true }).click();
+  await openAccountMenu();
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/client-role-menu.png' });
   await page.keyboard.press('Escape');
@@ -102,7 +102,7 @@ try {
   await saved();
   await assertClientChrome(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByLabel('Stacki account menu', { exact: true }).click();
+  await openAccountMenu();
   const bounds = await page.locator('.account-popover').boundingBox();
   assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390);
   await page.screenshot({ path: 'test-results/client-role-mobile.png' });
@@ -129,8 +129,14 @@ function row(name: string) {
 async function saved() {
   await page.locator('.save-state').filter({ hasText: 'Saved' }).waitFor();
 }
-async function switchRole(role: 'Client' | 'Admin') {
+async function openAccountMenu() {
+  // A dismissed menu stays mounted while its exit motion plays, and its button still reads as expanded. A press then
+  // only finishes closing it, which a script can manage and a person hardly can. So wait for the last menu to leave.
+  await page.locator('.account-popover').waitFor({ state: 'detached' });
   await page.getByLabel('Stacki account menu', { exact: true }).click();
+}
+async function switchRole(role: 'Client' | 'Admin') {
+  await openAccountMenu();
   await page.getByRole('menuitemradio', { name: new RegExp(role) }).click();
 }
 async function readSource() {
