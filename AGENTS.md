@@ -331,11 +331,10 @@ Rules:
   empty path), and between September and November 2026 about a dozen commits
   added assertions only to lift an average. One assertion that can fail is worth
   more than three that cannot.
-- **What a machine holds today:** the policy scan keeps `shared/`'s average at or
-  above a floor (`sharedAssertionsPerFunctionMin` in `scripts/policy/limits.mts`,
-  0.57 per function). Whether to keep that floor is an open decision in
-  `docs/engineering-plan.md`. When it fails, assert a real invariant of the code
-  you added; never restate a check that already ran.
+- **No machine counts assertions.** The policy scan's floor on `shared/`'s
+  average (0.57 per function) was removed on 2026-12-01 by the owner's decision
+  (D1, `docs/engineering-plan.md`). What a machine holds is the shape
+  (`stacki/no-compound-assert`); whether an assertion can fail is review.
 - **Pair assertions.** For every property you enforce, find at least two code
   paths that check it: assert before writing to disk *and* after reading back;
   assert at the producer *and* the consumer.

@@ -88,7 +88,7 @@ an allow (`withRootAsDot` in `scripts/agent/core.mts`; issue #78).
 | 7 | Total functions | tsc: `strict`, `noImplicitReturns`, `noUncheckedIndexedAccess`; review |
 | 8 | Two error channels | lint: `only-throw-error`, `no-floating-promises`, `no-misused-promises`; review for channel choice |
 | 9 | A limit on everything | lint: `stacki/no-unbounded-loop`, `stacki/bounded-recursion`; review for queues and caches |
-| 10 | Assert invariants | scan: assertion density in `shared/` (an average floor of 0.57 per function, `sharedAssertionsPerFunctionMin` in `scripts/policy/limits.mts`; AGENTS.md sets no per-function quota, and keeping the floor is an open decision in `docs/engineering-plan.md`); lint: `stacki/no-compound-assert`; review for whether an assertion can fail |
+| 10 | Assert invariants | lint: `stacki/no-compound-assert`; review for whether an assertion can fail (no check counts assertions: the `shared/` average floor was removed on 2026-12-01, decision D1 in `docs/engineering-plan.md`) |
 
 ### Configuration
 
