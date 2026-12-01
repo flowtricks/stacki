@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from './assert.mts';
 import { runChild, type ChildResult } from './child.mts';
-import { checkStudio, studioAffected } from './studioChecks.mts';
+import { checkStudio, studioCheckWanted } from './studioChecks.mts';
 import { POLICY_LIMITS } from './limits.mts';
 import { formatViolations, isExempt, normalizePath, scanPaths } from './scan.mts';
 
@@ -21,6 +21,13 @@ export type CheckOutcome = { readonly kind: 'pass' } | { readonly kind: 'fail'; 
 // where formatting is deterministic and a round trip is waste), or only check
 // them (a commit, where the author decides what is staged).
 export type FormatMode = 'write' | 'check';
+
+// Whether Studio's whole check (assemble, two compilers, lint and formatting over all of Studio,
+// about a minute) runs when the files touch what Studio is built from. `whole` at an agent's finish
+// and at a commit; `skip` after each agent edit, where it re-ran on every keystroke-sized change
+// (the owner's decision D9, docs/engineering-plan.md). The finish check still runs it on every
+// changed file, so nothing an edit breaks in Studio gets past the finish.
+export type StudioScope = 'whole' | 'skip';
 
 const LINTED_EXTENSIONS = new Set(['.cjs', '.js', '.jsx', '.mjs', '.mts', '.ts', '.tsx']);
 // Each build target has its own module and library settings. The broad root
@@ -39,7 +46,7 @@ export function repositoryRoot(): string {
   return path.resolve(import.meta.dirname, '..', '..');
 }
 
-export function checkFiles(root: string, candidates: readonly string[], options: { readonly format: FormatMode }): CheckOutcome {
+export function checkFiles(root: string, candidates: readonly string[], options: { readonly format: FormatMode; readonly studio: StudioScope }): CheckOutcome {
   const files = relevantFiles(root, candidates);
   const sections: string[] = [];
   // Batches bound each child's command line and memory; every file is checked.
@@ -47,7 +54,12 @@ export function checkFiles(root: string, candidates: readonly string[], options:
   for (let start = 0; start < files.length; start += batchSize) {
     sections.push(...checkBatch(root, files.slice(start, start + batchSize), options.format));
   }
-  if (studioAffected(candidates.map((file) => normalizePath(root, file)))) {
+  if (
+    studioCheckWanted(
+      candidates.map((file) => normalizePath(root, file)),
+      options.studio,
+    )
+  ) {
     const studio = checkStudio(root, options.format);
     if (studio.status !== 0) {
       sections.push(section('Studio', studio.stdout + studio.stderr));
@@ -80,7 +92,7 @@ function checkBatch(root: string, files: readonly string[], format: FormatMode):
 
 export function checkChanged(root: string): CheckOutcome {
   const files = changedFiles(root);
-  const fileOutcome = checkFiles(root, files, { format: 'check' });
+  const fileOutcome = checkFiles(root, files, { format: 'check', studio: 'whole' });
   const sections = fileOutcome.kind === 'fail' ? [fileOutcome.report] : [];
   // Config edits and deleted modules can break compilation without leaving a
   // changed TypeScript file. Incremental checks make unconditional coverage cheap.

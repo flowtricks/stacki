@@ -13,6 +13,18 @@ export function studioAffected(files: readonly string[]): boolean {
   return files.some((file) => /^(studio|src|shared|electron)\//.test(file));
 }
 
+/**
+ * Whether a check of these files runs Studio's whole check: only at a finish or a commit (`whole`),
+ * and only when the files are what Studio is built from. After each agent edit (`skip`) it waits
+ * for the finish, which checks every changed file (decision D9, docs/engineering-plan.md).
+ */
+export function studioCheckWanted(files: readonly string[], scope: 'whole' | 'skip'): boolean {
+  if (scope === 'skip') {
+    return false;
+  }
+  return studioAffected(files);
+}
+
 export function checkStudio(root: string, format: 'write' | 'check'): ChildResult {
   return runChild(process.execPath, [fileURLToPath(import.meta.url), `--${format}`], {
     cwd: root,

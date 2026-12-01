@@ -18,6 +18,13 @@ export interface SuiteOptions {
   // `renderer`: reads the renderer bundle (dist/renderer), so a run that names
   // this suite builds it. The full gate always builds it (gatePlan.ts).
   readonly build?: 'renderer';
+  // `nightly`: an endurance suite that proves the app survives a long session,
+  // not that one change is right. It leaves the full gate, the CI shards and
+  // the pre-push gate, and runs in its own tier (`npm test -- --tier=nightly`):
+  // every night on all three platforms (nightly.yml) and on every release
+  // candidate, whose final job needs it, so a release cannot ship past a red
+  // one (candidate.yml). Every suite is in exactly one tier (testTiers.test.ts).
+  readonly tier?: 'nightly';
 }
 
 // Node warns when it reads a typeless .ts module as ESM; the suites that load
@@ -45,10 +52,14 @@ export const TEST_SUITES: Readonly<Record<string, SuiteOptions>> = {
   'test/renderer/ui/astroEditorScale.test.js': { phase: 'alone' },
   // Each drives a real Design mode window through timed waits (a copy drawn within 100 ms, panels within 30 s).
   // In the shared pool, up to four Electron windows share the CPU and the waits run out, on a 10-core Mac too.
-  'test/renderer/app/designMode/designModeSoak.test.js': { phase: 'alone' },
-  'test/renderer/app/designMode/designModeControlsSoak.test.js': { phase: 'alone' },
-  'test/renderer/app/designMode/designModePagesSoak.test.js': { phase: 'alone' },
-  'test/renderer/app/designMode/designModeUnlinkSoak.test.js': { phase: 'alone' },
+  // The four took 389 of the full gate's 969 seconds (2026-12-01), and with the two below they are the
+  // Design mode soaks: long sessions, so they run in the nightly tier (and before every release).
+  'test/renderer/app/designMode/designModeSoak.test.js': { phase: 'alone', tier: 'nightly' },
+  'test/renderer/app/designMode/designModeControlsSoak.test.js': { phase: 'alone', tier: 'nightly' },
+  'test/renderer/app/designMode/designModePagesSoak.test.js': { phase: 'alone', tier: 'nightly' },
+  'test/renderer/app/designMode/designModeUnlinkSoak.test.js': { phase: 'alone', tier: 'nightly' },
+  'test/renderer/app/designMode/designModeCrashSoak.test.js': { tier: 'nightly' },
+  'test/renderer/app/designMode/designModeResizeSoak.test.js': { tier: 'nightly' },
   // Measures a recording's frame rate; a loaded Mac records under the floor (0.8 fps on a runner, e355e30c), and
   // its rate checks fail outside CI.
   'test/electron/handlers/ai/screenRecordingElectron.test.js': { phase: 'alone' },

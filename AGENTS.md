@@ -19,6 +19,17 @@ rationale, write the rationale — in this document, in comments, in commit
 messages. A stated reason lets the reader evaluate the decision, not just obey
 it.
 
+**Small, compartmentalized vertical features.** This is the owner's goal for the
+structure of the app. Each product feature lives in its own folder and owns its
+panel, state, bridge, styles and tests, so a change inside one feature cannot
+break another. Features meet only through lower layers (`shared/`, `src/ui`,
+`src/lib`, `src/ipc`, `src/editor`) or through an entry file the boundary rule
+names. A file that mixes unrelated jobs is split by job. Structure is judged by
+what changes together, never by counts: no check limits lines per file or
+function, files per folder, or modules in a graph, because every such quota we
+had was met by cramming or splitting code to fit the number instead of by better
+structure (§16, and `docs/engineering-plan.md` for the boundary work).
+
 ## Non-negotiables
 
 1. **No `any`.** Use `unknown` and narrow.
@@ -36,9 +47,8 @@ it.
    (`Result`); programmer errors are assertions that crash (§9).
 9. **Put a limit on everything.** Every loop, queue, retry, and collection has
    a stated upper bound (§10).
-10. **Assert invariants.** Preconditions, postconditions, and invariants are
-    checked at runtime; core logic averages at least two assertions per
-    function (§9).
+10. **Assert invariants.** Preconditions, postconditions, and invariants that
+    types cannot express are checked at runtime (§9).
 
 ## tsconfig (required flags)
 
@@ -313,10 +323,18 @@ Because of `asserts condition`, each assertion also narrows for the compiler —
 runtime check and type information from one statement.
 
 Rules:
-- **Assert preconditions, postconditions, and invariants.** Core logic averages
-  a minimum of two assertions per function. Boundary parsers already validate
-  input, so internal assertions target *internal* invariants — the assumptions
-  your own code makes.
+- **Assert preconditions, postconditions, and invariants** that the types do not
+  already prove. Boundary parsers already validate input, so internal assertions
+  target *internal* invariants — the assumptions your own code makes. There is
+  no per-function quota to meet: a count rewards restating what a parser or a
+  type already proved (`assert(path.length > 0)` after a parser that refuses an
+  empty path), and between September and November 2026 about a dozen commits
+  added assertions only to lift an average. One assertion that can fail is worth
+  more than three that cannot.
+- **No machine counts assertions.** The policy scan's floor on `shared/`'s
+  average (0.57 per function) was removed on 2026-12-01 by the owner's decision
+  (D1, `docs/engineering-plan.md`). What a machine holds is the shape
+  (`stacki/no-compound-assert`); whether an assertion can fail is review.
 - **Pair assertions.** For every property you enforce, find at least two code
   paths that check it: assert before writing to disk *and* after reading back;
   assert at the producer *and* the consumer.
@@ -347,6 +365,15 @@ fast, near their cause.
 - **Parsers enforce maximum lengths** on strings and arrays (§2).
 - **Prefer iteration to recursion.** Recursion needs a justified, asserted depth
   bound; an unbounded stack is an unbounded loop by another name.
+- **A bound and a budget are different things.** A bound in tooling or a test
+  that only makes a walk end (files scanned, modules visited, suites found) is a
+  runaway guard: set it ten times above today's size or more, say so in its
+  comment, and never pin it to the current size. A budget, a number the code
+  must stay under, belongs only where a real limit exists (a host's upload
+  limit, a size that installed clients refuse) or where a user feels the cost,
+  and it measures that cost directly (the startup bundle's contents, not a
+  module count). A budget raised again and again to admit the next feature is
+  measuring the wrong thing: replace it.
 
 ### 11. Function shape and control flow
 
@@ -479,6 +506,25 @@ A file is read top-down on first read, so put important things near the top.
 - When no better order exists, sort alphabetically — big-endian naming (§12)
   makes related items adjacent.
 
+**Features are vertical slices.** A feature folder (`src/features/<feature>/`,
+`studio/src/features/<feature>/`) holds everything the feature needs, and its
+tests mirror it (`test/renderer/<feature>/`). Put a new capability in its own
+feature folder rather than growing a neighbour. Code two features need moves
+down a layer (a widget to `src/ui`, a contract to `shared/`); it is not imported
+sideways. One file, one job: a module that holds a parser, its UI and its
+storage is three modules.
+
+What holds this today, and what does not yet:
+
+- `stacki/source-layers` (`eslint.config.mjs`) holds Desktop's renderer layers
+  (`lib → ipc → editor → ui → features → app`), feature-to-feature imports
+  (only along the listed `featureEdges`), and the Electron and `shared/` areas.
+- Not yet held: `src/app` may import any file inside any feature, a feature's
+  internals are not separated from its entry files, Studio
+  (`studio/eslint.config.ts`) has no layer or feature rule, and nothing checks
+  for import cycles. `docs/engineering-plan.md` stages a check for each, with a
+  baseline that may only shrink.
+
 ### 17. Dependencies and tooling — a small, sharp toolbox
 
 Dependencies bring supply-chain risk, safety and performance unknowns, and slow
@@ -542,8 +588,10 @@ boundary parser accepts them. Generated or edited code must pass
 `env -u ELECTRON_RUN_AS_NODE npm test`, which includes strict TypeScript,
 ESLint, production builds, contract tests, and the complete regression suite.
 
-- Type-level behavior is tested too: `expectTypeOf` (vitest) or `tsd` for
-  public API types, exhaustiveness helpers, and brand separation.
+- Type-level behavior is tested too, in a `.ts` suite that the compiler checks:
+  a line that must not compile carries `// @ts-expect-error` with its reason
+  (brand separation, exhaustiveness helpers, readonly contracts). The repository
+  has no vitest or tsd; Desktop suites run under `node:test`.
 - One parse-test per contract: known-good passes; each known-bad shape fails.
 - **Test the negative space exhaustively** — not only valid data but invalid
   data, and valid data as it becomes invalid. Bugs live on that boundary (§9).
@@ -551,9 +599,26 @@ ESLint, production builds, contract tests, and the complete regression suite.
   message.
 - Runtime tests target the pure, `Result`-returning core; boundary code is thin
   enough to need only smoke tests.
-- Where a state machine exists, property-based tests (e.g. fast-check) hunt the
-  transitions you didn't think of. A fuzzer proves the presence of bugs, never
-  their absence — the mental model and its assertions come first.
+- Where a state machine exists, seeded random runs hunt the transitions you
+  didn't think of (the simulator in `test/simulator/` is the model: a fixed seed
+  reproduces a failure). The repository has no fast-check. A fuzzer proves the
+  presence of bugs, never their absence — the mental model and its assertions
+  come first.
+- **Test behaviour, not spelling.** Drive the module through its public entry and
+  check what it does. Avoid tests that read a source file and match it with a
+  regular expression (they break on a harmless rename and pass on a real bug),
+  tests that pin a count which grows with every feature (`handlers.size === 349`),
+  and fixed pauses (the timing scan, `scripts/gate/testTimingScan.ts`, refuses new
+  ones; wait on the state you read instead). Where a source scan is the only way
+  to hold a rule (no native `<select>`, a stable scrollbar gutter), make it a lint
+  rule or one named scanner with an allowlist, not a regex in a feature's suite.
+- **Pick the tests that prove your change.** While working, run the suites for
+  the folders you touched: `env -u ELECTRON_RUN_AS_NODE npm test -- <folder>/`.
+  Endurance suites prove the app survives a long session, not your change:
+  they carry `tier: 'nightly'` in `scripts/gate/testSuites.ts`, leave the full
+  gate, the shards and the push, and run every night and on every release
+  candidate (`npm test -- --tier=nightly`). A new soak goes in that tier;
+  `test/scripts/gate/testTiers.test.ts` proves every suite still runs somewhere.
 - When a GitHub release or publishing workflow fails, reproduce the cause locally and add or
   improve a regression test whenever possible before pushing again. This prevents the same
   failure from recurring only in GitHub. Follow [publishing failure handling](docs/releases.md).
@@ -569,8 +634,10 @@ ESLint, production builds, contract tests, and the complete regression suite.
 - [ ] Public API signatures are honest (failure and absence in the type)
 - [ ] Expected failures return `Result`; programmer errors assert and crash —
       the channels are never mixed
-- [ ] Invariants are asserted: preconditions, postconditions, pairs on both
-      sides of storage; ~2 assertions per function in core logic
+- [ ] Invariants the types cannot express are asserted: preconditions,
+      postconditions, pairs on both sides of storage
+- [ ] New capability sits in its own feature folder; nothing imports another
+      feature's internals
 - [ ] Every loop, queue, retry, and collection has a stated upper bound
 - [ ] Control flow is centralized, helpers pure
 - [ ] Conditions are simple and positive; every `if` has its `else` handled or

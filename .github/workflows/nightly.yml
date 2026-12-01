@@ -1,0 +1,70 @@
+name: Nightly
+
+# The nightly tier (scripts/gate/testSuites.ts, `tier: 'nightly'`): endurance suites that prove the
+# app survives a long session rather than that one change is right, so they left the full gate,
+# Check's shards and the pre-push gate. They run here every night on all three platforms, and on
+# every release candidate (candidate.yml, whose final job needs them), so a release cannot ship past
+# a red one. A failed night opens an issue, or comments on the one already open, so it is seen.
+# test/scripts/gate/testTiers.test.ts holds this wiring.
+
+on:
+  schedule:
+    # 04:17 UTC, outside the working day's pushes and off the top of the hour GitHub queues.
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    name: nightly suites (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix studio ci
+      # Electron's Linux browser probes require Chromium's setuid sandbox
+      # helper to be owned by root; npm installs it with ordinary file modes.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm test -- --tier=nightly
+      - if: runner.os != 'Linux'
+        run: npm test -- --tier=nightly
+
+  # Only a scheduled or manual run on main reports: one open issue collects every red night.
+  report:
+    needs: [suites]
+    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Nightly suites are failing'
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The nightly tier failed: $RUN_URL. A release candidate runs the same suites and cannot be promoted while they fail."
+          fi

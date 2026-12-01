@@ -13,7 +13,8 @@ const { test } = require('node:test');
 const { repoPath } = require('../../helpers/sources');
 
 const REASON_LENGTH_MIN = 20;
-const FILES_MAX = 4000;
+// A runaway guard on the walk of src/, not a budget: about 1,900 entries on 2026-12-01, up 2.5 times in a month.
+const FILES_MAX = 50_000;
 const BLOCK_TAG = /<(p|div|span|small|li|ul|section|aside)\b/;
 const NOTICE_CLASS = /className=(?:"[^"]*|\{[^}]*)\b[\w-]+-(?:note|notice|problem|hint|warning)\b/;
 const ALERT_ROLE = /role="alert"/;

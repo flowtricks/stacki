@@ -1,12 +1,13 @@
 # Tests
 
 ```bash
-npm test                                   # the gate — run this before every commit
+npm run check:changed                      # before you finish: format, lint, scan and types for what changed
+npm test                                   # the full gate (about 16 minutes); the push hook and CI run it
 npm run roundtrip:report                   # where the parser stands, and what is left to fix
 node dist/scripts/reports/roundtripReport.js ~/a-site  # same report against any Astro project
 STACKI_CORPUS=~/a-site npm test            # crash-sweep a real project as part of the gate
 npm test -- queryCache                     # one suite, by name (case and dashes do not matter)
-npm test -- simulator/                     # every suite under a folder
+npm test -- simulator/                     # every suite under a folder: run the folders you touched while working
 npm test -- --list                         # the suites the gate runs
 npm run performance:report -- d9f9c05      # compare preview diff with the pre-refactor checkpoint
 npm run integration:dev                    # real Electron/Astro lifecycle smoke test

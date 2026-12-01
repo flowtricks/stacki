@@ -131,7 +131,7 @@ export {
 
 export { type IconProps, ASTRO_ASSET_ACCENT } from './IconBase';
 
-export const ComponentEditIcon = centralIcon(centralComponentEdit);
+export const ComponentEditIcon = /* @__PURE__ */ centralIcon(centralComponentEdit);
 
 export const GitHubIcon = (props: IconProps) => (
   <I24 {...props}>
@@ -187,9 +187,9 @@ export const BunnyIcon = (props: IconProps) => (
   </I24>
 );
 
-export const BucketIcon = centralIcon(centralBucket);
+export const BucketIcon = /* @__PURE__ */ centralIcon(centralBucket);
 
-export const AudioFileIcon = centralIcon(centralAudio);
+export const AudioFileIcon = /* @__PURE__ */ centralIcon(centralAudio);
 
 // Brand marks inherit the label colour to stay legible on both white and dark buttons.
 export const LumosIcon = ({ size = 16, className, style }: IconProps) => (
@@ -221,26 +221,26 @@ export const AstroIcon = ({ size = 16, className, style }: IconProps) => (
   </svg>
 );
 
-export const FileIcon = centralIcon(centralFile);
+export const FileIcon = /* @__PURE__ */ centralIcon(centralFile);
 
 // A document with text lines: the Instructions panel holds the project's Markdown files.
-export const InstructionsIcon = centralIcon(centralFileText);
+export const InstructionsIcon = /* @__PURE__ */ centralIcon(centralFileText);
 
 // A robot: an agent definition, the persona a coding agent runs as (Settings > Agents).
-export const AgentIcon = centralIcon(centralRobot);
+export const AgentIcon = /* @__PURE__ */ centralIcon(centralRobot);
 
 // A document with a sparkle: a skill is a written playbook an agent picks up when a task calls for it.
-export const SkillIcon = centralIcon(centralDocumentSparkle);
+export const SkillIcon = /* @__PURE__ */ centralIcon(centralDocumentSparkle);
 
 // An easing curve: what the editor behind it edits.
-export const EaseIcon = centralIcon(centralEase);
+export const EaseIcon = /* @__PURE__ */ centralIcon(centralEase);
 
-export const ComponentIcon = centralIcon(centralCube);
+export const ComponentIcon = /* @__PURE__ */ centralIcon(centralCube);
 
 // Three tall columns represent the preview's column guide.
-export const GuideIcon = centralIcon(centralGuide);
+export const GuideIcon = /* @__PURE__ */ centralIcon(centralGuide);
 
-export const LayoutIcon = centralIcon(centralLayout);
+export const LayoutIcon = /* @__PURE__ */ centralIcon(centralLayout);
 
 // The class `:root[dir='rtl'] .icon-mirror-rtl` (controls.css) flips: a chevron that means back, next or "opens to this side"
 // points the other way in a right-to-left language, where reading runs from right to left. The drawing itself never changes.
@@ -252,13 +252,13 @@ function mirroredInRightToLeft(Icon: ReturnType<typeof centralIcon>): ReturnType
 }
 
 // A window with its right-hand column marked: the Style and Settings panel. It toggles the inspector, which sits at the inline end: on the left in a right-to-left language.
-export const PanelRightIcon = mirroredInRightToLeft(centralIcon(centralPanelRight));
+export const PanelRightIcon = /* @__PURE__ */ mirroredInRightToLeft(/* @__PURE__ */ centralIcon(centralPanelRight));
 
-export const TextIcon = centralIcon(centralText);
+export const TextIcon = /* @__PURE__ */ centralIcon(centralText);
 
-export const CommentIcon = centralIcon(centralComment);
+export const CommentIcon = /* @__PURE__ */ centralIcon(centralComment);
 
-export const CodeIcon = centralIcon(centralCode);
+export const CodeIcon = /* @__PURE__ */ centralIcon(centralCode);
 
 // A ::before / ::after layer: the two colons that name a pseudo-element.
 export const PseudoElementIcon = (props: IconProps) => (
@@ -267,76 +267,76 @@ export const PseudoElementIcon = (props: IconProps) => (
   </I>
 );
 
-export const PencilIcon = centralIcon(centralEdit);
+export const PencilIcon = /* @__PURE__ */ centralIcon(centralEdit);
 
-export const TagIcon = centralIcon(centralCode);
+export const TagIcon = /* @__PURE__ */ centralIcon(centralCode);
 
-export const ChevronLeftIcon = mirroredInRightToLeft(centralIcon(centralChevronLeft));
+export const ChevronLeftIcon = /* @__PURE__ */ mirroredInRightToLeft(/* @__PURE__ */ centralIcon(centralChevronLeft));
 
-export const ChevronRightIcon = mirroredInRightToLeft(centralIcon(centralChevronRight));
+export const ChevronRightIcon = /* @__PURE__ */ mirroredInRightToLeft(/* @__PURE__ */ centralIcon(centralChevronRight));
 
 /** A pushpin: what a table pins as its columns. */
-export const PinIcon = centralIcon(centralPin);
+export const PinIcon = /* @__PURE__ */ centralIcon(centralPin);
 
-export const ChevronDownIcon = centralIcon(centralChevronDown);
+export const ChevronDownIcon = /* @__PURE__ */ centralIcon(centralChevronDown);
 
-export const PlusIcon = centralIcon(centralAdd);
+export const PlusIcon = /* @__PURE__ */ centralIcon(centralAdd);
 
 // Central's clockwise rotate arrow: reload, refresh, rescan and update.
-export const RefreshIcon = centralIcon(centralArrowRotateClockwise);
+export const RefreshIcon = /* @__PURE__ */ centralIcon(centralArrowRotateClockwise);
 
 // Two arrows chasing each other: a field kept in step with another.
-export const SyncIcon = centralIcon(centralSync);
+export const SyncIcon = /* @__PURE__ */ centralIcon(centralSync);
 
-export const CloseIcon = centralIcon(centralClose);
+export const CloseIcon = /* @__PURE__ */ centralIcon(centralClose);
 
-export const ComponentPropertiesIcon = centralIcon(centralProperties);
+export const ComponentPropertiesIcon = /* @__PURE__ */ centralIcon(centralProperties);
 
-export const VariableTextSizeIcon = centralIcon(centralTextSize);
+export const VariableTextSizeIcon = /* @__PURE__ */ centralIcon(centralTextSize);
 
-export const FieldNumberIcon = centralIcon(centralNumber);
+export const FieldNumberIcon = /* @__PURE__ */ centralIcon(centralNumber);
 
 // Make a component out of what's selected — the component cube with a plus.
-export const ComponentPlusIcon = centralIcon(centralComponentAdd);
+export const ComponentPlusIcon = /* @__PURE__ */ centralIcon(centralComponentAdd);
 
-export const ExpandVerticalIcon = centralIcon(centralExpandVertical);
+export const ExpandVerticalIcon = /* @__PURE__ */ centralIcon(centralExpandVertical);
 
-export const CollapseVerticalIcon = centralIcon(centralCollapseVertical);
+export const CollapseVerticalIcon = /* @__PURE__ */ centralIcon(centralCollapseVertical);
 
-export const RepeatIcon = centralIcon(centralRepeat);
+export const RepeatIcon = /* @__PURE__ */ centralIcon(centralRepeat);
 
-export const PreviewIcon = centralIcon(centralEye);
+export const PreviewIcon = /* @__PURE__ */ centralIcon(centralEye);
 
 // A padlock: the Settings panel's Secrets tab, and the secret rows' hidden values.
-export const LockIcon = centralIcon(centralLock);
-export const PlugIcon = centralIcon(centralPlug);
+export const LockIcon = /* @__PURE__ */ centralIcon(centralLock);
+export const PlugIcon = /* @__PURE__ */ centralIcon(centralPlug);
 
 // A play triangle: the titlebar button runs the site, so it reads as "run" rather than "look".
-export const PlayIcon = centralIcon(centralPlay);
+export const PlayIcon = /* @__PURE__ */ centralIcon(centralPlay);
 
-export const FolderIcon = centralIcon(centralFolder);
+export const FolderIcon = /* @__PURE__ */ centralIcon(centralFolder);
 
-export const FolderDefaultIcon = centralIcon(centralFolder);
+export const FolderDefaultIcon = /* @__PURE__ */ centralIcon(centralFolder);
 
-export const CollectionIcon = centralIcon(centralCollection);
+export const CollectionIcon = /* @__PURE__ */ centralIcon(centralCollection);
 
-export const FolderPlusIcon = centralIcon(centralFolderAdd);
+export const FolderPlusIcon = /* @__PURE__ */ centralIcon(centralFolderAdd);
 
-export const UploadCloudIcon = centralIcon(centralUpload);
+export const UploadCloudIcon = /* @__PURE__ */ centralIcon(centralUpload);
 
-export const BracesIcon = centralIcon(centralBraces);
+export const BracesIcon = /* @__PURE__ */ centralIcon(centralBraces);
 
-export const ResetIcon = centralIcon(centralUndo);
+export const ResetIcon = /* @__PURE__ */ centralIcon(centralUndo);
 
-export const RedoIcon = centralIcon(centralRedo);
+export const RedoIcon = /* @__PURE__ */ centralIcon(centralRedo);
 
-export const DragIcon = centralIcon(centralDrag);
+export const DragIcon = /* @__PURE__ */ centralIcon(centralDrag);
 
 // An eye with a slash distinguishes hidden nodes in the Navigator.
-export const HideIcon = centralIcon(centralEyeOff);
+export const HideIcon = /* @__PURE__ */ centralIcon(centralEyeOff);
 
 // The asterisk a required prop is marked with: a Visibility of Required.
-export const RequiredIcon = centralIcon(centralAsterisk);
+export const RequiredIcon = /* @__PURE__ */ centralIcon(centralAsterisk);
 
 // The slash crosses the cursor with gaps so both shapes read at Navigator size.
 export const PointerEventsNoneIcon = (props: IconProps) => (
@@ -345,56 +345,56 @@ export const PointerEventsNoneIcon = (props: IconProps) => (
   </I>
 );
 
-export const CheckIcon = centralIcon(centralCheck);
+export const CheckIcon = /* @__PURE__ */ centralIcon(centralCheck);
 /** The microphone of the composer's dictation button, also the Dictation tab's mark in Settings. */
-export const MicrophoneIcon = centralIcon(centralMicrophone);
+export const MicrophoneIcon = /* @__PURE__ */ centralIcon(centralMicrophone);
 
 // The "goes here" elbow: one side of a condition, in the navigator.
-export const CornerIcon = centralIcon(centralCorner);
+export const CornerIcon = /* @__PURE__ */ centralIcon(centralCorner);
 
-export const BranchIcon = centralIcon(centralBranch);
+export const BranchIcon = /* @__PURE__ */ centralIcon(centralBranch);
 
 // The reverse of BranchIcon: a side branch curving back into the trunk. The
 // arrowhead is what tells the two apart at 12px — without it a merge and a
 // branch are the same three dots and a curve.
 // A clock turned back — the panel is about what the project looked like
 // before, and a plain clock would read as "scheduled".
-export const HistoryIcon = centralIcon(centralHistory);
+export const HistoryIcon = /* @__PURE__ */ centralIcon(centralHistory);
 
-export const MergeIcon = centralIcon(centralMerge);
+export const MergeIcon = /* @__PURE__ */ centralIcon(centralMerge);
 
-export const ExternalIcon = centralIcon(centralExternal);
+export const ExternalIcon = /* @__PURE__ */ centralIcon(centralExternal);
 
-export const MaximizeIcon = centralIcon(centralExpand);
+export const MaximizeIcon = /* @__PURE__ */ centralIcon(centralExpand);
 
-export const MinimizeIcon = centralIcon(centralCollapse);
+export const MinimizeIcon = /* @__PURE__ */ centralIcon(centralCollapse);
 
-export const DesktopIcon = centralIcon(centralStudioDisplay);
+export const DesktopIcon = /* @__PURE__ */ centralIcon(centralStudioDisplay);
 
 // Central's macbook-air: the Laptop device in the preview bar and in Settings > Breakpoints.
-export const LaptopIcon = centralIcon(centralMacbookAir);
+export const LaptopIcon = /* @__PURE__ */ centralIcon(centralMacbookAir);
 
 // Central's studio-display (xdr, imac): the breakpoint just wider than Desktop.
-export const StudioDisplayXdrIcon = centralIcon(centralStudioDisplayXdr);
+export const StudioDisplayXdrIcon = /* @__PURE__ */ centralIcon(centralStudioDisplayXdr);
 
 // Central's smartwatch-1: a breakpoint narrower than the Phone.
-export const SmartwatchIcon = centralIcon(centralSmartwatch);
+export const SmartwatchIcon = /* @__PURE__ */ centralIcon(centralSmartwatch);
 
 // Central's television: each breakpoint wider than the first one past Desktop (Settings > Breakpoints, the preview bar).
-export const TelevisionIcon = centralIcon(centralTelevision);
+export const TelevisionIcon = /* @__PURE__ */ centralIcon(centralTelevision);
 
-export const TabletIcon = centralIcon(centralTablet);
+export const TabletIcon = /* @__PURE__ */ centralIcon(centralTablet);
 
-export const PhoneIcon = centralIcon(centralPhone);
+export const PhoneIcon = /* @__PURE__ */ centralIcon(centralPhone);
 
-export const AssetManagerIcon = centralIcon(centralImage, 20);
+export const AssetManagerIcon = /* @__PURE__ */ centralIcon(centralImage, 20);
 
 // Webflow's CMS icon, drawn on a 16px grid — scaled up for the rail.
-export const CmsIcon = centralIcon(centralDatabase, 20);
+export const CmsIcon = /* @__PURE__ */ centralIcon(centralDatabase, 20);
 
 // The Apps rail icon. Central has no grid-with-plus glyph, so the collection stack stands in until it does.
 // A storefront: apps are installed from the marketplace, and the grid it replaced read as a table.
-export const AppsIcon = centralIcon(centralMarketplace, 20);
+export const AppsIcon = /* @__PURE__ */ centralIcon(centralMarketplace, 20);
 
 // The Stacki mark from the wordmark (welcome/StackiLogo.tsx), in `currentColor`
 // so it takes the colour of the row it sits in.
@@ -412,94 +412,94 @@ export const StackiMarkIcon = ({ size = 16, className, style }: IconProps) => (
   </svg>
 );
 
-export const PagePanelIcon = centralIcon(centralFile, 20);
+export const PagePanelIcon = /* @__PURE__ */ centralIcon(centralFile, 20);
 
 // Indented menu rows: the Navigator's tree, apart from Git's branch and merge symbols.
-export const NavigatorIcon = centralIcon(centralBarsThree, 20);
+export const NavigatorIcon = /* @__PURE__ */ centralIcon(centralBarsThree, 20);
 
-export const ComponentFillIcon = centralIcon(centralCube, 20);
+export const ComponentFillIcon = /* @__PURE__ */ centralIcon(centralCube, 20);
 
-export const LayersIcon = centralIcon(centralLayers);
+export const LayersIcon = /* @__PURE__ */ centralIcon(centralLayers);
 
-export const CanvasIcon = centralIcon(centralCanvas);
+export const CanvasIcon = /* @__PURE__ */ centralIcon(centralCanvas);
 
 // A laptop with a phone: the canvas that shows every breakpoint at once.
-export const AllBreakpointsIcon = centralIcon(centralDevices);
+export const AllBreakpointsIcon = /* @__PURE__ */ centralIcon(centralDevices);
 
 // Three dots: the row's own menu, shown on hover.
-export const MoreIcon = centralIcon(centralMore);
+export const MoreIcon = /* @__PURE__ */ centralIcon(centralMore);
 
-export const CopyIcon = centralIcon(centralCopy);
+export const CopyIcon = /* @__PURE__ */ centralIcon(centralCopy);
 
 // Compressing an asset, in its tile's menu and the selection toolbar: Central's `minimize-45, arrow, shrink` (set 9303:25133).
-export const CompressIcon = centralIcon(centralCollapse);
+export const CompressIcon = /* @__PURE__ */ centralIcon(centralCollapse);
 
 // --- CMS field types -------------------------------------------------------
 
-export const ParagraphIcon = centralIcon(centralParagraph);
+export const ParagraphIcon = /* @__PURE__ */ centralIcon(centralParagraph);
 
-export const SwitchIcon = centralIcon(centralToggle);
+export const SwitchIcon = /* @__PURE__ */ centralIcon(centralToggle);
 
-export const CalendarIcon = centralIcon(centralCalendar);
+export const CalendarIcon = /* @__PURE__ */ centralIcon(centralCalendar);
 
 // A time of day: the picker's time tab.
-export const ClockIcon = centralIcon(centralClock);
+export const ClockIcon = /* @__PURE__ */ centralIcon(centralClock);
 
 // A place on a map: a CMS location field.
-export const MapPinIcon = centralIcon(centralMapPin);
+export const MapPinIcon = /* @__PURE__ */ centralIcon(centralMapPin);
 
 // An attached file: a CMS file field.
-export const PaperclipIcon = centralIcon(centralPaperclip);
+export const PaperclipIcon = /* @__PURE__ */ centralIcon(centralPaperclip);
 
-export const MailIcon = centralIcon(centralMail);
+export const MailIcon = /* @__PURE__ */ centralIcon(centralMail);
 
-export const PhoneCallIcon = centralIcon(centralPhoneCall);
+export const PhoneCallIcon = /* @__PURE__ */ centralIcon(centralPhoneCall);
 
-export const DropletIcon = centralIcon(centralDroplet);
+export const DropletIcon = /* @__PURE__ */ centralIcon(centralDroplet);
 
-export const HelpCircleIcon = centralIcon(centralHelp);
+export const HelpCircleIcon = /* @__PURE__ */ centralIcon(centralHelp);
 
 // A warning: a triangle with an exclamation mark, the triangle at 40% so the mark reads first.
-export const WarningTriangleIcon = centralIcon(centralWarning);
+export const WarningTriangleIcon = /* @__PURE__ */ centralIcon(centralWarning);
 
-export const GearIcon = centralIcon(centralSettings);
+export const GearIcon = /* @__PURE__ */ centralIcon(centralSettings);
 // A crosshair: "Show instances" finds where a component sits. Two people: the Roles submenu, as on the Roles tab.
 // A folder with an arrow leaving it: "Move to folder…" (Figma move-folder).
-export const MoveFolderIcon = centralIcon(centralMoveFolder);
-export const TargetIcon = centralIcon(centralTarget);
-export const UsersIcon = centralIcon(centralRoles);
+export const MoveFolderIcon = /* @__PURE__ */ centralIcon(centralMoveFolder);
+export const TargetIcon = /* @__PURE__ */ centralIcon(centralTarget);
+export const UsersIcon = /* @__PURE__ */ centralIcon(centralRoles);
 
-export const TrashIcon = centralIcon(centralTrashCanSimple);
+export const TrashIcon = /* @__PURE__ */ centralIcon(centralTrashCanSimple);
 
-export const FolderOpenIcon = centralIcon(centralFolderOpen);
+export const FolderOpenIcon = /* @__PURE__ */ centralIcon(centralFolderOpen);
 
-export const SparkleIcon = centralIcon(centralSparkle);
+export const SparkleIcon = /* @__PURE__ */ centralIcon(centralSparkle);
 
-export const UploadIcon = centralIcon(centralUpload);
+export const UploadIcon = /* @__PURE__ */ centralIcon(centralUpload);
 
-export const SearchIcon = centralIcon(centralSearch);
+export const SearchIcon = /* @__PURE__ */ centralIcon(centralSearch);
 
 // A list's filters: a funnel, as a builder's collection list settings draw them.
-export const FilterIcon = centralIcon(centralFilter);
+export const FilterIcon = /* @__PURE__ */ centralIcon(centralFilter);
 
 // A list's sort: an up-and-down arrow beside the lines it orders.
-export const SortIcon = centralIcon(centralSort);
+export const SortIcon = /* @__PURE__ */ centralIcon(centralSort);
 
 // The Assets panel's views: tiles in a grid, rows with a thumbnail and two lines, and compact rows.
-export const GridViewIcon = centralIcon(centralLayoutGridTwo);
-export const ListViewIcon = centralIcon(centralTextBlock);
-export const CompactListViewIcon = centralIcon(centralListMenu);
+export const GridViewIcon = /* @__PURE__ */ centralIcon(centralLayoutGridTwo);
+export const ListViewIcon = /* @__PURE__ */ centralIcon(centralTextBlock);
+export const CompactListViewIcon = /* @__PURE__ */ centralIcon(centralListMenu);
 
 // Disconnecting a setting from a property: a chain link broken in two.
 // A link broken in two: what disconnecting a value from what it was bound to does.
-export const UnlinkIcon = centralIcon(centralUnlink);
+export const UnlinkIcon = /* @__PURE__ */ centralIcon(centralUnlink);
 
-export const TerminalIcon = centralIcon(centralTerminal);
+export const TerminalIcon = /* @__PURE__ */ centralIcon(centralTerminal);
 
 // The direction arrows that the Style panel's flex direction bar (DirectionControl.tsx) and the component canvas's
 // Layout choices (ComponentCanvasPanel.tsx) both draw. They live here because the two features may not import each other.
-export const ArrowDownIcon = centralIcon(centralArrowDown);
-export const ArrowRightIcon = centralIcon(centralArrowRight);
+export const ArrowDownIcon = /* @__PURE__ */ centralIcon(centralArrowDown);
+export const ArrowRightIcon = /* @__PURE__ */ centralIcon(centralArrowRight);
 
 const ROW_WRAP_ICON_FIRST_PATH =
   'M14.207 11.5L10.8535 14.8535L10.1465 14.1465L12.293 12H3V11H12.293L10.1465 8.85352' + 'L10.8535 8.14648L14.207 11.5ZM11 4H3V3H11V4Z';
@@ -513,10 +513,10 @@ export function RowWrapIcon() {
   );
 }
 /** Replace: Central's arrow-left-right (Figma 5579:2309), the file's swap glyph; it has no dedicated replace icon. */
-export const ReplaceIcon = centralIcon(centralArrowLeftRight);
+export const ReplaceIcon = /* @__PURE__ */ centralIcon(centralArrowLeftRight);
 
-const AstroImageIcon = centralIcon(centralImage);
-const AstroPictureIcon = centralIcon(centralLayers);
+const AstroImageIcon = /* @__PURE__ */ centralIcon(centralImage);
+const AstroPictureIcon = /* @__PURE__ */ centralIcon(centralLayers);
 
 // Astro's accent distinguishes optimized images from plain HTML images in the
 // palette, props and navigator. `tint: 'inherit'` keeps currentColor for a
@@ -528,9 +528,9 @@ export function astroAssetIcon(name: unknown, size = 16, className?: string, tin
 }
 
 // Boolean prop — a switch, matching the True/False control the field renders.
-export const FieldSwitchIcon = centralIcon(centralToggle);
+export const FieldSwitchIcon = /* @__PURE__ */ centralIcon(centralToggle);
 
 // Variables — the panel that reads a project's CSS custom properties.
-export const VariableIcon = centralIcon(centralVariables, 20);
+export const VariableIcon = /* @__PURE__ */ centralIcon(centralVariables, 20);
 /** The paint brush the Style selectors rail draws (central `styles`): a CSS class. */
-export const PaintBrushIcon = centralIcon(centralStyles, 20);
+export const PaintBrushIcon = /* @__PURE__ */ centralIcon(centralStyles, 20);

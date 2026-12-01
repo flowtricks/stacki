@@ -1,6 +1,11 @@
 # Brief: Replacing the 800-Line Limit (TypeScript)
 
-**Status:** Proposal · **Owner:** Nick · **Scope:** `src/**/*.{ts,tsx}` · **Supersedes:** `max-lines: 800`
+**Status:** Proposal, not adopted · **Owner:** Nick · **Scope:** `src/**/*.{ts,tsx}` · **Supersedes:** `max-lines: 800`
+
+> **2026-12-01:** The owner's direction is structure by feature boundaries, not by counts: no check
+> limits lines, files per folder or modules (AGENTS.md §10, §16). Whether any part of this proposal
+> (a complexity warning, a cycle check) is worth adopting is a decision in `docs/engineering-plan.md`.
+> Several tools it names (sonarjs, ts-morph, Stryker) are not in the repository.
 
 ---
 

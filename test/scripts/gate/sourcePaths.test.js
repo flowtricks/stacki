@@ -73,7 +73,9 @@ function testFiles() {
     timeout: 30_000,
   });
   const files = [...new Set(listing.split('\0'))];
-  assert.ok(files.length <= 20_000, 'test source path scan exceeds its file limit');
+  // A runaway guard, not a budget: about 2,000 files under test/ on 2026-12-01, more than tripled in a month.
+  // 50,000 names of about 70 bytes still fit the 4,000,000-byte listing buffer above.
+  assert.ok(files.length <= 50_000, 'test source path scan exceeds its file limit');
   return files
     .filter((file) => /\.(?:[cm]?js|ts)$/.test(file))
     .filter((file) => !file.startsWith('test/fixtures/') && !file.startsWith('test/corpus/'))

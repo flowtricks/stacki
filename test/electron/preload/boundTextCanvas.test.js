@@ -192,7 +192,9 @@ const escapeHTML = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;
      app.whenReady().then(async () => {
        const win = new BrowserWindow({
          show: false, width: 900, height: 750,
-         webPreferences: { preload: ${JSON.stringify(preload)}, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true },
+         // Hidden, so throttling must be off: the frame script measures and reports on animation frames (queueRects),
+         // which a runner may pause for a background page.
+         webPreferences: { preload: ${JSON.stringify(preload)}, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true, backgroundThrottling: false },
        });
        const run = (code) => win.webContents.executeJavaScript(code);
        const frame = 'document.getElementById("canvas").contentWindow';

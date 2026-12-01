@@ -146,7 +146,9 @@ app.whenReady().then(async () => {
     results[name] = {};
     for (const selected of selections) {
       // A window per selection: each starts from a frame that has never been told what to track.
-      const win = new BrowserWindow({ show: false, width: 1000, height: 560, webPreferences: { preload: path.join(DIRECTORY, 'preload.js'), contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true } });
+      // A hidden window is a background page to Chromium: with throttling on, a runner may pause its animation frames,
+      // and the frame script sends its boxes on one (queueRects), so no outline was ever drawn (Windows CI, 2026-11-23/26).
+      const win = new BrowserWindow({ show: false, width: 1000, height: 560, webPreferences: { preload: path.join(DIRECTORY, 'preload.js'), contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true, backgroundThrottling: false } });
       await win.loadURL(origin + '/host/' + name + '?path=' + encodeURIComponent(selected) + '&labels=' + encodeURIComponent(${JSON.stringify(LABELS)}));
       let drawn = [];
       for (let attempt = 0; attempt < 100 && drawn.length === 0; attempt++) {

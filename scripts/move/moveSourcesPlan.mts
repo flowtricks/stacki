@@ -17,12 +17,18 @@ import ts from 'typescript';
 import { assert } from '../policy/assert.mts';
 
 export const MOVE_LIMITS = {
-  /** Moves in one step: a feature folder is tens of files. */
-  movesPerStepMax: 400,
+  /**
+   * Moves in one step. The largest feature folder holds about 300 files (src/features/style), and
+   * splitting a feature or moving Studio's base folders can move more in one step.
+   */
+  movesPerStepMax: 2_000,
   /** Syntax nodes walked in one file; ClipPath.tsx, the largest, has under 400k. */
   syntaxNodesPerFileMax: 4_000_000,
-  /** Files in the tree. It holds about 900 today. */
-  filesMax: 20_000,
+  /**
+   * Files in the tree: a runaway guard, not a budget. About 6,800 tracked files on 2026-12-01, up
+   * from 850 two months earlier; set far above the tree so growth never trips it.
+   */
+  filesMax: 200_000,
 } as const satisfies Record<string, number>;
 
 export interface Tree {

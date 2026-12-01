@@ -11,6 +11,10 @@
 //   npm test -- --checks=all         the full gate's builds and static checks, no suites; CI runs
 //                --checks=desktop    every check but Studio's verify, and --checks=studio that alone:
 //                --checks=studio     with the shards, exactly the full gate
+//   npm test -- --tier=nightly       the full gate's builds and only the nightly tier's suites (the
+//                                    endurance soaks, testSuites.ts), no static checks: nightly.yml and
+//                                    every release candidate run it. The full gate and the shards leave
+//                                    those suites out; naming one still runs it.
 //
 // A full, unsharded run that passes writes a marker for the tree it built (gateMarker.ts), which
 // lets the pre-push hook skip running the identical gate on the identical tree again.
@@ -40,7 +44,7 @@ import {
   type TestOutcome,
 } from './testPool';
 import { repositoryRoot } from '../lib/repoRoot';
-import { discoverTestFiles, selectSuites, startsElectron, suitesFor, type Suite } from './testDiscovery';
+import { discoverTestFiles, selectSuites, startsElectron, suitesFor, suitesInTier, type Suite } from './testDiscovery';
 import { flushAndExit } from './flushExit';
 import { judgeQuarantine } from './quarantine';
 import { gateVersion, markerFolder, workingTreeHash, writeMarker } from './gateMarker';
@@ -50,11 +54,16 @@ const root = repositoryRoot();
 const flags = process.argv.slice(2).filter((argument) => argument.startsWith('--'));
 const unknownFlags = flags.filter(
   (flag) =>
-    !flag.startsWith('--jobs=') && !flag.startsWith('--electron-jobs=') && !flag.startsWith('--shard=') && !flag.startsWith('--checks=') && flag !== '--list',
+    !flag.startsWith('--jobs=') &&
+    !flag.startsWith('--electron-jobs=') &&
+    !flag.startsWith('--shard=') &&
+    !flag.startsWith('--checks=') &&
+    !flag.startsWith('--tier=') &&
+    flag !== '--list',
 );
 if (unknownFlags.length > 0) {
   console.error(
-    `Unknown flag: ${unknownFlags.join(', ')} (supported: --jobs=<n>, --electron-jobs=<n>, --shard=<k>/<n>, --checks=<all|desktop|studio>, --list)`,
+    `Unknown flag: ${unknownFlags.join(', ')} (supported: --jobs=<n>, --electron-jobs=<n>, --shard=<k>/<n>, --checks=<all|desktop|studio>, --tier=nightly, --list)`,
   );
   process.exit(1);
 }
@@ -77,6 +86,16 @@ if (checksOnly && (shard !== undefined || process.argv.slice(2).some((argument) 
   console.error('--checks runs the builds and static checks of the full gate; it takes no shard and no suites.');
   process.exit(1);
 }
+const tierFlag = flags.find((flag) => flag.startsWith('--tier='))?.slice('--tier='.length);
+if (tierFlag !== undefined && tierFlag !== 'nightly') {
+  console.error('--tier takes nightly (the full gate is every other suite).');
+  process.exit(1);
+}
+const nightly = tierFlag === 'nightly';
+if (nightly && (shard !== undefined || checksOnly || process.argv.slice(2).some((argument) => !argument.startsWith('--')))) {
+  console.error('--tier=nightly runs the nightly tier whole; it takes no shard, no --checks and no suites.');
+  process.exit(1);
+}
 const jobs = parseJobs(flags.find((flag) => flag.startsWith('--jobs='))?.slice('--jobs='.length), os.availableParallelism());
 const electronJobs = parseElectronJobs(flags.find((flag) => flag.startsWith('--electron-jobs='))?.slice('--electron-jobs='.length), jobs);
 const queries = process.argv.slice(2).filter((argument) => !argument.startsWith('--'));
@@ -85,7 +104,10 @@ if (shard !== undefined && queries.length > 0) {
   process.exit(1);
 }
 const allSuites = suitesFor(discoverTestFiles(root));
-const matched = selectSuites(allSuites, queries);
+// Named suites are found among every tier, so a person can still run a nightly suite by name; with
+// none named, a run is one tier: the full gate (and its shards) every run, or --tier=nightly.
+const tierSuites = suitesInTier(allSuites, nightly ? 'nightly' : 'every-run');
+const matched = queries.length > 0 ? selectSuites(allSuites, queries) : { selected: tierSuites, unmatched: [] };
 const unmatched = matched.unmatched;
 const selected = shard === undefined ? matched.selected : suitesInShard(matched.selected, shard);
 if (selected.length === 0 || unmatched.length > 0) {
@@ -128,10 +150,16 @@ const testEnvironment = {
 };
 const typeScript = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 const plan = gatePlanFor(
-  shard !== undefined ? { queries, selected, shard } : checksPart !== undefined ? { queries, selected, part: checksPart } : { queries, selected },
+  shard !== undefined
+    ? { queries, selected, shard }
+    : checksPart !== undefined
+      ? { queries, selected, part: checksPart }
+      : nightly
+        ? { queries, selected, tier: 'nightly' }
+        : { queries, selected },
 );
 // Taken before anything runs, compared after: a marker names only a tree that held still (gateMarker.ts).
-const treeHashAtStart = plan.kind === 'full' && shard === undefined && !checksOnly ? workingTreeHash(root) : undefined;
+const treeHashAtStart = plan.kind === 'full' && shard === undefined && !checksOnly && !nightly ? workingTreeHash(root) : undefined;
 // Node >= 22.18 strips types itself (package.json engines).
 const cleanCommand: TestCommand = {
   name: 'build:clean',
@@ -398,6 +426,10 @@ async function runPhases(): Promise<readonly TestOutcome[]> {
     return [];
   }
   testsStartedMs = Date.now();
+  if (queries.length === 0 && !nightly) {
+    const left = allSuites.length - tierSuites.length;
+    console.log(`\n[gate] ${left} nightly suites run in their own tier (npm test -- --tier=nightly): nightly and on every release candidate.`);
+  }
   console.log(`\n[gate] ${names.length} test suites, ${jobs} at a time, ${electronJobs} of them with Electron windows`);
   const outcomes: TestOutcome[] = [];
   for (const [index, phase] of phases.entries()) {

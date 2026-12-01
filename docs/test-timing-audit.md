@@ -52,8 +52,8 @@ same fix: wait on the phase.
 ## The guard
 
 `scripts/gate/testTimingScan.ts` runs as `test-timing` in the gate's static phase, beside
-`adapter-surface`. Its unit test, `test/scripts/gate/testTimingScan.test.ts`, also runs in every shard
-and in targeted runs. It counts two patterns in `test/**` and `studio/test/**`:
+`adapter-surface`. Its unit test, `test/scripts/gate/testTimingScan.test.ts`, also runs in its shard
+(every suite runs in exactly one) and in targeted runs. It counts two patterns in `test/**` and `studio/test/**`:
 
 - **fixed-pause**: an awaited sleep with a duration (`await wait(900)`, `waitForTimeout(500)`, `settle(OBSERVE_MS)`) and promise sleeps (`setTimeout(resolve, 50)`). Not counted: a zero delay or `setImmediate` (a task boundary), and `waitFor` / `waitForSteady`.
 - **absolute-ms**: an asserting line that compares a duration to a number literal (`largeMs < 16`, `performance.now() - started < 1200`). Not counted: bounds from `measureSpeedFactor()` or `lagMsBound()`, and counted operations.

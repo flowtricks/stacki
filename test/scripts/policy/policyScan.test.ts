@@ -2,11 +2,10 @@
 // the AGENTS.md rules that are properties of files rather than of syntax.
 // Method: the scan's checks are pure functions of a path and its text, so each
 // is fed in-memory files — a known-good file, then each known-bad shape — and
-// the reported rule ids are compared exactly. The dependency record and the
-// assertion-density counter get the same treatment with small inputs.
+// the reported rule ids are compared exactly. The dependency record gets the
+// same treatment with small inputs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countFile } from '../../../scripts/policy/density.mts';
 import { dependencyViolations, isExempt, layoutUniquenessViolations, testMirrorViolations, normalizePath, scanFile } from '../../../scripts/policy/scan.mts';
 
 function rules(file: string, text: string): readonly string[] {
@@ -88,17 +87,6 @@ test('the dependency record matches package.json in both directions', () => {
   // Backticks outside a heading are prose, not a record.
   const prose = dependencyViolations(packageText, `${complete}Uses \`delta\` inside.\n`);
   assert.deepEqual(prose, []);
-});
-
-test('assertion density counts block-bodied functions and assert calls only', () => {
-  const text = [
-    'export function a(x: number) { assert(x > 0, "x"); assertTree(x); return x; }',
-    'export const b = (x: number) => x + 1;',
-    'export const c = (x: number) => { return x; };',
-    'const note = "assert(this is a string)";',
-    '// assert(this is a comment)',
-  ].join('\n');
-  assert.deepEqual(countFile('shared/a.ts', text), { functions: 2, assertions: 2 });
 });
 
 test('layout names: camelCase folders and modules, PascalCase components', () => {

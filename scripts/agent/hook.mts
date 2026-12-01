@@ -101,7 +101,8 @@ function postTool(root: string, payload: HookPayload): number {
   if (files.length === 0) {
     return 0;
   }
-  return report(checkFiles(root, files, { format: 'write' }), 'The edit left findings:');
+  // Studio's whole check waits for the finish (checkChanged), which runs it on every changed file.
+  return report(checkFiles(root, files, { format: 'write', studio: 'skip' }), 'The edit left findings:');
 }
 
 function stop(root: string, payload: HookPayload): number {

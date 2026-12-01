@@ -277,11 +277,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The one job promote.mts reads: it runs only when every build and install
-  # test passed, and it proves the merged files are a complete release whose
-  # update feeds name exactly those files at their real sizes.
+  # The nightly tier (scripts/gate/testSuites.ts): the endurance suites that left Check run on
+  # the candidate commit too, on every platform, so a release cannot be promoted past a red one
+  # (the final job needs this one). nightly.yml runs the same suites every night.
+  nightly-suites:
+    name: nightly suites (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix studio ci
+      - if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm test -- --tier=nightly
+      - if: runner.os != 'Linux'
+        run: npm test -- --tier=nightly
+
+  # The one job promote.mts reads: it runs only when every build, install
+  # test and nightly suite passed, and it proves the merged files are a complete
+  # release whose update feeds name exactly those files at their real sizes.
   candidate:
-    needs: [plan, build-mac, build-windows, build-linux, test-linux-install, build-studio]
+    needs: [plan, build-mac, build-windows, build-linux, test-linux-install, build-studio, nightly-suites]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0

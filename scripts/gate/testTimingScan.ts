@@ -45,7 +45,8 @@ export const TEST_TIMING_LIMITS = {
   daysMax: 190,
   textCharsMax: 500,
   fileCharsMax: 1024 * 1024,
-  filesMax: 5000,
+  // Test files scanned, a runaway guard (about 2,000 on 2026-12-01, growing by hundreds a week).
+  filesMax: 50_000,
   sourceBytesMax: 4 * 1024 * 1024,
 } as const satisfies Record<string, number>;
 

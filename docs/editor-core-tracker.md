@@ -1,5 +1,8 @@
 # Editor-Core Tracker — the consolidated editor-core plan, tracked item by item
 
+> **Status: complete.** Every step, 0 to 10, landed by 2026-09-29 (see the handoff state below;
+> its first bullets are the record of earlier days). Kept as history; paths may have moved since.
+
 Living status document for `docs/stacki-editor-core-plan.md`, the adopted,
 consolidated plan. It supersedes `docs/diff-mapping-editor-core.md`, which is
 removed from the tree; nothing in the old file that contradicts the new one

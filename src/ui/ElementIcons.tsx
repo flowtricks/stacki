@@ -104,34 +104,34 @@ import { AstroIcon, ExternalIcon, FolderIcon, FolderOpenIcon, UnlinkIcon } from 
 import { elementHeading4IconPath1, elementHeading5IconPath1, elementHeading6IconPath1 } from './iconPaths';
 
 // Astro components keep their cube so they stand apart from HTML elements.
-export const ElementComponentIcon = centralIcon(centralCube);
+export const ElementComponentIcon = /* @__PURE__ */ centralIcon(centralCube);
 
-export const ElementSlotIcon = centralIcon(centralSlot);
+export const ElementSlotIcon = /* @__PURE__ */ centralIcon(centralSlot);
 
-export const CustomElementIcon = centralIcon(centralCode);
+export const CustomElementIcon = /* @__PURE__ */ centralIcon(centralCode);
 
-export const ElementDivIcon = centralIcon(centralSquare);
+export const ElementDivIcon = /* @__PURE__ */ centralIcon(centralSquare);
 
-export const ElementImageIcon = centralIcon(centralImage);
+export const ElementImageIcon = /* @__PURE__ */ centralIcon(centralImage);
 
-export const ElementSectionIcon = centralIcon(centralSectionRows);
+export const ElementSectionIcon = /* @__PURE__ */ centralIcon(centralSectionRows);
 
-export const ElementListDefaultIcon = centralIcon(centralBulletList);
+export const ElementListDefaultIcon = /* @__PURE__ */ centralIcon(centralBulletList);
 
-export const ElementListItemIcon = centralIcon(centralBulletList);
+export const ElementListItemIcon = /* @__PURE__ */ centralIcon(centralBulletList);
 
-export const ElementLinkIcon = centralIcon(centralLink);
+export const ElementLinkIcon = /* @__PURE__ */ centralIcon(centralLink);
 
 // A different chain from <a>'s link, so the head's <link> reads apart from anchors.
-const ElementStylesheetLinkIcon = centralIcon(centralChainLink);
-const InfoIcon = centralIcon(centralInfo);
-const SearchIcon = centralIcon(centralSearch);
+const ElementStylesheetLinkIcon = /* @__PURE__ */ centralIcon(centralChainLink);
+const InfoIcon = /* @__PURE__ */ centralIcon(centralInfo);
+const SearchIcon = /* @__PURE__ */ centralIcon(centralSearch);
 
-export const ElementHeading1Icon = centralIcon(centralH1);
+export const ElementHeading1Icon = /* @__PURE__ */ centralIcon(centralH1);
 
-export const ElementHeading2Icon = centralIcon(centralH2);
+export const ElementHeading2Icon = /* @__PURE__ */ centralIcon(centralH2);
 
-export const ElementHeading3Icon = centralIcon(centralH3);
+export const ElementHeading3Icon = /* @__PURE__ */ centralIcon(centralH3);
 
 export const ElementHeading4Icon = (props: IconProps) => (
   <I {...props} filled>
@@ -154,94 +154,94 @@ export const ElementHeading6Icon = (props: IconProps) => (
   </I>
 );
 
-export const ElementVideoIcon = centralIcon(centralVideo);
+export const ElementVideoIcon = /* @__PURE__ */ centralIcon(centralVideo);
 
-export const ElementFormBlockIcon = centralIcon(centralForm);
+export const ElementFormBlockIcon = /* @__PURE__ */ centralIcon(centralForm);
 
-export const ElementInputIcon = centralIcon(centralInput);
+export const ElementInputIcon = /* @__PURE__ */ centralIcon(centralInput);
 
-export const ElementSelectIcon = centralIcon(centralSelect);
+export const ElementSelectIcon = /* @__PURE__ */ centralIcon(centralSelect);
 
 // The pointing hand says "press me"; the plain pill outline looked like a toggle or a generic shape.
-export const ElementButtonIcon = centralIcon(centralPointerHand);
+export const ElementButtonIcon = /* @__PURE__ */ centralIcon(centralPointerHand);
 
-export const HomeIcon = centralIcon(centralHome);
+export const HomeIcon = /* @__PURE__ */ centralIcon(centralHome);
 
 // Text with edit arrows: a textarea is a field people rewrite text in, apart from static text blocks.
-const RewriteIcon = centralIcon(centralRewrite);
+const RewriteIcon = /* @__PURE__ */ centralIcon(centralRewrite);
 
 // A home with a round door: <nav> holds the site's way around.
-const NavIcon = centralIcon(centralHomeRoundDoor);
+const NavIcon = /* @__PURE__ */ centralIcon(centralHomeRoundDoor);
 
-const AsideIcon = centralIcon(centralPanelRight);
-const AudioIcon = centralIcon(centralAudio);
-const ArticleIcon = centralIcon(centralDocument);
-const BoldIcon = centralIcon(centralBold);
-const BookIcon = centralIcon(centralBook);
-const CaptionIcon = centralIcon(centralCaption);
-const CellIcon = centralIcon(centralSquare);
-const CheckIcon = centralIcon(centralCheck);
-const CircleIcon = centralIcon(centralCircle);
-const CodeDisabledIcon = centralIcon(centralBlock);
-const ColumnsIcon = centralIcon(centralColumns);
-const DataIcon = centralIcon(centralNumber);
-const DetailsIcon = centralIcon(centralChevronDown);
-const DialogIcon = centralIcon(centralComment);
-const DividerIcon = centralIcon(centralDivider);
-const FileIcon = centralIcon(centralFile);
+const AsideIcon = /* @__PURE__ */ centralIcon(centralPanelRight);
+const AudioIcon = /* @__PURE__ */ centralIcon(centralAudio);
+const ArticleIcon = /* @__PURE__ */ centralIcon(centralDocument);
+const BoldIcon = /* @__PURE__ */ centralIcon(centralBold);
+const BookIcon = /* @__PURE__ */ centralIcon(centralBook);
+const CaptionIcon = /* @__PURE__ */ centralIcon(centralCaption);
+const CellIcon = /* @__PURE__ */ centralIcon(centralSquare);
+const CheckIcon = /* @__PURE__ */ centralIcon(centralCheck);
+const CircleIcon = /* @__PURE__ */ centralIcon(centralCircle);
+const CodeDisabledIcon = /* @__PURE__ */ centralIcon(centralBlock);
+const ColumnsIcon = /* @__PURE__ */ centralIcon(centralColumns);
+const DataIcon = /* @__PURE__ */ centralIcon(centralNumber);
+const DetailsIcon = /* @__PURE__ */ centralIcon(centralChevronDown);
+const DialogIcon = /* @__PURE__ */ centralIcon(centralComment);
+const DividerIcon = /* @__PURE__ */ centralIcon(centralDivider);
+const FileIcon = /* @__PURE__ */ centralIcon(centralFile);
 const FooterIcon = (props: IconProps) => (
   <I {...props} size={centralIconSize(props.size ?? 16)} strokeWidth={0.9}>
     <rect x="2.5" y="2.5" width="11" height="11" rx="1.2" />
     <path d="M2.5 10.5h11" />
   </I>
 );
-const GlobeIcon = centralIcon(centralGlobe);
+const GlobeIcon = /* @__PURE__ */ centralIcon(centralGlobe);
 const HeaderIcon = (props: IconProps) => (
   <I {...props} size={centralIconSize(props.size ?? 16)} strokeWidth={0.9}>
     <rect x="2.5" y="2.5" width="11" height="11" rx="1.2" />
     <path d="M2.5 5.5h11" />
   </I>
 );
-const HeadingGroupIcon = centralIcon(centralHeading);
-const HighlightIcon = centralIcon(centralHighlight);
-const ItalicIcon = centralIcon(centralItalic);
-const KeyboardIcon = centralIcon(centralKeyboard);
-const LabelIcon = centralIcon(centralBookmark);
-const LayersIcon = centralIcon(centralLayers);
-const LineBreakIcon = centralIcon(centralLinebreak);
-const LocationIcon = centralIcon(centralMapPin);
-const MenuIcon = centralIcon(centralListMenu);
+const HeadingGroupIcon = /* @__PURE__ */ centralIcon(centralHeading);
+const HighlightIcon = /* @__PURE__ */ centralIcon(centralHighlight);
+const ItalicIcon = /* @__PURE__ */ centralIcon(centralItalic);
+const KeyboardIcon = /* @__PURE__ */ centralIcon(centralKeyboard);
+const LabelIcon = /* @__PURE__ */ centralIcon(centralBookmark);
+const LayersIcon = /* @__PURE__ */ centralIcon(centralLayers);
+const LineBreakIcon = /* @__PURE__ */ centralIcon(centralLinebreak);
+const LocationIcon = /* @__PURE__ */ centralIcon(centralMapPin);
+const MenuIcon = /* @__PURE__ */ centralIcon(centralListMenu);
 // A filled share of a circle: a meter shows where a value sits in its range. Not the gauge, which is the Audits
 // panel's icon in the rail, so the tile does not read as that panel.
-const MeterIcon = centralIcon(centralPieChartOne);
-const NumberedListIcon = centralIcon(centralNumberList);
-const OutputIcon = centralIcon(centralTerminal);
-const PictureIcon = centralIcon(centralLayers);
+const MeterIcon = /* @__PURE__ */ centralIcon(centralPieChartOne);
+const NumberedListIcon = /* @__PURE__ */ centralIcon(centralNumberList);
+const OutputIcon = /* @__PURE__ */ centralIcon(centralTerminal);
+const PictureIcon = /* @__PURE__ */ centralIcon(centralLayers);
 // The loader: a progress bar tells how far a task has run.
-const ProgressIcon = centralIcon(centralSpinner);
-const QuoteIcon = centralIcon(centralQuote);
-const RowIcon = centralIcon(centralSectionRows);
-const StrikeIcon = centralIcon(centralStrike);
-const StyleIcon = centralIcon(centralStyles);
-const SubscriptIcon = centralIcon(centralSubscript);
-const SuperscriptIcon = centralIcon(centralSuperscript);
-const TableIcon = centralIcon(centralCollection);
-const TemplateIcon = centralIcon(centralSlot);
-const TerminalIcon = centralIcon(centralTerminal);
-const TextBlockIcon = centralIcon(centralTextBlock);
-const TextDirectionIcon = centralIcon(centralIndentRight);
-const TextIcon = centralIcon(centralText);
-const TextSizeIcon = centralIcon(centralTextSize);
-const TimeIcon = centralIcon(centralClock);
-const UnderlineIcon = centralIcon(centralUnderline);
-const VariableIcon = centralIcon(centralVariables);
-const VectorIcon = centralIcon(centralVector);
-const WindowIcon = centralIcon(centralLayout);
+const ProgressIcon = /* @__PURE__ */ centralIcon(centralSpinner);
+const QuoteIcon = /* @__PURE__ */ centralIcon(centralQuote);
+const RowIcon = /* @__PURE__ */ centralIcon(centralSectionRows);
+const StrikeIcon = /* @__PURE__ */ centralIcon(centralStrike);
+const StyleIcon = /* @__PURE__ */ centralIcon(centralStyles);
+const SubscriptIcon = /* @__PURE__ */ centralIcon(centralSubscript);
+const SuperscriptIcon = /* @__PURE__ */ centralIcon(centralSuperscript);
+const TableIcon = /* @__PURE__ */ centralIcon(centralCollection);
+const TemplateIcon = /* @__PURE__ */ centralIcon(centralSlot);
+const TerminalIcon = /* @__PURE__ */ centralIcon(centralTerminal);
+const TextBlockIcon = /* @__PURE__ */ centralIcon(centralTextBlock);
+const TextDirectionIcon = /* @__PURE__ */ centralIcon(centralIndentRight);
+const TextIcon = /* @__PURE__ */ centralIcon(centralText);
+const TextSizeIcon = /* @__PURE__ */ centralIcon(centralTextSize);
+const TimeIcon = /* @__PURE__ */ centralIcon(centralClock);
+const UnderlineIcon = /* @__PURE__ */ centralIcon(centralUnderline);
+const VariableIcon = /* @__PURE__ */ centralIcon(centralVariables);
+const VectorIcon = /* @__PURE__ */ centralIcon(centralVector);
+const WindowIcon = /* @__PURE__ */ centralIcon(centralLayout);
 
 type ElementIcon = (props: IconProps) => ReactElement;
 
 // Each insertable tag has an icon, including when new tags are added to the palette.
-const HTML_ICONS = {
+const HTML_ICONS: Readonly<Record<string, ElementIcon>> = {
   a: ElementLinkIcon,
   abbr: TextIcon,
   address: LocationIcon,
@@ -356,7 +356,7 @@ const HTML_ICONS = {
 } satisfies Readonly<Record<(typeof HTML_TAGS)[number], ElementIcon>>;
 
 // Existing pages also contain document-level and inline SVG elements.
-const EXTRA_ICONS = {
+const EXTRA_ICONS: Readonly<Record<string, ElementIcon>> = {
   content: ArticleIcon,
   fragment: CodeDisabledIcon,
   circle: CircleIcon,
@@ -378,17 +378,27 @@ const EXTRA_ICONS = {
   use: ElementLinkIcon,
 };
 
-const TAG_ICONS: ReadonlyMap<string, ElementIcon> = new Map([...Object.entries(HTML_ICONS), ...Object.entries(EXTRA_ICONS)]);
+// A lookup over the two tables, not a Map built when the module loads: building one is a call a bundler must keep,
+// and with it every icon in both tables, in bundles that draw none of them (the app UI kit, docs/engineering-plan.md).
+function tagIcon(tag: string): ElementIcon | undefined {
+  if (Object.hasOwn(HTML_ICONS, tag)) {
+    return HTML_ICONS[tag];
+  }
+  if (Object.hasOwn(EXTRA_ICONS, tag)) {
+    return EXTRA_ICONS[tag];
+  }
+  return undefined;
+}
 const TAG_NAME_LENGTH_MAX = 32;
 
 /** Whether `tag` has an icon of its own rather than the generic custom-element one (the Add elements catalog's test asks). */
 export function hasElementIcon(tag: string): boolean {
-  return TAG_ICONS.has(tag.toLowerCase());
+  return tagIcon(tag.toLowerCase()) !== undefined;
 }
 
 export function elementIcon(tag: unknown, size = 12, className?: string) {
   const name = typeof tag === 'string' ? tag.slice(0, TAG_NAME_LENGTH_MAX + 1).toLowerCase() : '';
-  const Icon = TAG_ICONS.get(name) ?? CustomElementIcon;
+  const Icon = tagIcon(name) ?? CustomElementIcon;
   return <Icon size={size} className={className} />;
 }
 
@@ -405,36 +415,36 @@ export function elementIcon(tag: unknown, size = 12, className?: string) {
 // colour of its own, so it never passes for a mark it is not.
 
 const FILE_GLYPHS = {
-  bun: centralIcon(centralBun),
-  git: centralIcon(centralGit),
-  javascript: centralIcon(centralJavascript),
-  json: centralIcon(centralJson),
-  netlify: centralIcon(centralNetlify),
-  npm: centralIcon(centralNpm),
-  php: centralIcon(centralPhp),
-  python: centralIcon(centralPython),
-  react: centralIcon(centralReact),
-  svelte: centralIcon(centralSvelte),
-  typescript: centralIcon(centralTypescript),
-  vercel: centralIcon(centralVercel),
-  vue: centralIcon(centralVue),
-  archive: centralIcon(centralFileZip),
-  audio: centralIcon(centralAudio),
-  braces: centralIcon(centralBraces),
-  code: centralIcon(centralCode),
-  file: centralIcon(centralFile),
-  font: centralIcon(centralFontStyle),
-  image: centralIcon(centralImage),
-  info: centralIcon(centralInfo),
-  license: centralIcon(centralLaw),
-  lock: centralIcon(centralLock),
-  markdown: centralIcon(centralMarkdown),
-  pdf: centralIcon(centralFilePdf),
-  table: centralIcon(centralTable),
-  terminal: centralIcon(centralTerminal),
-  text: centralIcon(centralFileText),
-  vector: centralIcon(centralVectorLogo),
-  video: centralIcon(centralVideo),
+  bun: /* @__PURE__ */ centralIcon(centralBun),
+  git: /* @__PURE__ */ centralIcon(centralGit),
+  javascript: /* @__PURE__ */ centralIcon(centralJavascript),
+  json: /* @__PURE__ */ centralIcon(centralJson),
+  netlify: /* @__PURE__ */ centralIcon(centralNetlify),
+  npm: /* @__PURE__ */ centralIcon(centralNpm),
+  php: /* @__PURE__ */ centralIcon(centralPhp),
+  python: /* @__PURE__ */ centralIcon(centralPython),
+  react: /* @__PURE__ */ centralIcon(centralReact),
+  svelte: /* @__PURE__ */ centralIcon(centralSvelte),
+  typescript: /* @__PURE__ */ centralIcon(centralTypescript),
+  vercel: /* @__PURE__ */ centralIcon(centralVercel),
+  vue: /* @__PURE__ */ centralIcon(centralVue),
+  archive: /* @__PURE__ */ centralIcon(centralFileZip),
+  audio: /* @__PURE__ */ centralIcon(centralAudio),
+  braces: /* @__PURE__ */ centralIcon(centralBraces),
+  code: /* @__PURE__ */ centralIcon(centralCode),
+  file: /* @__PURE__ */ centralIcon(centralFile),
+  font: /* @__PURE__ */ centralIcon(centralFontStyle),
+  image: /* @__PURE__ */ centralIcon(centralImage),
+  info: /* @__PURE__ */ centralIcon(centralInfo),
+  license: /* @__PURE__ */ centralIcon(centralLaw),
+  lock: /* @__PURE__ */ centralIcon(centralLock),
+  markdown: /* @__PURE__ */ centralIcon(centralMarkdown),
+  pdf: /* @__PURE__ */ centralIcon(centralFilePdf),
+  table: /* @__PURE__ */ centralIcon(centralTable),
+  terminal: /* @__PURE__ */ centralIcon(centralTerminal),
+  text: /* @__PURE__ */ centralIcon(centralFileText),
+  vector: /* @__PURE__ */ centralIcon(centralVectorLogo),
+  video: /* @__PURE__ */ centralIcon(centralVideo),
 } as const;
 
 export type FileGlyph = keyof typeof FILE_GLYPHS | 'astro';
