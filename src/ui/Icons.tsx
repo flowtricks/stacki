@@ -87,6 +87,7 @@ import {
   textBlock as centralTextBlock,
   sparkle as centralSparkle,
   sync as centralSync,
+  table as centralTable,
   tablet as centralTablet,
   terminal as centralTerminal,
   text as centralText,
@@ -489,6 +490,8 @@ export const SortIcon = centralIcon(centralSort);
 export const GridViewIcon = centralIcon(centralLayoutGridTwo);
 export const ListViewIcon = centralIcon(centralTextBlock);
 export const CompactListViewIcon = centralIcon(centralListMenu);
+/** Central's table: a CMS collection shown as a table of its items. */
+export const TableViewIcon = centralIcon(centralTable);
 
 // Disconnecting a setting from a property: a chain link broken in two.
 // A link broken in two: what disconnecting a value from what it was bound to does.
