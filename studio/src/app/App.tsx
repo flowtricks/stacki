@@ -1,7 +1,7 @@
 import { useStudioTranslatorBridge } from '../shared/studioTranslate';
 import { useAstroFileNotifications } from '../features/notifications/useAstroFileNotifications';
 import { useEditorNavigation } from '../features/project/editorNavigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useProjectLoad } from '../features/project/useProjectLoad';
 import { useStartupView } from '../features/startup/useStartupView';
 import { pageAddressHost } from '../features/project/pageAddress';
@@ -28,7 +28,9 @@ export function App() {
   }, [project]);
   // While the project is not here the container may be cold: ask the Worker what it is doing.
   const startup = useStartupView(!project, 0);
-  useAstroFileNotifications(report, refresh, reconcile);
+  const [paused, setPaused] = useState(false);
+  // Resuming reopens the stream, and its open event reconciles what changed while paused.
+  useAstroFileNotifications(report, refresh, reconcile, !(project && paused));
   const session = useSession(report);
   const roles = useStudioRoles(session, revision, report);
   return (
@@ -45,6 +47,7 @@ export function App() {
           }}
           refresh={refresh}
           report={report}
+          onPausedChange={setPaused}
         />
       ) : (
         <BootScreen

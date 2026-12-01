@@ -1,8 +1,12 @@
 import { useEffect } from 'react';
 import { astroChangeMessages, parseAstroFileChanges } from '../../../vendor/stacki/shared/properties/astroFileChanges';
 
-export function useAstroFileNotifications(report: (message: unknown) => void, refresh: () => void, reconcile: () => void) {
+export function useAstroFileNotifications(report: (message: unknown) => void, refresh: () => void, reconcile: () => void, active = true) {
   useEffect(() => {
+    // A paused editor holds no stream: an open stream counts as activity, so the container would never sleep.
+    if (!active) {
+      return;
+    }
     const events = new EventSource('/studio/api/astro-events');
     // Opening or reconnecting the stream catches changes made while disconnected.
     events.onopen = reconcile;
@@ -25,5 +29,5 @@ export function useAstroFileNotifications(report: (message: unknown) => void, re
       refresh();
     };
     return () => events.close();
-  }, [report, refresh, reconcile]);
+  }, [report, refresh, reconcile, active]);
 }
