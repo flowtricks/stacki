@@ -37,6 +37,9 @@ A short version of this loop must fit inside the PR loop. The long version belon
 | [review.md](./review.md) | Reviewers | What should a reviewer ask for, and when is a change done? |
 | [roadmap.md](./roadmap.md) | Owners, planners | In what order do we build this, what are the acceptance criteria, and how do we measure success? |
 | [decisions.md](./decisions.md) | Owners | What decisions are one-way doors, and why were they made? |
+| [dx-review.md](./dx-review.md) | Owners, implementers | What does the loop cost today, which items come first, and how do we stop a gate from becoming permanent friction? |
+| [dx-plan.md](./dx-plan.md) | Owners, implementers | In what order do we build it, what ships together, and what measurement closes each wave? |
+| [dx-decisions.md](./dx-decisions.md) | Owners | Which option wins for each open call, on what criteria, and what would reverse it? |
 
 ## How to use the package
 
