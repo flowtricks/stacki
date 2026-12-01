@@ -85,7 +85,8 @@ const TOKENS = {
 
 function world(context: Context) {
   const bin = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-subscription-only-')));
-  context.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+  // A stand-in CLI may still be exiting: removal retries a bounded number of times (docs/release-runbook.md).
+  context.after(() => fs.rmSync(bin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const calls = path.join(bin, 'calls');
   const file = (name: string) => path.join(bin, name);
   // Which blocked variables reached a run, by name: none may.
@@ -564,4 +565,7 @@ test('API billing: the sign-in is the key, a check starts no CLI, and only that 
   it.billing.kind = 'subscription';
   it.setup.billingChanged();
   assert.equal(await it.setup.sessionSignal('claude', own), 'stop');
+  // Back on the subscription Claude is asked again, in the background. The test must outlive that run's write to the log,
+  // or the write lands while the folder is being removed (ENOTEMPTY on Linux).
+  await waitFor({ what: 'the check back on the subscription', read: () => it.runs().length, until: (count) => count > before });
 });
