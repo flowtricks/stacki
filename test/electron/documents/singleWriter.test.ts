@@ -211,6 +211,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
       reason: 'deployment confirmation in Git private metadata; never website documents',
     },
   },
+  'electron/project/pasteImageStore.ts': {
+    writeFile: { count: 1, reason: 'a pasted image checked to be a raster, created in an asset folder with `wx`: media, never a page' },
+  },
   'electron/project/publishWorkerConfig.ts': {
     writeFile: {
       count: 1,
