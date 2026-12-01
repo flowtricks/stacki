@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'Wklej lub wpisz link…',
   'ui.htmlLink.remove': 'Usuń link',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'Wstaw kolumnę po prawej',
+  'ui.htmlTable.deleteColumn': 'Usuń kolumnę',
+  'ui.htmlTable.deleteRow': 'Usuń wiersz',
+  'ui.htmlTable.menu': 'Tabela',
+  'ui.htmlTable.rowBelow': 'Wstaw wiersz poniżej',
   'ui.htmlToolbar.ariaLabel': 'Formatowanie tekstu',
   'ui.htmlToolbar.backToVisual': 'Wróć do edytora wizualnego',
   'ui.htmlToolbar.bold': 'Pogrubienie',
@@ -124,6 +129,12 @@ export const messages = {
   'ui.resetLabel.title': 'Kliknij, aby zresetować. Kliknij z ⌥, aby wyczyścić wartość.',
   'ui.resetLabel.toDefault': 'Przywróć domyślną wartość właściwości',
   'ui.retry': 'Ponów',
+  'ui.richPaste.imagesFailed': {
+    one: 'Nie udało się dodać {count} wklejonego obrazu.',
+    few: 'Nie udało się dodać {count} wklejonych obrazów.',
+    many: 'Nie udało się dodać {count} wklejonych obrazów.',
+    other: 'Nie udało się dodać {count} wklejonego obrazu.',
+  },
   'ui.search': 'Szukaj…',
   'ui.shortcutRecorder.pressKeys': 'Naciśnij klawisze…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'लिंक पेस्ट करें या टाइप करें…',
   'ui.htmlLink.remove': 'लिंक हटाएँ',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'बाद में कॉलम डालें',
+  'ui.htmlTable.deleteColumn': 'कॉलम हटाएँ',
+  'ui.htmlTable.deleteRow': 'पंक्ति हटाएँ',
+  'ui.htmlTable.menu': 'तालिका',
+  'ui.htmlTable.rowBelow': 'नीचे पंक्ति डालें',
   'ui.htmlToolbar.ariaLabel': 'टेक्स्ट फ़ॉर्मैटिंग',
   'ui.htmlToolbar.backToVisual': 'विज़ुअल संपादक पर लौटें',
   'ui.htmlToolbar.bold': 'बोल्ड',
@@ -124,6 +129,7 @@ export const messages = {
   'ui.resetLabel.title': 'रीसेट के लिए क्लिक करें। मान साफ़ करने के लिए ⌥-क्लिक करें।',
   'ui.resetLabel.toDefault': 'प्रॉपर्टी के डिफ़ॉल्ट मान पर रीसेट करें',
   'ui.retry': 'फिर कोशिश करें',
+  'ui.richPaste.imagesFailed': { one: 'पेस्ट की गई {count} इमेज जोड़ी नहीं जा सकी।', other: 'पेस्ट की गई {count} इमेज जोड़ी नहीं जा सकीं।' },
   'ui.search': 'खोजें…',
   'ui.shortcutRecorder.pressKeys': 'कुंजियाँ दबाएँ…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

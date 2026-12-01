@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'הדבקה או הקלדה של קישור…',
   'ui.htmlLink.remove': 'הסרת קישור',
   'ui.htmlSource.ariaLabel': 'HTML של {label}',
+  'ui.htmlTable.columnAfter': 'הוספת עמודה אחרי',
+  'ui.htmlTable.deleteColumn': 'מחיקת עמודה',
+  'ui.htmlTable.deleteRow': 'מחיקת שורה',
+  'ui.htmlTable.menu': 'טבלה',
+  'ui.htmlTable.rowBelow': 'הוספת שורה מתחת',
   'ui.htmlToolbar.ariaLabel': 'עיצוב טקסט',
   'ui.htmlToolbar.backToVisual': 'חזרה לעורך החזותי',
   'ui.htmlToolbar.bold': 'מודגש',
@@ -124,6 +129,11 @@ export const messages = {
   'ui.resetLabel.title': 'לחיצה לאיפוס. לחיצה עם ⌥ לניקוי הערך.',
   'ui.resetLabel.toDefault': 'איפוס לערך ברירת המחדל של המאפיין',
   'ui.retry': 'ניסיון חוזר',
+  'ui.richPaste.imagesFailed': {
+    one: 'לא ניתן היה להוסיף תמונה מודבקת ({count}).',
+    two: 'לא ניתן היה להוסיף {count} תמונות מודבקות.',
+    other: 'לא ניתן היה להוסיף {count} תמונות מודבקות.',
+  },
   'ui.search': 'חיפוש…',
   'ui.shortcutRecorder.pressKeys': 'יש ללחוץ על מקשים…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

@@ -39,6 +39,12 @@ export function styleTextEditor(whiteSpace: string | undefined): void {
     `[data-avb-text-editor] { outline: none !important; caret-color: auto !important;${preserved} }` +
       '[data-avb-text-editor][data-avb-text-blocks] { outline: 1px solid #0099ff !important; outline-offset: 3px !important; }' +
       '[data-avb-text-editor][data-avb-text-blocks="rich"] { outline-color: #30c158 !important; }' +
-      '[data-avb-text-editor], [data-avb-text-editor] * { cursor: text !important; }',
+      '[data-avb-text-editor], [data-avb-text-editor] * { cursor: text !important; }' +
+      // A pasted image still being saved holds its place; one that could not be brought in is gone from view.
+      'img[data-avb-paste-state="pending"] { display: inline-block !important; min-width: 160px; min-height: 90px; border-radius: 6px;' +
+      ' background: rgba(127, 127, 127, 0.22) !important; color: transparent !important; content: linear-gradient(transparent, transparent) !important; animation: avb-paste-loading 1.2s ease-in-out infinite alternate; }' +
+      '@keyframes avb-paste-loading { to { opacity: 0.45; } }' +
+      '@media (prefers-reduced-motion: reduce) { img[data-avb-paste-state="pending"] { animation: none; } }' +
+      'img[data-avb-paste-state="failed"] { display: none !important; }',
   );
 }

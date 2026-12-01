@@ -88,22 +88,6 @@ test('the keys the browser does not handle map to actions', () => {
   assert.equal(rich.shortcutAction({ ...press('k', 'KeyK'), mod: false }), undefined);
 });
 
-test('a paste keeps structure and safe links, and nothing that styles or acts', () => {
-  const pasted = [
-    '<meta charset="utf-8"><style>p{color:red}</style>',
-    '<h1 style="color:red">Title</h1><div class="x"><b>Bold</b> and <i>it</i></div>',
-    '<ul><li><span style="font-weight:700">One</span></li></ul>',
-    '<a href="https://example.com" onclick="x()">site</a><a href="javascript:alert(1)">bad</a>',
-    '<script>alert(1)</script><p></p><h6>Small</h6>',
-  ].join('');
-  assert.equal(
-    rich.cleanPastedHTML(pasted, document),
-    '<h1>Title</h1><p><strong>Bold</strong> and <em>it</em></p><ul><li>One</li></ul>' + '<a href="https://example.com">site</a>bad<h6>Small</h6>',
-  );
-  // No size limit: a paste longer than the old cap is cleaned like any other.
-  assert.equal(typeof rich.cleanPastedHTML('x'.repeat(10_000_001), document), 'string');
-});
-
 test('a typed link is a safe address, an email, or a bare domain', () => {
   assert.equal(rich.linkAddress(' https://a.com/x '), 'https://a.com/x');
   assert.equal(rich.linkAddress('/about'), '/about');

@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'Plak of typ een link…',
   'ui.htmlLink.remove': 'Link verwijderen',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'Kolom erna invoegen',
+  'ui.htmlTable.deleteColumn': 'Kolom verwijderen',
+  'ui.htmlTable.deleteRow': 'Rij verwijderen',
+  'ui.htmlTable.menu': 'Tabel',
+  'ui.htmlTable.rowBelow': 'Rij eronder invoegen',
   'ui.htmlToolbar.ariaLabel': 'Tekstopmaak',
   'ui.htmlToolbar.backToVisual': 'Terug naar de visuele editor',
   'ui.htmlToolbar.bold': 'Vet',
@@ -124,6 +129,10 @@ export const messages = {
   'ui.resetLabel.title': 'Klik om te resetten. ⌥-klik om de waarde te wissen.',
   'ui.resetLabel.toDefault': 'Resetten naar standaardwaarde van de property',
   'ui.retry': 'Opnieuw proberen',
+  'ui.richPaste.imagesFailed': {
+    one: '{count} geplakte afbeelding kon niet worden toegevoegd.',
+    other: '{count} geplakte afbeeldingen konden niet worden toegevoegd.',
+  },
   'ui.search': 'Zoeken…',
   'ui.shortcutRecorder.pressKeys': 'Druk op toetsen…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

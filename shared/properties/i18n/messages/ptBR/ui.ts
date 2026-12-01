@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'Cole ou digite um link…',
   'ui.htmlLink.remove': 'Remover link',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'Inserir coluna depois',
+  'ui.htmlTable.deleteColumn': 'Excluir coluna',
+  'ui.htmlTable.deleteRow': 'Excluir linha',
+  'ui.htmlTable.menu': 'Tabela',
+  'ui.htmlTable.rowBelow': 'Inserir linha abaixo',
   'ui.htmlToolbar.ariaLabel': 'Formatação de texto',
   'ui.htmlToolbar.backToVisual': 'Voltar ao editor visual',
   'ui.htmlToolbar.bold': 'Negrito',
@@ -124,6 +129,7 @@ export const messages = {
   'ui.resetLabel.title': 'Clique para redefinir. ⌥ + clique para limpar o valor.',
   'ui.resetLabel.toDefault': 'Redefinir para o valor padrão da propriedade',
   'ui.retry': 'Tentar novamente',
+  'ui.richPaste.imagesFailed': { one: 'Não foi possível adicionar {count} imagem colada.', other: 'Não foi possível adicionar {count} imagens coladas.' },
   'ui.search': 'Pesquisar…',
   'ui.shortcutRecorder.pressKeys': 'Pressione as teclas…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

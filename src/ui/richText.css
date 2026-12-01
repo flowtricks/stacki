@@ -259,18 +259,55 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .html-content img[data-stacki-image='loading'] {
+  .html-content img[data-stacki-image='loading'],
+  .html-content img[data-avb-paste-state='pending'] {
     animation: none;
   }
 }
+/* A table reads by its fills: the gaps between cells are its grid. */
 .html-content table {
   border-collapse: separate;
   border-spacing: 2px;
 }
 .html-content td,
 .html-content th {
+  min-width: 48px;
   padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: start;
+  vertical-align: top;
+}
+.html-content th {
+  background: rgba(255, 255, 255, 0.11);
+  font-weight: 600;
+}
+.html-content .align-center {
+  text-align: center;
+}
+.html-content .align-right {
+  text-align: end;
+}
+button.html-table-menu {
+  inset-inline-start: auto;
+}
+
+/* A pasted image still being saved holds its place; one that could not be brought in is gone from view, and is never
+   written. */
+.html-content img[data-avb-paste-state='pending'] {
+  display: inline-block;
+  min-width: 160px;
+  min-height: 90px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  /* An image with no address yet draws the browser's broken picture: an empty one stands in for it. */
+  content: linear-gradient(transparent, transparent);
+  color: transparent;
+  vertical-align: bottom;
+  animation: html-image-loading 1.2s ease-in-out infinite alternate;
+}
+.html-content img[data-avb-paste-state='failed'] {
+  display: none;
 }
 
 /* What the text holds, and the Markdown it understands, while it is in use. */

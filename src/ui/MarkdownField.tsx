@@ -58,6 +58,7 @@ function MarkdownEditor({ value, label, extensions = 'commonmark', images, onCha
       value={html}
       label={label}
       images={images}
+      pasteAs="markdown"
       sourceView={{
         label: 'Markdown', // i18n-ignore: the name of the file format, the same in every language
         render: () => <RawCodeView className="html-source markdown-source" language="markdown" value={value} onChange={onChange} />,

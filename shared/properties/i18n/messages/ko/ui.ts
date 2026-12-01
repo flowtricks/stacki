@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': '링크를 붙여넣거나 입력…',
   'ui.htmlLink.remove': '링크 제거',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': '뒤에 열 삽입',
+  'ui.htmlTable.deleteColumn': '열 삭제',
+  'ui.htmlTable.deleteRow': '행 삭제',
+  'ui.htmlTable.menu': '표',
+  'ui.htmlTable.rowBelow': '아래에 행 삽입',
   'ui.htmlToolbar.ariaLabel': '텍스트 서식',
   'ui.htmlToolbar.backToVisual': '비주얼 편집기로 돌아가기',
   'ui.htmlToolbar.bold': '굵게',
@@ -124,6 +129,7 @@ export const messages = {
   'ui.resetLabel.title': '클릭하면 재설정됩니다. ⌥-클릭하면 값을 지웁니다.',
   'ui.resetLabel.toDefault': '기본 속성 값으로 재설정',
   'ui.retry': '다시 시도',
+  'ui.richPaste.imagesFailed': { other: '붙여넣은 이미지 {count}개를 추가할 수 없습니다.' },
   'ui.search': '검색…',
   'ui.shortcutRecorder.pressKeys': '키를 누르세요…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

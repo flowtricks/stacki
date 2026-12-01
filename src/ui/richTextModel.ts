@@ -6,8 +6,6 @@ import { CODE_INDENT_UNIT } from '../../shared/core/indent';
 import { BOUNDARY_LIMITS } from '../../shared/core/boundary';
 import { safeHTMLLink } from '../../shared/page/richPaste';
 
-export { cleanPastedHTML } from '../../shared/page/richPaste';
-
 export const RICH_TEXT_LIMITS = {
   /** The longest run of text an inline shortcut (`**bold**`) wraps. */
   inlineCharsMax: 200,
@@ -159,7 +157,7 @@ function formatChildren(parent: ParentNode, depth: number): string[] {
     }
     inline = '';
   };
-  for (const node of parent.childNodes) {
+  for (const node of Array.from(parent.childNodes)) {
     if (isElement(node) && LINE_TAGS.has(node.localName)) {
       flush();
       lines.push(...formatBlock(node, depth));
@@ -174,7 +172,7 @@ function formatChildren(parent: ParentNode, depth: number): string[] {
 // A block on one line, or, holding blocks of its own, opened and closed around them.
 function formatBlock(element: Element, depth: number): string[] {
   const indent = CODE_INDENT_UNIT.repeat(depth);
-  const nested = [...element.children].some((child) => LINE_TAGS.has(child.localName));
+  const nested = Array.from(element.children).some((child) => LINE_TAGS.has(child.localName));
   if (!nested || element.localName === 'pre' || depth >= RICH_TEXT_LIMITS.formatDepthMax) {
     return [indent + hangingLines(element, indent)];
   }

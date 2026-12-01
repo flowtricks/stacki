@@ -71,6 +71,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'Bir bağlantı yapıştırın veya yazın…',
   'ui.htmlLink.remove': 'Bağlantıyı kaldır',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'Sonrasına sütun ekle',
+  'ui.htmlTable.deleteColumn': 'Sütunu sil',
+  'ui.htmlTable.deleteRow': 'Satırı sil',
+  'ui.htmlTable.menu': 'Tablo',
+  'ui.htmlTable.rowBelow': 'Altına satır ekle',
   'ui.htmlToolbar.ariaLabel': 'Metin biçimlendirme',
   'ui.htmlToolbar.backToVisual': 'Görsel düzenleyiciye dön',
   'ui.htmlToolbar.bold': 'Kalın',
@@ -124,6 +129,7 @@ export const messages = {
   'ui.resetLabel.title': 'Sıfırlamak için tıklayın. Değeri temizlemek için ⌥+tıklayın.',
   'ui.resetLabel.toDefault': 'Özellik değerini varsayılana sıfırla',
   'ui.retry': 'Yeniden dene',
+  'ui.richPaste.imagesFailed': { one: 'Yapıştırılan {count} görsel eklenemedi.', other: 'Yapıştırılan {count} görsel eklenemedi.' },
   'ui.search': 'Ara…',
   'ui.shortcutRecorder.pressKeys': 'Tuşlara basın…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

@@ -388,9 +388,12 @@ function LocalCard({ state, srcRel: sourceRel }: { readonly state: AssetFieldSta
 }
 
 /** The project's asset files, kept current as they change on disk. */
-export function useAssetEntries(projectPath: string): readonly WireAssetEntry[] {
+export function useAssetEntries(projectPath: string | undefined): readonly WireAssetEntry[] {
   const [entries, setEntries] = useState<readonly WireAssetEntry[]>([]);
   useEffect(() => {
+    if (projectPath === undefined) {
+      return undefined;
+    }
     let active = true;
     let reading = false;
     let requested = false;

@@ -85,6 +85,11 @@ export const messages = {
   'ui.htmlLink.placeholder': 'الصق رابطًا أو اكتبه…',
   'ui.htmlLink.remove': 'إزالة الرابط',
   'ui.htmlSource.ariaLabel': '{label} HTML', // same
+  'ui.htmlTable.columnAfter': 'إدراج عمود بعده',
+  'ui.htmlTable.deleteColumn': 'حذف العمود',
+  'ui.htmlTable.deleteRow': 'حذف الصف',
+  'ui.htmlTable.menu': 'جدول',
+  'ui.htmlTable.rowBelow': 'إدراج صف أسفله',
   'ui.htmlToolbar.ariaLabel': 'تنسيق النص',
   'ui.htmlToolbar.backToVisual': 'العودة إلى المحرر المرئي',
   'ui.htmlToolbar.bold': 'غامق',
@@ -138,6 +143,14 @@ export const messages = {
   'ui.resetLabel.title': 'انقر لإعادة التعيين. انقر مع ⌥ لمسح القيمة.',
   'ui.resetLabel.toDefault': 'إعادة تعيين إلى القيمة الافتراضية للخاصية',
   'ui.retry': 'إعادة المحاولة',
+  'ui.richPaste.imagesFailed': {
+    zero: 'تعذّرت إضافة {count} صورة ملصقة.',
+    one: 'تعذّرت إضافة {count} صورة ملصقة.',
+    two: 'تعذّرت إضافة {count} صورتين ملصقتين.',
+    few: 'تعذّرت إضافة {count} صور ملصقة.',
+    many: 'تعذّرت إضافة {count} صورة ملصقة.',
+    other: 'تعذّرت إضافة {count} صورة ملصقة.',
+  },
   'ui.search': 'بحث…',
   'ui.shortcutRecorder.pressKeys': 'اضغط على المفاتيح…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

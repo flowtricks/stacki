@@ -124,7 +124,13 @@ function RemoteRichField(props: {
       code={markdown ? <RawCodeView language="markdown" value={text} onChange={writeText} /> : <PortableTextCodeView value={value} onChange={props.onChange} />}
     >
       {markdown ? (
-        <MarkdownField value={text} label={name} project={folder === undefined ? undefined : { path: context.projectPath, folder }} onChange={writeText} />
+        <MarkdownField
+          value={text}
+          label={name}
+          extensions="gfm"
+          project={folder === undefined ? undefined : { path: context.projectPath, folder }}
+          onChange={writeText}
+        />
       ) : (
         <RemoteValueEditor type={props.type} label={name} value={value} context={context} onChange={props.onChange} />
       )}
