@@ -32,9 +32,10 @@ export type TreeRow = FolderRow | PageRow;
 const DEPTH_MAX = 12;
 
 export function pathOf(url: string): string {
+  // A rule or a base is already a path; an address is read for its path.
   let pathname = url;
   try {
-    pathname = new URL(url, 'https://site.invalid').pathname;
+    pathname = new URL(url).pathname;
   } catch {
     pathname = url;
   }

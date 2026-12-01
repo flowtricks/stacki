@@ -12,6 +12,9 @@
   flex: 0 0 24px;
   height: 1px;
 }
+.sitemap-flat .sitemap-gutter {
+  display: none;
+}
 .sitemap-out .seo-row-text {
   color: var(--text-faint);
 }
@@ -35,12 +38,14 @@
 .sitemap-field .seo-row-name {
   color: var(--text-dim);
 }
-.sitemap-choice {
-  flex: 0 0 auto;
+.sitemap-editor .sitemap-choice {
+  flex: 0 0 124px;
   width: 124px;
+  min-width: 0;
 }
-.sitemap-file {
-  flex: 0 1 190px;
+.sitemap-editor .dd-trigger.sitemap-file {
+  flex: 0 1 170px;
+  width: 170px;
   min-width: 0;
 }
 .sitemap-site {

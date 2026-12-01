@@ -4,6 +4,8 @@
 import type { ReactNode } from 'react';
 import type { SeoNote } from '../../../shared/properties/seo/seoContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { EmptyState } from '../EmptyState';
+import { ErrorToast } from '../ErrorToast';
 import InfoHint from '../InfoHint';
 import { BracesIcon } from '../Icons';
 import { Skeleton, SkeletonRows } from '../Skeleton';
@@ -11,7 +13,7 @@ import { noteText } from './seoText';
 import './seo.css';
 
 export interface SeoHeaderProps {
-  readonly title: string;
+  /** What the file is for. The panel's own header already names the view, so no title is repeated here. */
   readonly help: string;
   readonly madeBy: string;
   readonly notes: readonly SeoNote[];
@@ -32,19 +34,16 @@ export function SeoChip({ label, help, tone }: { readonly label: string; readonl
 
 const QUIET_NOTES: ReadonlySet<SeoNote['code']> = new Set(['cloudflare', 'environments', 'not-enabled']);
 
-export function SeoHeader({ title, help, madeBy, notes, chips, code }: SeoHeaderProps) {
+export function SeoHeader({ help, madeBy, notes, chips, code }: SeoHeaderProps) {
   const translate = useTranslate();
   return (
     <div className="seo-head">
       <div className="seo-head-row">
         <div className="seo-heading">
-          <h3>
-            {title}
-            <InfoHint text={help} />
-          </h3>
-          <p className="seo-made" title={madeBy}>
+          <span className="seo-made" title={madeBy}>
             {madeBy}
-          </p>
+          </span>
+          <InfoHint text={help} />
         </div>
         {code !== undefined && (
           <button
@@ -93,6 +92,26 @@ export function SeoSection({
       </div>
       {children}
     </section>
+  );
+}
+
+/** The project could not be described: the toast says so once, and the card offers another try. */
+export function SeoUnavailable({ icon, reason, onRetry }: { readonly icon: ReactNode; readonly reason: string | undefined; readonly onRetry: () => void }) {
+  const translate = useTranslate();
+  return (
+    <>
+      <ErrorToast message={reason === undefined ? translate('seo.loadFailed') : undefined} />
+      <EmptyState
+        icon={icon}
+        title={translate('seo.loadFailed')}
+        {...(reason === undefined ? {} : { description: reason })}
+        action={
+          <button type="button" className="seo-button" onClick={onRetry}>
+            {translate('seo.retry')}
+          </button>
+        }
+      />
+    </>
   );
 }
 

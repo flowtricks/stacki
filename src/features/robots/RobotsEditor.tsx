@@ -11,10 +11,9 @@ import type { SeoHost } from '../../lib/seoHost';
 import { CodeBlock } from '../../ui/CodeBlock';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { EmptyState } from '../../ui/EmptyState';
-import { ErrorToast } from '../../ui/ErrorToast';
 import { SearchIcon } from '../../ui/Icons';
 import { SeoCodeView } from '../../ui/seo/SeoCodeView';
-import { SeoChip, SeoHeader, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
+import { SeoChip, SeoHeader, SeoSection, SeoSkeleton, SeoUnavailable } from '../../ui/seo/SeoFrame';
 import { madeByText } from '../../ui/seo/seoText';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { useSeoEditor, type SeoEditor } from '../../ui/seo/useSeoEditor';
@@ -26,16 +25,19 @@ import './robots.css';
 
 type Translate = ReturnType<typeof useTranslate>;
 
-// True when nothing newly shuts a search engine out, or the person says that is what they mean.
-async function confirmBlocking(translate: Translate, before: string, after: string): Promise<boolean> {
-  const names = newlyBlockedSearchEngines(parseRobots(before), parseRobots(after));
-  if (names.length === 0) {
+// One question at most for one change: true when it shuts no search engine out and takes no written rules, or
+// the person says that is what they mean. `replacing` names whose path rules the change would take with it.
+async function confirmChange(translate: Translate, change: { readonly before: string; readonly after: string; readonly replacing?: string }): Promise<boolean> {
+  const names = newlyBlockedSearchEngines(parseRobots(change.before), parseRobots(change.after));
+  const replaced = change.replacing === undefined ? undefined : translate('seo.robots.replace.body', { name: change.replacing });
+  if (names.length === 0 && replaced === undefined) {
     return true;
   }
+  const blocks = names.length > 0;
   const answer = await confirmDialog({
-    title: translate('seo.robots.block.title'),
-    body: translate('seo.robots.block.body', { names: names.join(', ') }),
-    confirmLabel: translate('seo.robots.block.confirm'),
+    title: translate(blocks ? 'seo.robots.block.title' : 'seo.robots.replace.title'),
+    body: [blocks ? translate('seo.robots.block.body', { names: names.join(', ') }) : undefined, replaced].filter((line) => line !== undefined).join(' '),
+    confirmLabel: translate(blocks ? 'seo.robots.block.confirm' : 'seo.robots.replace.confirm'),
     cancelLabel: translate('seo.cancel'),
     danger: true,
   });
@@ -58,14 +60,14 @@ function Controls({
   const outline = useMemo(() => outlineRobots(document), [document]);
   const paths = useMemo(() => pathChoices(state.pages), [state.pages]);
 
-  const edit = async (change: RobotsEdit): Promise<void> => {
+  const edit = async (change: RobotsEdit, replacing?: string): Promise<void> => {
     const next = applyRobotsEdit(document, change);
     if (!next.ok) {
       editor.reload();
       return;
     }
     const after = printRobots(next.value);
-    if (after === text || !(await confirmBlocking(translate, text, after))) {
+    if (after === text || !(await confirmChange(translate, { before: text, after, ...(replacing === undefined ? {} : { replacing }) }))) {
       return;
     }
     await editor.run(
@@ -73,21 +75,8 @@ function Controls({
       (current) => (current.view.kind === 'file' ? { ...current, view: { ...current.view, text: after } } : current),
     );
   };
-  const choose = async (agents: readonly string[], access: AccessChoice, name: string): Promise<void> => {
-    if (removesPathRules(outline, agents, access)) {
-      const answer = await confirmDialog({
-        title: translate('seo.robots.replace.title'),
-        body: translate('seo.robots.replace.body', { name }),
-        confirmLabel: translate('seo.robots.replace.confirm'),
-        cancelLabel: translate('seo.cancel'),
-        danger: true,
-      });
-      if (answer !== true) {
-        return;
-      }
-    }
-    await edit({ op: 'access', agents, access });
-  };
+  const choose = (agents: readonly string[], access: AccessChoice, name: string): Promise<void> =>
+    edit({ op: 'access', agents, access }, removesPathRules(outline, agents, access) ? name : undefined);
   const disabled = !host.write;
   return (
     <>
@@ -118,7 +107,7 @@ function Generated({ state }: { readonly state: RobotsState }) {
       <div className="seo-chips">
         <SeoChip
           label={translate(from === 'config' ? 'seo.robots.preview.config' : 'seo.robots.preview.build')}
-          help={translate(from === 'config' ? 'seo.sitemap.exactHelp' : 'seo.sitemap.lastBuildHelp')}
+          help={translate(from === 'config' ? 'seo.robots.preview.configHelp' : 'seo.robots.preview.buildHelp')}
         />
       </div>
       <CodeBlock text={text} language="robots" className="seo-preview" label={translate('seo.robots.preview')} />
@@ -173,18 +162,17 @@ export default function RobotsEditor({ host }: { readonly host: SeoHost }) {
     return <SeoSkeleton />;
   }
   if (editor.load.kind === 'failed') {
-    return <ErrorToast message={translate('seo.loadFailed')} recovery={[{ label: translate('seo.retry'), run: editor.reload }]} />;
+    return <SeoUnavailable icon={<SearchIcon size={18} />} reason={editor.load.reason} onRetry={editor.reload} />;
   }
   const state = editor.load.state;
   const codeAllowed = host.code && state.codeFiles.length > 0;
   return (
     <div className="seo robots-editor" data-seo-editor="robots" aria-busy={editor.busy}>
       <SeoHeader
-        title={translate('seo.robots.title')}
         help={translate('seo.robots.help')}
         madeBy={madeByText(translate, state.sources[0])}
         notes={state.notes}
-        chips={host.write ? undefined : <SeoChip label={translate('seo.readOnly')} help={translate('seo.error.needsCode')} />}
+        chips={host.write ? undefined : <SeoChip label={translate('seo.readOnly')} help={translate('seo.readOnlyHelp')} />}
         code={codeAllowed ? code : undefined}
       />
       {code.on && codeAllowed ? (
@@ -193,7 +181,7 @@ export default function RobotsEditor({ host }: { readonly host: SeoHost }) {
           editor={editor}
           state={state}
           onDirtyChange={code.onDirtyChange}
-          confirmSave={(before, after, file) => (file.endsWith('robots.txt') ? confirmBlocking(translate, before, after) : Promise.resolve(true))}
+          confirmSave={(before, after, file) => (file.endsWith('robots.txt') ? confirmChange(translate, { before, after }) : Promise.resolve(true))}
         />
       ) : (
         <Body host={host} editor={editor} state={state} />

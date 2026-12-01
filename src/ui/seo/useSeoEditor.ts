@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SeoChanged, SeoResult, SeoState, SeoTarget } from '../../../shared/properties/seo/seoContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import type { SeoHost } from '../../lib/seoHost';
+import { SeoRefusal, type SeoHost } from '../../lib/seoHost';
 import { reportErrorToast } from '../errorNotices';
 import { SEO_ERROR_KEYS } from './seoText';
 
@@ -23,7 +23,8 @@ function remember(key: string, state: SeoState): void {
   }
 }
 
-export type SeoLoad<State> = { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly state: State };
+export type SeoLoad<State> =
+  { readonly kind: 'loading' } | { readonly kind: 'failed'; readonly reason: string | undefined } | { readonly kind: 'ready'; readonly state: State };
 
 export interface SeoEditor<State extends SeoState> {
   readonly load: SeoLoad<State>;
@@ -79,7 +80,7 @@ export function useSeoEditor<T extends SeoTarget>(host: SeoHost, target: T): Seo
       (failure: unknown) => {
         console.warn('Reading the project failed.', failure);
         if (mine === ticket.current && latest.current === undefined) {
-          setLoad({ kind: 'failed' });
+          setLoad({ kind: 'failed', reason: failure instanceof SeoRefusal ? failure.message : undefined });
         }
       },
     );

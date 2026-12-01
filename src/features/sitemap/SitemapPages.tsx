@@ -152,7 +152,7 @@ export function SitemapPages({ items, base, choose, details, action }: SitemapPa
           }}
         />
       )}
-      <div className="seo-card seo-list">
+      <div className={rows.some((row) => row.kind === 'folder') ? 'seo-card seo-list' : 'seo-card seo-list sitemap-flat'}>
         {shown
           .slice(0, ROWS_SHOWN_MAX)
           .map((row) =>

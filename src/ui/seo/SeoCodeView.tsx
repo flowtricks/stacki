@@ -2,7 +2,7 @@
 // writes nothing. Save (also Cmd+S) writes exactly the text shown, through the host, which refuses text that
 // no longer reads as the kind of file it is, and a file that changed since it was opened. A file this host
 // cannot save is shown read-only.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { SeoCodeFile, SeoSourceText, SeoState } from '../../../shared/properties/seo/seoContract';
@@ -16,8 +16,9 @@ import { SeoChip } from './SeoFrame';
 import { SEO_ERROR_KEYS } from './seoText';
 import type { SeoEditor } from './useSeoEditor';
 
-const READ_ONLY = [EditorState.readOnly.of(true), EditorView.editable.of(false)];
-const NO_EXTENSIONS: readonly never[] = [];
+// The panel is narrow, so long lines wrap instead of running out of sight.
+const EDITABLE = [EditorView.lineWrapping];
+const READ_ONLY = [EditorView.lineWrapping, EditorState.readOnly.of(true), EditorView.editable.of(false)];
 
 export function seoCodeLanguage(file: string): string {
   if (/robots[\w.-]*\.txt$/i.test(file) || file.endsWith('_redirects')) {
@@ -89,7 +90,7 @@ export function SeoCodeView<S extends SeoState>({ host, editor, state, onDirtyCh
   const text = mine?.text ?? source?.text;
   const dirty = mine !== undefined && mine.text !== mine.from.text;
   const writable = source?.writable === true && host.write;
-  const extensions = useMemo(() => (writable ? [...NO_EXTENSIONS] : READ_ONLY), [writable]);
+  const extensions = writable ? EDITABLE : READ_ONLY;
   const report = useRef(onDirtyChange);
   report.current = onDirtyChange;
   useEffect(() => {

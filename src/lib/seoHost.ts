@@ -14,6 +14,11 @@ import type {
   SeoTarget,
 } from '../../shared/properties/seo/seoContract';
 
+/** A host's own plain reason for not describing a project, fit to show (the demo, a role refusal). */
+export class SeoRefusal extends Error {
+  override readonly name = 'SeoRefusal';
+}
+
 export interface SeoUndo {
   /** The step's name, as the app's undo shows it. */
   readonly label: string;

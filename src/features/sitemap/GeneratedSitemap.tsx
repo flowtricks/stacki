@@ -88,7 +88,7 @@ function Options({ context, view }: { readonly context: SitemapContext; readonly
     <SeoSection title={translate('seo.sitemap.options')} help={translate('seo.sitemap.optionsHelp')}>
       <div className="seo-card">
         {changefreq.kind === 'code' ? (
-          <SeoChip label={`${translate('seo.sitemap.changefreq')}: ${translate('seo.sitemap.byCode')}`} help={translate('seo.note.siteComputedHelp')} />
+          <SeoChip label={translate('seo.sitemap.custom')} help={translate('seo.sitemap.customHelp', { names: 'changefreq' })} />
         ) : (
           <FrequencyChoice
             value={changefreq.kind === 'value' ? changefreq.value : ''}
@@ -135,7 +135,7 @@ export function GeneratedSitemap({ context, view }: { readonly context: SitemapC
           <SitemapSetupButton
             context={context}
             setup="sitemap-connect"
-            label={translate(view.exclude === 'connectable' ? 'seo.sitemap.manage' : 'seo.sitemap.extra')}
+            label={translate(view.exclude === 'connectable' ? 'seo.sitemap.manage' : 'seo.sitemap.manageExtra')}
             primary
           />
           <span className="seo-muted sitemap-connect-help">

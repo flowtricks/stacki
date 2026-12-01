@@ -65,7 +65,7 @@ function AccessChooser(props: {
 function CrawlerRow({ agent, outline, disabled, onChoose }: CrawlerAccessProps & { readonly agent: string }) {
   const label = crawlerLabel(agent);
   return (
-    <div className="seo-row robots-single">
+    <div className="seo-row robots-choice-row robots-single">
       <span className="seo-row-name" title={agent}>
         <span className="seo-row-text">{label}</span>
       </span>
@@ -80,7 +80,7 @@ function KindCard(props: CrawlerAccessProps & { readonly kind: CrawlerKind; read
   const agents = crawlersOf(props.kind).map((crawler) => crawler.agent);
   return (
     <div className="seo-card">
-      <div className="seo-row">
+      <div className="seo-row robots-choice-row">
         <button
           type="button"
           className="seo-icon-button"
@@ -120,7 +120,7 @@ export function CrawlerAccess({ outline, disabled, onChoose }: CrawlerAccessProp
   return (
     <SeoSection title={translate('seo.robots.who')}>
       <div className="seo-card">
-        <div className="seo-row">
+        <div className="seo-row robots-choice-row">
           <span className="seo-row-name robots-everyone">
             <span className="seo-row-text">{everyone}</span>
             <InfoHint text={translate('seo.robots.everyoneHelp')} />

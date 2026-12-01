@@ -4,9 +4,8 @@ import type { SitemapState } from '../../../shared/properties/seo/seoContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { SeoHost } from '../../lib/seoHost';
 import { EmptyState } from '../../ui/EmptyState';
-import { ErrorToast } from '../../ui/ErrorToast';
 import { SeoCodeView } from '../../ui/seo/SeoCodeView';
-import { SeoChip, SeoHeader, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
+import { SeoChip, SeoHeader, SeoSection, SeoSkeleton, SeoUnavailable } from '../../ui/seo/SeoFrame';
 import { madeByText } from '../../ui/seo/seoText';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { useSeoEditor } from '../../ui/seo/useSeoEditor';
@@ -78,18 +77,17 @@ export default function SitemapEditor({ host }: { readonly host: SeoHost }) {
     return <SeoSkeleton />;
   }
   if (editor.load.kind === 'failed') {
-    return <ErrorToast message={translate('seo.loadFailed')} recovery={[{ label: translate('seo.retry'), run: editor.reload }]} />;
+    return <SeoUnavailable icon={<SitemapIcon size={18} />} reason={editor.load.reason} onRetry={editor.reload} />;
   }
   const state = editor.load.state;
   const codeAllowed = host.code && state.codeFiles.length > 0;
   return (
     <div className="seo sitemap-editor" data-seo-editor="sitemap" aria-busy={editor.busy}>
       <SeoHeader
-        title={translate('seo.sitemap.title')}
         help={translate('seo.sitemap.help')}
         madeBy={madeByText(translate, state.sources[0])}
         notes={state.notes}
-        chips={host.write ? undefined : <SeoChip label={translate('seo.readOnly')} help={translate('seo.error.needsCode')} />}
+        chips={host.write ? undefined : <SeoChip label={translate('seo.readOnly')} help={translate('seo.readOnlyHelp')} />}
         code={codeAllowed ? code : undefined}
       />
       {code.on && codeAllowed ? (
