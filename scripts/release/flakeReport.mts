@@ -1,6 +1,9 @@
 // Which test suites fail Check, and how often a failure is a flake: run by hand, read-only.
 //
-//   node --experimental-strip-types scripts/release/flakeReport.mts [--runs=100]
+//   node --experimental-strip-types scripts/release/flakeReport.mts [--runs=100] [--json]
+//
+// `--json` prints every shard result instead of the table, for a question the table does not answer
+// (which failures came after a suite was last changed, say).
 //
 // It reads the last Check runs through the GitHub CLI (`gh api`, GET only), every attempt of
 // each, so a failure a re-run hid still counts. For each failed shard job it reads the job's log
@@ -195,9 +198,10 @@ function main(): void {
   const unreadable: string[] = [];
   const page: unknown = JSON.parse(listing);
   const results = list(record(page, 'runs page')['workflow_runs'], 'runs', FLAKE_REPORT_LIMITS.runsMax).flatMap((run) => shardResults(record(run, 'run'), unreadable));
-  console.log(formatTally(tallySuites(results), runs));
+  console.log(process.argv.includes('--json') ? JSON.stringify(results) : formatTally(tallySuites(results), runs));
   if (unreadable.length > 0) {
-    console.log(`\nNot read (GitHub refused or the log expired): ${unreadable.length} (${unreadable.slice(0, 5).join(', ')}).`);
+    // On stderr, so `--json` output stays one JSON document.
+    console.error(`\nNot read (GitHub refused or the log expired): ${unreadable.length} (${unreadable.slice(0, 5).join(', ')}).`);
   }
 }
 

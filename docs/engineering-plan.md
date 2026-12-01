@@ -214,53 +214,94 @@ Each stage lands alone, keeps every test passing and changes no behaviour unless
 | 13 | Convert source-text and count-pin tests (needs D8) | Tests that fail for real bugs only | M, ongoing | Low | 12 | Regex suites (~280 → falling); count pins (104 → falling) |
 | 14 | Docs: split `contracts.md`, archive finished trackers | Docs you can find things in | S | Low | anything | `contracts.md` 3,700 lines → per-area files |
 
+### Status (2026-12-01)
+
+| Stage | Status | Before → after (measured) | Proven only once it runs on GitHub |
+|---|---|---|---|
+| 1 Nightly tier | **Done** (`7b74f5631`) | Push gate 969 s → about 580 s: the 4 alone-phase soaks (389 s) leave it; the crash and resize soaks (132 CPU-seconds) leave the pool. Suites in the every-run tier: 1,606 of 1,612 | The nightly workflow's first run, its issue on a red night, and the candidate's nightly job on all three platforms |
+| 2 Flake tally and fixes | **Partly done** (`bb373bda0`, `94a896820`) | Tally of the last 100 Check runs, every attempt (1,071 shard results): 53 suites failed at least once. Of the 16 most-failing, 10 have not failed since their test last changed (already fixed). One cause fixed here: five hidden-window probes left Chromium's background throttling on (fragmentOutline and four like it). Two remain, both Windows-only and not reproducible on this Mac (see Stage 2) | Re-runs per 100 Check runs, measured again with the tally after two weeks |
+| 3 UI kit icons | **Done** (`03f5b5c6f`) | Kit script 451,148 → 335,174 characters (−26%). Less than the −53% planned: the kit legitimately draws an icon per element tag, so those drawings stay | — |
+| 4 Studio release room (D5) | **Done** (`a48ac8af1`, catalogs `59658e69f`) | Release **30,348,893 → 25,396,622 bytes (−4,952,271)**: the UI kit icons saved 124,441 and the language catalogs listing values in English key order saved 4,827,830. Clients from 1.4.24 accept 64,000,000 bytes and 10,000 files (were 32,000,000 and 3,000); releases still stay under 31,000,000 bytes and 2,950 files (2,301 today). Bigger releases are safe from **2027-03-01**, as a deliberate change to the targets | That 1.4.24 installs read a release as before; Studio's interface in each language in a real browser |
+| 5 Studio check at finish (D9) | **Done** (`8db5ef8b7`) | Each agent edit under `src/`, `shared/`, `electron/` or `studio/` no longer runs Studio's 39-second whole check; the finish check and pre-commit still do | — |
+| D1 Assertion floor | **Done** (`c2cc30e10`) | Floor removed; this branch measured 0.557 against the 0.57 floor, so it would have failed the gate | — |
+| D4 IPC count pin | Not started: it is not part of stages 1–5 | — | — |
+
 ### Stage 1: nightly tier (quick win)
 
 - **Goal:** endurance suites prove the app survives long sessions; they do not prove a given change.
   Run them once a night on all three OS instead of on every push and every shard.
-- **Change:** a `nightly.yml` workflow on a schedule; a `tier: 'nightly'` option in
-  `scripts/gate/testSuites.ts` for the 4 Design-mode soaks, `stylePanelSoak*`, `projectScale`,
-  `astroEditorScale`, `screenRecordingElectron` and the `*Scale` suites; `npm test -- --tier=nightly`
-  runs them. Release (`release:ship`) refuses when the last nightly on the candidate commit's ancestry
-  is red.
-- **Proof nothing is lost:** a test that lists every discovered suite and fails if one has no tier
-  that some workflow runs (also catches orphans like today's browser suites). Every suite still runs
-  at least daily on all three OS, and before every release.
-- **Measure:** push gate 969 s → about 560 s (the alone phase drops from 435 s to about 25 s).
+- **Change (as built):** a `nightly.yml` workflow on a schedule (all three OS; a red night opens or
+  comments on one issue); a `tier: 'nightly'` option in `scripts/gate/testSuites.ts` for the six
+  Design-mode soaks; `npm test -- --tier=nightly` runs them. The release candidate (`candidate.yml`)
+  runs the same tier on all three OS, and its final job, the one promotion reads, needs it, so a
+  release cannot be promoted past a red soak. The scale suites (`projectScale`, `astroEditorScale`,
+  together about 12 s) and the small `stylePanelSoak*` suites stay in every run: cheap, and they
+  catch real regressions.
+- **Proof nothing is lost:** `test/scripts/gate/testTiers.test.ts` proves every suite is in exactly
+  one tier, the shards carry only the every-run tier, and the nightly and candidate workflows run the
+  nightly tier on all three OS. Every suite still runs at least daily on all three OS, and before
+  every release. (Studio's browser suites are stage 9.)
+- **Measure:** push gate 969 s → about 580 s (the alone phase drops from 435 s to about 46 s).
 
 ### Stage 2: flake board
 
 - **Goal:** a red run should mean a real bug.
-- **Change:** the gate already writes per-suite results; CI uploads them as an artifact, and a small
-  script (`scripts/reports/`) tallies failures per suite over the last 100 runs. Fix the top 10, worst
-  first (Windows shards, the `*Chromium` canvas suites, `welcome`, `styleWrites`, `popoverChipPress`).
-  The 7-day quarantine (`scripts/gate/quarantine.ts`) stays as the only escape hatch.
-- **Measure:** re-runs per 100 runs 15 → under 3.
+- **Change (as built):** `scripts/release/flakeReport.mts` reads the last Check runs read-only (every
+  attempt, so a failure a re-run hid still counts), takes the `[k/n] FAIL` suites from each failed
+  shard job's log, and calls a failure a flake when the same commit's shard on the same platform also
+  passed. Run it by hand: `node --experimental-strip-types scripts/release/flakeReport.mts`
+  (`--json` for every result). No upload or workflow change was needed.
+- **What the tally found (100 runs, 20 Nov – 1 Dec):** of the 16 most-failing suites, 10 have not
+  failed since their test last changed, so they were already fixed. The ones still failing:
+
+| Suite | Failures since last change | Cause | Status |
+|---|---|---|---|
+| `electron/preload/fragmentOutline` (and 4 probes like it) | 3, Windows | Hidden probe window with Chromium's background throttling on: the frame script reports boxes on animation frames, which a runner may pause, so no outline was drawn | **Fixed** (`94a896820`): `backgroundThrottling: false`, as 44 other probes already do |
+| `electron/handlers/projectScale` | 8, Windows only, every few days since 20 Nov | `assets:list` over 50,000 files blocks the event loop 700–2,460 ms on Windows (bound 719 ms); 31 ms on this Mac. The walk yields after every file, so one synchronous call blocks: either `readdirSync` of the 50,000-entry folder or a `statSync` held by the runner's virus scanner on just-written files | **Not fixed:** cannot be reproduced without Windows. Next step: time each step on the Windows runner, then read the folder in chunks (`fs.opendirSync`) or stat off the main thread, whichever the timing names |
+| `electron/documents/filesystemProtocol` | 3, Windows only | "continuous readers" expects every save to apply while another process reads the file in a loop; on Windows the replace is refused while the file is open, and `atomicWrite.ts` documents that it then never retries (plan §3.5) | **Not fixed:** the test and the documented design disagree. Choosing between a bounded retry on Windows and a different expectation is a product decision for the owner |
+
+- **Measure:** re-runs per 100 Check runs (15 on 1 Dec) and the tally, again in two weeks.
 
 ### Stage 3: UI kit icons (quick win, code change)
 
 - **Goal:** the kit script ships only the icons it draws.
-- **Change:** split `centralGeometry.tsx`'s one icon table into per-icon exports (or have the kit
-  import only the names it uses), and drop `shared/ipc/fileExplorer.ts` from the kit's imports.
-  `appUiKitGraph.test.js` adds a check that the icon table is not among the kit's inputs.
-- **Measure:** 451,148 → about 215,000 characters (metafile).
+- **Cause found:** the drawings were already separate exports; what kept them all was each
+  `centralIcon(...)` call at the top of `Icons.tsx` and `ElementIcons.tsx` (a call a bundler must
+  keep) and a tag `Map` built at load.
+- **Change (as built):** those calls are marked `/* @__PURE__ */` and the Map became a lookup.
+  `appUiKitGraph.test.js` checks that editor-only drawings stay out of the kit. The tag icons stay,
+  because an app's element list draws one per tag; `shared/ipc/fileExplorer.ts` (3,670 characters)
+  stays for now, since moving it means moving code other agents are working in.
+- **Measure:** 451,148 → 335,174 characters.
 
 ### Stage 4: Studio release headroom (needs D5)
 
 - **Goal:** installed apps refuse a Studio release over 32,000,000 bytes; today's is 30,348,893.
-- **Change:** in the next release, raise what clients accept (`shared/ipc/studioRelease.ts`, for
-  example to 128,000,000 bytes and 20,000 files, still bounded), while the release itself stays under
-  the old 31,000,000 target. Once nearly every install has updated (D5 sets when), raise the target.
-  Meanwhile trim: vendored files Studio never imports, comments already stripped.
+- **Change (as built):** clients accept 64,000,000 bytes and 10,000 files (`RELEASE_BYTES_MAX`,
+  `RELEASE_FILES_MAX` in `shared/ipc/studioRelease.ts`), still read before parsing, with the per-file
+  bound and every path check unchanged. 64 MB, not the 128 MB first suggested, doubles the room while
+  keeping the download small enough to hold in memory. `LEGACY_CLIENTS` records what clients up to
+  1.4.23 accept; the release builder refuses to write a release over it, and
+  `studio/test/releaseSize.test.ts` holds the release to the old targets.
+- **Room made inside the old limit (as built):** each language but English now lists its values in
+  English's key order instead of spelling every key again (`studio/scripts/catalogBundle.ts`): the
+  keys were about 285 KB per language. With the icon change of stage 3 the release fell from
+  30,348,893 to 25,396,622 bytes, leaving about 5.6 MB under the 31,000,000 target for the feature
+  branches waiting to merge. The pairing is checked when the catalogs are assembled, when a catalog
+  loads, and by `studio/test/catalogBundle.test.ts` for all 18 languages.
+- **When bigger releases are safe:** from **2027-03-01** (`LEGACY_CLIENTS.untilDay`), three months
+  after 1.4.24. Nothing reports installed versions, so raising the targets then is a deliberate
+  change; an install still on 1.4.23 or older will fail to fetch a larger release.
 - **Risk:** this is a hostile-input bound on an update download, so it is your call.
 
 ### Stage 5: Studio check once per finish
 
 - **Goal:** today every agent edit to any `src/`, `shared/`, `electron/` or `studio/` file re-runs
   Studio's assemble, two compilers, full lint and full formatting (`scripts/policy/checks.mts:50`).
-- **Change:** the per-edit hook checks the edited file only; Studio's whole check runs at finish
-  (`check:changed`), where it already runs. Hook change: your approval.
-- **Measure:** seconds per edit hook before and after (see §6 for today's finish-check time).
+- **Change (as built):** `checkFiles` takes a Studio scope: `skip` after each agent edit, `whole` at
+  finish (`check:changed`, the stop hook) and at pre-commit (`studioCheckWanted` in
+  `scripts/policy/studioChecks.mts`, tested in `test/scripts/policy/studioChecks.test.ts`).
+- **Measure:** Studio's whole check took 39 s on this machine; that is what each such edit saves.
 
 ### Stage 6: affected-test selection, shadow mode first
 
@@ -341,7 +382,12 @@ Each stage lands alone, keeps every test passing and changes no behaviour unless
   providers ship (four do), `studio/docs/architecture.md:80,118`. `README.md:162` says Node 18+ while
   `package.json` needs 22.18 to develop.
 
-## 5. Decisions for you
+## 5. Decisions
+
+**Decided by the owner on 2026-12-01:** D1 yes, D2 yes, D3 yes (only after two weeks of shadow runs
+with 0 misses), D4 yes, D5 yes, D6 no, D7 yes (only after the flake fixes), D8 yes (only once a proven
+behaviour test or lint rule covers each one), D9 yes, D10 yes. The table keeps the questions as asked.
+
 
 | # | Decision | Recommendation |
 |---|---|---|
