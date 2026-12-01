@@ -1040,6 +1040,7 @@ function plainStep(text: string, index: number): Step {
 
 // Two spaces or more before a line break make a hard break; spaces at a line's end go.
 function spaceStep(text: string, index: number): Step {
+  assert(text[index] === ' ', 'A run of spaces opens on a space');
   let end = index;
   while (text[end] === ' ') {
     end += 1;
@@ -1051,6 +1052,7 @@ function spaceStep(text: string, index: number): Step {
 }
 
 function escapeStep(text: string, index: number): Step {
+  assert(text[index] === '\\', 'An escape opens on a backslash');
   const next = text[index + 1];
   if (next === '\n') {
     return { html: '<br>', next: index + 2 };
@@ -1071,6 +1073,7 @@ function runLength(text: string, index: number, character: string): number {
 
 // A run of backticks closes on a run exactly as long; unmatched, the backticks are text.
 function codeSpan(text: string, index: number): Step {
+  assert(text[index] === '`', 'A code span opens on a backtick');
   const width = runLength(text, index, '`');
   let search = index + width;
   while (search < text.length) {
@@ -1093,6 +1096,7 @@ function codeSpan(text: string, index: number): Step {
 
 // The index after the `]` matching the `[` at `index`, skipping code and escapes.
 function closingBracket(text: string, index: number): number | undefined {
+  assert(text[index] === '[', 'A closing bracket is sought from its opening one');
   let depth = 0;
   let at = index;
   while (at < text.length) {
@@ -1158,6 +1162,7 @@ function linkOrText(read: LinkRead, character: string, index: number): Step | un
 }
 
 function linkStep(text: string, index: number, context: RenderContext, depth: number, kind: 'link' | 'image'): LinkRead {
+  assert(text[index] === '[', 'A link or image is read from its bracket');
   const close = closingBracket(text, index);
   if (close === undefined) {
     return { kind: 'text' };
@@ -1226,6 +1231,7 @@ function shownAddress(address: string, kind: 'link' | 'image', context: RenderCo
 }
 
 function angleStep(text: string, index: number, context: RenderContext): Step | undefined {
+  assert(text[index] === '<', 'A tag or autolink opens on an angle bracket');
   const rest = text.slice(index, index + 2_048);
   const link = AUTOLINK.exec(rest);
   const autolink = link ?? EMAIL_AUTOLINK.exec(rest) ?? undefined;
@@ -1259,6 +1265,7 @@ const MARK_TAGS: Readonly<Record<string, string>> = { '**': 'strong', __: 'stron
 // Emphasis opens on a run the text after it touches and closes on a matching run
 // touching the text before it; `_` never opens or closes inside a word.
 function emphasisStep(text: string, index: number, context: RenderContext, depth: number): Step | undefined {
+  assert('*_~'.includes(text[index] ?? ' '), 'Emphasis opens on its marker');
   const character = text[index] ?? '*';
   const run = runLength(text, index, character);
   const before = text[index - 1];
@@ -1323,5 +1330,7 @@ function closingRun(text: string, from: number, character: string, width: number
 }
 
 function escapeHTML(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  assert(!/[<"]/.test(escaped), 'Escaped text opens no element and closes no attribute');
+  return escaped;
 }

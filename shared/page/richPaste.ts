@@ -52,6 +52,7 @@ const NOTHING: RichPasteOutcome = { pending: [], dropped: 0 };
 
 /** Puts a paste in at the caret, in one step of the editor's history. */
 export function pasteRichText(target: RichPasteTarget, paste: RichPaste): RichPasteOutcome {
+  assert(target.kind === 'rich' || target.images === undefined, 'A line of words holds no images');
   const document = target.host.ownerDocument;
   const text = paste.clipboard.text.slice(0, PASTE_LIMITS.textCharsMax);
   const address = text.trim();
@@ -72,6 +73,7 @@ export function pasteRichText(target: RichPasteTarget, paste: RichPaste): RichPa
   const blocks = paste.plain ? plainBlocks(text) : clipboardBlocks(paste.clipboard, { parser: new parser(), markdownHTML: target.markdownHTML });
   const inline = target.kind === 'line' || inCell(target.host, range);
   const written = writePaste(blocks, profileOf(target, inline ? 'inline' : 'full'), pasteMark());
+  assert(written.pending.length === 0 || target.images?.saves === true, 'Images are set aside only where they can be saved');
   const outcome: RichPasteOutcome = { pending: written.pending, dropped: written.dropped };
   if (written.html !== '') {
     place(target, range, written.html, text);
@@ -100,11 +102,14 @@ function profileOf(target: RichPasteTarget, blocks: PasteProfile['blocks']): Pas
 function pasteMark(): string {
   const random = new Uint32Array(2);
   crypto.getRandomValues(random);
-  return `p${random[0]?.toString(36) ?? ''}${random[1]?.toString(36) ?? ''}`;
+  const mark = `p${random[0]?.toString(36) ?? ''}${random[1]?.toString(36) ?? ''}`;
+  assert(/^p[a-z0-9]{2,}$/.test(mark), 'A paste is named by a plain token');
+  return mark;
 }
 
 // Places written HTML, which holds only what the paste writer spells out.
 function place(target: RichPasteTarget, range: Range, html: string, text: string): void {
+  assert(html !== '', 'There is something to place');
   const document = target.host.ownerDocument;
   const holder = document.createElement('template');
   holder.innerHTML = html;

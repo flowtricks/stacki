@@ -211,3 +211,31 @@ test('deep and very wide pastes are read within bounds and keep their words', ()
   assert.equal(images.pending.length, 30);
   assert.equal(images.dropped, 10);
 });
+
+test('every image set aside has one placeholder, a table caption’s too', () => {
+  const html = '<table><caption>Chart <img src="https://x.test/c.png"></caption><tr><td>a</td><td>b</td></tr></table>';
+  for (const profile of [HTML, MARKDOWN]) {
+    const result = written({ html, text: 'x' }, profile);
+    assert.equal(result.pending.length, 1);
+    assert.equal(result.html.split('data-avb-paste="').length - 1, 1, result.html);
+  }
+});
+
+test('a merged cell at a row’s end keeps the columns it covers', () => {
+  const html = '<table><tr><td colspan="3">title</td></tr><tr><td>a</td></tr></table>';
+  assert.ok(written({ html, text: 'x' }, MARKDOWN).html.includes('<thead><tr><th>title</th><th></th><th></th></tr></thead>'));
+});
+
+test('a Markdown table keeps every cell, however its cells are merged, and stays within its grid bound', () => {
+  const numbered = (html) => [...html.matchAll(/w\d+x/g)].map((match) => match[0]);
+  const wide = `<table>${Array.from({ length: 150 }, (_, row) => `<tr><td colspan="100">w${2 * row}x</td><td>w${2 * row + 1}x</td></tr>`).join('')}</table>`;
+  const merged = written({ html: wide, text: 'x' }, MARKDOWN).html;
+  assert.equal(new Set(numbered(merged)).size, 300, 'no cell is lost once merged cells fill the grid');
+  // A few very wide rows among thousands of narrow ones would make millions of places: written as lines instead.
+  const first = `<tr>${'<td colspan="100">y</td>'.repeat(99)}</tr>`;
+  const ragged = `<table>${first}${Array.from({ length: 4000 }, (_, row) => `<tr><td>w${row}x</td></tr>`).join('')}</table>`;
+  const lines = written({ html: ragged, text: 'x' }, MARKDOWN).html;
+  assert.ok(!lines.includes('<table>'), 'too large a grid is written as lines');
+  assert.equal(new Set(numbered(lines)).size, 4000);
+  assert.ok(lines.length < 400_000, String(lines.length));
+});

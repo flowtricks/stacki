@@ -174,6 +174,8 @@ class Builder {
 type Task = { readonly kind: 'node'; readonly node: Node; readonly context: Context } | { readonly kind: 'end' };
 
 function readBlocks(reading: Reading, nodes: readonly Node[], context: Context, depth: number): readonly PasteBlock[] {
+  // This is the one recursion over the source: every caller stops at the bound and reads deeper content as words.
+  assert(depth <= PASTE_LIMITS.depthMax, 'Paste: blocks are read no deeper than the bound');
   const builder = new Builder();
   walk(reading, builder, nodes, context, depth);
   return gathered(builder.take());
@@ -369,6 +371,7 @@ function markerKind(marker: string): { readonly ordered: boolean; readonly start
 
 function addText(builder: Builder, value: string, context: Context): void {
   const text = value.replace(/[ \t\r\n\f]+/g, ' ');
+  assert(!text.includes('\n'), 'Paste: a run of words holds no line break; breaks are their own');
   if (text === '') {
     return;
   }
@@ -459,6 +462,7 @@ function headingBlocks(reading: Reading, element: Element, context: Context, dep
 }
 
 function headingLevel(tag: string): 1 | 2 | 3 | 4 | 5 | 6 {
+  assert(/^h[1-6]$/.test(tag), 'Paste: only a heading has a level');
   switch (tag) {
     case 'h1':
       return 1;
@@ -507,6 +511,10 @@ function listBlock(reading: Reading, element: Element, context: Context, depth: 
     }
   }
   close();
+  assert(
+    items.every((item) => item.blocks.length > 0),
+    'Paste: a list holds no empty item',
+  );
   if (items.length === 0) {
     return undefined;
   }
@@ -552,6 +560,7 @@ function codeBlock(element: Element): PasteBlock | undefined {
 // A table, or, for one that only lays a page out (a single cell, a table inside a table, one marked as presentation),
 // the blocks of its cells.
 function tableBlocks(reading: Reading, table: Element, context: Context, depth: number): readonly PasteBlock[] {
+  assert(table.localName === 'table', 'Paste: only a table is read as one');
   const rows = Array.from(table.querySelectorAll('tr')).filter((row) => row.closest('table') === table);
   const cellsOf = (row: Element) => Array.from(row.children).filter((child) => child.localName === 'td' || child.localName === 'th');
   const count = rows.reduce((total, row) => total + cellsOf(row).length, 0);
@@ -582,7 +591,10 @@ function tableBlocks(reading: Reading, table: Element, context: Context, depth: 
 
 function spanOf(cell: Element, name: 'colspan' | 'rowspan'): number {
   const value = Number(cell.getAttribute(name) ?? '1');
-  return Number.isSafeInteger(value) && value > 1 ? Math.min(value, PASTE_LIMITS.spanMax) : 1;
+  const span = Number.isSafeInteger(value) && value > 1 ? Math.min(value, PASTE_LIMITS.spanMax) : 1;
+  assert(span >= 1, 'Paste: a cell covers at least its own place');
+  assert(span <= PASTE_LIMITS.spanMax, 'Paste: a merged cell covers a bounded run');
+  return span;
 }
 
 // Only a column set to the right or the middle says anything; left is how text sits anyway.
@@ -646,7 +658,12 @@ export function imageSource(address: string): PasteImageSource | undefined {
   if (/^http:\/\//i.test(text)) {
     return { kind: 'address', address: text };
   }
-  return /^[a-z][a-z0-9+.-]*:/i.test(text) || /[\u0000-\u001f]/.test(text) ? { kind: 'refused' } : { kind: 'address', address: text };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text) || /[\u0000-\u001f]/.test(text)) {
+    return { kind: 'refused' };
+  }
+  assert(!/^(?:file|data|blob|javascript):/i.test(text), 'Paste: an address kept for lookup names no other scheme');
+  assert(!text.startsWith('//'), 'Paste: an address kept for lookup names no other host without a scheme');
+  return { kind: 'address', address: text };
 }
 
 // ---------------------------------------------------------------------------
@@ -690,6 +707,11 @@ export function tidyInline(content: readonly PasteInline[]): readonly PasteInlin
     joined.pop();
     trimEnd(joined);
   }
+  assert(joined.at(-1)?.kind !== 'break', 'Paste: a line ends with no break');
+  assert(
+    joined.every((inline) => inline.kind !== 'text' || inline.text !== ''),
+    'Paste: no run of words is empty, so neighbours always merge',
+  );
   const shows = joined.some((inline) => inline.kind === 'image' || (inline.kind === 'text' && inline.text.replaceAll('\u00a0', ' ').trim() !== ''));
   return shows ? joined : [];
 }
@@ -777,6 +799,7 @@ function listsOf(lines: readonly ListLine[]): readonly PasteBlock[] {
       open.push(next);
       current = next;
     }
+    assert(current.level === line.level, 'Paste: a line joins the list of its own level');
     current.block.items.push({ blocks: [{ kind: 'paragraph', content: line.content }], task: undefined });
     assert(open.length <= PASTE_LIMITS.nestingMax, 'Paste: lists nest within their bound');
   }

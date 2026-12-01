@@ -155,3 +155,27 @@ test('merged cells grow and shrink with their rows and columns', () => {
   const gone = tables.editedTable(table(merged), 'deleteRow', { row: 0, column: 0 });
   assert.equal(gone.textContent, 'tallab', 'a merged cell moves down with the rows it still covers');
 });
+
+test('the table menu works on a table whose merged cells cover more than the grid bound', () => {
+  const rows = Array.from({ length: 150 }, () => '<tr><td colspan="100">wide</td><td>last</td></tr>').join('');
+  const original = table(`<table><tbody>${rows}</tbody></table>`);
+  const cell = original.rows[149].cells[1];
+  const place = tables.cellPlace(original, cell);
+  assert.equal(place.row, 149);
+  assert.equal(tables.editedTable(original, 'deleteRow', place).rows.length, 149);
+});
+
+test('canvas words saved before their images are filled when the images arrive', () => {
+  global.document = window.document;
+  const { holdPendingImages, filledImages } = loadRenderer('electron/preload/frameRichImages.ts');
+  const root = window.document.createElement('div');
+  root.innerHTML =
+    '<p>words</p><p><img alt="a" data-avb-paste="p-1" data-avb-paste-state="pending" width="4" height="2"></p><p><img alt="b" data-avb-paste="p-2" data-avb-paste-state="pending"></p>';
+  holdPendingImages(root);
+  assert.ok(!root.innerHTML.includes('data-avb-paste'), root.innerHTML);
+  const addresses = new Map([
+    ['p-1', '/src/assets/a.png'],
+    ['p-2', undefined],
+  ]);
+  assert.equal(filledImages(root.innerHTML, addresses), '<p>words</p><p><img alt="a" src="/src/assets/a.png"></p>');
+});

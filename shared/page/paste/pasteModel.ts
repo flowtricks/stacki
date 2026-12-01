@@ -18,6 +18,8 @@ export const PASTE_LIMITS = {
   nestingMax: 8,
   /** Cells in one table, merged cells counted once for each place they cover. */
   tableCellsMax: 5_000,
+  /** Places in a Markdown table's grid, rows times columns; a table needing more is written as lines. */
+  tableGridMax: 20_000,
   /** The most rows or columns one merged cell covers. */
   spanMax: 100,
   /** Images one paste brings in; the rest are reported as not brought in. */
