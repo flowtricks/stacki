@@ -8,6 +8,7 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { GridSort } from './gridOrder';
 import { NAME_COLUMN } from './tableColumns';
 import type { TableColumn } from './tableTypes';
+import { TableCheck } from './TableCheck';
 
 export function TableHeader(props: {
   readonly columns: readonly TableColumn[];
@@ -25,16 +26,10 @@ export function TableHeader(props: {
   return (
     <div className="cms-table-row cms-table-head" role="row" aria-rowindex={1}>
       <span className="cms-table-lead" role="columnheader" aria-colindex={1}>
-        <input
-          type="checkbox"
-          className="cms-table-check"
-          aria-label={translate('cms.table.chooseAll')}
-          checked={props.allChecked}
-          ref={(element) => {
-            if (element !== null) {
-              element.indeterminate = props.someChecked && !props.allChecked;
-            }
-          }}
+        <TableCheck
+          label={translate('cms.table.chooseAll')}
+          state={props.allChecked ? 'on' : props.someChecked ? 'mixed' : 'off'}
+          focusable={true}
           onChange={props.onCheckAll}
         />
       </span>
@@ -47,7 +42,7 @@ export function TableHeader(props: {
             role="columnheader"
             aria-colindex={index + 2}
             aria-sort={sorted ?? 'none'}
-            className={`cms-table-cell cms-table-heading${index === 0 ? ' cms-table-title' : ''}`}
+            className={`cms-table-cell cms-table-heading${index === 0 ? ' cms-table-title' : ''}${column.align === 'end' ? ' is-end' : ''}`}
             style={{ width: props.widthOf(column) }}
           >
             <button

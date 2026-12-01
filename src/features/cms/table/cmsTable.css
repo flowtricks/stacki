@@ -164,10 +164,51 @@
 }
 
 .cms-table-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+/* The real checkbox covers the drawn box, transparent, so it takes the click, the key and the reader. */
+.cms-table-check-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cms-table-check-box {
+  display: grid;
+  place-items: center;
   width: 14px;
   height: 14px;
-  margin: 0;
-  accent-color: var(--accent);
+  border-radius: 4px;
+  background: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: #fff;
+  pointer-events: none;
+}
+.cms-table-check:hover .cms-table-check-box {
+  background: var(--bg-pressed);
+}
+.cms-table-check.is-on .cms-table-check-box,
+.cms-table-check.is-mixed .cms-table-check-box {
+  background: var(--accent);
+  box-shadow: none;
+}
+.cms-table-check-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+.cms-table-check-input:focus-visible + .cms-table-check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .cms-table-cell.is-chosen {
@@ -335,6 +376,10 @@
 .cms-table-heading {
   padding-inline-end: 0;
 }
+/* A number column's name sits at the end, over its values. */
+.cms-table-heading.is-end .cms-table-heading-button {
+  justify-content: flex-end;
+}
 .cms-table-heading-button {
   display: flex;
   align-items: center;
@@ -470,9 +515,10 @@
   .cms-table-view {
     --cms-table-lead: 44px;
   }
-  .cms-table-check {
+  .cms-table-check-box {
     width: 20px;
     height: 20px;
+    border-radius: 5px;
   }
   .cms-table-open {
     width: 44px;

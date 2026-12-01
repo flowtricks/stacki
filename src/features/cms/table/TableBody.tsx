@@ -10,6 +10,7 @@ import { inRange, type GridPoint, type GridRange } from './gridSelection';
 import { cellOf, NAME_COLUMN } from './tableColumns';
 import type { TableAdapter, TableColumn, TableRow } from './tableTypes';
 import { InlineEditor, type InlineFinish } from './InlineEditor';
+import { TableCheck } from './TableCheck';
 
 export interface BodyProps {
   readonly adapter: TableAdapter;
@@ -61,12 +62,10 @@ function BodyRow(props: BodyProps & { readonly row: TableRow; readonly shown: nu
       aria-selected={checked}
     >
       <span className="cms-table-lead" role="gridcell" aria-colindex={1}>
-        <input
-          type="checkbox"
-          className="cms-table-check"
-          tabIndex={-1}
-          aria-label={translate('cms.table.chooseItem', { title: row.title })}
-          checked={checked}
+        <TableCheck
+          label={translate('cms.table.chooseItem', { title: row.title })}
+          state={checked ? 'on' : 'off'}
+          focusable={false}
           onChange={() => props.onCheck(row)}
         />
       </span>

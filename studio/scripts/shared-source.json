@@ -1596,6 +1596,7 @@
     "src/features/cms/table/FieldSheet.tsx",
     "src/features/cms/table/InlineEditor.tsx",
     "src/features/cms/table/ItemsViewToggle.tsx",
+    "src/features/cms/table/TableCheck.tsx",
     "src/features/cms/table/TableBody.tsx",
     "src/features/cms/table/TableHeader.tsx",
     "src/features/cms/table/cmsTable.css",
