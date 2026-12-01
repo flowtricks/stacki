@@ -148,6 +148,7 @@
     "electron/preload/frameTextMatch.ts",
     "electron/preload/frameTextNative.ts",
     "electron/preload/frameTextNativeEvents.ts",
+    "electron/preload/frameTextPick.ts",
     "electron/preload/frameTextPointer.ts",
     "electron/preload/frameTextSelection.ts",
     "electron/preload/frameTextSession.ts",

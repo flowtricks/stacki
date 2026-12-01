@@ -107,17 +107,37 @@ export function matchCanvasText(target: CanvasTextTarget, clicked: Element): Tex
 
 // The text node at a position inside HTML a prop rendered (`set:html`), which
 // carries no canvas paths. It must still read what the prop says it reads.
+//
+// A component that prints that HTML on a line of its own (`<Fragment set:html={content} />` between its tags) leaves
+// its template's whitespace in the same element: the canvas markers kept those apart as text nodes of their own, and
+// stay apart once the markers are gone. The prop's positions then start after them, so each count of leading blank
+// nodes is tried, the most first, down to none (HTML that itself begins with a blank run before a tag).
 function segmentMatch(parent: Element, target: CanvasTextTarget, segment: number): TextMatch | undefined {
   const walker = document.createTreeWalker(parent, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  let leading = 0;
   let node = walker.nextNode();
-  for (let index = 0; node && index < segment && index < 1_000; index++) {
+  for (let index = 0; node && index < SEGMENT_NODES_MAX && texts.length <= segment + leading; index++) {
+    if (node instanceof Text) {
+      if (leading === texts.length && leading < PADDING_NODES_MAX && node.data.trim() === '') {
+        leading++;
+      }
+      texts.push(node);
+    }
     node = walker.nextNode();
   }
-  if (!(node instanceof Text) || !sameText([node], target.value)) {
-    return undefined;
+  assert(leading <= PADDING_NODES_MAX, 'The blank nodes skipped stay within their bound');
+  for (let skipped = leading; skipped >= 0; skipped--) {
+    const found = texts[segment + skipped];
+    if (found !== undefined && sameText([found], target.value)) {
+      return { nodes: [found], element: parent };
+    }
   }
-  return { nodes: [node], element: parent };
+  return undefined;
 }
+
+const SEGMENT_NODES_MAX = 1_000;
+const PADDING_NODES_MAX = 4;
 
 // How an element inside the searched scope bears on the words looked for:
 // `authored` — a child the caller wrote, or one that never holds slot text

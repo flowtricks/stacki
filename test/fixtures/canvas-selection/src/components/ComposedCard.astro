@@ -1,0 +1,20 @@
+---
+import TextHeading from './TextHeading.astro';
+import TextParagraph from './TextParagraph.astro';
+const { heading, text } = Astro.props;
+---
+
+<div class="composed">
+  <TextHeading>
+    <Fragment set:html={heading} />
+  </TextHeading>
+  <TextParagraph>
+    <Fragment set:html={text} />
+  </TextParagraph>
+</div>
+
+<style is:global>
+  .composed { padding: 14px; background: #151515; color: #fff; }
+  .composed .heading { margin: 0 0 12px; font-size: 20px; }
+  .composed .text { margin: 0; font-size: 14px; }
+</style>

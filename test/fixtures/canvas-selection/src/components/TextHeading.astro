@@ -1,0 +1,11 @@
+---
+const content = (await Astro.slots.render('default')).replace(/<!--[\s\S]*?-->/g, '').trim();
+---
+
+{
+  content && (
+    <h3 class="heading">
+      <Fragment set:html={content} />
+    </h3>
+  )
+}

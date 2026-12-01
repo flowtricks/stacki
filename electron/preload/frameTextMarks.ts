@@ -29,9 +29,25 @@ import { copyNodesOf, elementsWithPath, pathsOf, runsOf } from './frameRegions';
 import { inlineTextRuns } from './inlineText';
 import { ownClasses } from './frameMeasure';
 import { elementsAt, inCopy, matchCanvasText } from './frameTextMatch';
+import { pointOnWords } from './frameTextSelection';
+import {
+  NO_PICK,
+  isPickedWords,
+  pickAfterClick,
+  pickAfterRedraw,
+  preferredWords,
+  sameKey,
+  scopeOf,
+  type PickState,
+  type RefusedWords,
+  type TextMatchAt,
+  type Words,
+  type WordsPick,
+} from './frameTextPick';
 
 // Matches made at most per question; a page with more marked text marks the first ones.
 const MATCHES_MAX = 200;
+const OWN_TEXT_NODES_MAX = 64;
 
 interface MarkSource {
   readonly catalog: () => CanvasTextCatalog | undefined;
@@ -45,33 +61,6 @@ interface MarkSource {
   readonly post: (message: unknown) => void;
 }
 
-interface TextMatchAt {
-  readonly kind: 'text';
-  readonly target: CanvasTextTarget;
-  readonly element: Element;
-  /** The text nodes that read the words; empty for the words being typed in, which the editor's element stands for. */
-  readonly nodes: readonly Text[];
-}
-
-/** Prop text that can be selected but not typed in: the element that prints it, named by its blocked entry. */
-interface RefusedWords {
-  readonly kind: 'refused';
-  readonly key: string;
-  /** The page instance whose prop prints the words, when the catalog names it. */
-  readonly scope: string | undefined;
-  readonly element: Element;
-}
-
-/** Words the pointer can be on, dashed, hovered and picked: text to type in, or read-only prop text. */
-type Words = TextMatchAt | RefusedWords;
-
-/** The picked words, found again on each frame by their catalog key and the element clicked. */
-interface WordsPick {
-  readonly kind: Words['kind'];
-  readonly key: string;
-  readonly element: Element;
-}
-
 export function installTextMarks(source: MarkSource): () => void {
   const layer = document.createElement('div');
   layer.setAttribute('data-avb-text-marks', '');
@@ -81,11 +70,8 @@ export function installTextMarks(source: MarkSource): () => void {
   // A button held while the pointer moves is a drag or a resize in flight: nothing is hovered until it ends. (The interaction
   // module's own drag flag stays set after a click's pointer has moved on, so it cannot say whether a drag is going on now.)
   let held = false;
-  // The text clicked while its instance stays selected: its catalog key, and the element clicked, since every copy shares the key.
-  let picked: WordsPick | undefined;
-  // A click on prop text whose instance (or whose copy of it) is not yet the selection: the click selects the instance and picks the
-  // words at once, but the app's selection arrives a message later, so the pick waits for it instead of being dropped by the next frame.
-  let awaiting: (WordsPick & { readonly scope: string }) | undefined;
+  // The picked words. Only frameTextPick.ts decides what this becomes.
+  let pick: PickState = NO_PICK;
   let reported = '';
   const draw = () => {
     frame = 0;
@@ -94,15 +80,18 @@ export function installTextMarks(source: MarkSource): () => void {
     // open: the app draws it and its parent in their editing look.
     const editing = source.editing();
     const typing = shown.find(({ target }) => sameKey(target.key, editing));
-    if (awaiting !== undefined && isSelected(source, awaiting.scope, awaiting.element)) {
-      awaiting = undefined; // The selection arrived: the words are among the instance's marked ones now.
-    }
     // Prop text printed from data (a loop item's title) is marked like any prop text, though it is read only.
     const readOnly = refusedNow(source);
-    // Words clicked in a copy that is not the selection yet: shown as picked there, never in the copy still marked.
-    const pending = awaiting === undefined ? undefined : wordsClicked(source.catalog(), awaiting);
-    const kept = typing ?? (awaiting === undefined ? keptPick([...shown, ...readOnly], picked) : pending);
-    picked = kept === undefined ? awaiting : pickOf(kept);
+    const redrawn = pickAfterRedraw(pick, {
+      typing,
+      keptAmongMarked: (picked) => keptPick([...shown, ...readOnly], picked),
+      // Words clicked in a copy that is not the selection yet: shown as picked there, never in the copy still marked.
+      clickedAnywhere: (picked) => wordsClicked(source.catalog(), picked),
+      selectsElsewhere: (scope) => source.focus().size > 0 && !source.focus().has(scope),
+      selectsCopy: (scope, element) => isSelected(source, scope, element),
+    });
+    pick = redrawn.state;
+    const kept = redrawn.drawn;
     const at = held ? undefined : pointer;
     // The selected instance's marked words first; otherwise any prop text under the pointer, selected or not.
     const marked = at ? markedUnder(shown, at) : undefined;
@@ -139,6 +128,12 @@ export function installTextMarks(source: MarkSource): () => void {
     held = event.buttons !== 0;
     schedule();
   });
+  // The release ends it: a press that drifted a pixel or two would otherwise stay "held" until the pointer moved again,
+  // with the words under it drawn as if the pointer had left them.
+  window.addEventListener('pointerup', () => {
+    held = false;
+    schedule();
+  });
   // The preload installs this before the page has a root element, so leaving
   // the page is heard on the window: a pointer out with nowhere to go.
   window.addEventListener('pointerout', (event) => {
@@ -151,9 +146,7 @@ export function installTextMarks(source: MarkSource): () => void {
     'click',
     (event) => {
       const hit = wordsToPick(source, { x: event.clientX, y: event.clientY });
-      picked = hit === undefined ? undefined : pickOf(hit);
-      const scope = hit === undefined ? undefined : scopeOf(hit);
-      awaiting = hit !== undefined && scope !== undefined && !isSelected(source, scope, hit.element) ? { ...pickOf(hit), scope } : undefined;
+      pick = pickAfterClick(hit, (scope, element) => isSelected(source, scope, element));
       schedule();
     },
     true,
@@ -205,33 +198,28 @@ function isSelected(source: MarkSource, scope: string, element: Element): boolea
   return source.focus().has(scope) && selectedCopy(source)(element, scope);
 }
 
-// The marked words under the pointer. Nested words (a `strong` inside a paragraph): the innermost is the one under the pointer.
+// The marked words under the pointer, the ones preferredWords names where several hold it.
 function markedUnder(shown: readonly TextMatchAt[], at: { readonly x: number; readonly y: number }): TextMatchAt | undefined {
+  const top = elementsAt(at.x, at.y)[0];
   let best: TextMatchAt | undefined;
   for (const match of shown) {
-    if (holds(wordsBox(match), at) && reachable(match, at)) {
-      if (best === undefined || best.element.contains(match.element)) {
-        best = match;
-      }
+    if (drawnUnder(match, at, top) && reachable(match, at)) {
+      best = preferredWords(best, match, top);
     }
   }
   return best;
 }
 
-function keyOf(words: Words): string {
-  return words.kind === 'text' ? words.target.key : words.key;
+// Whether the words are drawn at a point: inside their box, or on a line of their characters that runs outside it. A
+// tight line height or a fixed height lets words spill past their element's box, and what a person sees is the words.
+function drawnUnder(match: TextMatchAt, at: { readonly x: number; readonly y: number }, top: Element | undefined): boolean {
+  return holds(wordsBox(match), at) || spilledUnder(match.element, match.nodes, at, top);
 }
 
-function scopeOf(words: Words): string | undefined {
-  return words.kind === 'text' ? words.target.scope : words.scope;
-}
-
-function pickOf(words: Words): WordsPick {
-  return { kind: words.kind, key: keyOf(words), element: words.element };
-}
-
-function sameWords(words: Words, other: Words | undefined): boolean {
-  return other !== undefined && other.element === words.element && other.kind === words.kind;
+// A line past the box counts only where the browser itself hits the words' element there: lines that are clipped away
+// still have boxes, and nobody can see or click them.
+function spilledUnder(element: Element, nodes: readonly Text[], at: { readonly x: number; readonly y: number }, top: Element | undefined): boolean {
+  return top !== undefined && element.contains(top) && pointOnWords(nodes, at.x, at.y);
 }
 
 // The words a single click picks: the selected instance's marked ones, else any editable prop text under the pointer, else
@@ -248,9 +236,9 @@ function wordsToPick(source: MarkSource, at: { readonly x: number; readonly y: n
 }
 
 // The picked words among the marked ones: the element clicked, else (a patch replaced it) the first that reads the same text.
-function keptPick(shown: readonly Words[], picked: WordsPick | undefined): Words | undefined {
-  const same = shown.filter((words) => words.kind === picked?.kind && keyOf(words) === picked.key);
-  const kept = same.find(({ element }) => element === picked?.element) ?? same[0];
+function keptPick(shown: readonly Words[], picked: WordsPick): Words | undefined {
+  const same = shown.filter((words) => isPickedWords(words, picked));
+  const kept = same.find(({ element }) => element === picked.element) ?? same[0];
   if (kept?.kind === 'refused' && isInstanceRoot(kept.element, kept.scope)) {
     return undefined;
   }
@@ -261,13 +249,17 @@ function wordsClicked(catalog: CanvasTextCatalog | undefined, clicked: WordsPick
   if (clicked.kind === 'text') {
     return matchesWhere(
       catalog,
-      (target) => target.key === clicked.key,
+      (target) => sameKey(target.key, clicked.key),
       (element) => element === clicked.element,
     )[0];
   }
-  const entry = catalog?.blocked?.find((blocked) => blocked.key === clicked.key);
+  const entry = catalog?.blocked?.find((blocked) => sameKey(blocked.key, clicked.key));
   const printed = entry !== undefined && blockedElements(entry, (element) => element === clicked.element).length > 0;
   return printed ? refusedWords(entry, clicked.element) : undefined;
+}
+
+function sameWords(words: Words, other: Words | undefined): boolean {
+  return other !== undefined && other.element === words.element && other.kind === words.kind;
 }
 
 function refusedWords(entry: CanvasTextBlocked, element: Element): RefusedWords {
@@ -305,6 +297,7 @@ function hoverBeforeSelect(source: MarkSource, at: { readonly x: number; readonl
   if (ancestors.size === 0) {
     return undefined;
   }
+  const top = elementsAt(at.x, at.y)[0];
   let best: TextMatchAt | undefined;
   for (const target of catalog.targets) {
     if (target.from === undefined || target.scope === undefined || !ancestors.has(target.scope) || !ancestors.has(target.parent)) {
@@ -319,13 +312,10 @@ function hoverBeforeSelect(source: MarkSource, at: { readonly x: number; readonl
       if (pathsOf(match.element).includes(target.scope) && !drawnAsRun(match)) {
         continue;
       }
-      if (!holds(wordsBox(match), at) || !reachable(match, at)) {
+      if (!drawnUnder(match, at, top) || !reachable(match, at)) {
         continue;
       }
-      // Nested words: the innermost box under the pointer is the one named.
-      if (best === undefined || best.element.contains(match.element)) {
-        best = match;
-      }
+      best = preferredWords(best, match, top);
     }
   }
   return best;
@@ -355,14 +345,14 @@ export function refusedUnder(
   accept: (element: Element, scope: string | undefined) => boolean = () => true,
 ): RefusedWords | undefined {
   assert(isEditableThroughProps(textReach({ loaded: true, covering: { from: 'prop' } })), 'Text a prop prints is the instance’s to change');
+  const top = elementsAt(at.x, at.y)[0];
   let best: RefusedWords | undefined;
   for (const entry of (catalog.blocked ?? []).filter(isPropBlocked)) {
     for (const element of blockedElements(entry, (candidate) => accept(candidate, entry.scope))) {
       const words = refusedWords(entry, element);
-      if (holds(element.getBoundingClientRect(), at) && reachable(words, at)) {
-        if (best === undefined || best.element.contains(element)) {
-          best = words;
-        }
+      const drawn = holds(element.getBoundingClientRect(), at) || spilledUnder(element, ownText(element), at, top);
+      if (drawn && reachable(words, at)) {
+        best = preferredWords(best, words, top);
       }
     }
   }
@@ -438,11 +428,11 @@ function ancestorPaths(at: { readonly x: number; readonly y: number }): Set<stri
   return paths;
 }
 
-// The editor's key for the words and the catalog's can differ by the refresh counter a content scan prefixes (`cms:2:`), so a catalog
-// republished while the editor opens still names the words being typed in.
-function sameKey(left: string, right: string | undefined): boolean {
-  const bare = (key: string) => key.replace(/^cms:\d+:/, '');
-  return right !== undefined && bare(left) === bare(right);
+// The text an element holds itself, a bounded number of nodes: the characters of read-only words.
+function ownText(element: Element): readonly Text[] {
+  return Array.from(element.childNodes)
+    .slice(0, OWN_TEXT_NODES_MAX)
+    .filter((node): node is Text => node instanceof Text);
 }
 
 // Whether an element is the instance's own root, the outermost element carrying its path. The path can also sit on an element

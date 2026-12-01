@@ -1,0 +1,17 @@
+---
+const { title, body } = Astro.props;
+---
+
+<div class="linked">
+  <h3 class="heading">{title}</h3>
+  <p class="text">{body}</p>
+  <a class="cover" href="#more"><span class="hidden">More</span></a>
+</div>
+
+<style is:global>
+  .linked { position: relative; padding: 14px 14px 30px; background: #151515; color: #fff; }
+  .linked .heading { width: fit-content; margin: 0 0 12px; font-size: 20px; }
+  .linked .text { margin: 0; font-size: 14px; }
+  .linked .cover::after { content: ''; position: absolute; inset: 0; }
+  .linked .hidden { opacity: 0; }
+</style>
