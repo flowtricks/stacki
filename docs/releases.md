@@ -47,6 +47,49 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.23
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.23.
+- **Features**
+  - git: remind to commit once work has stayed uncommitted
+  - studio: split the editor bundle into hashed chunks
+  - canvas: edit text printed from loop items and collections
+  - studio: undo/redo buttons, per-file discard and restore
+  - canvas: tell loop copies apart by position, refuse per copy
+  - ai: opt-in Claude API key billing in the AI panel
+  - git: remind to commit after an hour or 200 changed lines
+  - cms: add images and a {} code view to rich text fields
+- **Fixes**
+  - canvas: draw the hover on a data-bound text's dashed mark
+  - studio: keep the editor bundle's non-ASCII text as UTF-8
+  - studio: fetch identity services with redirect: 'manual'
+  - studio: open pages on sites with trailingSlash: 'always'
+  - studio: keep the passkey runtime with the Durable Object instance
+  - studio: run the passkey page's script after the elements it reads
+  - studio: mount one ConfirmHost for the whole editor
+  - studio: do not share the roles read between requests
+  - canvas: hover only the selected loop copy's bound text
+  - canvas: mark the first copy's text for a pick that names no copy
+  - deps: resolve nine Dependabot alerts in dev dependencies
+  - publish: stop GitHub sign-in spinning forever on an old gh
+  - ai: unique billing contract name and state-based test waits
+  - deps: keep root typescript-eslint at 8.70.0, override minimatch
+  - i18n: keep the German and Dutch git messages in key order
+  - i18n: keep restore text outside the new plural entry
+  - studio: show Undo and Redo only on touch screens
+  - deps: restore the lockfile and Astro 7.4 prop ranking
+  - canvas: pick read-only prop text with a single click
+  - chips: keep quotes in prop and variable chip values
+  - parse: keep parsing fast on long comment and blank-line runs
+  - pages: change only links on rename and homepage swap
+  - richtext: keep a trailing backslash from escaping formatting
+  - code: match whole identifiers and skip self-closing scripts
+- **Documentation**
+  - verification: propose an approach to improve verification
+  - verification: cut the plan to what never slows a change
+- **CI and build**
+  - ui: regenerate the app UI kit bundle for the combined sources
+
 ## 1.4.22
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.22.
