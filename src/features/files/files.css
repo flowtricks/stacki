@@ -294,6 +294,84 @@
 .files-editor-body > .cm-host .cm-editor {
   height: 100%;
 }
+
+/* Change markers (fileChangeMarkers.ts): a bar beside each line changed since the last commit, in the colours the
+   Files tree's letters use, and a wedge on the edge of the line where lines were deleted. */
+.cm-file-changes .cm-gutterElement {
+  padding: 0 2px;
+}
+.cm-file-change {
+  display: block;
+  width: 3px;
+  height: 100%;
+  cursor: pointer;
+}
+.cm-file-change-modified {
+  background: var(--git-modified);
+}
+.cm-file-change-added {
+  background: var(--git-added);
+}
+.cm-file-change-deleted {
+  position: relative;
+  background: none;
+}
+.cm-file-change-deleted::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  border-block: 4px solid transparent;
+  border-inline-start: 5px solid var(--git-deleted);
+}
+.cm-file-change-top::after {
+  top: -4px;
+}
+.cm-file-change-bottom::after {
+  bottom: -4px;
+}
+
+/* The panel a marker opens under its change. Its height is set by the editor (FILE_CHANGE_PANEL: a 27px head, the
+   1px line under it, 20px rows, the two borders), so these sizes and those numbers change together. */
+.files-change-panel {
+  /* Pinned beside the gutter at the width in view (fitPanel, fileChangeMarkers.ts): long lines scroll under it. */
+  position: sticky;
+  box-sizing: border-box;
+  border-block: 1px solid var(--git-modified);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+.files-change-panel:has([data-kind='added']) {
+  border-color: var(--git-added);
+}
+.files-change-panel:has([data-kind='deleted']) {
+  border-color: var(--git-deleted);
+}
+.files-change-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.files-change-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 27px;
+  padding-inline: 10px 4px;
+  font-size: 11px;
+}
+.files-change-title {
+  color: var(--text);
+}
+.files-change-position {
+  color: var(--text-faint);
+}
+.files-change-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
 .files-editor-live .code-panel {
   display: flex;
   flex-direction: column;

@@ -22,6 +22,8 @@ import {
   type TransferPlacement,
   parseFileGitStatus,
   type FileGitStatus,
+  parseFileCommittedText,
+  type FileCommittedText,
 } from '../../../shared/ipc/fileExplorer';
 import { count } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
@@ -98,6 +100,11 @@ export async function watchFolders(projectPath: string, directories: readonly Ex
 export async function readFileGitStatus(projectPath: string): Promise<FileGitStatus> {
   const payload = parseIpcPayload('files:gitStatus', { projectPath });
   return parseFileGitStatus(await window.avb.fileGitStatus(payload));
+}
+
+export async function readCommittedText(projectPath: string, path: ExplorerPath): Promise<FileCommittedText> {
+  const payload = parseIpcPayload('files:committedText', { projectPath, path });
+  return parseFileCommittedText(await window.avb.fileCommittedText(payload));
 }
 
 export async function guardClose({ unsaved }: { readonly unsaved: boolean }): Promise<void> {

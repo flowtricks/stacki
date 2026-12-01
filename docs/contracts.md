@@ -3634,6 +3634,21 @@ collision, and for `filesystem` the system's error code; never a path or file co
   keeper reads when the app's git read answers (`useGitInfo`), on every `files:changed`, and on window return. Main
   follows the git directory (index and HEAD) and sends `files:changed` with no folders, so a commit or switch made
   anywhere shows at once. The tree never waits for git, and an unchanged answer draws nothing again.
+- **Change markers.** The file editor marks each line changed since the last commit, as VS Code's quick diff does:
+  an orange bar for modified lines, green for added ones, a red wedge where lines were deleted
+  (`features/files/fileChangeMarkers.ts`, read through `features/files/useFileChanges.ts`). The Code panel's editor
+  carries the same markers (`app/shell/AppShell.tsx` `CodeTab`), in its rail tab and in the Files tab, which shows it
+  for the file the canvas has open (single writer). It keeps one editor from page to page, so the committed text held
+  for one file is dropped before the next file's is read; a file outside the project gets no markers. `files:committedText` (`shared/ipc/fileExplorer.ts`, read by
+  `electron/git/gitCommittedText.ts` with `ls-tree` then `cat-file`) answers the text HEAD holds at the path, or `none`
+  for no repository, no commit, a path HEAD does not hold, a folder, link or submodule, a binary file, or one past
+  `textBytesMax`; any other git failure rejects and the editor shows no markers. The renderer reads it when the file
+  opens and whenever git's answer changes, converts it with the editor's own tab view (`codeViewOf`), and compares it
+  with the editor's text line by line (`features/files/fileChanges.ts`, over `src/lib/lineDiff.ts`) a moment after
+  typing stops, so unsaved text is compared too. Clicking a marker opens a panel under the change: the old and new
+  lines with both line numbers and the changed words marked (the `history-diff-*` rows), Revert (an ordinary edit, so
+  Undo takes it back and nothing is saved), next and previous (wrapping), and Close or Escape. Staged changes are
+  compared with HEAD like the rest: there is no staging here.
 - **Git panel's list of changes.** Under the commit box (`ChangesList`, `features/git/CommitFilePicker.tsx`, Desktop
   and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colours and letters
   (`ui/GitStatus.tsx`), deleted files included, at most 200 rows and then a count of the rest. It does not choose what
