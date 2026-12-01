@@ -2,7 +2,7 @@
 // touch had no way back (issue 111). They take the same steps the keys do (`stepHistory`), through the same history, so a
 // step is refused for a client exactly as the key is: an admin's step stays an admin's to take back.
 //
-// Who sees them: every role that may change the page. A read only role has made no change to take back, so it has no
+// Who sees them: on a touch screen only (studio.css), every role that may change the page. A read only role has made no change to take back, so it has no
 // buttons, as it has no key (useEditorKeys.ts). A button is disabled while there is nothing to take, and for a client while
 // the newest step is an admin's, instead of failing when pressed.
 import { useCallback, useEffect, useSyncExternalStore } from 'react';

@@ -49,6 +49,10 @@ try {
   await page.frameLocator('iframe').getByRole('heading', { name: 'Client role content check', exact: true }).waitFor();
   assert.ok((await readSource()).includes('Client role content check'));
   // Undo and Redo are buttons too (issue 111: a client on a tablet has no keyboard), enabled only while there is a step to take.
+  // A mouse user has the keys, so the buttons show only once the pointer is a finger.
+  assert.equal(await page.getByRole('button', { name: 'Undo', exact: true }).count(), 0, 'no Undo button with a mouse');
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const undoButton = page.getByRole('button', { name: 'Undo', exact: true });
   const redoButton = page.getByRole('button', { name: 'Redo', exact: true });
   assert.equal(await undoButton.isEnabled(), true, 'the client’s own edit can be undone');
@@ -65,6 +69,7 @@ try {
   await undoButton.click();
   await saved();
   assert.equal(await readSource(), original);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await row('Heading').click();
   await row('Heading').click({ button: 'right' });
   await page.getByRole('menuitem', { name: /Duplicate/ }).click();
