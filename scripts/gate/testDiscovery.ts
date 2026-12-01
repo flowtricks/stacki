@@ -73,6 +73,24 @@ export function suitesFor(files: readonly string[]): readonly Suite[] {
   }));
 }
 
+/** Which runs carry a suite: `every-run` (the full gate, the shards, pre-push) or `nightly`. */
+export type SuiteTier = 'every-run' | 'nightly';
+
+export const SUITE_TIERS = ['every-run', 'nightly'] as const satisfies readonly SuiteTier[];
+
+export function tierOf(suite: Suite): SuiteTier {
+  return suite.options.tier === 'nightly' ? 'nightly' : 'every-run';
+}
+
+/** The suites of one tier, in their original order. The tiers partition the suites. */
+export function suitesInTier(suites: readonly Suite[], tier: SuiteTier): readonly Suite[] {
+  const selected = suites.filter((suite) => tierOf(suite) === tier);
+  if (selected.length > suites.length) {
+    throw new Error('suitesInTier: a tier cannot hold more suites than exist');
+  }
+  return selected;
+}
+
 // A suite that opens Electron either runs under the Electron binary or starts it from a probe by
 // `electronPath`, the name every probe here gives the path `require('electron')` returns.
 const STARTS_ELECTRON = /\belectronPath\b|require\(['"]electron['"]\)/;

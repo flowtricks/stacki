@@ -49,6 +49,9 @@ export function gatePlanFor(input: {
   // shards). `checks-all` is every check; CI splits them into `checks-desktop` (everything but
   // Studio's verify) and `checks-studio` (Studio's verify alone, its own long job).
   readonly part?: ChecksPart;
+  // `nightly`: the nightly tier's suites on a fresh build, without the static checks, which the
+  // every-run gate already holds for the same tree.
+  readonly tier?: 'nightly';
 }): GatePlan {
   if (input.selected.length === 0) {
     throw new Error('gatePlanFor: no suite is selected');
@@ -62,8 +65,11 @@ export function gatePlanFor(input: {
   if (input.part !== undefined && input.queries.length > 0) {
     throw new Error('gatePlanFor: a checks-only run names no suites');
   }
+  if (input.tier !== undefined && (input.shard !== undefined || input.part !== undefined || input.queries.length > 0)) {
+    throw new Error('gatePlanFor: the nightly tier runs whole, with no shard, checks or named suites');
+  }
   if (input.queries.length === 0) {
-    const staticChecks = input.shard === undefined ? 'run' : 'skip';
+    const staticChecks = input.shard === undefined && input.tier === undefined ? 'run' : 'skip';
     return { kind: 'full', chain: CHAIN_FULL, beside: ['build:web'], staticChecks };
   }
   const renderer = input.selected.some((suite) => suite.options.build === 'renderer');
