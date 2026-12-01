@@ -31,6 +31,8 @@
   min-width: 0;
   min-height: 0;
   background: var(--cms-table-fill);
+  /* Its own width, not the window's, decides the narrow layout: a small Desktop window with the panel open. */
+  container-type: inline-size;
 }
 
 .cms-table-toolbar {
@@ -510,6 +512,12 @@
 @media (max-width: 600px), (max-height: 500px) {
   .cms-table-view {
     --cms-table-title-max: min(34vw, 150px);
+  }
+}
+/* A narrow table in a wide window (Desktop with its panel open): the title gives way the same. */
+@container (max-width: 760px) {
+  .cms-table-title {
+    max-width: min(36cqw, 160px);
   }
 }
 /* A phone upright: the search takes its own line, and New item is its icon. */
