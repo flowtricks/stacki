@@ -27,6 +27,7 @@ const row = (name: string, fields: Overrides<PackageRow> = {}): PackageRow => ({
   uses: [],
   useFiles: [],
   useFilesMore: 0,
+  parts: [],
   warnings: [],
   latest: { kind: 'not-checked' },
   integration: false,

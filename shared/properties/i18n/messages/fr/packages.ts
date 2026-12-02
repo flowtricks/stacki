@@ -127,6 +127,18 @@ export const messages = {
   'packages.failure.installFailed': 'l’installation a échoué',
   'packages.failure.saveFailed': 'votre travail n’a pas pu être enregistré avant',
   'packages.failure.timeout': 'cela a pris trop de temps',
+  'packages.files.code': 'Code', // same
+  'packages.files.components': 'Composants',
+  'packages.files.config': 'Configuration',
+  'packages.files.content': 'Contenu',
+  'packages.files.copied': 'Chemin copié',
+  'packages.files.copyFailed': 'Impossible de copier le chemin',
+  'packages.files.copyHint': 'Clic droit pour copier le chemin.',
+  'packages.files.open': 'Ouvrir {file}',
+  'packages.files.pages': 'Pages', // same
+  'packages.files.showMore': { one: 'Afficher {count} de plus', other: 'Afficher {count} de plus' },
+  'packages.files.styles': 'Styles', // same
+  'packages.files.title': 'Utilisé dans',
   'packages.glossary.alpinejs': 'Ajoute de petites touches interactives aux pages avec Alpine.js.',
   'packages.glossary.astro': 'Le framework qui construit votre site.',
   'packages.glossary.astroCheck': 'Vérifie les erreurs dans le code de votre site avant sa publication.',
@@ -233,6 +245,13 @@ export const messages = {
   'packages.output.label': 'Sortie',
   'packages.output.show': 'Afficher la sortie',
   'packages.ownDescription': 'La description du paquet lui-même, telle que ses auteurs l’ont écrite.',
+  'packages.parts.missing': 'Introuvable dans la version installée',
+  'packages.parts.missingHelp':
+    'La copie installée de ce paquet n’inclut pas cette partie, donc l’import peut échouer. Consultez la documentation du paquet pour savoir où elle se trouve désormais.',
+  'packages.parts.open': 'Ouvrir {part} dans {file}',
+  'packages.parts.summary': 'Parties : {parts}',
+  'packages.parts.title': 'Parties utilisées',
+  'packages.parts.usedIn': { one: 'Utilisé dans {count} fichier', other: 'Utilisé dans {count} fichiers' },
   'packages.phase.building': 'vérification que votre site se construit toujours',
   'packages.phase.checking': 'vérification qu’il se construisait avant',
   'packages.phase.configuring': 'activation dans astro.config',

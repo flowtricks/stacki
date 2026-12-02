@@ -2,7 +2,10 @@
 
 Brand marks for the Packages screen's rows (owner request, 2026-12-02; see docs/packages-screen.md).
 
-- Source: simple-icons 16.37.0 (`icons/<slug>.svg`), copied 2026-12-02 from the npm package's tarball.
+- Source: simple-icons 16.37.0 (`icons/<slug>.svg`), copied 2026-12-02 from the npm package's tarball; except
+  `lenis.svg`, supplied by the owner for Lenis (2026-12-02), copied unchanged (its own 38 x 38 box).
+- `lenis.svg` licence: owner-supplied, not simple-icons and not CC0; used with the owner's permission only to
+  identify the Lenis package. It is drawn like the others, on the dark tile under the same colour rule.
 - Licence: CC0 1.0 (`LICENSE.md`, copied unchanged). Trademarks: see `DISCLAIMER.md`, copied unchanged. The
   marks belong to their owners and are used only to identify each package.
 - One change per file: the brand colour from simple-icons' `data/simple-icons.json` is written as the `fill` of

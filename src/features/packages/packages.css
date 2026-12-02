@@ -351,15 +351,9 @@
   width: 20px;
   height: 20px;
   border-radius: 5px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-}
-/* A mark keeps one tile in both themes, chosen from its brand colour for 3:1 or better (packageLogoTable.ts). */
-.packages-logo[data-tile='light'] {
-  background: #f4f4f5;
-}
-.packages-logo[data-tile='dark'] {
+  /* The one dark tile every mark and fallback icon sits on (src/ui/logoTile.ts, LOGO_TILE_HEX). */
   background: #1f1f23;
+  color: var(--text-dim);
 }
 .packages-logo img {
   display: block;
@@ -408,15 +402,23 @@
 .packages-detail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  padding: 4px 8px 10px 32px;
+  padding: 2px 8px 10px 32px;
+}
+/* The description: two lines at most in the card; the whole text is the tooltip. */
+.packages-purpose-wrap {
+  display: block;
+  min-width: 0;
 }
 .packages-purpose {
-  color: var(--text);
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-dim);
   font-size: 12px;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .packages-uses,
 .packages-meta {
@@ -425,34 +427,159 @@
   font-size: 11px;
   overflow-wrap: anywhere;
 }
+.packages-detail-label {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+/* Facts: a tidy key/value list, quiet keys, versions in the app's mono. */
 .packages-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 3px 10px;
+  align-items: center;
+  gap: 4px 12px;
   min-width: 0;
-  font-size: 11px;
-  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 11.5px;
 }
 .packages-fact-name {
   color: var(--text-faint);
 }
-.packages-files {
+.packages-fact-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+}
+.packages-fact-value svg {
+  color: var(--text-dim);
+}
+.packages-fact-value[data-newer='true'] .packages-mono {
+  color: var(--accent);
+}
+.packages-mono {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+/* Small chips with an icon: what the package is used for, and the parts the code imports. */
+.packages-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.packages-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
 }
-.packages-file {
+.packages-chip-wrap {
+  display: inline-flex;
+  min-width: 0;
   max-width: 100%;
-  padding: 1px 6px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--bg-input);
-  font-size: 10.5px;
-  overflow-wrap: anywhere;
 }
-.packages-file:hover {
+.packages-use-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: 22px;
+  padding-inline: 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 11px;
+}
+.packages-use-chip svg {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+button.packages-use-chip:hover {
   background: var(--bg-active);
+}
+button.packages-use-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.packages-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-chip-count {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.packages-use-chip .packages-mark svg {
+  color: var(--amber);
+}
+/* Used in: a compact list, one line per file, one whole-row fill on hover. */
+.packages-files {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.packages-files > .packages-detail-label {
+  margin-bottom: 3px;
+}
+.packages-file-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.packages-file-group-title {
+  padding: 4px 6px 2px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+.packages-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  text-align: start;
+}
+button.packages-file-row:hover {
+  background: var(--bg-active);
+}
+button.packages-file-row:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.packages-file-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.packages-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-file-folders {
+  color: var(--text-faint);
+}
+.packages-files-more {
+  align-self: flex-start;
+  margin: 2px 6px 0;
+  font-size: 11.5px;
 }
 .packages-flag {
   display: inline-flex;

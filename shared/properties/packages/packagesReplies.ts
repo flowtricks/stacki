@@ -16,6 +16,7 @@ import {
   LOCK_READS,
   PACKAGE_FILES_STATES,
   PACKAGE_USES,
+  PART_KINDS,
   PACKAGES_ERROR_CODES,
   parsePackageChange,
   parsePackageSection,
@@ -27,6 +28,7 @@ import {
   type PackageDetails,
   type PackageFlag,
   type PackageJob,
+  type PackagePart,
   type PackageRow,
   type PackagesPlan,
   type PackagesResult,
@@ -110,6 +112,21 @@ function parseLatest(input: unknown): LatestState {
   };
 }
 
+function parsePart(input: unknown): PackagePart {
+  const value = record(input);
+  const name = text(value['name']);
+  if (name.length === 0 || name.length > PACKAGES_LIMITS.partCharsMax || /[\s'"`]/.test(name)) {
+    throw new Error('A part is a short name without spaces or quotes');
+  }
+  return {
+    name,
+    kind: oneOf(PART_KINDS, value['kind']),
+    files: bounded(value['files'], PACKAGES_LIMITS.partFilesMax, projectFile),
+    filesMore: count(value['filesMore']),
+    missing: boolean(value['missing']),
+  };
+}
+
 function parseRow(input: unknown): PackageRow {
   const value = record(input);
   return {
@@ -124,6 +141,7 @@ function parseRow(input: unknown): PackageRow {
     uses: bounded(value['uses'], PACKAGE_USES.length, (use) => oneOf(PACKAGE_USES, use)),
     useFiles: bounded(value['useFiles'], PACKAGES_LIMITS.useFilesMax, projectFile),
     useFilesMore: count(value['useFilesMore']),
+    parts: bounded(value['parts'], PACKAGES_LIMITS.partsMax, parsePart),
     warnings: bounded(value['warnings'], PACKAGES_LIMITS.warningsMax, parseWarning),
     latest: parseLatest(value['latest']),
     integration: boolean(value['integration']),

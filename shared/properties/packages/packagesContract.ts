@@ -60,6 +60,24 @@ export interface Advisory {
   readonly fixKnown: boolean | undefined;
 }
 
+export const PART_KINDS = ['subpath', 'binding', 'plugin'] as const;
+/**
+ * How a part of a package is used: imported by a subpath (`gsap/SplitText`), imported by name (`{ gsap }`,
+ * `SplitText`), or registered as a plugin (`gsap.registerPlugin(SplitText)`).
+ */
+export type PartKind = (typeof PART_KINDS)[number];
+
+/** One part of a package the project's code imports, read from the files and never by running them. */
+export interface PackagePart {
+  readonly name: string;
+  readonly kind: PartKind;
+  /** Project-relative files that use it, in the order found. */
+  readonly files: readonly string[];
+  readonly filesMore: number;
+  /** A subpath the installed version does not ship (its `exports` or its files say so); never a licence claim. */
+  readonly missing: boolean;
+}
+
 export interface PackageRow {
   readonly name: string;
   readonly section: PackageSection;
@@ -75,6 +93,8 @@ export interface PackageRow {
   readonly uses: readonly PackageUse[];
   readonly useFiles: readonly string[];
   readonly useFilesMore: number;
+  /** What of the package the project imports, most used first; empty when only the package itself is imported. */
+  readonly parts: readonly PackagePart[];
   readonly warnings: readonly PackageWarning[];
   readonly latest: LatestState;
   /** An Astro integration: Stacki's own list, or the package says so. */

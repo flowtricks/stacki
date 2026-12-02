@@ -46,9 +46,26 @@ note; their path data is copied byte for byte into `src/features/packages/packag
 `<img>` of a data URL (never injected as markup, never fetched). Vendored, not a dependency: 44 files, about
 65 KB, against a package of thousands. The mapping is an explicit table (exact names, then a few scopes such as
 `@astrojs/*` and `@tailwindcss/*`); `@fontsource/*` gets Central's font icon and everything else Central's box, in
-the same tile, so rows align. Each mark sits on a light or a dark tile chosen from its brand colour so it reads at
-3:1 or better whatever the panel behind it (the app's UI is dark only today; the tile, not the theme, carries the
-contrast, so a light theme would need nothing new). Brand marks belong to their owners and only identify the package.
+the same tile, so rows align. Every mark sits on the one dark tile, never a white one: one rule,
+`src/ui/logoTile.ts` (`logoFillOf`), draws it in its brand colour when that reads at 3:1 or better, lightens a
+darker brand colour just enough (ESLint stays purple), and draws a black or grey mark (Vercel, Bun) in a light
+neutral. Lenis's mark was supplied by the owner (its own 38 x 38 box, noted in NOTICE.md) and follows the same rule.
+Brand marks belong to their owners and only identify the package.
+
+## An opened package
+
+- **Description**: two lines at most, the whole text in the tooltip.
+- **Used for**: small chips with the matching icon (integration plug, site code, styles, config, project scripts).
+- **Facts**: a key/value list; versions in mono; "Newest" in the accent only when newer; "Needed by" with an icon.
+- **Parts you use** (only when the code reaches into the package: a subpath or a GSAP plugin): one chip per part
+  with its file count; the tooltip names the files; a click opens the first. A subpath the installed copy does not
+  ship (its `exports`, else its files) carries a quiet warning mark, "Not found in the installed version"; nothing
+  about licences is claimed. Read from the uses scan's own pass (`importParts.ts`), first 500 files, 40 parts.
+- **Used in**: one line per file, its icon (the Navigator's cube for a component, a page icon, else the Files
+  panel's `FileTypeIcon`) and its shortest unique name (`fileNames.ts`: "AboutTimeline", "global/Motion",
+  "astro.config.mjs"); the full path in the tooltip, a click opens it, a right-click copies the path. Six, then
+  "Show N more"; grouped by kind (Components, Pages, Code, Styles, Content, Config) when long and mixed. Opening a
+  file at the import's line is not done: the host opens files, not lines.
 
 ## Add a package
 
