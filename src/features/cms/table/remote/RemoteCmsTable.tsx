@@ -25,6 +25,7 @@ import { fieldTypeOf } from '../../remoteFieldTypes';
 import { fieldTitle } from '../../remoteValues';
 import { RemoteField } from '../../RemoteField';
 import { useEditContext } from '../../RemoteItemFields';
+import { tableAccessOf } from '../../sources/tableAccess';
 import { CmsTable } from '../CmsTable';
 import { TABLE_LIMITS } from '../tableLimits';
 import type { CellChange, TableAdapter, TableColumn, TableRow } from '../tableTypes';
@@ -110,6 +111,8 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `rows.requestAll` is stable for a connection
   }, [valuesWanted, ids]);
   const tableRows = useMemo(() => remoteRows(list), [list]);
+  const access = tableAccessOf(list.source, { projectPath, collection: selection.collection }, translate);
+  const editable = access.kind === 'edit';
   const schemaOf = (key: string) => fields.find((field) => field.name === key);
   const idOf = (row: number) => list.documents[row]?.id ?? '';
   const stored = (row: number) => rows.documentOf(idOf(row));
@@ -147,6 +150,7 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
   };
   return {
     projectPath,
+    access,
     viewKey: `remote:${connectionId}:${selection.collection}`,
     rows: tableRows,
     columns,
@@ -224,7 +228,7 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
       return field === undefined ? err(translate('cms.table.notPasteable')) : checkRemote(field, value, rules);
     },
     commitEdit: (row, column, value) => write([{ id: idOf(row), field: column.key, value: remoteValueOf(value) }]),
-    bulkColumns: columns.filter((column) => schemaOf(column.key)?.readOnly === undefined),
+    bulkColumns: editable ? columns.filter((column) => schemaOf(column.key)?.readOnly === undefined) : [],
     renderBulkEditor: (column, value, onChange) => {
       const field = schemaOf(column.key);
       return field === undefined ? undefined : (
@@ -244,7 +248,7 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
         input.onOpen(item);
       }
     },
-    addItem: input.onCreate,
+    addItem: editable ? input.onCreate : undefined,
     onVisibleRows: (shown) => rows.request(shown.map(idOf).filter((id) => id !== '')),
     onValuesWanted: setValuesWanted,
     readCount,

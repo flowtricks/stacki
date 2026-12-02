@@ -1,0 +1,51 @@
+/* The read-only marker and Refresh in a CMS table's header: fills, never borders (the app's rule). */
+.cms-source-read-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: default;
+}
+.cms-source-read-only.is-errored {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--text);
+}
+.cms-source-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.cms-source-refresh.is-stale {
+  color: var(--orange);
+}
+.cms-source-refresh.is-running svg {
+  animation: cms-source-spin 0.9s linear infinite;
+}
+@keyframes cms-source-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cms-source-refresh.is-running svg {
+    animation: none;
+  }
+}
+@media (pointer: coarse) {
+  .cms-source-refresh {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* A read-only grid: cells take no edit, so nothing under the pointer promises one. */
+.cms-table-view.is-read-only .cms-table-scroller [role='gridcell'] {
+  cursor: default;
+}

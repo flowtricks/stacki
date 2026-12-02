@@ -33,6 +33,10 @@ import { SanityTypeIcon, typeIcons } from './SanityTypeIcon';
 import { ItemsViewToggle } from './table/ItemsViewToggle';
 import { RemoteCmsTable } from './table/remote/RemoteCmsTable';
 import { useItemsView } from './table/viewPreference';
+import type { TableAccess } from './table/tableTypes';
+import { ReadOnlyTools } from './sources/SourceStatus';
+import { tableAccessOf } from './sources/tableAccess';
+import { useSourceNotices } from './sources/useSourceNotices';
 
 interface Props {
   readonly projectPath: string;
@@ -56,6 +60,8 @@ export function RemoteCmsView(props: Props) {
   );
   const list = result?.ok ? result.value : undefined;
   const reload = retry;
+  // A source that fails to read, or rows the build leaves out, say so once as a toast, never as a paragraph.
+  useSourceNotices(list?.source, `${connection.id}:${collection}`);
   // The column waits for the list, so a collection of one item never flashes it.
   // A content collection keeps its column, so a second entry can always be added.
   const single = isAstroContent(connection) ? list === undefined : list === undefined || list.documents.length <= 1;
@@ -212,6 +218,7 @@ function ItemTable(
   const files = isAstroContent(selection.connection);
   const table = useItemTable(props, translate, translateDescribed);
   const { query, setQuery, chosen, setChosen, error, shown, draggable, lead, reorder } = table;
+  const access = tableAccessOf(list.source, { projectPath: props.projectPath, collection: selection.collection }, translate);
   const pictures = list.documents.some(hasPicture);
   const shape = { files, lead, columns: props.columns };
   return (
@@ -225,6 +232,7 @@ function ItemTable(
         onDelete={() => void table.remove()}
         onCreate={props.onCreate}
         onClose={() => props.onSelect(undefined)}
+        access={access}
       />
       {error && <ErrorToast message={error} />}
       <div className={tableClass(shape)} role="table" style={gridStyle(shape)}>
@@ -242,7 +250,14 @@ function ItemTable(
             <RowCells item={item} icon={icon} shape={shape} pictures={pictures} />
           </div>
         ))}
-        {shown.length === 0 && <EmptyTable title={labelize(selection.collection)} query={query} onCreate={props.onCreate} onClear={() => setQuery('')} />}
+        {shown.length === 0 && (
+          <EmptyTable
+            title={labelize(selection.collection)}
+            query={query}
+            onCreate={access.kind === 'edit' ? props.onCreate : undefined}
+            onClear={() => setQuery('')}
+          />
+        )}
       </div>
     </div>
   );
@@ -266,7 +281,8 @@ function useItemTable(
   const shown = useMemo(() => sortItems(matching(list.documents, query), sort), [list.documents, query, sort]);
   const choosing = { chosen, ids: shown.map((item) => item.id), onChoose: setChosen };
   // A sorted table shows an order of its own; only the CMS's order can be dragged.
-  const draggable = list.orderable && query === '' && chosen === undefined && sort === undefined;
+  // A read-only source keeps the order it is given: nothing here may change it.
+  const draggable = list.orderable && list.source?.access.kind !== 'read' && query === '' && chosen === undefined && sort === undefined;
   const lead = chosen !== undefined || draggable; // Without either, rows start at the edge.
   const reorder = useListReorder({
     count: shown.length,
@@ -303,6 +319,7 @@ function TableHead(props: {
   readonly onDelete: () => void;
   readonly onCreate: () => void;
   readonly onClose: () => void;
+  readonly access: TableAccess;
 }) {
   const { chosen } = props;
   const translate = useTranslate();
@@ -342,10 +359,17 @@ function TableHead(props: {
         />
       </label>
       <ItemsViewToggle />
-      <button onClick={() => props.onChoose(new Set())}>{translate('cmsRemote.view.select')}</button>
-      <button className="primary" onClick={props.onCreate}>
-        <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
-      </button>
+      {props.access.kind === 'read' ? (
+        // A read-only source: no choosing to delete, no new item; why, and Refresh, instead.
+        <ReadOnlyTools access={props.access} />
+      ) : (
+        <>
+          <button onClick={() => props.onChoose(new Set())}>{translate('cmsRemote.view.select')}</button>
+          <button className="primary" onClick={props.onCreate}>
+            <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -436,7 +460,7 @@ function SortHeader(props: {
 
 // Nothing to list: a collection with no items yet offers the first one; a search
 // that matched nothing says what was searched and offers to clear it.
-function EmptyTable(props: { readonly title: string; readonly query: string; readonly onCreate: () => void; readonly onClear: () => void }) {
+function EmptyTable(props: { readonly title: string; readonly query: string; readonly onCreate: (() => void) | undefined; readonly onClear: () => void }) {
   const translate = useTranslate();
   const { locale } = useLocale();
   const searching = props.query.trim().length > 0;
@@ -450,14 +474,17 @@ function EmptyTable(props: { readonly title: string; readonly query: string; rea
           ? translate('cmsRemote.view.emptyNoMatch', { query: props.query.trim() })
           : translate('cmsRemote.view.emptyNone', { collection: props.title.toLocaleLowerCase(locale) })}
       </h3>
-      <p>{translate(searching ? 'cmsRemote.view.emptySearchBody' : 'cmsRemote.view.emptyFirstBody')}</p>
+      {/* A read-only source offers no first item: its rows come from elsewhere, as its header's tooltip says. */}
+      {(searching || props.onCreate !== undefined) && <p>{translate(searching ? 'cmsRemote.view.emptySearchBody' : 'cmsRemote.view.emptyFirstBody')}</p>}
       <div className="cms-empty-action">
         {searching ? (
           <button onClick={props.onClear}>{translate('cmsRemote.view.clearSearch')}</button>
         ) : (
-          <button className="primary" onClick={props.onCreate}>
-            <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
-          </button>
+          props.onCreate !== undefined && (
+            <button className="primary" onClick={props.onCreate}>
+              <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
+            </button>
+          )
         )}
       </div>
     </div>

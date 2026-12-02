@@ -16,6 +16,7 @@ import { editedPoint } from './gridEditing';
 import { nameColumn, shownColumns } from './tableColumns';
 import { TABLE_LIMITS } from './tableLimits';
 import type { TableAdapter, TableColumn } from './tableTypes';
+import { ReadOnlyTools } from '../sources/SourceStatus';
 import { TableBody } from './TableBody';
 import { TableHeader } from './TableHeader';
 import { useHeaderActions } from './useHeaderActions';
@@ -79,7 +80,7 @@ export function CmsTable(props: {
   const allChecked = shownKeys.length > 0 && shownKeys.every((key) => grid.checked.has(key));
   const focusGrid = () => scroller.current?.focus({ preventScroll: true });
   return (
-    <div className={`cms-table-view is-rows-${view.rowHeight}`} style={tableStyle(rowHeightPx, groupHeightPx)}>
+    <div className={`cms-table-view is-rows-${view.rowHeight}${grid.readOnly ? ' is-read-only' : ''}`} style={tableStyle(rowHeightPx, groupHeightPx)}>
       <div className="cms-detail-head cms-table-toolbar">
         {props.lead}
         <span className="cms-detail-title">{props.title}</span>
@@ -94,7 +95,8 @@ export function CmsTable(props: {
           />
         </label>
         {props.toggle}
-        {adapter.addItem !== undefined && (
+        {adapter.access.kind === 'read' && <ReadOnlyTools access={adapter.access} />}
+        {adapter.access.kind === 'edit' && adapter.addItem !== undefined && (
           <button type="button" className="primary cms-table-new" onClick={adapter.addItem} title={translate('cms.view.newItem')}>
             <PlusIcon size={12} />
             <span className="cms-table-new-label">{translate('cms.view.newItem')}</span>
@@ -174,9 +176,11 @@ export function CmsTable(props: {
           <button type="button" onClick={() => grid.setChecked(new Set())}>
             {translate('ui.cancel')}
           </button>
-          <button type="button" className="primary" disabled={adapter.bulkColumns.length === 0} onClick={() => grid.setEditing({ kind: 'bulk' })}>
-            {translate('cms.table.setField')}
-          </button>
+          {!grid.readOnly && (
+            <button type="button" className="primary" disabled={adapter.bulkColumns.length === 0} onClick={() => grid.setEditing({ kind: 'bulk' })}>
+              {translate('cms.table.setField')}
+            </button>
+          )}
         </div>
       )}
       <CellEditors
