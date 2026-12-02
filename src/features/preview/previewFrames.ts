@@ -5,7 +5,14 @@
 // Bounded: at most PREVIEW_FRAMES_MAX frames are held (the all-breakpoints canvas draws a handful; one past the cap
 // is not asked), and every question is given up after a stated wait, with its listener and timer removed.
 import { assert } from '../../../shared/core/assert';
-import { CANVAS_CONTEXT_LIMITS, CANVAS_CONTEXT_MESSAGE, parseCanvasContextReply, type CanvasPageContext } from '../../../shared/properties/canvasPageContext';
+import {
+  CANVAS_CONTEXT_LIMITS,
+  CANVAS_CONTEXT_MESSAGE,
+  canvasContextComponent,
+  canvasContextSelection,
+  parseCanvasContextReply,
+  type CanvasPageContext,
+} from '../../../shared/properties/canvasPageContext';
 
 export const PREVIEW_FRAMES_MAX = 16;
 /** How long a frame has to answer. A busy page takes a while; a dead one never does. */
@@ -77,9 +84,14 @@ function isAliveReply(data: unknown, id: number): boolean {
 
 /**
  * The page context of the first frame that has a page (shared/properties/canvasPageContext.ts), or undefined when none
- * answers in time: the component canvas then opens with the layout's context read from source alone.
+ * answers in time: the component canvas then opens with the layout's context read from source alone. `component` is the
+ * project-relative file of the component the canvas shows; one the frame could not look for (a package's) is not sent.
+ * `selected` is the path of the node selected as the canvas opens: when it is an instance of the component, its
+ * wrappers are the ones the frame reads.
  */
-export async function askPreviewContext(): Promise<CanvasPageContext | undefined> {
+export async function askPreviewContext(file: string, selected: string | undefined): Promise<CanvasPageContext | undefined> {
+  const component = canvasContextComponent(file);
+  const selection = canvasContextSelection(selected);
   const target = firstFrameWindow();
   if (target === undefined) {
     return undefined;
@@ -103,7 +115,13 @@ export async function askPreviewContext(): Promise<CanvasPageContext | undefined
     };
     window.addEventListener('message', receive);
     const timer = window.setTimeout(() => finish(undefined), CANVAS_CONTEXT_LIMITS.answerMsMax);
-    target.postMessage({ type: CANVAS_CONTEXT_MESSAGE.ask, id }, '*');
+    const question = {
+      type: CANVAS_CONTEXT_MESSAGE.ask,
+      id,
+      ...(component === undefined ? {} : { component }),
+      ...(selection === undefined ? {} : { selection }),
+    };
+    target.postMessage(question, '*');
   });
 }
 

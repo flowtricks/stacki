@@ -342,6 +342,7 @@
     "shared/page/paste/wordPictures.ts",
     "shared/properties/astroConfigText.ts",
     "shared/properties/astroSourceDirectory.ts",
+    "shared/properties/canvasPageAssets.ts",
     "shared/properties/canvasPageContext.ts",
     "shared/properties/i18n/messages/ar/seo.ts",
     "shared/properties/i18n/messages/de/seo.ts",

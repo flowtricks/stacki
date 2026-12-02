@@ -585,9 +585,10 @@ async function openCanvas(
   const { translate } = options;
   const project = app.project.path;
   // The page's context is asked of the frame while the files are read: a frame that does not answer costs a bounded wait.
-  const asked = options.context === undefined ? askPreviewContext() : Promise.resolve(options.context);
-  await app.flushSave();
+  // It names the component, so the frame can say what the wrappers around its first instance give it.
   const file = relativeComponentPath(project, scanComponent.path);
+  const asked = options.context === undefined ? askPreviewContext(file, app.pathFor(app.selectedId)) : Promise.resolve(options.context);
+  await app.flushSave();
   const [components, stored, answered] = await Promise.all([readMetadata(project, 'components'), readMetadata(project, 'componentCanvas'), asked]);
   const context = answered ?? EMPTY_CANVAS_CONTEXT;
   const parsed = stored.source === undefined ? { ok: true as const, value: EMPTY_CANVAS_FILE } : parseComponentCanvasSource(stored.source);

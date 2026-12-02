@@ -674,12 +674,16 @@ test('each level is laid out on its own element, so none reaches another’s', (
   assert.match(css, /\[data-crowded\]::before/);
 });
 
-test('the page the canvas was opened from gives its <html>, <body> and head styles, the layout’s literal ones underneath', () => {
+test('the page the canvas was opened from gives its <html>, <body>, styles, sheets, definitions, scripts and wrapper properties', () => {
   const layout = model.buildCanvasLayout(button, undefined);
   const context = {
     html: { class: 'theme-dark', lang: 'en', 'data-theme': 'brand' },
     body: { class: 'u-body' },
-    headStyles: ['@layer base, patterns, components, utilities;', '@font-face { font-family: Inter; src: url(/_astro/fonts/inter.woff2); }'],
+    inlineStyles: ['@layer base, patterns, components, utilities;', '@font-face { font-family: Inter; src: url(/_astro/fonts/inter.woff2); }'],
+    sheets: [{ href: '/src/layouts/shapes.css', source: '/site/src/layouts/shapes.css' }, { href: '/link-shapes.css' }],
+    definitions: ['<filter id="wobble"><feTurbulence baseFrequency="0.02"></feTurbulence></filter>'],
+    scripts: ['/src/layouts/Layout.astro?astro&type=script&index=0&lang.ts'],
+    variables: { '--button-background': 'rgb(255, 120, 0)', 'font-size': '20px' },
   };
   const source = pageOf(layout, { context });
   assert.match(source, /<html \{\.\.\.htmlAttributes\} \{\.\.\.pageContext\.html\}/, 'the page’s attributes after the layout’s, so they win');
@@ -687,17 +691,41 @@ test('the page the canvas was opened from gives its <html>, <body> and head styl
   const declared = /const pageContext = (.*);\n/.exec(source);
   assert.ok(declared, 'the context is written as data');
   assert.deepEqual(JSON.parse(declared[1]), context, 'written exactly, as data, never as markup');
+  const variables = /const contextVariables = (.*);\n/.exec(source);
+  assert.ok(variables, 'the wrapper properties are written as data');
+  assert.equal(
+    JSON.parse(variables[1]),
+    'stacki-frame[data-frame] { --button-background: rgb(255, 120, 0); font-size: 20px; }',
+    'on each frame, the instance’s parent',
+  );
   const head = source.slice(source.indexOf('<head>'), source.indexOf('</head>'));
-  assert.ok(head.indexOf('data-stacki-chrome') < head.indexOf('pageContext.headStyles'), 'the head styles after the chrome, before the dev server’s');
+  assert.ok(head.indexOf('data-stacki-chrome') < head.indexOf('pageContext.inlineStyles'), 'the inline styles after the chrome, before the dev server’s');
+  assert.ok(head.indexOf('pageContext.inlineStyles') < head.indexOf('pageContext.sheets'), 'the stylesheets after them, in the page’s order');
+  assert.match(head, /<link rel="stylesheet" href=\{sheet\.href\} data-stacki-context-sheet=\{sheet\.source \?\? ''\} \/>/);
+  const body = source.slice(source.indexOf('<body'), source.indexOf('</body>'));
+  assert.ok(body.indexOf('pageContext.definitions') < body.indexOf('<stacki-frame'), 'the definitions before the frames');
+  assert.ok(body.indexOf('link.sheet.disabled = true') < body.indexOf('<stacki-frame'), 'the duplicate sheets are switched off before the frames');
+  assert.ok(body.indexOf('pageContext.scripts') > body.lastIndexOf('</stacki-frame>'), 'the page’s scripts after the frames and the chrome');
   const parsed = parsePage(source);
   assert.equal(parsed.editable, true, 'the editor still reads the page');
   assert.equal(page.canvasTreeOf(parsed.model.nodes).instances.length, layout.frames.length);
-  // A context too large for the page's bound costs its styles, never the canvas.
-  const huge = { ...context, headStyles: ['a{}'.padEnd(250_000, ' ')] };
+  // A context too large for the page's bound costs its inline styles and definitions, never the canvas.
+  const huge = { ...context, inlineStyles: ['a{}'.padEnd(250_000, ' ')] };
   const bounded = pageOf(layout, { context: huge });
   assert.ok(bounded.length <= 256 * 1024, 'the page stays within its bound');
-  assert.match(bounded, /"headStyles":\[\]/, 'the styles are dropped, the attributes kept');
+  assert.match(bounded, /"inlineStyles":\[\],"sheets":\[\{/, 'the inline styles are dropped, the sheets kept');
+  assert.match(bounded, /"definitions":\[\]/);
   assert.match(bounded, /"data-theme":"brand"/);
   // No context: an empty one, so the page reads as the layout alone.
-  assert.match(pageOf(layout), /const pageContext = \{"html":\{\},"body":\{\},"headStyles":\[\]\};/);
+  assert.match(
+    pageOf(layout),
+    /const pageContext = \{"html":\{\},"body":\{\},"inlineStyles":\[\],"sheets":\[\],"definitions":\[\],"scripts":\[\],"variables":\{\}\};\nconst contextVariables = "";/,
+  );
+});
+
+test('the wrapper rule refuses a property or value the parser would have refused', () => {
+  const markup = loadRenderer('src/features/preview/componentCanvas/canvasContextMarkup.ts');
+  assert.equal(markup.contextVariablesCss({}), '', 'nothing to carry, no rule');
+  assert.throws(() => markup.contextVariablesCss({ display: 'none' }), /plain name/);
+  assert.throws(() => markup.contextVariablesCss({ '--a': 'red; } body { x' }), /one declaration/);
 });
