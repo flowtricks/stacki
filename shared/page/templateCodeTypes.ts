@@ -24,6 +24,8 @@ export type TemplateCodeKind = 'text' | 'number' | 'boolean' | 'list' | 'object'
 export interface TemplateCodeName {
   readonly name: string;
   readonly kind: TemplateCodeKind;
+  /** The type it is written with (`const x: Foo`, `foo as Foo`, `satisfies Foo`), as written; cut to `valueCharsMax`. */
+  readonly type?: string;
   /** The initializer as written, when it is a literal the picker can show; cut to `valueCharsMax`. */
   readonly value?: string;
 }

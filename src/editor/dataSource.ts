@@ -2,6 +2,7 @@
 // literals, destructures and collection calls, scanned without a parser
 // (dataSuggest.ts).
 
+import { assert } from '../../shared/core/assert';
 export const DATA_SUGGEST_LIMITS = {
   // One level in is the useful depth for completions: `post.data` earns its place, every
   // field of every collection does not — the picker is for browsing.
@@ -81,10 +82,35 @@ function staticPathsBody(code: string): readonly [number, number] | undefined {
   return undefined;
 }
 
+// A declaration's head, `const name = `, with the type it may be written with between: `const name: Type = ` (a
+// definite `let name!: Type = ` too). The type runs to the first `=` that is no arrow, on the same line. Typed
+// declarations used to be skipped, so `const items: Item[] = […]` was missing from the data picker.
+const DECLARATION_TYPE = String.raw`(?:!?\s*:\s*((?:=>|[^=;\n])+?))?`;
+const DECLARATION_HEAD = new RegExp(String.raw`(?:^|\n)\s*(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*` + DECLARATION_TYPE + String.raw`\s*=(?!>)\s*`, 'g');
+
 // Top-level const/let/var declarations: name -> value text.
 export function parseDeclarations(code: string): Map<string, string> {
   const out = new Map<string, string>();
-  const re = /(?:^|\n)\s*(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*=\s*/g;
+  for (const declaration of topLevelDeclarations(code)) {
+    out.set(declaration.name, declaration.value);
+  }
+  return out;
+}
+
+/** The type each top-level declaration is written with, `const items: Item[] = …` → `Item[]`; untyped ones are absent. */
+export function parseDeclarationTypes(code: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const declaration of topLevelDeclarations(code)) {
+    if (declaration.type !== undefined) {
+      out.set(declaration.name, declaration.type);
+    }
+  }
+  return out;
+}
+
+function topLevelDeclarations(code: string): readonly { readonly name: string; readonly type: string | undefined; readonly value: string }[] {
+  const out: { readonly name: string; readonly type: string | undefined; readonly value: string }[] = [];
+  const re = new RegExp(DECLARATION_HEAD.source, 'g');
   const paths = staticPathsBody(code);
   let match;
   while ((match = re.exec(code)) !== null) {
@@ -98,8 +124,9 @@ export function parseDeclarations(code: string): Map<string, string> {
     }
     const start = match.index + match[0].length;
     const end = scanValue(code, start);
-    out.set(name, code.slice(start, end).trim());
-    re.lastIndex = end;
+    assert(end >= start, 'topLevelDeclarations: a value ends after it starts');
+    out.push({ name, type: match[2]?.trim(), value: code.slice(start, end).trim() });
+    re.lastIndex = Math.max(end, start + 1);
   }
   return out;
 }
@@ -122,7 +149,10 @@ export function findDeclaration(code: unknown, name: unknown): DeclarationSpan |
   if (!/^[A-Za-z_$][\w$]*$/.test(ident)) {
     return undefined;
   }
-  const re = new RegExp(`(?:^|\\n)([ \\t]*)((?:export\\s+)?(?:const|let|var)\\s+` + `${ident.replace(/\$/g, '\\$')}\\s*=\\s*)`, 'g');
+  const re = new RegExp(
+    `(?:^|\\n)([ \\t]*)((?:export\\s+)?(?:const|let|var)\\s+` + `${ident.replace(/\$/g, '\\$')}\\s*` + DECLARATION_TYPE + String.raw`\s*=(?!>)\s*)`,
+    'g',
+  );
   const match = re.exec(source);
   const lead = match?.[1];
   const head = match?.[2];

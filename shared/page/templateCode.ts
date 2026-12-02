@@ -158,7 +158,9 @@ function bodyCode(body: SyntaxNode, text: string): TemplateCode | undefined {
     code: text.slice(first.from, last.to),
     from: first.from,
     to: last.to,
-    names: declaredNames(leading, text),
+    // Code the parser had to recover from is still shown, as code; its names are not offered, since a name
+    // read out of broken code could be one the page never declares.
+    names: leading.some((statement) => recoveredFrom(statement, text)) ? [] : declaredNames(leading, text),
     shape: around ? 'around' : 'before',
   };
 }
@@ -176,6 +178,28 @@ function statementsOf(body: SyntaxNode): readonly SyntaxNode[] | undefined {
     child = child.nextSibling;
   }
   return statements;
+}
+
+// Whether the parser recovered from an error inside the statement. The `!` of a definite declaration
+// (`let count!: number`) is one Lezer does not know, and is no error.
+function recoveredFrom(statement: SyntaxNode, text: string): boolean {
+  const cursor = statement.cursor();
+  const end = statement.to;
+  for (let visited = 0; visited < TEMPLATE_CODE_LIMITS.nodesVisitedMax; visited++) {
+    if (visited > 0 && cursor.from >= end) {
+      return false;
+    }
+    if (cursor.type.isError) {
+      const definite = text.slice(cursor.from, cursor.to) === '!' && cursor.node.prevSibling?.name === 'VariableDefinition';
+      if (!definite) {
+        return true;
+      }
+    }
+    if (!cursor.next()) {
+      return false;
+    }
+  }
+  return true;
 }
 
 const PUNCTUATION_OR_COMMENT: ReadonlySet<string> = new Set(['{', '}', 'LineComment', 'BlockComment']);
@@ -218,25 +242,62 @@ function declaredNames(statements: readonly SyntaxNode[], text: string): readonl
   return unique.slice(0, TEMPLATE_CODE_LIMITS.namesMax);
 }
 
-// `const label: string = item.title.toUpperCase()`: the name, and what its annotation or initializer says it holds.
+// `const label: string = item.title.toUpperCase()`: the name, the type it is written with, and the kind that type
+// or its initializer says it holds. A written type wins over what the initializer suggests: an annotation, then
+// `as Type` or `satisfies Type` on the initializer. `let count!: number` is definite, and typed as written.
 function simpleName(definition: SyntaxNode, text: string): TemplateCodeName {
   const name = text.slice(definition.from, definition.to);
   assert(name.length > 0, 'simpleName: a declared name has text');
-  const next = definition.nextSibling ?? undefined;
+  const definite = definition.nextSibling ?? undefined;
+  const next =
+    definite !== undefined && definite.type.isError && text.slice(definite.from, definite.to) === '!' ? (definite.nextSibling ?? undefined) : definite;
   const annotation = next?.name === 'TypeAnnotation' ? next : undefined;
-  const equals = (annotation ?? definition).nextSibling ?? undefined;
+  const equals = (annotation ?? next ?? definition).name === 'Equals' ? (annotation ?? next) : (annotation?.nextSibling ?? undefined);
   const initializer = equals?.name === 'Equals' ? (equals.nextSibling ?? undefined) : undefined;
-  const kind = annotation === undefined ? undefined : annotatedKind(text.slice(annotation.from, annotation.to));
+  const type = annotation === undefined ? (initializer === undefined ? undefined : assertedType(initializer, text)) : annotationText(annotation, text);
+  const kind = type === undefined ? undefined : annotatedKind(type);
   const inferred = kind ?? (initializer === undefined ? 'value' : initializerKind(initializer, text));
   const value = initializer !== undefined && LITERALS.has(initializer.name) ? text.slice(initializer.from, initializer.to) : undefined;
-  return value === undefined || value.length > TEMPLATE_CODE_LIMITS.valueCharsMax ? { name, kind: inferred } : { name, kind: inferred, value };
+  const shown = value === undefined || value.length > TEMPLATE_CODE_LIMITS.valueCharsMax ? {} : { value };
+  return { name, kind: inferred, ...typed(type), ...shown };
+}
+
+// The type as written after its colon, or nothing past the bound: a type that long is no summary.
+function annotationText(annotation: SyntaxNode, text: string): string | undefined {
+  const written = text.slice(annotation.from, annotation.to).replace(/^:\s*/, '').trim();
+  return written === '' || written.length > TEMPLATE_CODE_LIMITS.valueCharsMax ? undefined : written.replace(/\s+/g, ' ');
+}
+
+// `foo as Bar` and `{…} satisfies Rec`: the type after the keyword.
+function assertedType(initializer: SyntaxNode, text: string): string | undefined {
+  if (initializer.name !== 'BinaryExpression') {
+    return undefined;
+  }
+  let child = initializer.firstChild ?? undefined;
+  for (let index = 0; child !== undefined && index < TEMPLATE_CODE_LIMITS.statementsMax; index++) {
+    if (child.name === 'as' || child.name === 'satisfies') {
+      const written = text.slice(child.to, initializer.to).trim();
+      return written === '' || written.length > TEMPLATE_CODE_LIMITS.valueCharsMax ? undefined : written.replace(/\s+/g, ' ');
+    }
+    child = child.nextSibling ?? undefined;
+  }
+  return undefined;
+}
+
+function typed(type: string | undefined): { readonly type?: string } {
+  return type === undefined ? {} : { type };
 }
 
 const LITERALS: ReadonlySet<string> = new Set(['String', 'Number', 'BooleanLiteral', 'ArrayExpression', 'ObjectExpression']);
 
-// The names a destructuring binds, `{ title, slug: path }` and `[first, ...rest]`; what each holds is not cheap to see.
+// The names a destructuring binds, `{ title, slug: path }` and `[first, ...rest]`. A pattern written with a type,
+// `const { a, b }: Props = …`, types each name by its key in that type (`Props["a"]`); an array pattern's names are
+// left untyped, since a tuple's place is not cheap to see.
 function patternNames(pattern: SyntaxNode, text: string): readonly TemplateCodeName[] {
   const names: TemplateCodeName[] = [];
+  const annotation = pattern.nextSibling?.name === 'TypeAnnotation' ? annotationText(pattern.nextSibling, text) : undefined;
+  const keyType = (key: string): { readonly type?: string } =>
+    annotation === undefined || pattern.name !== 'ObjectPattern' ? {} : typed(`${annotation}[${JSON.stringify(key)}]`);
   const cursor = pattern.cursor();
   const end = pattern.to;
   for (let visited = 0; visited < TEMPLATE_CODE_LIMITS.nodesVisitedMax && cursor.next(); visited++) {
@@ -244,20 +305,22 @@ function patternNames(pattern: SyntaxNode, text: string): readonly TemplateCodeN
       break;
     }
     if (cursor.name === 'VariableDefinition') {
-      names.push({ name: text.slice(cursor.from, cursor.to), kind: 'value' });
+      // `{ slug: path }`: the key is the property before the name.
+      const key = cursor.node.parent?.name === 'PatternProperty' ? (cursor.node.parent.getChild('PropertyName') ?? undefined) : undefined;
+      names.push({ name: text.slice(cursor.from, cursor.to), kind: 'value', ...(key === undefined ? {} : keyType(text.slice(key.from, key.to))) });
     } else if (cursor.name === 'PatternProperty' && cursor.node.getChild('VariableDefinition') === null) {
       // `{ title }`: the key is the name. A default (`{ title = "" }`) still binds `title`.
       const key = cursor.node.getChild('PropertyName');
       if (key !== null) {
-        names.push({ name: text.slice(key.from, key.to), kind: 'value' });
+        const keyName = text.slice(key.from, key.to);
+        names.push({ name: keyName, kind: 'value', ...keyType(keyName) });
       }
     }
   }
   return names;
 }
 
-function annotatedKind(annotation: string): TemplateCodeKind | undefined {
-  const type = annotation.replace(/^:\s*/, '').trim();
+function annotatedKind(type: string): TemplateCodeKind | undefined {
   if (/\[\]$|^(readonly\s+)?(Readonly)?Array</.test(type)) {
     return 'list';
   }

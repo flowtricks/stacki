@@ -2,7 +2,8 @@
 // nowhere else: a loop's callback and an expression's function (an IIFE, a `.then` callback) give the statements
 // before their markup, the span those statements occupy, and the names they declare with a cheap kind; markup
 // written first, a callback written as an expression, a template literal that only looks like markup and text past
-// the limits give nothing; early and multiple returns say `around`, never a wrong span.
+// the limits give nothing; early and multiple returns say `around`, never a wrong span. Typed declarations of every
+// form carry the type they are written with, and malformed ones leave a Code row that offers no names.
 // Method: parse fixture pages with the shipping Astro parser (with offsets), take each loop's source and each
 // expression's text from the model as the Navigator does, and read them; every span is checked against the file's
 // own text at the node's offset. Then the bounds, garbage text and the cache, straight against the reader.
@@ -160,5 +161,60 @@ test('the bounds hold, garbage never throws, and the cache stays bounded', () =>
   }
   for (let index = 0; index < TEMPLATE_CODE_LIMITS.cacheEntriesMax + 20; index++) {
     assert.equal(readTemplateCode(`{items.map((item) => { const v${index} = 1; return <li/>; })}`, 'loop')?.names[0]?.name, `v${index}`);
+  }
+});
+
+// Every typed declaration form, in a loop's callback, an IIFE and a conditional's callback.
+const TYPED = [
+  'const x: Foo = make();',
+  'let y: string[] = [];',
+  'const { a, b: c }: Props = props;',
+  'const z = foo as Bar;',
+  'const w = <T,>(v: T) => v;',
+  'const s = { k: 1 } satisfies Record<string, number>;',
+  'const m: Map<string, Array<number>> = new Map();',
+  'let q!: number;',
+  'const [e, f]: [number, string] = pair;',
+  'using r = open();',
+  'await using t = open();',
+].join(' ');
+const TYPED_NAMES = [
+  'x:value:Foo',
+  'y:list:string[]',
+  'a:value:Props["a"]',
+  'c:value:Props["b"]',
+  'z:value:Bar',
+  'w:value:',
+  's:value:Record<string, number>',
+  'm:value:Map<string, Array<number>>',
+  'q:number:number',
+  'e:value:',
+  'f:value:',
+  'r:value:',
+  't:value:',
+];
+const typedNames = (code: TemplateCode | undefined) => code?.names.map((entry) => `${entry.name}:${entry.kind}:${entry.type ?? ''}`);
+
+test('typed declarations are read with the type they are written with, wherever the code is', () => {
+  const loop = codeOf(`<ul>{items.map(async (item) => { ${TYPED} return <li>{x}</li>; })}</ul>\n`, 'map');
+  assert.deepEqual(typedNames(loop), TYPED_NAMES);
+  const iife = codeOf(`<div>{(async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'expr');
+  assert.deepEqual(typedNames(iife), TYPED_NAMES);
+  const conditional = codeOf(`<div>{cond && (async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'expr');
+  assert.deepEqual(typedNames(conditional), TYPED_NAMES);
+  // A written type wins over the initializer's kind: a list asserted to be text is text.
+  assert.deepEqual(typedNames(readTemplateCode('{items.map((i) => { const t = [1] as unknown as string; const n: number = "3"; return <li/>; })}', 'loop')), [
+    't:text:string',
+    'n:number:number',
+  ]);
+});
+
+test('malformed typed declarations never crash and leave a generic Code row with no names', () => {
+  for (const broken of ['const x: = 1;', 'const : Foo = 2;', 'let y: string[ = [];', 'const z: Map<string = new Map();', 'const { a }: = b;']) {
+    const loop = readTemplateCode(`{items.map((item) => { ${broken} return <li/>; })}`, 'loop');
+    assert.ok(loop !== undefined, `${broken} still shows as code`);
+    assert.deepEqual(loop.names, [], `${broken} offers no names`);
+    const expression = readTemplateCode(`{(() => { ${broken} return <p/>; })()}`, 'expression');
+    assert.deepEqual(expression?.names, [], `${broken} offers no names in an expression`);
   }
 });
