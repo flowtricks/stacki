@@ -1,70 +1,37 @@
-/* The Site settings screen, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css). Settings are set
-   apart by background fills, as across the app; none draws a border or a divider. It lives in the Settings panel's
-   width (260px and up), so every row wraps rather than scrolls sideways. */
-.site-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+/* The Site settings screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css);
+   what is here is only what the screen adds. Nothing draws a border, a divider or a card per setting. It lives in the
+   Settings panel's width (260px and up), so every row wraps rather than scrolls sideways. */
+.site-screen {
+  gap: 18px;
 }
-.site-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 8px;
-  border-radius: var(--radius);
-  background: var(--bg-hover);
+.site-chips:empty {
+  display: none;
 }
-.site-field-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 22px;
-  min-width: 0;
+.site-made {
+  cursor: help;
 }
-.site-field-label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  color: var(--text);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.site-input {
-  width: 100%;
-  min-width: 0;
-}
-.site-input:disabled {
-  opacity: 0.7;
-}
-/* Not set: Astro's default shows as the placeholder, quieter than a written value. */
-.site-field[data-state='unset'] .site-input::placeholder {
-  color: var(--text-faint);
-}
-.site-dropdown {
-  width: 100%;
-  min-width: 0;
-}
-.site-pair {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.site-code-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-width: 0;
+.site-made:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 .site-written {
   max-width: 100%;
   overflow-wrap: anywhere;
   font-size: 10.5px;
+}
+/* A package or variable name inside a quiet chip: the chip is the background, the name keeps its code colours. */
+.site-chip-code {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+/* Shared with the Packages screen, which draws its small links, dropdowns and package names the same way. */
+.site-dropdown {
+  width: 100%;
+  min-width: 0;
 }
 .site-link {
   display: inline-flex;
@@ -81,21 +48,6 @@
 .site-link:hover:not(:disabled) {
   background: var(--bg-active);
   color: var(--text);
-}
-.site-fact {
-  min-width: 0;
-}
-.site-fact-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 0;
-}
-.site-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
 }
 .site-tag {
   max-width: 100%;

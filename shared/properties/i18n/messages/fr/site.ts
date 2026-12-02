@@ -45,8 +45,13 @@ export const messages = {
   'site.error.unreadable': 'astro.config ne peut pas être lu sans risque, donc il n’a pas été modifié.',
   'site.error.unusualConfig': 'astro.config est écrit d’une façon que Stacki ne peut pas modifier sans risque. Modifiez-le en code.',
   'site.facts.adapter': 'Adaptateur d’hébergement',
+  'site.facts.adapterHelp':
+    'Le paquet qui prépare votre site pour son hébergeur, lorsque les pages sont créées à chaque visite. Il est configuré à la publication.',
   'site.facts.env': 'Variables d’environnement',
+  'site.facts.envCount': { one: '{count} déclarée', other: '{count} déclarées' },
+  'site.facts.envHelp': 'Les noms que astro.config déclare dans env.schema. Leurs valeurs restent chez votre hébergeur, jamais ici.',
   'site.facts.integrations': 'Extensions',
+  'site.facts.integrationsHelp': 'Extensions Astro utilisées par ce site. Ajoutez-les, retirez-les ou changez-les dans Paquets.',
   'site.facts.noAdapter': 'Aucun',
   'site.facts.noEnv': 'Aucune déclarée',
   'site.facts.noIntegrations': 'Aucune',
@@ -54,12 +59,12 @@ export const messages = {
   'site.facts.openPackages': 'Gérer dans Paquets',
   'site.facts.openRedirects': 'Ouvrir',
   'site.facts.output': 'Mode d’hébergement',
+  'site.facts.outputHelp': 'La façon dont les pages sont créées, sauf si une page choisit la sienne dans Réglages de la page.',
   'site.facts.redirectCount': { one: '{count} dans astro.config', other: '{count} dans astro.config' },
   'site.facts.redirects': 'Redirections',
-  'site.facts.server': 'Serveur (pages créées à la demande)',
+  'site.facts.redirectsHelp': 'Anciennes adresses qui envoient les visiteurs vers de nouvelles. Ajoutez-les et modifiez-les dans Redirections.',
   'site.facts.someByCode': 'Certaines définies par du code',
   'site.facts.someByCodeHelp': 'Une partie de la liste des extensions est construite par du code, donc elle peut en contenir plus que ce qui est affiché.',
-  'site.facts.static': 'Statique (pages créées à l’avance)',
   'site.field.base': 'Chemin de base',
   'site.field.baseHelp':
     'À utiliser seulement si le site vit dans un dossier de son domaine, comme example.com/docs. Chaque page et chaque fichier passe en dessous, donc les liens écrits depuis / risquent de casser.',
@@ -137,7 +142,8 @@ export const messages = {
   'site.section.address': 'Adresse du site',
   'site.section.addressHelp': 'Où se trouve votre site sur le web.',
   'site.section.hosting': 'Hébergement et extensions',
-  'site.section.hostingHelp': 'Affiché, pas modifiable ici. Le mode d’hébergement relève de la publication ; les extensions seront gérées avec les paquets.',
+  'site.section.hostingHelp':
+    'Affiché, pas modifiable ici. Chaque page choisit comment elle est créée dans Réglages de la page, et les extensions se gèrent dans Paquets.',
   'site.section.images': 'Images', // same
   'site.section.imagesHelp': 'Comment Astro gère les images par défaut.',
   'site.section.languages': 'Langues du site',

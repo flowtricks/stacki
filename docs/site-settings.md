@@ -12,7 +12,7 @@ the shared config engine, that never rewrites what it cannot read.
 | Nested settings by path (read, set, add, take out), as text, never run | `electron/project/astroConfig/configPaths.ts` |
 | Describe, plan, impact, service | `electron/project/siteSettings/` (one `SiteSettingsService`) |
 | One write step, undo store, plain text port | `electron/project/changeSteps/` (shared with Redirects) |
-| Screen | `src/features/siteSettings/`, behind `SiteSettingsHost` (`src/lib/siteSettingsHost.ts`) |
+| Screen | `src/features/siteSettings/`, behind `SiteSettingsHost` (`src/lib/siteSettingsHost.ts`); drawn with the shared settings list (`src/ui/settingsList/`, design in [site-settings-screen.md](site-settings-screen.md)) |
 | Review window, `{}` view, screen life | `src/ui/settingsSource/` (shared with Redirects) |
 | Desktop host | `electron/handlers/siteSettingsHandlers.ts`, `src/ipc/siteSettingsBridge.ts`, `src/app/shell/DesktopSiteSettings.tsx` |
 

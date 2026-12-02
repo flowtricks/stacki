@@ -1,15 +1,18 @@
 // Site languages: which languages the site has, the default one, and whether the default's addresses carry its
-// code. Astro takes a language setup only whole (a default among the languages), so the controls change them
-// together: listing languages for the first time also names the first as the default, and turning languages off
-// takes the setup out. Pages are never created, moved or translated here. Custom routing and per-domain setups
-// stay in code (shown read-only).
+// code, as rows of the Site languages group. Astro takes a language setup only whole (a default among the
+// languages), so the controls change them together: listing languages for the first time also names the first as
+// the default, and turning languages off takes the setup out. Pages are never created, moved or translated here.
+// Custom routing and per-domain setups stay in code (one read-only row).
 import { useEffect, useState } from 'react';
 import { parseFieldValue, type SiteChange, type SiteFieldView } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
-import InfoHint from '../../ui/InfoHint';
-import { CodeState, SiteField } from './SiteField';
+import { SettingsRow } from '../../ui/settingsList/SettingsRow';
+import { SettingsAction } from '../../ui/settingsList/SettingsRowParts';
+import { CodeStateControl, WrittenValue } from './SiteCodeState';
+import { SiteField } from './SiteField';
+import { SITE_FIELD_ICONS } from './siteIcons';
 import { SITE_FIELD_KEYS } from './siteSettingsText';
 
 function localesOf(view: SiteFieldView | undefined): readonly string[] | undefined {
@@ -61,7 +64,7 @@ function LocalesInput({
   return (
     <input
       type="text"
-      className="site-input"
+      className="site-input settings-input"
       value={draft}
       disabled={!editable}
       aria-invalid={invalid}
@@ -100,60 +103,77 @@ export function SiteLanguages({
   const prefixView = fields.find((view) => view.field === 'i18nPrefixDefault');
   const locales = localesOf(localesView);
   const fallback = fallbackView?.state === 'value' && typeof fallbackView.value === 'string' ? fallbackView.value : undefined;
+  const LocalesIcon = SITE_FIELD_ICONS.i18nLocales;
+  const DefaultIcon = SITE_FIELD_ICONS.i18nDefaultLocale;
+  const localesRow = {
+    icon: <LocalesIcon size={16} />,
+    label: translate(SITE_FIELD_KEYS.i18nLocales.label),
+    help: translate(SITE_FIELD_KEYS.i18nLocales.help),
+  };
   const byCode = [fallbackView, localesView].some((view) => view?.state === 'code' || view?.state === 'unsupported');
   if (byCode) {
     const written = [fallbackView, localesView].find((view) => view?.state === 'unsupported');
-    return <CodeState written={written?.state === 'unsupported' ? written.written : undefined} openCode={openCode} translate={translate} />;
+    return written?.state === 'unsupported' ? (
+      <SettingsRow
+        {...localesRow}
+        attributes={{ 'data-field': 'i18nLocales', 'data-state': 'unsupported' }}
+        control={<CodeStateControl written="other" openCode={openCode} />}
+        below={<WrittenValue text={written.written} />}
+      />
+    ) : (
+      <SettingsRow
+        {...localesRow}
+        attributes={{ 'data-field': 'i18nLocales', 'data-state': 'code' }}
+        control={<CodeStateControl written="code" openCode={openCode} />}
+      />
+    );
   }
   const off = locales === undefined && fallback === undefined;
   return (
-    <div className="site-fields">
-      <div className="site-field" data-field="i18nLocales" data-state={off ? 'unset' : 'value'}>
-        <div className="site-field-head">
-          <span className="site-field-label">
-            {translate(SITE_FIELD_KEYS.i18nLocales.label)}
-            <InfoHint text={translate(SITE_FIELD_KEYS.i18nLocales.help)} />
-          </span>
-          {!off && editable && (
-            <button
-              type="button"
-              className="site-link"
-              onClick={() =>
-                propose([
-                  { field: 'i18nDefaultLocale', value: undefined },
-                  { field: 'i18nLocales', value: undefined },
-                ])
-              }
-            >
-              {translate('site.languages.off')}
-            </button>
-          )}
-        </div>
-        <LocalesInput current={locales} fallback={fallback} editable={editable} propose={propose} />
-      </div>
+    <>
+      <SettingsRow
+        {...localesRow}
+        attributes={{ 'data-field': 'i18nLocales', 'data-state': off ? 'unset' : 'value' }}
+        {...(!off && editable
+          ? {
+              control: (
+                <SettingsAction
+                  label={translate('site.languages.off')}
+                  onClick={() =>
+                    propose([
+                      { field: 'i18nDefaultLocale', value: undefined },
+                      { field: 'i18nLocales', value: undefined },
+                    ])
+                  }
+                />
+              ),
+            }
+          : {})}
+        wide={<LocalesInput current={locales} fallback={fallback} editable={editable} propose={propose} />}
+      />
       {!off && locales !== undefined && (
-        <div className="site-field" data-field="i18nDefaultLocale" data-state="value">
-          <div className="site-field-head">
-            <span className="site-field-label">
-              {translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
-              <InfoHint text={translate(SITE_FIELD_KEYS.i18nDefaultLocale.help)} />
-            </span>
-          </div>
-          <Dropdown<string>
-            ariaLabel={translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
-            className="site-dropdown"
-            value={fallback ?? locales[0] ?? ''}
-            disabled={!editable}
-            options={locales.map((locale) => ({ value: locale, label: locale }))}
-            onChange={(next) => {
-              if (next !== fallback) {
-                propose([{ field: 'i18nDefaultLocale', value: next }]);
-              }
-            }}
-          />
-        </div>
+        <SettingsRow
+          icon={<DefaultIcon size={16} />}
+          label={translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
+          help={translate(SITE_FIELD_KEYS.i18nDefaultLocale.help)}
+          attributes={{ 'data-field': 'i18nDefaultLocale', 'data-state': 'value' }}
+          control={
+            <Dropdown<string>
+              ariaLabel={translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
+              className="site-dropdown settings-dropdown"
+              value={fallback ?? locales[0] ?? ''}
+              disabled={!editable}
+              options={locales.map((locale) => ({ value: locale, label: locale }))}
+              onChange={(next) => {
+                if (next !== fallback) {
+                  propose([{ field: 'i18nDefaultLocale', value: next }]);
+                }
+              }}
+            />
+          }
+        />
       )}
       {!off && prefixView !== undefined && <SiteField view={prefixView} editable={editable} propose={propose} openCode={openCode} />}
-    </div>
+    </>
   );
 }
