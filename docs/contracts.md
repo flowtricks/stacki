@@ -1244,7 +1244,10 @@ in the same popup when a project is open.
 `codeChips` (Settings > Editor > Code, "Show CSS chips in code"; default on, kept per person in
 `settings.json`) draws CSS values in the code editors as chips: variables as the purple chip, easings,
 clip-paths, shadows and gradients with a small preview that opens the Style panel's editor for that
-value (`src/features/style/codeChips/`). It changes only what is drawn: the text, a copy and every save
+value (`src/features/style/codeChips/`). A stylesheet draws them throughout; markup (an `.astro` or HTML
+file, in the code panel or a file's code window, which opens each file in its own language) in its
+`<style>` blocks and quoted `style` attributes, never its frontmatter, scripts or `{…}` expressions
+(`markupCssRegions.ts`). It changes only what is drawn: the text, a copy and every save
 are the CSS as written. Turned off, each open editor shows plain CSS at once. Studio and the demo have
 no app settings file and keep the default.
 

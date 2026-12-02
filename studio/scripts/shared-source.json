@@ -2531,6 +2531,7 @@
     "src/features/style/codeChips/cssColorNames.ts",
     "src/features/style/codeChips/cssValueChips.ts",
     "src/features/style/codeChips/keywordOptions.tsx",
+    "src/features/style/codeChips/markupCssRegions.ts",
     "src/features/style/components/ClassPicker.css",
     "src/features/style/components/ClassPicker.tsx",
     "src/features/style/components/CodeVariables.tsx",

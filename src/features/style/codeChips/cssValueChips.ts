@@ -3,6 +3,10 @@ import { isEasing } from '../model/transition';
 import { gradientFitsEditor, parseGradient } from '../model/gradient';
 import { CSS_COLOR_NAMES } from './cssColorNames';
 import { isKeywordOf, isKeywordProperty, type KeywordPropertyName } from './keywordOptions';
+import { markupCssRegions } from './markupCssRegions';
+
+// Where markup's CSS is: re-exported, so the scanner stays the one place callers read regions from.
+export { markupCssRegions, styleBlocks, STYLE_ATTRIBUTES_MAX, STYLE_BLOCKS_MAX } from './markupCssRegions';
 
 // Where CSS code holds a value the Style panel has a control for, so a code editor can draw a chip
 // there (codeChipsExtension.ts): each `var(--…)` reference, each easing, each clip-path, each box- or
@@ -18,13 +22,13 @@ import { isKeywordOf, isKeywordProperty, type KeywordPropertyName } from './keyw
 //
 // The scan reads the text as it is and never changes it. It is a bounded character scan rather than
 // the editor's syntax tree because the same answer is needed for a stylesheet, for the `<style>`
-// blocks inside markup (an Astro file, the style tag setting), and in a test with no editor at all;
+// blocks and `style` attributes inside markup (an Astro file, the style tag setting; markupCssRegions.ts), and in a test with no editor at all;
 // the tree for markup is a mixed parse that is only complete for the part on screen.
 //
 // A chip covers text the value already has: a variable chip is drawn over its reference, and every
 // other chip sits in front of the value it opens. Writing a value back replaces exactly that range.
 
-/** What the text is: a stylesheet (a CSS file, a rule), or markup whose `<style>` blocks hold CSS. */
+/** What the text is: a stylesheet (a CSS file, a rule), or markup whose `<style>` blocks and `style` attributes hold CSS. */
 export type CssChipText = 'stylesheet' | 'markup';
 
 /** A range of the text, `from` inclusive and `to` exclusive. */
@@ -73,8 +77,6 @@ export type CssValueChipKind = CssValueChip['kind'];
 export const CHIP_TEXT_CHARS_MAX = 400_000;
 /** The most chips one text gets; past it the rest of the text is shown as written. */
 export const CHIPS_MAX = 4_000;
-/** The most `<style>` blocks read in one markup text. */
-export const STYLE_BLOCKS_MAX = 256;
 /** How far ahead a line is read to see whether it starts a declaration of its own. */
 const DECLARATION_START_CHARS_MAX = 128;
 
@@ -165,7 +167,7 @@ export function cssValueChips(text: string, kind: CssChipText): readonly CssValu
     return [];
   }
   const chips: CssValueChip[] = [];
-  const regions = kind === 'stylesheet' ? [{ from: 0, to: text.length }] : styleBlocks(text);
+  const regions = kind === 'stylesheet' ? [{ from: 0, to: text.length }] : markupCssRegions(text);
   for (const region of regions) {
     scanDeclarations(text, region, (declaration) => declarationChips(text, declaration, chips));
     if (chips.length >= CHIPS_MAX) {
@@ -185,40 +187,6 @@ export function cssValueChips(text: string, kind: CssChipText): readonly CssValu
     }
   }
   return kept;
-}
-
-/** The CSS inside each `<style>` block of markup: between the opening tag's `>` and `</style`. */
-export function styleBlocks(text: string): readonly CssChipRange[] {
-  const blocks: CssChipRange[] = [];
-  const lower = text.toLowerCase();
-  let cursor = 0;
-  for (let count = 0; count < STYLE_BLOCKS_MAX; count++) {
-    const open = lower.indexOf('<style', cursor);
-    if (open < 0) {
-      break;
-    }
-    const nameEnd = lower.charAt(open + '<style'.length);
-    // `<styles>` or `<style-guide>` is another element.
-    if (nameEnd !== '>' && nameEnd !== '/' && !/\s/.test(nameEnd)) {
-      cursor = open + 1;
-      continue;
-    }
-    const openEnd = lower.indexOf('>', open);
-    if (openEnd < 0) {
-      break;
-    }
-    const close = lower.indexOf('</style', openEnd);
-    const to = close < 0 ? text.length : close;
-    if (to > openEnd + 1) {
-      blocks.push({ from: openEnd + 1, to });
-    }
-    if (close < 0) {
-      break;
-    }
-    cursor = close + 1;
-  }
-  assert(blocks.length <= STYLE_BLOCKS_MAX, 'styleBlocks: the block count is bounded');
-  return blocks;
 }
 
 /** One declaration as it was found: its property and the range of its value (empty while unwritten). */
