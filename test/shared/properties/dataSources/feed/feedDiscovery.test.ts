@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { discoverFeeds, FEED_DISCOVERY_LIMITS } from '#dist/shared/properties/dataSources/feed/feedDiscovery.js';
+import { timeGrowth } from '../../../../helpers/scaleFixtures.ts';
 
 const PAGE = 'https://site.example/blog/';
 
@@ -42,8 +43,18 @@ test('bounds: at most 8 feeds, 400 link tags and the first 512 KB of the page ar
   assert.deepEqual(discoverFeeds(late, PAGE), [], 'a feed past the 400th link tag is not read');
   const far = `${' '.repeat(FEED_DISCOVERY_LIMITS.pageCharsMax)}<link rel="alternate" type="application/rss+xml" href="/far.xml">`;
   assert.deepEqual(discoverFeeds(far, PAGE), []);
-  const started = Date.now();
-  discoverFeeds(`<link ${'a'.repeat(FEED_DISCOVERY_LIMITS.pageCharsMax)}`, PAGE);
-  discoverFeeds('<link rel="alternate" '.repeat(30_000), PAGE);
-  assert.ok(Date.now() - started < 2_000, 'hostile pages are scanned in linear time');
+  // Linear, measured against itself: the same hostile pages at an eighth of the size and at full size. Linear work
+  // grows about 8x; quadratic, 64x.
+  const hostile = (fraction: number) => [
+    `<link ${'a'.repeat(Math.floor(FEED_DISCOVERY_LIMITS.pageCharsMax * fraction))}`,
+    '<link rel="alternate" '.repeat(Math.floor(30_000 * fraction)),
+  ];
+  const [smallPages, largePages] = [hostile(1 / 8), hostile(1)];
+  const scan = (pages: readonly string[]) => () => {
+    for (const page of pages) {
+      discoverFeeds(page, PAGE);
+    }
+  };
+  const growth = timeGrowth({ small: scan(smallPages), large: scan(largePages) });
+  assert.ok(growth < 24, `hostile pages are scanned in linear time (8x the page took ${growth.toFixed(1)}x as long)`);
 });

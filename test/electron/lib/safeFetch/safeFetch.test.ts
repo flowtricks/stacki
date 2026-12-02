@@ -16,6 +16,8 @@ import { SAFE_FETCH_LIMITS } from '#dist/electron/lib/safeFetch/safeFetchLimits.
 import { createTestSafeFetch, TEST_SEAMS_VARIABLE } from '#dist/electron/lib/safeFetch/safeFetchTesting.js';
 import type { SafeFetchRequestInput } from '#dist/electron/lib/safeFetch/safeFetcher.js';
 import { PUBLIC_IPV4, PUBLIC_IPV6, startTestServer, testFetch } from '../../../helpers/safeFetchServer.ts';
+import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
+import { waitFor } from '../../../helpers/waitFor.js';
 
 const json = (body: unknown) => JSON.stringify(body);
 
@@ -303,10 +305,22 @@ test('time: a server that drips its body or never answers runs into the deadline
   });
   const { fetcher } = testFetch(server.port);
   const base = `https://data.example.com:${server.port}`;
-  const started = Date.now();
-  assert.deepEqual(await fetcher(request(`${base}/drip`, { expect: 'text', timeoutMs: 1_000 })), { ok: false, error: { code: 'timeout', timeoutMs: 1_000 } });
-  assert.deepEqual(await fetcher(request(`${base}/silent`, { timeoutMs: 1_000 })), { ok: false, error: { code: 'timeout', timeoutMs: 1_000 } });
-  assert.ok(Date.now() - started < 5_000, 'both ended near their deadline');
+  // Near the deadline, not at it: the deadline plus the time to see it and tear the connection down, which a slower
+  // machine is given in proportion (scaleFixtures.ts). A deadline that restarted on every dripped byte never ends.
+  const deadlineMs = 1_000;
+  const endedWithinMs = deadlineMs + Math.round(1_500 * measureSpeedFactor());
+  for (const [route, expect] of [
+    ['/drip', 'text'],
+    ['/silent', 'json'],
+  ] as const) {
+    const started = performance.now();
+    assert.deepEqual(await fetcher(request(`${base}${route}`, { expect, timeoutMs: deadlineMs })), {
+      ok: false,
+      error: { code: 'timeout', timeoutMs: deadlineMs },
+    });
+    const endedAfterMs = performance.now() - started;
+    assert.ok(endedAfterMs <= endedWithinMs, `${route} ended near its deadline (${Math.round(endedAfterMs)} ms, bound ${endedWithinMs} ms)`);
+  }
 });
 
 test('content: a web page instead of data, and a body that lies about its type, are refused', async (context) => {
@@ -379,24 +393,27 @@ test('concurrency: requests past the per-host bound wait, past the queue they ar
     });
   });
   const admission = { ...SAFE_FETCH_LIMITS, inFlightMax: 3, inFlightPerHostMax: 2, queueDepthMax: 2 };
-  const { fetcher } = testFetch(server.port, { admission });
+  const { fetcher, lookups } = testFetch(server.port, { admission });
   const url = `https://data.example.com:${server.port}/`;
   const running = Array.from({ length: 4 }, () => fetcher(request(url)));
   const refused = await fetcher(request(url));
   assert.deepEqual(refused, { ok: false, error: { code: 'busy' } }, 'two in flight and two queued: the fifth is refused');
-  await waitFor(() => held.length === 2);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await waitUntil('two requests at the host', () => held.length === 2);
+  // Admission is decided when each request is made: two started and two were queued (the fifth found the queue full).
+  // A request resolves its name only once admitted, so two lookups for four requests is two let through, at once.
+  assert.equal(lookups.length, 2, 'only two were admitted; the others wait for a slot');
   assert.equal(held.length, 2, 'only two reached the host at once');
-  // Release whatever reached the host until all four are done: the queued two start as slots free up.
+  // Release whatever reached the host until all four are done: the queued two start as slots free up. Each round
+  // releases at least one of the four, so four rounds are enough.
   let settled = false;
   const all = Promise.all(running).finally(() => {
     settled = true;
   });
-  for (let attempt = 0; attempt < 200 && !settled; attempt += 1) {
+  for (let round = 0; round < 4 && !settled; round += 1) {
+    await waitUntil('a request at the host, or all four done', () => settled || held.length > 0);
     for (const release of held.splice(0)) {
       release();
     }
-    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   await all;
   const outcomes = await Promise.all(running);
@@ -407,13 +424,13 @@ test('concurrency: requests past the per-host bound wait, past the queue they ar
   let now = 0;
   const limited = testFetch(server.port, { admission: { ...SAFE_FETCH_LIMITS, perHostRequestsPerWindowMax: 1 }, now: () => now });
   const first = limited.fetcher(request(url));
-  await waitFor(() => held.length === 1);
+  await waitUntil('one request at the host', () => held.length === 1);
   assert.deepEqual(await limited.fetcher(request(url)), { ok: false, error: { code: 'rate-limited' } });
   held.splice(0)[0]?.();
   assert.equal(codeOf(await first), 'ok');
   now += SAFE_FETCH_LIMITS.rateWindowMs;
   const later = limited.fetcher(request(url));
-  await waitFor(() => held.length === 1);
+  await waitUntil('one request at the host', () => held.length === 1);
   held.splice(0)[0]?.();
   assert.equal(codeOf(await later), 'ok', 'the window moved on');
 });
@@ -507,12 +524,6 @@ test('test seams are refused without their variable, and no source file imports 
   assert.deepEqual(importers, []);
 });
 
-async function waitFor(condition: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    if (condition()) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  assert.fail('waitFor: the condition never held');
+async function waitUntil(what: string, condition: () => boolean): Promise<void> {
+  await waitFor({ what, read: condition, until: (held: boolean) => held });
 }

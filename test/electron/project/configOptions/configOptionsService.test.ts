@@ -17,6 +17,7 @@ import { ConfigOptionsService } from '#dist/electron/project/configOptions/confi
 import { parseConfigChangeRequest, type ConfigOptionsState, type OptionView } from '#dist/shared/properties/configOptions/configOptionsContract.js';
 import { parseConfigChanged, parseConfigOptionsState, parseConfigPlan, parseConfigResult } from '#dist/shared/properties/configOptions/configOptionsReplies.js';
 import { CONFIG_OPTIONS_LIMITS } from '#dist/shared/properties/configOptions/configOptionsLimits.js';
+import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 
 const ALL = { config: true, code: true };
 
@@ -294,9 +295,12 @@ test('a config at the size bound is read; one past it only looks, and replies st
   const large = filler.repeat(Math.floor((1_000_000 - base.length) / filler.length)) + base;
   const root = scratch(context, large);
   const service = new ConfigOptionsService({ port: plainTextPort });
+  // 5 s on the reference machine, scaled by how much slower this one runs the same fixed workload (scaleFixtures.ts).
+  const readMsBound = Math.round(5_000 * measureSpeedFactor());
   const started = performance.now();
   const state = described(service, root);
-  assert.ok(performance.now() - started < 5000, 'a large config is read in bounded time');
+  const readMs = performance.now() - started;
+  assert.ok(readMs <= readMsBound, `a large config is read in bounded time (${Math.round(readMs)} ms, bound ${readMsBound} ms)`);
   assert.deepEqual(view(state, 'outDir'), { id: 'outDir', state: 'value', value: './dist', code: "outDir: './dist'" });
   const over = scratch(context, `${filler.repeat(5000)}${base}`);
   assert.equal(described(service, over).block, 'config-unreadable');

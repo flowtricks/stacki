@@ -38,6 +38,14 @@ const hit = (name: string, extra: Record<string, unknown> = {}) => ({
 });
 
 async function registry(context: Parameters<typeof startTestServer>[0], seen: string[]) {
+  // The slow search's answers, held until the test releases them, so the registry has not answered while the client
+  // decides: an "offline" can only be the client's own deadline.
+  const slowAnswers: (() => void)[] = [];
+  context.after(() => {
+    for (const answer of slowAnswers.splice(0)) {
+      answer();
+    }
+  });
   const server = await startTestServer(context, (request, response) => {
     const url = request.url ?? '';
     seen.push(`${request.headers.host ?? ''}${url}`);
@@ -61,7 +69,7 @@ async function registry(context: Parameters<typeof startTestServer>[0], seen: st
     } else if (url === '/-/v1/search?text=huge&size=20') {
       json(response, { objects: [hit('big', { description: 'x'.repeat(3 * 1024 * 1024) })] });
     } else if (url === '/-/v1/search?text=slow&size=20') {
-      setTimeout(() => json(response, { objects: [] }), 3000);
+      slowAnswers.push(() => json(response, { objects: [] }));
     } else if (url === '/-/v1/search?text=away&size=20') {
       response.writeHead(302, { location: 'https://other.example.com/-/v1/search?text=away' });
       response.end();
@@ -102,7 +110,7 @@ async function registry(context: Parameters<typeof startTestServer>[0], seen: st
     const timeoutMs = request.url.includes('text=slow') ? 1000 : request.timeoutMs;
     return fetcher({ ...request, timeoutMs, url: `${HOSTS[origin] ?? ''}${request.url.slice(origin.length)}` });
   };
-  return { fetcher: swapped };
+  return { fetcher: swapped, slowAnswers };
 }
 
 test('a search page is parsed; the wrong shape, a huge page and hostile names never become data', async (context) => {
@@ -127,10 +135,10 @@ test('a search page is parsed; the wrong shape, a huge page and hostile names ne
 
 test('a slow registry is offline, never a hang; a redirect is refused and its target never asked', async (context) => {
   const seen: string[] = [];
-  const client = new RegistryClient((await registry(context, seen)).fetcher);
-  const started = Date.now();
+  const { fetcher, slowAnswers } = await registry(context, seen);
+  const client = new RegistryClient(fetcher);
   assert.deepEqual(await client.search('slow'), { ok: false, error: 'offline' });
-  assert.ok(Date.now() - started < 2800);
+  assert.equal(slowAnswers.length, 1, 'the registry had not answered: the client gave up at its own deadline');
   assert.deepEqual(await client.search('away'), { ok: false, error: 'registry' });
   assert.deepEqual(await client.firstPublished('moved', NOW), { ok: false, error: 'registry' });
   assert.deepEqual(

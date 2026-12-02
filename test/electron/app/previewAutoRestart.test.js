@@ -12,7 +12,9 @@
 //   8. with it off again, the dot shows itself when the server dies, and hides once it is back.
 // Method: one launch of the built app on a temporary copy of test/fixtures/preview-restart (test/helpers/
 // previewRestartApp.js). Real keyboard and mouse input for what a person does; files written to disk for what another
-// tool does. Main's restart notices are recorded in the window as they arrive. Every wait is for a stated condition.
+// tool does. Main's restart notices and change reports are recorded in the window as they arrive. Every wait is for a
+// stated condition: "nothing more happened" is shown with an ordering barrier (a later change main must report after
+// any earlier one), and "a minute later" by moving the window's clock on, which the restart cap reads.
 // STACKI_PREVIEW_RESTART_SHOTS=<folder> saves screenshots of the dot hidden and shown, its menu, the restart
 // placeholder and the offer.
 const { test, before, after } = require('node:test');
@@ -21,7 +23,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { missingRequirement, openPreviewRestartApp } = require('../../helpers/previewRestartApp.js');
-const { waitFor, waitForSteady } = require('../../helpers/waitFor.js');
+const { MOTION_SETTLED_EXPRESSION, waitFor, waitForSteady } = require('../../helpers/waitFor.js');
 
 const skip = missingRequirement();
 const SHOTS = process.env.STACKI_PREVIEW_RESTART_SHOTS;
@@ -29,14 +31,18 @@ const SCROLL_PX = 1_600;
 let app;
 
 const config = (redirects) => `import { defineConfig } from 'astro/config';\n\nexport default defineConfig({ redirects: ${JSON.stringify(redirects)} });\n`;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// The restart scheduler's own times (src/features/preview/server/restartScheduler.ts, typingWatch.ts).
+const SCHEDULE = { debounceMs: 1_000, holdPollMs: 1_000, autoRestartWindowMs: 60_000 };
+// A bound on keys typed while the restart is held: at a key per few round trips, far past the seconds needed.
+const TYPED_KEYS_MAX = 2_000;
 
 async function shot(name, take) {
   if (SHOTS === undefined) {
     return;
   }
   fs.mkdirSync(SHOTS, { recursive: true });
-  await sleep(600); // Popups and toasts scale and fade in; the picture is of them at rest.
+  // Popups and toasts scale and fade in; the picture is of them at rest.
+  await waitFor({ what: 'motion settled', read: () => app.window.evaluate(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
   await take(path.join(SHOTS, `${name}.png`));
 }
 
@@ -67,6 +73,15 @@ const frameScroll = () => app.inFrame(() => window.scrollY).catch(() => -1);
 const crumb = () => app.window.evaluate(() => document.querySelector('.crumbs .crumb.last')?.textContent ?? '');
 const origin = async () => new URL(await app.address()).origin;
 
+// After a restart: nothing that main reported later asks for another. Every report up to a barrier is in, and none of
+// them is a trigger (a trigger is the only thing that restarts by itself), so no restart is pending.
+async function assertNoTriggerSince(begunAtMs) {
+  await app.barrier();
+  const later = (await app.changes()).filter((report) => report.kind === 'trigger' && report.arrivedAtMs > begunAtMs);
+  assert.deepEqual(later, [], 'no trigger after the restart began');
+}
+const lastBegun = async () => (await app.restarts()).filter((notice) => notice.kind === 'begun').at(-1);
+
 before(async () => {
   if (skip === undefined) {
     app = await openPreviewRestartApp();
@@ -78,7 +93,7 @@ after(async () => {
 });
 
 test('the server status dot is hidden by default', { skip }, async () => {
-  await sleep(500);
+  await waitForSteady({ what: 'the titlebar at rest without the dot', read: () => app.dot().count(), until: (count) => count === 0 });
   assert.equal(await app.dot().count(), 0);
   await shot('dot-hidden', (file) => app.shotTitlebar(file));
 });
@@ -100,7 +115,8 @@ test('an astro.config edit restarts the preview once, back on the same page, scr
   const selected = await waitFor({ what: 'the heading selected', read: crumb, until: (text) => text === 'h2' });
   await app.inFrame((top) => window.scrollTo(0, top), SCROLL_PX);
   await waitFor({ what: 'the page scrolled', read: frameScroll, until: (top) => Math.abs(top - SCROLL_PX) <= 2 });
-  await sleep(300); // The frame's scroll report reaches the app on its next frame.
+  // The frame's scroll report reaches the app on its next frame: the restart brings back the scroll last reported.
+  await waitFor({ what: 'the scroll reported to the app', read: app.pageScrolls, until: (tops) => tops.length > 0 && Math.abs(tops.at(-1) - SCROLL_PX) <= 2 });
   const before = await app.begunCount();
 
   app.writeFile('astro.config.mjs', config({ '/old': '/about' }));
@@ -131,7 +147,7 @@ test('an astro.config edit restarts the preview once, back on the same page, scr
   assert.equal(await window.locator('.preview-frame-wrap .preview-cover, .preview-frame-wrap .ui-skeleton').count(), 0, 'no placeholder after it either');
   const redirect = await fetch(`${await origin()}/old`, { redirect: 'manual' });
   assert.ok(redirect.status >= 300 && redirect.status < 400, `the new config is served (${redirect.status})`);
-  await sleep(3_000);
+  await assertNoTriggerSince((await lastBegun()).atMs);
   assert.equal(await app.begunCount(), before + 1, 'exactly one restart');
 });
 
@@ -139,42 +155,60 @@ test('a stand-in install restarts nothing until it finishes, then restarts once'
   const before = await app.begunCount();
   const modules = path.join(app.project, 'node_modules');
   for (let step = 0; step < 10; step++) {
+    const seen = (await app.changes()).length;
     fs.mkdirSync(path.join(modules, `stand-in-${step}`));
     fs.writeFileSync(path.join(modules, `stand-in-${step}`, 'package.json'), JSON.stringify({ name: `stand-in-${step}`, version: '1.0.0' }));
-    await sleep(400);
+    // Each package is seen by the app as install activity before the next one lands.
+    await waitFor({
+      what: `install activity for step ${step}`,
+      read: app.changes,
+      until: (reports) => reports.slice(seen).some((report) => report.kind === 'activity'),
+      pollCountMax: app.RESTART_POLLS_MAX,
+    });
     assert.equal(await app.begunCount(), before, `no restart while the install runs (step ${step})`);
   }
   fs.writeFileSync(path.join(modules, '.package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/stand-in-0': {} } }));
   fs.writeFileSync(path.join(app.project, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/stand-in-0': {} } }));
-  const finishedMs = Date.now();
+  const finishedMs = await app.now();
   await waitFor({ what: 'the restart after the install', read: app.begunCount, until: (count) => count === before + 1, pollCountMax: app.RESTART_POLLS_MAX });
-  const begun = (await app.restarts()).filter((notice) => notice.kind === 'begun').at(-1);
+  const begun = await lastBegun();
   assert.ok(begun.atMs >= finishedMs + 800, 'a debounce after the install’s last file');
   await app.restartDone(before);
-  await sleep(3_000);
+  await assertNoTriggerSince(begun.atMs);
   assert.equal(await app.begunCount(), before + 1, 'one restart for the whole install');
 });
 
 test('typing in a field holds the restart back, and the field keeps its focus and text', { skip }, async () => {
   const { window } = app;
-  // A minute after the restarts above, so the cap (three a minute) does not decide this one.
-  await sleep(60_000);
+  // The two automatic restarts above leave room under the cap (three a minute), so the cap does not decide this one.
+  assert.ok((await app.begunCount()) <= 2, 'at most two restarts so far');
   const before = await app.begunCount();
   const field = window.locator('.titlebar .url');
   await field.click();
   await window.keyboard.press('Meta+A');
-  await window.keyboard.type('/', { delay: 20 });
+  await window.keyboard.type('/');
+  const seen = (await app.changes()).length;
   app.writeFile('astro.config.mjs', config({ '/old': '/about', '/typed': '/' }));
+  const trigger = await waitFor({
+    what: 'the config edit reported',
+    read: async () => (await app.changes()).slice(seen).find((report) => report.kind === 'trigger'),
+    until: (report) => report !== undefined,
+    pollCountMax: app.RESTART_POLLS_MAX,
+  });
+  // Typing goes on past the moment the restart fell due and through two of the scheduler's asks after it, each key
+  // shown in the field before the next, so the restart is held while a person types, not merely delayed.
+  const heldUntilMs = trigger.arrivedAtMs + SCHEDULE.debounceMs + 2 * SCHEDULE.holdPollMs;
   let typed = '/';
-  for (let key = 0; key < 14; key++) {
+  for (let key = 0; key < TYPED_KEYS_MAX && (await app.now()) < heldUntilMs; key++) {
     await window.keyboard.type('a');
     typed += 'a';
-    await sleep(350);
+    await waitFor({ what: `key ${key} in the field`, read: () => field.inputValue(), until: (value) => value === typed });
     assert.equal(await app.begunCount(), before, `no restart while typing (key ${key})`);
   }
-  const lastKeyMs = Date.now();
+  assert.ok((await app.now()) >= heldUntilMs, 'typing outlasted the restart’s due time');
+  const lastKeyMs = await app.now();
   await waitFor({ what: 'the restart once typing stopped', read: app.begunCount, until: (count) => count === before + 1, pollCountMax: app.RESTART_POLLS_MAX });
-  const begun = (await app.restarts()).filter((notice) => notice.kind === 'begun').at(-1);
+  const begun = await lastBegun();
   assert.ok(begun.atMs >= lastKeyMs + 1_000, 'after a pause in typing');
   await app.restartDone(before);
   assert.equal(await window.evaluate(() => document.activeElement?.classList.contains('url') ?? false), true, 'the field kept its focus');
@@ -185,6 +219,12 @@ test('typing in a field holds the restart back, and the field keeps its focus an
 test('past three automatic restarts in a minute, the next is offered instead of made', { skip }, async () => {
   const { window } = app;
   const offer = window.locator('.toast', { hasText: 'Restart needed' });
+  // A minute on, by the window's clock, which the cap reads: the restarts above fall out of its window, so the three
+  // counted here are this test's own.
+  await window.evaluate((shiftMs) => {
+    const realNow = Date.now.bind(Date);
+    Date.now = () => realNow() + shiftMs;
+  }, SCHEDULE.autoRestartWindowMs);
   let promptMs;
   for (let change = 0; change < 6 && promptMs === undefined; change++) {
     const before = await app.begunCount();
@@ -196,13 +236,13 @@ test('past three automatic restarts in a minute, the next is offered instead of 
       pollCountMax: app.RESTART_POLLS_MAX,
     });
     if (outcome === 'offer') {
-      promptMs = Date.now();
+      promptMs = await app.now();
     } else {
       await app.restartDone(before);
     }
   }
   assert.ok(promptMs !== undefined, 'the offer came');
-  const recent = (await app.restarts()).filter((notice) => notice.kind === 'begun' && notice.atMs > promptMs - 60_000);
+  const recent = (await app.restarts()).filter((notice) => notice.kind === 'begun' && notice.atMs > promptMs - SCHEDULE.autoRestartWindowMs);
   assert.equal(recent.length, 3, 'three restarts in the minute before it');
   await shot('restart-needed-prompt', (file) => app.shot(file));
   const before = await app.begunCount();

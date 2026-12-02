@@ -99,12 +99,26 @@ async function driver({ app, window, project }) {
       .locator('body')
       .evaluate((_body, input) => (0, eval)(`(${input.source})`)(input.argument), { source: run.toString(), argument });
   await canvas().locator('#title').waitFor({ timeout: 90_000, state: 'attached' });
-  // Main's restart notices, in the window, with the time each arrived.
+  // Main's restart notices and project-change reports, and the canvas frames' scroll reports, in the window, with the
+  // time each arrived on the window's own clock. The scroll listener is added after the app's own (it starts listening
+  // when the project opens), so a report seen here has already been taken by the app.
   await window.evaluate(() => {
     window.__restarts = [];
+    window.__changes = [];
+    window.__pageScrolls = [];
     window.avb.onDevRestart((notice) => window.__restarts.push({ ...notice, atMs: Date.now() }));
+    window.avb.onDevProjectChange((change) => window.__changes.push({ ...change, arrivedAtMs: Date.now() }));
+    window.addEventListener('message', (event) => {
+      if (typeof event.data === 'object' && event.data !== null && event.data.type === 'avb:page-scroll') {
+        window.__pageScrolls.push(event.data.topPx);
+      }
+    });
   });
   const restarts = () => window.evaluate(() => window.__restarts);
+  const changes = () => window.evaluate(() => window.__changes);
+  const pageScrolls = () => window.evaluate(() => window.__pageScrolls);
+  // The window's clock: the one the restart scheduler and the notices above are timed by.
+  const now = () => window.evaluate(() => Date.now());
   const begunCount = async () => (await restarts()).filter((notice) => notice.kind === 'begun').length;
   const address = () => window.evaluate(() => document.querySelector('.titlebar .url')?.value ?? '');
   const writeFile = (relative, text) => fs.writeFileSync(path.join(project, relative), text);
@@ -122,6 +136,21 @@ async function driver({ app, window, project }) {
       read: () => inFrame(() => document.getElementById('title')?.textContent ?? '').catch(() => ''),
       until: (text) => text.length > 0,
       pollCountMax: START_POLLS_MAX,
+    });
+  };
+  // An ordering barrier: a new package folder is install activity, which main reports after every change its
+  // watchers saw before it. Once its report is in the window, so is any report of an earlier change. Activity with
+  // no restart pending restarts nothing (restartScheduler.ts, rule 1).
+  let barrierCount = 0;
+  const barrier = async () => {
+    const seen = (await changes()).length;
+    barrierCount += 1;
+    fs.mkdirSync(path.join(project, 'node_modules', `barrier-${barrierCount}`));
+    await waitFor({
+      what: `barrier ${barrierCount} reported`,
+      read: changes,
+      until: (reports) => reports.slice(seen).some((report) => report.kind === 'activity'),
+      pollCountMax: RESTART_POLLS_MAX,
     });
   };
   const toastTexts = () =>
@@ -144,6 +173,10 @@ async function driver({ app, window, project }) {
     canvas,
     inFrame,
     restarts,
+    changes,
+    pageScrolls,
+    now,
+    barrier,
     begunCount,
     address,
     writeFile,

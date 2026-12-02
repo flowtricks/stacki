@@ -7,6 +7,14 @@ export interface WaitOptions<T> {
   readonly pollIntervalMs?: number;
 }
 
+/** The last value observed, and whether `until` held for it within the polls. */
+export interface PollOutcome<T> {
+  readonly kind: 'reached' | 'timedOut';
+  readonly value: T;
+  readonly pollCount: number;
+}
+
+export function pollUntil<T>(options: WaitOptions<T>): Promise<PollOutcome<T>>;
 export function waitFor<T>(options: WaitOptions<T>): Promise<T>;
 export function waitForSteady<T>(options: WaitOptions<T> & { readonly steadyPollCount?: number }): Promise<T>;
 
