@@ -13,7 +13,7 @@ import TipAnchor from '../TipAnchor';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { BracesIcon } from '../Icons';
 import { Skeleton, SkeletonRows } from '../Skeleton';
-import { SeoFileChip, type SeoFile } from './SeoFileChip';
+import { FileChip, type ChipFile } from '../FileChip';
 import { noteText } from './seoText';
 import './seo.css';
 
@@ -35,7 +35,7 @@ export interface SeoStatusProps {
   /** The `{}` toggle; undefined when there is nothing to show as text. */
   readonly code: { readonly on: boolean; readonly toggle: () => void; readonly show: string; readonly hide: string } | undefined;
   /** The file the editor reads and writes, named in place of the sentence (the robots.txt editor). */
-  readonly file?: SeoFile | undefined;
+  readonly file?: ChipFile | undefined;
 }
 
 export function SeoChip({ label, help, tone }: { readonly label: string; readonly help: string; readonly tone?: 'plain' | 'warn' }) {
@@ -76,7 +76,7 @@ export function SeoStatus({ sentence, icon, details, warn, state, step, menu, co
               </span>
             </>
           ) : (
-            <SeoFileChip file={file} />
+            <FileChip file={file} />
           )}
           {text.length > 0 && (
             <span className={warn ? 'seo-status-tip seo-status-warn' : 'seo-status-tip'}>

@@ -343,23 +343,6 @@
   outline: none;
   background: transparent;
 }
-.packages-logo {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  /* The one dark tile every mark and fallback icon sits on (src/ui/logoTile.ts, LOGO_TILE_HEX). */
-  background: #1f1f23;
-  color: var(--text-dim);
-}
-.packages-logo img {
-  display: block;
-  width: 13px;
-  height: 13px;
-}
 .packages-name {
   flex: 0 1 auto;
   min-width: 0;

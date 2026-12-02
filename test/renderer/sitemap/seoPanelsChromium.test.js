@@ -333,7 +333,7 @@ window.steps = (() => {
       const rows = [...editor.querySelectorAll('[data-sitemap-path]')];
       return {
         sentence: text('[data-seo-sentence]'),
-        file: document.querySelector('[data-seo-file]')?.getAttribute('data-seo-file'),
+        file: document.querySelector('[data-file-chip]')?.getAttribute('data-file-chip'),
         tag: text('[data-seo-tag]'),
         tagKind: document.querySelector('[data-seo-tag]')?.getAttribute('data-seo-tag'),
         switchable: document.querySelector('[data-seo-tag][aria-haspopup="menu"]') !== null,

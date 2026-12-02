@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Cette étape ne peut plus être annulée.',
   'seo.error.unreadable': 'Ce fichier ne peut pas être modifié avec ces commandes.',
   'seo.error.unusualConfig': 'astro.config ne peut pas être modifié ici sans risque. Modifiez-le en code.',
-  'seo.file.copied': 'Copié',
-  'seo.file.copy': 'Copier le chemin',
   'seo.file.noPermission': 'Votre rôle peut voir ce fichier, mais pas le modifier.',
-  'seo.file.open': 'Ouvrir {file}',
   'seo.file.readOnly.integration':
     'Une intégration configurée dans ce fichier crée robots.txt à partir de ses options, il est donc affiché en lecture seule. Ouvrez le code pour les modifier.',
   'seo.file.readOnly.other': 'Du code crée ce robots.txt, il est donc affiché en lecture seule. Ouvrez le code pour le modifier.',

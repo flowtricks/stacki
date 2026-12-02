@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'その操作はもう元に戻せません。',
   'seo.error.unreadable': 'このファイルはこの操作画面では編集できません。',
   'seo.error.unusualConfig': 'astro.config はここでは安全に変更できません。コードとして編集してください。',
-  'seo.file.copied': 'コピーしました',
-  'seo.file.copy': 'パスをコピー',
   'seo.file.noPermission': 'あなたのロールはこのファイルを見ることはできますが、変更はできません。',
-  'seo.file.open': '{file} を開く',
   'seo.file.readOnly.integration':
     'このファイルで設定されたインテグレーションがオプションから robots.txt を作成しているため、読み取り専用で表示されています。変更するにはコードを開いてください。',
   'seo.file.readOnly.other': 'コードがこの robots.txt を作成しているため、読み取り専用で表示されています。変更するにはコードを開いてください。',

@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Die stap kan niet meer ongedaan worden gemaakt.',
   'seo.error.unreadable': 'Dit bestand kan niet met deze bediening worden bewerkt.',
   'seo.error.unusualConfig': 'astro.config kan hier niet veilig worden gewijzigd. Bewerk het als code.',
-  'seo.file.copied': 'Gekopieerd',
-  'seo.file.copy': 'Pad kopiëren',
   'seo.file.noPermission': 'Je rol kan dit bestand zien, maar niet wijzigen.',
-  'seo.file.open': '{file} openen',
   'seo.file.readOnly.integration':
     'Een integratie die in dit bestand is ingesteld maakt robots.txt van haar opties, dus het wordt alleen-lezen getoond. Open de code om ze te wijzigen.',
   'seo.file.readOnly.other': 'Code maakt deze robots.txt, dus het wordt alleen-lezen getoond. Open de code om het te wijzigen.',

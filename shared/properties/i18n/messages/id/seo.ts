@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Langkah itu tidak dapat diurungkan lagi.',
   'seo.error.unreadable': 'File ini tidak dapat diedit dengan kontrol ini.',
   'seo.error.unusualConfig': 'astro.config tidak dapat diubah dengan aman di sini. Edit sebagai kode.',
-  'seo.file.copied': 'Tersalin',
-  'seo.file.copy': 'Salin path',
   'seo.file.noPermission': 'Peran Anda bisa melihat file ini tetapi tidak bisa mengubahnya.',
-  'seo.file.open': 'Buka {file}',
   'seo.file.readOnly.integration':
     'Integrasi yang diatur di file ini membuat robots.txt dari opsinya, jadi file ini ditampilkan hanya-baca. Buka kodenya untuk mengubahnya.',
   'seo.file.readOnly.other': 'Kode membuat robots.txt ini, jadi file ini ditampilkan hanya-baca. Buka kodenya untuk mengubahnya.',

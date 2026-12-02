@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': "That step can't be undone any more.",
   'seo.error.unreadable': "This file can't be edited with these controls.",
   'seo.error.unusualConfig': "astro.config can't be changed safely here. Edit it as code.",
-  'seo.file.copied': 'Copied',
-  'seo.file.copy': 'Copy the path',
   'seo.file.noPermission': 'Your role can see this file but not change it.',
-  'seo.file.open': 'Open {file}',
   'seo.file.readOnly.integration':
     'An integration set up in this file makes robots.txt from its options, so it is shown read only. Open the code to change them.',
   'seo.file.readOnly.other': 'Code makes this robots.txt, so it is shown read only. Open the code to change it.',

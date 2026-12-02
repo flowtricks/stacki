@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Essa etapa não pode mais ser desfeita.',
   'seo.error.unreadable': 'Este arquivo não pode ser editado com estes controles.',
   'seo.error.unusualConfig': 'Não é possível alterar o astro.config aqui com segurança. Edite-o como código.',
-  'seo.file.copied': 'Copiado',
-  'seo.file.copy': 'Copiar o caminho',
   'seo.file.noPermission': 'Seu papel pode ver este arquivo, mas não alterá-lo.',
-  'seo.file.open': 'Abrir {file}',
   'seo.file.readOnly.integration':
     'Uma integração configurada neste arquivo cria o robots.txt a partir das suas opções, por isso ele aparece somente leitura. Abra o código para alterá-las.',
   'seo.file.readOnly.other': 'O código cria este robots.txt, por isso ele aparece somente leitura. Abra o código para alterá-lo.',

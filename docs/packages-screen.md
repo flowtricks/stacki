@@ -40,13 +40,15 @@ own (i) mark, so nothing guided the eye.
 
 ## Logos (owner-requested exception to "Central icons only")
 
-Each row starts with a 20px tile. Common packages show their brand mark: simple-icons 16.37.0 (CC0), vendored as
-individual SVG files in `resources/packageLogos/` (outside the source tree, which holds code only) with the licence, the trademark disclaimer and a provenance
-note; their path data is copied byte for byte into `src/features/packages/packageLogoPaths.ts` and drawn as an
-`<img>` of a data URL (never injected as markup, never fetched). Vendored, not a dependency: 44 files, about
-65 KB, against a package of thousands. The mapping is an explicit table (exact names, then a few scopes such as
-`@astrojs/*` and `@tailwindcss/*`); `@fontsource/*` gets Central's font icon and everything else Central's box, in
-the same tile, so rows align. Every mark sits on the one dark tile, never a white one: one rule,
+Each row starts with a 20px tile, drawn by the app's one brand-logo system (`src/ui/brandLogos/BrandLogo.tsx`, shared
+with the robots.txt editor's crawler rows). Common packages show their brand mark: simple-icons 16.37.0 (CC0),
+vendored as individual SVG files in `resources/brandLogos/` (outside the source tree, which holds code only) with the
+licence, the trademark disclaimer and a provenance note; their path data is copied byte for byte into
+`src/ui/brandLogos/brandLogoPaths.ts` and drawn as an `<img>` of a data URL (never injected as markup, never fetched).
+Vendored, not a dependency: 54 files in the one set, under 128 KB, against a package of thousands. The Packages
+screen keeps only its mapping, an explicit table in `src/features/packages/packageLogoTable.ts` (exact names, then a
+few scopes such as `@astrojs/*` and `@tailwindcss/*`); `@fontsource/*` gets Central's font icon and everything else
+Central's box, in the same tile, so rows align. Every mark sits on the one dark tile, never a white one: one rule,
 `src/ui/logoTile.ts` (`logoFillOf`), draws it in its brand colour when that reads at 3:1 or better, lightens a
 darker brand colour just enough (ESLint stays purple), and draws a black or grey mark (Vercel, Bun) in a light
 neutral. Lenis's mark was supplied by the owner (its own 38 x 38 box, noted in NOTICE.md) and follows the same rule.

@@ -1,10 +1,10 @@
 // The one rule for drawing a brand mark on its tile (owner, 2026-12-02): every mark sits on the same dark tile, never a
 // white or light one, and is drawn in its brand colour when that colour reads on the tile at 3:1 or better; a darker
 // brand colour is lightened just enough to read, and a black or grey one (Vercel, Bun) is drawn in a light neutral.
-// Pure; the Packages screen's logos use it, and any other screen's brand marks should too (one rule, one place).
+// Pure; BrandLogo (src/ui/brandLogos/) draws every brand mark in the app with it: one rule, one place.
 import { assert } from '../../shared/core/assert';
 
-/** The tile every mark sits on: the app's raised dark surface. packages.css draws the same colour. */
+/** The tile every mark sits on: the app's raised dark surface. brandLogo.css draws the same colour. */
 export const LOGO_TILE_HEX = '1F1F23';
 /** What a mark too dark for the tile is drawn in: the light neutral of the app's text. */
 export const LOGO_LIGHT_NEUTRAL_HEX = 'E4E4E7';

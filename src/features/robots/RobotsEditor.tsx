@@ -27,7 +27,7 @@ import { useNow } from '../../ui/seo/GeneratedPill';
 import { notesDetails, SeoChip, SeoSkeleton, SeoStatus, SeoUnavailable } from '../../ui/seo/SeoFrame';
 import { statusText } from '../../ui/seo/seoText';
 import { reportErrorToast } from '../../ui/errorNotices';
-import type { SeoFile } from '../../ui/seo/SeoFileChip';
+import type { ChipFile } from '../../ui/FileChip';
 import { SEO_ERROR_KEYS } from '../../ui/seo/seoText';
 import { useGenerated, type GeneratedView } from '../../ui/seo/useGenerated';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
@@ -245,7 +245,7 @@ const READ_ONLY_TIPS: Readonly<Record<RobotsReadOnly, MessageKey>> = {
 };
 
 /** The file the header names: the one a change is written to, or the code that makes what is shown. */
-function headerFile(host: SeoHost, state: RobotsState, translate: Translate): SeoFile | undefined {
+function headerFile(host: SeoHost, state: RobotsState, translate: Translate): ChipFile | undefined {
   const source = state.sources[0];
   const path = source?.kind === 'public-file' || source?.kind === 'endpoint' || source?.kind === 'integration' ? source.file : undefined;
   if (path === undefined) {
