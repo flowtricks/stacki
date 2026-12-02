@@ -69,6 +69,12 @@
     "electron/content/sources/astroInstalled.ts",
     "electron/content/sources/buildCheck.ts",
     "electron/content/sources/collectionSources.ts",
+    "electron/content/sources/sheet/sheetConfigPatch.ts",
+    "electron/content/sources/sheet/sheetFetch.ts",
+    "electron/content/sources/sheet/sheetListing.ts",
+    "electron/content/sources/sheet/sheetSourcePlan.ts",
+    "electron/content/sources/sheet/sheetSourceService.ts",
+    "electron/content/sources/sheet/sheetState.ts",
     "electron/content/workers/introspect.mjs",
     "electron/content/workers/schemaTools.mjs",
     "electron/content/workers/stubAstroContent.mjs",
@@ -536,6 +542,8 @@
     "shared/properties/cmsSources/loaderRecognition.ts",
     "shared/properties/cmsSources/sheet/sheetLink.ts",
     "shared/properties/cmsSources/sheet/sheetLinkWords.ts",
+    "shared/properties/cmsSources/sheet/sheetLoaderSource.ts",
+    "shared/properties/cmsSources/sheet/sheetSourceContract.ts",
     "shared/properties/cmsSources/sourceConfig.ts",
     "shared/properties/cmsSources/sourceKinds.ts",
     "shared/properties/cmsSources/sourcePermissions.ts",
@@ -2828,6 +2836,9 @@
     },
     "electron/documents/editPreview.ts": {
       "./documentDisk": "src/features/source/documentHost"
+    },
+    "electron/content/sources/sheet/sheetState.ts": {
+      "../../../documents/documentWrites": "src/features/cms/cmsHost"
     },
     "electron/content/sources/sourceSteps.ts": {
       "../../documents/documentWrites": "src/features/cms/cmsHost"

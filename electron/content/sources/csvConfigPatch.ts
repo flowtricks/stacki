@@ -36,7 +36,29 @@ export interface CsvSchemaField {
 /** Why the config cannot take the change: written in code Stacki will not change, or the name is in use. */
 export type ConfigRefusal = 'config-code' | 'name-taken' | 'not-a-source';
 
-const LOADER_MODULE = './loaders/table-file';
+/**
+ * The generated loader a declaration calls: Stacki's tableFile() over a CSV file, or another generated kind's loader
+ * (the sheet link's sheetLoader()). The schema helpers (csvNumber, csvBoolean, csvImage) always come from the CSV
+ * loader file, which every kind with spreadsheet columns writes (sourceKinds.ts recipes).
+ */
+export interface LoaderCall {
+  readonly name: string;
+  /** The loader file the name is imported from (SOURCE_LOADER_FILES). */
+  readonly loaderFile: string;
+  /** The call's arguments as code, in the config's quote style. */
+  readonly argumentsText: (quote: '"' | "'") => string;
+}
+
+/** A collection declared with any generated loader's call, its schema's fields typed as spreadsheet columns. */
+export interface LoaderDeclaration {
+  readonly collection: string;
+  readonly call: LoaderCall;
+  readonly fields: readonly CsvSchemaField[];
+}
+
+const CSV_LOADER_FILE = SOURCE_LOADER_FILES['csv-file'];
+// Every loader file Stacki writes; an import from one of them is Stacki's to tidy when a collection goes.
+const GENERATED_LOADER_FILES: readonly string[] = Object.values(SOURCE_LOADER_FILES);
 // The modules a binding Stacki needs may already come from, written by a person or an older template.
 const MODULES = {
   defineCollection: ['astro:content'],
@@ -45,11 +67,23 @@ const MODULES = {
 
 /** A whole new content config holding one CSV collection (a project without one). */
 export function newConfigText(declaration: CsvDeclaration): string {
+  return newLoaderConfigText(csvLoaderDeclaration(declaration));
+}
+
+/** A whole new content config holding one collection read by a generated loader. */
+export function newLoaderConfigText(declaration: LoaderDeclaration): string {
   const helpers = helpersOf(declaration.fields);
+  const configFile = 'src/content.config.ts';
+  const call = loaderSpecifier(configFile, declaration.call.loaderFile);
+  const helperModule = loaderSpecifier(configFile, CSV_LOADER_FILE);
+  const imports =
+    call === helperModule
+      ? [`import { ${[declaration.call.name, ...helpers].join(', ')} } from '${call}';`]
+      : [`import { ${declaration.call.name} } from '${call}';`, ...(helpers.length === 0 ? [] : [`import { ${helpers.join(', ')} } from '${helperModule}';`])];
   const lines = [
     "import { defineCollection } from 'astro:content';",
     "import { z } from 'astro/zod';",
-    `import { ${['tableFile', ...helpers].join(', ')} } from '${LOADER_MODULE}';`,
+    ...imports,
     '',
     declarationText(declaration, declaration.collection, { unit: CODE_INDENT_UNIT, quote: "'" }),
     '',
@@ -61,6 +95,11 @@ export function newConfigText(declaration: CsvDeclaration): string {
 
 /** The config with the CSV collection added beside the others, or why it cannot be. */
 export function addCsvCollection(source: string, declaration: CsvDeclaration, configFile: string): Result<string, ConfigRefusal> {
+  return addLoaderCollection(source, csvLoaderDeclaration(declaration), configFile);
+}
+
+/** The config with a collection read by a generated loader added beside the others, or why it cannot be. */
+export function addLoaderCollection(source: string, declaration: LoaderDeclaration, configFile: string): Result<string, ConfigRefusal> {
   if (syntaxErrorsIn(source, 'content.config.ts')) {
     return err('config-code');
   }
@@ -73,7 +112,7 @@ export function addCsvCollection(source: string, declaration: CsvDeclaration, co
   if (collections.properties.some((property) => propertyName(property) === declaration.collection)) {
     return err('name-taken');
   }
-  const imports = importEdits(file, configFile, helpersOf(declaration.fields));
+  const imports = importEdits(file, configFile, declaration.call, helpersOf(declaration.fields));
   if (!imports.ok) {
     return imports;
   }
@@ -93,16 +132,20 @@ export function addCsvCollection(source: string, declaration: CsvDeclaration, co
   const text = applyEdits(source, edits);
   // The result must read back with the collection listed and declared by Stacki's loader.
   const back = locate(text, declaration.collection);
-  assert(back.ok, 'An added CSV collection is listed in the config it was added to');
-  assert(!syntaxErrorsIn(text, 'content.config.ts'), 'An added CSV collection leaves the config valid');
+  assert(back.ok, 'An added collection is listed in the config it was added to');
+  assert(!syntaxErrorsIn(text, 'content.config.ts'), 'An added collection leaves the config valid');
   return ok(text);
 }
 
 /**
- * The config without the collection, and without the loader's import when nothing else in it uses tableFile() any
- * more; `loaderUnused` says so, and the caller then removes the loader file too.
+ * The config without the collection, and without each generated loader's import names nothing else in it uses any
+ * more. `loaderUnused` says the CSV loader is no longer used (the caller then removes its file too); `unusedLoaders`
+ * lists every generated loader file the config no longer imports.
  */
-export function removeCollection(source: string, collection: string): Result<{ readonly text: string; readonly loaderUnused: boolean }, ConfigRefusal> {
+export function removeCollection(
+  source: string,
+  collection: string,
+): Result<{ readonly text: string; readonly loaderUnused: boolean; readonly unusedLoaders: readonly string[] }, ConfigRefusal> {
   const located = locate(source, collection);
   if (!located.ok) {
     return err('config-code');
@@ -112,21 +155,39 @@ export function removeCollection(source: string, collection: string): Result<{ r
     return err('config-code');
   }
   // The blank line that set the declaration apart goes with it, unless the file kept such gaps of its own.
-  const tidy = /\n\n\n/.test(source) ? removed.value.text : removed.value.text.replace(/\n{3,}/g, '\n\n');
-  const file = ts.createSourceFile('content.config.ts', tidy, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const loaderImport = file.statements.filter(ts.isImportDeclaration).find((statement) => isLoaderModule(moduleOf(statement)));
+  let text = /\n\n\n/.test(source) ? removed.value.text : removed.value.text.replace(/\n{3,}/g, '\n\n');
+  const unusedLoaders: string[] = [];
+  for (const loaderFile of GENERATED_LOADER_FILES) {
+    const tidied = withoutUnusedLoaderImport(text, loaderFile);
+    text = tidied.text;
+    if (tidied.unused) {
+      unusedLoaders.push(loaderFile);
+    }
+  }
+  const file = ts.createSourceFile('content.config.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const csvImported = file.statements.filter(ts.isImportDeclaration).some((statement) => isLoaderModule(moduleOf(statement), CSV_LOADER_FILE));
+  const loaderUnused = unusedLoaders.includes(CSV_LOADER_FILE) || (!csvImported && !usesLoaderNames(file));
+  assert(unusedLoaders.length <= GENERATED_LOADER_FILES.length, 'Each loader file is counted once');
+  return ok({ text, loaderUnused, unusedLoaders });
+}
+
+// One generated loader's import with the names nothing else uses taken out, or gone when none is used. `unused`: the
+// config imported the loader before and imports nothing from it now.
+function withoutUnusedLoaderImport(text: string, loaderFile: string): { readonly text: string; readonly unused: boolean } {
+  const file = ts.createSourceFile('content.config.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const loaderImport = file.statements.filter(ts.isImportDeclaration).find((statement) => isLoaderModule(moduleOf(statement), loaderFile));
   if (loaderImport === undefined) {
-    return ok({ text: tidy, loaderUnused: !usesLoaderNames(file) });
+    return { text, unused: false };
   }
   const names = importedNames(loaderImport);
   const used = names.filter((name) => identifierUses(file, name) > 1);
   if (used.length > 0) {
-    // Another CSV collection still reads through the loader: only the names nothing uses go.
+    // Another collection still reads through the loader: only the names nothing uses go.
     const unused = names.filter((name) => !used.includes(name));
-    return ok({ text: unused.length === 0 ? tidy : withoutImportNames(file, loaderImport, unused), loaderUnused: false });
+    return { text: unused.length === 0 ? text : withoutImportNames(file, loaderImport, unused), unused: false };
   }
   const end = file.text.charAt(loaderImport.getEnd()) === '\n' ? loaderImport.getEnd() + 1 : loaderImport.getEnd();
-  return ok({ text: applyEdits(file.text, [{ start: loaderImport.getStart(file), end, text: '' }]), loaderUnused: true });
+  return { text: applyEdits(file.text, [{ start: loaderImport.getStart(file), end, text: '' }]), unused: true };
 }
 
 /** A new schema field for a column, optional (a new column's cells start empty), with the helper import it needs. */
@@ -139,7 +200,7 @@ export function addSchemaField(source: string, configFile: string, collection: s
   if (object.properties.some((property) => propertyName(property) === field.key)) {
     return err('name-taken');
   }
-  const imports = importEdits(file, configFile, helpersOf([field]));
+  const imports = importEdits(file, configFile, undefined, helpersOf([field]));
   if (!imports.ok) {
     return imports;
   }
@@ -199,15 +260,30 @@ export function tableFileOf(source: string, collection: string): string | undefi
 
 // --- the declaration ---------------------------------------------------------------------------
 
-function declarationText(declaration: CsvDeclaration, constant: string, style: { readonly unit: string; readonly quote: '"' | "'" }): string {
-  const options = [`delimiter: ${stringText(declaration.delimiter, style.quote)}`, `idColumn: ${stringText(declaration.idColumn, style.quote)}`];
-  if (declaration.header === 'none') {
-    options.push(`header: ${stringText('none', style.quote)}`);
-  }
+// A CSV collection's declaration as a call of Stacki's tableFile(file, { delimiter, idColumn, header? }).
+function csvLoaderDeclaration(declaration: CsvDeclaration): LoaderDeclaration {
+  return {
+    collection: declaration.collection,
+    fields: declaration.fields,
+    call: {
+      name: 'tableFile',
+      loaderFile: CSV_LOADER_FILE,
+      argumentsText: (quote) => {
+        const options = [`delimiter: ${stringText(declaration.delimiter, quote)}`, `idColumn: ${stringText(declaration.idColumn, quote)}`];
+        if (declaration.header === 'none') {
+          options.push(`header: ${stringText('none', quote)}`);
+        }
+        return `${stringText(declaration.file, quote)}, { ${options.join(', ')} }`;
+      },
+    },
+  };
+}
+
+function declarationText(declaration: LoaderDeclaration, constant: string, style: { readonly unit: string; readonly quote: '"' | "'" }): string {
   const fields = declaration.fields.map((field) => `\t\t${fieldText(field)},`);
   const text = [
     `const ${constant} = defineCollection({`,
-    `\tloader: tableFile(${stringText(declaration.file, style.quote)}, { ${options.join(', ')} }),`,
+    `\tloader: ${declaration.call.name}(${declaration.call.argumentsText(style.quote)}),`,
     '\tschema: z.object({',
     ...fields,
     '\t}),',
@@ -232,7 +308,8 @@ function helpersOf(fields: readonly Pick<CsvSchemaField, 'type'>[]): readonly Cs
   return [...helpers].sort();
 }
 
-function stringText(value: string, quote: '"' | "'"): string {
+/** A string literal in the config's quote style. */
+export function stringText(value: string, quote: '"' | "'"): string {
   const json = JSON.stringify(value);
   return quote === '"' ? json : `'${json.slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`;
 }
@@ -245,21 +322,28 @@ function quoteStyle(file: ts.SourceFile): '"' | "'" {
 // --- imports -----------------------------------------------------------------------------------
 
 /**
- * The import edits that bind defineCollection, z, tableFile and the helpers, reusing what the config already imports
- * from a module that provides them. A name bound to anything else is a refusal: Stacki's code would mean another thing.
+ * The import edits that bind defineCollection, z, the loader call (tableFile when `call` is undefined) and the
+ * helpers, reusing what the config already imports from a module that provides them. A name bound to anything else
+ * is a refusal: Stacki's code would mean another thing.
  */
-function importEdits(file: ts.SourceFile, configFile: string, helpers: readonly CsvSchemaHelper[]): Result<readonly SpanEdit[], ConfigRefusal> {
-  const loaderModule = loaderSpecifier(configFile);
-  const wanted: readonly { readonly name: string; readonly modules: readonly string[] }[] = [
+function importEdits(
+  file: ts.SourceFile,
+  configFile: string,
+  call: Pick<LoaderCall, 'name' | 'loaderFile'> | undefined,
+  helpers: readonly CsvSchemaHelper[],
+): Result<readonly SpanEdit[], ConfigRefusal> {
+  const loaderCall = call ?? { name: 'tableFile', loaderFile: CSV_LOADER_FILE };
+  const wanted: readonly { readonly name: string; readonly modules: readonly string[]; readonly loaderFile?: string }[] = [
     { name: 'defineCollection', modules: MODULES.defineCollection },
     { name: 'z', modules: MODULES.z },
-    ...['tableFile', ...helpers].map((name) => ({ name, modules: [loaderModule] })),
+    { name: loaderCall.name, modules: [loaderSpecifier(configFile, loaderCall.loaderFile)], loaderFile: loaderCall.loaderFile },
+    ...helpers.map((name) => ({ name, modules: [loaderSpecifier(configFile, CSV_LOADER_FILE)], loaderFile: CSV_LOADER_FILE })),
   ];
-  const missing = new Map<string, string[]>();
-  for (const { name, modules } of wanted) {
+  const missing = new Map<string, { readonly names: string[]; readonly loaderFile: string | undefined }>();
+  for (const { name, modules, loaderFile } of wanted) {
     const from = importedFrom(file, name);
     if (from !== undefined) {
-      const reused = modules.some((module) => module === from) || (modules[0] === loaderModule && isLoaderModule(from));
+      const reused = modules.some((module) => module === from) || (loaderFile !== undefined && isLoaderModule(from, loaderFile));
       if (!reused) {
         return err('config-code');
       }
@@ -270,15 +354,15 @@ function importEdits(file: ts.SourceFile, configFile: string, helpers: readonly 
     }
     const module = modules[0];
     assert(module !== undefined, 'Every binding has a module to come from');
-    missing.set(module, [...(missing.get(module) ?? []), name]);
+    missing.set(module, { names: [...(missing.get(module)?.names ?? []), name], loaderFile });
   }
   const edits: SpanEdit[] = [];
   const quote = quoteStyle(file);
   const lines: string[] = [];
-  for (const [module, names] of missing) {
+  for (const [module, { names, loaderFile }] of missing) {
     const existing = file.statements
       .filter(ts.isImportDeclaration)
-      .find((statement) => moduleOf(statement) === module || (module === loaderModule && isLoaderModule(moduleOf(statement))));
+      .find((statement) => moduleOf(statement) === module || (loaderFile !== undefined && isLoaderModule(moduleOf(statement), loaderFile)));
     const bindings = existing?.importClause?.namedBindings;
     if (existing !== undefined && bindings !== undefined && ts.isNamedImports(bindings) && existing.importClause?.isTypeOnly !== true) {
       const last = bindings.elements.at(-1);
@@ -298,14 +382,16 @@ function importEdits(file: ts.SourceFile, configFile: string, helpers: readonly 
   return ok(edits);
 }
 
-// The loader's import path from the config's folder: `./loaders/table-file` from src/content.config.ts.
-function loaderSpecifier(configFile: string): string {
-  const relative = path.posix.relative(path.posix.dirname(configFile), SOURCE_LOADER_FILES['csv-file'].replace(/\.ts$/, ''));
+// A loader's import path from the config's folder: `./loaders/table-file` from src/content.config.ts.
+function loaderSpecifier(configFile: string, loaderFile: string): string {
+  const relative = path.posix.relative(path.posix.dirname(configFile), loaderFile.replace(/\.ts$/, ''));
   return relative.startsWith('.') ? relative : `./${relative}`;
 }
 
-function isLoaderModule(module: string | undefined): boolean {
-  return module !== undefined && /(^|\/)loaders\/table-file(\.[cm]?[jt]s)?$/.test(module);
+// Whether an import's module is the given generated loader file, however the path to it is written.
+function isLoaderModule(module: string | undefined, loaderFile: string): boolean {
+  const base = path.posix.basename(loaderFile).replace(/\.ts$/, '');
+  return module !== undefined && new RegExp(`(^|/)loaders/${base}(\\.[cm]?[jt]s)?$`).test(module);
 }
 
 function moduleOf(statement: ts.ImportDeclaration): string | undefined {
