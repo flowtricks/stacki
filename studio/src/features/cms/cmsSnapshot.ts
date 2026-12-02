@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { SerialQueue } from '../../shared/serialQueue';
 import { PROJECT_FOLDERS_FILE } from '../../../vendor/stacki/shared/properties/projectFolders';
 
-export const CMS_SOURCE = /\.(astro|json|md|mdx|mdoc|markdown|css|[cm]?[jt]sx?|yaml|yml|toml|csv|ndjson)$/i;
+export const CMS_SOURCE = /\.(astro|json|md|mdx|mdoc|markdown|css|[cm]?[jt]sx?|yaml|yml|toml|csv|tsv|ndjson)$/i;
 const SCAN_BYTES_MAX = 32_000_000;
 export async function cmsSources(root: string, rooms?: ReturnType<typeof createRooms>) {
   const paths = [...(await walk(root, 'src')), ...(await walk(root, 'public'))];

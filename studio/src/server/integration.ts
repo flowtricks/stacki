@@ -457,7 +457,7 @@ function presence(request: IncomingMessage) {
 
 function configureProjectWatching(server: ViteDevServer, root: string, rooms: ReturnType<typeof createRooms>) {
   server.watcher.on('all', (event, file) => {
-    if (['change', 'add', 'unlink'].includes(event) && /\.(astro|json|md|mdx|mdoc|markdown|[cm]?[jt]sx?|yaml|yml|toml|csv|ndjson)$/.test(file)) {
+    if (['change', 'add', 'unlink'].includes(event) && /\.(astro|json|md|mdx|mdoc|markdown|[cm]?[jt]sx?|yaml|yml|toml|csv|tsv|ndjson)$/.test(file)) {
       server.ws.send({ type: 'custom', event: 'studio:cms-changed' });
     }
   });
