@@ -96,7 +96,7 @@ export function documentFeatures(file: string): readonly AccessFeature[] | undef
   if (/\.(css|scss|sass|less)$/i.test(file)) {
     return STYLE_FEATURES;
   }
-  if (/\.(json|md|mdx|mdoc|markdown|yaml|yml|toml|csv|ndjson)$/i.test(file)) {
+  if (/\.(json|md|mdx|mdoc|markdown|yaml|yml|toml|csv|tsv|ndjson)$/i.test(file)) {
     return CONTENT_FEATURES;
   }
   return CODE_FEATURES;
