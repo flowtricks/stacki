@@ -2319,6 +2319,35 @@ While Stacki previews a project with a Sanity connection, its dev server gets
 `STACKI_SANITY_TOKEN` (the connection's key). Nothing else receives them, and a site opts in by
 reading them; production builds never see them.
 
+### CMS sources: a spreadsheet file (CSV/TSV)
+
+A `.csv` or `.tsv` file in the project becomes a content collection read by the loader file Stacki
+writes, `src/loaders/table-file.ts` (marker line `// stacki:source csv-file v1`; text in
+`shared/properties/dataSources/csv/csvLoaderSource.ts`), through `tableFile(file, { delimiter, idColumn,
+header? })`. Its `source` descriptor (`{ stacki: 1, kind: 'csv-file', delimiter, idColumn, header }`) and
+the marker together make the collection a `csv-file` source (`cmsSources/loaderRecognition.ts`). Every
+shape below is in `shared/properties/cmsSources/csvSourceContract.ts`, with its parser and bounds
+(`CSV_SOURCE_LIMITS`), and travels inside the existing `content:remoteRead` / `content:remoteEdit`
+requests (`shared/properties/astroContent.ts`), so Desktop's handlers and Studio's CMS route carry them
+unchanged:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `sourceStart` | `SourceStart`: Astro support, whether row order is page order, the content config's state (`missing`, `ready`, `code`), the project's `.csv`/`.tsv` files (at most 200) |
+| read | `tablePreview` `{ file, delimiter, header }` | `TablePreview`: the first 20 rows, each column's key, guessed type, optional, and page address gaps; or the codec's problem with its line and column; or `missing` |
+| read | `sourcePlan` `{ kind: 'add-csv', spec }` or `{ kind: 'remove', collection }` | `SourcePlan`: every file the change writes (path, action, text, changed line ranges) and a `revision`, or a refusal (`PLAN_REFUSALS`) |
+| edit | `sourceAdd` `{ spec, revision }`, `sourceRemove` `{ collection, revision }` | `SourceStep` `{ undo }`: written exactly as planned; refused when the revision moved |
+| edit | `tableEdit` `{ collection, gesture }` | `SourceStep` `{ undo, row? }`: one gesture (`CsvGesture`: cells, add/remove/move rows, add/rename/remove/move a column) |
+| edit | `sourceRevert` `{ token, direction }` | `SourceStep`: the step undone or redone |
+
+Every change is one step (`electron/content/sources/sourceSteps.ts`): all its files or none, each
+written only while it holds the text the step read, undone only while it holds what the step wrote.
+The panel holds tokens, never texts. Page addresses (the address column's slug) stay non-empty,
+unique and slug-safe; a column change never changes another column's field key; the data file is
+never deleted. Adding and removing a source needs `settings:cms` and `panel:cms`; editing rows needs
+`panel:cms` (`cmsSources/sourcePermissions.ts`). A CSV collection's listing carries
+`addressField`, its page address field's key.
+
 ### EmDash
 
 EmDash (the `emdash` package, an Astro-native CMS whose content Astro reads at request time through the `_emdash`
