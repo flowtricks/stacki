@@ -9,7 +9,7 @@ import { CodeRefusal, fileKind, writesCode, type CodeChange, type CodeGuard } fr
 import { markupBesideStyles } from './codeMarkup';
 
 const PAGE_DOCUMENT = /\.(?:astro|md|mdx|mdoc|markdown)$/;
-const ENTRY_DOCUMENT = /\.(?:json|md|mdx|mdoc|markdown|yaml|yml|toml|csv|ndjson)$/;
+const ENTRY_DOCUMENT = /\.(?:json|md|mdx|mdoc|markdown|yaml|yml|toml|csv|tsv|ndjson)$/;
 const STYLESHEET = /\.(?:css|scss|sass|less)$/;
 const MERGE_CHOICES_MAX = 500;
 

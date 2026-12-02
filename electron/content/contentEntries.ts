@@ -16,6 +16,7 @@ import * as jsonFormat from './formats/json';
 import * as yamlFormat from './formats/yaml';
 import * as tomlFormat from './formats/toml';
 import * as csvFormat from './formats/csv';
+import * as tsvFormat from './formats/tsv';
 import * as ndjsonFormat from './formats/ndjson';
 import type { BuildCheck } from './sources/buildCheck';
 import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
@@ -55,6 +56,7 @@ const FORMATS: Record<string, FormatModule> = {
   yml: yamlFormat,
   toml: tomlFormat,
   csv: csvFormat,
+  tsv: tsvFormat,
   ndjson: ndjsonFormat,
 };
 
