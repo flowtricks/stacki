@@ -1,9 +1,13 @@
 // Goal: the robots.txt and sitemap panels, drawn by real Chromium, show what each way of making the files
-// produces, calmly: one status line with one tip, a quiet tag for where a result came from (Live, Preview,
-// Approximate, Last build), the page list as the main thing with a state on every row and no (i) per row, files
-// that make many pages grouped under what they are made from, a primary button only when it is the next step,
-// Advanced folded, and the one empty state ("Nothing to show yet") only when nothing can be shown. Nothing
-// draws a border, no native select appears, nothing leaves the panel, and failures are toasts, not paragraphs.
+// produces, calmly: one status line with one tip, its icon, `{}` and a `⋯` of quiet tools (Refresh, Start the
+// preview, Open the code); under it one pill saying what is shown (Live, Preview, Approximate, Built result with
+// its age, Last build) that also switches versions, and one build button whose words follow the state (Build to
+// see the exact result, Building…, Rebuild; blue only when it is the next step, and when a build is out of date).
+// The sitemap's page list is the main thing: a summary line of counts that filter it, rows named as the Pages
+// panel names them with the icon of their kind (page, homepage, folder, content, address added by hand), a mark
+// only where a row differs (built on each visit, not in the sitemap, set by code once in the heading), content
+// groups folded, a big site drawn a step at a time, and the one empty state only when nothing can be shown.
+// Nothing draws a border, no native select appears, nothing leaves the panel, and failures are toasts.
 //
 //   node test/renderer/sitemap/seoPanelsChromium.test.js
 //
@@ -12,9 +16,11 @@
 // replies are fixtures written here: an endpoint-made robots.txt the preview serves, a stopped preview with and
 // without a build to offer, a preview that does not answer, a plain robots.txt, a sitemap made by
 // @astrojs/sitemap as the owner's site has it (its filter is code, its address set by code), the same site set
-// up to choose pages here, a sitemap an endpoint makes, and no sitemap at all. Each is drawn at 340px in a hidden
-// window with a temporary profile, measured, and photographed into node_modules/.stacki-test/seo-panels-chromium/.
-// Every wait is for a condition, bounded by frames and by the clock.
+// up to choose pages here (with the Pages panel's scan: titles, a page built on each visit, an address added by
+// hand), a sitemap an endpoint makes, one that lists 500 addresses, one that lists none, and no sitemap at all.
+// One scene walks a build: building, built, out of date once the project changes, rebuilt, and a build that fails.
+// Each is drawn at 340px in a hidden window with a temporary profile, measured, and photographed into
+// node_modules/.stacki-test/seo-panels-chromium/. Every wait is for a condition, bounded by frames and by the clock.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -34,7 +40,10 @@ const SCENARIOS = [
   'sitemap-integration',
   'sitemap-managed',
   'sitemap-endpoint',
+  'sitemap-big',
+  'sitemap-empty',
   'sitemap-none',
+  'sitemap-build-fails',
 ];
 
 const HARNESS = `
@@ -49,6 +58,9 @@ import { subscribeErrorToasts } from ${JSON.stringify(repoPath('src/ui/errorNoti
 window.toasts = [];
 window.opened = [];
 window.started = 0;
+window.selected = [];
+window.revision = 0;
+window.watchers = new Set();
 subscribeErrorToasts((notice) => window.toasts.push(notice.message), () => {});
 
 const REVISION = 'a'.repeat(64);
@@ -64,6 +76,18 @@ const PAGES = [
   page('/services/', 'src/pages/services/index.astro'),
   page('/services/[service]/', 'src/pages/services/[service].astro', 'dynamic'),
   page('/vets/[slug]/', 'src/pages/vets/[slug].astro', 'dynamic'),
+];
+const scanPage = (name, title, rendering = 'static') => ({ path: '/vets/src/pages/' + name, name, route: '', title, rendering });
+const SCAN = [
+  scanPage('index.astro', undefined),
+  scanPage('about.astro', 'About us'),
+  scanPage('book.astro', 'Book a visit', 'server'),
+  scanPage('example-components.astro', undefined),
+  scanPage('locations/index.astro', 'Locations'),
+  scanPage('locations/[clinic].astro', undefined),
+  scanPage('services/index.astro', 'Services'),
+  scanPage('services/[service].astro', undefined),
+  scanPage('vets/[slug].astro', undefined),
 ];
 const ROBOTS_TEXT = 'User-agent: *\\nDisallow: /admin/\\nDisallow: /book/confirm\\n\\nUser-agent: GPTBot\\nDisallow: /\\n\\nSitemap: https://vets.example/sitemap-index.xml\\n';
 const result = (origin, files, extra = {}) => ({ origin, accuracy: 'exact', files, filesSkipped: 0, madeAtMs: undefined, ...extra });
@@ -145,7 +169,14 @@ const SCENES = {
       sources: [SITEMAP_INTEGRATION],
       pages: PAGES,
       codeFiles: [{ file: 'astro.config.mjs', writable: true }, { file: 'src/sitemap.settings.json', writable: true }],
-      view: integration({ exclude: 'ready', rules: ['/example-components'], extra: 'settings', accuracy: 'exact', preview: previewRows((path) => (path === '/example-components/' ? 'out' : 'in')) }),
+      view: integration({
+        exclude: 'ready',
+        rules: ['/example-components'],
+        extra: 'settings',
+        extraUrls: ['https://vets.example/press-kit.pdf'],
+        accuracy: 'exact',
+        preview: previewRows((path) => (path === '/example-components/' ? 'out' : 'in')).concat([{ url: 'https://vets.example/press-kit.pdf', path: '/press-kit.pdf', state: 'in', from: 'extra' }]),
+      }),
       lastBuild: undefined,
     },
     reply: reply({ buildable: true, running: true, routes: ROUTES }),
@@ -168,6 +199,22 @@ const SCENES = {
       result: result('served', [{ path: '/sitemap.xml', text: urlset(['/', '/about/', '/book/', '/locations/', '/locations/north-end/', '/locations/riverside/', '/services/', '/services/dental/', '/services/surgery/', '/vets/dr-ann/']) }]),
     }),
   },
+  'sitemap-big': {
+    editor: 'sitemap',
+    state: { ...base, target: 'sitemap', sources: [{ kind: 'endpoint', file: 'src/pages/sitemap.xml.ts', name: '' }], codeFiles: [{ file: 'src/pages/sitemap.xml.ts', writable: true }], view: { kind: 'generated' }, lastBuild: undefined },
+    reply: reply({ served: true, running: true, result: result('served', [{ path: '/sitemap.xml', text: urlset(Array.from({ length: 500 }, (_, index) => '/item-' + index + '/')) }]) }),
+  },
+  'sitemap-empty': {
+    editor: 'sitemap',
+    state: { ...base, target: 'sitemap', sources: [{ kind: 'endpoint', file: 'src/pages/sitemap.xml.ts', name: '' }], codeFiles: [{ file: 'src/pages/sitemap.xml.ts', writable: true }], view: { kind: 'generated' }, lastBuild: undefined },
+    reply: reply({ served: true, running: true, result: result('served', [{ path: '/sitemap.xml', text: urlset([]) }]) }),
+  },
+  'sitemap-build-fails': {
+    editor: 'sitemap',
+    failBuild: true,
+    state: { ...base, target: 'sitemap', sources: [SITEMAP_INTEGRATION], pages: PAGES, codeFiles: [{ file: 'astro.config.mjs', writable: true }], view: integration({}), lastBuild: undefined },
+    reply: reply({ buildable: true, routes: ROUTES }),
+  },
   'sitemap-none': {
     editor: 'sitemap',
     state: { ...base, target: 'sitemap', sources: [], pages: PAGES, setups: ['sitemap-install', 'sitemap-file'], view: { kind: 'none' }, lastBuild: undefined },
@@ -181,18 +228,22 @@ function stand(scene) {
     write: true,
     code: true,
     record: () => {},
-    read: () => Promise.resolve(scene.state),
+    read: () => Promise.resolve({ ...scene.state, revision: String(window.revision).padStart(64, '0') }),
     change: () => new Promise(() => {}),
     setUp: () => new Promise(() => {}),
     revert: () => new Promise(() => {}),
     readSource: () => new Promise(() => {}),
     saveSource: () => new Promise(() => {}),
     generated: () => Promise.resolve(scene.reply),
-    build: () => new Promise(() => {}),
+    build: () =>
+      new Promise((resolve, reject) => {
+        window.builds = (window.builds || 0) + 1;
+        window.finishBuild = () => (scene.failBuild ? reject(new Error('stand-in build failed')) : resolve({ ...scene.reply, result: result('built', [{ path: '/sitemap-0.xml', text: urlset(['/', '/about/', '/locations/north-end/', '/old-page/']) }]) }));
+      }),
     cancelBuild: () => Promise.resolve(),
     preview: { key: 'on', start: () => { window.started += 1; } },
     openFile: (file) => window.opened.push(file),
-    watch: () => () => {},
+    watch: (changed) => { window.watchers.add(changed); return () => window.watchers.delete(changed); },
   };
 }
 
@@ -205,7 +256,8 @@ window.mount = (name) => {
   host.innerHTML = '<div id="root" class="panel left" style="width:${WIDTH_PX}px;height:${HEIGHT_PX}px;padding:12px;box-sizing:border-box;overflow:auto;scrollbar-gutter:stable"></div>';
   window.root = createRoot(document.getElementById('root'));
   const Editor = scene.editor === 'robots' ? RobotsEditor : SitemapEditor;
-  window.root.render(React.createElement(LocaleProvider, { languageTags: ['en'] }, React.createElement(Editor, { host: stand(scene) })));
+  const pages = { scan: SCAN, open: (page) => window.selected.push(page.name) };
+  window.root.render(React.createElement(LocaleProvider, { languageTags: ['en'] }, React.createElement(Editor, scene.editor === 'robots' ? { host: stand(scene) } : { host: stand(scene), pages })));
 };
 
 window.until = (condition, framesMax = 600) =>
@@ -242,6 +294,10 @@ window.steps = (() => {
   return {
     async ready(name) {
       const drawn = await window.until(() => document.documentElement.lang === 'en' && document.querySelector('[data-seo-editor]') !== null && document.querySelector('[data-seo-skeleton]') === null && document.querySelector('[data-seo-status]') !== null && document.querySelector('[data-seo-editor]').getAttribute('aria-busy') === 'false');
+      // The generated read starts in an effect after the first frame: wait for it to begin and settle.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await window.until(() => document.querySelector('[data-seo-editor]')?.getAttribute('aria-busy') === 'false');
+      window.foldedAtStart = document.querySelectorAll('.sitemap-route button[aria-expanded="false"]').length;
       // Open every closed group so the photograph shows the pages made from content too.
       for (const button of [...document.querySelectorAll('.sitemap-route button[aria-expanded="false"]')]) { button.click(); }
       for (const button of [...document.querySelectorAll('.sitemap-disclosure[aria-expanded="false"]')]) { button.click(); }
@@ -261,11 +317,24 @@ window.steps = (() => {
       return {
         sentence: text('[data-seo-sentence]'),
         tag: text('[data-seo-tag]'),
-        picker: text('.seo-result-picker'),
-        tagTone: document.querySelector('[data-seo-tag]')?.getAttribute('data-seo-tag'),
+        tagKind: document.querySelector('[data-seo-tag]')?.getAttribute('data-seo-tag'),
+        switchable: document.querySelector('[data-seo-tag][aria-haspopup="menu"]') !== null,
+        stale: document.querySelector('[data-seo-stale]') !== null,
+        buildWords: text('[data-seo-build]'),
+        buildKind: document.querySelector('[data-seo-build]')?.getAttribute('data-seo-build'),
+        menu: document.querySelector('[data-seo-menu]') !== null,
+        chips: [...editor.querySelectorAll('[data-sitemap-chip]')].map((chip) => chip.getAttribute('data-sitemap-chip') + ':' + chip.textContent.trim()),
+        icons: Object.fromEntries([...editor.querySelectorAll('[data-sitemap-path], [data-sitemap-route]')].map((row) => [row.getAttribute('data-sitemap-path') || row.getAttribute('data-sitemap-route'), row.querySelector('[data-sitemap-icon]')?.getAttribute('data-sitemap-icon')])),
+        titles: Object.fromEntries([...editor.querySelectorAll('[data-sitemap-path]')].map((row) => [row.getAttribute('data-sitemap-path'), row.querySelector('[data-sitemap-title]')?.getAttribute('data-sitemap-title')])),
+        marks: Object.fromEntries([...editor.querySelectorAll('[data-sitemap-path]')].map((row) => [row.getAttribute('data-sitemap-path'), [...row.querySelectorAll('[data-sitemap-mark]')].map((mark) => mark.getAttribute('data-sitemap-mark'))])),
+        sectionNote: text('[data-seo-section-note]'),
+        drawnRows: editor.querySelectorAll('[data-sitemap-pages] .sitemap-row').length,
+        showMore: editor.querySelector('[data-sitemap-more]') !== null,
+        foldedAtStart: window.foldedAtStart,
+        pagesEmpty: editor.querySelector('[data-sitemap-pages-empty]') !== null,
         statusTips: document.querySelectorAll('[data-seo-status] .settings-info').length,
         rowTips: editor.querySelectorAll('[data-sitemap-pages] .settings-info').length,
-        chips: editor.querySelectorAll('.seo-chip').length,
+        seoChips: editor.querySelectorAll('.seo-chip').length,
         primaries: [...editor.querySelectorAll('button.primary')].map((button) => button.textContent.trim()),
         primaryFills: [...editor.querySelectorAll('button.primary')].map((button) => getComputedStyle(button).backgroundColor),
         buttons: [...editor.querySelectorAll('button')].map((button) => (button.textContent || button.getAttribute('aria-label') || '').trim()).filter((label) => label.length > 0),
@@ -279,12 +348,11 @@ window.steps = (() => {
         refresh: document.querySelector('[data-seo-refresh]') === null ? undefined : document.querySelector('[data-seo-refresh]').disabled,
         start: editor.querySelector('[data-seo-start]') !== null,
         build: editor.querySelector('[data-seo-build]') === null ? undefined : editor.querySelector('[data-seo-build]').className,
-        openCode: editor.querySelector('[data-seo-open-code]') !== null,
-        rows: rows.map((row) => ({ path: row.getAttribute('data-sitemap-path'), state: row.getAttribute('data-sitemap-state'), words: (row.querySelector('.sitemap-state') || {}).textContent, switch: row.querySelector('[role="switch"]') !== null })),
+        rows: rows.map((row) => ({ path: row.getAttribute('data-sitemap-path'), state: row.getAttribute('data-sitemap-state'), choose: row.querySelector('[data-sitemap-action="leave-out"], [data-sitemap-action="list"]') !== null })),
         routes: [...editor.querySelectorAll('[data-sitemap-route]')].map((row) => row.textContent.trim()),
-        switches: editor.querySelectorAll('[data-sitemap-pages] [role="switch"]').length,
+        chooseActions: editor.querySelectorAll('[data-sitemap-pages] [data-sitemap-action="leave-out"], [data-sitemap-pages] [data-sitemap-action="list"]').length,
         advanced: editor.querySelector('[data-sitemap-advanced]') !== null,
-        manage: editor.querySelector('[data-sitemap-setup="sitemap-connect"]') !== null,
+        choosePages: editor.querySelector('[data-sitemap-setup="sitemap-connect"]') !== null,
         crawlers: editor.querySelectorAll('.dd-trigger').length,
         paragraphs: [...editor.querySelectorAll('p')].map((element) => element.textContent.trim()).filter((line) => line.length > 0),
         toasts: [...window.toasts],
@@ -297,10 +365,69 @@ window.steps = (() => {
       const block = await window.until(() => document.querySelector('.seo-generated-text'));
       return { shown: Boolean(block), text: block ? block.textContent.slice(0, 200) : '' };
     },
-    openCode() {
-      const button = document.querySelector('[data-seo-open-code]');
-      if (button !== null) { button.click(); }
+    async menuItem(label) {
+      document.querySelector('[data-seo-menu]')?.click();
+      const item = await window.until(() => [...document.querySelectorAll('[role="menuitem"]')].find((each) => each.textContent.includes(label)));
+      if (item) { item.click(); }
+      return Boolean(item);
+    },
+    async refreshOff() {
+      document.querySelector('[data-seo-menu]')?.click();
+      const item = await window.until(() => [...document.querySelectorAll('[role="menuitem"]')].find((each) => each.textContent.includes('Refresh')));
+      const off = item ? item.disabled === true || item.getAttribute('aria-disabled') === 'true' : undefined;
+      document.querySelector('[data-seo-menu]')?.click();
+      await window.until(() => document.querySelector('[role="menuitem"]') === null);
+      return off;
+    },
+    async openCode() {
+      await this.menuItem('Open the code');
       return [...window.opened];
+    },
+    async chip(name) {
+      document.querySelector('[data-sitemap-chip="' + name + '"]')?.click();
+      await window.until(() => document.querySelector('[data-sitemap-chip="' + name + '"][aria-pressed="true"]'));
+      const shown = [...document.querySelectorAll('[data-sitemap-pages] [data-sitemap-path], [data-sitemap-pages] [data-sitemap-route]')].map((row) => row.getAttribute('data-sitemap-path') || row.getAttribute('data-sitemap-route'));
+      document.querySelector('[data-sitemap-chip="all"]')?.click();
+      return shown;
+    },
+    async names() {
+      document.querySelector('[data-sitemap-names]')?.click();
+      await window.until(() => document.querySelector('[data-sitemap-names][aria-pressed="true"]'));
+      const titled = document.querySelectorAll('[data-sitemap-pages] [data-sitemap-title]').length;
+      document.querySelector('[data-sitemap-names]')?.click();
+      await window.until(() => document.querySelector('[data-sitemap-names][aria-pressed="false"]'));
+      return { titledWithPaths: titled, titledAgain: document.querySelectorAll('[data-sitemap-pages] [data-sitemap-title]').length };
+    },
+    openPage() {
+      const row = document.querySelector('[data-sitemap-path="/book"] [data-sitemap-action="open"]');
+      if (row !== null) { row.click(); }
+      return [...window.selected];
+    },
+    async buildFlow() {
+      const build = () => document.querySelector('[data-seo-build]');
+      const snap = () => ({ words: build()?.textContent.trim(), kind: build()?.getAttribute('data-seo-build'), primary: build()?.classList.contains('primary') === true, disabled: build()?.disabled === true, tag: document.querySelector('[data-seo-tag]')?.textContent.trim(), stale: document.querySelector('[data-seo-stale]') !== null, rows: document.querySelectorAll('[data-sitemap-pages] .sitemap-row').length });
+      const steps = { idle: snap() };
+      build()?.click();
+      await window.until(() => build()?.getAttribute('data-seo-build') === 'building');
+      steps.building = snap();
+      window.finishBuild();
+      await window.until(() => build()?.getAttribute('data-seo-build') !== 'building');
+      await window.until(() => document.querySelector('[data-seo-tag="built"]') || document.querySelector('[data-seo-build="build"]'));
+      steps.after = snap();
+      steps.toasts = [...window.toasts];
+      steps.oldPage = document.querySelector('[data-sitemap-path="/old-page"] [data-sitemap-mark]')?.getAttribute('data-sitemap-mark');
+      if (steps.after.kind === 'rebuild') {
+        window.revision += 1;
+        for (const each of window.watchers) { each(); }
+        await window.until(() => document.querySelector('[data-seo-stale]'));
+        steps.stale = snap();
+        build()?.click();
+        await window.until(() => build()?.getAttribute('data-seo-build') === 'building');
+        window.finishBuild();
+        await window.until(() => build()?.getAttribute('data-seo-build') === 'rebuild' && document.querySelector('[data-seo-stale]') === null);
+        steps.rebuilt = snap();
+      }
+      return steps;
     },
     start() {
       const button = document.querySelector('[data-seo-start]');
@@ -350,6 +477,14 @@ app.whenReady().then(async () => {
       const image = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
       fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
       let extra = {};
+      if (name === 'sitemap-integration' || name === 'sitemap-build-fails') {
+        extra = { flow: await host('window.steps.buildFlow()') };
+        const shot = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
+        fs.writeFileSync(path.join(DIRECTORY, name + '-after-build.png'), shot.toPNG());
+      }
+      if (name === 'sitemap-managed') {
+        extra = { content: await host('window.steps.chip("content")'), out: await host('window.steps.chip("out")'), server: await host('window.steps.chip("server")'), handAdded: await host('window.steps.chip("extra")'), names: await host('window.steps.names()'), selected: await host('window.steps.openPage()') };
+      }
       if (name === 'robots-endpoint' || name === 'sitemap-endpoint') {
         const opened = await host('window.steps.openCode()');
         const raw = await host('window.steps.openText()');
@@ -357,8 +492,11 @@ app.whenReady().then(async () => {
         fs.writeFileSync(path.join(DIRECTORY, name + '-text.png'), shot.toPNG());
         extra = { opened, raw };
       }
+      if (name === 'robots-endpoint') {
+        extra = { ...extra, refreshOff: await host('window.steps.refreshOff()') };
+      }
       if (name === 'robots-stopped') {
-        extra = { started: await host('window.steps.start()') };
+        extra = { refreshOff: await host('window.steps.refreshOff()'), started: await host('window.steps.start()') };
       }
       output.cases.push({ name, ready, measured, ...extra });
     }
@@ -405,14 +543,14 @@ function check(output) {
   const robots = cases.get('robots-endpoint')?.measured;
   if (robots !== undefined) {
     expect('endpoint robots: says it is made by code', robots.sentence === 'Made by code', robots.sentence);
-    expect('endpoint robots: the picker names the live result, with no second tag', robots.tag === undefined && /^Live/.test(robots.picker ?? ''), [
+    expect('endpoint robots: the pill says Live and switches to the last build', robots.tag === 'Live' && robots.switchable === true, [
       robots.tag,
-      robots.picker,
+      robots.switchable,
     ]);
     expect('endpoint robots: the rules are drawn as controls', robots.generatedView && robots.crawlers > 3, robots);
     expect('endpoint robots: no empty state', robots.emptyStates === 0);
-    expect('endpoint robots: Refresh is on', robots.refresh === false);
-    expect('endpoint robots: Open the code is offered', robots.openCode === true);
+    expect('endpoint robots: Refresh is on', cases.get('robots-endpoint')?.refreshOff === false, cases.get('robots-endpoint')?.refreshOff);
+    expect('endpoint robots: the quiet tools are one menu', robots.menu === true);
     expect('endpoint robots: no blue button when the result is shown', robots.primaries.length === 0, robots.primaries);
     const extra = cases.get('robots-endpoint');
     expect('endpoint robots: Open the code opens the endpoint', JSON.stringify(extra?.opened) === JSON.stringify(['src/pages/robots.txt.ts']), extra?.opened);
@@ -421,7 +559,7 @@ function check(output) {
   const stopped = cases.get('robots-stopped');
   if (stopped?.measured !== undefined) {
     expect('stopped robots: the one empty state, with Start', stopped.measured.nothing === true && stopped.measured.start === true, stopped.measured);
-    expect('stopped robots: Refresh is off', stopped.measured.refresh === true);
+    expect('stopped robots: Refresh is off', stopped.refreshOff === true, stopped.refreshOff);
     expect('stopped robots: Start starts the preview', stopped.started === 1, stopped.started);
     expect('stopped robots: no toast for a stopped preview', stopped.measured.toasts.length === 0, stopped.measured.toasts);
   }
@@ -431,8 +569,8 @@ function check(output) {
     expect('stopped robots with a last build: tagged with its age', /^Last build, 3 days ago$/.test(buildable.tag ?? ''), buildable.tag);
     expect(
       'stopped robots with a last build: Build is offered, not blue',
-      buildable.build !== undefined && !buildable.build.includes('primary'),
-      buildable.build,
+      buildable.build !== undefined && !buildable.build.includes('primary') && buildable.buildWords === 'Build to see the exact result',
+      [buildable.build, buildable.buildWords],
     );
   }
   const unreachable = cases.get('robots-unreachable')?.measured;
@@ -447,24 +585,46 @@ function check(output) {
   }
   const file = cases.get('robots-file')?.measured;
   if (file !== undefined) {
-    expect('plain robots.txt: its editor as before, no tag', file.tag === undefined && file.refresh === undefined && !file.generatedView, file);
+    expect('plain robots.txt: its editor as before, no pill, no menu', file.tag === undefined && file.menu === false && !file.generatedView, file);
   }
   const owner = cases.get('sitemap-integration')?.measured;
   if (owner !== undefined) {
     expect('integration sitemap: one line names the integration', /^Made by @astrojs\/sitemap/.test(owner.sentence), owner.sentence);
-    expect('integration sitemap: one quiet tag, Approximate', owner.tag === 'Approximate' && owner.tagTone === 'warn', owner.tag);
-    expect('integration sitemap: no status pills', owner.chips === 0, owner.chips);
-    expect('integration sitemap: no blue button', owner.primaries.length === 0, owner.primaries);
+    expect('integration sitemap: one pill, Approximate', owner.tag === 'Approximate' && owner.tagKind === 'approximate', owner.tag);
+    expect('integration sitemap: no status chips', owner.seoChips === 0, owner.seoChips);
     expect(
-      'integration sitemap: every page says it is set by code',
-      owner.rows.filter((row) => !row.path.includes('[')).every((row) => row.words === 'Set by code'),
-      owner.rows,
+      'integration sitemap: the one blue button builds to see the exact result',
+      owner.primaries.length === 1 && owner.buildWords === 'Build to see the exact result',
+      [owner.primaries, owner.buildWords],
+    );
+    expect('integration sitemap: "Set by code" is said once, by the heading', owner.sectionNote === 'Set by code', owner.sectionNote);
+    expect(
+      'integration sitemap: no row says "Set by code" again',
+      Object.values(owner.marks).every((marks) => !marks.includes('seo.sitemap.state.code')),
+      owner.marks,
     );
     expect(
       'integration sitemap: pages made from content are grouped under their collection with a count',
-      owner.routes.some((line) => /Made from your Locations collection/.test(line) && /2 pages/.test(line)) &&
+      owner.routes.some((line) => /Locations \(from content\)/.test(line) && /2 pages/.test(line)) &&
         owner.routes.some((line) => /Vets/.test(line) && /1 page/.test(line)),
       owner.routes,
+    );
+    expect('integration sitemap: content groups start folded', owner.foldedAtStart >= 1, owner.foldedAtStart);
+    expect(
+      'integration sitemap: each row leads with its kind’s icon',
+      owner.icons['/'] === 'home' && owner.icons['/about'] === 'page' && owner.icons['/locations/[clinic]'] === 'content',
+      owner.icons,
+    );
+    expect(
+      'integration sitemap: rows are named as the Pages panel names them',
+      owner.titles['/about'] === 'About us' && owner.titles['/'] === 'Home',
+      owner.titles,
+    );
+    expect('integration sitemap: a page built on each visit is marked', owner.marks['/book']?.includes('server') === true, owner.marks);
+    expect(
+      'integration sitemap: a page the scan does not title falls back to its file’s name',
+      owner.titles['/example-components'] === 'example-components',
+      owner.titles,
     );
     expect(
       'integration sitemap: no "Made on build" left',
@@ -473,15 +633,54 @@ function check(output) {
     );
     expect('integration sitemap: hints hidden while code decides', owner.advanced === true || owner.advanced === false);
   }
+  const flow = cases.get('sitemap-integration')?.flow;
+  if (flow !== undefined) {
+    expect(
+      'build: before, blue "Build to see the exact result"',
+      flow.idle.kind === 'build' && flow.idle.primary && flow.idle.words === 'Build to see the exact result',
+      flow.idle,
+    );
+    expect(
+      'build: while it runs, "Building…", off, the list kept',
+      flow.building.kind === 'building' && flow.building.disabled && flow.building.words === 'Building…' && flow.building.rows > 0,
+      flow.building,
+    );
+    expect(
+      'build: after, "Rebuild" in plain, the pill "Built result · just now"',
+      flow.after.kind === 'rebuild' && !flow.after.primary && flow.after.tag === 'Built result · just now',
+      flow.after,
+    );
+    expect('build: an address no page makes is marked', flow.oldPage === 'seo.sitemap.mark.resultOnly', flow.oldPage);
+    expect(
+      'build: out of date once the project changes, and Rebuild turns blue',
+      flow.stale?.stale === true && flow.stale.primary === true && flow.stale.tag === 'Built result · just now',
+      flow.stale,
+    );
+    expect('build: rebuilt, current again', flow.rebuilt?.stale === false && flow.rebuilt.kind === 'rebuild' && !flow.rebuilt.primary, flow.rebuilt);
+  }
+  const failed = cases.get('sitemap-build-fails')?.flow;
+  if (failed !== undefined) {
+    expect('failed build: said once, as a toast', failed.toasts.filter((toast) => /couldn.t be built/.test(toast)).length === 1, failed.toasts);
+    expect('failed build: the button goes back to where it was', failed.after.kind === 'build' && failed.after.primary && !failed.after.disabled, failed.after);
+  }
   const managed = cases.get('sitemap-managed')?.measured;
   if (managed !== undefined) {
     expect('managed sitemap: tagged Preview', managed.tag === 'Preview', managed.tag);
-    expect('managed sitemap: a switch on every page', managed.switches >= 6, managed.switches);
+    expect('managed sitemap: every page can be left out or listed again', managed.chooseActions >= 6, managed.chooseActions);
     expect(
-      'managed sitemap: the left-out page reads as left out',
-      managed.rows.some((row) => row.path === '/example-components' && row.state === 'out'),
-      managed.rows,
+      'managed sitemap: the left-out page is dimmed with the eye-off mark',
+      managed.rows.some((row) => row.path === '/example-components' && row.state === 'out') &&
+        managed.marks['/example-components']?.includes('hidden') === true,
+      [managed.rows, managed.marks],
     );
+    expect('managed sitemap: an address added by hand leads with the link icon', managed.icons['/press-kit.pdf'] === 'link', managed.icons);
+    expect(
+      'managed sitemap: the summary counts every kind',
+      JSON.stringify(managed.chips) ===
+        JSON.stringify(['all:12 pages', 'content:5 from content', 'server:1 built on each visit', 'out:1 left out', 'extra:1 added by hand']),
+      managed.chips,
+    );
+    expect('managed sitemap: no "Set by code" anywhere', managed.sectionNote === undefined, managed.sectionNote);
     expect(
       'managed sitemap: the known pages of a collection are listed',
       managed.rows.some((row) => row.path === '/locations/north-end'),
@@ -490,10 +689,33 @@ function check(output) {
     expect('managed sitemap: Advanced is there, folded until opened', managed.advanced === true);
     expect('managed sitemap: counts in the status line', /· \d+ pages$/.test(managed.sentence), managed.sentence);
   }
+  const chips = cases.get('sitemap-managed');
+  if (chips?.content !== undefined) {
+    expect(
+      'chips: From content keeps the collections and nothing else',
+      chips.content.filter((path) => path.includes('[')).length === 3 && !chips.content.includes('/about'),
+      chips.content,
+    );
+    expect('chips: Left out keeps the left-out page', JSON.stringify(chips.out) === JSON.stringify(['/example-components']), chips.out);
+    expect('chips: Built on each visit keeps that page', JSON.stringify(chips.server) === JSON.stringify(['/book']), chips.server);
+    expect('chips: Added by hand keeps the address', JSON.stringify(chips.handAdded) === JSON.stringify(['/press-kit.pdf']), chips.handAdded);
+    expect('names: Paths shows addresses only, and back', chips.names.titledWithPaths === 0 && chips.names.titledAgain > 0, chips.names);
+    expect('open page: shows it in the Pages panel', JSON.stringify(chips.selected) === JSON.stringify(['book.astro']), chips.selected);
+  }
+  const big = cases.get('sitemap-big')?.measured;
+  if (big !== undefined) {
+    expect('500 addresses: drawn a step at a time, with Show more', big.drawnRows <= 201 && big.showMore === true, [big.drawnRows, big.showMore]);
+    expect('500 addresses: the summary counts them all', big.chips[0] === 'all:500 pages', big.chips);
+  }
+  const empty = cases.get('sitemap-empty')?.measured;
+  if (empty !== undefined) {
+    expect('empty sitemap: its own empty state, no list', empty.pagesEmpty === true && empty.drawnRows === 0, empty);
+  }
   const endpoint = cases.get('sitemap-endpoint');
   if (endpoint?.measured !== undefined) {
     expect('endpoint sitemap: says it is made by code, with the count', endpoint.measured.sentence === 'Made by code · 10 pages', endpoint.measured.sentence);
     expect('endpoint sitemap: tagged Live', endpoint.measured.tag === 'Live', endpoint.measured.tag);
+    expect('endpoint sitemap: Open the code opens the endpoint', endpoint.opened?.at(-1) === 'src/pages/sitemap.xml.ts', endpoint.opened);
     expect('endpoint sitemap: its addresses are listed', endpoint.measured.rows.length >= 4, endpoint.measured.rows.length);
     expect('endpoint sitemap: {} shows the XML', endpoint.raw?.shown === true && /urlset/.test(endpoint.raw.text), endpoint.raw);
   }

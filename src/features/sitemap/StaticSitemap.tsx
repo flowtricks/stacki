@@ -12,6 +12,7 @@ import { confirmLeavingOut, sendSitemap, type SitemapContext } from './sitemapCh
 import { FrequencyChoice, PriorityChoice } from './SitemapHints';
 import { SitemapPages, type SitemapPagesProps } from './SitemapPages';
 import { staticModel } from './staticModel';
+import { withFacts } from './sitemapFacts';
 import type { PageItem } from './sitemapTree';
 
 function EntryDetails({ context, entry }: { readonly context: SitemapContext; readonly entry: SitemapListing }) {
@@ -44,6 +45,7 @@ export function StaticSitemap({ context, view }: { readonly context: SitemapCont
   const translate = useTranslate();
   const { state, editor, host } = context;
   const model = useMemo(() => staticModel(state), [state]);
+  const items = useMemo(() => withFacts(model.items, context.pages.facts), [model.items, context.pages.facts]);
   const index = view.root === 'sitemapindex';
   const choose = async (pages: readonly PageItem[], choice: 'list' | 'leave-out'): Promise<void> => {
     const list = choice === 'list';
@@ -83,9 +85,12 @@ export function StaticSitemap({ context, view }: { readonly context: SitemapCont
       )}
       {!index && model.items.length > 0 && (
         <SitemapPages
-          items={model.items}
+          items={items}
           base={state.base}
           choose={controls}
+          facts={context.pages.facts}
+          openPage={context.pages.open}
+          project={host.project}
           details={(page) => {
             const entry = model.entries.get(page.path);
             return entry === undefined ? undefined : <EntryDetails context={context} entry={entry} />;

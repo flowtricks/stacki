@@ -17,6 +17,19 @@ export interface PageItem {
   readonly hints?: string | undefined;
   /** For a file that makes many pages: what they are made from, and the pages when they are known. */
   readonly route?: RouteItem | undefined;
+  /** The page asks search engines not to index it, though the sitemap lists it. */
+  readonly noindex?: boolean | undefined;
+  /**
+   * Against the project's own pages, for a result made by code: an address the result lists that no page of the
+   * project makes, or a page of the project the result does not list. Undefined when the two agree.
+   */
+  readonly compared?: 'result-only' | 'pages-only' | undefined;
+  /** An address added by hand (the settings file or astro.config's list), not a page of the project. */
+  readonly origin?: 'extra' | undefined;
+  /** One of the pages a file makes from content. */
+  readonly fromRoute?: boolean | undefined;
+  /** A server builds the page on each visit (from the Pages panel's scan). */
+  readonly server?: boolean | undefined;
 }
 
 export interface RouteItem {
@@ -99,11 +112,29 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
   return rows;
 }
 
-/** The rows shown with these folders closed. A search ignores folders and shows the pages that match. */
+/** Whether a page matches a search (lower case, trimmed): its path, or for a file that makes many, its label or any of its pages. */
+export function pageMatches(item: PageItem, wanted: string): boolean {
+  assert(wanted === wanted.trim().toLowerCase(), 'A search is trimmed and lower case');
+  if (item.path.toLowerCase().includes(wanted)) {
+    return true;
+  }
+  const route = item.route;
+  if (route === undefined) {
+    return false;
+  }
+  return route.label.toLowerCase().includes(wanted) || route.pages.some((page) => page.path.toLowerCase().includes(wanted));
+}
+
+/**
+ * The rows shown with these folders closed. A search keeps the tree: the pages that match, under every folder
+ * that holds one, opened whatever was closed, so a match is always seen where it lives.
+ */
 export function visibleRows(rows: readonly TreeRow[], closed: ReadonlySet<string>, query: string): readonly TreeRow[] {
   const wanted = query.trim().toLowerCase();
   if (wanted !== '') {
-    return rows.flatMap((row) => (row.kind === 'page' && row.path.toLowerCase().includes(wanted) ? [{ ...row, depth: 0 }] : []));
+    const kept = rows.filter((row) => (row.kind === 'page' ? pageMatches(row.page, wanted) : row.pages.some((page) => pageMatches(page, wanted))));
+    assert(kept.length <= rows.length, 'A search only takes rows away');
+    return kept;
   }
   const hidden = (row: TreeRow): boolean => [...closed].some((folder) => row.path.startsWith(`${folder}/`) || (row.kind === 'page' && row.path === folder));
   return rows.filter((row) => !hidden(row));

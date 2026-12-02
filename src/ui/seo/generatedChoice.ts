@@ -4,6 +4,7 @@
 import type { GeneratedReply, GeneratedResult } from '../../../shared/properties/seo/seoGenerated';
 import type { Formatters } from '../../../shared/core/i18n/format';
 import type { Translator } from '../../lib/i18n/localeContext';
+import { assert } from '../../../shared/core/assert';
 
 /**
  * `result`: what the host found (the running preview, settings, a build). `preview`: the editor's own list worked
@@ -48,37 +49,54 @@ export function resultOf(reply: GeneratedReply, choice: ResultChoice | undefined
   }
 }
 
+/** What a tag says the shown list is; the pill draws a tick for a build's own result. */
+export type OriginKind = 'live' | 'preview' | 'approximate' | 'built' | 'last-build';
+
 export interface OriginTag {
+  readonly kind: OriginKind;
   readonly label: string;
   readonly tip: string;
   /** Approximate results wear a tone of their own. */
   readonly tone: 'plain' | 'warn';
 }
 
-/** The tag for a result: Live, Preview, Approximate, Built just now or Last build. */
+/** Under a minute, a build is "just now": the language's own "now" reads as a clock, not as an age. */
+const JUST_NOW_MS = 60_000;
+
+/** The tag for a result: Live, Preview, Approximate, Built result with its age, or Last build with its age. */
 export function originTag(
   translate: Translator,
   format: Pick<Formatters, 'formatRelativeTime'>,
   result: GeneratedResult,
   target: 'robots' | 'sitemap',
+  nowMs: number,
 ): OriginTag {
+  assert(Number.isFinite(nowMs), 'originTag: now is a time');
   if (result.accuracy === 'approximate') {
-    return { label: translate('seo.generated.approximate'), tip: translate('seo.generated.approximateHelp'), tone: 'warn' };
+    return { kind: 'approximate', label: translate('seo.generated.approximate'), tip: translate('seo.generated.approximateHelp'), tone: 'warn' };
   }
   switch (result.origin) {
     case 'served':
-      return { label: translate('seo.generated.live'), tip: translate('seo.generated.liveHelp'), tone: 'plain' };
+      return { kind: 'live', label: translate('seo.generated.live'), tip: translate('seo.generated.liveHelp'), tone: 'plain' };
     case 'preview':
       return {
+        kind: 'preview',
         label: translate('seo.generated.preview'),
         tip: translate(target === 'sitemap' ? 'seo.generated.previewHelp' : 'seo.generated.previewSettingsHelp'),
         tone: 'plain',
       };
-    case 'built':
-      return { label: translate('seo.generated.built'), tip: translate('seo.generated.builtHelp'), tone: 'plain' };
+    case 'built': {
+      const madeAtMs = result.madeAtMs;
+      const label =
+        madeAtMs === undefined || nowMs - madeAtMs < JUST_NOW_MS
+          ? translate('seo.generated.builtJustNow')
+          : translate('seo.generated.builtAge', { age: format.formatRelativeTime(madeAtMs, nowMs) });
+      return { kind: 'built', label, tip: translate('seo.generated.builtHelp'), tone: 'plain' };
+    }
     case 'last-build': {
-      const age = result.madeAtMs === undefined ? undefined : format.formatRelativeTime(result.madeAtMs, Date.now());
+      const age = result.madeAtMs === undefined ? undefined : format.formatRelativeTime(result.madeAtMs, nowMs);
       return {
+        kind: 'last-build',
         label: age === undefined ? translate('seo.generated.lastBuild') : translate('seo.generated.lastBuildAge', { age }),
         tip: translate('seo.generated.lastBuildHelp'),
         tone: 'plain',

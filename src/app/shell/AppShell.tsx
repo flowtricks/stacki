@@ -692,6 +692,7 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           pushCommand={app.pushCommand}
           openFile={(file) => void app.openProjectFile(file)}
           previewKey={app.devStatus === 'on' ? `on:${app.devUrl}` : app.devStatus}
+          pages={{ scan: app.scan.pages, open: (page) => app.onSelectPage(page) }}
           onOpenFile={(file) => {
             app.setLeftTab('files');
             revealInFiles(app.project.path, parseExplorerPath(file), 'file');
