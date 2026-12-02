@@ -1511,6 +1511,7 @@
     "src/editor/propUsage.ts",
     "src/editor/saveState.ts",
     "src/editor/selectorRemoval.ts",
+    "src/editor/templateCodeRow.ts",
     "src/editor/treeSelection.ts",
     "src/editor/treeView.ts",
     "src/editor/variablePlace.ts",

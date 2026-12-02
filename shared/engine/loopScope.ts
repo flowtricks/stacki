@@ -17,6 +17,7 @@ import { LIMITS } from '../core/limits';
 import { ancestorsOf, byteOffsetsIn, startsWith, subtreeOf, tagNameEnd, textOf, whitespaceBefore, type ValidProjection } from './planSupport';
 import type { StructuralPath } from '../page/ref';
 import type { ProjectedNode } from '../page/sourceProjection';
+import { readTemplateCode } from '../page/templateCode';
 import { toByteSpan, type ByteSpan, type ByteString } from '../core/span';
 
 export interface LoopParameter {
@@ -110,7 +111,9 @@ function bodyRegion(projection: ValidProjection, node: ProjectedNode, headEnd: n
   return toByteSpan(headEnd, first.span.start);
 }
 
-/** The loop variables in scope at a node: every enclosing loop's parameters.
+/** The loop variables in scope at a node: every enclosing loop's parameters,
+ * and the names its statement body declares before the markup (`const label`),
+ * as loopVarsAt reads them in the model (templateCode.ts reads both).
  * Undefined when an enclosing loop's head cannot be read. */
 export function scopeAt(projection: ValidProjection, bytes: ByteString, path: StructuralPath): readonly string[] | undefined {
   const names: string[] = [];
@@ -121,6 +124,9 @@ export function scopeAt(projection: ValidProjection, bytes: ByteString, path: St
         return undefined;
       }
       names.push(...head.parameters.map((parameter) => parameter.name));
+      if (head.body !== undefined) {
+        names.push(...(readTemplateCode(textOf(bytes, ancestor.span), 'loop')?.names.map((entry) => entry.name) ?? []));
+      }
     }
   }
   return [...new Set(names)];

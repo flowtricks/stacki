@@ -1,6 +1,6 @@
 // Goal: editing markup that a loop callback returns after its own code writes
-// back to the markup, and never touches the code before the return: a prop,
-// Duplicate, Delete and Wrap, on a callback with
+// back to the markup, and never touches the code before the return: a prop, the
+// words, Duplicate, Delete, Wrap, and a move out of the loop, on a callback with
 // declarations (`body`) and on one with an early return (`bodyParts`).
 // Method: mount the real app over a temporary Astro page, select the node
 // through the Navigator's own props, run each gesture through the captured panel
@@ -57,7 +57,7 @@ async function mounted(context, source, build) {
   return { app, disk: () => fs.readFileSync(file, 'utf8') };
 }
 
-test('a prop and the words inside a declaring callback write to the markup only', async (context) => {
+test('props inside a declaring callback write to the markup only', async (context) => {
   const { app, disk } = await mounted(context, DECLARED, 'template-code-props');
   const loop = nodeAt([0, 0]);
   assert.equal(loop.kind, 'map');
@@ -87,6 +87,16 @@ test('duplicate, wrap and delete inside a declaring callback keep its code', asy
   assert.equal(disk(), DECLARED);
   await gesture(app, () => __panels.StructurePanel.onRemoveNode(anchor().id));
   assert.equal(disk(), DECLARED.replace('<a href={href}>{label}</a>', ''));
+  await undo(app);
+  assert.equal(disk(), DECLARED);
+});
+
+test('a move out of a declaring callback drops the bindings its code declared', async (context) => {
+  const { app, disk } = await mounted(context, DECLARED, 'template-code-move');
+  await gesture(app, () => __panels.StructurePanel.onMoveNode(nodeAt([0, 0, 0, 0]).id, { parentId: undefined, index: 2 }));
+  // The move happens (it used to be refused as one that would break the page): the callback keeps its
+  // declarations, and the moved link reads none of them outside the loop, as a moved `{item.title}` reads none.
+  assert.equal(disk(), DECLARED.replace('<li><a href={href}>{label}</a></li>', '<li></li>').replace('<p>after</p>\n', '<p>after</p>\n<a>content</a>\n'));
   await undo(app);
   assert.equal(disk(), DECLARED);
 });
@@ -138,4 +148,27 @@ test('wrapping a root after declarations written across lines keeps their lines'
   );
   await undo(app);
   assert.equal(disk(), SPREAD);
+});
+
+// Words inside markup that a declaring callback returns.
+const WORDS = [
+  ...FRONT,
+  '<ul>',
+  '  {items.map((item) => {',
+  '    const label = item.title;',
+  '    return <li><span>Read</span> {label}</li>;',
+  '  })}',
+  '</ul>',
+  '',
+].join('\n');
+
+test('typing words inside a declaring callback writes only the words', async (context) => {
+  const { app, disk } = await mounted(context, WORDS, 'template-code-words');
+  const words = nodeAt([0, 0, 0, 0, 0]);
+  assert.equal(words.kind, 'text');
+  await select(app, [0, 0, 0, 0, 0]);
+  await gesture(app, () => __panels.PropsPanel.onSetText('More'));
+  assert.equal(disk(), WORDS.replace('<span>Read</span>', '<span>More</span>'));
+  await undo(app);
+  assert.equal(disk(), WORDS);
 });
