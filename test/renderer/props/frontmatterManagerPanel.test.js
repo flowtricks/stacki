@@ -207,3 +207,12 @@ test('rows and sections are set apart by fills: the manager stylesheet draws no 
   assert.deepEqual(borders, [], 'Every border the manager sets is removed, never drawn');
   assert.match(css, /\.fm-scroll\s*\{[^}]*overflow-y:\s*auto;[^}]*scrollbar-gutter:\s*stable;/);
 });
+
+test('the row menu is a compact square ghost button, not the base button pill', () => {
+  const css = fs.readFileSync(repoPath('src/features/props/frontmatter/frontmatterManager.css'), 'utf8');
+  const rule = css.match(/\.fm-row \.fm-row-menu\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /width:\s*26px;/);
+  assert.match(rule, /height:\s*26px;/);
+  assert.match(rule, /padding:\s*0;/);
+  assert.match(rule, /background:\s*transparent;/);
+});
