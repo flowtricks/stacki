@@ -343,6 +343,10 @@ export function planFontChange(context: ChangeContext, request: Exclude<FontChan
     case 'connect':
       planned = planConnect(context, plan, request);
       break;
+    case 'advanced':
+    case 'entry-code':
+      planned = refuse('invalid');
+      break;
     default: {
       const exhaustive: never = request;
       return exhaustive;

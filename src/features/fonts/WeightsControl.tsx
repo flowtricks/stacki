@@ -120,6 +120,7 @@ export function WeightsControl({
                   cssVariable: undefined,
                   tag: 'exists',
                   search: undefined,
+                  files: [],
                 },
               })
             }

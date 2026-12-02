@@ -113,7 +113,7 @@ export function UploadFaces({ host, draft, update }: { readonly host: FontsHost;
     setOver(false);
     const paths = [...event.dataTransfer.files].map(host.pathOf).filter((each): each is string => each !== undefined && each.length > 0);
     if (paths.length > 0) {
-      void take(() => host.inspect({ paths }));
+      void take(() => host.inspect({ paths, projectFiles: [] }));
     }
   };
 

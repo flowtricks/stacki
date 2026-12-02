@@ -18,6 +18,8 @@ export interface AddFontStart {
   readonly tag: 'add' | 'exists';
   /** A family name to search for first (a "may only work on some computers" fix). */
   readonly search: string | undefined;
+  /** Font files already in the project to set up as this font (a loose file's "Set up"), project-relative. */
+  readonly files: readonly string[];
 }
 
 export type FontAction =
@@ -32,4 +34,4 @@ export type FontAction =
       readonly state: FontsState;
     };
 
-export const ADD_NEW: AddFontStart = { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: undefined };
+export const ADD_NEW: AddFontStart = { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: undefined, files: [] };

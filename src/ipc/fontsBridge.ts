@@ -46,6 +46,8 @@ export function desktopFontsHost(options: {
     onlinePreview: async (request) =>
       parseFontsResult(await window.avb.previewOnlineFont(parseIpcPayload('fonts:onlinePreview', { projectPath, request })), parseOnlinePreview),
     sample: async (request) => parseFontsResult(await window.avb.fontSample(parseIpcPayload('fonts:sample', { projectPath, request })), parseFontSample),
+    fileSample: () => Promise.resolve({ ok: true, value: { kind: 'missing', reason: 'unreadable' } }),
+    openFile: undefined,
     // Files edited outside the app show when its window is focused again.
     watch: onWindowReturn,
   };

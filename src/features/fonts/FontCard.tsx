@@ -92,6 +92,7 @@ function Actions({ context, family }: { readonly context: CardContext; readonly 
               cssVariable: undefined,
               tag: 'exists',
               search: undefined,
+              files: [],
             },
           })
         }

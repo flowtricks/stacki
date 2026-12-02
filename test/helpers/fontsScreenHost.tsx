@@ -61,6 +61,8 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
     catalog: () => Promise.resolve({ ok: true, value: catalog }),
     onlinePreview: () => Promise.resolve({ ok: true, value: { bytes: previewBytes } }),
     sample: (request) => Promise.resolve({ ok: true, value: samples.get(request.cssVariable) ?? { kind: 'missing', reason: 'online-off' } }),
+    fileSample: () => Promise.resolve({ ok: true, value: { kind: 'missing', reason: 'unreadable' } }),
+    openFile: undefined,
     record: () => undefined,
     watch: () => () => undefined,
   };
