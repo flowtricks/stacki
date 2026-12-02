@@ -234,12 +234,12 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Предыдущая запись',
   'props.dataPicker.reading': 'Чтение одной записи…',
   'props.dataPicker.search': 'Поиск данных',
+  'props.dataPicker.section.code': 'Код',
   'props.dataPicker.section.collections': 'Коллекции контента',
   'props.dataPicker.section.imports': 'Импорт',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Свойства {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Код цикла',
   'props.dataPicker.section.loopItem': 'Элемент цикла',
   'props.dataPicker.section.onPage': 'На этой странице',
   'props.dataPicker.section.projectData': 'Данные проекта',

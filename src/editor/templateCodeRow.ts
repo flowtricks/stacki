@@ -1,17 +1,18 @@
-// The Navigator's Code row: the code a loop's callback runs before the markup it
-// returns (shared/page/templateCode.ts reads it). The row is the loop's first
-// child row, and selecting it is selecting that code, as the Frontmatter row
-// selects the page's: it has an id of its own, made from its loop's, which no
-// page node can have (a node id never holds `#`, shared/core/brand.ts). Nothing
-// structural acts on it (selectionStructure.ts), the Code panel shows its range,
-// and the Settings tab shows it as code.
+// The Navigator's Code row: the code a loop's callback, or a function the template
+// calls (`{(() => { const x = …; return <p>{x}</p>; })()}`, a FunctionNode), runs
+// before the markup it returns (shared/page/templateCode.ts reads it). The row is
+// its owner's first child row, and selecting it is selecting that code, as the
+// Frontmatter row selects the page's: it has an id of its own, made from its
+// owner's, which no page node can have (a node id never holds `#`,
+// shared/core/brand.ts). Nothing structural acts on it (selectionStructure.ts),
+// the Code panel shows its range, and the Settings tab shows it as code.
 //
-// Only a loop gets the row. An expression (`{(() => { … })()}`) is code as a
-// whole, and its own row says so (navigatorLabel.tsx).
+// An expression the parser could not model as a function node is code as a whole,
+// and its own row says so (navigatorLabel.tsx).
 
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { TEMPLATE_CODE_LIMITS, readTemplateCode, type TemplateCode, type TemplateCodeName } from '../../shared/page/templateCode';
+import { TEMPLATE_CODE_LIMITS, readFunctionNames, readTemplateCode, type TemplateCode, type TemplateCodeName } from '../../shared/page/templateCode';
 import type { EditorNode } from './pageView';
 
 const CODE_ROW_SUFFIX = '#code';
@@ -32,8 +33,11 @@ export function templateCodeOwnerOf(id: string | undefined): string | undefined 
   return owner.length > 0 ? owner : undefined;
 }
 
-/** The code before a loop's markup, or undefined for a node that is no loop or a loop without any. */
+/** The code before a loop's or a function's markup, or undefined for any other node, or one without any. */
 export function templateCodeOf(node: EditorNode): TemplateCode | undefined {
+  if (node.kind === 'function') {
+    return node.source === undefined ? undefined : readTemplateCode(node.source, 'expression');
+  }
   if (node.kind !== 'map') {
     return undefined;
   }
@@ -52,14 +56,51 @@ export function templateCodeOf(node: EditorNode): TemplateCode | undefined {
   return code === undefined ? undefined : { ...code, from: -1, to: -1 };
 }
 
-/** The names a loop's code declares before its markup, for loopVarsAt; none for any other node. */
+/** Who a Code row's code belongs to, which its tooltip says. */
+export type TemplateCodeOwner = 'loop' | 'function';
+
+export function templateCodeOwnerKind(owner: EditorNode): TemplateCodeOwner {
+  assert(owner.kind === 'map' || owner.kind === 'function', 'templateCodeOwnerKind: only a loop or a function has a Code row');
+  return owner.kind === 'function' ? 'function' : 'loop';
+}
+
+/** The tooltip of a Code row: what its code does for the markup after it. */
+export function templateCodeTip(
+  host: TemplateCodeOwner,
+  code: TemplateCode,
+): 'structure.code.tip' | 'structure.code.tipAround' | 'structure.code.functionTip' | 'structure.code.functionTipAround' {
+  switch (host) {
+    case 'loop':
+      return code.shape === 'around' ? 'structure.code.tipAround' : 'structure.code.tip';
+    case 'function':
+      return code.shape === 'around' ? 'structure.code.functionTipAround' : 'structure.code.functionTip';
+    default: {
+      const exhaustive: never = host;
+      return exhaustive;
+    }
+  }
+}
+
+/** The names a loop's code declares before its markup, or a function's parameters and declarations, for loopVarsAt. */
 export function templateCodeNames(node: EditorNode): readonly string[] {
-  return templateCodeOf(node)?.names.map((entry) => entry.name) ?? [];
+  return scopeNamesOf(node).map((entry) => entry.name);
+}
+
+// What the markup inside a node can read that the node's own code declares. A function's whole body is in scope
+// for every piece of markup it returns, and its parameters too (readFunctionNames); a loop's, the code before its
+// markup (its item and index are the Loop item group's).
+function scopeNamesOf(node: EditorNode): readonly TemplateCodeName[] {
+  if (node.kind === 'function') {
+    return node.source === undefined ? [] : readFunctionNames(node.source);
+  }
+  return templateCodeOf(node)?.names ?? [];
 }
 
 /** The Code row a selection names: its loop, the code, and where the code is in the file when that is known. */
 export interface TemplateCodeSelection {
   readonly ownerId: string;
+  /** What the code belongs to: a loop's callback, or a function the template calls. */
+  readonly host: TemplateCodeOwner;
   readonly code: TemplateCode;
   /** Where the code is in the file the loop was read from; undefined until the loop is read back. */
   readonly range: { readonly from: number; readonly to: number } | undefined;
@@ -77,17 +118,29 @@ export function templateCodeSelectionOf(nodes: readonly EditorNode[], selectedId
     return undefined;
   }
   const start = owner.start;
-  const range = start === undefined || code.from < 0 ? undefined : { from: start + code.from, to: start + code.to };
+  const shift = braceShift(owner);
+  const range = start === undefined || code.from < 0 ? undefined : { from: start + code.from + shift, to: start + code.to + shift };
   assert(range === undefined || range.from < range.to, 'templateCodeSelectionOf: the code covers some text');
-  return { ownerId, code, range };
+  return { ownerId, host: templateCodeOwnerKind(owner), code, range };
 }
 
-/** The names the Code rows of the loops around a node declare, outermost loop first. */
+// A function read in a condition's branch, `cond && (() => { … })()`, is read with braces the file does not have
+// there (astroTemplate.ts): its text starts one character later than its source says.
+function braceShift(owner: EditorNode): number {
+  if (owner.kind !== 'function' || owner.source === undefined || owner.start === undefined || owner.end === undefined) {
+    return 0;
+  }
+  const written = owner.end - owner.start;
+  assert(written === owner.source.length || written === owner.source.length - 2, 'braceShift: a function is read as written, or without its braces');
+  return written === owner.source.length ? 0 : -1;
+}
+
+/** The names the code of the loops and functions around a node declares, outermost first. */
 export function templateCodeNamesIn(ancestors: readonly EditorNode[]): readonly TemplateCodeName[] {
   assert(ancestors.length <= LIMITS.treeDepthMax + 1, 'templateCodeNamesIn: ancestors are bounded by the tree depth');
   const names: TemplateCodeName[] = [];
   for (const ancestor of ancestors) {
-    names.push(...(templateCodeOf(ancestor)?.names ?? []));
+    names.push(...scopeNamesOf(ancestor));
   }
   return names;
 }

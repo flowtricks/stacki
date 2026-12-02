@@ -188,6 +188,7 @@ function frameOf(bytes: ByteString, node: ProjectedNode): readonly PlacementFram
       }
     }
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':
@@ -259,6 +260,7 @@ function nodeOfProjected(bytes: ByteString, projection: ValidProjection, node: P
       return isDoctypeText(textOf(bytes, node.span)) ? { kind: 'doctype' } : { kind: 'code' };
     case 'expr':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':

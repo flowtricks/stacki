@@ -184,6 +184,15 @@ function reboundOwn(node: EditorNode, item: string, rewrite: Rewrite, lose: () =
     }
     case 'map':
       return reboundLoop(node, item, rewrite, lose);
+    case 'function': {
+      // Its code reads the item as an expression does; a field the new collection lacks would throw there.
+      const parts = node.parts.map(rewrite);
+      if (parts.some((part) => part === undefined)) {
+        lose();
+        return { node: { id: node.id, kind: 'text', value: UNBOUND_TEXT }, shadowed: false };
+      }
+      return { node: { ...node, parts: parts.filter((part): part is string => part !== undefined) }, shadowed: false };
+    }
     case 'raw-line':
     case 'element':
     case 'component':

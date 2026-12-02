@@ -224,12 +224,12 @@ export const messages = {
   'props.dataPicker.previousEntry': 'הרשומה הקודמת',
   'props.dataPicker.reading': 'קורא רשומה אחת…',
   'props.dataPicker.search': 'חיפוש בנתונים',
+  'props.dataPicker.section.code': 'קוד',
   'props.dataPicker.section.collections': 'אוספי תוכן',
   'props.dataPicker.section.imports': 'ייבוא',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter של {file}',
   'props.dataPicker.section.fileProps': 'Props של {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'קוד הלולאה',
   'props.dataPicker.section.loopItem': 'פריט לולאה',
   'props.dataPicker.section.onPage': 'בדף הזה',
   'props.dataPicker.section.projectData': 'נתוני פרויקט',

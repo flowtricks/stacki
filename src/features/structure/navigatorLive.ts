@@ -105,6 +105,7 @@ function withChildren(node: PageNode, children: readonly PageNode[]): PageNode {
     case 'element':
     case 'component':
     case 'map':
+    case 'function':
     case 'chunk-group':
     case 'branch':
       return { ...node, children };

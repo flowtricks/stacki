@@ -224,12 +224,12 @@ export const messages = {
   'props.dataPicker.previousEntry': '이전 항목',
   'props.dataPicker.reading': '항목 하나를 읽는 중…',
   'props.dataPicker.search': '데이터 검색',
+  'props.dataPicker.section.code': '코드',
   'props.dataPicker.section.collections': '콘텐츠 컬렉션',
   'props.dataPicker.section.imports': '가져오기',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} prop',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': '루프 코드',
   'props.dataPicker.section.loopItem': '루프 항목',
   'props.dataPicker.section.onPage': '이 페이지',
   'props.dataPicker.section.projectData': '프로젝트 데이터',

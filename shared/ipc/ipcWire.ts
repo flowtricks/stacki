@@ -502,6 +502,29 @@ export type WireParserNode =
       readonly test?: never;
     })
   | (WireNodeMetadata & {
+      readonly kind: 'function';
+      readonly parts: ReadonlyArray<string>;
+      readonly children: ReadonlyArray<WireParserNode>;
+    } & {
+      readonly name?: never;
+      readonly value?: never;
+      readonly shorthand?: never;
+      readonly tightClose?: never;
+      readonly closeSource?: never;
+      readonly dynamicTag?: never;
+      readonly astroAsset?: never;
+      readonly chunkFile?: never;
+      readonly chunkAggregate?: never;
+      readonly jsx?: never;
+      readonly inner?: never;
+      readonly head?: never;
+      readonly headSource?: never;
+      readonly body?: never;
+      readonly bare?: never;
+      readonly op?: never;
+      readonly test?: never;
+    })
+  | (WireNodeMetadata & {
       readonly kind: 'cond';
       readonly op: '?' | '&&';
       readonly test: string;

@@ -203,7 +203,10 @@ export function codeText(model: PageModel): string {
         parts.push(node.value || '');
       }
       if (node.kind === 'map') {
-        parts.push(node.head || '');
+        parts.push(node.head || '', ...(node.body ?? []), ...(node.bodyParts ?? []));
+      }
+      if (node.kind === 'function') {
+        parts.push(...node.parts); // Its code, around the markup it returns.
       }
       if (node.kind === 'cond') {
         parts.push(node.test || '');
@@ -295,6 +298,7 @@ export function restatedText(node: EditorNode, value: string, renames: readonly 
       return { ...node, value };
     case 'element':
     case 'component':
+    case 'function':
     case 'branch':
     case 'raw-line':
     case 'chunk-group':
@@ -322,6 +326,7 @@ export function statedText(node: EditorNode): string | undefined {
       return node.value;
     case 'element':
     case 'component':
+    case 'function':
     case 'branch':
     case 'raw-line':
     case 'chunk-group':

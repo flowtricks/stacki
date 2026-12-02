@@ -225,12 +225,12 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Vorig item',
   'props.dataPicker.reading': 'Eén item lezen…',
   'props.dataPicker.search': 'Gegevens zoeken',
+  'props.dataPicker.section.code': 'Code', // same
   'props.dataPicker.section.collections': 'Contentcollecties',
   'props.dataPicker.section.imports': 'Importen',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter van {file}',
   'props.dataPicker.section.fileProps': 'Props van {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Loop-code',
   'props.dataPicker.section.loopItem': 'Loop-item',
   'props.dataPicker.section.onPage': 'Op deze pagina',
   'props.dataPicker.section.projectData': 'Projectgegevens',

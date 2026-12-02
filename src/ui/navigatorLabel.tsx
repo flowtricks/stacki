@@ -57,6 +57,9 @@ export function describeNode(node: PageNode, live: readonly string[] | undefined
         label: at > 0 ? node.head.slice(0, at + 4) : truncate(node.head, 24),
       };
     }
+    case 'function':
+      // Markup a function draws: its code is its first row (TemplateCodeRow.tsx), its markup the rows after.
+      return { icon: <CodeIcon size={12} />, label: translate('structure.function.label'), title: translate('structure.function.tip') };
     case 'cond': {
       // In words a designer reads ("if Variant = Play"), cut short; the test as written is the tooltip.
       const described = conditionLabel(node.test, translate);

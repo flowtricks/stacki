@@ -585,6 +585,7 @@ function readNode(node: PageNode, around: ReadonlySet<string>, context: { readon
       readCode(node, [], around, context);
       return;
     case 'map':
+    case 'function':
     case 'cond':
       readCode(node, node.children, around, context);
       return;

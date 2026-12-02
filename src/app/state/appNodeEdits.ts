@@ -651,7 +651,8 @@ export function useRemoveNode(coreState: ReturnType<typeof useCoreState>, lifecy
         const host = { projectPath, showToast, pushCommand, saved: () => pageStateRef.current.pageState?.save.tag === 'clean' };
         void offerStyleCleanup(host, namesInSubtree(target), translate);
       }
-      if (removed.dropped.length) {
+      // Only for a removal that happened: a refused one dropped nothing.
+      if (committed && removed.dropped.length) {
         const names = removed.dropped;
         showToast(translate('shell.remove.alsoRemoved', { count: names.length, names: names.map((name) => `\`${name}\``).join(', ') }), 'info');
       }

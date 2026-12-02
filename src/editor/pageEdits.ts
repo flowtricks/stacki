@@ -660,6 +660,7 @@ function replacementNode(node: PageNode, depth: number): PageNode {
             children: replacement.children.map((child) => replacementNode(child, depth + 1)),
           };
     case 'map':
+    case 'function':
     case 'branch':
     case 'chunk-group':
       return {

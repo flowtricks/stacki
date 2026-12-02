@@ -156,6 +156,7 @@ function ownName(node: PageNode): OwnName {
     case 'expr':
     case 'component':
     case 'map':
+    case 'function':
     case 'cond':
     case 'chunk-group':
       return { tag: 'unknown' };

@@ -4,7 +4,10 @@ import type { MessageKey } from '../en/structure';
 
 export const messages = {
   'structure.code.expressionTip': 'Kode yang menggambar sebagian halaman ini. Edit di panel kode.',
+  'structure.code.functionTip': 'Kode yang berjalan sebelum markup ini digambar',
+  'structure.code.functionTipAround': 'Kode yang berjalan saat markup ini digambar, dan menentukan apa yang ditampilkan',
   'structure.code.label': 'Kode',
+  'structure.code.returnedFixed': 'Kode mengembalikan markup ini, jadi tidak bisa dihapus, dipindahkan, atau disalin di sini. Ubah di panel kode.',
   'structure.code.tip': 'Kode yang berjalan sebelum item loop ini digambar',
   'structure.code.tipAround': 'Kode yang berjalan saat loop ini menggambar item-itemnya, dan menentukan apa yang ditampilkan tiap item',
   'structure.collapseAll': 'Ciutkan semua',
@@ -19,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} Di dekat {near}',
   'structure.expandAll': 'Luaskan semua',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'Blok kode',
+  'structure.function.tip': 'Markup yang digambar oleh kode. Edit markup di sini, dan kodenya di panel kode.',
   'structure.imports': { other: '{count} impor' },
   'structure.menu.convertTo': 'Ubah menjadi',
   'structure.menu.copy': 'Salin',

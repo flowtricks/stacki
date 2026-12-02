@@ -233,6 +233,29 @@ const ROWS = [
     ],
   },
   {
+    // A card an IIFE returns (a Code block's markup) is the page's own: its words select and edit, and the function's
+    // code is never written.
+    id: 'markup-a-function-draws-selects-and-edits',
+    steps: [
+      ['click', 'computed.heading'],
+      ['shows', words('computed', 'heading')],
+      ['click', 'computed.text'],
+      ['shows', words('computed', 'text')],
+      ['click', 'computed.heading'],
+      ['doubleClick', 'computed.heading'],
+      ['type', 'Coded '],
+      ['click', 'computed.text'],
+      ['saved', 'Coded '],
+      ['shows', words('computed', 'text')],
+      [
+        'written',
+        /\n {8}const tone = 'calm';\n {8}return <FeatureCard title="[^"]*Coded [^"]*" body=\{`Words drawn by \$\{tone\} code`\} \/>;\n {6}\}\)\(\)\}/,
+      ],
+      ['menu', 'undo'],
+      ['reverted', 'Coded '],
+    ],
+  },
+  {
     id: 'read-only-text-selects-with-one-click',
     steps: [
       ['click', 'shared1.heading'],

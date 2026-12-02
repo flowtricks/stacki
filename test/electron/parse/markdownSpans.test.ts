@@ -145,6 +145,7 @@ function checkMarkup(slice: string, node: PageNode, where: string, prefix: strin
       assert.ok(slice.includes(node.value), `${where}: comment`);
       return;
     case 'map':
+    case 'function':
     case 'raw':
     case 'raw-line':
     case 'cond':

@@ -17,7 +17,7 @@ import { assertPseudoLayerHost } from '../../../shared/page/pseudoElements';
 import { describeNode, truncate, type NodeDescription } from '../../ui/navigatorLabel';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { highlightSegments } from '../../lib/searchText';
-import { templateCodeOf, templateCodeRowId } from '../../editor/templateCodeRow';
+import { templateCodeOf, templateCodeOwnerKind, templateCodeRowId } from '../../editor/templateCodeRow';
 import { TemplateCodeRow } from './TemplateCodeRow';
 
 export interface StructureTreeContext {
@@ -196,7 +196,7 @@ function TreeNode(props: TreeNodeProps) {
   // A ::before sits above an element's children and an ::after below them, as
   // the browser draws them: rows of their own, so an element with one opens.
   const pseudos = pseudoKindsOf(node, props.pseudoNodeIds);
-  // The code a loop runs before its markup is the loop's first row, so a loop with it opens like one with children.
+  // The code a loop or a function runs before its markup is its first row, so it opens like a node with children.
   const code = props.templateCodeRows === true ? templateCodeOf(node) : undefined;
   const showChildren = listsChildren || pseudos.length > 0 || code !== undefined;
   const view = nodeView(props, { children, host, showChildren, selected }, translate);
@@ -225,6 +225,7 @@ function TreeNode(props: TreeNodeProps) {
           {code !== undefined && (
             <TemplateCodeRow
               ownerId={node.id}
+              host={templateCodeOwnerKind(node)}
               code={code}
               depth={depth + 1}
               indent={navigatorIndent(depth + 1)}

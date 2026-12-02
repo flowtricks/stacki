@@ -290,6 +290,9 @@ function templateFindings(nodes: readonly PageNode[], bound: ReadonlySet<string>
     if (node.kind === 'map') {
       childScope = loopScope(node, scope);
     }
+    if (node.kind === 'function') {
+      childScope = codeScope(node.parts, scope);
+    }
     if ('children' in node) {
       for (const child of node.children ?? []) {
         pending.push({ node: child, scope: childScope, depth: visit.depth + 1 });
@@ -342,6 +345,20 @@ function loopScope(node: Extract<PageNode, { readonly kind: 'map' }>, outer: Rea
       names.add(match[0]);
     }
   }
+  return names;
+}
+
+// A function the template calls binds whatever its code declares, parameters included: as for a callback's code,
+// every word of it counts as bound below it, so a name it declares is never reported.
+function codeScope(parts: readonly string[], outer: ReadonlySet<string>): ReadonlySet<string> {
+  assert(parts.length >= 2, 'codeScope: a function has code on both sides of its markup');
+  const names = new Set(outer);
+  for (const code of parts) {
+    for (const match of code.matchAll(/[A-Za-z_$][\w$]*/g)) {
+      names.add(match[0]);
+    }
+  }
+  assert(names.size >= outer.size, 'codeScope: the scope only grows');
   return names;
 }
 

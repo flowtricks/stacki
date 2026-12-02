@@ -35,6 +35,7 @@ The table needs macOS and Studio's packages (`npm --prefix studio ci`); elsewher
 | A component inside another component behaves like one on the page | `nested-inside-another-component` |
 | In a loop, only the selected copy is marked, and a click picks in the copy clicked | `loop-copies-pick-in-the-copy-clicked` |
 | In a loop, the sibling click holds through a save | `loop-sibling-after-typing` |
+| Markup a function in the template returns (a Code block) selects and edits like any markup; its code is not written | `markup-a-function-draws-selects-and-edits` |
 | Read-only text selects with one click, like editable text | `read-only-text-selects-with-one-click` |
 | A double click on read-only text says why and writes nothing | `read-only-double-click-explains-and-writes-nothing` |
 | A read-only sibling holds through a save | `read-only-sibling-after-typing` |
@@ -44,8 +45,10 @@ Related rules keep their own suites: closed-component colours and states (`docs/
 bare words beside tags and covered elements (`test/electron/preload/canvasClickCorpus.test.js`), drag and drop
 (`test/electron/preload/canvasDragChromium.test.js`), loop outlines (`test/renderer/preview/outlines.test.js`),
 caret placement (`test/renderer/preview/canvasTextCaretCornerChromium.test.js`).
-A loop's Code row in the Navigator selects the loop's code, which has no box on the canvas, so the canvas draws no
-outline for it; a canvas click afterwards selects as ever (`test/electron/app/templateCodeNavigator.test.js`).
+A loop's or a Code block's Code row in the Navigator selects that code, which has no box on the canvas, so the canvas
+draws no outline for it; a canvas click afterwards selects as ever, the markup a Code block returns included
+(`test/electron/app/templateCodeNavigator.test.js`). Which function shapes are Code blocks, and which stay one Code
+row, is in `docs/template-code.md`.
 
 ## Who decides what a click selects
 
@@ -66,6 +69,9 @@ the canvas: add a row here for the click it could affect.
 
 ## What is not covered
 
+- Markup inside a function the template calls that is not returned where the function stands (built in a
+  declaration, pushed in a loop, returned by a callback that is not called there): the expression is one Code row, and
+  a click on that markup selects the element around it.
 - Text a component prints through its own code (a ternary or a value computed inside the component, a `{...spread}` of
   props on the instance) is not offered as words. A click selects the component.
 - A full reload of the canvas frame starts with no words selected.

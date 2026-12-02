@@ -224,12 +224,12 @@ export const messages = {
   'props.dataPicker.previousEntry': 'पिछली एंट्री',
   'props.dataPicker.reading': 'एक एंट्री पढ़ी जा रही है…',
   'props.dataPicker.search': 'डेटा खोजें',
+  'props.dataPicker.section.code': 'कोड',
   'props.dataPicker.section.collections': 'कंटेंट कलेक्शन',
   'props.dataPicker.section.imports': 'इंपोर्ट',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} प्रॉप',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'लूप कोड',
   'props.dataPicker.section.loopItem': 'लूप आइटम',
   'props.dataPicker.section.onPage': 'इस पेज पर',
   'props.dataPicker.section.projectData': 'प्रोजेक्ट डेटा',

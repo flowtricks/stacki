@@ -385,8 +385,17 @@ function projectNode(entry: PendingNode, convert: SpanConverter): ProjectedNode 
     capability,
     syntax: entry.syntax,
     list: entry.list,
-    ...(entry.node.kind === 'map' && entry.node.bodyParts !== undefined ? { callback: true as const } : {}),
+    ...(calledCode(entry.node) ? { callback: true as const } : {}),
   };
+}
+
+// A loop whose callback is code (`bodyParts`) and a function the template calls: each root they hold is a separate
+// JavaScript expression, never one list of siblings.
+function calledCode(node: PageNode): boolean {
+  if (node.kind === 'function') {
+    return true;
+  }
+  return node.kind === 'map' && node.bodyParts !== undefined;
 }
 
 /** Plan §6: native elements, component invocations, text, comments, a page's
@@ -419,6 +428,7 @@ export function classifyNode(node: PageNode, placement: { readonly repeated: boo
     case 'text':
     case 'comment':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
       return 'editable';

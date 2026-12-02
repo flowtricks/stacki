@@ -226,6 +226,12 @@ function ownFlattened(node: EditorNode, scope: Scope, samples: ItemSamples, tall
         tally.refuse();
       }
       return { node, shadowed: false };
+    case 'function':
+      // Code reading the item is not rewritten into values: the loop stays, nothing guessed.
+      if (node.parts.some((part) => referencePattern(scope).test(part))) {
+        tally.refuse();
+      }
+      return { node, shadowed: false };
     case 'element':
     case 'component':
     case 'comment':

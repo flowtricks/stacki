@@ -176,6 +176,10 @@ function keepNode(node: NavigatorNode, walk: Walk, depth: number): NavigatorNode
       const children = keepAll(node.children, walk, depth + 1);
       return own || children.length > 0 ? { ...node, children } : undefined;
     }
+    case 'function': {
+      const children = keepAll(node.children, walk, depth + 1);
+      return own || children.length > 0 ? { ...node, children } : undefined;
+    }
     case 'chunk-group': {
       const children = keepAll(node.children, walk, depth + 1);
       return own || children.length > 0 ? { ...node, children } : undefined;
@@ -244,6 +248,7 @@ function childrenOf(node: NavigatorNode): readonly NavigatorNode[] {
     case 'element':
       return node.children ?? [];
     case 'map':
+    case 'function':
     case 'chunk-group':
     case 'branch':
     case 'cond':
@@ -409,6 +414,8 @@ function nodeText(node: NavigatorNode, foldedTag: string): string {
       return node.value;
     case 'map':
       return node.head;
+    case 'function':
+      return node.parts.join(' '); // Its code, as an expression's is its value.
     case 'cond':
       return node.test;
     case 'comment':
