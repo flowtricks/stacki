@@ -132,6 +132,8 @@ export const messages = {
     many: 'Не удалось добавить {count} вставленных изображений.',
     other: 'Не удалось добавить {count} вставленного изображения.',
   },
+  'ui.richPreview.image': 'Изображение',
+  'ui.richPreview.lineBreak': 'Перенос строки',
   'ui.search': 'Поиск…',
   'ui.shortcutRecorder.pressKeys': 'Нажмите клавиши…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

@@ -127,6 +127,8 @@ export const messages = {
   'ui.resetLabel.toDefault': 'Setel ulang ke nilai properti bawaan',
   'ui.retry': 'Coba lagi',
   'ui.richPaste.imagesFailed': { other: '{count} gambar yang ditempel tidak dapat ditambahkan.' },
+  'ui.richPreview.image': 'Gambar',
+  'ui.richPreview.lineBreak': 'Jeda baris',
   'ui.search': 'Cari…',
   'ui.shortcutRecorder.pressKeys': 'Tekan tombol…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

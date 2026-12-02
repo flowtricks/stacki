@@ -20,6 +20,7 @@ import { assetRelCandidates, isExternalAsset } from '../../ui/assetPath';
 import { BracesIcon, TextIcon } from '../../ui/Icons';
 import { ElementImageIcon, ElementLinkIcon } from '../../ui/ElementIcons';
 import { Skeleton } from '../../ui/Skeleton';
+import RichPreview, { hasRichMarkup, richPreviewOf } from '../../ui/richPreview/RichPreview';
 import { itemLabel, type Item, type ItemField } from './arrayValue';
 import { imageAltOf, imageSourceOf, type ItemVariant } from './listItemVariants';
 import { assetImportOf } from './propFieldModel';
@@ -78,8 +79,40 @@ export function RowWords({ item, variant }: { readonly item: Item; readonly vari
       </span>
     );
   }
+  return <RowLabel item={item} />;
+}
+
+/**
+ * The words of a list row: the item's label, drawn as it reads when it is
+ * words holding markup (`every pet gets a <em>proper</em> hello`), and as it
+ * is written otherwise, so a list of plain words looks as it always did. Code
+ * (`greeting`) is never read as markup. An empty item says so, muted.
+ */
+export function RowLabel({ item }: { readonly item: Item }) {
+  const translate = useTranslate();
   const label = itemLabel(item);
-  return label === '' ? <span className="list-field-blank">{translate('props.conditional.empty')}</span> : <>{label}</>;
+  if (label === '') {
+    return <span className="list-field-blank">{translate('props.conditional.empty')}</span>;
+  }
+  if (labelIsWords(item, label) && hasRichMarkup(label)) {
+    return <RichPreview source={label} />;
+  }
+  return <>{label}</>;
+}
+
+/** A row's label as plain words, for an accessible name such as "Remove …": markup is read, never spoken as tags. */
+export function rowLabelPlain(item: Item): string {
+  const label = itemLabel(item);
+  return labelIsWords(item, label) && hasRichMarkup(label) ? richPreviewOf(label).plain : label;
+}
+
+// Whether the label an item is read by is words in quotes rather than code: a
+// quoted item, or an object whose label comes from a quoted field.
+function labelIsWords(item: Item, label: string): boolean {
+  if (item.fields === undefined) {
+    return item.quote !== undefined;
+  }
+  return item.fields.some((field) => field.quote !== undefined && String(field.text) === label);
 }
 
 // The picture an image row's `src` names. A word is a path or an address; code

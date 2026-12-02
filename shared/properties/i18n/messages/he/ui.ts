@@ -131,6 +131,8 @@ export const messages = {
     two: 'לא ניתן היה להוסיף {count} תמונות מודבקות.',
     other: 'לא ניתן היה להוסיף {count} תמונות מודבקות.',
   },
+  'ui.richPreview.image': 'תמונה',
+  'ui.richPreview.lineBreak': 'מעבר שורה',
   'ui.search': 'חיפוש…',
   'ui.shortcutRecorder.pressKeys': 'יש ללחוץ על מקשים…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

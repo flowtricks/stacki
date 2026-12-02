@@ -127,6 +127,8 @@ export const messages = {
   'ui.resetLabel.toDefault': '重設為預設屬性值',
   'ui.retry': '重試',
   'ui.richPaste.imagesFailed': { other: '有 {count} 張貼上的圖片無法加入。' },
+  'ui.richPreview.image': '圖片',
+  'ui.richPreview.lineBreak': '換行',
   'ui.search': '搜尋…',
   'ui.shortcutRecorder.pressKeys': '請按下按鍵…',
   'ui.shortcutTip': '{label}（{shortcut}）',

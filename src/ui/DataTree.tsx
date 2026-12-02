@@ -9,6 +9,7 @@ import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon } from './Icons';
 import { useTranslate } from '../lib/i18n/useTranslate';
+import RichPreview, { hasRichMarkup } from './richPreview/RichPreview';
 
 // How far a nested field steps in: the width of a chevron and the gap after
 // it. A nested field with nothing beneath it drops its empty chevron slot, so
@@ -288,9 +289,18 @@ export function PreviewValue(props: { readonly preview: string; readonly kind: s
     return <span className="dp-val kind">{props.kind}</span>;
   }
   const words = unquoted(props.preview);
-  return words === undefined ? (
-    <span className="dp-val">{props.preview}</span>
-  ) : (
+  if (words === undefined) {
+    return <span className="dp-val">{props.preview}</span>;
+  }
+  if (hasRichMarkup(words)) {
+    // Rich text reads as it does on the page; the preview carries the plain words as its tooltip.
+    return (
+      <span className="dp-val text">
+        <RichPreview source={words} />
+      </span>
+    );
+  }
+  return (
     <span className="dp-val text" title={words}>
       {words.replace(/^https?:\/\//, '')}
     </span>

@@ -49,6 +49,7 @@ import { BindHandle, FieldDataPicker } from './BindingEditors';
 import type { FieldPickerAt, InsertAPI } from './bindingTypes';
 import { BindField } from './propBindings';
 import { ConditionCodeBox, ConditionCodeToggle } from './ConditionCodeToggle';
+import RichPreview, { hasRichMarkup } from '../../ui/richPreview/RichPreview';
 import { appliedCode, CONTROLS_DECISION, decideConditionView, type ConditionView } from './conditionViewDecision';
 import {
   appliedAttr,
@@ -262,6 +263,11 @@ function ValueWords({ result, language }: { readonly result: ValueResult; readon
         <code className="code-inline conditional-text conditional-css">
           <CodeTokens line={declarationTokens(result.text)} />
         </code>
+      ) : hasRichMarkup(result.text) ? (
+        // Words holding markup read as they do on the page, not as their tags.
+        <span className="conditional-text">
+          <RichPreview source={result.text} />
+        </span>
       ) : (
         <span className="conditional-text">{result.text}</span>
       );

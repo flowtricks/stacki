@@ -127,6 +127,8 @@ export const messages = {
   'ui.resetLabel.toDefault': 'Reset to default property value',
   'ui.retry': 'Retry',
   'ui.richPaste.imagesFailed': { one: '{count} pasted image couldn’t be added.', other: '{count} pasted images couldn’t be added.' },
+  'ui.richPreview.image': 'Image',
+  'ui.richPreview.lineBreak': 'Line break',
   'ui.search': 'Search…',
   'ui.shortcutRecorder.pressKeys': 'Press keys…',
   'ui.shortcutTip': '{label} ({shortcut})',

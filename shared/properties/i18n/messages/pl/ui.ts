@@ -132,6 +132,8 @@ export const messages = {
     many: 'Nie udało się dodać {count} wklejonych obrazów.',
     other: 'Nie udało się dodać {count} wklejonego obrazu.',
   },
+  'ui.richPreview.image': 'Obraz',
+  'ui.richPreview.lineBreak': 'Podział wiersza',
   'ui.search': 'Szukaj…',
   'ui.shortcutRecorder.pressKeys': 'Naciśnij klawisze…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

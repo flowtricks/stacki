@@ -130,6 +130,8 @@ export const messages = {
     one: '{count} geplakte afbeelding kon niet worden toegevoegd.',
     other: '{count} geplakte afbeeldingen konden niet worden toegevoegd.',
   },
+  'ui.richPreview.image': 'Afbeelding',
+  'ui.richPreview.lineBreak': 'Regeleinde',
   'ui.search': 'Zoeken…',
   'ui.shortcutRecorder.pressKeys': 'Druk op toetsen…',
   'ui.shortcutTip': '{label} ({shortcut})', // same
