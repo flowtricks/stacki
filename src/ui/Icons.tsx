@@ -10,6 +10,7 @@ import {
   braces as centralBraces,
   branch as centralBranch,
   bucket as centralBucket,
+  bulletList as centralBulletList,
   calendar as centralCalendar,
   canvas as centralCanvas,
   devices as centralDevices,
@@ -296,6 +297,9 @@ export const ComponentPropertiesIcon = /* @__PURE__ */ centralIcon(centralProper
 export const VariableTextSizeIcon = /* @__PURE__ */ centralIcon(centralTextSize);
 
 export const FieldNumberIcon = /* @__PURE__ */ centralIcon(centralNumber);
+
+// List prop — Central's bullet-list (Figma 5656:58264): a prop that holds a list of items, not code.
+export const FieldListIcon = /* @__PURE__ */ centralIcon(centralBulletList);
 
 // Make a component out of what's selected — the component cube with a plus.
 export const ComponentPlusIcon = /* @__PURE__ */ centralIcon(centralComponentAdd);

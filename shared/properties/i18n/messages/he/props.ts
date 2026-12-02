@@ -294,11 +294,15 @@ export const messages = {
   'props.link.type.section': 'מקטע בדף',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'הוספת פריט',
+  'props.list.addKind': 'סוג הפריט להוספה',
   'props.list.groupInCode': 'הקבוצה הזו מוגדרת בקוד.',
   'props.list.item': 'פריט',
   'props.list.itemCount': { one: 'פריט {count}', two: '{count} פריטים', other: '{count} פריטים' },
+  'props.list.kindSwitch': 'סוג הפריט',
   'props.list.listInCode': 'הרשימה הזו מוגדרת בקוד.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'אין טקסט חלופי',
+  'props.list.noAltTip': 'לתמונה זו אין טקסט חלופי. פתחו את הפריט כדי לתאר אותה לקוראי מסך.',
   'props.list.noItems': 'אין פריטים',
   'props.list.removeItem': 'הסרת {item}',
   'props.list.value': 'ערך',

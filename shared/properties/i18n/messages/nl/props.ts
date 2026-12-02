@@ -298,11 +298,15 @@ export const messages = {
   'props.link.type.section': 'Paginasectie',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Item toevoegen',
+  'props.list.addKind': 'Soort item om toe te voegen',
   'props.list.groupInCode': 'Deze groep is in code ingesteld.',
   'props.list.item': 'Item', // same
   'props.list.itemCount': { one: '{count} item', other: '{count} items' },
+  'props.list.kindSwitch': 'Soort item',
   'props.list.listInCode': 'Deze lijst is in code ingesteld.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Geen alt-tekst',
+  'props.list.noAltTip': 'Deze afbeelding heeft geen alt-tekst. Open het item om haar te beschrijven voor schermlezers.',
   'props.list.noItems': 'Geen items',
   'props.list.removeItem': '{item} verwijderen',
   'props.list.value': 'Waarde',

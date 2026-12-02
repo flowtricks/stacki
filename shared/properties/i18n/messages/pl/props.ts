@@ -296,6 +296,7 @@ export const messages = {
   'props.link.type.section': 'Sekcja strony',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Dodaj element',
+  'props.list.addKind': 'Rodzaj elementu do dodania',
   'props.list.groupInCode': 'Ta grupa jest ustawiona w kodzie.',
   'props.list.item': 'Element',
   'props.list.itemCount': {
@@ -304,8 +305,11 @@ export const messages = {
     many: '{count} elementów',
     other: '{count} elementu',
   },
+  'props.list.kindSwitch': 'Rodzaj elementu',
   'props.list.listInCode': 'Ta lista jest ustawiona w kodzie.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Brak tekstu alternatywnego',
+  'props.list.noAltTip': 'Ten obraz nie ma tekstu alternatywnego. Otwórz element, aby opisać go dla czytników ekranu.',
   'props.list.noItems': 'Brak elementów',
   'props.list.removeItem': 'Usuń {item}',
   'props.list.value': 'Wartość',

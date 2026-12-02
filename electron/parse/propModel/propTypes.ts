@@ -18,6 +18,7 @@ import type { ChoiceOption, PropControl, PropMember } from '../../../shared/prop
 import { PROP_MODEL_LIMITS } from '../../../shared/properties/propModel';
 import { readPropTags } from '../../../shared/properties/propTags';
 import { commentDocumentation } from './propProse';
+import { listVariantsOf } from './listVariants';
 
 /** A declaration a type may name, with the file it was read from (the component, or an imported file). */
 export type TypeDeclaration =
@@ -254,7 +255,7 @@ function controlOfPart(part: TypePart, scope: TypeScope, walk: TypeWalk): PropCo
       : { kind: 'code', reason: 'unrecognized' };
   }
   if (ts.isArrayTypeNode(node)) {
-    return { kind: 'list', item: itemControl(node.elementType, file, scope, walk) };
+    return listControl(node.elementType, file, scope, walk);
   }
   if (ts.isTupleTypeNode(node)) {
     return { kind: 'list', item: { kind: 'code', reason: 'tuple' } };
@@ -291,6 +292,33 @@ function nested(walk: TypeWalk): TypeWalk {
   return { depth: walk.depth + 1, aliases: walk.aliases };
 }
 
+// A list, with the kinds of item it holds when its items are a union of words and objects.
+function listControl(node: ts.TypeNode, file: ts.SourceFile, scope: TypeScope, walk: TypeWalk): PropControl {
+  const item = itemControl(node, file, scope, walk);
+  if (walk.depth + 1 > PROP_MODEL_LIMITS.propNestingDepthMax) {
+    return { kind: 'list', item };
+  }
+  const parts = unionParts(node, file, scope, walk.aliases).filter((part) => !isNullish(part) && !isNever(part));
+  const variants = listVariantsOf(parts.map((part) => controlOfParts([part], scope, nested(walk))));
+  return variants === undefined ? { kind: 'list', item } : { kind: 'list', item, variants };
+}
+
+// A union's parts, through the local aliases that name one: `Part[]` where
+// `type Part = string | { src: string }`, which flattenParts leaves whole
+// because the alias holds an object's braces.
+function unionParts(node: ts.TypeNode, file: ts.SourceFile, scope: TypeScope, followed: readonly string[]): readonly TypePart[] {
+  let parts = flattenParts(node, file, scope, followed);
+  for (let step = 0; step < PROP_TYPE_LIMITS.aliasDepthMax; step++) {
+    const only = parts.length === 1 ? parts[0] : undefined;
+    const declaration = only?.kind === 'type' ? referencedDeclaration(only.node, scope) : undefined;
+    if (only?.kind !== 'type' || declaration?.kind !== 'alias' || only.aliases.includes(declaration.node.name.text)) {
+      return parts;
+    }
+    parts = flattenParts(declaration.node.type, declaration.file, scope, [...only.aliases, declaration.node.name.text]);
+  }
+  return parts;
+}
+
 function itemControl(node: ts.TypeNode, file: ts.SourceFile, scope: TypeScope, walk: TypeWalk): PropControl {
   if (walk.depth + 1 > PROP_MODEL_LIMITS.propNestingDepthMax) {
     return { kind: 'code', reason: 'nestingDepth' };
@@ -325,7 +353,7 @@ function referenceControl(node: ts.TypeReferenceNode, file: ts.SourceFile, scope
   const name = ts.isIdentifier(node.typeName) ? node.typeName.text : undefined;
   const argument = node.typeArguments?.[0];
   if ((name === 'Array' || name === 'ReadonlyArray') && argument !== undefined) {
-    return { kind: 'list', item: itemControl(argument, file, scope, walk) };
+    return listControl(argument, file, scope, walk);
   }
   if (name === 'Function') {
     return { kind: 'callback', signature: node.getText(file) };

@@ -8,7 +8,7 @@
 
 import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
-import type { CodeKind, PropDefault, PropItemKind, PropShapeField, PropUnion } from './propSchema';
+import type { CodeKind, PropDefault, PropItemKind, PropItemVariant, PropShapeField, PropUnion, PropVariantTag } from './propSchema';
 import type { ComponentPropModel, PropControl, PropMember, PropModel, PropUsage } from './propModel';
 
 /** The schema's own word for each kind of value a field takes. */
@@ -36,6 +36,7 @@ export interface ModelSchemaField {
   readonly shape?: readonly PropShapeField[];
   readonly shapeIsList?: boolean;
   readonly itemKind?: PropItemKind;
+  readonly itemVariants?: readonly PropItemVariant[];
   readonly unions?: readonly PropUnion[] | undefined;
   // The `@deprecated` text ('' for the bare tag); absent when the prop is not deprecated.
   readonly deprecated?: string;
@@ -137,6 +138,7 @@ function declaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKin
   const items = control.kind === 'list' ? control.item : undefined;
   const choice = control.kind === 'choice' ? control : items?.kind === 'choice' ? items : undefined;
   const itemKind = items === undefined ? undefined : itemKindOf(items);
+  const variants = control.kind === 'list' && control.variants !== undefined ? itemVariantsOf(control.variants) : undefined;
   const written =
     choice === undefined || choice.numeric ? [] : choice.options.filter((option) => option.written === 'expression').map((option) => option.value);
   const shape = shapeOf(control, 1);
@@ -153,6 +155,7 @@ function declaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKin
     optional: prop.presence === 'optional',
     ...(shape === undefined ? {} : { shape: shape.fields, shapeIsList: shape.list }),
     ...(itemKind === undefined ? {} : { itemKind }),
+    ...(variants === undefined ? {} : { itemVariants: variants }),
     default: undefined,
     doc: prop.documentation === '' ? undefined : prop.documentation,
     ...(control.kind === 'number' ? numberKeys(control) : items?.kind === 'number' ? numberKeys(items) : {}),
@@ -185,6 +188,35 @@ function itemKindOf(item: PropControl): PropItemKind | undefined {
       return exhaustive;
     }
   }
+}
+
+// The kinds of item a list of a union holds, as the schema carries them: words,
+// or an object's shape with the member whose one literal word tags it.
+function itemVariantsOf(variants: readonly PropControl[]): readonly PropItemVariant[] {
+  assert(variants.length >= 2, 'itemVariantsOf: a union has two kinds of item');
+  const out = variants.map((variant): PropItemVariant => {
+    if (variant.kind !== 'group') {
+      assert(variant.kind === 'text', 'itemVariantsOf: a kind of item is words or an object');
+      return { kind: 'text' };
+    }
+    const shape = variant.fields.map((field) => shapeFieldOf(field, 1));
+    const tag = variantTagOf(variant.fields);
+    return tag === undefined ? { kind: 'object', shape } : { kind: 'object', shape, tag };
+  });
+  assert(out.length === variants.length, 'itemVariantsOf: one schema kind per model kind');
+  return out;
+}
+
+// The required member typed as one literal word (`type: "image"`), which names the kind of object.
+const LITERAL_WORD_RE = /^(["'`])([^"'`\\]{1,64})\1$/;
+function variantTagOf(fields: readonly PropMember[]): PropVariantTag | undefined {
+  for (const field of fields) {
+    const match = LITERAL_WORD_RE.exec(field.typeText.trim());
+    if (match !== null && field.presence === 'required' && match[2] !== undefined) {
+      return { key: field.name, value: match[2] };
+    }
+  }
+  return undefined;
 }
 
 function undeclaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKind | undefined): ModelSchemaField {
@@ -232,5 +264,6 @@ function shapeFieldOf(field: PropMember, depth: number): PropShapeField {
     ...(control.kind === 'text' && control.format !== undefined ? { format: control.format } : {}),
     ...(options === undefined ? {} : { options }),
     ...(nested === undefined ? {} : { shape: nested.fields, shapeIsList: nested.list }),
+    ...(field.presence === 'optional' ? { optional: true } : {}),
   };
 }

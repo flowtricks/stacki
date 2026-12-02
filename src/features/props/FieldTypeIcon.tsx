@@ -3,7 +3,31 @@
 // field's label (PropFieldLabel.tsx) and by a conditional's property menu
 // (ConditionalValue.tsx), so a prop wears the same icon wherever it is named.
 
-import { BracesIcon, CodeIcon, ComponentPropertiesIcon, ElementSlotIcon, FieldNumberIcon, FieldSwitchIcon, VariableTextSizeIcon } from '../../ui/Icons';
+import type { PropField } from '../../../shared/properties/propSchema';
+import {
+  BracesIcon,
+  CodeIcon,
+  ComponentPropertiesIcon,
+  ElementSlotIcon,
+  FieldListIcon,
+  FieldNumberIcon,
+  FieldSwitchIcon,
+  VariableTextSizeIcon,
+} from '../../ui/Icons';
+
+/**
+ * The type a field's icon is drawn for. A prop that holds a list (`string[]`,
+ * a list of objects, a list of a union) is `code` with no code kind in the
+ * schema, and the panel edits it as rows (controlKind 'list'), so its icon is
+ * the list's, not code's; an object (`codeKind: 'object'`) and a value only
+ * code can give keep their own.
+ */
+export function fieldIconType(field: Pick<PropField, 'type' | 'codeKind'>): string {
+  if (field.type === 'code' && field.codeKind === undefined) {
+    return 'list';
+  }
+  return field.type;
+}
 
 export function FieldTypeIcon({ type, name, size = 12 }: { readonly type: string; readonly name: string; readonly size?: number }) {
   // The type rides on the class too, so what an icon stands for can be read back.
@@ -12,6 +36,8 @@ export function FieldTypeIcon({ type, name, size = 12 }: { readonly type: string
     return <ElementSlotIcon size={size} className={className} />;
   }
   switch (type) {
+    case 'list':
+      return <FieldListIcon size={size} className={className} />;
     case 'number':
       return <FieldNumberIcon size={size} className={className} />;
     case 'boolean':

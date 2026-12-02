@@ -2,6 +2,7 @@
 // a number in bounds), the state the field holds, the actions it takes and its
 // placeholder (PropField.tsx).
 
+import { objectGroupFieldsOf, objectGroupShape } from './objectGroupValue';
 import { PropValuePolicyContext } from './propValuePolicy';
 import { usePropFieldExtra } from './propFieldExtras';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -141,6 +142,10 @@ export function isBoundValue(field: FieldDefinition, value: Attr | undefined) {
   // — is a program, and the code editor is the only field that can show one.
   // An object of simple fields is the same: the object control writes it.
   if (field.type === 'code' && field.codeKind === 'object') {
+    // An object whose type names its fields can hold code in them (an imported image): still one object of fields.
+    if (objectGroupShape(field) !== undefined && objectGroupFieldsOf(source) !== undefined) {
+      return false;
+    }
     return objectFields(source) === undefined;
   }
   if (field.type === 'code') {
@@ -165,7 +170,8 @@ export function valueFromExpr(field: FieldDefinition, raw: string): Attr | undef
     return (field.options || []).includes(source) ? optionAttr(field, source) : undefined;
   }
   if (field.type === 'code' && field.codeKind === 'object') {
-    return objectFields(source) ? { type: 'expr', value: source } : undefined;
+    const fieldsShown = objectFields(source) !== undefined || (objectGroupShape(field) !== undefined && objectGroupFieldsOf(source) !== undefined);
+    return fieldsShown ? { type: 'expr', value: source } : undefined;
   }
   // An array of plain items survives the trip: the list can show it, so going
   // back to the control keeps the value rather than dropping the prop.

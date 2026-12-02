@@ -769,6 +769,10 @@ How the scan reads the disk:
   and the baked demo agree. `parseLengthUnit` checks the setting at the scan boundary.
 - `propSchema.ts` validates component field schemas and their nested options, including the
   optional `deprecated` notice and `usage` the prop model adds.
+  A list of a union carries `itemVariants`: two to `PROP_ITEM_VARIANTS_MAX` kinds of item, each
+  plain words or an object `shape` with an optional `tag` (the member typed as one literal word,
+  which must name a member of that shape); a shape member declared with `?` carries `optional`.
+  The model's list control holds the same kinds as `variants` (text or group controls only).
   A field may carry a `computedDefault`: the code of a default the component computes from
   other props (`label ?? named[variant]`, a destructure default reading another prop), the
   prop each destructured local holds and the lookup tables the code reaches, each entry as
