@@ -197,6 +197,16 @@ function matches(entry: Extract<ConfigFont, { readonly kind: 'plain' }>, edit: E
   }
 }
 
+/** An entry's code as the review shows it: its later lines without the indentation of the line it starts on. */
+function shown(text: string, located: Located): string {
+  const base = lineIndent(text, located.element.getStart(located.tree.source));
+  return located.element
+    .getText(located.tree.source)
+    .split(/\r?\n/)
+    .map((line, index) => (index > 0 && line.startsWith(base) ? line.slice(base.length) : line))
+    .join('\n');
+}
+
 /** The config with one family changed; refused when the list or the entry is not plain data or the result does not read back. */
 export function editFontEntry(text: string, cssVariable: string, edit: EntryEdit): EntryEditResult {
   const located = locate(text, cssVariable);
@@ -212,7 +222,7 @@ export function editFontEntry(text: string, cssVariable: string, edit: EntryEdit
   if (written === text || !confirmed(located, written, edit, cssVariable)) {
     return REFUSED;
   }
-  const removed = located.element.getText(located.tree.source);
+  const removed = shown(text, located);
   const after = edit.kind === 'remove' ? undefined : locate(written, cssVariable);
-  return { kind: 'written', text: written, added: after === undefined ? '' : after.element.getText(after.tree.source), removed };
+  return { kind: 'written', text: written, added: after === undefined ? '' : shown(written, after), removed };
 }

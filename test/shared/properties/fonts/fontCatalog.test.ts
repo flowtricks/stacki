@@ -15,6 +15,7 @@ import {
   parseOnlinePreviewRequest,
   previewUrlOf,
   searchCatalog,
+  type CatalogFamily,
 } from '#dist/shared/properties/fonts/fontCatalog.js';
 import { parseFontChangeRequest, parseFontRecoverRequest, parseFontSample, parseFontSampleRequest } from '#dist/shared/properties/fonts/fontChanges.js';
 
@@ -80,7 +81,7 @@ test('a catalog is refused whole when it is not a list, too long, or mostly odd'
 });
 
 test('search ranks prefix, word and inner matches, filters to Google, and is bounded', () => {
-  const families = ['Inter', 'Inter Tight', 'Roboto', 'Noto Sans', 'Pinterest Sans', 'Sans Mono'].map((family, index) => ({
+  const families = ['Inter', 'Inter Tight', 'Roboto', 'Noto Sans', 'Pinterest Sans', 'Sans Mono'].map((family, index): CatalogFamily => ({
     id: `f-${index}`,
     family,
     subsets: ['latin'],
