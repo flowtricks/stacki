@@ -1,6 +1,6 @@
 // One row of the Frontmatter manager, shared by all four sections so they look, drag and answer the keyboard alike:
 // a grip, a leading visual (a thumbnail, the component cube, a file icon, a value's type), the name in monospace,
-// its file quiet beside it, how often the page uses it, and a `⋯` menu. Rows are set apart by fills, never rules.
+// its file quiet beside it, and a `⋯` menu. Rows are set apart by fills, never rules.
 //
 // Keyboard: Up and Down move between rows, Enter opens the row's own action, F2 renames, Delete asks to delete,
 // Alt+Up and Alt+Down move the row. A rename is typed in place and refused with a toast, never a paragraph.
@@ -95,15 +95,15 @@ export default function ManagedRow(props: ManagedRowProps) {
           {props.detail !== undefined && <span className="fm-row-detail">{props.detail}</span>}
         </span>
       )}
-      {props.usage !== undefined && !renaming && <UsageCount usage={props.usage} />}
       {!renaming && <MoreMenu items={props.actions} title={translate('frontmatter.actions', { name: props.name })} width={210} className="fm-row-menu" />}
       {props.children}
     </div>
   );
-  return props.tip === undefined ? (
+  const tip = rowTip(props.tip, props.usage, translate('frontmatter.unused'));
+  return tip === undefined ? (
     row
   ) : (
-    <TipAnchor text={props.tip} className="fm-row-tip">
+    <TipAnchor text={tip} className="fm-row-tip">
       {row}
     </TipAnchor>
   );
@@ -202,14 +202,11 @@ function RenameBox(props: {
   );
 }
 
-function UsageCount({ usage }: { readonly usage: RowUsage }) {
-  const translate = useTranslate();
-  const tip = usage.count === 0 ? translate('frontmatter.unused') : usage.where === undefined ? usage.label : `${usage.label}\n${usage.where}`;
-  return (
-    <TipAnchor text={tip} className="fm-row-usage-anchor">
-      <span className={`fm-row-usage ${usage.count === 0 ? 'is-unused' : ''}`} aria-label={usage.count === 0 ? translate('frontmatter.unused') : usage.label}>
-        {usage.count}
-      </span>
-    </TipAnchor>
-  );
+// What the row says on hover: its own note, then how often the page uses it and where. The count is never drawn on the row:
+// a lone "1" on every row told nobody anything, so the number lives here, in words ("Used 3 times").
+function rowTip(own: string | undefined, usage: RowUsage | undefined, unusedLabel: string): string | undefined {
+  const usageTip =
+    usage === undefined ? undefined : usage.count === 0 ? unusedLabel : usage.where === undefined ? usage.label : `${usage.label}\n${usage.where}`;
+  const lines = [own, usageTip].filter((line): line is string => line !== undefined);
+  return lines.length === 0 ? undefined : lines.join('\n');
 }

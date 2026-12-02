@@ -8,7 +8,7 @@ import { takenNames, uniqueName } from '../../../../shared/engine/frontmatterMan
 import { propMismatch, propsPassed } from '../../../../shared/engine/frontmatterManager/switchChecks';
 import type { ScanComponent } from '../../../../shared/properties/projectScan';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
-import { ComponentIcon, ExternalIcon, PencilIcon, ReplaceIcon, TargetIcon, TrashIcon } from '../../../ui/Icons';
+import { ComponentFillIcon, ComponentIcon, ExternalIcon, PencilIcon, ReplaceIcon, TargetIcon, TrashIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import ChoicePicker, { type Choice } from './ChoicePicker';
@@ -41,6 +41,7 @@ export default function ComponentsSection(props: {
     <ManagedSection
       id="frontmatter-components"
       title={translate('frontmatter.section.components')}
+      icon={<ComponentFillIcon size={12} />}
       rows={rows}
       shownMax={COMPONENT_ROWS_SHOWN_MAX}
       omitted={0}

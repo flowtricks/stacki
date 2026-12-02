@@ -115,6 +115,9 @@ test('four sections with their counts, the other files grouped by kind', async (
   const { container, root } = await rendered(hostOf(fileOf(PAGE), []));
   const titles = [...container.querySelectorAll('.panel-block-title')].map((node) => node.textContent);
   assert.deepEqual(titles, ['Assets', 'Components', 'Other files', 'Variables']);
+  const headIcons = [...container.querySelectorAll('.panel-block-toggle')].map((node) => node.querySelector('.panel-block-icon svg') !== null);
+  assert.deepEqual(headIcons, [true, true, true, true], 'Every section header carries its Central icon after the chevron');
+  assert.equal(container.querySelector('.fm-row-usage') ?? undefined, undefined, 'No usage count badge is drawn on a row');
   const counts = [...container.querySelectorAll('.panel-block-count')].map((node) => node.textContent);
   assert.deepEqual(counts, ['1', '1', '6', '2']);
   const groups = [...container.querySelectorAll('.fm-group-label')].map((node) => node.firstChild.textContent);

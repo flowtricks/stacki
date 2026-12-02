@@ -8,7 +8,7 @@ import { NEW_VARIABLE_KINDS, type NewVariableKind } from '../../../../shared/eng
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
 import Menu from '../../../ui/Menu';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
-import { BracesIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
+import { VariableIcon as VariablesRailIcon, BracesIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
 import ManagedRow from './ManagedRow';
@@ -94,6 +94,7 @@ export default function VariablesSection(props: {
       <ManagedSection
         id="frontmatter-variables"
         title={translate('frontmatter.section.variables')}
+        icon={<VariablesRailIcon size={12} />}
         rows={rows}
         shownMax={FRONTMATTER_MANAGER_LIMITS.variablesMax}
         omitted={inventory.variablesOmitted}

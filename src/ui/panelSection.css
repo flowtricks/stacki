@@ -30,6 +30,11 @@
   color: var(--text);
   background: transparent;
 }
+.panel-block-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
 .panel-block-title {
   overflow: hidden;
   text-overflow: ellipsis;

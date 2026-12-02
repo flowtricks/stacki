@@ -16,6 +16,8 @@ export interface RowReorder {
 export interface ManagedSectionProps<Row> {
   readonly id: string;
   readonly title: string;
+  /** The icon of the kind the rows are, as the rail and the rows draw it. */
+  readonly icon: ReactNode;
   readonly rows: readonly Row[];
   /** Rows drawn before "Show N more". */
   readonly shownMax: number;
@@ -50,7 +52,14 @@ export default function ManagedSection<Row>(props: ManagedSectionProps<Row>) {
   });
   const hidden = props.rows.length - visible.length;
   return (
-    <PanelSection id={props.id} title={props.title} count={props.rows.length + props.omitted} open={open} onToggle={() => setOpen((current) => !current)}>
+    <PanelSection
+      id={props.id}
+      title={props.title}
+      icon={props.icon}
+      count={props.rows.length + props.omitted}
+      open={open}
+      onToggle={() => setOpen((current) => !current)}
+    >
       <div className="fm-section-rows">
         {visible.map((row, index) =>
           props.renderRow(row, index, props.onMove === undefined ? undefined : { rowProps: reorder.rowProps(index), className: reorder.rowClass(index) }),

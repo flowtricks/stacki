@@ -11,7 +11,7 @@ import { missingExports, readModuleExports } from '../../../../shared/engine/fro
 import { importGroupOf } from '../../../../shared/engine/frontmatterManager/importGroup';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
 import { FileTypeIcon } from '../../../ui/ElementIcons';
-import { AstroIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
+import { FileIcon, AstroIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { box as centralBox } from '../../../ui/central/centralGeometry';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -64,6 +64,7 @@ export default function OtherFilesSection(props: {
     <ManagedSection
       id="frontmatter-files"
       title={translate('frontmatter.section.files')}
+      icon={<FileIcon size={12} />}
       rows={rows}
       shownMax={FILE_ROWS_SHOWN_MAX}
       omitted={inventory.importsOmitted}
