@@ -33,11 +33,11 @@ decision, with the reason in `dx-plan.md` §6.
 | 2 | **F6** cache both lockfiles | **ready** | baseline §5 | `npm --prefix studio ci` is 22–30 s on Windows; cache both lockfiles. Wall clock gain ~0.3 min on a shard. |
 | 2 | **F7** classify job for docs PRs | **ready** | baseline §5 | Docs PRs still start 20 jobs; short-circuit the required checks. |
 | 2 | **F3** build once per platform | **ready (may not help the clock)** | baseline §5 | Each shard builds ~60 s inside its gate step; a separate build job is serial before the shards, so it saves runner-minutes and may cost wall-clock minutes. Decide after F1. |
-| 3 | **C1** gate report source + `--report` | **todo (ready)** | — | Recovery is durable; self-contained; unblocks F1, D4, N1 and Q1. Scheduled in wave 3, can be pulled forward. |
-| 3 | **C2** upload the report | **blocked** | — | On C1 and CI access. |
+| 3 | **C1** gate report source + `--report` | **done** | `scripts/gate/gateReport.ts`, `test/scripts/gate/gateReport.test.ts`; `npm test -- gateReport --report=/tmp/gate-report.json` wrote and parsed an 8-stage report | Recovery deleted; the parse test pins every malformed shape and bound, and a skipped stage round-trips as `skipped`. C-04's recovery is done; its recurrence guard is still a decision. |
+| 3 | **C2** upload the report | **ready** | — | C1 and CI access are in place; `check.yml` gains an upload and a job-summary line. Gate file, session-approved. |
 | 3 | **N1** nightly real-app run | **blocked** | — | On C1 and D5's owner. |
-| 3 | **Q1** revert rate + one behaviour | **blocked** | — | On C1. |
-| 4 | **F1** duration-balanced shards | **blocked** | — | On C1's per-suite durations. The shard spread is 4.9 min on Windows and 3.0 on macOS; the last macOS shard sets the clock (§5). |
+| 3 | **Q1** revert rate + one behaviour | **ready** | — | C1 supplies the duration half; `gh` supplies the revert rate. A report, never a gate. |
+| 4 | **F1** duration-balanced shards | **ready** | — | C1 now writes per-suite durations; needs one full run's report. The shard spread is 4.9 min on Windows and 3.0 on macOS; the last macOS shard sets the clock (§5). |
 | 4 | **B1** `--affected` selector | **todo** | — | Wave 4; needs the module graph. |
 | 4 | **B2** graph cache | **todo** | — | After B1. |
 | 4 | **B3** `reads:` floor | **todo** | — | After B1; floor pinned by a test. |

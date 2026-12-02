@@ -11,6 +11,8 @@
 //   npm test -- --checks=all         the full gate's builds and static checks, no suites; CI runs
 //                --checks=desktop    every check but Studio's verify, and --checks=studio that alone:
 //                --checks=studio     with the shards, exactly the full gate
+//   npm test -- --report=<path>      also write the gate report (scripts/gate/gateReport.ts): what
+//                                    ran, how long it took, and the tail of each failure
 //
 // A full, unsharded run that passes writes a marker for the tree it built (gateMarker.ts), which
 // lets the pre-push hook skip running the identical gate on the identical tree again.
@@ -44,17 +46,23 @@ import { discoverTestFiles, selectSuites, startsElectron, suitesFor, type Suite 
 import { flushAndExit } from './flushExit';
 import { judgeQuarantine } from './quarantine';
 import { gateVersion, markerFolder, workingTreeHash, writeMarker } from './gateMarker';
+import { buildGateReport, GATE_REPORT_LIMITS, outputTail, serializeGateReport, type GateStage } from './gateReport';
 import { parseShard, suitesInShard, type Shard } from './testShard';
 
 const root = repositoryRoot();
 const flags = process.argv.slice(2).filter((argument) => argument.startsWith('--'));
 const unknownFlags = flags.filter(
   (flag) =>
-    !flag.startsWith('--jobs=') && !flag.startsWith('--electron-jobs=') && !flag.startsWith('--shard=') && !flag.startsWith('--checks=') && flag !== '--list',
+    !flag.startsWith('--jobs=') &&
+    !flag.startsWith('--electron-jobs=') &&
+    !flag.startsWith('--shard=') &&
+    !flag.startsWith('--checks=') &&
+    !flag.startsWith('--report=') &&
+    flag !== '--list',
 );
 if (unknownFlags.length > 0) {
   console.error(
-    `Unknown flag: ${unknownFlags.join(', ')} (supported: --jobs=<n>, --electron-jobs=<n>, --shard=<k>/<n>, --checks=<all|desktop|studio>, --list)`,
+    `Unknown flag: ${unknownFlags.join(', ')} (supported: --jobs=<n>, --electron-jobs=<n>, --shard=<k>/<n>, --checks=<all|desktop|studio>, --report=<path>, --list)`,
   );
   process.exit(1);
 }
@@ -65,6 +73,12 @@ if (typeof shardParsed === 'string') {
   process.exit(1);
 }
 const shard: Shard | undefined = shardParsed;
+const reportFlag = flags.find((flag) => flag.startsWith('--report='));
+const reportPath = reportFlag?.slice('--report='.length);
+if (reportFlag !== undefined && (reportPath === undefined || reportPath.trim().length === 0)) {
+  console.error('--report takes a path for the gate report.');
+  process.exit(1);
+}
 const checksFlag = flags.find((flag) => flag.startsWith('--checks='))?.slice('--checks='.length);
 const CHECKS_PARTS: Readonly<Record<string, ChecksPart>> = { all: 'checks-all', desktop: 'checks-desktop', studio: 'checks-studio' };
 const checksPart: ChecksPart | undefined = checksFlag === undefined ? undefined : CHECKS_PARTS[checksFlag];
@@ -99,6 +113,14 @@ if (flags.includes('--list')) {
 
 const startedMs = Date.now();
 const failed: string[] = [];
+// What ran, for the gate report (only when --report names a path).
+const buildOutcomes: TestOutcome[] = [];
+const checkOutcomes: TestOutcome[] = [];
+const suiteOutcomes: TestOutcome[] = [];
+const commandsByStage = new Map<string, string>();
+// Chain stages after the one that failed were not run; the report names them as skipped, never as
+// passed.
+const skippedStages: GateStage[] = [];
 // The expiring quarantine (quarantine.ts): judged on every run, so an expired or invalid entry
 // fails Check on every platform; a valid entry's failure is reported and tolerated.
 const quarantineFile = path.join(root, 'scripts', 'gate', 'quarantine.json');
@@ -301,6 +323,11 @@ const phases: readonly (readonly TestCommand[])[] = [
   selected.filter((suite) => suite.options.phase !== 'alone').map(toCommand),
   selected.filter((suite) => suite.options.phase === 'alone').map(toCommand),
 ];
+for (const phase of phases) {
+  for (const command of phase) {
+    remember(command);
+  }
+}
 const names = selected.map((suite) => suite.name);
 process.on('SIGINT', () => {
   stopTestPool();
@@ -310,6 +337,7 @@ let testsStartedMs = Date.now();
 let finished = 0;
 const report = (outcome: TestOutcome): void => {
   finished += 1;
+  suiteOutcomes.push(outcome);
   const seconds = (outcome.durationMs / 1000).toFixed(1);
   const verdict = outcome.passed ? 'ok  ' : 'FAIL';
   console.log(`[${finished}/${names.length}] ${verdict} ${outcome.name} (${seconds}s)`);
@@ -318,18 +346,83 @@ const report = (outcome: TestOutcome): void => {
     console.log(outcome.output);
   }
 };
+/** The command a person can run to reproduce a stage, as one line. */
+function commandLine(command: TestCommand): string {
+  const parts = [command.command, ...(command.argumentsList ?? [])];
+  return parts.map((part) => (part.includes(' ') ? JSON.stringify(part) : part)).join(' ');
+}
+
+function remember(command: TestCommand): void {
+  commandsByStage.set(command.name, commandLine(command));
+}
+
+function stageOf(outcome: TestOutcome): GateStage {
+  return {
+    name: outcome.name,
+    status: outcome.passed ? 'passed' : 'failed',
+    durationMs: outcome.durationMs,
+    command: commandsByStage.get(outcome.name) ?? outcome.name,
+  };
+}
+
+/**
+ * Writes the report when --report named a path. A report that cannot be written is printed and does
+ * not change the verdict: the tests decide, the artifact records. It is called on every exit path,
+ * not only a green one.
+ */
+function writeReportIfAsked(notes: string): void {
+  if (reportPath === undefined) {
+    return;
+  }
+  const attempted = [...buildOutcomes, ...checkOutcomes, ...suiteOutcomes];
+  const failures = attempted
+    .filter((outcome) => !outcome.passed)
+    .map((outcome) => ({ name: outcome.name, outputTail: outputTail(outcome.output), command: commandsByStage.get(outcome.name) ?? outcome.name }));
+  const passed = attempted.filter((outcome) => outcome.passed).length;
+  const summaryText = `${passed}/${attempted.length + skippedStages.length} stages passed${notes.length > 0 ? `; ${notes}` : ''}`;
+  // A reader refuses a summary longer than textCharsMax; many failures must not lose the whole report.
+  const summary = summaryText.length <= GATE_REPORT_LIMITS.textCharsMax ? summaryText : `${summaryText.slice(0, GATE_REPORT_LIMITS.textCharsMax - 1)}…`;
+  try {
+    const tree = workingTreeHash(root);
+    if (tree === undefined) {
+      console.error('[gate] Could not hash the working tree, so no gate report was written.');
+      return;
+    }
+    const report = buildGateReport({
+      tree,
+      startedAt: new Date(startedMs).toISOString(),
+      finishedAt: new Date().toISOString(),
+      builds: [...buildOutcomes.map(stageOf), ...skippedStages],
+      checks: checkOutcomes.map(stageOf),
+      suites: suiteOutcomes.map(stageOf),
+      failures,
+      summary,
+    });
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+    fs.writeFileSync(reportPath, serializeGateReport(report));
+    console.log(`\n[gate] Report written to ${reportPath} (${attempted.length + skippedStages.length} stages, ${failures.length} failures).`);
+  } catch (error: unknown) {
+    console.error(`[gate] Could not write the gate report to ${reportPath}: ${String(error)}`);
+  }
+}
+
 // Every check's output is shown (lint warnings included); any failure stops the
 // gate before the tests, as a failed build does.
 async function runStaticChecks(): Promise<void> {
   const chosen = checksFor(checksPart);
+  for (const command of chosen) {
+    remember(command);
+  }
   const options = { cwd: root, environment, jobs: Math.min(jobs, chosen.length) };
   const outcomes = await runTestPool(chosen, options, (outcome) => {
     const seconds = (outcome.durationMs / 1000).toFixed(1);
     console.log(`\n[gate] ${outcome.name} ${outcome.passed ? 'done' : 'FAILED'} in ${seconds}s`);
     console.log(outcome.output);
   });
+  checkOutcomes.push(...outcomes);
   const failures = outcomes.filter((outcome) => !outcome.passed);
   if (failures.length > 0) {
+    writeReportIfAsked(`static gate failed: ${failures.map((outcome) => outcome.name).join(', ')}`);
     console.error(`\nStatic gate failed: ${failures.map((outcome) => outcome.name).join(', ')}`);
     await flushAndExit(1);
   }
@@ -351,11 +444,23 @@ function reportBuild(outcome: TestOutcome): void {
 async function runChain(stages: readonly BuildStage[]): Promise<readonly TestOutcome[]> {
   const options = { cwd: root, environment, jobs: 1 };
   const outcomes: TestOutcome[] = [];
-  for (const command of stages.flatMap(buildCommands)) {
+  const commands = stages.flatMap(buildCommands);
+  for (const command of commands) {
+    remember(command);
+  }
+  for (const [index, command] of commands.entries()) {
     const outcome = await runTestCommand(command, options);
     reportBuild(outcome);
     outcomes.push(outcome);
     if (!outcome.passed) {
+      for (const skipped of commands.slice(index + 1)) {
+        skippedStages.push({
+          name: skipped.name,
+          status: 'skipped',
+          durationMs: 0,
+          command: commandsByStage.get(skipped.name) ?? skipped.name,
+        });
+      }
       break;
     }
   }
@@ -365,9 +470,12 @@ async function runChain(stages: readonly BuildStage[]): Promise<readonly TestOut
 // Any failed build stops the gate before the checks and the suites.
 async function runBuilds(): Promise<void> {
   if (plan.kind === 'full') {
+    remember(cleanCommand);
     const clean = await runTestCommand(cleanCommand, { cwd: root, environment, jobs: 1 });
     reportBuild(clean);
+    buildOutcomes.push(clean);
     if (!clean.passed) {
+      writeReportIfAsked('build failed: build:clean');
       console.error('\nStatic gate failed: build:clean');
       await flushAndExit(1);
     }
@@ -376,9 +484,15 @@ async function runBuilds(): Promise<void> {
   }
   const besideJobs = Math.min(Math.max(plan.beside.length, 1), POOL_LIMITS.jobsMax);
   const besideOptions = { cwd: root, environment, jobs: besideJobs };
-  const [chain, beside] = await Promise.all([runChain(plan.chain), runTestPool(plan.beside.flatMap(buildCommands), besideOptions, reportBuild)]);
+  const besideCommands = plan.beside.flatMap(buildCommands);
+  for (const command of besideCommands) {
+    remember(command);
+  }
+  const [chain, beside] = await Promise.all([runChain(plan.chain), runTestPool(besideCommands, besideOptions, reportBuild)]);
+  buildOutcomes.push(...chain, ...beside);
   const failures = [...chain, ...beside].filter((outcome) => !outcome.passed);
   if (failures.length > 0) {
+    writeReportIfAsked(`build failed: ${failures.map((outcome) => outcome.name).join(', ')}`);
     console.error(`\nStatic gate failed: ${failures.map((outcome) => outcome.name).join(', ')}`);
     await flushAndExit(1);
   }
@@ -410,6 +524,7 @@ async function runPhases(): Promise<readonly TestOutcome[]> {
 
 function summarize(outcomes: readonly TestOutcome[]): void {
   if (checksOnly) {
+    writeReportIfAsked('checks only: the suites run in the shards');
     // A failed check already exited non-zero (runStaticChecks); there are no suites to count.
     process.exitCode = 0;
     return;
@@ -427,6 +542,7 @@ function summarize(outcomes: readonly TestOutcome[]): void {
   if (failed.length > 0) {
     console.error(`Failed: ${failed.join(', ')}`);
   }
+  writeReportIfAsked(failed.length > 0 ? `failed: ${failed.join(', ')}` : 'every stage passed');
   const tolerated = [...quarantined, ...flaky];
   const unexpected = failed.filter((name) => !tolerated.includes(name));
   const toleratedFailures = failed.filter((name) => quarantined.includes(name));
@@ -456,6 +572,7 @@ function recordPass(): void {
 }
 
 runPhases().then(summarize, async (error: unknown) => {
+  writeReportIfAsked('the gate stopped with an error');
   console.error(error);
   await flushAndExit(1);
 });

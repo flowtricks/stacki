@@ -1,21 +1,14 @@
-'use strict';
-// The gate report (docs/verification/evidence.md §5): `npm test -- --report=<path>`
-// writes what the gate ran, how long it took and how to reproduce each failure,
-// so a red job can be read without scrolling a log and a green job leaves a
-// record of its suites.
+// The gate report: `npm test -- --report=<path>` writes what the gate ran, how long it took and how
+// to reproduce each failure, so a red job can be read without scrolling a log and a green job leaves
+// a record of its suites (corrections C-04, C1).
 //
-// The report is a boundary value like the verify report: versioned, bounded, and
-// parsed before anything reads it. The writer validates through the reader for
-// the same reason: a field this module would refuse to read can never be written.
-Object.defineProperty(exports, '__esModule', { value: true });
-exports.GATE_STAGE_STATUSES = exports.GATE_REPORT_LIMITS = exports.GATE_REPORT_SCHEMA = void 0;
-exports.outputTail = outputTail;
-exports.buildGateReport = buildGateReport;
-exports.serializeGateReport = serializeGateReport;
-exports.parseGateReportText = parseGateReportText;
-exports.parseGateReport = parseGateReport;
-exports.GATE_REPORT_SCHEMA = 'stacki-gate-report/1';
-exports.GATE_REPORT_LIMITS = {
+// The report is a boundary value like the verify report: versioned, bounded, and parsed before
+// anything reads it. The writer validates through the reader for the same reason: a field this
+// module would refuse to read can never be written.
+
+export const GATE_REPORT_SCHEMA = 'stacki-gate-report/1';
+
+export const GATE_REPORT_LIMITS = {
   /** Command names and their arithmetic. The gate runs about 1600 suites. */
   stagesMax: 4_000,
   /** Failures kept in full; the rest are counted in the summary. */
@@ -28,52 +21,93 @@ exports.GATE_REPORT_LIMITS = {
   textCharsMax: 2_000,
   /** Bytes of report.json; a reader refuses a larger report. */
   reportBytesMax: 4_000_000,
-};
-exports.GATE_STAGE_STATUSES = ['passed', 'failed', 'skipped'];
+} as const satisfies Record<string, number>;
+
+export const GATE_STAGE_STATUSES = ['passed', 'failed', 'skipped'] as const;
+
+export type GateStageStatus = (typeof GATE_STAGE_STATUSES)[number];
+
+export interface GateStage {
+  readonly name: string;
+  readonly status: GateStageStatus;
+  readonly durationMs: number;
+  /** The exact command that reproduces the stage. */
+  readonly command: string;
+}
+
+export interface GateFailure {
+  readonly name: string;
+  readonly outputTail: string;
+  readonly command: string;
+}
+
+export interface GateReport {
+  readonly schema: typeof GATE_REPORT_SCHEMA;
+  readonly tree: string;
+  readonly startedAt: string;
+  readonly finishedAt: string;
+  readonly builds: readonly GateStage[];
+  readonly checks: readonly GateStage[];
+  readonly suites: readonly GateStage[];
+  readonly failures: readonly GateFailure[];
+  readonly summary: string;
+}
+
+export type GateReportInput = Omit<GateReport, 'schema'>;
+
+export type GateReportOutcome = { readonly kind: 'parsed'; readonly report: GateReport } | { readonly kind: 'invalid'; readonly problems: readonly string[] };
+
 const SHA = /^[0-9a-f]{7,64}$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const STAGE_KEYS = new Set(['name', 'status', 'durationMs', 'command']);
 const FAILURE_KEYS = new Set(['name', 'outputTail', 'command']);
 const REPORT_KEYS = new Set(['schema', 'tree', 'startedAt', 'finishedAt', 'builds', 'checks', 'suites', 'failures', 'summary']);
+
 /** The last `outputLinesMax` lines of a failed command, bounded in characters too. */
-function outputTail(output) {
-  const lines = output.split('\n').slice(-exports.GATE_REPORT_LIMITS.outputLinesMax);
+export function outputTail(output: string): string {
+  const lines = output.split('\n').slice(-GATE_REPORT_LIMITS.outputLinesMax);
   const tail = lines.join('\n');
-  if (tail.length <= exports.GATE_REPORT_LIMITS.outputCharsMax) {
-    return tail;
-  }
-  return tail.slice(tail.length - exports.GATE_REPORT_LIMITS.outputCharsMax);
+  const bounded = tail.length <= GATE_REPORT_LIMITS.outputCharsMax ? tail : tail.slice(tail.length - GATE_REPORT_LIMITS.outputCharsMax);
+  // A reader refuses an empty field, and a command can fail before it prints anything; without a
+  // placeholder one such failure would lose the whole report. The reader stays strict; the writer
+  // supplies what the reader requires.
+  return bounded.trim().length === 0 ? '(no output)' : bounded;
 }
-function buildGateReport(input) {
-  const candidate = { schema: exports.GATE_REPORT_SCHEMA, ...input };
+
+export function buildGateReport(input: GateReportInput): GateReport {
+  const candidate: unknown = { schema: GATE_REPORT_SCHEMA, ...input };
   const outcome = parseGateReport(candidate);
   if (outcome.kind === 'invalid') {
     throw new Error(`buildGateReport: the report it built is invalid:\n  ${outcome.problems.join('\n  ')}`);
   }
   return outcome.report;
 }
-function serializeGateReport(report) {
+
+export function serializeGateReport(report: GateReport): string {
   const text = `${JSON.stringify(report, undefined, 2)}\n`;
   const bytes = Buffer.byteLength(text, 'utf8');
-  if (bytes > exports.GATE_REPORT_LIMITS.reportBytesMax) {
-    throw new Error(`serializeGateReport: ${bytes} bytes exceeds the ${exports.GATE_REPORT_LIMITS.reportBytesMax} limit`);
+  if (bytes > GATE_REPORT_LIMITS.reportBytesMax) {
+    throw new Error(`serializeGateReport: ${bytes} bytes exceeds the ${GATE_REPORT_LIMITS.reportBytesMax} limit`);
   }
   return text;
 }
-function parseGateReportText(text) {
-  if (Buffer.byteLength(text, 'utf8') > exports.GATE_REPORT_LIMITS.reportBytesMax) {
-    return { kind: 'invalid', problems: [`gate report: larger than ${exports.GATE_REPORT_LIMITS.reportBytesMax} bytes`] };
+
+export function parseGateReportText(text: string): GateReportOutcome {
+  if (Buffer.byteLength(text, 'utf8') > GATE_REPORT_LIMITS.reportBytesMax) {
+    return { kind: 'invalid', problems: [`gate report: larger than ${GATE_REPORT_LIMITS.reportBytesMax} bytes`] };
   }
-  let input;
+  let input: unknown;
   try {
+    // JSON.parse returns `any`; bound it to `unknown` before the parser narrows it.
     input = JSON.parse(text);
-  } catch (error) {
+  } catch (error: unknown) {
     return { kind: 'invalid', problems: [`gate report: not valid JSON (${String(error)})`] };
   }
   return parseGateReport(input);
 }
-function parseGateReport(input) {
-  const problems = [];
+
+export function parseGateReport(input: unknown): GateReportOutcome {
+  const problems: string[] = [];
   if (!isRecord(input)) {
     return { kind: 'invalid', problems: ['gate report: expected an object'] };
   }
@@ -82,8 +116,8 @@ function parseGateReport(input) {
       problems.push(`gate report.${key}: unknown field`);
     }
   }
-  if (input['schema'] !== exports.GATE_REPORT_SCHEMA) {
-    problems.push(`gate report.schema: expected "${exports.GATE_REPORT_SCHEMA}"`);
+  if (input['schema'] !== GATE_REPORT_SCHEMA) {
+    problems.push(`gate report.schema: expected "${GATE_REPORT_SCHEMA}"`);
   }
   const tree = readText(input['tree'], 'gate report.tree', problems);
   if (tree !== undefined && !SHA.test(tree)) {
@@ -99,24 +133,25 @@ function parseGateReport(input) {
   if (problems.length > 0) {
     return { kind: 'invalid', problems };
   }
-  // Every field below already produced a problem when it was missing, so these
-  // checks hold by construction; they are written out so the result is typed
-  // without an assertion (AGENTS.md §2: parse, do not claim).
+  // Every field below already produced a problem when it was missing, so these checks hold by
+  // construction; they are written out so the result is typed without an assertion (AGENTS.md §2:
+  // parse, do not claim).
   if (tree === undefined || startedAt === undefined || finishedAt === undefined || summary === undefined) {
     return { kind: 'invalid', problems: ['gate report: a required field is missing'] };
   }
-  return { kind: 'parsed', report: { schema: exports.GATE_REPORT_SCHEMA, tree, startedAt, finishedAt, builds, checks, suites, failures, summary } };
+  return { kind: 'parsed', report: { schema: GATE_REPORT_SCHEMA, tree, startedAt, finishedAt, builds, checks, suites, failures, summary } };
 }
-function readStages(input, where, problems) {
+
+function readStages(input: unknown, where: string, problems: string[]): readonly GateStage[] {
   if (!Array.isArray(input)) {
     problems.push(`${where}: expected an array`);
     return [];
   }
-  if (input.length > exports.GATE_REPORT_LIMITS.stagesMax) {
-    problems.push(`${where}: ${input.length} entries exceeds the ${exports.GATE_REPORT_LIMITS.stagesMax} limit`);
+  if (input.length > GATE_REPORT_LIMITS.stagesMax) {
+    problems.push(`${where}: ${input.length} entries exceeds the ${GATE_REPORT_LIMITS.stagesMax} limit`);
     return [];
   }
-  const stages = [];
+  const stages: GateStage[] = [];
   for (const [index, entry] of input.entries()) {
     const entryWhere = `${where}[${index}]`;
     if (!isRecord(entry)) {
@@ -139,16 +174,17 @@ function readStages(input, where, problems) {
   }
   return stages;
 }
-function readFailures(input, problems) {
+
+function readFailures(input: unknown, problems: string[]): readonly GateFailure[] {
   if (!Array.isArray(input)) {
     problems.push('gate report.failures: expected an array');
     return [];
   }
-  if (input.length > exports.GATE_REPORT_LIMITS.failuresMax) {
-    problems.push(`gate report.failures: ${input.length} entries exceeds the ${exports.GATE_REPORT_LIMITS.failuresMax} limit`);
+  if (input.length > GATE_REPORT_LIMITS.failuresMax) {
+    problems.push(`gate report.failures: ${input.length} entries exceeds the ${GATE_REPORT_LIMITS.failuresMax} limit`);
     return [];
   }
-  const failures = [];
+  const failures: GateFailure[] = [];
   for (const [index, entry] of input.entries()) {
     const where = `gate report.failures[${index}]`;
     if (!isRecord(entry)) {
@@ -170,7 +206,8 @@ function readFailures(input, problems) {
   }
   return failures;
 }
-function readText(input, where, problems) {
+
+function readText(input: unknown, where: string, problems: string[]): string | undefined {
   if (typeof input !== 'string') {
     problems.push(`${where}: expected a string`);
     return undefined;
@@ -179,37 +216,41 @@ function readText(input, where, problems) {
     problems.push(`${where}: expected a non-empty string`);
     return undefined;
   }
-  if (input.length > exports.GATE_REPORT_LIMITS.textCharsMax) {
-    problems.push(`${where}: ${input.length} characters exceeds the ${exports.GATE_REPORT_LIMITS.textCharsMax} limit`);
+  if (input.length > GATE_REPORT_LIMITS.textCharsMax) {
+    problems.push(`${where}: ${input.length} characters exceeds the ${GATE_REPORT_LIMITS.textCharsMax} limit`);
     return undefined;
   }
   return input;
 }
-function readTimestamp(input, where, problems) {
+
+function readTimestamp(input: unknown, where: string, problems: string[]): string | undefined {
   if (typeof input !== 'string' || !TIMESTAMP.test(input)) {
     problems.push(`${where}: expected an ISO 8601 UTC timestamp with milliseconds`);
     return undefined;
   }
   return input;
 }
-function readInteger(input, where, problems) {
+
+function readInteger(input: unknown, where: string, problems: string[]): number | undefined {
   if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < 0) {
     problems.push(`${where}: expected a non-negative safe integer`);
     return undefined;
   }
   return input;
 }
-function readChoice(input, where, problems) {
+
+function readChoice(input: unknown, where: string, problems: string[]): GateStageStatus | undefined {
   if (typeof input !== 'string') {
-    problems.push(`${where}: expected one of ${exports.GATE_STAGE_STATUSES.join(', ')}`);
+    problems.push(`${where}: expected one of ${GATE_STAGE_STATUSES.join(', ')}`);
     return undefined;
   }
-  const status = exports.GATE_STAGE_STATUSES.find((candidate) => candidate === input);
+  const status = GATE_STAGE_STATUSES.find((candidate) => candidate === input);
   if (status === undefined) {
-    problems.push(`${where}: "${input}" is not one of ${exports.GATE_STAGE_STATUSES.join(', ')}`);
+    problems.push(`${where}: "${input}" is not one of ${GATE_STAGE_STATUSES.join(', ')}`);
   }
   return status;
 }
-function isRecord(value) {
+
+function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== undefined && value !== null && typeof value === 'object' && !Array.isArray(value);
 }
