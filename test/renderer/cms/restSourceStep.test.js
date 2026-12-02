@@ -307,7 +307,10 @@ test('add an API with a key: sample, fields, review with a masked key, one undo 
   assert.ok(document.querySelector('.rest-preview th.is-address'), 'the suggested page address field is marked');
   const snapshot = document.querySelector('.rest-snapshot [role="switch"]');
   assert.equal(snapshot.getAttribute('aria-checked'), 'false', 'with a key, no copy by default');
-  assert.equal(document.querySelector('.rest-snapshot').getAttribute('aria-label') ?? '', '', 'its reason is a tooltip, not a paragraph');
+  assert.ok(
+    document.querySelector('.rest-snapshot .tip-anchor .info-hint-text')?.textContent.startsWith('Off because this API needs a key'),
+    'its reason is a tooltip',
+  );
   assert.equal(document.querySelectorAll('.rest-step p').length, 0, 'no paragraph is appended under a control');
   await type(document.querySelector('.rest-step .csv-field input:not([type])') ?? document.querySelector('.rest-step input[placeholder="Team"]'), 'products');
   await click(buttonNamed('Review changes'));

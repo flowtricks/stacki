@@ -71,16 +71,16 @@ export function RestSampleOptions(props: {
             />
           </div>
         )}
-        <TipAnchor text={translate(keyed ? 'cmsRest.step.snapshotKeyTip' : 'cmsRest.step.snapshotTip')} className="rest-snapshot">
-          <label className="ui-switch-row">
+        <label className="ui-switch-row rest-grow rest-snapshot">
+          <TipAnchor text={translate(keyed ? 'cmsRest.step.snapshotKeyTip' : 'cmsRest.step.snapshotTip')}>
             <span className="ui-switch-row-label">{translate('cmsRest.step.snapshot')}</span>
-            <Switch
-              label={translate('cmsRest.step.snapshot')}
-              checked={snapshotOn(state)}
-              onToggle={() => props.onChange({ snapshot: snapshotOn(state) ? 'none' : 'save' })}
-            />
-          </label>
-        </TipAnchor>
+          </TipAnchor>
+          <Switch
+            label={translate('cmsRest.step.snapshot')}
+            checked={snapshotOn(state)}
+            onToggle={() => props.onChange({ snapshot: snapshotOn(state) ? 'none' : 'save' })}
+          />
+        </label>
       </div>
     </>
   );
