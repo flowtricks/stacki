@@ -106,8 +106,26 @@ test('parseSourceConfig: one known-good per kind, then each bad shape', () => {
   assert.equal(parseSourceConfig(FEED).ok, true);
   assert.deepEqual(parseSourceConfig({ ...REST, itemsPath: undefined }), {
     ok: true,
-    value: { kind: 'rest-api', url: REST.url, itemsPath: '', idField: 'slug', headers: REST.headers },
+    value: { kind: 'rest-api', url: REST.url, itemsPath: '', idField: 'slug', headers: REST.headers, params: [] },
   });
+  // A key sent as a query parameter, and the committed copy's path: both names only, both bounded.
+  assert.deepEqual(parseSourceConfig({ ...REST, headers: [], params: [{ name: 'api_key', env: 'SHOP_KEY' }], snapshot: 'src/data/products.snapshot.json' }), {
+    ok: true,
+    value: {
+      kind: 'rest-api',
+      url: REST.url,
+      itemsPath: 'data.items',
+      idField: 'slug',
+      headers: [],
+      params: [{ name: 'api_key', env: 'SHOP_KEY' }],
+      snapshot: 'src/data/products.snapshot.json',
+    },
+  });
+  assert.equal(parseSourceConfig({ ...REST, params: [{ name: 'api_key', env: 'PUBLIC_KEY' }] }).ok, false, 'a PUBLIC_ query key is refused');
+  assert.equal(parseSourceConfig({ ...REST, params: [{ name: 'a&b', env: 'KEY' }] }).ok, false, 'a parameter name that needs encoding is refused');
+  assert.equal(parseSourceConfig({ ...REST, params: [{ name: 'a\r\nb', env: 'KEY' }] }).ok, false, 'a line break in a parameter name is refused');
+  assert.equal(parseSourceConfig({ ...REST, snapshot: '../secrets.json' }).ok, false, 'a snapshot outside src/data is refused');
+  assert.equal(parseSourceConfig({ ...REST, snapshot: 'src/data/x.json' }).ok, false, 'only a .snapshot.json copy is Stacki’s');
   assert.deepEqual(parseSourceConfig(undefined), { ok: false, error: 'not-stacki' });
   assert.deepEqual(parseSourceConfig({ kind: 'rest-api' }), { ok: false, error: 'not-stacki' });
   assert.deepEqual(parseSourceConfig({ ...FEED, stacki: 2 }), { ok: false, error: 'newer-version' });
