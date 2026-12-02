@@ -37,15 +37,15 @@ decision, with the reason in `dx-plan.md` §6.
 | 3 | **C2** upload the report | **ready** | — | C1 and CI access are in place; `check.yml` gains an upload and a job-summary line. Gate file, session-approved. |
 | 3 | **N1** nightly real-app run | **blocked** | — | On C1 and D5's owner. |
 | 3 | **Q1** revert rate + one behaviour | **ready** | — | C1 supplies the duration half; `gh` supplies the revert rate. A report, never a gate. |
-| 4 | **F1** duration-balanced shards | **ready** | — | C1 now writes per-suite durations; needs one full run's report. The shard spread is 4.9 min on Windows and 3.0 on macOS; the last macOS shard sets the clock (§5). |
+| 4 | **F1** duration-balanced shards | **done (model)** | `scripts/gate/shardPlan.json`, `scripts/gate/shardPlan.ts`, `test/scripts/gate/shardPlan.test.ts` | 1,606 suites from Check 46670882800's four Linux shard logs (10 local suites unmeasured, hash fallback); modeled phase 261.6–261.7 s per shard (0.0% imbalance), alone per shard 2/3/3/3, the two longest apart. Regeneration is `node dist/scripts/gate/shardPlan.js --report=<reports> --write`; the next CI run is the wall-clock comparison. |
 | 4 | **B1** `--affected` selector | **todo** | — | Wave 4; needs the module graph. |
 | 4 | **B2** graph cache | **todo** | — | After B1. |
 | 4 | **B3** `reads:` floor | **todo** | — | After B1; floor pinned by a test. |
 | 4 | **V1** `npm run verify --feature=` | **blocked** | — | On M1. |
 | 4 | **M1** five-journey map | **todo** | — | Prerequisite for V1. |
-| 5 | **D4** one tolerated-failure ledger | **blocked** | — | On C1's report. |
+| 5 | **D4** one tolerated-failure ledger | **ready** | — | C1's report supplies the observations; the ledger is a decision plus a mechanism. |
 | 5 | **F5** drop macOS from Studio verify | **blocked** | — | On D3. Release contract. |
-| 5 | **F2** Desktop platforms per PR | **blocked** | — | On D4 and F1. Release contract. |
+| 5 | **F2** Desktop platforms per PR | **blocked** | — | On D4 (F1 is done). Release contract. |
 | 6 | **E1** issue template | **todo** | — | S; independent. |
 | 6 | **B5** advisory shape report | **todo** | — | S; independent. |
 | — | A4 grants | **declined** | `dx-decisions.md` §4 | Batched prompt first (D2-D, done); grants only if a policy-heavy week repeats. |

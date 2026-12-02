@@ -47,6 +47,7 @@ import { flushAndExit } from './flushExit';
 import { judgeQuarantine } from './quarantine';
 import { gateVersion, markerFolder, workingTreeHash, writeMarker } from './gateMarker';
 import { buildGateReport, GATE_REPORT_LIMITS, outputTail, serializeGateReport, type GateStage } from './gateReport';
+import { shardPlanFor } from './shardPlan';
 import { parseShard, suitesInShard, type Shard } from './testShard';
 
 const root = repositoryRoot();
@@ -101,7 +102,9 @@ if (shard !== undefined && queries.length > 0) {
 const allSuites = suitesFor(discoverTestFiles(root));
 const matched = selectSuites(allSuites, queries);
 const unmatched = matched.unmatched;
-const selected = shard === undefined ? matched.selected : suitesInShard(matched.selected, shard);
+// The checked-in duration plan is optional: absent, the hash decides, as before F1.
+const shardPlan = shard === undefined ? undefined : shardPlanFor(root);
+const selected = shard === undefined ? matched.selected : suitesInShard(matched.selected, shard, shardPlan);
 if (selected.length === 0 || unmatched.length > 0) {
   console.error(`No test suite matches: ${unmatched.join(', ')} (npm test -- --list)`);
   process.exit(1);
@@ -506,6 +509,9 @@ async function runPhases(): Promise<readonly TestOutcome[]> {
     await runStaticChecks();
   } else if (shard !== undefined) {
     console.log(`\n[gate] Shard ${shard.index}/${shard.count}: the static checks run in their own jobs (--checks=desktop and --checks=studio).`);
+    if (shardPlan !== undefined && shardPlan.count !== shard.count) {
+      console.log(`[gate] The duration plan is for ${shardPlan.count} shards; this run uses the hash.`);
+    }
   }
   if (checksOnly) {
     console.log('\n[gate] Checks only: builds and static checks passed; the suites run in the shards.');

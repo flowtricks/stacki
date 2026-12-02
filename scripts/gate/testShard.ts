@@ -1,6 +1,8 @@
 // Deterministic sharding for CI: `npm test -- --shard=k/n` runs the full gate's builds and only
-// the suites in shard k of n. A suite's shard is a stable hash of its repository path, so the same
-// suite lands in the same shard on every platform and every run, and a new suite moves no other.
+// the suites in shard k of n. By default a suite's shard is a stable hash of its repository path, so
+// the same suite lands in the same shard on every platform and every run, and a new suite moves no
+// other. When the checked-in duration plan (shardPlan.ts) covers this shard count, its assignment
+// replaces the hash for the suites it measured; a suite it did not measure keeps its hash shard.
 // Every suite is in exactly one shard: the union of the n shards is the full suite, and no two
 // shards share one (test/scripts/gate/testShard.test.ts proves both as properties).
 //
@@ -8,6 +10,7 @@
 // Studio's checks) run in none of the shards but in their own run (`npm test -- --checks=all`, which CI splits into `--checks=desktop` and `--checks=studio`),
 // so no shard carries them and the checks plus the n shards are exactly `npm test`.
 
+import type { ShardPlan } from './shardPlan';
 import type { Suite } from './testDiscovery';
 
 export const SHARD_LIMITS = {
@@ -56,12 +59,27 @@ export function shardOf(file: string, count: number): number {
   return (stableHash(file.replace(/\\/g, '/')) % count) + 1;
 }
 
+/** The assignment for one suite: the plan's when it covers this count and measured the suite, else the hash. */
+export function shardFor(file: string, shard: Shard, plan: ShardPlan | undefined): number {
+  if (plan === undefined || plan.count !== shard.count) {
+    return shardOf(file, shard.count);
+  }
+  const assigned = plan.shards.get(file);
+  if (assigned === undefined) {
+    return shardOf(file, shard.count);
+  }
+  if (assigned < 1 || assigned > shard.count) {
+    throw new Error(`shardFor: the plan puts ${file} in shard ${assigned}, outside 1 to ${shard.count}`);
+  }
+  return assigned;
+}
+
 /** The suites of one shard, in their original order. */
-export function suitesInShard(suites: readonly Suite[], shard: Shard): readonly Suite[] {
+export function suitesInShard(suites: readonly Suite[], shard: Shard, plan?: ShardPlan): readonly Suite[] {
   if (shard.index < 1 || shard.index > shard.count) {
     throw new Error(`suitesInShard: shard ${shard.index}/${shard.count} does not exist`);
   }
-  const selected = suites.filter((suite) => shardOf(suite.file, shard.count) === shard.index);
+  const selected = suites.filter((suite) => shardFor(suite.file, shard, plan) === shard.index);
   if (selected.length > suites.length) {
     throw new Error('suitesInShard: a shard cannot hold more suites than exist');
   }
