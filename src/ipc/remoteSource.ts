@@ -147,14 +147,16 @@ export function revertSourceStep(projectPath: string, token: string, direction: 
   return edit(projectPath, { operation: 'sourceRevert', token, direction }, parseSourceStep);
 }
 
-async function read<T>(projectPath: string, request: AstroRemoteRead, parse: (value: unknown) => T): Promise<RemoteResult<T>> {
+/** A content read, for the source kinds that keep their own bridge (feedSource.ts). */
+export async function read<T>(projectPath: string, request: AstroRemoteRead, parse: (value: unknown) => T): Promise<RemoteResult<T>> {
   return attempt(async () => {
     const payload = parseIpcPayload('content:remoteRead', { projectPath, request });
     return parseRemoteResult(await cmsTransport.contentRemoteRead(payload), parse);
   });
 }
 
-async function edit<T>(projectPath: string, request: AstroRemoteEdit, parse: (value: unknown) => T): Promise<RemoteResult<T>> {
+/** A content edit, for the source kinds that keep their own bridge (feedSource.ts). */
+export async function edit<T>(projectPath: string, request: AstroRemoteEdit, parse: (value: unknown) => T): Promise<RemoteResult<T>> {
   return attempt(async () => {
     // The payload parser checks the request, a typed collection name included.
     const payload = parseIpcPayload('content:remoteEdit', { projectPath, request });

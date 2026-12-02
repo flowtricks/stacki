@@ -183,7 +183,14 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     const collections = await editable();
     const targets = await referenceTargets(projectPath, collection, collections);
     const records = recordsOf(projectPath, collections);
-    return documentOf(projectPath, { collection, entry, targets, records });
+    const opened = documentOf(projectPath, { collection, entry, targets, records });
+    // A read-only source's item opens with every field locked: shown as it reads, never offered for an edit the
+    // source would refuse (a feed post's words are plain text, shown as text).
+    const source = collectionSourceOf(projectPath, collection, listEntries(projectPath, collection));
+    if (source?.access.kind !== 'read') {
+      return opened;
+    }
+    return { ...opened, fields: opened.fields.map((field) => ({ ...field, readOnly: 'always' as const })) };
   };
   return {
     collections: async () => (await editable()).flatMap(collectionSummary(projectPath)),

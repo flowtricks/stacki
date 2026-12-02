@@ -2795,7 +2795,15 @@
     "shared/properties/i18n/messages/ru/cmsFeed.ts",
     "shared/properties/i18n/messages/tr/cmsFeed.ts",
     "shared/properties/i18n/messages/zhCN/cmsFeed.ts",
-    "shared/properties/i18n/messages/zhTW/cmsFeed.ts"
+    "shared/properties/i18n/messages/zhTW/cmsFeed.ts",
+    "src/features/cms/sources/feed/FeedPreviewList.tsx",
+    "src/features/cms/sources/feed/FeedSourceMenu.tsx",
+    "src/features/cms/sources/feed/FeedSourceStep.tsx",
+    "src/features/cms/sources/feed/ReplaceFeedDialog.tsx",
+    "src/features/cms/sources/feed/feedLabels.ts",
+    "src/features/cms/sources/feed/feedStep.css",
+    "src/features/cms/sources/feed/feedStepModel.ts",
+    "src/ipc/feedSource.ts"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

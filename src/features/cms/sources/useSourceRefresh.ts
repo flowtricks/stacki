@@ -2,7 +2,7 @@
 // failed attempt. Every outcome speaks once, as a toast; the button's tooltip carries the lasting state.
 import { useRef, useState } from 'react';
 import { assert } from '../../../../shared/core/assert';
-import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
+import { useFormat, useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
 import { reportActionToast, reportErrorToast } from '../../../ui/errorNotices';
 import { relativeTime } from '../remoteTime';
 import { refreshSource, type RefreshOutcome, type RefreshTarget, type SourceRefresher } from './sourceRefresh';
@@ -19,8 +19,9 @@ export interface SourceRefreshControl {
 
 export function useSourceRefresh(target: RefreshTarget, refresher: SourceRefresher = refreshSource): SourceRefreshControl {
   const translate = useTranslate();
+  const translateDescribed = useTranslateDescribed();
   const format = useFormat();
-  const [state, setState] = useState<RefreshState>({ kind: 'idle', fetchedAtMs: undefined });
+  const [state, setState] = useState<RefreshState>({ kind: 'idle', fetchedAtMs: target.web?.fetchedAtMs });
   // A second click while one runs is ignored: one request per source at a time (bounded work).
   const running = useRef(false);
   const run = () => {
@@ -46,7 +47,9 @@ export function useSourceRefresh(target: RefreshTarget, refresher: SourceRefresh
         case 'failed': {
           setState({ kind: 'stale', fetchedAtMs });
           const time = fetchedAtMs === undefined ? undefined : relativeTime(new Date(fetchedAtMs).toISOString(), Date.now(), { translate, format });
-          reportErrorToast(time === undefined ? translate('cmsSources.refresh.failed') : translate('cmsSources.refresh.stale', { time }));
+          const said = time === undefined ? translate('cmsSources.refresh.failed') : translate('cmsSources.refresh.stale', { time });
+          // The host's reason first (the feed answered 503, the address moved), then that the old rows stay.
+          reportErrorToast(outcome.reason === undefined ? said : `${translateDescribed(outcome.reason)} ${said}`);
           return;
         }
         default: {

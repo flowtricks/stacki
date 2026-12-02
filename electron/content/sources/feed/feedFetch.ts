@@ -29,13 +29,12 @@ export interface FeedFetchNetwork {
 }
 
 export type FetchedFeed =
-  | { readonly kind: 'feed'; readonly url: string; readonly feed: ParsedFeed }
-  | { readonly kind: 'page'; readonly feeds: readonly FoundFeed[] };
+  { readonly kind: 'feed'; readonly url: string; readonly feed: ParsedFeed } | { readonly kind: 'page'; readonly feeds: readonly FoundFeed[] };
 
 /** A feed by its link, or the feeds a web page at that link names. Every refusal is one plain sentence. */
 export async function fetchFeedOrPage(network: FeedFetchNetwork, url: string, idFrom: FeedIdSource): Promise<Result<FetchedFeed, Described>> {
   const { fetcher, timeoutMs } = network;
-  assert(timeoutMs <= FEED_FETCH_LIMITS.timeoutMs, 'A feed fetch keeps safeFetch\'s deadline or a shorter one');
+  assert(timeoutMs <= FEED_FETCH_LIMITS.timeoutMs, "A feed fetch keeps safeFetch's deadline or a shorter one");
   const reply = await fetcher({
     url,
     expect: 'feed',
@@ -73,7 +72,11 @@ export async function fetchFeedOrPage(network: FeedFetchNetwork, url: string, id
 }
 
 /** A feed by its saved link, for Refresh: no autodiscovery, a web page is a refusal. */
-export async function fetchFeed(network: FeedFetchNetwork, url: string, idFrom: FeedIdSource): Promise<Result<{ readonly url: string; readonly feed: ParsedFeed }, Described>> {
+export async function fetchFeed(
+  network: FeedFetchNetwork,
+  url: string,
+  idFrom: FeedIdSource,
+): Promise<Result<{ readonly url: string; readonly feed: ParsedFeed }, Described>> {
   const fetched = await fetchFeedOrPage(network, url, idFrom);
   if (!fetched.ok) {
     return fetched;

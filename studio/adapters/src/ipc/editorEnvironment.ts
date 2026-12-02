@@ -19,4 +19,7 @@ export function assetSources(path: string, _native: readonly [string, string]): 
 
 export const hasVariableCommand = (_name: string): boolean => true;
 
+/** Studio's server never fetches a web source: it shows the rows its snapshot holds. */
+export const canFetchWebSources = false;
+
 export const canConvertAssets = false;

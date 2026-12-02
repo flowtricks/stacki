@@ -7,7 +7,9 @@ import { sourceDescriptor, type CmsSourceKind } from '../../../../shared/propert
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
 import { LockIcon, RefreshIcon } from '../../../ui/Icons';
+import { canFetchWebSources } from '../../../ipc/editorEnvironment';
 import { relativeTime } from '../remoteTime';
+import { FeedSourceMenu } from './feed/FeedSourceMenu';
 import type { TableAccess } from '../table/tableTypes';
 import { useSourceRefresh, type RefreshState, type SourceRefreshControl } from './useSourceRefresh';
 import './sourceStatus.css';
@@ -33,10 +35,16 @@ export function readOnlyText(reason: ReadOnlyReason, detail: string, translate: 
 /** A read-only table's header controls: why (a tooltip on the marker) and Refresh (its tooltip: the last fetch). */
 export function ReadOnlyTools(props: { readonly access: Extract<TableAccess, { readonly kind: 'read' }> }) {
   const control = useSourceRefresh(props.access.refresh);
+  const { refresh } = props.access;
+  // Only Desktop fetches web sources: Studio shows their saved rows with no Refresh to offer.
+  const refreshable = canFetchWebSources || !sourceDescriptor(refresh.kind).capabilities.refreshable;
   return (
     <>
       <ReadOnlyBadge reason={props.access.reason} errored={props.access.errored} />
-      <SourceRefreshButton kind={props.access.refresh.kind} control={control} />
+      {refreshable && <SourceRefreshButton kind={refresh.kind} control={control} />}
+      {refresh.kind === 'rss-feed' && refresh.web !== undefined && (
+        <FeedSourceMenu projectPath={refresh.projectPath} collection={refresh.collection} web={refresh.web} />
+      )}
     </>
   );
 }

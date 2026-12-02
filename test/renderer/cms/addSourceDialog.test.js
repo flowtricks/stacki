@@ -211,7 +211,7 @@ test('the menu offers a collection and the CSV source, off with a reason where t
   const rows = () => [...document.querySelectorAll('[role="menuitem"]')];
   assert.deepEqual(
     rows().map((row) => row.querySelector('.menu-label').textContent),
-    ['Collection', 'Spreadsheet file (CSV)'],
+    ['Collection', 'Spreadsheet file (CSV)', 'Blog or news feed (RSS)'],
   );
   assert.equal(rows()[1].querySelector('.menu-description').textContent, 'A spreadsheet saved in your site. Edit it here.');
   assert.ok(

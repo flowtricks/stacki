@@ -97,4 +97,7 @@ export function editVariables<Name extends keyof typeof variableCommands>(
 
 export const hasVariableCommand = (name: keyof PreloadBridge): boolean => typeof window.avb[name] === 'function';
 
+/** Desktop's main process fetches web sources (feeds) through safeFetch. */
+export const canFetchWebSources = true;
+
 export const canConvertAssets = true;

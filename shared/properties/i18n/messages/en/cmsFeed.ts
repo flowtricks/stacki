@@ -32,6 +32,7 @@ export const messages = {
     other: 'Feed updated: {count} posts.',
   },
   'cmsFeed.refresh.tooSoon': 'This feed was just updated. Try again in {seconds} seconds.',
+  'cmsFeed.remove.tip': 'The saved copy of the posts goes too. Undo brings everything back.',
   'cmsFeed.replace.action': 'Replace',
   'cmsFeed.replace.title': 'Replace feed link',
   'cmsFeed.step.address': 'Feed or website address',

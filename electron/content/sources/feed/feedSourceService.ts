@@ -35,6 +35,8 @@ export const FEED_SERVICE_LIMITS = {
   /** Preview reads kept for the plan and write that follow them. */
   previewsKeptMax: 8,
   previewKeptMs: 10 * 60_000,
+  /** Lines of a snapshot Review changes shows: a saved copy of 200 posts would bury the config's lines. */
+  snapshotReviewLinesMax: 120,
   /** Sources whose last Refresh time is remembered, oldest forgotten first. */
   refreshTimesMax: 64,
   refreshIntervalMsMin: FEED_SOURCE_LIMITS.refreshIntervalMsMin,
@@ -136,7 +138,7 @@ export function feedSourceService(projectPath: string, host: FeedSourceHost): Fe
       if (!changes.ok) {
         return refusal(changes.error.reason, changes.error.subject);
       }
-      return shownPlan(request, changes.value, request.kind === 'remove' ? [] : keptFeedFiles(projectPath, changes.value));
+      return withShortSnapshots(shownPlan(request, changes.value, request.kind === 'remove' ? [] : keptFeedFiles(projectPath, changes.value)));
     },
     add: async (spec, revision) => {
       const token = await written({ kind: 'add-feed', spec }, revision);
@@ -279,6 +281,24 @@ function writeRows(projectPath: string, file: string, rows: FeedRows): void {
   fs.renameSync(temporary, absolute);
 }
 
+// A snapshot in Review changes shows its first lines and an ellipsis: it is the feed's posts as data, written whole
+// (the revision covers every byte), but a review of thousands of lines would hide the code the person should read.
+function withShortSnapshots(plan: SourcePlan): SourcePlan {
+  if (plan.kind !== 'plan') {
+    return plan;
+  }
+  const linesMax = FEED_SERVICE_LIMITS.snapshotReviewLinesMax;
+  const files = plan.files.map((file) => {
+    const lines = file.text.split('\n');
+    if (!file.path.endsWith('.snapshot.json') || lines.length <= linesMax) {
+      return file;
+    }
+    const changed = file.changed.filter((range) => range.from <= linesMax).map((range) => ({ from: range.from, to: Math.min(range.to, linesMax + 1) }));
+    return { ...file, text: [...lines.slice(0, linesMax), '…'].join('\n'), changed };
+  });
+  return { ...plan, files };
+}
+
 function refusal(reason: PlanRefusal, subject: string | undefined): SourcePlan {
   return { kind: 'refused', reason, subject };
 }
@@ -292,4 +312,3 @@ export function forgetFeedReads(): void {
   keptReads.clear();
   refreshTimes.clear();
 }
-
