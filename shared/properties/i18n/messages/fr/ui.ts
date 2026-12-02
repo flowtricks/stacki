@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     "Ce texte contenait des paragraphes, une liste ou d'autres blocs qui ne peuvent pas aller dans cet élément. Il s'affiche sous forme de lignes de mots et sera enregistré ainsi dès que vous le modifierez.",
   'ui.loading': 'Chargement',
+  'ui.multiSelect.chooseShown': { one: 'Sélectionner {count} élément affiché', other: 'Sélectionner les {count} éléments affichés' },
+  'ui.multiSelect.clearShown': { one: 'Désélectionner {count} élément affiché', other: 'Désélectionner les {count} éléments affichés' },
   'ui.multiSelect.closeOptions': 'Fermer les options',
   'ui.multiSelect.openOptions': 'Ouvrir les options',
   'ui.multiSelect.options': 'Options', // same

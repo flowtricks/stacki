@@ -51,6 +51,14 @@ export function removesPathRules(outline: RobotsOutline, agents: readonly string
   });
 }
 
+/** The paths of the project's own pages (not the files that make many), which a rule's match count is taken over. */
+export function pagePaths(pages: readonly SeoPage[]): readonly string[] {
+  return pages
+    .slice(0, CHOICES_MAX)
+    .filter((page) => page.kind === 'page')
+    .map((page) => page.path);
+}
+
 export interface PathChoice {
   readonly path: string;
   readonly folder: boolean;

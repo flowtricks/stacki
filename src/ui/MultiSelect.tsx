@@ -35,6 +35,11 @@ export interface MultiSelectProps<T> {
   readonly labelOf?: ((value: T) => string) | undefined;
   /** The most values that can be chosen. */
   readonly valuesMax?: number | undefined;
+  /**
+   * A first row in the menu that chooses every option the filter shows (or, when all are chosen, takes them off):
+   * for a list picked from in bulk, robots.txt's pages.
+   */
+  readonly selectAll?: boolean | undefined;
 }
 
 export default function MultiSelect<T>(props: MultiSelectProps<T>) {
@@ -59,6 +64,18 @@ export default function MultiSelect<T>(props: MultiSelectProps<T>) {
       onChange([...values, value]);
     }
     setQuery('');
+  };
+  // Every option the filter shows, chosen at once up to the bound; or, when they all are, none of them.
+  const choosable = visible.filter((option) => option.disabled !== true).map((option) => option.value);
+  const allChosen = choosable.length > 0 && choosable.every(chosen);
+  const toggleAll = (): void => {
+    if (allChosen) {
+      onChange(values.filter((value) => !choosable.some((each) => Object.is(each, value))));
+      return;
+    }
+    const room = (props.valuesMax ?? LIMITS.scanEntriesMax) - values.length;
+    const added = choosable.filter((value) => !chosen(value)).slice(0, Math.max(room, 0));
+    onChange([...values, ...added]);
   };
   const addTyped = (): void => {
     const option = visible[highlight];
@@ -176,6 +193,11 @@ export default function MultiSelect<T>(props: MultiSelectProps<T>) {
           onHighlight={setHighlight}
           onToggle={toggle}
           onClose={() => setOpen(false)}
+          all={
+            props.selectAll === true && choosable.length > 1
+              ? { label: translate(allChosen ? 'ui.multiSelect.clearShown' : 'ui.multiSelect.chooseShown', { count: choosable.length }), onToggle: toggleAll }
+              : undefined
+          }
         />
       )}
     </div>
@@ -191,18 +213,22 @@ function MultiSelectMenu<T>(props: {
   readonly onHighlight: (index: number) => void;
   readonly onToggle: (value: T) => void;
   readonly onClose: () => void;
+  /** The "Select all" row, when the field offers one. */
+  readonly all: { readonly label: string; readonly onToggle: () => void } | undefined;
 }) {
   const translate = useTranslate();
   const [position, setPosition] = useState<{ readonly left: number; readonly minWidth: number } & ReturnType<typeof popupBox>>();
   const { anchor, options } = props;
+  const hasAll = props.all !== undefined;
   useLayoutEffect(() => {
     if (anchor === undefined) {
       return;
     }
     const rectangle = anchor.getBoundingClientRect();
-    const wanted = Math.min(options.length * OPTION_HEIGHT_PX + MENU_PADDING_PX, MENU_HEIGHT_PX_MAX);
+    const rows = options.length + (hasAll ? 1 : 0);
+    const wanted = Math.min(rows * OPTION_HEIGHT_PX + MENU_PADDING_PX, MENU_HEIGHT_PX_MAX);
     setPosition({ left: Math.max(POPUP_EDGE_PX, rectangle.left), minWidth: rectangle.width, ...popupBox(rectangle, wanted + POPUP_GAP, window.innerHeight) });
-  }, [anchor, options.length]);
+  }, [anchor, options.length, hasAll]);
   if (position === undefined) {
     return undefined;
   }
@@ -218,6 +244,18 @@ function MultiSelectMenu<T>(props: {
       role="listbox"
       label={translate('ui.multiSelect.options')}
     >
+      {props.all !== undefined && (
+        <div
+          role="option"
+          aria-selected={false}
+          className="dd-option multi-select-all"
+          data-multi-select-all
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={props.all.onToggle}
+        >
+          <span className="dd-option-label">{props.all.label}</span>
+        </div>
+      )}
       {options.map((option, index) => (
         <div
           key={String(option.value)}
@@ -231,6 +269,7 @@ function MultiSelectMenu<T>(props: {
         >
           {option.icon !== undefined && <span className="dd-icon">{option.icon}</span>}
           <span className="dd-option-label">{option.label}</span>
+          {option.hint !== undefined && <span className="dd-hint">{option.hint}</span>}
           {/* The check ends the row, so icons line up down the left edge. */}
           {props.chosen(option.value) && <CheckIcon size={12} className="dd-check" />}
         </div>

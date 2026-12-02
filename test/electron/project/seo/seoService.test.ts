@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import test from 'node:test';
 import { SeoService, type SeoHost } from '#dist/electron/project/seo/seoService.js';
 import type { SeoChanged, SeoResult, SeoState } from '#dist/shared/properties/seo/seoContract.js';
-import { parseSeoState } from '#dist/shared/properties/seo/seoContract.js';
+import { parseSeoState, parseSitemapDetection } from '#dist/shared/properties/seo/seoContract.js';
 import { projectContents, seoProject } from '../../../helpers/seoProject.ts';
 
 const CODE = { code: true };
@@ -471,4 +471,57 @@ test('a link in the project is never followed', async () => {
     CODE,
   );
   assert.equal(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8'), 'secret\n');
+});
+
+// Owner request 2026-12-02: robots.txt's Sitemap section finds the site's own sitemap from each source, makes its
+// full address from `site`, says when `site` is missing, and says when there is none.
+test("robots.txt finds the site's sitemap from each source, with its address only when the site has one", () => {
+  const integration = read(seoProject({ 'package.json': SITEMAP_MANIFEST, 'astro.config.mjs': CONFIG, ...PAGES }), 'robots');
+  assert.ok(integration.target === 'robots');
+  assert.deepEqual(integration.sitemap, {
+    kind: 'found',
+    origin: 'integration',
+    files: ['sitemap-index.xml'],
+    addresses: ['https://example.com/sitemap-index.xml'],
+  });
+  const site = "export default { site: 'https://x.test' };\n";
+  const file = read(
+    seoProject({ 'astro.config.mjs': site, 'public/sitemap.xml': '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n' }),
+    'robots',
+  );
+  assert.ok(file.target === 'robots');
+  assert.deepEqual(file.sitemap, { kind: 'found', origin: 'file', files: ['sitemap.xml'], addresses: ['https://x.test/sitemap.xml'] });
+  const endpoint = read(
+    seoProject({ 'astro.config.mjs': site, 'src/pages/sitemap.xml.ts': 'export const GET = () => new Response("<urlset/>");\n' }),
+    'robots',
+  );
+  assert.ok(endpoint.target === 'robots');
+  assert.deepEqual(endpoint.sitemap, { kind: 'found', origin: 'endpoint', files: ['sitemap.xml'], addresses: ['https://x.test/sitemap.xml'] });
+  // No `site`: the sitemap is found, but no address can be made from it, so none is offered.
+  const noSite = read(seoProject({ 'public/sitemap.xml': '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n' }), 'robots');
+  assert.ok(noSite.target === 'robots');
+  assert.deepEqual(noSite.sitemap, { kind: 'found', origin: 'file', files: ['sitemap.xml'], addresses: [] });
+  const none = read(seoProject({ ...PAGES }), 'robots');
+  assert.ok(none.target === 'robots');
+  assert.deepEqual(none.sitemap, { kind: 'none' });
+});
+
+test('the detected sitemap passes the boundary parser, and a bad one is refused', () => {
+  const good = { kind: 'found', origin: 'file', files: ['sitemap.xml'], addresses: ['https://x.test/sitemap.xml'] };
+  assert.deepEqual(parseSitemapDetection(good), good);
+  assert.deepEqual(parseSitemapDetection({ kind: 'none' }), { kind: 'none' });
+  assert.deepEqual(parseSitemapDetection({ ...good, addresses: [] }), { ...good, addresses: [] });
+  for (const bad of [
+    { ...good, addresses: ['ftp://x.test/sitemap.xml'] },
+    { ...good, addresses: ['javascript:alert(1)'] },
+    { ...good, addresses: [`https://x.test/${'a'.repeat(2_100)}`] },
+    { ...good, files: [] },
+    { ...good, files: ['a.xml', 'b.xml'] },
+    { ...good, files: ['a', 'b', 'c', 'd'], addresses: [] },
+    { ...good, origin: 'somewhere' },
+    { kind: 'maybe' },
+    'found',
+  ]) {
+    assert.throws(() => parseSitemapDetection(bad), Error, JSON.stringify(bad).slice(0, 80));
+  }
 });

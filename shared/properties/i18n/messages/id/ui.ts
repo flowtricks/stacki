@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Teks ini berisi paragraf, daftar, atau blok lain yang tidak bisa ditempatkan di dalam elemen ini. Teks ditampilkan sebagai baris kata, dan disimpan seperti itu setelah Anda mengeditnya.',
   'ui.loading': 'Memuat',
+  'ui.multiSelect.chooseShown': { other: 'Pilih semua {count} yang ditampilkan' },
+  'ui.multiSelect.clearShown': { other: 'Hapus semua {count} yang ditampilkan' },
   'ui.multiSelect.closeOptions': 'Tutup opsi',
   'ui.multiSelect.openOptions': 'Buka opsi',
   'ui.multiSelect.options': 'Opsi',

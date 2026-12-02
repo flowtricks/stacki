@@ -101,6 +101,8 @@ export const messages = {
   'ui.infoLabel.about': 'מידע על {label}',
   'ui.inlineHtml.reshaped': 'הטקסט הזה הכיל פסקאות, רשימה או בלוקים אחרים שאי אפשר למקם בתוך האלמנט הזה. הוא מוצג כשורות של מילים, וכך הוא יישמר לאחר העריכה.',
   'ui.loading': 'בטעינה',
+  'ui.multiSelect.chooseShown': { one: 'בחירת הפריט המוצג', two: 'בחירת שני הפריטים המוצגים', other: 'בחירת כל {count} הפריטים המוצגים' },
+  'ui.multiSelect.clearShown': { one: 'ניקוי הפריט המוצג', two: 'ניקוי שני הפריטים המוצגים', other: 'ניקוי כל {count} הפריטים המוצגים' },
   'ui.multiSelect.closeOptions': 'סגירת האפשרויות',
   'ui.multiSelect.openOptions': 'פתיחת האפשרויות',
   'ui.multiSelect.options': 'אפשרויות',

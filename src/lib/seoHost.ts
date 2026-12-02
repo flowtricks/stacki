@@ -51,6 +51,10 @@ export interface SeoHost {
   readonly openFile: ((file: string) => void) | undefined;
   /** Opens a project file in the code window, scrolled to a line when one is given; undefined where there is none. */
   readonly openCode: ((file: string, line: number | undefined) => void) | undefined;
+  /** Opens Settings at the Sitemap screen (robots.txt's "Create a sitemap"); undefined where there is none. */
+  readonly openSitemapSettings: (() => void) | undefined;
+  /** Opens Settings at the Site screen, where the site's address is set; undefined where there is none. */
+  readonly openSiteSettings: (() => void) | undefined;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: SeoUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

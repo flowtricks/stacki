@@ -1,9 +1,13 @@
 // Goal: the robots.txt editor, drawn by real Chromium, as the owner asked on 2026-12-02. Each group row leads with
 // its Central icon (Everyone: globe, Search engines: search, AI training: brain, AI search: search-intelligence)
 // and carries no (i) of its own: what a group means is the tip on its name. Every crawler row starts with a 20px
-// tile holding its brand mark as an <img> of a data URL with empty alt text, or a Central icon where simple-icons
-// has no mark. A menu's value ("Same as everyone", "Some paths blocked") is never cut short at the narrow panel
-// width; the name gives way instead. The header names the file the editor writes (public/robots.txt,
+// tile holding its brand mark as an <img> of a data URL with empty alt text (Bing and OpenAI's three crawlers draw
+// the owner's own marks), or a Central icon where there is none (Common Crawl). Rows inherit: a crawler that follows
+// Everyone shows the answer it gets quietly, after a link mark, with no reset; a crawler with its own rule (GPTBot
+// here) sits on a fill with a reset, and the reset sends it back to Everyone. A group's whole header opens and
+// closes it (pointer, Enter), while its menu keeps its own click. A value ("Some paths blocked") is never cut short
+// at the narrow panel width; the name gives way instead. Adding a path rule shows the action first, at the useful
+// default (Block where the group allows everything), and sends exactly the line its preview shows. The header names the file the editor writes (public/robots.txt,
 // src/pages/robots.txt.ts) and opens it in the code window at the line that matters. A route that Stacki can
 // rewrite is fully editable, and a change to it is reviewed first: the host is asked for the exact lines with a
 // dry run, the review names the file, and only Save sends the write. A route Stacki cannot rewrite is shown as
@@ -42,7 +46,7 @@ window.opened = [];
 subscribeErrorToasts((notice) => window.toasts.push(notice.message), () => {});
 
 const REVISION = 'a'.repeat(64);
-const base = { revision: REVISION, site: 'https://vets.example', base: '/', notes: [], setups: [], pages: [], target: 'robots', sitemapAddresses: [] };
+const base = { revision: REVISION, site: 'https://vets.example', base: '/', notes: [], setups: [], pages: [], target: 'robots', sitemap: { kind: 'none' } };
 const ROUTE = 'src/pages/robots.txt.ts';
 const TEXT = 'User-agent: *\\nDisallow: /admin/\\n\\nUser-agent: GPTBot\\nDisallow: /\\n\\nSitemap: https://vets.example/sitemap-index.xml\\n';
 const ROUTE_SOURCE = 'export const GET = ({ site }) => {\\n  const lines = ["User-agent: *", "Disallow: /admin/", "", "User-agent: GPTBot", "Disallow: /"];\\n};\\n';
@@ -131,8 +135,8 @@ window.steps = (() => {
   return {
     async ready() {
       const drawn = await window.until(() => document.documentElement.lang === 'en' && editor() !== null && editor().getAttribute('aria-busy') === 'false' && document.querySelector('[data-robots-kind="everyone"]') !== null);
-      for (const button of [...document.querySelectorAll('.robots-expand[aria-expanded="false"]')]) { button.click(); }
-      await window.until(() => document.querySelectorAll('.robots-expand[aria-expanded="false"]').length === 0);
+      for (const header of [...document.querySelectorAll('[data-robots-toggle][aria-expanded="false"]')]) { header.click(); }
+      await window.until(() => document.querySelectorAll('[data-robots-toggle][aria-expanded="false"]').length === 0);
       await window.until(() => [...document.images].every((image) => image.complete));
       return Boolean(drawn);
     },
@@ -166,12 +170,55 @@ window.steps = (() => {
         values,
         kinds,
         crawlers,
-        menus: root.querySelectorAll('.robots-access, .robots-kind, .robots-add-rule').length,
-        chevrons: root.querySelectorAll('.robots-expand').length,
+        menus: root.querySelectorAll('.robots-access, .robots-kind, .robots-add-mode').length,
+        chevrons: root.querySelectorAll('[data-robots-toggle] .robots-chevron').length,
+        overrides: [...root.querySelectorAll('.robots-override[data-robots-crawler]')].map((row) => row.getAttribute('data-robots-crawler')),
+        resets: [...root.querySelectorAll('[data-robots-crawler] .robots-reset')].map((button) => button.closest('[data-robots-crawler]').getAttribute('data-robots-crawler')),
+        inheriting: [...root.querySelectorAll('[data-robots-crawler]')].filter((row) => row.querySelector('[data-robots-rule="inherit"]') !== null).length,
+        inheritWords: [...new Set([...root.querySelectorAll('[data-robots-crawler] .robots-access-inherit .dd-label, [data-robots-crawler] .robots-value-inherit')].map((label) => label.textContent.trim()))],
         selects: root.querySelectorAll('select').length,
         sideways: document.getElementById('root').scrollWidth > document.getElementById('root').clientWidth + 1,
         toasts: [...window.toasts],
       };
+    },
+    async toggleChecks() {
+      const header = document.querySelector('[data-robots-kind="search"] [data-robots-toggle]');
+      const before = header.getAttribute('aria-expanded');
+      header.querySelector('.robots-access').click();
+      const menu = await window.until(() => document.querySelector('[role="listbox"], .dd-popup'));
+      const afterMenu = header.getAttribute('aria-expanded');
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await window.until(() => document.querySelector('.dd-popup') === null);
+      header.querySelector('.seo-row-text').click();
+      await window.until(() => header.getAttribute('aria-expanded') !== before);
+      const afterName = header.getAttribute('aria-expanded');
+      header.focus();
+      header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await window.until(() => header.getAttribute('aria-expanded') === before);
+      const fill = getComputedStyle(header).backgroundColor;
+      return { before, menu: Boolean(menu), afterMenu, afterName, afterEnter: header.getAttribute('aria-expanded'), role: header.getAttribute('role'), tabIndex: header.tabIndex, cursor: getComputedStyle(header).cursor, focusFill: fill };
+    },
+    async resetGptBot() {
+      const before = window.sent.length;
+      document.querySelector('[data-robots-crawler="GPTBot"] .robots-reset')?.click();
+      await window.until(() => window.sent.length > before);
+      return window.sent.slice(before).map((each) => each.edit);
+    },
+    async addStartsWith() {
+      const add = document.querySelector('[data-robots-add="0"]');
+      const kindBefore = add.querySelector('.robots-kind .dd-label').textContent.trim();
+      add.querySelector('.robots-add-mode').click();
+      const option = await window.until(() => [...document.querySelectorAll('[role="option"]')].find((each) => each.textContent.trim() === 'Starts with'));
+      option?.click();
+      const input = await window.until(() => add.querySelector('.robots-pattern-input'));
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, '/services');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const preview = await window.until(() => add.querySelector('[data-robots-add-preview] .robots-rule-code')?.textContent);
+      const before = window.sent.length;
+      add.querySelector('.robots-add-button').click();
+      await window.until(() => window.sent.length > before);
+      return { kindBefore, preview, sent: window.sent.slice(before).map((each) => each.edit) };
     },
     openFile() {
       document.querySelector('[data-file-chip-open]')?.click();
@@ -250,6 +297,12 @@ app.whenReady().then(async () => {
           const saved = await host('window.steps.save()');
           extra = { opened, review, saved };
         }
+        if (name === 'plain' && width === 380) {
+          const toggled = await host('window.steps.toggleChecks()');
+          const reset = await host('window.steps.resetGptBot()');
+          const added = await host('window.steps.addStartsWith()');
+          extra = { toggled, reset, added };
+        }
         output.cases.push({ name, width, drawn, measured, ...extra });
       }
     }
@@ -261,6 +314,10 @@ app.whenReady().then(async () => {
 
 const LISTED_MARKS = {
   Googlebot: 'google',
+  Bingbot: 'bing',
+  GPTBot: 'openai',
+  'OAI-SearchBot': 'openai',
+  'ChatGPT-User': 'openai',
   DuckDuckBot: 'duckduckgo',
   Applebot: 'apple',
   ClaudeBot: 'anthropic',
@@ -273,7 +330,7 @@ const LISTED_MARKS = {
   PerplexityBot: 'perplexity',
   'Perplexity-User': 'perplexity',
 };
-const LISTED_ICONS = { Bingbot: 'search', GPTBot: 'robot', CCBot: 'globe', 'OAI-SearchBot': 'robot', 'ChatGPT-User': 'robot' };
+const LISTED_ICONS = { CCBot: 'globe' };
 
 function check(output) {
   const failures = [];
@@ -317,6 +374,16 @@ function check(output) {
       continue;
     }
     expect(`${label}: editable, every group has its menu and chevron`, measured.menus >= 4 && measured.chevrons === 3, measured);
+    expect(
+      `${label}: only GPTBot, with its own Block, stands out with a fill and a reset`,
+      JSON.stringify(measured.overrides) === '["GPTBot"]' && JSON.stringify(measured.resets) === '["GPTBot"]',
+      measured,
+    );
+    expect(
+      `${label}: every other crawler inherits, showing only the answer it gets`,
+      measured.inheriting === measured.crawlers.length - 1 && JSON.stringify(measured.inheritWords) === '["Some paths blocked"]',
+      measured,
+    );
     const rows = new Map(measured.crawlers.map((row) => [row.agent, row]));
     expect(`${label}: every listed crawler is shown`, rows.size === Object.keys(LISTED_MARKS).length + Object.keys(LISTED_ICONS).length, [...rows.keys()]);
     for (const [agent, slug] of Object.entries(LISTED_MARKS)) {
@@ -335,6 +402,25 @@ function check(output) {
         row,
       );
     }
+  }
+  const plain = output.cases.find((each) => each.name === 'plain' && each.width === 380);
+  if (plain !== undefined) {
+    const toggled = plain.toggled ?? {};
+    expect('a group header is one keyboard button', toggled.role === 'button' && toggled.tabIndex === 0 && toggled.cursor === 'pointer', toggled);
+    expect('the menu in a group header opens without opening or closing the group', toggled.menu === true && toggled.afterMenu === toggled.before, toggled);
+    expect('a click on the name, and Enter, open and close the group', toggled.afterName !== toggled.before && toggled.afterEnter === toggled.before, toggled);
+    expect(
+      'the reset on GPTBot sends it back to Everyone',
+      JSON.stringify(plain.reset) === JSON.stringify([{ op: 'access', agents: ['GPTBot'], access: 'default' }]),
+      plain.reset,
+    );
+    expect(
+      'a new rule starts at Block where the group allows everything, and writes the line its preview shows',
+      plain.added?.kindBefore === 'Block' &&
+        plain.added.preview === 'Disallow: /services' &&
+        JSON.stringify(plain.added.sent) === JSON.stringify([{ op: 'add-rules', group: 0, kind: 'disallow', paths: ['/services'] }]),
+      plain.added,
+    );
   }
   const route = output.cases.find((each) => each.name === 'route' && each.width === 380);
   if (route !== undefined) {

@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     '이 텍스트에는 이 요소 안에 넣을 수 없는 문단, 목록 또는 다른 블록이 들어 있었습니다. 단어로 이루어진 줄로 표시되며, 편집하면 그 상태로 저장됩니다.',
   'ui.loading': '불러오는 중',
+  'ui.multiSelect.chooseShown': { other: '표시된 {count}개 모두 선택' },
+  'ui.multiSelect.clearShown': { other: '표시된 {count}개 모두 선택 해제' },
   'ui.multiSelect.closeOptions': '옵션 닫기',
   'ui.multiSelect.openOptions': '옵션 열기',
   'ui.multiSelect.options': '옵션',

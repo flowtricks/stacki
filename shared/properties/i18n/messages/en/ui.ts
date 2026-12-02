@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'This text held paragraphs, a list or other blocks that cannot go inside this element. It is shown as lines of words, and saved that way once you edit it.',
   'ui.loading': 'Loading',
+  'ui.multiSelect.chooseShown': { one: 'Select {count} shown', other: 'Select all {count} shown' },
+  'ui.multiSelect.clearShown': { one: 'Clear {count} shown', other: 'Clear all {count} shown' },
   'ui.multiSelect.closeOptions': 'Close options',
   'ui.multiSelect.openOptions': 'Open options',
   'ui.multiSelect.options': 'Options',

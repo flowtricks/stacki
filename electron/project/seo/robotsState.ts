@@ -4,13 +4,23 @@
 // `src/pages`, then a route an integration adds (EmDash adds one only when the project has none).
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
-import type { RobotsReadOnly, RobotsView, SeoNote, SeoSetup, SeoSource } from '../../../shared/properties/seo/seoContract';
+import {
+  SITEMAP_DETECTED_MAX,
+  type RobotsReadOnly,
+  type RobotsView,
+  type SeoNote,
+  type SeoSetup,
+  type SeoSource,
+  type SitemapDetection,
+  type SitemapOrigin,
+} from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { hasControlCharacter } from '../../../shared/properties/seo/seoValues';
 import { literalOf } from '../astroConfig/configAst';
 import { readRobotsRoute, routeOutput } from './robotsRoute';
 import { builtFile, makerFiles, outsideSources, siteUrl, type SiteModel } from './siteModel';
 import { projectText, readProjectFile } from './seoFiles';
+import type { SitemapDescription } from './sitemapState';
 
 export interface RobotsDescription {
   readonly view: RobotsView;
@@ -198,7 +208,19 @@ export function describeRobots(model: SiteModel): RobotsDescription {
   return { ...base, view: generated(model, text, readOnlyOf(active)), setups: [], dataFile: undefined, dataIsCode: false };
 }
 
-/** The sitemap addresses robots.txt could name, from what the site makes. */
-export function sitemapAddresses(model: SiteModel, files: readonly string[]): readonly string[] {
-  return files.flatMap((file) => siteUrl(model.site, `${model.base === '/' ? '' : model.base}/${file}`) ?? []);
+/**
+ * The site's own sitemap as robots.txt's Sitemap section offers it: what makes it (the sitemap integration first,
+ * then a file in public/, then an endpoint under src/pages), the files it serves at the base, and their full
+ * addresses when astro.config sets `site` (none without it, which the editor explains).
+ */
+export function sitemapDetection(model: SiteModel, sitemap: Pick<SitemapDescription, 'integration' | 'dataFiles' | 'served' | 'sources'>): SitemapDetection {
+  const files = sitemap.served.slice(0, SITEMAP_DETECTED_MAX);
+  if (files.length === 0) {
+    return { kind: 'none' };
+  }
+  const origin: SitemapOrigin =
+    sitemap.integration !== undefined ? 'integration' : sitemap.sources.some((source) => source.kind === 'public-file') ? 'file' : 'endpoint';
+  const addresses = files.flatMap((file) => siteUrl(model.site, `${model.base === '/' ? '' : model.base}/${file}`) ?? []);
+  assert(addresses.length === 0 || addresses.length === files.length, 'sitemapDetection: an address for every file, or none');
+  return { kind: 'found', origin, files, addresses };
 }

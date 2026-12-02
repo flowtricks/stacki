@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Dieser Text enthielt Absätze, eine Liste oder andere Blöcke, die nicht in dieses Element passen. Er wird als Zeilen aus Wörtern angezeigt und nach der Bearbeitung so gespeichert.',
   'ui.loading': 'Lädt',
+  'ui.multiSelect.chooseShown': { one: '{count} angezeigten Eintrag auswählen', other: 'Alle {count} angezeigten Einträge auswählen' },
+  'ui.multiSelect.clearShown': { one: '{count} angezeigten Eintrag abwählen', other: 'Alle {count} angezeigten Einträge abwählen' },
   'ui.multiSelect.closeOptions': 'Optionen schließen',
   'ui.multiSelect.openOptions': 'Optionen öffnen',
   'ui.multiSelect.options': 'Optionen',

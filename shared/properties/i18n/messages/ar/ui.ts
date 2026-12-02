@@ -116,6 +116,22 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'كان هذا النص يحتوي على فقرات أو قائمة أو كتل أخرى لا يمكن وضعها داخل هذا العنصر. يظهر الآن كأسطر من الكلمات، ويُحفظ بهذه الصورة بعد تعديله.',
   'ui.loading': 'جارٍ التحميل',
+  'ui.multiSelect.chooseShown': {
+    zero: 'تحديد كل العناصر المعروضة ({count})',
+    one: 'تحديد العنصر المعروض',
+    two: 'تحديد العنصرين المعروضين',
+    few: 'تحديد كل العناصر المعروضة ({count})',
+    many: 'تحديد كل العناصر المعروضة ({count})',
+    other: 'تحديد كل العناصر المعروضة ({count})',
+  },
+  'ui.multiSelect.clearShown': {
+    zero: 'مسح كل العناصر المعروضة ({count})',
+    one: 'مسح العنصر المعروض',
+    two: 'مسح العنصرين المعروضين',
+    few: 'مسح كل العناصر المعروضة ({count})',
+    many: 'مسح كل العناصر المعروضة ({count})',
+    other: 'مسح كل العناصر المعروضة ({count})',
+  },
   'ui.multiSelect.closeOptions': 'إغلاق الخيارات',
   'ui.multiSelect.openOptions': 'فتح الخيارات',
   'ui.multiSelect.options': 'الخيارات',

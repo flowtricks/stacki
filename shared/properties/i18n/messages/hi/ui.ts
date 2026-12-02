@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'इस टेक्स्ट में अनुच्छेद, सूची या अन्य ब्लॉक थे जो इस एलिमेंट के अंदर नहीं रखे जा सकते। यह शब्दों की पंक्तियों के रूप में दिखता है, और संपादित करने पर इसी रूप में सहेजा जाएगा।',
   'ui.loading': 'लोड हो रहा है',
+  'ui.multiSelect.chooseShown': { one: 'दिखाया गया {count} चुनें', other: 'दिखाए गए सभी {count} चुनें' },
+  'ui.multiSelect.clearShown': { one: 'दिखाया गया {count} साफ़ करें', other: 'दिखाए गए सभी {count} साफ़ करें' },
   'ui.multiSelect.closeOptions': 'विकल्प बंद करें',
   'ui.multiSelect.openOptions': 'विकल्प खोलें',
   'ui.multiSelect.options': 'विकल्प',

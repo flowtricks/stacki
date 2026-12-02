@@ -123,27 +123,27 @@ const SITEMAP_INTEGRATION = { kind: 'integration', file: 'astro.config.mjs', nam
 const SCENES = {
   'robots-endpoint': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemap: { kind: 'none' } },
     reply: reply({ served: true, running: true, buildable: true, result: result('served', [{ path: '/robots.txt', text: ROBOTS_TEXT }]), lastBuild: result('last-build', [{ path: '/robots.txt', text: 'User-agent: *\\nAllow: /\\n' }], { madeAtMs: Date.now() - 2 * 3600 * 1000 }) }),
   },
   'robots-stopped': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemap: { kind: 'none' } },
     reply: reply({ served: true, running: false, buildable: false, problem: 'stopped' }),
   },
   'robots-stopped-buildable': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemap: { kind: 'none' } },
     reply: reply({ served: true, running: false, buildable: true, problem: 'stopped', lastBuild: result('last-build', [{ path: '/robots.txt', text: ROBOTS_TEXT }], { madeAtMs: Date.now() - 3 * 86400 * 1000 }) }),
   },
   'robots-unreachable': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemap: { kind: 'none' } },
     reply: reply({ served: true, running: true, buildable: true, problem: 'unreachable' }),
   },
   'robots-file': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }], codeFiles: [{ file: 'public/robots.txt', writable: true }], view: { kind: 'file', file: 'public/robots.txt', text: ROBOTS_TEXT, editing: 'plain', line: undefined }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }], codeFiles: [{ file: 'public/robots.txt', writable: true }], view: { kind: 'file', file: 'public/robots.txt', text: ROBOTS_TEXT, editing: 'plain', line: undefined }, sitemap: { kind: 'none' } },
     reply: reply({}),
   },
   'sitemap-integration': {
