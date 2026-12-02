@@ -1,0 +1,35 @@
+// Traditional Chinese (Taiwan) `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': '新增至 {option}',
+  'siteIntegrations.addItemPlaceholder': '新增…',
+  'siteIntegrations.codeHelp': '由程式碼計算得出，因此 Stacki 只顯示、不變更。請以程式碼方式開啟來編輯。',
+  'siteIntegrations.done.option': '附加元件選項已儲存。',
+  'siteIntegrations.done.remove': '附加元件已從 astro.config 移除。',
+  'siteIntegrations.error.code': '此附加元件的寫法 Stacki 無法安全變更。請以程式碼方式變更。',
+  'siteIntegrations.error.undo': '無法復原該附加元件的變更。astro.config 可能在此之後已有變動。',
+  'siteIntegrations.invalidNumber': '{option} 需要填寫數字。',
+  'siteIntegrations.notDirect': '此附加元件由程式碼新增（位於條件之後，或在由程式碼產生的清單中），因此這裡只顯示、不變更。',
+  'siteIntegrations.option.exclude': '要排除的檔案',
+  'siteIntegrations.option.include': '要包含的檔案',
+  'siteIntegrations.option.mdx.gfm': 'GitHub 風格的 Markdown',
+  'siteIntegrations.option.mdx.optimize': '最佳化輸出',
+  'siteIntegrations.option.mdx.syntaxHighlight': '程式碼醒目提示',
+  'siteIntegrations.option.preact.compat': 'React 相容',
+  'siteIntegrations.option.sitemap.changefreq': '更新頻率',
+  'siteIntegrations.option.sitemap.customPages': '額外頁面',
+  'siteIntegrations.option.sitemap.entryLimit': '每個網站地圖檔案的頁面數',
+  'siteIntegrations.option.sitemap.filter': '要排除的頁面',
+  'siteIntegrations.option.sitemap.i18n': '語言',
+  'siteIntegrations.option.sitemap.lastmod': '最後變更',
+  'siteIntegrations.option.sitemap.priority': '優先順序',
+  'siteIntegrations.option.tailwind.applyBaseStyles': '基本樣式',
+  'siteIntegrations.options': '選項',
+  'siteIntegrations.remove': '移除 {name}',
+  'siteIntegrations.removeItem': '移除 {item}',
+  'siteIntegrations.resolvedHelp': 'astro.config 給出的值，從檔案中讀取，不會執行該檔案。',
+  'siteIntegrations.undo.option': '變更附加元件選項',
+  'siteIntegrations.undo.remove': '移除附加元件',
+} as const satisfies CatalogOf<MessageKey>;

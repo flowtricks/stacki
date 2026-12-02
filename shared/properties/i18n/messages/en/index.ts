@@ -56,6 +56,8 @@ import { messages as settings } from './settings';
 import { messages as settingsSource } from './settingsSource';
 import { messages as shell } from './shell';
 import { messages as site } from './site';
+import { messages as siteHosting } from './siteHosting';
+import { messages as siteIntegrations } from './siteIntegrations';
 import { messages as structure } from './structure';
 import { messages as studio } from './studio';
 import { messages as studioSetup } from './studioSetup';
@@ -121,6 +123,8 @@ export const messages = {
   ...settingsSource,
   ...shell,
   ...site,
+  ...siteHosting,
+  ...siteIntegrations,
   ...structure,
   ...studio,
   ...studioSetup,

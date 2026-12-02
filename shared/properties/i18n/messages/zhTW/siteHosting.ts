@@ -1,0 +1,35 @@
+// Traditional Chinese (Taiwan) `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': '你發布的位置',
+  'siteHosting.adapterOther': '這個轉接器不是 Stacki 會安裝的轉接器，所以會保持原樣。請在程式碼中變更。',
+  'siteHosting.done.adapter': '代管轉接器已設為 {adapter}。',
+  'siteHosting.done.adapterServer': '已新增 {adapter}。除非頁面另行指定，現在頁面會在每次造訪時產生。',
+  'siteHosting.done.mode': '代管模式已設為 {mode}。',
+  'siteHosting.done.noAdapter': '已移除代管轉接器。',
+  'siteHosting.error.adapterOther': '這個網站的轉接器不是 Stacki 會安裝的轉接器。請在程式碼中變更。',
+  'siteHosting.error.changed': '自這次檢視以來 astro.config 已變更。請重新選擇以查看最新內容。',
+  'siteHosting.error.configCode': '{file} 的寫法讓 Stacki 無法安全地變更。請在程式碼中變更代管設定。',
+  'siteHosting.error.install': '無法安裝 {package} 套件，所以沒有任何變更。',
+  'siteHosting.error.noConfig': '這個網站沒有可變更的 astro.config 檔案。',
+  'siteHosting.error.remove': '無法移除 {package} 套件，所以它仍已安裝。請在「套件」中移除。',
+  'siteHosting.error.unchanged': '網站已經是這樣設定的。',
+  'siteHosting.error.undo': '無法復原那次代管變更。astro.config 此後可能已變更。',
+  'siteHosting.error.write': '無法寫入 astro.config，所以它保持不變。',
+  'siteHosting.impact.needsPaths': '這些頁面需要先有一份位址清單 (getStaticPaths)，才能只產生一次：',
+  'siteHosting.impact.serverStays': '這些頁面仍會在每次造訪時產生，只有網站有轉接器時才能正常運作：',
+  'siteHosting.impact.serverStops': '這些頁面會在每次造訪時產生，沒有轉接器就無法運作：',
+  'siteHosting.impact.toServer': '這些頁面將在每次造訪時產生：',
+  'siteHosting.impact.toStatic': '這些頁面將只產生一次：',
+  'siteHosting.review.install': '安裝 {package} 套件。',
+  'siteHosting.review.remove': '同時移除 {package} 套件',
+  'siteHosting.review.removeHelp': '除非你開啟此項，否則會保留，以防其他程式碼在使用。之後可以在「套件」中移除。',
+  'siteHosting.review.undo': '復原會還原 astro.config。',
+  'siteHosting.review.undoInstalled': '復原會還原 astro.config。套件仍保持已安裝。',
+  'siteHosting.review.undoRemoved': '復原會還原 astro.config，但不會還原已移除的套件：請在「套件」中重新新增。',
+  'siteHosting.unavailable': '代管需要在 Stacki Desktop 中變更。',
+  'siteHosting.undo.adapter': '變更代管轉接器',
+  'siteHosting.undo.mode': '變更代管模式',
+} as const satisfies CatalogOf<MessageKey>;

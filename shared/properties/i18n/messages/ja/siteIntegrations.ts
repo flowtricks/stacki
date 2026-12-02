@@ -1,0 +1,35 @@
+// Japanese `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': '{option} に追加',
+  'siteIntegrations.addItemPlaceholder': '追加…',
+  'siteIntegrations.codeHelp': 'コードで算出されるため、Stacki は表示のみで変更しません。編集するにはコードとして開いてください。',
+  'siteIntegrations.done.option': 'アドオンのオプションを保存しました。',
+  'siteIntegrations.done.remove': 'アドオンを astro.config から外しました。',
+  'siteIntegrations.error.code': 'このアドオンは Stacki が安全に変更できない書き方になっています。コードとして変更してください。',
+  'siteIntegrations.error.undo': 'アドオンのその変更は元に戻せませんでした。その後 astro.config が変わった可能性があります。',
+  'siteIntegrations.invalidNumber': '{option} には数値を指定してください。',
+  'siteIntegrations.notDirect': 'このアドオンはコードで追加されている（条件の内側や、コードで作られたリスト内）ため、ここでは表示のみで変更できません。',
+  'siteIntegrations.option.exclude': '除外するファイル',
+  'siteIntegrations.option.include': '含めるファイル',
+  'siteIntegrations.option.mdx.gfm': 'GitHub 形式の Markdown',
+  'siteIntegrations.option.mdx.optimize': '出力を最適化',
+  'siteIntegrations.option.mdx.syntaxHighlight': 'コードのハイライト',
+  'siteIntegrations.option.preact.compat': 'React 互換',
+  'siteIntegrations.option.sitemap.changefreq': '更新頻度',
+  'siteIntegrations.option.sitemap.customPages': '追加ページ',
+  'siteIntegrations.option.sitemap.entryLimit': 'サイトマップファイルあたりのページ数',
+  'siteIntegrations.option.sitemap.filter': '除外するページ',
+  'siteIntegrations.option.sitemap.i18n': '言語',
+  'siteIntegrations.option.sitemap.lastmod': '最終更新',
+  'siteIntegrations.option.sitemap.priority': '優先度',
+  'siteIntegrations.option.tailwind.applyBaseStyles': '基本スタイル',
+  'siteIntegrations.options': 'オプション',
+  'siteIntegrations.remove': '{name} を削除',
+  'siteIntegrations.removeItem': '{item} を削除',
+  'siteIntegrations.resolvedHelp': 'astro.config が与える値。ファイルを実行せずに読み取っています。',
+  'siteIntegrations.undo.option': 'アドオンのオプションを変更',
+  'siteIntegrations.undo.remove': 'アドオンを削除',
+} as const satisfies CatalogOf<MessageKey>;

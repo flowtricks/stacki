@@ -41,8 +41,7 @@ export const messages = {
   'site.error.unreadable': 'Nie można bezpiecznie odczytać astro.config, więc go nie zmieniono.',
   'site.error.unusualConfig': 'astro.config jest zapisany w sposób, którego Stacki nie może bezpiecznie zmienić. Edytuj go jako kod.',
   'site.facts.adapter': 'Adapter hostingu',
-  'site.facts.adapterHelp':
-    'Pakiet, który przygotowuje witrynę dla jej hostingu, gdy strony są budowane przy każdej wizycie. Ustawia się go przy publikowaniu.',
+  'site.facts.adapterHelp': 'Pakiet, który uruchamia witrynę na serwerze jej hostingu. Strony tworzone przy każdej wizycie go potrzebują.',
   'site.facts.env': 'Zmienne środowiskowe',
   'site.facts.envCount': { one: '{count} zadeklarowanych', few: '{count} zadeklarowanych', many: '{count} zadeklarowanych', other: '{count} zadeklarowanych' },
   'site.facts.envHelp': 'Nazwy, które astro.config deklaruje w env.schema. Ich wartości są u Twojego hostingu, nigdy tutaj.',
@@ -144,7 +143,7 @@ export const messages = {
   'site.section.addressHelp': 'Gdzie Twoja witryna znajduje się w internecie.',
   'site.section.hosting': 'Hosting i dodatki',
   'site.section.hostingHelp':
-    'Tylko pokazane, nie zmieniane tutaj. Strony wybierają sposób budowania w Ustawieniach strony, a dodatkami zarządza się w Pakietach.',
+    'Jak witryna jest tworzona i gdzie działa. Strona nadal może wybrać własny tryb w Ustawieniach strony; dodatkami zarządza się w Pakietach.',
   'site.section.images': 'Obrazy',
   'site.section.imagesHelp': 'Jak Astro domyślnie obsługuje obrazy.',
   'site.section.languages': 'Języki witryny',

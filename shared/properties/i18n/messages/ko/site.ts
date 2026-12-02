@@ -42,7 +42,7 @@ export const messages = {
   'site.error.unreadable': 'astro.config를 안전하게 읽을 수 없어 바꾸지 않았습니다.',
   'site.error.unusualConfig': 'astro.config가 Stacki가 안전하게 바꿀 수 없는 방식으로 작성되어 있습니다. 코드로 편집하세요.',
   'site.facts.adapter': '호스팅 어댑터',
-  'site.facts.adapterHelp': '방문할 때마다 페이지를 만드는 경우, 사이트를 호스트에 맞게 준비하는 패키지입니다. 게시할 때 설정됩니다.',
+  'site.facts.adapterHelp': '사이트를 호스트의 서버에서 실행하는 패키지입니다. 방문할 때마다 만드는 페이지에 필요합니다.',
   'site.facts.env': '환경 변수',
   'site.facts.envCount': { other: '{count}개 선언됨' },
   'site.facts.envHelp': 'astro.config가 env.schema에 선언한 이름입니다. 값은 호스트에 보관되며 여기에는 두지 않습니다.',
@@ -140,7 +140,8 @@ export const messages = {
   'site.section.address': '사이트 주소',
   'site.section.addressHelp': '내 사이트가 웹에서 위치한 곳입니다.',
   'site.section.hosting': '호스팅 및 추가 기능',
-  'site.section.hostingHelp': '여기서는 표시만 하고 바꾸지 않습니다. 페이지는 페이지 설정에서 만드는 방식을 고르고, 추가 기능은 패키지에서 관리합니다.',
+  'site.section.hostingHelp':
+    '사이트를 만드는 방식과 실행되는 곳입니다. 페이지는 페이지 설정에서 자체 모드를 고를 수도 있으며, 추가 기능은 패키지에서 관리합니다.',
   'site.section.images': '이미지',
   'site.section.imagesHelp': 'Astro가 이미지를 기본적으로 처리하는 방식입니다.',
   'site.section.languages': '사이트 언어',

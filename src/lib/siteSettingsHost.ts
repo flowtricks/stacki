@@ -12,6 +12,8 @@ import type {
   SiteSource,
 } from '../../shared/properties/siteSettings/siteSettingsContract';
 import type { ConfigGroupId } from '../../shared/properties/configOptions/configGroups';
+import type { SiteHostingHost } from './siteHostingHost';
+import type { SiteIntegrationsHost } from './siteIntegrationsHost';
 
 export interface SiteUndo {
   /** The step's name, as the app's undo shows it. */
@@ -43,6 +45,10 @@ export interface SiteSettingsHost {
   readonly openView: (view: 'redirects' | 'packages') => void;
   /** Opens Settings > Config at a group; absent where the role has no Config screen. */
   readonly openConfig?: (group: ConfigGroupId) => void;
+  /** The Hosting rows' changes (siteHostingHost.ts); absent where the host offers none, and the rows say so. */
+  readonly hosting?: SiteHostingHost;
+  /** The Add-ons rows' options and removal (siteIntegrationsHost.ts); absent where the host offers none. */
+  readonly integrations?: SiteIntegrationsHost;
 }
 
 export function siteAccessOf(permissions: { readonly code: boolean }): SiteAccess {

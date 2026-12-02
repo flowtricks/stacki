@@ -1,6 +1,6 @@
 // The Site settings screen (Settings > Site): the safe, common parts of astro.config as a designer sees them. One
 // header line (the file, the `{}` view of all of it), a search with a "Changed" filter, then three plain groups by
-// how often they are needed: Basics, More options (folded) and Hosting and add-ons (folded, read-only). Every row
+// how often they are needed: Basics, More options (folded) and Hosting and add-ons (folded). Every row
 // has one layout: label over a full-width control in a narrow panel, two aligned columns in a wide one
 // (docs/site-settings-screen.md). Each setting is not set (Astro's default in effect), written plainly (editable,
 // marked changed), or set by code (read-only, with a way to the file); nothing Stacki cannot read is ever
@@ -42,6 +42,14 @@ function lookChips(translate: Translator, state: SiteSettingsState, host: SiteSe
     chips.push({ label: translate('site.lookOnly'), help: translate('site.lookOnlyHelp') });
   }
   return chips;
+}
+
+/** Why nothing on the screen may be written, in the words its header chip uses; undefined when it may. */
+function lockOf(translate: Translator, state: SiteSettingsState, host: SiteSettingsHost): string | undefined {
+  if (state.block !== undefined) {
+    return translate(SITE_BLOCK_KEYS[state.block].help, { version: state.astroVersion ?? '' });
+  }
+  return host.access.kind === 'look' ? translate('site.lookOnlyHelp') : undefined;
 }
 
 export default function SiteSettingsScreen({ host, notify }: { readonly host: SiteSettingsHost; readonly notify: (message: string) => void }) {
@@ -118,6 +126,9 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
               toggleFold={folds.toggle}
               onRedirects={() => host.openView('redirects')}
               onPackages={() => host.openView('packages')}
+              hosting={host.hosting}
+              integrations={host.integrations}
+              lock={lockOf(translate, state, host)}
             />
             {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
           </SettingsQueryProvider>

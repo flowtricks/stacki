@@ -1,0 +1,102 @@
+/* The Add-ons row's blocks: one quiet fill per add-on, its options as small label-over-value rows, code highlighted
+   inline. Fills, never borders; everything wraps in the Settings panel's width. */
+.site-addon-list-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.site-addon {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.site-addon-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.site-addon-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.site-addon-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.site-addon-option-label {
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.site-addon-option-value,
+.site-addon-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.site-addon-group {
+  padding-inline-start: 8px;
+}
+.site-addon-code,
+.site-addon-list,
+.site-addon-resolved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.site-addon-code .code-inline,
+.site-addon-list .code-inline {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.site-addon-resolved {
+  color: var(--text-faint);
+}
+.site-addon-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.site-addon-chip-remove:hover {
+  color: var(--text);
+}
+.site-addon-list input.site-addon-list-add {
+  flex: 1 1 100px;
+  width: auto;
+}
+/* Before the full reading (or without a host): the names as quiet chips, never a box that reads as a disabled field. */
+.site-addons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+}
+.site-addons .settings-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}

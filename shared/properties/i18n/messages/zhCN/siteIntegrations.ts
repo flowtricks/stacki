@@ -1,0 +1,35 @@
+// Simplified Chinese `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': '添加到 {option}',
+  'siteIntegrations.addItemPlaceholder': '添加…',
+  'siteIntegrations.codeHelp': '由代码计算得出，因此 Stacki 只显示、不更改。请以代码方式打开来编辑。',
+  'siteIntegrations.done.option': '附加组件选项已保存。',
+  'siteIntegrations.done.remove': '附加组件已从 astro.config 中移除。',
+  'siteIntegrations.error.code': '此附加组件的写法 Stacki 无法安全更改。请以代码方式更改。',
+  'siteIntegrations.error.undo': '无法撤销该附加组件的更改。astro.config 可能在此之后已发生变化。',
+  'siteIntegrations.invalidNumber': '{option} 需要填写数字。',
+  'siteIntegrations.notDirect': '此附加组件由代码添加（位于条件之后，或在由代码生成的列表中），因此这里只显示、不更改。',
+  'siteIntegrations.option.exclude': '要排除的文件',
+  'siteIntegrations.option.include': '要包含的文件',
+  'siteIntegrations.option.mdx.gfm': 'GitHub 风格的 Markdown',
+  'siteIntegrations.option.mdx.optimize': '优化输出',
+  'siteIntegrations.option.mdx.syntaxHighlight': '代码高亮',
+  'siteIntegrations.option.preact.compat': 'React 兼容',
+  'siteIntegrations.option.sitemap.changefreq': '更新频率',
+  'siteIntegrations.option.sitemap.customPages': '额外页面',
+  'siteIntegrations.option.sitemap.entryLimit': '每个站点地图文件的页面数',
+  'siteIntegrations.option.sitemap.filter': '要排除的页面',
+  'siteIntegrations.option.sitemap.i18n': '语言',
+  'siteIntegrations.option.sitemap.lastmod': '最后更改',
+  'siteIntegrations.option.sitemap.priority': '优先级',
+  'siteIntegrations.option.tailwind.applyBaseStyles': '基础样式',
+  'siteIntegrations.options': '选项',
+  'siteIntegrations.remove': '移除 {name}',
+  'siteIntegrations.removeItem': '移除 {item}',
+  'siteIntegrations.resolvedHelp': 'astro.config 给出的值，从文件中读取，不会运行该文件。',
+  'siteIntegrations.undo.option': '更改附加组件选项',
+  'siteIntegrations.undo.remove': '移除附加组件',
+} as const satisfies CatalogOf<MessageKey>;

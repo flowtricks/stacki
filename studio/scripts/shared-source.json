@@ -1685,6 +1685,8 @@
     "shared/properties/configOptions/viteOptions.ts",
     "shared/properties/settingTrace/settingTraceContract.ts",
     "shared/properties/settingTrace/settingTraceLimits.ts",
+    "shared/properties/siteHosting.ts",
+    "shared/properties/siteIntegrations.ts",
     "shared/properties/siteSettings/changePreview.ts",
     "shared/properties/siteSettings/siteSettingsContract.ts",
     "shared/properties/siteSettings/siteSettingsLimits.ts",

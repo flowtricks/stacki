@@ -1,0 +1,35 @@
+// Hindi `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': '{option} में जोड़ें',
+  'siteIntegrations.addItemPlaceholder': 'जोड़ें…',
+  'siteIntegrations.codeHelp': 'यह कोड से तय होता है, इसलिए Stacki इसे दिखाता है पर बदलता नहीं। बदलने के लिए इसे कोड के रूप में खोलें।',
+  'siteIntegrations.done.option': 'ऐड-ऑन विकल्प सहेजा गया।',
+  'siteIntegrations.done.remove': 'ऐड-ऑन astro.config से हटा दिया गया।',
+  'siteIntegrations.error.code': 'यह ऐड-ऑन ऐसे तरीके से लिखा है जिसे Stacki सुरक्षित रूप से नहीं बदल सकता। इसे कोड के रूप में बदलें।',
+  'siteIntegrations.error.undo': 'ऐड-ऑन में किया गया वह बदलाव पूर्ववत नहीं हो सका। हो सकता है तब से astro.config बदल गया हो।',
+  'siteIntegrations.invalidNumber': '{option} में एक संख्या चाहिए।',
+  'siteIntegrations.notDirect': 'यह ऐड-ऑन कोड से जोड़ा गया है (किसी शर्त के पीछे, या कोड से बनी सूची में), इसलिए यहाँ दिखाया गया है, बदला नहीं जा सकता।',
+  'siteIntegrations.option.exclude': 'छोड़ी जाने वाली फ़ाइलें',
+  'siteIntegrations.option.include': 'शामिल की जाने वाली फ़ाइलें',
+  'siteIntegrations.option.mdx.gfm': 'GitHub शैली का Markdown',
+  'siteIntegrations.option.mdx.optimize': 'आउटपुट को अनुकूलित करें',
+  'siteIntegrations.option.mdx.syntaxHighlight': 'कोड हाइलाइटिंग',
+  'siteIntegrations.option.preact.compat': 'React संगतता',
+  'siteIntegrations.option.sitemap.changefreq': 'बदलाव की आवृत्ति',
+  'siteIntegrations.option.sitemap.customPages': 'अतिरिक्त पेज',
+  'siteIntegrations.option.sitemap.entryLimit': 'हर साइटमैप फ़ाइल में पेज',
+  'siteIntegrations.option.sitemap.filter': 'छोड़े जाने वाले पेज',
+  'siteIntegrations.option.sitemap.i18n': 'भाषाएँ',
+  'siteIntegrations.option.sitemap.lastmod': 'आख़िरी बदलाव',
+  'siteIntegrations.option.sitemap.priority': 'प्राथमिकता',
+  'siteIntegrations.option.tailwind.applyBaseStyles': 'बुनियादी स्टाइल',
+  'siteIntegrations.options': 'विकल्प',
+  'siteIntegrations.remove': '{name} हटाएँ',
+  'siteIntegrations.removeItem': '{item} हटाएँ',
+  'siteIntegrations.resolvedHelp': 'वह मान जो astro.config देता है, फ़ाइल को चलाए बिना उससे पढ़ा गया।',
+  'siteIntegrations.undo.option': 'ऐड-ऑन विकल्प बदलें',
+  'siteIntegrations.undo.remove': 'ऐड-ऑन हटाएँ',
+} as const satisfies CatalogOf<MessageKey>;

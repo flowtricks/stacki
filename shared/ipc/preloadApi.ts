@@ -131,6 +131,12 @@ interface InvokeChannels {
   readonly setPageRendering: 'page:setRendering';
   readonly planRenderingAdapter: 'page:planAdapter';
   readonly addRenderingAdapter: 'page:addAdapter';
+  readonly readSiteHosting: 'site:readHosting';
+  readonly planSiteHosting: 'site:planHosting';
+  readonly applySiteHosting: 'site:applyHosting';
+  readonly readSiteIntegrations: 'site:readIntegrations';
+  readonly planSiteIntegration: 'site:planIntegration';
+  readonly applySiteIntegration: 'site:applyIntegration';
   readonly createPageFolder: 'pagefolder:create';
   readonly renamePageFolder: 'pagefolder:rename';
   readonly deletePageFolder: 'pagefolder:delete';

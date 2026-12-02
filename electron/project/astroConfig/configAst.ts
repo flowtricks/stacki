@@ -363,3 +363,22 @@ export function integrationCalls(tree: ConfigTree): readonly IntegrationCall[] {
   }
   return found;
 }
+
+/** How many times the file names `binding` as an identifier, read by the parser (comments and strings are not names). */
+export function identifierUses(tree: ConfigTree, binding: string): number {
+  let uses = 0;
+  const pending: ts.Node[] = [tree.source];
+  for (let index = 0; index < pending.length && index < ASTRO_CONFIG_LIMITS.nodesMax; index += 1) {
+    const node = pending[index];
+    if (node === undefined) {
+      break;
+    }
+    if (ts.isIdentifier(node) && node.text === binding) {
+      uses += 1;
+    }
+    node.forEachChild((child) => {
+      pending.push(child);
+    });
+  }
+  return uses;
+}

@@ -1,9 +1,11 @@
 // The three groups of the Site screen, in the order a designer needs them: Basics (open), More options (folded,
-// its sections as plain subheadings) and Hosting and add-ons (folded, read-only). A search or the "Changed" filter
+// its sections as plain subheadings) and Hosting and add-ons (folded; mode and adapter changed after a review). A search or the "Changed" filter
 // opens every group with a match and leaves out every row, subheading and group without one, so a result is never
 // hidden inside a folded group; the folds themselves are remembered per project (siteFolds.ts).
 import type { SiteChange, SiteFieldView, SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { SiteHostingHost } from '../../lib/siteHostingHost';
+import type { SiteIntegrationsHost } from '../../lib/siteIntegrationsHost';
 import { SettingsGroup, SettingsSubgroup } from '../../ui/settingsList/SettingsGroup';
 import { SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import { SITE_FACT_KEYS, SITE_FACTS, SiteFacts, type SiteFact } from './SiteFacts';
@@ -24,6 +26,12 @@ export interface SiteGroupsProps {
   readonly toggleFold: (group: keyof SiteFolds) => void;
   readonly onRedirects: () => void;
   readonly onPackages: () => void;
+  /** The Hosting rows' changes; absent where the host offers none. */
+  readonly hosting: SiteHostingHost | undefined;
+  /** The Add-ons rows' edits; absent where the host offers none. */
+  readonly integrations: SiteIntegrationsHost | undefined;
+  /** Why the screen writes nothing (an untested Astro, a look-only role); undefined when it may. */
+  readonly lock: string | undefined;
 }
 
 export function SiteGroups(props: SiteGroupsProps) {
@@ -86,7 +94,16 @@ export function SiteGroups(props: SiteGroupsProps) {
           help={translate('site.section.hostingHelp')}
           {...(filtering ? {} : { fold: { open: props.folds.hosting, onToggle: () => props.toggleFold('hosting') } })}
         >
-          <SiteFacts state={state} openCode={openCode} shown={factVisible} onRedirects={props.onRedirects} onPackages={props.onPackages} />
+          <SiteFacts
+            state={state}
+            openCode={openCode}
+            shown={factVisible}
+            onRedirects={props.onRedirects}
+            onPackages={props.onPackages}
+            hosting={props.hosting}
+            integrations={props.integrations}
+            lock={props.lock}
+          />
         </SettingsGroup>
       )}
     </>

@@ -1,0 +1,35 @@
+// Japanese `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': '公開する場所',
+  'siteHosting.adapterOther': 'このアダプターは Stacki がインストールするものではないため、書かれたまま保持されます。コードで変更してください。',
+  'siteHosting.done.adapter': 'ホスティングアダプターを {adapter} に設定しました。',
+  'siteHosting.done.adapterServer': '{adapter} を追加しました。ページは、別の指定がない限り訪問のたびに作成されるようになります。',
+  'siteHosting.done.mode': 'ホスティングモードを {mode} に設定しました。',
+  'siteHosting.done.noAdapter': 'ホスティングアダプターを削除しました。',
+  'siteHosting.error.adapterOther': 'このサイトのアダプターは Stacki がインストールするものではありません。コードで変更してください。',
+  'siteHosting.error.changed': 'このレビュー以降に astro.config が変更されました。もう一度選んで最新の状態を確認してください。',
+  'siteHosting.error.configCode': '{file} は Stacki が安全に変更できない書き方になっています。ホスティングはコードで変更してください。',
+  'siteHosting.error.install': '{package} パッケージをインストールできなかったため、何も変更していません。',
+  'siteHosting.error.noConfig': 'このサイトには変更できる astro.config ファイルがありません。',
+  'siteHosting.error.remove': '{package} パッケージを削除できなかったため、まだインストールされています。パッケージで削除してください。',
+  'siteHosting.error.unchanged': 'サイトはすでにその設定になっています。',
+  'siteHosting.error.undo': 'そのホスティングの変更は元に戻せませんでした。その後 astro.config が変更された可能性があります。',
+  'siteHosting.error.write': 'astro.config を書き込めなかったため、変更されていません。',
+  'siteHosting.impact.needsPaths': 'これらのページは、一度だけ作成する前に、アドレスの一覧 (getStaticPaths) が必要です：',
+  'siteHosting.impact.serverStays': 'これらのページは引き続き訪問のたびに作成されます。これはサイトにアダプターがある間だけ動作します：',
+  'siteHosting.impact.serverStops': 'これらのページは訪問のたびに作成され、アダプターがないと動作しなくなります：',
+  'siteHosting.impact.toServer': 'これらのページは訪問のたびに作成されます：',
+  'siteHosting.impact.toStatic': 'これらのページは一度だけ作成されます：',
+  'siteHosting.review.install': '{package} パッケージをインストールします。',
+  'siteHosting.review.remove': '{package} パッケージも削除する',
+  'siteHosting.review.removeHelp': 'オンにしない限り残ります。ほかのコードが使っている場合に備えています。あとでパッケージで削除できます。',
+  'siteHosting.review.undo': '元に戻すと astro.config が復元されます。',
+  'siteHosting.review.undoInstalled': '元に戻すと astro.config が復元されます。パッケージはインストールされたままです。',
+  'siteHosting.review.undoRemoved': '元に戻すと astro.config は復元されますが、削除したパッケージは戻りません。パッケージで追加し直してください。',
+  'siteHosting.unavailable': 'ホスティングの変更は Stacki Desktop で行います。',
+  'siteHosting.undo.adapter': 'ホスティングアダプターを変更',
+  'siteHosting.undo.mode': 'ホスティングモードを変更',
+} as const satisfies CatalogOf<MessageKey>;

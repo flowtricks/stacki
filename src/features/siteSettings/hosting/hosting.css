@@ -1,0 +1,23 @@
+/* The Hosting rows' additions to the Site screen: the review's "also remove the package" line (the Add-ons review
+   uses it too). Fills, never borders; everything wraps in the Settings panel's width. */
+.site-hosting-remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.site-hosting-remove-label {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.site-hosting-remove .ui-switch {
+  margin-inline-start: auto;
+}

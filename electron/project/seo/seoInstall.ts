@@ -6,9 +6,10 @@
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { ADAPTER_PACKAGE_NAMES } from '../../../shared/properties/pageRendering';
+import { packageNameOf } from '../../../shared/properties/packages/packageNames';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { packageManagerOf } from '../packageManager';
-import { installTarget } from '../packages/packageCommands';
+import { installTarget, type ManagerAction } from '../packages/packageCommands';
 import { runInstall, type CommandRunner } from '../packages/packageInstaller';
 
 export const SEO_INSTALL_LIMITS = {
@@ -19,20 +20,34 @@ const PACKAGES: ReadonlySet<string> = new Set(['@astrojs/sitemap', ...ADAPTER_PA
 
 export async function installPackage(root: string, name: string, run: CommandRunner): Promise<Result<void, string>> {
   assert(PACKAGES.has(name), 'Only the packages the editors set up are installed');
+  return runManager(root, { kind: 'add', targets: [installTarget(name, undefined)], section: 'dependencies', exact: false }, name, run);
+}
+
+/**
+ * Removes a package the Site settings screen took out of astro.config (an adapter, an add-on), when the person asked
+ * for that too (it is kept by default). The caller checks it is one of the project's dependencies; the name is
+ * checked again here. The same safe runner: on failure every package file is put back.
+ */
+export async function removePackage(root: string, name: string, run: CommandRunner): Promise<Result<void, string>> {
+  assert(packageNameOf(name) === name, 'Only a checked package name is removed');
+  return runManager(root, { kind: 'remove', names: [name] }, name, run);
+}
+
+async function runManager(root: string, action: ManagerAction, name: string, run: CommandRunner): Promise<Result<void, string>> {
   assert(SEO_INSTALL_LIMITS.runMsMax <= PACKAGES_LIMITS.installMsMax, 'The sitemap install stays within the installer bound');
   const manager = packageManagerOf(root).manager;
-  const outcome = await runInstall(
-    { root, manager, run, onLog: () => undefined },
-    { kind: 'add', targets: [installTarget(name, undefined)], section: 'dependencies', exact: false },
-    { scripts: 'blocked', signal: AbortSignal.timeout(SEO_INSTALL_LIMITS.runMsMax), timeoutMs: SEO_INSTALL_LIMITS.runMsMax },
-  );
+  const outcome = await runInstall({ root, manager, run, onLog: () => undefined }, action, {
+    scripts: 'blocked',
+    signal: AbortSignal.timeout(SEO_INSTALL_LIMITS.runMsMax),
+    timeoutMs: SEO_INSTALL_LIMITS.runMsMax,
+  });
   switch (outcome.kind) {
     case 'done':
       return ok(undefined);
     case 'refused':
       return err(`The project's package files could not be read (${outcome.reason}).`);
     case 'failed':
-      return err(outcome.restore.kind === 'restored' ? `Installing ${name} failed (${outcome.reason}).` : `Installing ${name} failed and some files differ.`);
+      return err(outcome.restore.kind === 'restored' ? `Changing ${name} failed (${outcome.reason}).` : `Changing ${name} failed and some files differ.`);
     default: {
       const exhaustive: never = outcome;
       return exhaustive;

@@ -1,0 +1,35 @@
+// Turkish `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Yayınladığınız yer',
+  'siteHosting.adapterOther': 'Bu adaptör Stacki’nin kurduklarından biri değil, bu yüzden yazıldığı gibi bırakıldı. Kodla değiştirin.',
+  'siteHosting.done.adapter': 'Barındırma adaptörü {adapter} olarak ayarlandı.',
+  'siteHosting.done.adapterServer': '{adapter} eklendi. Sayfalar artık başka türlü belirtmedikçe her ziyarette oluşturulur.',
+  'siteHosting.done.mode': 'Barındırma modu {mode} olarak ayarlandı.',
+  'siteHosting.done.noAdapter': 'Barındırma adaptörü kaldırıldı.',
+  'siteHosting.error.adapterOther': 'Bu sitenin adaptörü Stacki’nin kurduklarından biri değil. Kodla değiştirin.',
+  'siteHosting.error.changed': 'astro.config bu incelemeden sonra değişti. En son hali görmek için yeniden seçin.',
+  'siteHosting.error.configCode': '{file}, Stacki’nin güvenle değiştiremeyeceği bir biçimde yazılmış. Barındırmayı kodla değiştirin.',
+  'siteHosting.error.install': '{package} paketi yüklenemedi, bu yüzden hiçbir şey değişmedi.',
+  'siteHosting.error.noConfig': 'Bu sitede değiştirilecek bir astro.config dosyası yok.',
+  'siteHosting.error.remove': '{package} paketi kaldırılamadı, bu yüzden hâlâ yüklü. Paketler’de kaldırın.',
+  'siteHosting.error.unchanged': 'Site zaten bu şekilde ayarlı.',
+  'siteHosting.error.undo': 'Bu barındırma değişikliği geri alınamadı. astro.config o zamandan beri değişmiş olabilir.',
+  'siteHosting.error.write': 'astro.config yazılamadı, bu yüzden değişmedi.',
+  'siteHosting.impact.needsPaths': 'Bu sayfaların bir kez oluşturulabilmesi için adreslerinin bir listesi (getStaticPaths) gerekir:',
+  'siteHosting.impact.serverStays': 'Bu sayfalar hâlâ her ziyarette oluşturuluyor; bu yalnızca sitede bir adaptör olduğu sürece çalışır:',
+  'siteHosting.impact.serverStops': 'Bu sayfalar her ziyarette oluşturuluyor ve adaptör olmadan çalışmayı bırakacak:',
+  'siteHosting.impact.toServer': 'Bu sayfalar her ziyarette oluşturulacak:',
+  'siteHosting.impact.toStatic': 'Bu sayfalar bir kez oluşturulacak:',
+  'siteHosting.review.install': '{package} paketini yükler.',
+  'siteHosting.review.remove': '{package} paketini de kaldır',
+  'siteHosting.review.removeHelp': 'Bunu açmazsanız kalır; başka kod kullanıyor olabilir. Daha sonra Paketler’de kaldırabilirsiniz.',
+  'siteHosting.review.undo': 'Geri al, astro.config’i yerine koyar.',
+  'siteHosting.review.undoInstalled': 'Geri al, astro.config’i yerine koyar. Paket yüklü kalır.',
+  'siteHosting.review.undoRemoved': 'Geri al, astro.config’i yerine koyar ama kaldırılan paketi getirmez: Paketler’de yeniden ekleyin.',
+  'siteHosting.unavailable': 'Barındırma Stacki Desktop’ta değiştirilir.',
+  'siteHosting.undo.adapter': 'Barındırma adaptörünü değiştir',
+  'siteHosting.undo.mode': 'Barındırma modunu değiştir',
+} as const satisfies CatalogOf<MessageKey>;

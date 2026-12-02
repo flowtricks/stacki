@@ -2469,6 +2469,15 @@ rename rules plus `index` reserved beside the homepage) and the wire parsers of 
   `.stacki/publish.json`'s host (Netlify, Vercel, Cloudflare); with none, the dialog offers a Dropdown starting at
   Node.js (standalone). Studio reads the same scan fields and writes the page's mode as an edit to the open page's
   shared document (one editor undo step); it installs no packages, so its adapter dialog says that is done in Desktop.
+- **Site hosting and add-ons** (`shared/properties/siteHosting.ts`, `shared/properties/siteIntegrations.ts`): Settings >
+  Site's Hosting rows change astro.config's `output` and adapter, and its Add-ons rows change one option literal of an
+  `integrations` entry or take an entry out. `site:readHosting` names the publish host's adapter; `site:planHosting`
+  and `site:planIntegration` return the review (the config's before and after, the package installed or freed, the
+  pages a mode change affects) and write nothing; `site:applyHosting` and `site:applyIntegration` plan again from disk,
+  refuse a review whose config digest moved, install first (hosting), write the config as one undo token for
+  `page:revertSettings`, and remove a freed package last, only when asked (kept by default) and, for an add-on, only
+  when package.json lists it. `site:readIntegrations` reads the array statically (`integrationOptions.ts`): options
+  written as data are editable; code is shown read-only, with its value when a top-level `const` of the file says it.
 
 ### Data file variables
 

@@ -1,0 +1,35 @@
+// German `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Wo du veröffentlichst',
+  'siteHosting.adapterOther': 'Dieser Adapter gehört nicht zu denen, die Stacki installiert, deshalb bleibt er wie geschrieben. Ändere ihn im Code.',
+  'siteHosting.done.adapter': 'Hosting-Adapter auf {adapter} gesetzt.',
+  'siteHosting.done.adapterServer': '{adapter} hinzugefügt. Seiten werden jetzt bei jedem Besuch erstellt, sofern sie nichts anderes festlegen.',
+  'siteHosting.done.mode': 'Hosting-Modus auf {mode} gesetzt.',
+  'siteHosting.done.noAdapter': 'Hosting-Adapter entfernt.',
+  'siteHosting.error.adapterOther': 'Der Adapter dieser Website gehört nicht zu denen, die Stacki installiert. Ändere ihn im Code.',
+  'siteHosting.error.changed': 'astro.config hat sich seit dieser Prüfung geändert. Wähle erneut, um den neuesten Stand zu sehen.',
+  'siteHosting.error.configCode': '{file} ist so geschrieben, dass Stacki sie nicht sicher ändern kann. Ändere das Hosting im Code.',
+  'siteHosting.error.install': 'Das Paket {package} konnte nicht installiert werden, deshalb wurde nichts geändert.',
+  'siteHosting.error.noConfig': 'Diese Website hat keine astro.config-Datei, die sich ändern ließe.',
+  'siteHosting.error.remove': 'Das Paket {package} konnte nicht entfernt werden und ist noch installiert. Entferne es unter Pakete.',
+  'siteHosting.error.unchanged': 'Die Website ist bereits so eingerichtet.',
+  'siteHosting.error.undo': 'Diese Hosting-Änderung konnte nicht rückgängig gemacht werden. Möglicherweise hat sich astro.config seitdem geändert.',
+  'siteHosting.error.write': 'astro.config konnte nicht geschrieben werden und bleibt unverändert.',
+  'siteHosting.impact.needsPaths': 'Diese Seiten brauchen eine Liste ihrer Adressen (getStaticPaths), bevor sie einmal erstellt werden können:',
+  'siteHosting.impact.serverStays': 'Diese Seiten werden weiterhin bei jedem Besuch erstellt, was nur funktioniert, solange die Website einen Adapter hat:',
+  'siteHosting.impact.serverStops': 'Diese Seiten werden bei jedem Besuch erstellt und funktionieren ohne Adapter nicht mehr:',
+  'siteHosting.impact.toServer': 'Diese Seiten werden bei jedem Besuch erstellt:',
+  'siteHosting.impact.toStatic': 'Diese Seiten werden einmal erstellt:',
+  'siteHosting.review.install': 'Installiert das Paket {package}.',
+  'siteHosting.review.remove': 'Das Paket {package} auch entfernen',
+  'siteHosting.review.removeHelp': 'Bleibt erhalten, außer du schaltest das ein, falls anderer Code es nutzt. Du kannst es später unter Pakete entfernen.',
+  'siteHosting.review.undo': 'Mit „Rückgängig“ kommt astro.config zurück.',
+  'siteHosting.review.undoInstalled': 'Mit „Rückgängig“ kommt astro.config zurück. Das Paket bleibt installiert.',
+  'siteHosting.review.undoRemoved': 'Mit „Rückgängig“ kommt astro.config zurück, aber nicht das entfernte Paket: Füge es unter Pakete wieder hinzu.',
+  'siteHosting.unavailable': 'Hosting wird in Stacki Desktop geändert.',
+  'siteHosting.undo.adapter': 'Hosting-Adapter ändern',
+  'siteHosting.undo.mode': 'Hosting-Modus ändern',
+} as const satisfies CatalogOf<MessageKey>;

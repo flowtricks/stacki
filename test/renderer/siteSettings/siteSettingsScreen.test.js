@@ -13,7 +13,7 @@
 // control shares one left edge and one width under its label (a switch beside it), and from 560px labels and
 // controls are two aligned columns. A search leaves the matching rows (marked, folded groups opened, one quiet line
 // when nothing matches) and "Changed" leaves the changed ones. The Hosting rows read in Page settings' words with
-// the adapter's mark. The keyboard walks the rows in order, shows the focused row's tip and turns a switch with
+// the adapter's brand mark, in custom dropdowns (siteHostingChromium.test.js drives them). The keyboard walks the rows in order, shows the focused row's tip and turns a switch with
 // Space. The Redirects screen lists the rules with their problems (a loop, a page
 // with no page behind it), says honestly that astro.config's redirects are forwarding pages, lists another hosting
 // file's rules read-only, and its add window reviews the change before saving. Nothing on these screens draws a
@@ -179,7 +179,7 @@ app.whenReady().then(async () => { try {
   const wide = await steady(LAYOUT);
   await shot('site-settings-wide', '[data-panel=site]');
   await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "380px"; p.style.flex = "0 0 auto"; })');
-  const hosting = await steady('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: h.querySelector("[data-fact=adapter] .settings-read-only-lead svg").dataset.centralIcon, env: text("env"), addOns: text("integrations"), packages: !!h.querySelector("[data-fact=integrations] .settings-row-actions [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
+  const hosting = await steady('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: (h.querySelector("[data-fact=adapter] .dd-trigger .brand-logo") || { dataset: {} }).dataset.logo, selects: h.querySelectorAll("select").length, env: text("env"), addOns: text("integrations"), packages: !!h.querySelector("[data-fact=integrations] .settings-row-actions [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
   // Finding a setting: a search leaves the matching rows, marks the match and opens a folded group that holds one.
   await js('document.querySelector("[data-panel=site] [data-settings-group=more] .settings-group-fold").click()');
   await seek(MORE_OPEN, (open) => open === 'false');
@@ -376,7 +376,7 @@ app.whenReady().then(async () => { try {
       check('the hosting mode reads in Page settings’ words', hosting.output.includes('Build on each visit (SSR)'), hosting.output);
       check(
         'the adapter shows its host’s mark',
-        hosting.adapterIcon === 'brand-vercel' && hosting.adapter.includes('@astrojs/vercel'),
+        hosting.adapterIcon === 'vercel' && hosting.adapter.includes('Vercel') && hosting.selects === 0,
         JSON.stringify(hosting),
       );
       check('declared variables are named', hosting.env.includes('PUBLIC_API_URL') && hosting.env.includes('2 declared'), JSON.stringify(hosting));

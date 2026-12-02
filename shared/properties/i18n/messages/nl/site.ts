@@ -43,8 +43,7 @@ export const messages = {
   'site.error.unreadable': 'astro.config kan niet veilig worden gelezen, dus het is niet gewijzigd.',
   'site.error.unusualConfig': 'astro.config is geschreven op een manier die Stacki niet veilig kan wijzigen. Bewerk het als code.',
   'site.facts.adapter': 'Hostingadapter',
-  'site.facts.adapterHelp':
-    'Het pakket dat je site klaarmaakt voor zijn host, wanneer pagina’s bij elk bezoek worden gebouwd. Het wordt ingesteld bij het publiceren.',
+  'site.facts.adapterHelp': 'Het pakket dat je site laat draaien op de server van zijn host. Pagina’s die bij elk bezoek worden gebouwd hebben er een nodig.',
   'site.facts.env': 'Omgevingsvariabelen',
   'site.facts.envCount': { one: '{count} gedeclareerd', other: '{count} gedeclareerd' },
   'site.facts.envHelp': 'De namen die astro.config declareert in env.schema. Hun waarden staan bij je host, nooit hier.',
@@ -145,7 +144,8 @@ export const messages = {
   'site.section.address': 'Siteadres',
   'site.section.addressHelp': 'Waar je site op het web staat.',
   'site.section.hosting': 'Hosting en add-ons',
-  'site.section.hostingHelp': 'Hier getoond, niet gewijzigd. Pagina’s kiezen in Pagina-instellingen hoe ze worden gebouwd, en add-ons beheer je in Pakketten.',
+  'site.section.hostingHelp':
+    'Hoe de site wordt gebouwd en waar hij draait. Een pagina kan nog steeds een eigen modus kiezen in Pagina-instellingen; add-ons beheer je in Pakketten.',
   'site.section.images': 'Afbeeldingen',
   'site.section.imagesHelp': 'Hoe Astro standaard met afbeeldingen omgaat.',
   'site.section.languages': 'Sitetalen',

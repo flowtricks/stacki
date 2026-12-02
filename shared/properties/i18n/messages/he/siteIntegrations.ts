@@ -1,0 +1,35 @@
+// Hebrew `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': 'הוסיפו אל {option}',
+  'siteIntegrations.addItemPlaceholder': 'הוסיפו…',
+  'siteIntegrations.codeHelp': 'מחושב בקוד, ולכן Stacki מציג אותו ולא משנה אותו. פתחו אותו כקוד כדי לערוך.',
+  'siteIntegrations.done.option': 'אפשרות התוסף נשמרה.',
+  'siteIntegrations.done.remove': 'התוסף הוסר מ-astro.config.',
+  'siteIntegrations.error.code': 'התוסף הזה כתוב בדרך ש-Stacki לא יכול לשנות בבטחה. שנו אותו כקוד.',
+  'siteIntegrations.error.undo': 'לא ניתן היה לבטל את השינוי בתוסף. ייתכן ש-astro.config השתנה מאז.',
+  'siteIntegrations.invalidNumber': '{option} מקבל מספר.',
+  'siteIntegrations.notDirect': 'התוסף הזה מתווסף בקוד (מאחורי תנאי, או ברשימה שנבנית בקוד), ולכן הוא מוצג כאן ולא משתנה.',
+  'siteIntegrations.option.exclude': 'קבצים שיושמטו',
+  'siteIntegrations.option.include': 'קבצים שייכללו',
+  'siteIntegrations.option.mdx.gfm': 'Markdown בסגנון GitHub',
+  'siteIntegrations.option.mdx.optimize': 'אופטימיזציה של הפלט',
+  'siteIntegrations.option.mdx.syntaxHighlight': 'הדגשת קוד',
+  'siteIntegrations.option.preact.compat': 'תאימות ל-React',
+  'siteIntegrations.option.sitemap.changefreq': 'תדירות שינוי',
+  'siteIntegrations.option.sitemap.customPages': 'עמודים נוספים',
+  'siteIntegrations.option.sitemap.entryLimit': 'עמודים בכל קובץ מפת אתר',
+  'siteIntegrations.option.sitemap.filter': 'עמודים שיושמטו',
+  'siteIntegrations.option.sitemap.i18n': 'שפות',
+  'siteIntegrations.option.sitemap.lastmod': 'שונה לאחרונה',
+  'siteIntegrations.option.sitemap.priority': 'עדיפות',
+  'siteIntegrations.option.tailwind.applyBaseStyles': 'סגנונות בסיס',
+  'siteIntegrations.options': 'אפשרויות',
+  'siteIntegrations.remove': 'הסירו את {name}',
+  'siteIntegrations.removeItem': 'הסירו את {item}',
+  'siteIntegrations.resolvedHelp': 'הערך ש-astro.config נותן, נקרא מהקובץ בלי להריץ אותו.',
+  'siteIntegrations.undo.option': 'שינוי אפשרות תוסף',
+  'siteIntegrations.undo.remove': 'הסרת תוסף',
+} as const satisfies CatalogOf<MessageKey>;

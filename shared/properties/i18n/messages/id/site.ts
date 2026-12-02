@@ -42,7 +42,7 @@ export const messages = {
   'site.error.unreadable': 'astro.config tidak dapat dibaca dengan aman, jadi tidak diubah.',
   'site.error.unusualConfig': 'astro.config ditulis dengan cara yang tidak dapat diubah Stacki dengan aman. Edit sebagai kode.',
   'site.facts.adapter': 'Adaptor hosting',
-  'site.facts.adapterHelp': 'Paket yang menyiapkan situs untuk hosting-nya, saat halaman dibuat pada setiap kunjungan. Disiapkan saat Anda memublikasikan.',
+  'site.facts.adapterHelp': 'Paket yang menjalankan situs Anda di server hosting-nya. Halaman yang dibuat pada setiap kunjungan membutuhkannya.',
   'site.facts.env': 'Variabel lingkungan',
   'site.facts.envCount': { other: '{count} dideklarasikan' },
   'site.facts.envHelp': 'Nama yang dideklarasikan astro.config di env.schema. Nilainya tersimpan di hosting Anda, tidak pernah di sini.',
@@ -144,7 +144,7 @@ export const messages = {
   'site.section.addressHelp': 'Tempat situs Anda berada di web.',
   'site.section.hosting': 'Hosting dan pengaya',
   'site.section.hostingHelp':
-    'Hanya ditampilkan, tidak diubah di sini. Setiap halaman memilih cara pembuatannya di Pengaturan halaman, dan pengaya dikelola di Paket.',
+    'Cara situs dibuat dan tempatnya berjalan. Halaman tetap bisa memilih modenya sendiri di Pengaturan halaman; pengaya dikelola di Paket.',
   'site.section.images': 'Gambar',
   'site.section.imagesHelp': 'Cara Astro menangani gambar secara default.',
   'site.section.languages': 'Bahasa situs',

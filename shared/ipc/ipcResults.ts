@@ -64,6 +64,8 @@ import type { ComponentOpError } from '../properties/componentOps';
 import type { ComponentRenameSummary } from '../properties/componentRename';
 import type { PageSettingsApplied, PageSettingsSummary } from '../properties/pageSettings';
 import type { AdapterPlan } from '../properties/adapterPlan';
+import type { HostingApplied, HostingFacts, HostingPlan } from '../properties/siteHosting';
+import type { IntegrationApplied, IntegrationPlan, IntegrationsView } from '../properties/siteIntegrations';
 import type { PageBulkRemoveApplied, PageBulkRemoveSummary } from '../properties/pageBulkRemove';
 import type { WireTemplateReading } from '../properties/pageTemplateReading';
 import type { ComponentRemovalPreview } from '../properties/componentRemoval';
@@ -881,6 +883,12 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'page:setRendering': Result<PageSettingsApplied>;
   readonly 'page:planAdapter': Result<AdapterPlan>;
   readonly 'page:addAdapter': Result<PageSettingsApplied>;
+  readonly 'site:readHosting': Result<HostingFacts>;
+  readonly 'site:planHosting': Result<HostingPlan>;
+  readonly 'site:applyHosting': Result<HostingApplied>;
+  readonly 'site:readIntegrations': Result<IntegrationsView>;
+  readonly 'site:planIntegration': Result<IntegrationPlan>;
+  readonly 'site:applyIntegration': Result<IntegrationApplied>;
   readonly 'page:move': {
     readonly newPath: string;
   };

@@ -41,7 +41,7 @@ export const messages = {
   'site.error.unreadable': 'تعذّرت قراءة astro.config بأمان، لذلك لم يُغيَّر.',
   'site.error.unusualConfig': 'كُتب astro.config بطريقة لا يستطيع Stacki تغييرها بأمان. عدّله كشيفرة.',
   'site.facts.adapter': 'محوّل الاستضافة',
-  'site.facts.adapterHelp': 'الحزمة التي تهيّئ موقعك لمضيفه، عندما تُبنى الصفحات عند كل زيارة. تُضبط عند النشر.',
+  'site.facts.adapterHelp': 'الحزمة التي تشغّل موقعك على خادم مستضيفه. تحتاجها الصفحات التي تُبنى عند كل زيارة.',
   'site.facts.env': 'متغيرات البيئة',
   'site.facts.envCount': {
     zero: 'لا شيء مُعلَن',
@@ -160,7 +160,7 @@ export const messages = {
   'site.section.address': 'عنوان الموقع',
   'site.section.addressHelp': 'أين يوجد موقعك على الويب.',
   'site.section.hosting': 'الاستضافة والإضافات',
-  'site.section.hostingHelp': 'تُعرض هنا ولا تتغير. تختار كل صفحة كيف تُبنى في إعدادات الصفحة، وتُدار الإضافات في الحزم.',
+  'site.section.hostingHelp': 'كيف يُبنى الموقع وأين يعمل. لا تزال كل صفحة تختار وضعها في إعدادات الصفحة؛ وتُدار الإضافات في الحزم.',
   'site.section.images': 'الصور',
   'site.section.imagesHelp': 'كيف يتعامل Astro مع الصور افتراضيًا.',
   'site.section.languages': 'لغات الموقع',

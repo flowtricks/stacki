@@ -19,7 +19,10 @@ type Review =
   | { readonly kind: 'ready'; readonly plan: AdapterPlan; readonly picked: boolean }
   | { readonly kind: 'adding'; readonly plan: AdapterPlan; readonly picked: boolean };
 
-export function AdapterDialog({ host, close }: { readonly host: PageRenderingHost; readonly close: () => void }) {
+/** What the dialog needs of a host: Page settings' rendering host, or Settings > Site's hosting rows (for the site's mode). */
+export type AdapterDialogHost = Pick<PageRenderingHost, 'planAdapter' | 'addAdapter' | 'adapterUnavailable' | 'drawDiff'>;
+
+export function AdapterDialog({ host, close }: { readonly host: AdapterDialogHost; readonly close: () => void }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const [review, setReview] = useState<Review>({ kind: 'planning', adapter: undefined });
@@ -104,7 +107,7 @@ export function AdapterDialog({ host, close }: { readonly host: PageRenderingHos
 }
 
 // Every file the step writes, as the AI panel shows a change: a highlighted diff per file. A skeleton while main plans.
-function ReviewChanges({ plan, host }: { readonly plan: AdapterPlan | undefined; readonly host: PageRenderingHost }) {
+function ReviewChanges({ plan, host }: { readonly plan: AdapterPlan | undefined; readonly host: AdapterDialogHost }) {
   const translate = useTranslate();
   return (
     <section className="page-settings-section page-rendering-review">

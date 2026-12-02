@@ -1,0 +1,35 @@
+// Korean `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': '{option}에 추가',
+  'siteIntegrations.addItemPlaceholder': '추가…',
+  'siteIntegrations.codeHelp': '코드로 계산되므로 Stacki는 보여 주기만 하고 바꾸지 않습니다. 편집하려면 코드로 여세요.',
+  'siteIntegrations.done.option': '추가 기능 옵션을 저장했습니다.',
+  'siteIntegrations.done.remove': '추가 기능을 astro.config에서 뺐습니다.',
+  'siteIntegrations.error.code': '이 추가 기능은 Stacki가 안전하게 바꿀 수 없는 방식으로 작성되어 있습니다. 코드로 바꾸세요.',
+  'siteIntegrations.error.undo': '추가 기능 변경을 되돌리지 못했습니다. 그사이 astro.config가 바뀌었을 수 있습니다.',
+  'siteIntegrations.invalidNumber': '{option}에는 숫자를 입력해야 합니다.',
+  'siteIntegrations.notDirect': '이 추가 기능은 코드로 추가되어(조건 안쪽이나 코드로 만든 목록 안) 여기서는 표시만 되고 바꿀 수 없습니다.',
+  'siteIntegrations.option.exclude': '제외할 파일',
+  'siteIntegrations.option.include': '포함할 파일',
+  'siteIntegrations.option.mdx.gfm': 'GitHub 스타일 Markdown',
+  'siteIntegrations.option.mdx.optimize': '출력 최적화',
+  'siteIntegrations.option.mdx.syntaxHighlight': '코드 강조',
+  'siteIntegrations.option.preact.compat': 'React 호환',
+  'siteIntegrations.option.sitemap.changefreq': '변경 빈도',
+  'siteIntegrations.option.sitemap.customPages': '추가 페이지',
+  'siteIntegrations.option.sitemap.entryLimit': '사이트맵 파일당 페이지 수',
+  'siteIntegrations.option.sitemap.filter': '제외할 페이지',
+  'siteIntegrations.option.sitemap.i18n': '언어',
+  'siteIntegrations.option.sitemap.lastmod': '마지막 변경',
+  'siteIntegrations.option.sitemap.priority': '우선순위',
+  'siteIntegrations.option.tailwind.applyBaseStyles': '기본 스타일',
+  'siteIntegrations.options': '옵션',
+  'siteIntegrations.remove': '{name} 제거',
+  'siteIntegrations.removeItem': '{item} 제거',
+  'siteIntegrations.resolvedHelp': 'astro.config가 지정한 값으로, 파일을 실행하지 않고 읽어 온 것입니다.',
+  'siteIntegrations.undo.option': '추가 기능 옵션 변경',
+  'siteIntegrations.undo.remove': '추가 기능 제거',
+} as const satisfies CatalogOf<MessageKey>;

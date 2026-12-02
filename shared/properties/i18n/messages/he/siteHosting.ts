@@ -1,0 +1,35 @@
+// Hebrew `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'איפה מפרסמים',
+  'siteHosting.adapterOther': 'המתאם הזה אינו אחד מאלה ש-Stacki מתקין, ולכן הוא נשמר כפי שנכתב. שנו אותו בקוד.',
+  'siteHosting.done.adapter': 'מתאם האירוח הוגדר ל-{adapter}.',
+  'siteHosting.done.adapterServer': 'נוסף {adapter}. כעת דפים נבנים בכל ביקור, אלא אם הם קובעים אחרת.',
+  'siteHosting.done.mode': 'מצב האחסון הוגדר ל-{mode}.',
+  'siteHosting.done.noAdapter': 'מתאם האירוח הוסר.',
+  'siteHosting.error.adapterOther': 'המתאם של האתר הזה אינו אחד מאלה ש-Stacki מתקין. שנו אותו בקוד.',
+  'siteHosting.error.changed': 'astro.config השתנה מאז הבדיקה הזו. בחרו שוב כדי לראות את הגרסה העדכנית.',
+  'siteHosting.error.configCode': '{file} כתוב בצורה ש-Stacki לא יכול לשנות בבטחה. שנו את האירוח בקוד.',
+  'siteHosting.error.install': 'לא ניתן היה להתקין את החבילה {package}, ולכן דבר לא השתנה.',
+  'siteHosting.error.noConfig': 'באתר הזה אין קובץ astro.config לשינוי.',
+  'siteHosting.error.remove': 'לא ניתן היה להסיר את החבילה {package}, ולכן היא עדיין מותקנת. הסירו אותה בחבילות.',
+  'siteHosting.error.unchanged': 'האתר כבר מוגדר כך.',
+  'siteHosting.error.undo': 'לא ניתן היה לבטל את שינוי האירוח הזה. ייתכן ש-astro.config השתנה מאז.',
+  'siteHosting.error.write': 'לא ניתן היה לכתוב את astro.config, ולכן הוא לא השתנה.',
+  'siteHosting.impact.needsPaths': 'הדפים האלה צריכים רשימה של הכתובות שלהם (getStaticPaths) לפני שאפשר לבנות אותם פעם אחת:',
+  'siteHosting.impact.serverStays': 'הדפים האלה עדיין נבנים בכל ביקור, וזה עובד רק כל עוד יש לאתר מתאם:',
+  'siteHosting.impact.serverStops': 'הדפים האלה נבנים בכל ביקור ויפסיקו לעבוד בלי מתאם:',
+  'siteHosting.impact.toServer': 'הדפים האלה ייבנו בכל ביקור:',
+  'siteHosting.impact.toStatic': 'הדפים האלה ייבנו פעם אחת:',
+  'siteHosting.review.install': 'מתקין את החבילה {package}.',
+  'siteHosting.review.remove': 'להסיר גם את החבילה {package}',
+  'siteHosting.review.removeHelp': 'נשארת אלא אם תפעילו את זה, למקרה שקוד אחר משתמש בה. אפשר להסיר אותה אחר כך בחבילות.',
+  'siteHosting.review.undo': 'ביטול מחזיר את astro.config.',
+  'siteHosting.review.undoInstalled': 'ביטול מחזיר את astro.config. החבילה נשארת מותקנת.',
+  'siteHosting.review.undoRemoved': 'ביטול מחזיר את astro.config, אבל לא את החבילה שהוסרה: הוסיפו אותה שוב בחבילות.',
+  'siteHosting.unavailable': 'האירוח משתנה ב-Stacki Desktop.',
+  'siteHosting.undo.adapter': 'שינוי מתאם האירוח',
+  'siteHosting.undo.mode': 'שינוי מצב אחסון',
+} as const satisfies CatalogOf<MessageKey>;
