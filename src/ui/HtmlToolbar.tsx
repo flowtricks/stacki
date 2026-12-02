@@ -1,29 +1,26 @@
-// The rich text editor's toolbar: the block the caret is in, the marks, lists,
-// links and rules, and undo. Each control shows whether it applies where the
-// caret is, and its tooltip names its keyboard shortcut. Buttons never take
-// focus from the text, so the selection they act on stays where it was.
-import type { ReactNode } from 'react';
-import type { MessageKey } from '../lib/i18n/localeContext';
+// The rich text editor's toolbar: one row with the block the caret is in, the tools that fit, and a More button that
+// holds the rest. Which tools fit is measured from the row (useToolbarFit.ts), in the order richToolbarModel.ts gives:
+// a narrow field keeps Bold, Italic and Link, a wide one shows more, and every tool is always on the row or in the menu.
+// Each control shows whether it applies where the caret is, and its tooltip names its keyboard shortcut; the shortcuts
+// work whether or not a tool is on the row. Buttons never take focus from the text, and the menu's rows act on the
+// selection the editor saved (HtmlField.tsx `restore`), so a tool acts where the caret was either way.
+//
+// Undo and Redo are tools only on a touch screen (coarsePointer.ts): with a keyboard, ⌘Z and ⇧⌘Z do them and a button
+// would only crowd the row.
+import { useCallback, useEffect, type ReactNode, type RefCallback } from 'react';
+import { useCoarsePointer } from './coarsePointer';
 import { useTranslate } from '../lib/i18n/useTranslate';
+import type { MessageKey } from '../lib/i18n/localeContext';
 import Dropdown from './Dropdown';
-import type { FormatState, Mark, RichTextAction } from './richTextCommands';
-import {
-  BoldIcon,
-  BulletListIcon,
-  ClearFormatIcon,
-  ImageToolIcon,
-  InlineCodeIcon,
-  ItalicIcon,
-  LinkIcon,
-  NumberListIcon,
-  QuoteIcon,
-  RedoIcon,
-  RuleIcon,
-  StrikeIcon,
-  UnderlineIcon,
-  UndoIcon,
-} from './richTextIcons';
+import { MoreIcon } from './Icons';
+import Menu, { useMenuTrigger, type MenuEntry } from './Menu';
+import type { FormatState, RichTextAction } from './richTextCommands';
 import type { Block } from './richTextModel';
+import { richToolsFor, splitTools, type RichTool } from './richToolbarModel';
+import { MOD, RICH_TOOL_SPECS, richToolLabel } from './richToolbarTools';
+import { useToolbarFit } from './useToolbarFit';
+
+export { MOD } from './richToolbarTools';
 
 interface Props {
   readonly format: FormatState;
@@ -33,9 +30,6 @@ interface Props {
   /** Inserts a project image; absent where the field holds no images. */
   readonly onImage?: (() => void) | undefined;
 }
-
-/** The platform's modifier as tooltips write it. */
-export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
 // Labels are keys, translated where the toolbar draws them: a module-level constant cannot call a hook.
 const BLOCK_CHOICES: readonly {
@@ -55,33 +49,21 @@ const BLOCK_CHOICES: readonly {
   { value: 'pre', label: 'ui.htmlToolbar.codeBlock', hint: '```' },
 ];
 
-const MARK_BUTTONS: readonly {
-  readonly mark: Mark;
-  readonly label: MessageKey;
-  readonly keys: string;
-  readonly icon: ReactNode;
-}[] = [
-  { mark: 'bold', label: 'ui.htmlToolbar.bold', keys: `${MOD}B`, icon: <BoldIcon size={14} /> },
-  { mark: 'italic', label: 'ui.htmlToolbar.italic', keys: `${MOD}I`, icon: <ItalicIcon size={14} /> },
-  { mark: 'underline', label: 'ui.htmlToolbar.underline', keys: `${MOD}U`, icon: <UnderlineIcon size={14} /> },
-  { mark: 'strike', label: 'ui.htmlToolbar.strikethrough', keys: `${MOD}⇧X`, icon: <StrikeIcon size={14} /> },
-  { mark: 'code', label: 'ui.htmlToolbar.inlineCode', keys: `${MOD}E`, icon: <InlineCodeIcon size={14} /> },
-  { mark: 'superscript', label: 'ui.htmlToolbar.superscript', keys: `${MOD}.`, icon: <ScriptIcon at="sup" /> },
-  { mark: 'subscript', label: 'ui.htmlToolbar.subscript', keys: `${MOD},`, icon: <ScriptIcon at="sub" /> },
-];
-
-// The letter x with a small figure raised (x²) or lowered (x₂).
-function ScriptIcon(props: { readonly at: 'sup' | 'sub' }) {
-  return (
-    <span className="html-script-icon" aria-hidden="true">
-      x<span className={props.at === 'sup' ? 'is-raised' : 'is-lowered'}>2</span>
-    </span>
-  );
-}
-
 export function HtmlToolbar(props: Props) {
-  const { format, onAction } = props;
+  const { format, onAction, onImage } = props;
   const translate = useTranslate();
+  const touch = useCoarsePointer();
+  const tools = richToolsFor({ image: onImage !== undefined, history: touch });
+  const fit = useToolbarFit(tools.length);
+  const split = splitTools(tools, fit.count ?? tools.length);
+  const press = (tool: RichTool): void => {
+    const action = RICH_TOOL_SPECS[tool].action;
+    if (action === 'image') {
+      onImage?.();
+    } else {
+      onAction(action);
+    }
+  };
   const blockOptions = BLOCK_CHOICES.map((choice) => ({
     value: choice.value,
     label: translate(choice.label, { level: choice.level ?? 0 }),
@@ -89,7 +71,7 @@ export function HtmlToolbar(props: Props) {
   }));
   return (
     <div className="html-toolbar" role="toolbar" aria-label={translate('ui.htmlToolbar.ariaLabel')}>
-      <fieldset className="html-toolbar-controls" disabled={props.locked}>
+      <fieldset ref={fit.row} className="html-toolbar-controls" disabled={props.locked}>
         <Dropdown
           className="html-block-style"
           ariaLabel={translate('ui.htmlToolbar.textStyle')}
@@ -99,103 +81,105 @@ export function HtmlToolbar(props: Props) {
           options={blockOptions}
           onChange={(block) => onAction({ kind: 'block', block })}
         />
-        <span className="html-toolbar-group">
-          {MARK_BUTTONS.map((button) => (
+        {split.inline.map((tool) => {
+          const spec = RICH_TOOL_SPECS[tool];
+          return (
             <ToolButton
-              key={button.mark}
-              label={translate(button.label)}
-              keys={button.keys}
-              pressed={format.marks.has(button.mark)}
-              onPress={() => onAction({ kind: 'mark', mark: button.mark })}
+              key={tool}
+              tool={tool}
+              label={translate(richToolLabel(tool, format))}
+              keys={spec.keys}
+              pressed={spec.pressed(format)}
+              onPress={() => press(tool)}
             >
-              {button.icon}
+              {spec.icon}
             </ToolButton>
-          ))}
-        </span>
-        <InsertButtons format={format} onAction={onAction} onImage={props.onImage} />
+          );
+        })}
+        <MoreTools sections={split.sections} format={format} more={fit.more} onPress={press} />
       </fieldset>
     </div>
   );
 }
 
-// Links, lists, quote, rule, clearing, and history.
-function InsertButtons(props: Pick<Props, 'format' | 'onAction' | 'onImage'>) {
-  const { format, onAction } = props;
+// The `⋯` at the end of the row and its menu of the tools the row has no room for, grouped, each with its icon, its
+// name and, for one that can be on, the check that says it is on here. Idle (drawn but out of the flow and unseen) when
+// every tool fits, so the row can still read a tool's width from it.
+function MoreTools(props: {
+  readonly sections: readonly (readonly RichTool[])[];
+  readonly format: FormatState;
+  readonly more: RefCallback<HTMLButtonElement>;
+  readonly onPress: (tool: RichTool) => void;
+}) {
   const translate = useTranslate();
-  const quote = format.block === 'blockquote';
+  const trigger = useMenuTrigger();
+  const idle = props.sections.length === 0;
+  const { open, close } = trigger;
+  const attachTrigger = trigger.ref;
+  const attachMore = props.more;
+  // One stable ref for both: the menu opens from this button, and the fit hook reads a tool's width from it.
+  const attach = useCallback<RefCallback<HTMLButtonElement>>(
+    (element) => {
+      attachTrigger(element);
+      attachMore(element);
+    },
+    [attachTrigger, attachMore],
+  );
+  // A row that widened until every tool fits leaves the menu nothing to hold; it closes rather than reopening later.
+  useEffect(() => {
+    if (idle && open) {
+      close();
+    }
+  }, [idle, open, close]);
+  const label = translate('ui.htmlToolbar.more');
+  const entries: MenuEntry[] = [];
+  props.sections.forEach((section, at) => {
+    if (at > 0) {
+      entries.push({ kind: 'divider', id: `divider-${String(at)}` });
+    }
+    for (const tool of section) {
+      const spec = RICH_TOOL_SPECS[tool];
+      const pressed = spec.pressed(props.format);
+      entries.push({
+        kind: 'item',
+        id: tool,
+        label: translate(richToolLabel(tool, props.format)),
+        icon: spec.icon,
+        ...(spec.keys === '' ? {} : { shortcut: spec.keys }),
+        ...(pressed === undefined ? {} : { checked: pressed, checkRole: 'checkbox' as const }),
+        onSelect: () => props.onPress(tool),
+      });
+    }
+  });
+  const anyOn = props.sections.some((section) => section.some((tool) => RICH_TOOL_SPECS[tool].pressed(props.format) === true));
   return (
     <>
-      <span className="html-toolbar-group">
-        <ToolButton
-          label={format.link ? translate('ui.htmlLink.edit') : translate('ui.htmlToolbar.link')}
-          keys={`${MOD}K`}
-          pressed={format.link !== undefined}
-          onPress={() => onAction({ kind: 'link' })}
-        >
-          <LinkIcon size={14} />
-        </ToolButton>
-        {props.onImage !== undefined && (
-          <ToolButton label={translate('ui.htmlField.image')} keys="" onPress={props.onImage}>
-            <ImageToolIcon size={14} />
-          </ToolButton>
-        )}
-      </span>
-      <span className="html-toolbar-group">
-        <ToolButton
-          label={translate('ui.htmlToolbar.bulletedList')}
-          keys={`${MOD}⇧8`}
-          pressed={format.list === 'ul'}
-          onPress={() => onAction({ kind: 'list', list: 'ul' })}
-        >
-          <BulletListIcon size={14} />
-        </ToolButton>
-        <ToolButton
-          label={translate('ui.htmlToolbar.numberedList')}
-          keys={`${MOD}⇧7`}
-          pressed={format.list === 'ol'}
-          onPress={() => onAction({ kind: 'list', list: 'ol' })}
-        >
-          <NumberListIcon size={14} />
-        </ToolButton>
-        <ToolButton
-          label={translate('ui.htmlToolbar.quote')}
-          keys={`${MOD}⇧9`}
-          pressed={quote}
-          onPress={() => onAction({ kind: 'block', block: 'blockquote' })}
-        >
-          <QuoteIcon size={14} />
-        </ToolButton>
-        <ToolButton label={translate('ui.htmlToolbar.divider')} keys="---" onPress={() => onAction({ kind: 'rule' })}>
-          <RuleIcon size={14} />
-        </ToolButton>
-      </span>
-      <HistoryButtons onAction={onAction} />
+      <button
+        ref={attach}
+        type="button"
+        className={`html-tool html-tool-more${idle ? ' is-idle' : ''}${anyOn ? ' has-on' : ''}`}
+        title={label}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={trigger.open}
+        aria-hidden={idle ? true : undefined}
+        tabIndex={idle ? -1 : undefined}
+        // The text keeps focus until the menu takes it, and with it the selection a row acts on.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={trigger.toggle}
+      >
+        <MoreIcon size={14} />
+      </button>
+      {!idle && <Menu open={open} anchor={trigger.anchor} entries={entries} label={label} placement="below-end" widthPxMin={200} onClose={close} />}
     </>
   );
 }
 
-function HistoryButtons(props: Pick<Props, 'onAction'>) {
-  const { onAction } = props;
-  const translate = useTranslate();
-  return (
-    <span className="html-toolbar-group">
-      <ToolButton label={translate('ui.htmlToolbar.clearFormatting')} keys={`${MOD}\\`} onPress={() => onAction({ kind: 'clear' })}>
-        <ClearFormatIcon size={14} />
-      </ToolButton>
-      <ToolButton label={translate('ui.htmlToolbar.undo')} keys={`${MOD}Z`} onPress={() => onAction({ kind: 'history', step: 'undo' })}>
-        <UndoIcon size={14} />
-      </ToolButton>
-      <ToolButton label={translate('ui.htmlToolbar.redo')} keys={`${MOD}⇧Z`} onPress={() => onAction({ kind: 'history', step: 'redo' })}>
-        <RedoIcon size={14} />
-      </ToolButton>
-    </span>
-  );
-}
-
 function ToolButton(props: {
+  readonly tool: RichTool;
   readonly label: string;
   readonly keys: string;
-  readonly pressed?: boolean;
+  readonly pressed: boolean | undefined;
   readonly children: ReactNode;
   readonly onPress: () => void;
 }) {
@@ -203,6 +187,7 @@ function ToolButton(props: {
     <button
       type="button"
       className="html-tool"
+      data-tool={props.tool}
       title={props.keys === '' ? props.label : `${props.label}  ${props.keys}`}
       aria-label={props.label}
       aria-pressed={props.pressed}

@@ -99,6 +99,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'كود مضمّن',
   'ui.htmlToolbar.italic': 'مائل',
   'ui.htmlToolbar.link': 'رابط',
+  'ui.htmlToolbar.more': 'مزيد من التنسيق',
   'ui.htmlToolbar.numberedList': 'قائمة مرقّمة',
   'ui.htmlToolbar.paragraph': 'فقرة',
   'ui.htmlToolbar.quote': 'اقتباس',

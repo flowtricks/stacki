@@ -1,7 +1,7 @@
 // Which rows the table draws: the ones on screen and a few either side. Rows
 // share one height, so the window is arithmetic on the scroll position, read
 // once per frame; a collection of any length costs the same to scroll.
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { TABLE_LIMITS } from './tableLimits';
 
@@ -54,24 +54,4 @@ export function useVirtualRows(scroller: RefObject<HTMLElement>, count: number, 
     };
   }, [scroller]);
   return rowWindow({ ...view, rowHeightPx, count });
-}
-
-const COARSE_QUERY = '(pointer: coarse), (hover: none)';
-
-function coarseNow(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(COARSE_QUERY).matches;
-}
-
-function subscribeCoarse(listener: () => void): () => void {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => undefined;
-  }
-  const query = window.matchMedia(COARSE_QUERY);
-  query.addEventListener('change', listener);
-  return () => query.removeEventListener('change', listener);
-}
-
-/** A finger is the pointer (a phone or tablet): targets grow to 44px and every edit opens as a sheet. */
-export function useCoarsePointer(): boolean {
-  return useSyncExternalStore(subscribeCoarse, coarseNow, () => false);
 }

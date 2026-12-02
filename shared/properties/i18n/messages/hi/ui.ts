@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'इनलाइन कोड',
   'ui.htmlToolbar.italic': 'इटैलिक',
   'ui.htmlToolbar.link': 'लिंक',
+  'ui.htmlToolbar.more': 'और फ़ॉर्मैटिंग',
   'ui.htmlToolbar.numberedList': 'क्रमांकित सूची',
   'ui.htmlToolbar.paragraph': 'अनुच्छेद',
   'ui.htmlToolbar.quote': 'उद्धरण',

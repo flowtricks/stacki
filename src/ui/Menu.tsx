@@ -545,7 +545,12 @@ function InfoTip({ text, target }: { readonly text: string; readonly target: Inf
 function rowSemantics(entry: MenuRow, options: { readonly expanded: boolean }) {
   switch (entry.kind) {
     case 'item':
-      return entry.checked === undefined ? { role: 'menuitem' as const } : { role: 'menuitemradio' as const, 'aria-checked': entry.checked };
+      if (entry.checked === undefined) {
+        return { role: 'menuitem' as const };
+      }
+      return entry.checkRole === 'checkbox'
+        ? { role: 'menuitemcheckbox' as const, 'aria-checked': entry.checked }
+        : { role: 'menuitemradio' as const, 'aria-checked': entry.checked };
     case 'toggle':
       return { role: 'menuitemcheckbox' as const, 'aria-checked': entry.on };
     case 'submenu':

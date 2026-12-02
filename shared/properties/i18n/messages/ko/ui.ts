@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': '인라인 코드',
   'ui.htmlToolbar.italic': '기울임꼴',
   'ui.htmlToolbar.link': '링크',
+  'ui.htmlToolbar.more': '추가 서식',
   'ui.htmlToolbar.numberedList': '번호 매기기 목록',
   'ui.htmlToolbar.paragraph': '단락',
   'ui.htmlToolbar.quote': '인용',

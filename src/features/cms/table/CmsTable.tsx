@@ -18,7 +18,8 @@ import type { TableAdapter, TableColumn } from './tableTypes';
 import { TableBody } from './TableBody';
 import { TableHeader } from './TableHeader';
 import { useTableGrid } from './useTableGrid';
-import { useCoarsePointer, useVirtualRows } from './useVirtualRows';
+import { useCoarsePointer } from '../../../ui/coarsePointer';
+import { useVirtualRows } from './useVirtualRows';
 import './cmsTable.css';
 
 export function CmsTable(props: {
