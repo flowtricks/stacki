@@ -13,6 +13,7 @@ import TipAnchor from '../TipAnchor';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { BracesIcon } from '../Icons';
 import { Skeleton, SkeletonRows } from '../Skeleton';
+import { SeoFileChip, type SeoFile } from './SeoFileChip';
 import { noteText } from './seoText';
 import './seo.css';
 
@@ -33,6 +34,8 @@ export interface SeoStatusProps {
   readonly menu?: ReactNode;
   /** The `{}` toggle; undefined when there is nothing to show as text. */
   readonly code: { readonly on: boolean; readonly toggle: () => void; readonly show: string; readonly hide: string } | undefined;
+  /** The file the editor reads and writes, named in place of the sentence (the robots.txt editor). */
+  readonly file?: SeoFile | undefined;
 }
 
 export function SeoChip({ label, help, tone }: { readonly label: string; readonly help: string; readonly tone?: 'plain' | 'warn' }) {
@@ -55,20 +58,26 @@ export function notesDetails(translate: Translator, notes: readonly SeoNote[]): 
   return { lines, warn: notes.some((note) => !QUIET_NOTES.has(note.code)) };
 }
 
-export function SeoStatus({ sentence, icon, details, warn, state, step, menu, code }: SeoStatusProps) {
+export function SeoStatus({ sentence, icon, details, warn, state, step, menu, code, file }: SeoStatusProps) {
   const text = details.filter((line) => line.length > 0).join(' ');
   return (
     <div className="seo-head" data-seo-status>
       <div className="seo-head-row">
         <div className="seo-heading">
-          {icon !== undefined && (
-            <span className="seo-source-icon" aria-hidden="true">
-              {icon}
-            </span>
+          {file === undefined ? (
+            <>
+              {icon !== undefined && (
+                <span className="seo-source-icon" aria-hidden="true">
+                  {icon}
+                </span>
+              )}
+              <span className="seo-made" data-seo-sentence>
+                {sentence}
+              </span>
+            </>
+          ) : (
+            <SeoFileChip file={file} />
           )}
-          <span className="seo-made" data-seo-sentence>
-            {sentence}
-          </span>
           {text.length > 0 && (
             <span className={warn ? 'seo-status-tip seo-status-warn' : 'seo-status-tip'}>
               <InfoHint text={text} />

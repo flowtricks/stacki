@@ -66,6 +66,9 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['flagOne', 'flag-1'],
     ['redirectArrow', 'redirect-arrow'],
     ['puzzle', 'puzzle'],
+    // The robots.txt editor's AI training and AI search groups (CrawlerAccess.tsx).
+    ['brain', 'brain'],
+    ['searchIntelligence', 'searchIntelligence'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];

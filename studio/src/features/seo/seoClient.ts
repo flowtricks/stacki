@@ -58,6 +58,7 @@ export function studioSeoHost(options: { readonly write: boolean; readonly code:
     cancelBuild: undefined,
     preview: undefined,
     openFile: undefined,
+    openCode: undefined,
     // Another panel's save, or coming back to the window, reads the project again.
     watch: (changed) => {
       const stop = onWindowReturn(changed);

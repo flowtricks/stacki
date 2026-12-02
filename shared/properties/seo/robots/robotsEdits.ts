@@ -22,6 +22,8 @@ export type RobotsEdit =
   | { readonly op: 'remove-rule'; readonly line: number }
   | { readonly op: 'remove-group'; readonly group: number }
   | { readonly op: 'add-sitemap'; readonly url: string }
+  /** The address a `Sitemap` line names, changed where it stands. */
+  | { readonly op: 'set-sitemap'; readonly line: number; readonly url: string }
   | { readonly op: 'remove-sitemap'; readonly line: number };
 
 function ruleKind(input: unknown): 'allow' | 'disallow' {
@@ -56,6 +58,8 @@ export function parseRobotsEdit(input: unknown): RobotsEdit {
       return { op, group: count(value['group']) };
     case 'add-sitemap':
       return { op, url: webAddress(value['url']) };
+    case 'set-sitemap':
+      return { op, line: count(value['line']), url: webAddress(value['url']) };
     case 'remove-sitemap':
       return { op, line: count(value['line']) };
     default:
@@ -249,6 +253,12 @@ export function applyRobotsEdit(document: RobotsDocument, edit: RobotsEdit): Res
       }
       const last = document.lines.at(-1);
       return ok(inserted(document, document.lines.length, last !== undefined && last.raw.trim() !== '' ? ['', line] : [line]));
+    }
+    case 'set-sitemap': {
+      const line = document.lines[edit.line];
+      return line !== undefined && outline.sitemaps.some((entry) => entry.line === edit.line)
+        ? ok(replaced(document, edit.line, rewritten(line, spelled(document, 'sitemap'), edit.url)))
+        : err('stale');
     }
     case 'remove-sitemap':
       return outline.sitemaps.some((entry) => entry.line === edit.line) ? ok(tidied(document, new Set([edit.line]))) : err('stale');

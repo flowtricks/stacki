@@ -9,6 +9,7 @@ import type { SitemapEdit } from '../../../shared/properties/seo/sitemap/sitemap
 import { changedList, parseSitemapSettings, printSitemapSettings } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { addSitemapUrls, parseSitemapFile, removeSitemapUrls, setSitemapField } from '../../../shared/properties/seo/sitemap/sitemapXml';
 import type { RobotsDescription } from './robotsState';
+import { routeChange } from './robotsRouteChange';
 import { setConfigAddresses, setSitemapOption } from './sitemapConfigEdit';
 import type { SitemapDescription } from './sitemapState';
 import type { SiteModel } from './siteModel';
@@ -42,10 +43,13 @@ async function edited(
   return after.length > SEO_LIMITS.fileCharsMax ? refused('too-large') : ok({ file, before, after });
 }
 
-export function planRobotsChange(port: SeoFilePort, description: RobotsDescription, edit: RobotsEdit): Promise<Planned> {
+export function planRobotsChange(port: SeoFilePort, model: SiteModel, description: RobotsDescription, edit: RobotsEdit): Promise<Planned> {
   const file = description.dataFile;
   if (file === undefined) {
     return Promise.resolve(refused('unreadable'));
+  }
+  if (description.view.kind === 'file' && description.view.editing === 'route') {
+    return edited(port, { file, failure: 'invalid' }, (text) => routeChange(text, model.site, edit));
   }
   return edited(port, { file, failure: 'changed' }, (text) => {
     const next = applyRobotsEdit(parseRobots(text), edit);

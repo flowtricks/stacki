@@ -17,9 +17,12 @@ export function DesktopSearchFiles({
   previewKey,
   onOpenFile,
   pages,
+  onOpenCode,
 }: {
   /** The Pages panel's pages and how to show one there, for the sitemap's titles, marks and Open page. */
   readonly pages: SitemapPagesLink;
+  /** Opens a project file in the code window at a line; undefined without code permission. */
+  readonly onOpenCode: ((file: string, at: { readonly line: number } | undefined) => void) | undefined;
   readonly previewKey: string;
   readonly onOpenFile: ((file: string) => void) | undefined;
   readonly view: 'robots' | 'sitemap';
@@ -34,6 +37,9 @@ export function DesktopSearchFiles({
   const openRef = useRef(onOpenFile);
   openRef.current = onOpenFile;
   const canOpen = onOpenFile !== undefined;
+  const codeRef = useRef(onOpenCode);
+  codeRef.current = onOpenCode;
+  const canCode = onOpenCode !== undefined;
   const host = useMemo(
     () =>
       desktopSeoHost({
@@ -45,8 +51,9 @@ export function DesktopSearchFiles({
         // The supervisor's restart starts a stopped preview too (features/preview/previewSupervisorBus.ts).
         startPreview: restartPreview,
         openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+        openCode: canCode ? (file, line) => codeRef.current?.(file, line === undefined ? undefined : { line }) : undefined,
       }),
-    [projectPath, write, code, previewKey, canOpen],
+    [projectPath, write, code, previewKey, canOpen, canCode],
   );
   return view === 'robots' ? <RobotsEditor host={host} /> : <SitemapEditor host={host} pages={pages} />;
 }

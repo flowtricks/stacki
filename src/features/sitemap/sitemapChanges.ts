@@ -19,7 +19,7 @@ export interface SitemapContext {
 
 export function sendSitemap(context: SitemapContext, edit: SitemapEdit, shown?: (state: SitemapState) => SitemapState): Promise<boolean> {
   const { host, editor } = context;
-  return editor.run((current) => host.change({ target: 'sitemap', revision: current.revision, file: editor.file, edit }), shown);
+  return editor.run((current) => host.change({ target: 'sitemap', revision: current.revision, file: editor.file, dryRun: false, edit }), shown);
 }
 
 /** True when the choice may go ahead: `leaving` are the pages it takes out of the list. */

@@ -694,7 +694,7 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           onOpenPanel={(panel) => app.setLeftTab(panel)}
           componentOpen={app.componentPropertiesOpen}
           pushCommand={app.pushCommand}
-          openFile={(file) => void app.openProjectFile(file)}
+          openFile={(file, at) => void app.openProjectFile(file, at)}
           previewKey={app.devStatus === 'on' ? `on:${app.devUrl}` : app.devStatus}
           pages={{ scan: app.scan.pages, open: (page) => app.onSelectPage(page) }}
           onOpenFile={(file) => {

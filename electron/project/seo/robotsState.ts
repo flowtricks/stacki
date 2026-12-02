@@ -2,10 +2,13 @@
 // integration that writes the file after the build copies `public/` (so it replaces a file there), then a file
 // in the public folder (Astro skips a route whose file `public/` already has), then an endpoint in
 // `src/pages`, then a route an integration adds (EmDash adds one only when the project has none).
+import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
-import type { RobotsView, SeoNote, SeoSetup, SeoSource } from '../../../shared/properties/seo/seoContract';
+import type { RobotsReadOnly, RobotsView, SeoNote, SeoSetup, SeoSource } from '../../../shared/properties/seo/seoContract';
+import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { hasControlCharacter } from '../../../shared/properties/seo/seoValues';
 import { literalOf } from '../astroConfig/configAst';
+import { readRobotsRoute, routeOutput } from './robotsRoute';
 import { builtFile, makerFiles, outsideSources, siteUrl, type SiteModel } from './siteModel';
 import { projectText, readProjectFile } from './seoFiles';
 
@@ -16,8 +19,10 @@ export interface RobotsDescription {
   readonly setups: readonly SeoSetup[];
   /** Project files the code view may show, the active source first. */
   readonly codeFiles: readonly string[];
-  /** The file a visual change writes, when the site's robots.txt is a plain file. */
+  /** The file a visual change writes: a plain robots.txt, or an endpoint whose code Stacki can edit. */
   readonly dataFile: string | undefined;
+  /** The file a visual change writes is code (a recognised endpoint): writing it needs code permission. */
+  readonly dataIsCode: boolean;
 }
 
 const ENDPOINT = /\/robots\.txt\.(?:ts|js|mts|mjs)$/;
@@ -79,12 +84,43 @@ function integrationText(model: SiteModel, name: string): string | undefined {
   return hasControlCharacter(text.replaceAll('\n', '')) ? undefined : text;
 }
 
-function generated(model: SiteModel, text: string | undefined): RobotsView {
+function readOnlyOf(source: SeoSource): RobotsReadOnly {
+  switch (source.kind) {
+    case 'endpoint':
+      return 'route-code';
+    case 'integration':
+      return 'integration';
+    case 'emdash':
+      return 'emdash';
+    case 'public-file':
+    case 'build-script':
+    case 'redirect':
+      return 'other';
+    default: {
+      const exhaustive: never = source.kind;
+      return exhaustive;
+    }
+  }
+}
+
+function generated(model: SiteModel, text: string | undefined, readOnly: RobotsReadOnly): RobotsView {
   if (text !== undefined) {
-    return { kind: 'generated', text, from: 'config' };
+    return { kind: 'generated', text, from: 'config', readOnly };
   }
   const built = builtFile(model, 'robots.txt');
-  return { kind: 'generated', text: built, from: built === undefined ? 'none' : 'last-build' };
+  return { kind: 'generated', text: built, from: built === undefined ? 'none' : 'last-build', readOnly };
+}
+
+// An endpoint in the recognised shape is edited in place; its view is exactly what it serves.
+function routeView(model: SiteModel, file: string): RobotsView | undefined {
+  const source = projectText(model.root, file);
+  const route = source === undefined ? undefined : readRobotsRoute(source);
+  if (route === undefined) {
+    return undefined;
+  }
+  const text = routeOutput(route, model.site);
+  assert(text.length <= SEO_LIMITS.fileCharsMax, 'A route serves a bounded file');
+  return { kind: 'file', file, text, editing: 'route', line: route.line };
 }
 
 function environmentFiles(model: SiteModel, endpoint: string | undefined): readonly string[] {
@@ -146,15 +182,20 @@ export function describeRobots(model: SiteModel): RobotsDescription {
   const base = { sources, notes, codeFiles };
   const active = sources[0];
   if (active === undefined) {
-    return { ...base, view: { kind: 'none' }, setups: ['robots-file'], dataFile: undefined };
+    return { ...base, view: { kind: 'none' }, setups: ['robots-file'], dataFile: undefined, dataIsCode: false };
   }
   if (active.kind === 'public-file') {
     const read = readProjectFile(model.root, publicFile);
-    const view: RobotsView = read.kind === 'text' ? { kind: 'file', file: publicFile, text: read.text } : { kind: 'unreadable', file: publicFile };
-    return { ...base, view, setups: [], dataFile: read.kind === 'text' ? publicFile : undefined };
+    const view: RobotsView =
+      read.kind === 'text' ? { kind: 'file', file: publicFile, text: read.text, editing: 'plain', line: undefined } : { kind: 'unreadable', file: publicFile };
+    return { ...base, view, setups: [], dataFile: read.kind === 'text' ? publicFile : undefined, dataIsCode: false };
+  }
+  const route = active.kind === 'endpoint' && active.file !== undefined ? routeView(model, active.file) : undefined;
+  if (route !== undefined && active.file !== undefined) {
+    return { ...base, view: route, setups: [], dataFile: active.file, dataIsCode: true };
   }
   const text = active.kind === 'integration' ? integrationText(model, active.name) : undefined;
-  return { ...base, view: generated(model, text), setups: [], dataFile: undefined };
+  return { ...base, view: generated(model, text, readOnlyOf(active)), setups: [], dataFile: undefined, dataIsCode: false };
 }
 
 /** The sitemap addresses robots.txt could name, from what the site makes. */

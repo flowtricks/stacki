@@ -49,6 +49,8 @@ export interface SeoHost {
   readonly preview: { readonly key: string; readonly start: (() => void) | undefined } | undefined;
   /** Opens a project file in the Files panel; undefined where there is none. */
   readonly openFile: ((file: string) => void) | undefined;
+  /** Opens a project file in the code window, scrolled to a line when one is given; undefined where there is none. */
+  readonly openCode: ((file: string, line: number | undefined) => void) | undefined;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: SeoUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

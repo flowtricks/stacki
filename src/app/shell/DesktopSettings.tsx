@@ -34,7 +34,7 @@ export default function DesktopSettings({
   /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
   readonly pages: SitemapPagesLink;
   /** Opens a project file in the code window (the Site and Redirects screens' "Open as code"). */
-  readonly openFile?: ((file: string) => void) | undefined;
+  readonly openFile?: ((file: string, at?: { readonly line: number }) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
   readonly previewKey: string;
   /** Opens a project file (project-relative) in the Files panel. */
@@ -82,6 +82,7 @@ export default function DesktopSettings({
           previewKey={previewKey}
           onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
           pages={pages}
+          onOpenCode={openFile !== undefined && can(role, 'code:edit') ? (file, at) => openFile(file, at) : undefined}
         />
       )}
       renderFonts={() => (

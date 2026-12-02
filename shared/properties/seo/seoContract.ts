@@ -63,11 +63,34 @@ export function setupNeedsCode(setup: SeoSetup): boolean {
   return setup === 'sitemap-install' || setup === 'sitemap-connect';
 }
 
+export const ROBOTS_EDITING = ['plain', 'route'] as const;
+export type RobotsEditing = (typeof ROBOTS_EDITING)[number];
+export const ROBOTS_READ_ONLY = ['route-code', 'integration', 'emdash', 'other'] as const;
+export type RobotsReadOnly = (typeof ROBOTS_READ_ONLY)[number];
+
 export type RobotsView =
-  /** A file in the public folder: edited visually, line for line. */
-  | { readonly kind: 'file'; readonly file: string; readonly text: string }
-  /** Made by code: shown read-only, from plain settings (`config`) or the last build, or not at all. */
-  | { readonly kind: 'generated'; readonly text: string | undefined; readonly from: 'config' | 'last-build' | 'none' }
+  /**
+   * Edited visually. `plain`: a file in the public folder, line for line. `route`: an endpoint in src/pages whose
+   * shape Stacki recognises (electron/project/seo/robotsRoute.ts); `text` is exactly what it serves for the site's
+   * address and `line` (1-based) is where its list of lines starts, for opening the code there.
+   */
+  | {
+      readonly kind: 'file';
+      readonly file: string;
+      readonly text: string;
+      readonly editing: RobotsEditing;
+      readonly line: number | undefined;
+    }
+  /**
+   * Made by code: shown read-only, from plain settings (`config`) or the last build, or not at all. `readOnly`
+   * says why: an endpoint whose code is not one Stacki can edit, an integration, EmDash, or something else.
+   */
+  | {
+      readonly kind: 'generated';
+      readonly text: string | undefined;
+      readonly from: 'config' | 'last-build' | 'none';
+      readonly readOnly: RobotsReadOnly;
+    }
   | { readonly kind: 'unreadable'; readonly file: string }
   | { readonly kind: 'none' };
 
@@ -178,10 +201,19 @@ export interface SeoError {
   readonly code: SeoErrorCode;
 }
 
+/** The one file a change would write, before and after: answered for a dry run, which writes nothing. */
+export interface SeoPlanned {
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+}
+
 export interface SeoChanged {
   readonly state: SeoState;
   /** Names the step for undo and redo; undefined when nothing was written. */
   readonly undo: string | undefined;
+  /** Set only for a dry run: what would be written, for "Review changes". */
+  readonly planned: SeoPlanned | undefined;
 }
 
 export interface SeoSourceText {
@@ -193,9 +225,10 @@ export interface SeoSourceText {
 
 export type SeoResult<T> = Result<T, SeoError>;
 
+// `dryRun`: plan the change and answer what it would write, writing nothing (the screen's "Review changes").
 export type SeoChangeRequest =
-  | { readonly target: 'robots'; readonly revision: Digest; readonly file: string | undefined; readonly edit: RobotsEdit }
-  | { readonly target: 'sitemap'; readonly revision: Digest; readonly file: string | undefined; readonly edit: SitemapEdit };
+  | { readonly target: 'robots'; readonly revision: Digest; readonly file: string | undefined; readonly dryRun: boolean; readonly edit: RobotsEdit }
+  | { readonly target: 'sitemap'; readonly revision: Digest; readonly file: string | undefined; readonly dryRun: boolean; readonly edit: SitemapEdit };
 
 export interface SeoReadRequest {
   readonly target: SeoTarget;
@@ -265,7 +298,7 @@ export function parseSeoReadRequest(input: unknown): SeoReadRequest {
 export function parseSeoChangeRequest(input: unknown): SeoChangeRequest {
   const value = record(input);
   const target = parseSeoTarget(value['target']);
-  const shared = { revision: digest(value['revision']), file: optional(seoFile)(value['file']) };
+  const shared = { revision: digest(value['revision']), file: optional(seoFile)(value['file']), dryRun: boolean(value['dryRun']) };
   return target === 'robots' ? { target, ...shared, edit: parseRobotsEdit(value['edit']) } : { target, ...shared, edit: parseSitemapEdit(value['edit']) };
 }
 
@@ -348,14 +381,35 @@ function parseOption<T>(parse: (input: unknown) => T): (input: unknown) => Optio
   };
 }
 
+// A plain file has no line to open at; a route always has one.
+function robotsEditing(value: Readonly<Record<string, unknown>>): { readonly editing: RobotsEditing; readonly line: number | undefined } {
+  const editing = oneOf(ROBOTS_EDITING)(value['editing']);
+  const line = optional(count)(value['line']);
+  if (editing === 'plain') {
+    if (line !== undefined) {
+      throw new Error('A public robots.txt has no code line');
+    }
+    return { editing, line: undefined };
+  }
+  if (line === undefined || line < 1) {
+    throw new Error('An endpoint names the line its rules start on');
+  }
+  return { editing, line };
+}
+
 function parseRobotsView(input: unknown): RobotsView {
   const value = record(input);
   const kind = oneOf(['file', 'generated', 'unreadable', 'none'])(value['kind']);
   switch (kind) {
     case 'file':
-      return { kind, file: text(value['file']), text: sourceText(value['text']) };
+      return { kind, file: text(value['file']), text: sourceText(value['text']), ...robotsEditing(value) };
     case 'generated':
-      return { kind, text: maybeText(value['text']), from: oneOf(['config', 'last-build', 'none'])(value['from']) };
+      return {
+        kind,
+        text: maybeText(value['text']),
+        from: oneOf(['config', 'last-build', 'none'])(value['from']),
+        readOnly: oneOf(ROBOTS_READ_ONLY)(value['readOnly']),
+      };
     case 'unreadable':
       return { kind, file: text(value['file']) };
     case 'none':
@@ -449,7 +503,12 @@ export function parseSeoResult<T>(input: unknown, parse: (value: unknown) => T):
 
 export function parseSeoChanged(input: unknown): SeoChanged {
   const value = record(input);
-  return { state: parseSeoState(value['state']), undo: maybeText(value['undo']) };
+  const planned = value['planned'] === undefined ? undefined : record(value['planned']);
+  return {
+    state: parseSeoState(value['state']),
+    undo: maybeText(value['undo']),
+    planned: planned === undefined ? undefined : { file: seoFile(planned['file']), before: sourceText(planned['before']), after: sourceText(planned['after']) },
+  };
 }
 
 export function parseSeoSourceText(input: unknown): SeoSourceText {
