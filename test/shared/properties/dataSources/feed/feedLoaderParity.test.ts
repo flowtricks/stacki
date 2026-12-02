@@ -249,7 +249,7 @@ test('load: a web page, a failing status and an oversize body are refused, namin
     [() => reply(500, 'oops'), /answered 500/],
     [() => reply(200, 'x', { 'content-type': 'application/rss+xml', 'content-length': String(6 * 1024 * 1024) }), /larger than 5 MB/],
     [() => reply(200, '<rss><channel>'), /not well-formed XML/],
-    [() => Promise.reject(new Error('getaddrinfo ENOTFOUND feed.example.com')), /ENOTFOUND/],
+    [() => Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } })), /could not be reached \(ENOTFOUND\)/],
   ];
   for (const [fetcher, message] of cases) {
     respond = fetcher;

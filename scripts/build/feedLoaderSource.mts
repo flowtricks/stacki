@@ -113,7 +113,7 @@ export function feedLoader(options: FeedLoaderOptions) {
       try {
         fetched = await fetchFeed(url, kept > 0 ? context.meta : undefined);
       } catch (error) {
-        fetched = { kind: 'failed', reason: error instanceof Error ? error.message : String(error) };
+        fetched = { kind: 'failed', reason: failureOf(error) };
       }
       if (fetched.kind === 'unchanged') {
         context.logger.info('The feed at ' + url.host + ' has not changed.');
@@ -261,6 +261,17 @@ async function readSnapshot(context: LoaderContext, file: string, itemsMax: numb
     rows.push({ ...row, id });
   }
   return rows;
+}
+
+// Node's fetch says only "fetch failed"; the cause's code (ENOTFOUND, ECONNREFUSED, a certificate error) says why.
+// Never the error's whole text: it can carry the address.
+function failureOf(error: unknown): string {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return 'it did not answer within ' + LOADER_LIMITS.timeoutMs / 1000 + ' seconds.';
+  }
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code = typeof cause === 'object' && cause !== null && 'code' in cause ? String(cause.code) : undefined;
+  return code === undefined ? 'it could not be reached.' : 'it could not be reached (' + code + ').';
 }
 
 function httpsAddress(text: string): URL {
