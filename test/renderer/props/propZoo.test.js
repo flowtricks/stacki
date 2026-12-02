@@ -306,8 +306,10 @@ const SPEC = {
 // `Component.aspect` for the component itself). The value says what happens;
 // docs/plans/prop-stress-findings.md has the severity and the fix area.
 const KNOWN_GAPS = {
-  'PassThrough.variant.detected': "ComponentProps<typeof X> is not followed: the wrapped component's props are missing",
-  'PassThrough.label.detected': "ComponentProps<typeof X> is not followed: the wrapped component's props are missing",
+  // The scan types them through the wrapped component (shared/properties/propForwarding.ts), but the
+  // Properties panel edits this file's own declarations, and these are declared in StringUnion.
+  'PassThrough.variant.panel': 'a prop taken from ComponentProps<typeof X> is declared in X, so this file’s Properties panel does not list it',
+  'PassThrough.label.panel': 'a prop taken from ComponentProps<typeof X> is declared in X, so this file’s Properties panel does not list it',
 };
 
 const ASPECTS = ['detected', 'type', 'options', 'default', 'required', 'doc', 'settings', 'deprecated', 'control', 'edit', 'stable', 'panel', 'panelSave'];
