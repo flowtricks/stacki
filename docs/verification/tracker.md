@@ -47,6 +47,11 @@ decision, with the reason in `dx-plan.md` §6.
 | 5 | **F5** drop macOS from Studio verify | **done** | `check.yml` Studio matrix; `STUDIO_OPERATING_SYSTEMS`/`studioJobsFor`; `checkShards`/`checkJobProblems` updated | One matrix entry gone; Windows keeps the 18 CRLF/`win32` suites. The macOS aggregate expects no Studio job and says so. |
 | 5 | **F2** Desktop platforms per PR | **done** | `check.yml` shard matrix; `checkShards --event`; `shardOperatingSystemsFor` | A pull request runs Linux and Windows shards; the matrix leaves macOS out and `test (macos-latest)` reports why. A push to main still runs all three; the tag proof (`checkJobProblems`) still requires every shard. |
 | 6 | **E1** issue template | **todo** | — | S; independent. |
+| 7 | **P1** gate heartbeat and phase timings | **todo** | — | `push-gate.md` P1; no trust change, do first. |
+| 7 | **P2** docs-only push fast path | **blocked** | — | On D6; a docs commit would push in ≤ 7 min instead of ~21. |
+| 7 | **P3** overlap static checks with suites | **todo** | — | Safe; ~5 min off the push gate. |
+| 7 | **P4** local shard orchestrator | **todo** | — | ~11 min; needs the cross-shard shared-state audit (ports, fixtures, Electron). |
+| 7 | **P5** affected-suite selection at push | **blocked** | — | On B1/B2 and D6; the only option that makes a code push minutes. |
 | 6 | **B5** advisory shape report | **todo** | — | S; independent. |
 | — | A4 grants | **declined** | `dx-decisions.md` §4 | Batched prompt first (D2-D, done); grants only if a policy-heavy week repeats. |
 | — | A6 source-text suites | **declined** | `dx-plan.md` §6 | Convert one area per rule when a measure exists; no speed claim. |
@@ -64,6 +69,9 @@ decision, with the reason in `dx-plan.md` §6.
 | D3 | Studio verify: drop macOS, keep Linux + Windows | **settled — D** | Approved 2026-12-02; `check.yml`'s Studio matrix and `studioJobsFor` in `releaseStatus.mts` carry it. |
 | D4 | Desktop per PR: Linux + Windows; macOS on `main` and nightly | **settled — C** | Approved 2026-12-02, after F1; the shard matrix expression and `checkShards`'s `--event` carry it. macOS on a nightly awaits N1. |
 | D5 | Owner of the p99 tail and the red nightly | **open** | N1 needs a name before it lands. |
+| D6 | May the local push marker certify a partial proof (docs-only or affected suites)? | **open** | `push-gate.md` §6; decides P2/P5 versus P3/P4. |
+| D7 | Is Windows Studio on every PR worth 16.7 min? | **open** | After the first PR run; a D3 revisit. |
+| D8 | Target for a code push | **open** | Sets P4/P5 acceptance; for example ≤ 10 min. |
 | — | A2 acceptance: 8.4 s vs ≤ 8 s | **open** | Accept the machine's floor, or split the root program as a separate item. |
 
 ## 3. Corrections ledger
@@ -130,11 +138,15 @@ name the suite.
 
 ## 6. Next
 
-1. **F0 and F7 need a CI run or a settings decision.** F0's `--ignore-scripts` changes dependency
+1. **The push gate is the next local problem** (`push-gate.md`): 21 min measured for 1,617 suites, and
+   the marker only proves an identical tree. P1 is safe now; D6 decides whether P2/P5 (partial proof)
+   or P3/P4 (full proof, faster) comes next.
+2. **One push with the old gate** opens the throwaway PR and measures F5/F2/F4/F6/F1 in CI; C2 then
+   supplies the per-platform durations for F1's Windows half and the D7 call.
+3. **F0 and F7 need a CI run or a settings decision.** F0's `--ignore-scripts` changes dependency
    installs (node-pty, onnxruntime-node), and F7 changes which checks a docs PR satisfies; neither can
-   be verified from this local branch. F3 needs the call its row describes (a serial build job may cost
-   wall clock). F4 and F6 are done; F5/F2 are done, D4's nightly half waits for N1.
-2. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
+   be verified from this local branch. F3 needs its call (a serial build job may cost wall clock).
+4. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
    an unexplained line, then A0b (with the ≤ 10 ms redesign and the M6 test matrix).
-3. Answer the A2 acceptance call (accept 8.4 s or split the root program). D5 (nightly owner) still
+5. Answer the A2 acceptance call (accept 8.4 s or split the root program). D5 (nightly owner) still
    blocks N1.
