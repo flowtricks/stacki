@@ -37,12 +37,16 @@ import type { TableAccess } from './table/tableTypes';
 import { ReadOnlyTools } from './sources/SourceStatus';
 import { tableAccessOf } from './sources/tableAccess';
 import { useSourceNotices } from './sources/useSourceNotices';
+import { SourceUndoContext, type RecordSourceUndo } from './sources/sourceUndo';
+import { useCsvTableEdits, type CsvTableEdits } from './sources/csv/useCsvTableEdits';
 
 interface Props {
   readonly projectPath: string;
   readonly selection: RemoteCmsSelection;
   readonly hidden: boolean;
   readonly onSelect: (selection: RemoteCmsSelection | undefined) => void;
+  /** The app's undo history, for a CSV source's table gestures; a host that keeps none leaves it out. */
+  readonly onRecordUndo?: RecordSourceUndo | undefined;
 }
 
 export function RemoteCmsView(props: Props) {
@@ -75,52 +79,69 @@ export function RemoteCmsView(props: Props) {
   const startNew = () => void newItem({ ...props, setPending }, translate, translateDescribed);
   const view = useItemsView();
   return (
-    <ProjectImagesScope projectPath={projectPath} source={connection}>
-      <div className={`cms-view remote-cms-view ${props.hidden ? 'hidden' : ''}`}>
-        {selection.mode === 'settings' ? (
-          <RemoteCollectionSettings projectPath={projectPath} selection={selection} onSelect={props.onSelect} onSaved={reload} />
-        ) : selection.item !== undefined || pending !== undefined ? (
-          <OpenItem {...props} list={list} single={single} pending={pending} setPending={setPending} openItem={openItem} reload={reload} onCreate={startNew} />
-        ) : (
-          <Loading result={result} retry={retry}>
-            {(loaded) =>
-              view === 'table' ? (
-                <RemoteCmsTable
-                  projectPath={projectPath}
-                  selection={selection}
-                  list={loaded}
-                  title={labelize(collection)}
-                  lead={
-                    <button
-                      className="ghost cms-back remote-cms-collections-back"
-                      title={translate('cmsRemote.collection.allCollections')}
-                      onClick={() => props.onSelect(undefined)}
-                    >
-                      <ChevronLeftIcon size={13} />
-                    </button>
-                  }
-                  toggle={<ItemsViewToggle />}
-                  onOpen={openItem}
-                  onCreate={startNew}
-                  onSaved={reload}
-                />
-              ) : (
-                <ItemTable
-                  {...props}
-                  columns={columns}
-                  onColumns={setColumns}
-                  list={loaded}
-                  onOpen={openItem}
-                  onMoved={replace}
-                  reload={reload}
-                  onCreate={startNew}
-                />
-              )
-            }
-          </Loading>
-        )}
-      </div>
-    </ProjectImagesScope>
+    <SourceUndoContext.Provider value={props.onRecordUndo}>
+      <ProjectImagesScope projectPath={projectPath} source={connection}>
+        <div className={`cms-view remote-cms-view ${props.hidden ? 'hidden' : ''}`}>
+          {selection.mode === 'settings' ? (
+            <RemoteCollectionSettings
+              projectPath={projectPath}
+              selection={selection}
+              onSelect={props.onSelect}
+              onSaved={reload}
+              sourceKind={list?.source?.kind}
+            />
+          ) : selection.item !== undefined || pending !== undefined ? (
+            <OpenItem
+              {...props}
+              list={list}
+              single={single}
+              pending={pending}
+              setPending={setPending}
+              openItem={openItem}
+              reload={reload}
+              onCreate={startNew}
+            />
+          ) : (
+            <Loading result={result} retry={retry}>
+              {(loaded) =>
+                view === 'table' ? (
+                  <RemoteCmsTable
+                    projectPath={projectPath}
+                    selection={selection}
+                    list={loaded}
+                    title={labelize(collection)}
+                    lead={
+                      <button
+                        className="ghost cms-back remote-cms-collections-back"
+                        title={translate('cmsRemote.collection.allCollections')}
+                        onClick={() => props.onSelect(undefined)}
+                      >
+                        <ChevronLeftIcon size={13} />
+                      </button>
+                    }
+                    toggle={<ItemsViewToggle />}
+                    onOpen={openItem}
+                    onCreate={startNew}
+                    onSaved={reload}
+                  />
+                ) : (
+                  <ItemTable
+                    {...props}
+                    columns={columns}
+                    onColumns={setColumns}
+                    list={loaded}
+                    onOpen={openItem}
+                    onMoved={replace}
+                    reload={reload}
+                    onCreate={startNew}
+                  />
+                )
+              }
+            </Loading>
+          )}
+        </div>
+      </ProjectImagesScope>
+    </SourceUndoContext.Provider>
   );
 }
 
@@ -274,6 +295,14 @@ function useItemTable(
   translateDescribed: DescribedTranslator,
 ) {
   const { list } = props;
+  // A CSV source deletes and moves rows as its own gestures: one write and one undo step each.
+  const csv = useCsvTableEdits({
+    projectPath: props.projectPath,
+    collection: props.selection.collection,
+    list,
+    labelOf: (field) => field,
+    onChanged: props.reload,
+  });
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<ReadonlySet<string> | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -287,11 +316,11 @@ function useItemTable(
   const reorder = useListReorder({
     count: shown.length,
     disabled: !draggable,
-    onMove: (from, to) => void move({ ...props, from, to, setError, translateDescribed }),
+    onMove: (from, to) => void move({ ...props, from, to, setError, translateDescribed, csv }),
   });
   const remove = async () => {
     setChosen(undefined);
-    setError(await deleteChosen({ ...props, ids: [...(chosen ?? [])], translate, translateDescribed }));
+    setError(await deleteChosen({ ...props, ids: [...(chosen ?? [])], translate, translateDescribed, csv }));
   };
   return {
     sort,
@@ -625,6 +654,7 @@ async function move(
     readonly to: number;
     readonly setError: (message: string | undefined) => void;
     readonly translateDescribed: DescribedTranslator;
+    readonly csv: CsvTableEdits;
   },
 ) {
   const { documents } = context.list;
@@ -636,6 +666,11 @@ async function move(
   const at = context.to > context.from ? context.to - 1 : context.to;
   // Shown in its new place at once; the CMS's own order replaces it on reply.
   context.onMoved({ ...context.list, documents: [...rest.slice(0, at), item, ...rest.slice(at)] });
+  if (context.csv.active) {
+    // Offered only where row order is page order (Astro 5): the file's order is the page's.
+    await context.csv.moveRow(item.id, rest[at]?.id);
+    return;
+  }
   const moved = await moveRemoteDocument(context.projectPath, context.selection.connection.id, {
     collection: context.selection.collection,
     id: item.id,
@@ -654,6 +689,7 @@ async function deleteChosen(
     readonly onMoved: (list: RemoteDocumentList) => void;
     readonly translate: Translator;
     readonly translateDescribed: DescribedTranslator;
+    readonly csv: CsvTableEdits;
   },
 ): Promise<string | undefined> {
   const { translate } = context;
@@ -675,6 +711,11 @@ async function deleteChosen(
     ...context.list,
     documents: context.list.documents.filter((item) => !context.ids.includes(item.id)),
   });
+  if (context.csv.active) {
+    // The toast is the gesture's own; the list is read again either way.
+    await context.csv.removeRows(names.map((item) => item.id));
+    return undefined;
+  }
   const deleted: RemoteResult<number> = await deleteRemoteDocuments(
     context.projectPath,
     context.selection.connection.id,

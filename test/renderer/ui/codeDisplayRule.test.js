@@ -29,6 +29,8 @@ const PRE_ALLOWED = {
   'src/features/studioSetup/InstallProgress.tsx':
     'Log: the output of the Studio installer; only its shell command lines are code, and those go through CodeInline.',
   'src/features/style/embed/QueryForms.tsx': 'Highlighted already: CssCodePreview colours its lines with cssTokens and marks overridden ones.',
+  'src/features/cms/sources/addSource/ReviewChanges.tsx':
+    'Highlighted already: each planned file is coloured through useCodeLines and CodeTokens, line by line, so the lines a change writes can be marked.',
   'src/features/welcome/WelcomeWizards.tsx': 'Log: the output of a project being created, which is not code.',
 };
 
@@ -38,6 +40,7 @@ const PRE_ALLOWED = {
 const CODE_LABELS_ALLOWED = {
   'src/app/settings/InstructionsSettings.tsx': 'A path pattern in a sentence or a list row.',
   'src/features/assets/AssetsPanel.tsx': 'A folder name in a sentence.',
+  'src/features/cms/sources/addSource/ReviewChanges.tsx': 'Highlighted already: the <code> inside the review’s <pre>, coloured through CodeTokens.',
   'src/features/cmsConnections/EmDashDetails.tsx': 'A field slug in a list row.',
   'src/features/cmsConnections/EmDashInstall.tsx': 'A file path in a list row.',
   'src/features/palette/PalettePanel.tsx': 'A folder name in a sentence.',

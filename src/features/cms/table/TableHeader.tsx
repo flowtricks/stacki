@@ -8,7 +8,7 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { ChevronDownIcon } from '../../../ui/Icons';
 import type { CmsViewSort } from '../../../../shared/properties/cmsViews';
 import { HeaderMenu, type HeaderActions } from './HeaderMenu';
-import type { TableColumn } from './tableTypes';
+import type { ColumnEdits, TableColumn } from './tableTypes';
 import { TableCheck } from './TableCheck';
 import type { HeaderDrag } from './useHeaderDrag';
 
@@ -26,6 +26,8 @@ export interface HeaderProps {
   readonly onFit: (column: string) => void;
   readonly drag: HeaderDrag;
   readonly actions: HeaderActions;
+  /** The source's own column changes, offered in each column's menu; absent where the source has none. */
+  readonly fields?: ColumnEdits | undefined;
 }
 
 export function TableHeader(props: HeaderProps) {
@@ -120,6 +122,7 @@ export function TableHeader(props: HeaderProps) {
           count={props.columns.length}
           pinned={props.pinnedLeft(props.columns.indexOf(menuColumn)) !== undefined}
           actions={props.actions}
+          fields={props.fields}
           onClose={() => setMenu(undefined)}
         />
       )}

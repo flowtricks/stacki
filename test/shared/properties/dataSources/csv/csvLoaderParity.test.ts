@@ -4,7 +4,7 @@
 // fail the Astro build instead of building an empty collection (stage S0's finding).
 // Method: the template is transpiled with the TypeScript compiler and run as a CommonJS module
 // with a stand-in for 'astro/loaders' that behaves like Astro's file() (it catches and logs a
-// parser error). Both readers then run on the whole corpus and on seeded random text, with the
+// parser error), and a stand-in for 'astro/zod' that records the column helpers' patterns. Both readers then run on the whole corpus and on seeded random text, with the
 // delimiter the codec would detect; results are compared field by field. The template is also
 // type-checked in strict mode against a declaration of the file() signature S0 recorded.
 import assert from 'node:assert/strict';
@@ -21,6 +21,9 @@ import { detectCsvDelimiter } from '#dist/shared/properties/dataSources/csv/csvD
 import { csvEntries } from '#dist/shared/properties/dataSources/csv/csvEntries.js';
 import { csvFieldKeys, csvSlugOf } from '#dist/shared/properties/dataSources/csv/csvFieldKeys.js';
 import { csvBooleanValue, csvNumberValue } from '#dist/shared/properties/dataSources/csv/csvColumnTypes.js';
+import { CSV_SCHEMA_PATTERNS } from '#dist/shared/properties/cmsSources/csvFields.js';
+import { hasSourceMarker } from '#dist/shared/properties/cmsSources/loaderRecognition.js';
+import { parseSourceConfig } from '#dist/shared/properties/cmsSources/sourceConfig.js';
 import { CSV_CORPUS, randomCsvText, seededRandom } from '../../../../helpers/csvCorpus.ts';
 
 type Delimiter = 'comma' | 'semicolon' | 'tab' | 'pipe';
@@ -79,6 +82,21 @@ function isModuleFactory(value: unknown): value is ModuleFactory {
   return typeof value === 'function';
 }
 
+// What the helpers asked of zod: each regular expression a column helper checks, in the order written.
+const zodPatterns: RegExp[] = [];
+
+// A chainable stand-in for zod: enough of string(), regex() and transform() to build the helpers once.
+function fakeZod(): unknown {
+  const chain = {
+    regex: (pattern: RegExp) => {
+      zodPatterns.push(pattern);
+      return chain;
+    },
+    transform: () => chain,
+  };
+  return { z: { string: () => chain } };
+}
+
 const LOADER_EXPORTS = ['readTable', 'tableEntries', 'tableParser', 'tableFile', 'fieldKeys', 'slugOf', 'csvNumberValue', 'csvBooleanValue'] as const;
 
 function isLoaderModule(value: unknown): value is LoaderModule {
@@ -94,6 +112,9 @@ function loadTemplate(): LoaderModule {
   assert.ok(isModuleFactory(factory));
   const module: { exports: unknown } = { exports: {} };
   const requireStub = (name: string): unknown => {
+    if (name === 'astro/zod') {
+      return fakeZod();
+    }
     assert.equal(name, 'astro/loaders', 'the loader imports nothing but Astro');
     return { file: fakeFile };
   };
@@ -196,13 +217,17 @@ test('tableParser: every row has an id and no empty cells, and says it is Stacki
     { slug: 'Anna', name: 'Anna', id: 'anna' },
     { slug: 'ben', photo: 'https://x.test/b.png', id: 'ben' },
   ]);
-  assert.deepEqual(parse.source, { format: 'table-file', version: 1, delimiter: 'comma', idColumn: 'slug' });
+  assert.deepEqual(parse.source, { stacki: 1, kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' });
+  // The descriptor is what the registry's parser accepts as Stacki's own CSV source.
+  assert.deepEqual(parseSourceConfig(parse.source), { ok: true, value: { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' } });
 });
 
 test('tableFile: a parser error fails the build; a good file loads; file()’s own tag survives', async () => {
   const loaderObject = loader.tableFile('src/data/team.csv', { delimiter: 'comma', idColumn: 'slug' });
   assert.equal(loaderObject[FILE_TAG], 'src/data/team.csv', 'spread keeps file()’s properties');
   assert.equal(loaderObject.name, 'file-loader');
+  // The wrapper's own parser hides tableParser's descriptor, so the loader carries it (sourceConfig.ts contract).
+  assert.deepEqual(Reflect.get(loaderObject, 'source'), { stacki: 1, kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' });
   fileText = 'slug\na\nb\n';
   const good: string[] = [];
   await loaderObject.load({ logged: good });
@@ -213,6 +238,32 @@ test('tableFile: a parser error fails the build; a good file loads; file()’s o
   assert.equal(bad.length, 1, 'file() logged it, and the wrapper still threw');
   fileText = 'slug\na\n';
   await loaderObject.load({ logged: [] });
+});
+
+test('the template opens with the csv-file marker and its helpers check the patterns Stacki reads', () => {
+  assert.equal(hasSourceMarker(CSV_LOADER_SOURCE, 'csv-file'), true);
+  assert.equal(hasSourceMarker(CSV_LOADER_SOURCE, 'sheet-link'), false);
+  assert.deepEqual(
+    zodPatterns.map((pattern) => pattern.source),
+    [CSV_SCHEMA_PATTERNS.number, CSV_SCHEMA_PATTERNS.boolean, CSV_SCHEMA_PATTERNS.image],
+  );
+  for (const pattern of zodPatterns) {
+    assert.equal(pattern.flags.replace('i', ''), '', 'only case-insensitivity, which JSON Schema leaves out');
+  }
+  // The helpers accept what the codec reads as that type, and refuse what it does not.
+  const [number, boolean, image] = zodPatterns;
+  assert.ok(number !== undefined && boolean !== undefined && image !== undefined);
+  for (const value of ['0', '12', '-3.5']) {
+    assert.ok(number.test(value) && csvNumberValue(value) !== undefined, value);
+  }
+  assert.equal(number.test('1e3'), false);
+  for (const value of ['true', 'NO', 'Yes', '1', '0']) {
+    assert.ok(boolean.test(value) && csvBooleanValue(value) !== undefined, value);
+  }
+  assert.equal(boolean.test('maybe'), false);
+  assert.ok(image.test('/images/a.JPG'));
+  assert.ok(image.test('https://x.test/b.webp?w=10'));
+  assert.equal(image.test('a picture'), false);
 });
 
 test('the template states the codec’s limits and stays small', () => {
@@ -244,6 +295,11 @@ test('the template is strict TypeScript', () => {
       path.join(folder, 'astro-loaders.d.ts'),
       "declare module 'astro/loaders' {\n" +
         '  export function file(fileName: string, options?: { parser?: (text: string) => Record<string, Record<string, unknown>> | Array<Record<string, unknown>> }): { name: string; load: (context: { readonly collection: string }) => Promise<void> };\n' +
+        '}\n' +
+        // The part of zod 3 and 4 the helpers use: both versions have these, with these shapes.
+        "declare module 'astro/zod' {\n" +
+        '  interface ZodString { regex(pattern: RegExp, options?: { message?: string }): ZodString; transform<T>(map: (value: string) => T): unknown }\n' +
+        '  export const z: { string(): ZodString };\n' +
         '}\n',
     );
     const program = ts.createProgram([loaderFile, path.join(folder, 'astro-loaders.d.ts')], {

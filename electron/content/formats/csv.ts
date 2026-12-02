@@ -63,9 +63,10 @@ function rowRecords(table: ParsedTable): Record<string, string>[] {
 }
 
 /**
- * Edits are { path: [rowIndex, column], value } and { path: [rowIndex], value: DELETE }. A column
- * the file does not have cannot be written — CSV has no room for one without rewriting every
- * row's header, which is a schema change, not a content edit.
+ * Edits are { path: [rowIndex, column], value }, { path: [rowIndex], value: DELETE } and, for a new
+ * row after the last, { path: [rowCount], value: { column: value } }. A column the file does not
+ * have cannot be written — CSV has no room for one without rewriting every row's header, which is
+ * a schema change, not a content edit; a new row's values for such keys are left out.
  */
 function applyTableEdits(text: string, edits: readonly Edit[], delimiter: CsvDelimiterChoice): string {
   if (edits.length === 0) {
@@ -86,6 +87,9 @@ function applyTableEdits(text: string, edits: readonly Edit[], delimiter: CsvDel
 // The codec edit an entry edit stands for, or none when it names nothing the file has.
 function tableEditOf(table: ParsedTable, edit: Edit): readonly CsvEdit[] {
   const [row, column] = edit.path;
+  if (edit.path.length === 1 && row === table.rows.length) {
+    return insertedRow(table, edit.value);
+  }
   if (typeof row !== 'number' || row < 0 || row >= table.rows.length) {
     return [];
   }
@@ -100,13 +104,29 @@ function tableEditOf(table: ParsedTable, edit: Edit): readonly CsvEdit[] {
   return [{ kind: 'set-cell', row, column: columnIndex, value }];
 }
 
+// A new last row from a record keyed by column name; every value is written as its text.
+function insertedRow(table: ParsedTable, value: unknown): readonly CsvEdit[] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || table.columns.length === 0) {
+    return [];
+  }
+  const record: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(value));
+  const values = table.columns.map((each) => {
+    const cell = record[each.name];
+    return cell === undefined || cell === null ? '' : String(cell);
+  });
+  assert(values.length === table.columns.length, 'insertedRow: one value per column');
+  return [{ kind: 'insert-row', at: table.rows.length, values }];
+}
+
 // Cell edits first, then row removals from the last row up: every edit's row index is the one
 // the caller read, so removing a row must not shift a later edit's row.
 function ordered(changes: readonly CsvEdit[]): readonly CsvEdit[] {
   const cells = changes.filter((change) => change.kind === 'set-cell');
+  const inserts = changes.filter((change) => change.kind === 'insert-row');
   const removals = changes.flatMap((change) => (change.kind === 'remove-row' ? [change.row] : []));
   const unique = [...new Set(removals)].sort((left, right) => right - left);
-  return [...cells, ...unique.map((row): CsvEdit => ({ kind: 'remove-row', row }))];
+  // A new row goes after the last before any removal, at the place its edit named.
+  return [...cells, ...inserts, ...unique.map((row): CsvEdit => ({ kind: 'remove-row', row }))];
 }
 
 export { parseData, applyEdits, DELETE };

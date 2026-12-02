@@ -5,7 +5,7 @@
 // as a table of its items; one holding a single item opens that item. The open
 // collection stays highlighted here.
 import { ErrorToast } from '../../ui/ErrorToast';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { cmsTransport } from '../../ipc/editorEnvironment';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
@@ -22,6 +22,12 @@ import { labelize } from './cmsSchema';
 import { ConnectionLogo, Loading, useRemote, type RemoteCmsSelection } from './remoteCmsShared';
 import { COLLECTIONS, DOCUMENT_LISTS, listKey } from './remoteCmsCache';
 import { PanelHeader } from '../../ui/PanelHeader';
+import type { SourceStart } from '../../../shared/properties/cmsSources/csvSourceContract';
+import type { GeneratedSourceKind } from '../../../shared/properties/cmsSources/sourceKinds';
+import { sourceStart } from '../../ipc/remoteSource';
+import { AddSourceMenu } from './sources/AddSourceMenu';
+import { AddSourceDialog } from './sources/addSource/AddSourceDialog';
+import { SourceUndoContext, type RecordSourceUndo } from './sources/sourceUndo';
 
 interface Props {
   readonly projectPath: string;
@@ -29,12 +35,20 @@ interface Props {
   readonly selected: RemoteCmsSelection | undefined;
   readonly onOpen: (selection: RemoteCmsSelection | undefined) => void;
   readonly onClose: () => void;
+  /** The app's undo history, for a source added here; absent where the host keeps none. */
+  readonly onRecordUndo?: RecordSourceUndo | undefined;
+  /** Opens a project file in the code view (a content config written as code); absent where the host has none. */
+  readonly onOpenFile?: ((path: string) => void) | undefined;
 }
 
 export function RemoteCmsBrowser(props: Props) {
   const { projectPath, connection } = props;
   const [opening, setOpening] = useState<string | undefined>(undefined);
   const [creating, setCreating] = useState(false);
+  // The Add source dialog's kind while it is open, and the collection it added, opened once it closes.
+  const [adding, setAdding] = useState<GeneratedSourceKind | undefined>(undefined);
+  const [added, setAdded] = useState<string | undefined>(undefined);
+  const start = useSourceSupport(projectPath, { files: isAstroContent(connection) });
   const collections = useRemote(COLLECTIONS, connection.id, () => remoteCollections(projectPath, connection.id));
   useProjectChanges(connection, collections.retry);
   // A collection of one item opens that item: there is nothing to choose.
@@ -62,35 +76,77 @@ export function RemoteCmsBrowser(props: Props) {
     props.onOpen({ connection, collection: entry.name, item: undefined });
   };
   return (
-    <div className="panel-section grow">
-      <BrowserHeader
-        connection={connection}
-        onBack={() => {
-          props.onOpen(undefined);
-          props.onClose();
-        }}
-        onCreate={isAstroContent(connection) ? () => setCreating(true) : undefined}
-      />
-      <div className="panel-body">
-        {creating && <CreateCollectionRow projectPath={projectPath} onCreated={created} onCancel={() => setCreating(false)} />}
-        <Loading result={collections.result} retry={collections.retry}>
-          {(loaded) =>
-            loaded.length === 0 && isAstroContent(connection) ? (
-              !creating && <EmptyContent onCreate={() => setCreating(true)} />
-            ) : (
-              <CollectionList
-                files={isAstroContent(connection)}
-                collections={loaded}
-                selected={opening ?? props.selected?.collection}
-                onOpen={(entry) => void open(entry)}
-                onSettings={(entry) => props.onOpen(settingsOf(connection, entry))}
-              />
-            )
-          }
-        </Loading>
+    <SourceUndoContext.Provider value={props.onRecordUndo}>
+      <div className="panel-section grow">
+        <BrowserHeader
+          connection={connection}
+          onBack={() => {
+            props.onOpen(undefined);
+            props.onClose();
+          }}
+          onCreate={isAstroContent(connection) ? () => setCreating(true) : undefined}
+          addSource={isAstroContent(connection) ? <AddSourceMenu start={start} onCollection={() => setCreating(true)} onSource={setAdding} /> : undefined}
+        />
+        <div className="panel-body">
+          {creating && <CreateCollectionRow projectPath={projectPath} onCreated={created} onCancel={() => setCreating(false)} />}
+          <Loading result={collections.result} retry={collections.retry}>
+            {(loaded) =>
+              loaded.length === 0 && isAstroContent(connection) ? (
+                !creating && <EmptyContent onCreate={() => setCreating(true)} />
+              ) : (
+                <CollectionList
+                  files={isAstroContent(connection)}
+                  collections={loaded}
+                  selected={opening ?? props.selected?.collection}
+                  onOpen={(entry) => void open(entry)}
+                  onSettings={(entry) => props.onOpen(settingsOf(connection, entry))}
+                />
+              )
+            }
+          </Loading>
+        </div>
+        {adding !== undefined && (
+          <AddSourceDialog
+            projectPath={projectPath}
+            kind={adding}
+            onOpenFile={props.onOpenFile}
+            onAdded={(name) => {
+              setAdded(name);
+              collections.retry();
+            }}
+            onClose={() => {
+              setAdding(undefined);
+              if (added !== undefined) {
+                setAdded(undefined);
+                props.onOpen({ connection, collection: added, item: undefined });
+              }
+            }}
+          />
+        )}
       </div>
-    </div>
+    </SourceUndoContext.Provider>
   );
+}
+
+// What the site supports for new sources, read once when the content collections open, so the Add source menu can
+// say at once that a kind is off; it is only a hint, and the dialog reads it again.
+function useSourceSupport(projectPath: string, { files }: { readonly files: boolean }): SourceStart | undefined {
+  const [start, setStart] = useState<SourceStart | undefined>(undefined);
+  useEffect(() => {
+    if (!files) {
+      return undefined;
+    }
+    let current = true;
+    void sourceStart(projectPath).then((result) => {
+      if (current && result.ok) {
+        setStart(result.value);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [projectPath, files]);
+  return start;
 }
 
 // A collection's one item; a kept list answers at once, and only an unread one waits.
@@ -119,6 +175,8 @@ function BrowserHeader(props: {
   readonly onBack: () => void;
   /** Where a new collection is made; absent for a CMS, whose schema is its own code. */
   readonly onCreate: (() => void) | undefined;
+  /** The Add source menu, in the place of the plain + for the project's content collections. */
+  readonly addSource: React.ReactNode;
 }) {
   const { connection } = props;
   const translate = useTranslate();
@@ -134,11 +192,12 @@ function BrowserHeader(props: {
       title={sourceName(connection, translate)}
       titleHint={connection.label}
       actions={
-        props.onCreate && (
+        props.addSource ??
+        (props.onCreate && (
           <button className="ghost" title={translate('cmsRemote.collection.new')} onClick={props.onCreate}>
             <PlusIcon size={14} />
           </button>
-        )
+        ))
       }
     />
   );

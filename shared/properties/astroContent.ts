@@ -26,6 +26,24 @@ import {
   parseRemoteWrite,
   type RemoteWrite,
 } from './cmsRemote';
+import {
+  parseCsvGesture,
+  parseCsvSourceSpec,
+  parseRevision,
+  parseSourcePlanRequest,
+  parseStepDirection,
+  parseStepToken,
+  parseTablePreviewRequest,
+  type CsvGesture,
+  type CsvSourceSpec,
+  type SourcePlan,
+  type SourcePlanRequest,
+  type SourceStart,
+  type SourceStep,
+  type StepDirection,
+  type TablePreview,
+  type TablePreviewRequest,
+} from './cmsSources/csvSourceContract';
 
 /** The Astro source's id: a UUID, as every connection id is, that none is ever given. */
 export const ASTRO_CONTENT_ID = '00000000-0000-4000-8000-00000a57c0de';
@@ -61,13 +79,19 @@ export type AstroRemoteRead =
     }
   | { readonly operation: 'document'; readonly id: string }
   | { readonly operation: 'template'; readonly collection: string }
-  | { readonly operation: 'settings'; readonly collection: string };
+  | { readonly operation: 'settings'; readonly collection: string }
+  /** What the Add source dialog opens with (cmsSources/csvSourceContract.ts). */
+  | { readonly operation: 'sourceStart' }
+  | { readonly operation: 'tablePreview'; readonly preview: TablePreviewRequest }
+  /** The files a source change would write, before anything is written. */
+  | { readonly operation: 'sourcePlan'; readonly plan: SourcePlanRequest };
 
 /** What a read answers: the collections, one collection's entries, or one entry. */
-export type AstroRemoteReadAnswer = readonly RemoteCollection[] | RemoteDocumentList | RemoteDocument | CollectionSettings;
+export type AstroRemoteReadAnswer =
+  readonly RemoteCollection[] | RemoteDocumentList | RemoteDocument | CollectionSettings | SourceStart | TablePreview | SourcePlan;
 
 /** What an edit answers: the entry written, the entry made, how many went, the new collection. */
-export type AstroRemoteEditAnswer = RemoteDocument | RemoteDocumentSummary | number | RemoteCollection | CollectionSettings;
+export type AstroRemoteEditAnswer = RemoteDocument | RemoteDocumentSummary | number | RemoteCollection | CollectionSettings | SourceStep;
 
 /** What the panel changes in them: a field, a new or removed entry, a new collection. */
 export type AstroRemoteEdit =
@@ -81,7 +105,13 @@ export type AstroRemoteEdit =
       readonly operation: 'settings';
       readonly collection: string;
       readonly change: SettingsChange;
-    };
+    }
+  /** Adds a CSV source exactly as its plan showed; `revision` refuses it when the project changed since. */
+  | { readonly operation: 'sourceAdd'; readonly spec: CsvSourceSpec; readonly revision: string }
+  | { readonly operation: 'sourceRemove'; readonly collection: string; readonly revision: string }
+  /** One gesture on a CSV source's table: one write, one undo step. */
+  | { readonly operation: 'tableEdit'; readonly collection: string; readonly gesture: CsvGesture }
+  | { readonly operation: 'sourceRevert'; readonly token: string; readonly direction: StepDirection };
 
 export function parseAstroRemoteRead(input: unknown): AstroRemoteRead {
   const value = record(input);
@@ -98,6 +128,12 @@ export function parseAstroRemoteRead(input: unknown): AstroRemoteRead {
       return { operation: 'settings', collection: parseRemoteCollectionName(value['collection']) };
     case 'template':
       return { operation: 'template', collection: parseRemoteCollectionName(value['collection']) };
+    case 'sourceStart':
+      return { operation: 'sourceStart' };
+    case 'tablePreview':
+      return { operation: 'tablePreview', preview: parseTablePreviewRequest(value['preview']) };
+    case 'sourcePlan':
+      return { operation: 'sourcePlan', plan: parseSourcePlanRequest(value['plan']) };
     case 'document': {
       const id = parseRemoteDocumentId(value['id']);
       // Every entry id holds its collection before a dot (astroRemoteService.ts);
@@ -138,6 +174,14 @@ export function parseAstroRemoteEdit(input: unknown): AstroRemoteEdit {
       };
     case 'createCollection':
       return { operation: 'createCollection', name: parseAstroCollectionName(value['name']) };
+    case 'sourceAdd':
+      return { operation: 'sourceAdd', spec: parseCsvSourceSpec(value['spec']), revision: parseRevision(value['revision']) };
+    case 'sourceRemove':
+      return { operation: 'sourceRemove', collection: parseRemoteCollectionName(value['collection']), revision: parseRevision(value['revision']) };
+    case 'tableEdit':
+      return { operation: 'tableEdit', collection: parseRemoteCollectionName(value['collection']), gesture: parseCsvGesture(value['gesture']) };
+    case 'sourceRevert':
+      return { operation: 'sourceRevert', token: parseStepToken(value['token']), direction: parseStepDirection(value['direction']) };
     default:
       throw new Error('Unknown content collection edit.');
   }

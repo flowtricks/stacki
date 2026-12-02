@@ -418,15 +418,23 @@ test('an empty data file takes its first record, and other formats are refused',
   const root = project({
     'src/data/sermons.json': '[]\n',
     'src/data/notes.toml': '[a]\ntitle = "A"\n',
+    'src/data/rows.csv': 'id,title,body\r\nfirst,First,"a, b"\r\n',
   });
   const sermons = { name: 'sermons', loader: { kind: 'file', file: 'src/data/sermons.json' } };
   const notes = { name: 'notes', loader: { kind: 'file', file: 'src/data/notes.toml' } };
-  const content = service(root, [sermons, notes]);
+  const rows = { name: 'rows', loader: { kind: 'file', file: 'src/data/rows.csv' } };
+  const content = service(root, [sermons, notes, rows]);
   const made = await content.create('sermons');
   const written = JSON.parse(fs.readFileSync(path.join(root, 'src/data/sermons.json'), 'utf8'));
   assert.deepEqual(written, [{ id: 'untitled', title: 'Untitled' }]);
   assert.equal((await content.documents('sermons')).documents[0].id, made.id);
-  await assert.rejects(() => content.create('notes'), /JSON and YAML files, not toml/);
+  await assert.rejects(() => content.create('notes'), /JSON, YAML and CSV files, not toml/);
+  // A CSV data file takes a new last row and gives one up, through the shared codec: the other lines, their CRLF
+  // endings and their quoting stay as they were.
+  const row = await content.create('rows');
+  assert.equal(fs.readFileSync(path.join(root, 'src/data/rows.csv'), 'utf8'), 'id,title,body\r\nfirst,First,"a, b"\r\nuntitled,Untitled,\r\n');
+  await content.remove([row.id]);
+  assert.equal(fs.readFileSync(path.join(root, 'src/data/rows.csv'), 'utf8'), 'id,title,body\r\nfirst,First,"a, b"\r\n');
 });
 
 test('exported keys that start with a digit or hold dashes are fields like any other', () => {
@@ -479,4 +487,24 @@ test('a list read with columns carries each entry’s values, references by name
     order: 2,
     name: 'Ada',
   });
+});
+
+test('a field holding each entry’s own id is its address, not a reference to itself', () => {
+  const { withInferredReferences } = require('#dist/electron/content/astroRecordReferences.js');
+  const record = (id, title, data) => ({ id, title, data, file: 'src/data/team.csv', format: 'csv', locator: [] });
+  const team = {
+    name: 'team',
+    entries: [
+      record('anna', 'Anna Berg', { slug: 'anna', name: 'Anna Berg', mentor: 'ben' }),
+      record('ben', 'Ben Ode', { slug: 'ben', name: 'Ben Ode', mentor: 'anna' }),
+    ],
+  };
+  const text = (name) => ({ name, title: name, description: '', required: false, rules: [], type: { kind: 'string', options: [] } });
+  const [slug, mentor] = withInferredReferences([text('slug'), text('mentor')], team, [team]);
+  assert.deepEqual(slug.type, { kind: 'string', options: [] }, 'the address column stays text');
+  assert.deepEqual(
+    mentor.type.options.map((option) => option.title),
+    ['Anna Berg', 'Ben Ode'],
+    'a field naming other entries is still a choice of their titles',
+  );
 });

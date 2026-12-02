@@ -23,6 +23,8 @@ export interface RemoteRows {
   readonly requestAll: (ids: readonly string[]) => void;
   /** Shows a value the table already knows (a write's answer) without reading. */
   readonly remember: (document: RemoteDocument) => void;
+  /** Reads the rows on screen again: a write changed values no answer carried (a CSV gesture, its undo). */
+  readonly reread: () => void;
 }
 
 export function useRemoteRows(projectPath: string, connectionId: string): RemoteRows {
@@ -68,13 +70,21 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
       });
     }
   }, [projectPath, connectionId]);
+  const shown = useRef<readonly string[]>([]);
   const request = useCallback(
     (ids: readonly string[]) => {
+      shown.current = ids.slice(0, TABLE_LIMITS.readsQueuedMax);
       queue.current = ids.filter((id) => !fresh.current.has(id)).slice(0, TABLE_LIMITS.readsQueuedMax);
       pump();
     },
     [pump],
   );
+  const reread = useCallback(() => {
+    // Every row is read again when it next shows; the ones on screen now, at once.
+    fresh.current.clear();
+    queue.current = shown.current;
+    pump();
+  }, [pump]);
   const requestAll = useCallback(
     (ids: readonly string[]) => {
       background.current = ids.filter((id) => !fresh.current.has(id)).slice(0, TABLE_LIMITS.readsForViewMax);
@@ -93,5 +103,5 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
     },
     [connectionId],
   );
-  return { version, documentOf, request, requestAll, remember };
+  return { version, documentOf, request, requestAll, remember, reread };
 }

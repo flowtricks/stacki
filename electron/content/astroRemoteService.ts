@@ -50,6 +50,22 @@ import { applyRename, entryRenameLock, planRename } from './contentRefs';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described, messageRef, type Described } from '../../shared/properties/i18n/messageRef';
 import { ENTRY_SLUG_LIMITS, splitEntryId, type EntrySlug } from '../../shared/properties/entrySlug';
+import { rowOrderIsPageOrder } from '../../shared/properties/cmsSources/astroSupport';
+import type {
+  CellInput,
+  CsvGesture,
+  CsvSourceSpec,
+  SourcePlan,
+  SourcePlanRequest,
+  SourceStart,
+  SourceStep,
+  StepDirection,
+  TablePreview,
+  TablePreviewRequest,
+} from '../../shared/properties/cmsSources/csvSourceContract';
+import { installedAstroVersion } from './sources/astroInstalled';
+import { csvSourceService } from './sources/csvSourceService';
+import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
   readonly collections: () => Promise<RemoteCollection[]>;
@@ -67,6 +83,16 @@ export interface AstroRemoteService {
   /** A collection's settings (astroCollectionSettings.ts), and a change to them. */
   readonly settings: (name: string) => Promise<CollectionSettings>;
   readonly changeSettings: (name: string, change: SettingsChange) => Promise<CollectionSettings>;
+  /** The Add source dialog's reads (cmsSources/csvSourceContract.ts). */
+  readonly sourceStart: () => Promise<SourceStart>;
+  readonly tablePreview: (request: TablePreviewRequest) => Promise<TablePreview>;
+  readonly sourcePlan: (request: SourcePlanRequest) => Promise<SourcePlan>;
+  /** Adds or removes a CSV source as its reviewed plan said; one undo step each. */
+  readonly sourceAdd: (spec: CsvSourceSpec, revision: string) => Promise<SourceStep>;
+  readonly sourceRemove: (collection: string, revision: string) => Promise<SourceStep>;
+  /** One gesture on a CSV source's table: one write, one undo step. */
+  readonly tableEdit: (collection: string, gesture: CsvGesture) => Promise<SourceStep>;
+  readonly sourceRevert: (token: string, direction: StepDirection) => Promise<SourceStep>;
 }
 
 /**
@@ -135,6 +161,12 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     }
     return { collection, entry };
   };
+  const sources = csvSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    documentId,
+  });
+  // A CSV source's rows change through its own gestures, which check page addresses and keep the file's layout.
+  const csvSource = (collection: Collection) => csvSourceOptions(collection.loader) !== undefined;
   const document = async (id: string) => {
     const { collection, entry } = await located(id);
     const collections = await editable();
@@ -150,6 +182,13 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     write: async (write) => {
       const { collection, entry } = await located(write.id);
       writable(collection);
+      if (csvSource(collection)) {
+        const step = sources.edit(collection, { kind: 'cells', cells: [{ row: write.id, field: write.field, value: cellInput(write.value) }] });
+        assert(step.undo.length > 0, 'A written cell is a step');
+        // A new address is a new id: the entry is read again under the id its row now gives it.
+        const moved = listEntries(projectPath, collection).entries.find((each) => each.locator[0] === entry.locator[0]);
+        return document(documentId(collection.name, moved?.id ?? entry.id));
+      }
       writeField(projectPath, { collection, entry, write });
       return document(write.id);
     },
@@ -164,16 +203,46 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       }
       return document(documentId(collection.name, to));
     },
-    create: async (name) => createEntry(projectPath, writable(await collectionNamed(name))),
+    create: async (name) => {
+      const collection = writable(await collectionNamed(name));
+      if (!csvSource(collection)) {
+        return createEntry(projectPath, collection);
+      }
+      const step = sources.edit(collection, { kind: 'add-row', values: [] });
+      const made = listEntries(projectPath, collection).entries.find((entry) => entry.id === step.row);
+      assert(made !== undefined, 'A row a gesture added is listed');
+      return summaryOf(projectPath, collection.name, made);
+    },
     remove: async (ids) => {
       const found = await Promise.all(ids.map(located));
       for (const each of found) {
         writable(each.collection);
       }
-      return removeEntries(projectPath, host, found);
+      const csv = found.filter((each) => csvSource(each.collection));
+      for (const name of new Set(csv.map((each) => each.collection.name))) {
+        const rows = csv.filter((each) => each.collection.name === name);
+        const collection = rows[0]?.collection;
+        assert(collection !== undefined, 'A group of rows has its collection');
+        sources.edit(collection, { kind: 'remove-rows', rows: rows.map((each) => documentId(name, each.entry.id)) });
+      }
+      const rest = found.filter((each) => !csvSource(each.collection));
+      return csv.length + (rest.length === 0 ? 0 : await removeEntries(projectPath, host, rest));
     },
     settings: async (name) => readCollectionSettings(projectPath, name),
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
+    sourceStart: () => sources.start(),
+    tablePreview: async (request) => sources.preview(request),
+    sourcePlan: (request) => sources.plan(request),
+    sourceAdd: (spec, revision) => sources.add(spec, revision),
+    sourceRemove: (name, revision) => sources.remove(name, revision),
+    tableEdit: async (name, gesture) => {
+      const collection = writable(await collectionNamed(name));
+      if (!csvSource(collection)) {
+        throw new DescribedError(described('cmsSources.refusal.notASource', { subject: name }));
+      }
+      return sources.edit(collection, gesture);
+    },
+    sourceRevert: async (token, direction) => sources.revert(token, direction),
     createCollection: async (name) => {
       const config = await host.readConfig();
       if (config.collections.some((collection) => collection.name === name)) {
@@ -183,6 +252,14 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       return { name, count: 0, icon: undefined };
     },
   };
+}
+
+// A value the item editor writes, as a spreadsheet cell can hold it.
+function cellInput(value: RemoteValue | undefined): CellInput {
+  if (value === undefined || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  throw new DescribedError(described('cmsSources.table.fieldGone'));
 }
 
 /** An entry's remote id: its collection, then a short hash of its Astro id. */
@@ -244,9 +321,14 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     return cells === undefined ? summary : { ...summary, cells };
   });
   assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
-  // Never orderable: Astro 6 and 7 sort getCollection() by id, so a dragged order would not show on the page
-  // (rowOrderIsPageOrder in cmsSources/astroSupport.ts); a page loop sorts by a field instead.
-  return source === undefined ? { documents, orderable: false } : { documents, orderable: false, source };
+  // Astro 6 and 7 sort getCollection() by id, so a dragged order would not show on the page (rowOrderIsPageOrder in
+  // cmsSources/astroSupport.ts): only an editable CSV source on Astro 5 keeps its rows in page order.
+  const orderable =
+    source?.kind === 'csv-file' &&
+    source.access.kind === 'edit' &&
+    csvSourceOptions(collection.loader) !== undefined &&
+    rowOrderIsPageOrder(installedAstroVersion(projectPath));
+  return source === undefined ? { documents, orderable: false } : { documents, orderable, source };
 }
 
 async function listWithColumns(

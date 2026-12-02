@@ -49,3 +49,24 @@
 .cms-table-view.is-read-only .cms-table-scroller [role='gridcell'] {
   cursor: default;
 }
+
+/* A CSV cell a spreadsheet app might run as a formula: a tint, with the reason in its tooltip. */
+.cms-table-formula {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+}
+
+/* Where a CSV source's settings say its columns change in the table. */
+.remote-cms-settings-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-size: 12px;
+}

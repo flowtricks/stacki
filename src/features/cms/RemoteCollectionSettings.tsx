@@ -5,6 +5,8 @@
 // Save collection (settingsDraft.ts), which takes any field form still open and
 // writes them to the content config, with the entries and code that depend on
 // them (astroCollectionSettings.ts).
+import type { CmsSourceKind } from '../../../shared/properties/cmsSources/sourceKinds';
+import { RemoveSourceDialog } from './sources/RemoveSourceDialog';
 import InfoHint from '../../ui/InfoHint';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,7 +20,7 @@ import Dropdown from '../../ui/Dropdown';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from '../../ui/delayedTooltip';
 import FittedTooltip from '../../ui/FittedTooltip';
 import { ErrorToast } from '../../ui/ErrorToast';
-import { ChevronLeftIcon, CopyIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
+import { ChevronLeftIcon, CopyIcon, DragIcon, PlusIcon, TableViewIcon, TrashIcon } from '../../ui/Icons';
 import useListReorder from '../../ui/useListReorder';
 import { labelize } from './cmsSchema';
 import { nameInSentence } from './remoteFieldTypes';
@@ -45,10 +47,14 @@ export function RemoteCollectionSettings(props: {
   readonly onSelect: (selection: RemoteCmsSelection | undefined) => void;
   /** After a save that went through whole, before the items show again. */
   readonly onSaved: () => void;
+  /** Where the collection's rows come from; a CSV source's columns change in its table, and it is removed, not deleted. */
+  readonly sourceKind?: CmsSourceKind | undefined;
 }) {
   const { selection } = props;
   const translate = useTranslate();
   const editing = useSettingsDraft(props);
+  const csv = props.sourceKind === 'csv-file';
+  const [removing, setRemoving] = useState(false);
   const { draft, error } = editing;
   return (
     <div className="cms-detail remote-cms-settings">
@@ -87,16 +93,38 @@ export function RemoteCollectionSettings(props: {
           ) : (
             <>
               <CollectionName settings={draft} name={editing.name} onName={editing.setName} />
-              <FieldList key={editing.formRound} settings={draft} collections={editing.collections} onChange={editing.stage} onForm={editing.reportForm} />
+              {csv ? (
+                // A CSV source's columns are its file's: they change in the table's column menu, file and schema together.
+                <div className="remote-cms-settings-note">
+                  <TableViewIcon size={13} /> {translate('cmsSources.settings.columnsInTable')}
+                </div>
+              ) : (
+                <FieldList key={editing.formRound} settings={draft} collections={editing.collections} onChange={editing.stage} onForm={editing.reportForm} />
+              )}
               <div className="remote-cms-settings-danger">
-                <button className="danger" disabled={editing.saving} onClick={() => void editing.remove()}>
-                  <TrashIcon size={12} /> {translate('cmsRemote.settings.deleteCollection')}
-                </button>
+                {csv ? (
+                  <button className="danger" disabled={editing.saving} onClick={() => setRemoving(true)}>
+                    <TrashIcon size={12} /> {translate('cmsSources.remove.action')}
+                  </button>
+                ) : (
+                  <button className="danger" disabled={editing.saving} onClick={() => void editing.remove()}>
+                    <TrashIcon size={12} /> {translate('cmsRemote.settings.deleteCollection')}
+                  </button>
+                )}
               </div>
             </>
           )}
         </div>
       </div>
+      {removing && (
+        <RemoveSourceDialog
+          projectPath={props.projectPath}
+          collection={selection.collection}
+          label={labelize(selection.collection)}
+          onRemoved={() => props.onSelect(undefined)}
+          onClose={() => setRemoving(false)}
+        />
+      )}
     </div>
   );
 }

@@ -93,6 +93,9 @@ const posts = defineCollection({ loader: glob({ base: './src/content/posts', pat
 const people = defineCollection({ loader: file('src/data/people.json') });
 const team = defineCollection({ loader: tableFile('src/data/team.csv', { delimiter: 'comma', idColumn: 'slug' }) });
 const teamCapped = defineCollection({ loader: file('src/data/team.csv', { parser: tableParser({ delimiter: 'comma', idColumn: 'slug', rowsMax: 2 }) }) });
+const teamLoud = defineCollection({
+  loader: file('src/data/team.csv', { parser: (text: string) => tableParser({ delimiter: 'comma', idColumn: 'slug' })(text).map((row) => ({ ...row, id: String(row.id).toUpperCase() })) }),
+});
 const products = defineCollection({
   loader: restLoader({ url: 'https://api.example.com/products', itemsPath: 'items', idField: 'id', offline: [{ id: 'mug', title: 'Mug' }, { id: 'cap', title: 'Cap' }] }),
 });
@@ -104,7 +107,7 @@ const tricky = defineCollection({
   loader: { name: 'stacki-rest', get source() { throw new Error('a getter the reader must not run'); }, load: async ({ store }: any) => { store.clear(); } },
 });
 
-export const collections = { posts, people, team, teamCapped, products, news, events, tricky };
+export const collections = { posts, people, team, teamCapped, teamLoud, products, news, events, tricky };
 `;
 
 const PEOPLE = JSON.stringify([
@@ -117,7 +120,7 @@ const PEOPLE = JSON.stringify([
 
 const PAGE = `---
 import { getCollection } from 'astro:content';
-const names = ['posts', 'people', 'team', 'teamCapped', 'products', 'news', 'events', 'tricky'];
+const names = ['posts', 'people', 'team', 'teamCapped', 'teamLoud', 'products', 'news', 'events', 'tricky'];
 const out: Record<string, string[]> = {};
 for (const name of names) { out[name] = (await getCollection(name as any)).map((entry: any) => entry.id); }
 ---
@@ -190,12 +193,15 @@ test('every loader shape is recognised, with the access its listing gets', realO
   assert.equal(scan.people.source.kind, 'data-file');
   assert.deepEqual(scan.people.ids, ['ben', '7', 'anna']);
   assert.equal(scan.people.source.skippedRows, 2);
-  // G1 + G3 + G5: the wrapper keeps Stacki's descriptor; the old line reader splits the multi-line cell, so the
-  // build's three rows are listed read-only instead of four editable ones.
+  // G1 + G3 + G5: the wrapper keeps Stacki's descriptor, and Stacki reads the file through the shared codec the way
+  // the descriptor says (the multi-line cell stays one row), so the build check agrees and the rows stay editable.
   assert.equal(scan.team.recognized.kind, 'csv-file');
-  assert.deepEqual(scan.team.recognized.config, { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug' });
+  assert.deepEqual(scan.team.recognized.config, { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' });
   assert.deepEqual(scan.team.ids, ['zed', 'anna', 'ben']);
-  assert.deepEqual(scan.team.source.access, { kind: 'read', reason: 'differs-from-build' });
+  assert.deepEqual(scan.team.source.access, { kind: 'edit' });
+  // A parser Stacki did not write that makes other ids than Stacki reads: the build's rows, read-only.
+  assert.deepEqual(scan.teamLoud.ids, ['ZED', 'ANNA', 'BEN']);
+  assert.deepEqual(scan.teamLoud.source.access, { kind: 'read', reason: 'differs-from-build' });
   // G5: a parser that throws is the errored state, with no rows.
   assert.deepEqual(scan.teamCapped.ids, []);
   assert.deepEqual(scan.teamCapped.source.access, { kind: 'read', reason: 'parser-failed', detail: 'More than 2 rows.' });
@@ -225,6 +231,7 @@ test('the remote service lists every source, and refuses writes to read-only one
       ['people', 'data-file', 3],
       ['team', 'csv-file', 3],
       ['teamCapped', 'csv-file', 0],
+      ['teamLoud', 'data-file', 3],
       ['products', 'rest-api', 0],
       ['news', 'code-loader', 0],
       ['events', 'code-loader', 0],
@@ -236,13 +243,20 @@ test('the remote service lists every source, and refuses writes to read-only one
   assert.equal(products.orderable, false);
   const capped = await service.documents('teamCapped');
   assert.equal(capped.source?.access.reason, 'parser-failed');
-  const team = await service.documents('team');
-  assert.equal(team.documents.length, 3);
+  const loud = await service.documents('teamLoud');
+  assert.equal(loud.documents.length, 3);
   const teamFile = fs.readFileSync(path.join(projectPath, 'src/data/team.csv'), 'utf8');
-  await assert.rejects(service.write({ id: team.documents[0].id, field: 'name', value: 'Changed' }), /read-only/);
+  await assert.rejects(service.write({ id: loud.documents[0].id, field: 'name', value: 'Changed' }), /read-only/);
   await assert.rejects(service.create('products'), /read-only/);
-  await assert.rejects(service.remove([team.documents[1].id]), /read-only/);
+  await assert.rejects(service.remove([loud.documents[1].id]), /read-only/);
   assert.equal(fs.readFileSync(path.join(projectPath, 'src/data/team.csv'), 'utf8'), teamFile, 'a refused write leaves the file untouched');
+  // Stacki's own CSV source takes a write through its gesture: one cell, every other byte kept.
+  const team = await service.documents('team');
+  assert.deepEqual(team.source?.access, { kind: 'edit' });
+  await service.write({ id: team.documents[1].id, field: 'name', value: 'Anna Smith' });
+  const written = fs.readFileSync(path.join(projectPath, 'src/data/team.csv'), 'utf8');
+  assert.notEqual(written, teamFile);
+  assert.equal(written.split('\n').filter((line, index) => line !== teamFile.split('\n')[index]).length, 1, 'one line differs');
   // An editable source still takes its writes.
   const people = await service.documents('people');
   await service.write({ id: people.documents[0].id, field: 'name', value: 'Benjamin' });

@@ -960,6 +960,8 @@ export function CmsTab({ app }: { readonly app: ShellView }) {
   return (
     <CmsPanel
       project={app.project}
+      onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
+      onOpenFile={(rel) => void app.openProjectFile(rel)}
       selectedRel={app.cmsRel}
       selectedContent={app.contentName}
       selectedRemote={app.cmsRemote}
