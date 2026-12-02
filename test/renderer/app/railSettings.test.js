@@ -178,6 +178,8 @@ const CHORDS = {
   robots: '⌥T',
   sitemap: '⌥X',
   fonts: '⌥Y',
+  site: '⌥W',
+  redirects: '⌥L',
 };
 
 test('no two chords are the same, the preview toggle among them', () => {

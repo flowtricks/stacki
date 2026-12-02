@@ -38,6 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': 'Proje ayarları (gizli anahtarlar, MCP sunucuları)',
   'roles.feature.panelSearchFiles': 'Robots.txt ve site haritası',
   'roles.feature.panelFonts': 'Yazı tipleri',
+  'roles.feature.panelSiteSettings': 'Site ayarları ve yönlendirmeler',
   'roles.feature.panelStyle': 'Stil paneli',
   'roles.feature.panelSettings': 'Ayarlar paneli',
   'roles.feature.pageCreate': 'Sayfa oluştur',

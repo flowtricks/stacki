@@ -8,6 +8,7 @@ import { settingsViewsOf } from '../../lib/roleAccess';
 import { can } from '../../../shared/properties/projectRoles';
 import { DesktopSearchFiles } from './DesktopSearchFiles';
 import { DesktopFonts } from './DesktopFonts';
+import { DesktopSiteSettings } from './DesktopSiteSettings';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
 import { shortcutOf } from '../railShortcuts';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -23,8 +24,11 @@ export default function DesktopSettings({
   onOpenPanel,
   componentOpen,
   pushCommand,
+  openFile,
 }: {
-  /** The app's undo, which the robots.txt, sitemap and font changes join. */
+  /** Opens a project file in the code window (the Site and Redirects screens' "Open as code"). */
+  readonly openFile?: ((file: string) => void) | undefined;
+  /** The app's undo, which the robots.txt, sitemap, font, site setting and redirect changes join. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
   readonly showToast: (message: string, kind?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -52,6 +56,8 @@ export default function DesktopSettings({
         robots: shortcutOf('robots'),
         sitemap: shortcutOf('sitemap'),
         fonts: shortcutOf('fonts'),
+        site: shortcutOf('site'),
+        redirects: shortcutOf('redirects'),
       }}
       renderSearchFiles={(view) => (
         <DesktopSearchFiles
@@ -70,6 +76,17 @@ export default function DesktopSettings({
           assets={can(role, 'panel:assets')}
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
           notify={(message) => showToast(message, 'success')}
+        />
+      )}
+      renderSite={(view) => (
+        <DesktopSiteSettings
+          key={view}
+          view={view}
+          projectPath={projectPath}
+          code={can(role, 'code:edit')}
+          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+          notify={(message) => showToast(message, 'success')}
+          openFile={can(role, 'code:edit') ? openFile : undefined}
         />
       )}
       renderInstructions={(context) => <InstructionsSections projectPath={projectPath} context={context} showToast={showToast} />}

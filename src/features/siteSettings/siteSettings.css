@@ -1,0 +1,123 @@
+/* The Site settings screen, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css). Settings are set
+   apart by background fills, as across the app; none draws a border or a divider. It lives in the Settings panel's
+   width (260px and up), so every row wraps rather than scrolls sideways. */
+.site-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.site-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.site-field-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  min-width: 0;
+}
+.site-field-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.site-input {
+  width: 100%;
+  min-width: 0;
+}
+.site-input:disabled {
+  opacity: 0.7;
+}
+/* Not set: Astro's default shows as the placeholder, quieter than a written value. */
+.site-field[data-state='unset'] .site-input::placeholder {
+  color: var(--text-faint);
+}
+.site-dropdown {
+  width: 100%;
+  min-width: 0;
+}
+.site-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.site-code-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.site-written {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 10.5px;
+}
+.site-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.site-link:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.site-fact {
+  min-width: 0;
+}
+.site-fact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+}
+.site-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.site-tag {
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+.site-review-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.site-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.site-review-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
