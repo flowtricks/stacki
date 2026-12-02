@@ -107,6 +107,17 @@ export async function askPreviewContext(): Promise<CanvasPageContext | undefined
   });
 }
 
+/**
+ * Tells the frame showing the page to set its scroll aside as a component canvas opens over it (`stash`), or, from
+ * the canvas, to give it back to the page's next document as the canvas closes to it (`restore`;
+ * electron/preload/frameScrollMemory.ts). Nothing answers: a frame that misses it starts at the top, as before.
+ */
+export function tellPreviewScroll(step: 'stash' | 'restore'): void {
+  const type = step === 'stash' ? 'avb:scroll-stash' : 'avb:scroll-return';
+  assert(type.startsWith('avb:scroll-'), 'A scroll word is one of the frame’s own');
+  firstFrameWindow()?.postMessage({ type }, '*');
+}
+
 function firstFrameWindow(): Window | undefined {
   for (const element of frames.values()) {
     const target = element()?.contentWindow;

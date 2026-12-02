@@ -13,12 +13,15 @@ export function usePreviewSource(
   morphs: (before: string, after: string) => boolean = defaultsPreviewTransition,
 ) {
   const previous = useRef(url);
-  const [source, setSource] = useState({ requested: url, frameURL: url });
+  // `morph` is the decision for the latest change of `url`, taken once, in render: the effect must send the patch
+  // exactly when the render kept the frame's address, or the frame both navigates and patches (a host rule that reads
+  // app state may answer differently a moment later).
+  const [source, setSource] = useState({ requested: url, frameURL: url, morph: false });
   // Resolve native navigation before committing children, so the runtime registers
   // the replacement window rather than sending new-page queries to the old one.
   if (source.requested !== url) {
-    const morph = source.requested && url && morphs(source.requested, url);
-    setSource({ requested: url, frameURL: morph ? source.frameURL : url });
+    const morph = source.requested !== undefined && url !== undefined && morphs(source.requested, url);
+    setSource({ requested: url, frameURL: morph ? source.frameURL : url, morph });
   }
   useEffect(() => {
     const before = previous.current;
@@ -26,10 +29,10 @@ export function usePreviewSource(
     if (before === url) {
       return;
     }
-    if (before && url && morphs(before, url)) {
+    if (before && url && source.requested === url && source.morph) {
       send({ type: 'avb:preview-route', url });
     }
-  }, [url, send, morphs]);
+  }, [url, send, source]);
   return {
     url: source.frameURL,
     loaded: () => {

@@ -72,7 +72,7 @@ import {
   type ComponentCanvasControl,
 } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { cleanError } from '../../lib/cleanError';
-import { askPreviewContext } from '../../features/preview/previewFrames';
+import { askPreviewContext, tellPreviewScroll } from '../../features/preview/previewFrames';
 import { EMPTY_CANVAS_CONTEXT, type CanvasPageContext } from '../../../shared/properties/canvasPageContext';
 import { canvasSettingsStore, type CanvasChange, type CanvasSettingsIo, type CanvasSettingsStore } from '../model/canvasSettingsStore';
 import { nodeAtPath } from '../../editor/editorTree';
@@ -205,6 +205,10 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
       // A canvas opened from a canvas keeps the context of the page the first was opened from: the frame shows a canvas.
       const keptContext = current.kind === 'open' ? writes.current.context : undefined;
       setState({ kind: 'opening', component: component.path });
+      // The page sets its scroll aside, for Close canvas to put it back; a canvas opened from a canvas keeps the page's.
+      if (kept === undefined) {
+        tellPreviewScroll('stash');
+      }
       // The canvas pane shows the canvas's placeholder in this frame, until its page has drawn (ComponentCanvasCover.tsx).
       noteCanvasDrawing('drawing');
       void (kept === undefined ? Promise.resolve() : retire(current))
@@ -756,6 +760,8 @@ async function canvasTree(pagePath: string, source: string): Promise<CanvasTree>
 }
 
 async function returnTo(app: ShellView, back: Origin, translate: Translator): Promise<void> {
+  // Said to the canvas's document while it is still the frame's: the page's next document opens where it was left.
+  tellPreviewScroll('restore');
   // The page comes back at the device and width it was left at: the canvas draws at the pane's own width.
   if (back.device === 'custom' && back.customWidth !== undefined) {
     app.requestCanvasWidth(back.customWidth);
