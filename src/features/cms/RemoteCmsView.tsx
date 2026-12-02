@@ -339,7 +339,7 @@ function useItemTable(
   };
 }
 
-function TableHead(props: {
+export function TableHead(props: {
   readonly title: string;
   readonly query: string;
   readonly onQuery: (query: string) => void;
@@ -387,13 +387,18 @@ function TableHead(props: {
           onChange={(event) => props.onQuery(event.target.value)}
         />
       </label>
-      <ItemsViewToggle />
       {props.access.kind === 'read' ? (
         // A read-only source: no choosing to delete, no new item; why, and Refresh, instead.
-        <ReadOnlyTools access={props.access} />
+        <>
+          <ItemsViewToggle />
+          <ReadOnlyTools access={props.access} />
+        </>
       ) : (
         <>
+          {/* Select comes first, so it is first in the tab order, and the view toggle follows it;
+              the row is a flex row, so in a right-to-left language both swap sides together. */}
           <button onClick={() => props.onChoose(new Set())}>{translate('cmsRemote.view.select')}</button>
+          <ItemsViewToggle />
           <button className="primary" onClick={props.onCreate}>
             <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
           </button>
