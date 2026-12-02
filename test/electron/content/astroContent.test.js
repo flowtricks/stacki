@@ -193,17 +193,23 @@ function service(root, collections, trashed = []) {
   });
 }
 
-test('collections in files are listed with their counts; one built by code is not', async () => {
+test('collections in files are listed with their counts and source kinds; one built by code is listed read-only', async () => {
   const root = project({
     'src/content/blog/first.md': '---\ntitle: First\n---\nHello\n',
     'src/content/blog/2024/second.md': '---\ntitle: Second\n---\n',
     'src/data/people.json': '[{"id":"ada","name":"Ada"},{"id":"alan","name":"Alan"}]',
   });
   const collections = await service(root, [BLOG, PEOPLE, LIVE]).collections();
+  // A loader in the project's code builds its rows on every sync: it is listed (facts G6), with no rows Stacki can
+  // know without running it, and its listing is read-only.
   assert.deepEqual(collections, [
-    { name: 'blog', count: 2, icon: undefined },
-    { name: 'people', count: 2, icon: undefined },
+    { name: 'blog', count: 2, icon: undefined, sourceKind: 'content-collection' },
+    { name: 'people', count: 2, icon: undefined, sourceKind: 'data-file' },
+    { name: 'live', count: 0, icon: undefined, sourceKind: 'code-loader' },
   ]);
+  const live = parseRemoteDocumentList(await service(root, [BLOG, PEOPLE, LIVE]).documents('live'));
+  assert.deepEqual(live.documents, []);
+  assert.deepEqual(live.source, { kind: 'code-loader', access: { kind: 'read', reason: 'built-by-code' }, skippedRows: 0 });
 });
 
 test('an entry reads as a remote document and writes one field or its body in place', async () => {

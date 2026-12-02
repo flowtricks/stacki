@@ -7,7 +7,7 @@ import { definedFields, record } from '../../shared/core/boundary';
 import { assert } from '../../shared/core/assert';
 import { parseValidationResult, parseContentConfig, parseSampleEntry, parseSampleValue } from '../app/mainValidation';
 import { resolveImport } from '../content/cmsRefs';
-import { readContentConfig, validateEntry } from '../content/contentConfig';
+import { readContentConfig, runCollectionParser, validateEntry } from '../content/contentConfig';
 import { listEntriesSliced, writeEntry, countEntriesSliced, coveredPathsSliced } from '../content/contentEntries';
 import { createSliceClock } from '../lib/slicedWork';
 import { planRename, applyRename } from '../content/contentRefs';
@@ -42,6 +42,7 @@ function registerContentRemoteHandlers({ ipcMain, noteAppWrite, send, shell }: P
     astroRemoteService(projectPath, {
       readConfig: async () => parseContentConfig(await readContentConfig(projectPath)),
       trash: (file) => shell.trashItem(file),
+      runParser: (collection, text) => runCollectionParser(projectPath, { collection, text }),
     });
   ipcMain.handle('content:remoteRead', async (_event, { projectPath, request }) => answered(() => readRemote(service(projectPath), request)));
   ipcMain.handle('content:remoteEdit', async (_event, { projectPath, request }) => {

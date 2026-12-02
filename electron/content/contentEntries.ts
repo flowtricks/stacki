@@ -17,6 +17,8 @@ import * as yamlFormat from './formats/yaml';
 import * as tomlFormat from './formats/toml';
 import * as csvFormat from './formats/csv';
 import * as ndjsonFormat from './formats/ndjson';
+import type { BuildCheck } from './sources/buildCheck';
+import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
 
 // Finding, reading and writing the entries of a content collection.
 //
@@ -162,6 +164,8 @@ export interface ContentCollection {
   readonly loader?: LoaderInfo;
   readonly editable?: boolean;
   readonly schema?: unknown;
+  /** What the build makes of a parsed file() collection, when the config reader was asked (sources/buildCheck.ts). */
+  readonly build?: BuildCheck;
 }
 
 export interface Entry {
@@ -196,6 +200,15 @@ export interface ListResult {
   readonly parsed?: boolean;
   readonly parserNote?: string | undefined;
   readonly parserNoteRef?: MessageRef | undefined;
+  /** Rows in the file the build leaves out: no id or slug, or an id a later row repeats. */
+  readonly skippedRows?: number;
+  /**
+   * How Stacki's reading of a parsed file compares with the build's: `matches` keeps it editable; `differs` lists
+   * the build's rows read-only, since a save addressed by Stacki's row positions could land on another row; `threw`
+   * is the errored state, with `failure` the parser's words.
+   */
+  readonly buildCheck?: 'matches' | 'differs' | 'threw';
+  readonly failure?: string;
 }
 
 function idNoteFields(problem: Described): Pick<ListResult, 'idNote' | 'idNoteRef'> {
@@ -312,35 +325,31 @@ interface RawRecord {
 //   { key: { … } }       → the key itself
 //   anything else        → any object with an id, wherever it sits, which is
 //                          what a parser-shaped file looks like.
-function locateRecords(data: unknown): { shape: string; records: RawRecord[] } {
+function locateRecords(data: unknown): { shape: string; records: RawRecord[]; skipped: number } {
   const list = toArray(data);
   if (list) {
-    if (!list.length || !list.every(isPlainObject)) {
-      return { shape: 'array', records: [] };
-    }
+    // Astro's own rule (astroEntryIds.ts): `id`, else `slug`, as text; a row with neither is left out of the build,
+    // and a repeated id keeps only its last row. Stacki lists exactly the rows the build makes.
+    const ids = astroArrayIds(list);
     return {
       shape: 'array',
-      records: list.map((record, index) => {
-        const rec = toRecord(record) ?? {};
-        const id = rec['id'];
-        return {
-          id: typeof id === 'string' ? id : String(index),
-          idKey: typeof id === 'string' ? 'id' : undefined,
-          locator: [index],
-          record: rec,
-        };
+      skipped: ids.skipped.length + ids.replaced.length,
+      records: ids.kept.map(({ index, id }) => {
+        const rec = toRecord(list[index]) ?? {};
+        return { id, idKey: rec['id'] === undefined || rec['id'] === null ? 'slug' : 'id', locator: [index], record: rec };
       }),
     };
   }
   const top = toRecord(data);
   if (!top) {
-    return { shape: 'unknown', records: [] };
+    return { shape: 'unknown', records: [], skipped: 0 };
   }
 
   const keys = Object.keys(top).filter((key) => key !== '$schema');
   if (keys.length && keys.every((key) => isPlainObject(top[key]))) {
     return {
       shape: 'keyed',
+      skipped: 0,
       records: keys.map((key) => ({
         id: key,
         idKey: undefined,
@@ -381,7 +390,7 @@ function locateRecords(data: unknown): { shape: string; records: RawRecord[] } {
     }
   };
   visit(data, []);
-  return { shape: records.length ? 'nested' : 'single', records };
+  return { shape: records.length ? 'nested' : 'single', records, skipped: 0 };
 }
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -389,6 +398,56 @@ const errorMessage = (error: unknown): string => (error instanceof Error ? error
 function fileEntries(projectPath: string, collection: ContentCollection): ListResult {
   const loader = collection.loader ?? {};
   const rel = toPosix(String(loader.file ?? '')).replace(/^\.\//, '');
+  const build = collection.build;
+  if (build?.kind === 'threw') {
+    // The build has no rows: listing the file's rows as editable would show content that is never published.
+    return {
+      entries: [],
+      readOnly: true,
+      buildCheck: 'threw',
+      failure: build.detail,
+      ...reasonFields(described('cmsSources.backend.parserFailed', { collection: collection.name, detail: build.detail })),
+    };
+  }
+  const own = ownFileEntries(projectPath, collection, rel);
+  if (build?.kind !== 'rows') {
+    return own;
+  }
+  if (sameRows(own.entries, build.rows)) {
+    return { ...own, buildCheck: 'matches', skippedRows: build.skipped };
+  }
+  // Stacki reads the file differently from the build: the build's rows are what the site shows, so they are listed,
+  // read-only, without a locator a write could follow.
+  const titleFields = titleFieldsOf(collection.schema);
+  const entries: Entry[] = build.rows.map((row) => ({
+    id: row.id,
+    file: rel,
+    format: formatName(rel),
+    locator: [],
+    data: row.data,
+    title: entryTitleOf(row.data, { id: row.id, fields: titleFields }),
+  }));
+  return {
+    entries,
+    readOnly: true,
+    buildCheck: 'differs',
+    skippedRows: build.skipped,
+    shape: own.shape ?? 'array',
+    parsed: true,
+    ...reasonFields(described('cmsSources.backend.readOnly', { collection: collection.name })),
+  };
+}
+
+// The same rows by id, in the same order: then Stacki's row positions are the build's, and writes are safe.
+function sameRows(entries: readonly Entry[], rows: readonly { readonly id: string }[]): boolean {
+  if (entries.length !== rows.length) {
+    return false;
+  }
+  return entries.every((entry, index) => entry.id === rows[index]?.id);
+}
+
+function ownFileEntries(projectPath: string, collection: ContentCollection, rel: string): ListResult {
+  const loader = collection.loader ?? {};
   const abs = cmsSourcePath(projectPath, rel);
   const format = formatFor(rel);
   if (!format) {
@@ -420,7 +479,7 @@ function fileEntries(projectPath: string, collection: ContentCollection): ListRe
     };
   }
 
-  const { shape, records } = locateRecords(data);
+  const { shape, records, skipped } = locateRecords(data);
   const titleFields = titleFieldsOf(collection.schema);
   const entries: Entry[] = records.map(({ id, locator, record, keyed }) => ({
     id,
@@ -436,6 +495,7 @@ function fileEntries(projectPath: string, collection: ContentCollection): ListRe
     entries,
     readOnly: false,
     shape,
+    skippedRows: skipped,
     // A parser stands between the file and the entries, so some of what an
     // entry holds was never in the file — and the fields it invented cannot be
     // written back through it.
