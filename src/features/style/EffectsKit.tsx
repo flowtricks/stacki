@@ -386,7 +386,13 @@ export const cursorOptions = (translate: Translator): SelectOption<string>[] =>
   ]);
 
 export const outlineOptions = (translate: Translator): readonly SegOption[] => [
-  { value: 'none', label: '✕', menuLabel: translate('style.effectsKit.outlineNone'), ariaLabel: translate('style.effectsKit.outlineNone') },
+  // None draws Central's close cross from keywordIcons.tsx (it was a typed character), named in words.
+  {
+    value: 'none',
+    label: keywordIcon('outline-style', 'none'),
+    menuLabel: translate('style.effectsKit.outlineNone'),
+    ariaLabel: keywordValueName('outline-style', 'none', translate) ?? translate('style.effectsKit.outlineNone'),
+  },
   {
     value: 'solid',
     label: <span className="embed-editor_border-style-line is-solid" />,
