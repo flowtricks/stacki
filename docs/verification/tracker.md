@@ -130,9 +130,12 @@ name the suite.
 
 ## 6. Next
 
-1. **C1** now: it is self-contained, unblocks F1 and four later items, and its per-suite durations are
-   what F1 needs.
-2. **D3 and D4 decisions** (F5, F2), with §5 as the evidence. F2 after F1.
+1. **D3 and D4 decisions** (F5, F2), with §5 as the evidence; C1 and F1 are in place, so both are now
+   only the contract call. The measured case: macOS shards wait 10.1 min and then run 12.5–15.5 min;
+   the macOS Studio job is 15.3 min and no Studio suite asserts macOS outside a Chrome path the job
+   never runs.
+2. **F0, F4, F6, F7** after the contract calls (F7 touches which check a docs PR satisfies): runner-minute
+   hygiene, ~1 min of wall clock.
 3. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
    an unexplained line, then A0b (with the ≤ 10 ms redesign and the M6 test matrix).
 4. Answer the A2 acceptance call (accept 8.4 s or split the root program).
