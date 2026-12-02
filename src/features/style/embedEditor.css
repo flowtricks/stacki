@@ -3003,6 +3003,12 @@
 .embed-editor_display-menu-item.is-selected {
   color: var(--color-info);
 }
+/* A value's icon (keywordIcons.tsx) leads its row, as the code editor's chip draws it. */
+.embed-editor_display-menu-icon {
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: var(--space-2);
+}
 .embed-editor_display-menu-divider {
   height: 1px;
   margin: var(--space-2) 0;

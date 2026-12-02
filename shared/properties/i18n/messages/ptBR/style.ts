@@ -430,6 +430,18 @@ export const messages = {
   'style.gridSettings.rows': 'Linhas',
   'style.gridSettings.subgridOn': 'Estes tracks vêm do grid pai. Precisa de um grid pai, com este elemento ocupando os tracks dele.', // review
   'style.keywordConnect.variable': 'Variável…',
+  'style.keywordIcons.chipLabel': '{name} ({property}: {value})', // same
+  'style.keywordIcons.displayBlock': 'Bloco em linha própria',
+  'style.keywordIcons.displayContents': 'Caixa removida, filhos mantidos',
+  'style.keywordIcons.displayFlex': 'Layout Flex',
+  'style.keywordIcons.displayGrid': 'Layout Grid',
+  'style.keywordIcons.displayInline': 'Em linha com o texto',
+  'style.keywordIcons.displayInlineBlock': 'Bloco em linha',
+  'style.keywordIcons.displayInlineFlex': 'Layout Flex em linha',
+  'style.keywordIcons.displayInlineGrid': 'Layout Grid em linha',
+  'style.keywordIcons.displayNone': 'Oculto',
+  'style.keywordIcons.pointerEventsAuto': 'Clicável',
+  'style.keywordIcons.pointerEventsNone': 'Os cliques passam através',
   'style.layerList.dragToReorder': 'Arraste para reordenar',
   'style.layerList.editLayer': 'Editar camada',
   'style.layerList.hide': 'Ocultar',

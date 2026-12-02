@@ -25,6 +25,12 @@
   background: rgba(255, 255, 255, 0.16);
   color: var(--color-text-primary, var(--text));
 }
+/* A chip reached with the keyboard: a blue fill, never a ring, says where Enter will act. */
+.code-chip:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-info, #4c9aff) 28%, transparent);
+  color: var(--color-text-primary, var(--text));
+}
 /* A value still to be written: the plus is blue, the colour of every "add" in the panel, and stays
    blue on hover so it never reads as disabled. */
 .code-chip.is-create {

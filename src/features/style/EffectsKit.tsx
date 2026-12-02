@@ -12,6 +12,7 @@ import { VariableSelect, variableIn } from './KeywordConnect';
 import useScrub from './components/useScrub';
 import { type SegOption } from './SegmentedField';
 import { CURSOR_ICONS } from './cursorIcons';
+import { keywordIcon, keywordValueName } from './keywordIcons';
 import { useStyleHint, useHighlight } from './model/computedStyle';
 import { handleArrowStep } from './model/numberStep';
 import ProvenanceList from './ProvenanceList';
@@ -405,10 +406,19 @@ export const outlineOptions = (translate: Translator): readonly SegOption[] => [
     ariaLabel: translate('style.effectsKit.outlineDotted'),
   },
 ];
-export const eventsOptions = (translate: Translator): readonly SegOption[] => [
-  { value: 'auto', label: translate('style.effectsKit.eventsAuto'), menuLabel: translate('style.effectsKit.eventsAuto') },
-  { value: 'none', label: translate('style.effectsKit.eventsNone'), menuLabel: translate('style.effectsKit.eventsNone') },
-];
+// Each segment draws its value's icon (keywordIcons.tsx), the one the code editor's chip draws, and
+// names the value in plain words for its tooltip and screen readers.
+export const eventsOptions = (translate: Translator): readonly SegOption[] =>
+  (['auto', 'none'] as const).map((value) => ({
+    value,
+    label: keywordIcon('pointer-events', value),
+    menuLabel: translate(value === 'auto' ? 'style.effectsKit.eventsAuto' : 'style.effectsKit.eventsNone'),
+    ariaLabel: translate('style.keywordIcons.chipLabel', {
+      name: keywordValueName('pointer-events', value, translate) ?? value,
+      property: 'pointer-events',
+      value,
+    }),
+  }));
 
 // The "Custom…" sentinel + preset value sets (values that ARE listed in the dropdown,
 // so anything else counts as a custom value that opens the input).

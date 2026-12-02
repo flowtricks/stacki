@@ -433,6 +433,18 @@ export const messages = {
   'style.gridSettings.subgridOn':
     'Deze tracks komen van het bovenliggende grid. Dit heeft een grid als bovenliggend element nodig, waarbij dit element zijn tracks overspant.',
   'style.keywordConnect.variable': 'Variabele…',
+  'style.keywordIcons.chipLabel': '{name} ({property}: {value})', // same
+  'style.keywordIcons.displayBlock': 'Blok op een eigen regel',
+  'style.keywordIcons.displayContents': 'Vak verwijderd, kinderen behouden',
+  'style.keywordIcons.displayFlex': 'Flex-indeling',
+  'style.keywordIcons.displayGrid': 'Grid-indeling',
+  'style.keywordIcons.displayInline': 'In de tekst',
+  'style.keywordIcons.displayInlineBlock': 'Inline blok',
+  'style.keywordIcons.displayInlineFlex': 'Inline Flex-indeling',
+  'style.keywordIcons.displayInlineGrid': 'Inline Grid-indeling',
+  'style.keywordIcons.displayNone': 'Verborgen',
+  'style.keywordIcons.pointerEventsAuto': 'Klikbaar',
+  'style.keywordIcons.pointerEventsNone': 'Klikken gaan erdoorheen',
   'style.layerList.dragToReorder': 'Sleep om te herschikken',
   'style.layerList.editLayer': 'Laag bewerken',
   'style.layerList.hide': 'Verbergen',

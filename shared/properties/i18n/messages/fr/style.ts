@@ -432,6 +432,18 @@ export const messages = {
   'style.gridSettings.rows': 'Lignes',
   'style.gridSettings.subgridOn': 'Ces pistes viennent de la grille parente. Il faut une grille parente, que cet élément couvre sur ses pistes.', // review
   'style.keywordConnect.variable': 'Variable…', // same
+  'style.keywordIcons.chipLabel': '{name} ({property}: {value})', // same
+  'style.keywordIcons.displayBlock': 'Bloc sur sa propre ligne',
+  'style.keywordIcons.displayContents': 'Boîte supprimée, enfants conservés',
+  'style.keywordIcons.displayFlex': 'Disposition Flex',
+  'style.keywordIcons.displayGrid': 'Disposition Grid',
+  'style.keywordIcons.displayInline': 'En ligne avec le texte',
+  'style.keywordIcons.displayInlineBlock': 'Bloc en ligne',
+  'style.keywordIcons.displayInlineFlex': 'Disposition Flex en ligne',
+  'style.keywordIcons.displayInlineGrid': 'Disposition Grid en ligne',
+  'style.keywordIcons.displayNone': 'Masqué',
+  'style.keywordIcons.pointerEventsAuto': 'Cliquable',
+  'style.keywordIcons.pointerEventsNone': 'Les clics passent au travers',
   'style.layerList.dragToReorder': 'Faites glisser pour réordonner',
   'style.layerList.editLayer': 'Modifier le calque',
   'style.layerList.hide': 'Masquer',

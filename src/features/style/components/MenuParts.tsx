@@ -5,13 +5,13 @@ import { add as centralAdd, chevronDown as centralChevronDown } from '../../../u
 // arrow's offset. Each section carried an identical copy of these.
 
 import { useEffect } from 'react';
-import type { CSSProperties, RefObject } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 
 export const ChevronIcon = centralIcon(centralChevronDown);
 
 export const PlusIcon = centralIcon(centralAdd);
 
-export function MenuItem({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+export function MenuItem({ label, icon, selected, onClick }: { label: string; icon?: ReactNode; selected: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -20,6 +20,11 @@ export function MenuItem({ label, selected, onClick }: { label: string; selected
       className={`embed-editor_display-menu-item ${selected ? 'is-selected' : ''}`}
       onClick={onClick}
     >
+      {icon === undefined ? undefined : (
+        <span className="embed-editor_display-menu-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {label}
     </button>
   );

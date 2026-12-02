@@ -188,7 +188,10 @@ const check = (what, condition, detail) => {
     const selected = () => {
       const bar = host.querySelector('[aria-label="Pointer events"]');
       const on = [...bar.querySelectorAll('.embed-editor_display-seg')].filter((segment) => segment.classList.contains('is-selected'));
-      return on.map((segment) => segment.getAttribute('aria-label')).join(',') || '(none)';
+      // A segment is an icon named in words and then as written, "Clickable (pointer-events: auto)":
+      // the keyword in the parentheses says which value it is.
+      const keyword = (segment) => /\(pointer-events: ([a-z-]+)\)$/.exec(segment.getAttribute('aria-label') ?? '')?.[1] ?? '?';
+      return on.map(keyword).join(',') || '(none)';
     };
     await render();
     return {
@@ -213,18 +216,18 @@ const check = (what, condition, detail) => {
     await mounted.set('pointer-events', 'none');
     await mounted.settle();
     await mounted.answer();
-    check('an authored value is shown', mounted.selected() === 'None', mounted.selected());
+    check('an authored value is shown', mounted.selected() === 'none', mounted.selected());
 
     await mounted.clear('pointer-events');
     await mounted.settle();
     // The gap. Nothing is authored and the page has not answered yet.
     check(
       'clearing it does not jump to the fallback',
-      mounted.selected() === 'None',
+      mounted.selected() === 'none',
       `${mounted.selected()} — this is the guess, and the page has not been asked yet`,
     );
     await mounted.answer();
-    check('and the answer confirms it, so nothing moved at all', mounted.selected() === 'None', mounted.selected());
+    check('and the answer confirms it, so nothing moved at all', mounted.selected() === 'none', mounted.selected());
     await mounted.done();
   }
 
@@ -235,14 +238,14 @@ const check = (what, condition, detail) => {
     await mounted.set('pointer-events', 'none');
     await mounted.settle();
     await mounted.answer();
-    check('starts on the authored value', mounted.selected() === 'None', mounted.selected());
+    check('starts on the authored value', mounted.selected() === 'none', mounted.selected());
 
     await mounted.clear('pointer-events');
     await mounted.settle();
-    check('still holds while the page is asked', mounted.selected() === 'None', mounted.selected());
+    check('still holds while the page is asked', mounted.selected() === 'none', mounted.selected());
     await mounted.answer();
     // One move, and to the place the page actually named.
-    check('then moves once, to what the page says', mounted.selected() === 'Auto', mounted.selected());
+    check('then moves once, to what the page says', mounted.selected() === 'auto', mounted.selected());
     await mounted.done();
   }
 
@@ -254,10 +257,10 @@ const check = (what, condition, detail) => {
     const mounted = await mount();
     await mounted.set('pointer-events', 'none');
     await mounted.settle();
-    check('the authored value still wins', mounted.selected() === 'None', mounted.selected());
+    check('the authored value still wins', mounted.selected() === 'none', mounted.selected());
     await mounted.clear('pointer-events');
     await mounted.settle();
-    check('clearing falls back at once with no page to ask', mounted.selected() === 'Auto', mounted.selected());
+    check('clearing falls back at once with no page to ask', mounted.selected() === 'auto', mounted.selected());
     await mounted.done();
     globalThis.__noCanvas = false;
   }
