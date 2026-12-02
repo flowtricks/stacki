@@ -286,4 +286,4 @@ async function driver({ app, window, project }) {
   };
 }
 
-module.exports = { missingRequirement, openCanvasSelectionApp };
+module.exports = { linkPackages, missingRequirement, openCanvasSelectionApp };

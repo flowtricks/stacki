@@ -2,7 +2,7 @@ import { forwardRef, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ForwardedRef, ReactNode, RefObject, RefCallback, HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { POPUP_MOTION_MS, usePopupLifecycle } from './popupLifecycle';
-import { usePopupDismiss, popupIsTop, DISMISSED_BY_ATTRIBUTE } from './popupDismiss';
+import { usePopupDismiss, popupIsTop, DISMISSED_BY_ATTRIBUTE, POPUP_STANDING_ATTRIBUTE } from './popupDismiss';
 import './popup.css';
 import { PopupScopeContext, usePopupScope } from './popupScope';
 import { popupLayer } from './popupLayer';
@@ -76,6 +76,7 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
       onMouseLeave={props.onMouseLeave}
       data-popup-phase={lifecycle.phase}
       data-popup={mode === 'popover' ? mode : undefined}
+      {...standingAttribute({ mode, dismissible: props.dismissible })}
       role={mode === 'popover' ? props.role : undefined}
       aria-label={mode === 'popover' ? props.label : undefined}
       aria-labelledby={mode === 'popover' ? props.labelledBy : undefined}
@@ -113,6 +114,20 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
   );
 });
 export default Popup;
+
+// A popover no press outside closes is a window beside the editor, and says so (popupDismiss.ts).
+function standingAttribute({
+  mode,
+  dismissible,
+}: {
+  readonly mode: 'modal' | 'popover';
+  readonly dismissible: boolean | undefined;
+}): Readonly<Record<string, string>> {
+  if (mode === 'popover') {
+    return dismissible === false ? { [POPUP_STANDING_ATTRIBUTE]: '' } : {};
+  }
+  return {};
+}
 
 /**
  * Where the popup is drawn, chosen when it opens and kept while it is open. Why: the choice depends on which modal is

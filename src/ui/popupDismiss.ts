@@ -12,6 +12,12 @@ interface DismissOptions extends Pick<PopupProps, 'dismissible' | 'keepOnScroll'
 // the popup's focus handling (Popup.tsx) when it closes. Escape and a pick carry none, and do restore it.
 export const DISMISSED_BY_ATTRIBUTE = 'data-popup-dismissed';
 
+// Marks a popover that is a window beside the editor rather than a popup over one of its fields: one no press outside
+// closes (`dismissible={false}`: the component canvas's Frame settings, the floating code window, an app's popup frame).
+// Such a window stays open while the person works elsewhere, so what watches for open popups (the style panel's scroll
+// lock, usePopupOpen.ts) skips it: a panel that stopped scrolling for as long as a canvas was open could not be used.
+export const POPUP_STANDING_ATTRIBUTE = 'data-popup-standing';
+
 // When an outside press or the page moving last closed a popup, in the canvas's clock (epochNowMs).
 let outsideDismissedAtMs: number | undefined;
 // The window loses focus on the press down, which can read a moment before the frame stamps that press.

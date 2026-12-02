@@ -127,6 +127,21 @@ const check = (what, condition, detail) => {
   group.remove();
   await settle();
 
+  // A standing window (a popover no press outside closes: the component canvas's Frame settings, the code window) sits
+  // beside the panel for as long as it is open. Counted, a component canvas locked the panel from open to close.
+  const frameSettings = await put(
+    dom.window.document.body,
+    '<div role="dialog" data-popup="popover" data-popup-standing="" aria-label="Frame settings"></div>',
+  );
+  check('a standing window (Frame settings) does not lock the panel', !locked());
+  const overWindow = await put(dom.window.document.body, '<div role="menu"></div>');
+  check('a menu opened while it stands still locks', locked());
+  overWindow.remove();
+  await settle();
+  check('and closing the menu unlocks though the window stands', !locked());
+  frameSettings.remove();
+  await settle();
+
   // --- two at once --------------------------------------------------------------
   const first = await put(dom.window.document.body, '<div role="menu"></div>');
   const second = await put(dom.window.document.body, '<div role="dialog"></div>');
@@ -149,6 +164,8 @@ const check = (what, condition, detail) => {
   const panel = fs.readFileSync(repoPath('src/features/style/StylePanel.tsx'), 'utf8');
   check('the panel asks', /usePopupOpen\(hostRef\)/.test(panel));
   check('and wears the answer', /popupOpen \? 'is-locked' : ''/.test(panel));
+  const popup = fs.readFileSync(repoPath('src/ui/Popup.tsx'), 'utf8');
+  check('a popover no outside press closes is marked standing', /standingAttribute\(\{ mode, dismissible: props\.dismissible \}\)/.test(popup));
 
   if (failures.length) {
     console.error(`\npopup-scroll: ${failures.length} failed, ${checked - failures.length} passed\n`);
