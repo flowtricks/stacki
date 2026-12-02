@@ -1,0 +1,35 @@
+// Polish `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Gdzie publikujesz',
+  'siteHosting.adapterOther': 'Ten adapter nie jest jednym z tych, które instaluje Stacki, więc zostaje tak, jak jest zapisany. Zmień go w kodzie.',
+  'siteHosting.done.adapter': 'Adapter hostingu ustawiony na {adapter}.',
+  'siteHosting.done.adapterServer': 'Dodano {adapter}. Strony są teraz tworzone przy każdej wizycie, chyba że zdecydują inaczej.',
+  'siteHosting.done.mode': 'Tryb hostingu ustawiony na {mode}.',
+  'siteHosting.done.noAdapter': 'Usunięto adapter hostingu.',
+  'siteHosting.error.adapterOther': 'Adapter tej witryny nie jest jednym z tych, które instaluje Stacki. Zmień go w kodzie.',
+  'siteHosting.error.changed': 'astro.config zmienił się od tego przeglądu. Wybierz ponownie, aby zobaczyć najnowszą wersję.',
+  'siteHosting.error.configCode': '{file} jest zapisany w sposób, którego Stacki nie może bezpiecznie zmienić. Zmień hosting w kodzie.',
+  'siteHosting.error.install': 'Nie udało się zainstalować pakietu {package}, więc nic nie zostało zmienione.',
+  'siteHosting.error.noConfig': 'Ta witryna nie ma pliku astro.config do zmiany.',
+  'siteHosting.error.remove': 'Nie udało się usunąć pakietu {package}, więc nadal jest zainstalowany. Usuń go w Pakietach.',
+  'siteHosting.error.unchanged': 'Witryna jest już tak ustawiona.',
+  'siteHosting.error.undo': 'Nie udało się cofnąć tej zmiany hostingu. Od tego czasu astro.config mógł się zmienić.',
+  'siteHosting.error.write': 'Nie udało się zapisać astro.config, więc pozostał bez zmian.',
+  'siteHosting.impact.needsPaths': 'Te strony potrzebują listy swoich adresów (getStaticPaths), zanim będzie można je utworzyć raz:',
+  'siteHosting.impact.serverStays': 'Te strony nadal są tworzone przy każdej wizycie, co działa tylko wtedy, gdy witryna ma adapter:',
+  'siteHosting.impact.serverStops': 'Te strony są tworzone przy każdej wizycie i bez adaptera przestaną działać:',
+  'siteHosting.impact.toServer': 'Te strony będą tworzone przy każdej wizycie:',
+  'siteHosting.impact.toStatic': 'Te strony zostaną utworzone raz:',
+  'siteHosting.review.install': 'Instaluje pakiet {package}.',
+  'siteHosting.review.remove': 'Usuń także pakiet {package}',
+  'siteHosting.review.removeHelp': 'Pozostaje, chyba że to włączysz, na wypadek gdyby używał go inny kod. Możesz go później usunąć w Pakietach.',
+  'siteHosting.review.undo': 'Cofnięcie przywraca astro.config.',
+  'siteHosting.review.undoInstalled': 'Cofnięcie przywraca astro.config. Pakiet pozostaje zainstalowany.',
+  'siteHosting.review.undoRemoved': 'Cofnięcie przywraca astro.config, ale nie usunięty pakiet: dodaj go ponownie w Pakietach.',
+  'siteHosting.unavailable': 'Hosting zmienia się w Stacki Desktop.',
+  'siteHosting.undo.adapter': 'Zmień adapter hostingu',
+  'siteHosting.undo.mode': 'Zmień tryb hostingu',
+} as const satisfies CatalogOf<MessageKey>;

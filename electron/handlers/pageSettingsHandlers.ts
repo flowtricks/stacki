@@ -17,6 +17,8 @@ import { applyRelocationStep, inverseStep, NO_FOLDERS, RelocationStore, type Rel
 import { planRelocationSliced } from './pageSettingsPlan';
 import { registerPageBulkRemoveHandlers } from './pageBulkRemoveHandlers';
 import { registerPageRenderingHandlers } from './pageRenderingHandlers';
+import { registerSiteHostingHandlers } from './siteHostingHandlers';
+import { registerSiteIntegrationsHandlers } from './siteIntegrationsHandlers';
 import type { MainHost } from './mainHost';
 
 export function registerPageSettingsHandlers({ ipcMain, noteAppWrite }: Pick<MainHost, 'ipcMain' | 'noteAppWrite'>): void {
@@ -25,6 +27,9 @@ export function registerPageSettingsHandlers({ ipcMain, noteAppWrite }: Pick<Mai
   registerPageBulkRemoveHandlers({ ipcMain, noteAppWrite }, store);
   // A page's rendering (and the adapter it may need) is undone through this store too.
   registerPageRenderingHandlers({ ipcMain, noteAppWrite }, store);
+  // So are Settings > Site's hosting mode and adapter, and its add-ons' options.
+  registerSiteHostingHandlers({ ipcMain, noteAppWrite }, store);
+  registerSiteIntegrationsHandlers({ ipcMain, noteAppWrite }, store);
 
   ipcMain.handle('page:planSettings', async (_event, { projectPath, request }) => {
     const refused = refuseMovedPagesFolder(projectPath);

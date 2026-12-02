@@ -43,7 +43,7 @@ export const messages = {
   'site.error.unreadable': 'astro.config güvenle okunamıyor, bu yüzden değiştirilmedi.',
   'site.error.unusualConfig': 'astro.config, Stacki’nin güvenle değiştiremeyeceği bir biçimde yazılmış. Kod olarak düzenleyin.',
   'site.facts.adapter': 'Barındırma bağdaştırıcısı',
-  'site.facts.adapterHelp': 'Sayfalar her ziyarette oluşturulduğunda sitenizi barındırıcısına hazırlayan paket. Yayınlarken kurulur.',
+  'site.facts.adapterHelp': 'Sitenizi barındırıcısının sunucusunda çalıştıran paket. Her ziyarette oluşturulan sayfalar buna ihtiyaç duyar.',
   'site.facts.env': 'Ortam değişkenleri',
   'site.facts.envCount': { one: '{count} tanımlı', other: '{count} tanımlı' },
   'site.facts.envHelp': 'astro.config’in env.schema içinde tanımladığı adlar. Değerleri barındırıcınızda durur, burada asla.',
@@ -144,7 +144,7 @@ export const messages = {
   'site.section.addressHelp': 'Sitenizin web üzerinde bulunduğu yer.',
   'site.section.hosting': 'Barındırma ve eklentiler',
   'site.section.hostingHelp':
-    'Burada gösterilir ama değiştirilmez. Sayfalar nasıl oluşturulacağını Sayfa ayarları’nda seçer, eklentiler Paketler’de yönetilir.',
+    'Sitenin nasıl oluşturulduğu ve nerede çalıştığı. Bir sayfa yine de kendi modunu Sayfa ayarları’nda seçebilir; eklentiler Paketler’de yönetilir.',
   'site.section.images': 'Görseller',
   'site.section.imagesHelp': 'Astro’nun görselleri varsayılan olarak nasıl işlediği.',
   'site.section.languages': 'Site dilleri',

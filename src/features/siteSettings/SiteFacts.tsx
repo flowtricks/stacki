@@ -1,17 +1,18 @@
-// The rows of the Hosting and add-ons group: what the screen shows but does not change, in the same plain rows as
-// every setting, each value read-only in the control's place. How pages are built (each page picks its own in Page
-// settings; the site's default is shown with the same words), the hosting adapter with the host's mark, the add-ons
-// with the way to Packages, the environment variables astro.config declares, and how many redirects it lists with
-// the way to Redirects. Ways on are small text actions at the end of the label's line; `{}` to the file sits at the
-// value's end. An empty row is one quiet value, never a paragraph.
-import type { ReactNode } from 'react';
-import type { ReadOnlySetting, SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
+// The rows of the Hosting and add-ons group, in the same plain rows as every setting. The hosting mode and the
+// adapter are changed here, after a review (hosting/HostingRows.tsx), and so are the add-ons' options
+// (integrations/AddOnsRow.tsx; installing one stays in Packages). The rest is shown, not changed: the environment
+// variables astro.config declares, and how many redirects it lists with the way to Redirects. Ways on are small text actions at the end of the label's line; `{}` to the file
+// sits at the value's end. An empty row is one quiet value, never a paragraph.
+import type { SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { BracesIcon } from '../../ui/Icons';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
-import { SettingsAction, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
-import { adapterIcon } from './siteIcons';
+import { SettingsAction, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import type { SiteHostingHost } from '../../lib/siteHostingHost';
+import { HostingRows } from './hosting/HostingRows';
+import { AddOnsRow } from './integrations/AddOnsRow';
+import type { SiteIntegrationsHost } from '../../lib/siteIntegrationsHost';
 
 export type SiteFact = 'output' | 'adapter' | 'integrations' | 'env' | 'redirects';
 
@@ -23,22 +24,6 @@ export const SITE_FACT_KEYS: Readonly<Record<SiteFact, { readonly label: Message
   redirects: { label: 'site.facts.redirects', help: 'site.facts.redirectsHelp' },
 };
 export const SITE_FACTS: readonly SiteFact[] = ['output', 'adapter', 'integrations', 'env', 'redirects'];
-
-/** The site's build mode in the words Page settings uses for a page's own mode. */
-function hostingText(translate: Translator, output: ReadOnlySetting): string {
-  switch (output.kind) {
-    case 'code':
-      return translate('site.setInCode');
-    case 'value':
-      return output.value === 'server' ? translate('pages.rendering.server') : translate('pages.rendering.static');
-    case 'unset':
-      return translate('pages.rendering.static');
-    default: {
-      const exhaustive: never = output;
-      return exhaustive;
-    }
-  }
-}
 
 function redirectsText(translate: Translator, count: number | undefined): string {
   if (count === undefined) {
@@ -62,35 +47,21 @@ function envText(translate: Translator, env: SiteSettingsState['envNames']): str
   }
 }
 
-function adapterValue(translate: Translator, adapter: ReadOnlySetting): ReactNode {
-  switch (adapter.kind) {
-    case 'value': {
-      const Mark = adapterIcon(adapter.value);
-      return (
-        <SettingsReadOnly tone="code" lead={<Mark size={14} />}>
-          {adapter.value}
-        </SettingsReadOnly>
-      );
-    }
-    case 'code':
-      return <SettingsReadOnly tone="quiet">{translate('site.setInCode')}</SettingsReadOnly>;
-    case 'unset':
-      return <SettingsReadOnly tone="quiet">{translate('site.facts.noAdapter')}</SettingsReadOnly>;
-    default: {
-      const exhaustive: never = adapter;
-      return exhaustive;
-    }
-  }
-}
-
 export function SiteFacts({
   state,
   openCode,
   shown,
   onRedirects,
   onPackages,
+  hosting,
+  integrations,
+  lock,
 }: {
   readonly state: SiteSettingsState;
+  readonly hosting: SiteHostingHost | undefined;
+  readonly integrations: SiteIntegrationsHost | undefined;
+  /** Why the screen writes nothing; undefined when it may. */
+  readonly lock: string | undefined;
   readonly openCode: (() => void) | undefined;
   /** Whether a row stays under the screen's search and filter. */
   readonly shown: (fact: SiteFact) => boolean;
@@ -110,31 +81,15 @@ export function SiteFacts({
     );
   return (
     <>
-      {shown('output') && (
-        <SettingsRow
-          {...row('output')}
-          control={<SettingsReadOnly tone={state.output.kind === 'code' ? 'quiet' : 'text'}>{hostingText(translate, state.output)}</SettingsReadOnly>}
-        />
-      )}
-      {shown('adapter') && <SettingsRow {...row('adapter')} control={adapterValue(translate, state.adapter)} />}
-      {shown('integrations') && (
-        <SettingsRow
-          {...row('integrations')}
-          actions={<SettingsAction label={translate('site.facts.openPackages')} attributes={{ 'data-open': 'packages' }} onClick={onPackages} />}
-          control={
-            <SettingsReadOnly tone={state.integrations.length === 0 ? 'quiet' : 'code'}>
-              {state.integrations.length === 0 ? translate('site.facts.noIntegrations') : state.integrations.map((integration) => integration.name).join(', ')}
-            </SettingsReadOnly>
-          }
-          below={
-            state.integrationsByCode ? (
-              <SettingsChip tone="warn" tip={translate('site.facts.someByCodeHelp')}>
-                {translate('site.facts.someByCode')}
-              </SettingsChip>
-            ) : undefined
-          }
-        />
-      )}
+      <HostingRows
+        state={state}
+        hosting={hosting}
+        lock={lock}
+        openCode={openCode}
+        output={shown('output') ? row('output') : undefined}
+        adapter={shown('adapter') ? row('adapter') : undefined}
+      />
+      {shown('integrations') && <AddOnsRow row={row('integrations')} state={state} host={integrations} lock={lock} onPackages={onPackages} />}
       {shown('env') && (
         <SettingsRow
           {...row('env')}

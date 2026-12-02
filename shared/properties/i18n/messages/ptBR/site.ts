@@ -43,7 +43,7 @@ export const messages = {
   'site.error.unreadable': 'O astro.config não pode ser lido com segurança, então não foi alterado.',
   'site.error.unusualConfig': 'O astro.config está escrito de um jeito que o Stacki não consegue alterar com segurança. Edite-o como código.',
   'site.facts.adapter': 'Adaptador de hospedagem',
-  'site.facts.adapterHelp': 'O pacote que prepara seu site para a hospedagem, quando as páginas são criadas a cada visita. Ele é configurado ao publicar.',
+  'site.facts.adapterHelp': 'O pacote que executa seu site no servidor da hospedagem. Páginas criadas a cada visita precisam de um.',
   'site.facts.env': 'Variáveis de ambiente',
   'site.facts.envCount': { one: '{count} declarada', other: '{count} declaradas' },
   'site.facts.envHelp': 'Os nomes que o astro.config declara em env.schema. Os valores ficam com sua hospedagem, nunca aqui.',
@@ -147,7 +147,7 @@ export const messages = {
   'site.section.addressHelp': 'Onde o seu site fica na web.',
   'site.section.hosting': 'Hospedagem e complementos',
   'site.section.hostingHelp':
-    'Só exibido, não alterado aqui. Cada página escolhe como é criada em Configurações da página, e os complementos são gerenciados em Pacotes.',
+    'Como o site é criado e onde ele roda. Uma página ainda pode escolher o próprio modo em Configurações da página; os complementos são gerenciados em Pacotes.',
   'site.section.images': 'Imagens',
   'site.section.imagesHelp': 'Como o Astro trata as imagens por padrão.',
   'site.section.languages': 'Idiomas do site',

@@ -1,0 +1,35 @@
+// Arabic `siteIntegrations` strings (Settings > Site, the Add-ons rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteIntegrations';
+
+export const messages = {
+  'siteIntegrations.addItem': 'أضف إلى {option}',
+  'siteIntegrations.addItemPlaceholder': 'أضف…',
+  'siteIntegrations.codeHelp': 'تُحسب هذه القيمة بالشيفرة، لذلك يعرضها Stacki ولا يغيّرها. افتحها كشيفرة لتعديلها.',
+  'siteIntegrations.done.option': 'تم حفظ خيار الإضافة.',
+  'siteIntegrations.done.remove': 'تمت إزالة الإضافة من astro.config.',
+  'siteIntegrations.error.code': 'هذه الإضافة مكتوبة بطريقة لا يستطيع Stacki تغييرها بأمان. غيّرها كشيفرة.',
+  'siteIntegrations.error.undo': 'تعذّر التراجع عن تغيير الإضافة. ربما تغيّر astro.config منذ ذلك الحين.',
+  'siteIntegrations.invalidNumber': '{option} يقبل رقمًا.',
+  'siteIntegrations.notDirect': 'تُضاف هذه الإضافة بالشيفرة (خلف شرط، أو في قائمة تُبنى بالشيفرة)، لذلك تُعرض هنا ولا تُغيَّر.',
+  'siteIntegrations.option.exclude': 'ملفات يتم استبعادها',
+  'siteIntegrations.option.include': 'ملفات يتم تضمينها',
+  'siteIntegrations.option.mdx.gfm': 'Markdown بنمط GitHub',
+  'siteIntegrations.option.mdx.optimize': 'تحسين المخرجات',
+  'siteIntegrations.option.mdx.syntaxHighlight': 'تمييز الشيفرة',
+  'siteIntegrations.option.preact.compat': 'توافق مع React',
+  'siteIntegrations.option.sitemap.changefreq': 'معدل التغيير',
+  'siteIntegrations.option.sitemap.customPages': 'صفحات إضافية',
+  'siteIntegrations.option.sitemap.entryLimit': 'عدد الصفحات في كل ملف خريطة موقع',
+  'siteIntegrations.option.sitemap.filter': 'صفحات يتم استبعادها',
+  'siteIntegrations.option.sitemap.i18n': 'اللغات',
+  'siteIntegrations.option.sitemap.lastmod': 'آخر تغيير',
+  'siteIntegrations.option.sitemap.priority': 'الأولوية',
+  'siteIntegrations.option.tailwind.applyBaseStyles': 'الأنماط الأساسية',
+  'siteIntegrations.options': 'الخيارات',
+  'siteIntegrations.remove': 'إزالة {name}',
+  'siteIntegrations.removeItem': 'إزالة {item}',
+  'siteIntegrations.resolvedHelp': 'القيمة التي يعطيها astro.config، تُقرأ من الملف دون تشغيله.',
+  'siteIntegrations.undo.option': 'تغيير خيار الإضافة',
+  'siteIntegrations.undo.remove': 'إزالة الإضافة',
+} as const satisfies CatalogOf<MessageKey>;

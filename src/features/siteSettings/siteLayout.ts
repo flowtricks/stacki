@@ -1,7 +1,7 @@
 // Where each setting sits on the Site screen, and which rows a search or the "Changed" filter leaves. The
 // contract's sections say what a setting does; the screen orders them by how often a designer needs them: Basics
 // first (web address, base path, ending slash, languages), then More options (folded, with the contract's sections
-// as plain subheadings), then Hosting and add-ons (folded, read-only). Pure, so the placement is tested alone.
+// as plain subheadings), then Hosting and add-ons (folded). Pure, so the placement is tested alone.
 import { SITE_FIELDS, type SiteFieldId, type SiteFieldView, type SiteSection } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { settingsMatch } from '../../ui/settingsList/settingsQuery';
 
@@ -47,7 +47,7 @@ export function fieldShown(view: SiteFieldView, label: string, filter: SiteFilte
   return settingsMatch([label], filter.query);
 }
 
-/** Whether a read-only Hosting row stays: never under "Changed" (nothing there is a setting), else by its label. */
+/** Whether a Hosting row stays: never under "Changed" (its rows are not Astro-default settings), else by its label. */
 export function factShown(label: string, filter: SiteFilter): boolean {
   if (filter.changedOnly) {
     return false;

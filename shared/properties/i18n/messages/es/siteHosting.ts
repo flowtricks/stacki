@@ -1,0 +1,35 @@
+// Spanish `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Dónde publicas',
+  'siteHosting.adapterOther': 'Este adaptador no es de los que instala Stacki, así que se conserva tal como está escrito. Cámbialo en el código.',
+  'siteHosting.done.adapter': 'Adaptador de alojamiento cambiado a {adapter}.',
+  'siteHosting.done.adapterServer': 'Se añadió {adapter}. Ahora las páginas se crean en cada visita, salvo que indiquen otra cosa.',
+  'siteHosting.done.mode': 'Modo de alojamiento cambiado a {mode}.',
+  'siteHosting.done.noAdapter': 'Se quitó el adaptador de alojamiento.',
+  'siteHosting.error.adapterOther': 'El adaptador de este sitio no es de los que instala Stacki. Cámbialo en el código.',
+  'siteHosting.error.changed': 'astro.config ha cambiado desde esta revisión. Elige de nuevo para ver lo más reciente.',
+  'siteHosting.error.configCode': '{file} está escrito de una forma que Stacki no puede cambiar con seguridad. Cambia el alojamiento en el código.',
+  'siteHosting.error.install': 'No se pudo instalar el paquete {package}, así que no se cambió nada.',
+  'siteHosting.error.noConfig': 'Este sitio no tiene ningún archivo astro.config que cambiar.',
+  'siteHosting.error.remove': 'No se pudo quitar el paquete {package}, así que sigue instalado. Quítalo en Paquetes.',
+  'siteHosting.error.unchanged': 'El sitio ya está configurado así.',
+  'siteHosting.error.undo': 'No se pudo deshacer ese cambio de alojamiento. Puede que astro.config haya cambiado desde entonces.',
+  'siteHosting.error.write': 'No se pudo escribir astro.config, así que no ha cambiado.',
+  'siteHosting.impact.needsPaths': 'Estas páginas necesitan una lista de sus direcciones (getStaticPaths) antes de poder crearse una vez:',
+  'siteHosting.impact.serverStays': 'Estas páginas se siguen creando en cada visita, y eso solo funciona mientras el sitio tenga un adaptador:',
+  'siteHosting.impact.serverStops': 'Estas páginas se crean en cada visita y dejarán de funcionar sin un adaptador:',
+  'siteHosting.impact.toServer': 'Estas páginas se crearán en cada visita:',
+  'siteHosting.impact.toStatic': 'Estas páginas se crearán una vez:',
+  'siteHosting.review.install': 'Instala el paquete {package}.',
+  'siteHosting.review.remove': 'Quitar también el paquete {package}',
+  'siteHosting.review.removeHelp': 'Se conserva a menos que lo actives, por si otro código lo usa. Puedes quitarlo después en Paquetes.',
+  'siteHosting.review.undo': 'Deshacer devuelve astro.config a como estaba.',
+  'siteHosting.review.undoInstalled': 'Deshacer devuelve astro.config a como estaba. El paquete sigue instalado.',
+  'siteHosting.review.undoRemoved': 'Deshacer devuelve astro.config a como estaba, pero no el paquete quitado: añádelo de nuevo en Paquetes.',
+  'siteHosting.unavailable': 'El alojamiento se cambia en Stacki Desktop.',
+  'siteHosting.undo.adapter': 'Cambiar adaptador de alojamiento',
+  'siteHosting.undo.mode': 'Cambiar modo de alojamiento',
+} as const satisfies CatalogOf<MessageKey>;

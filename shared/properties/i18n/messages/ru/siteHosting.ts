@@ -1,0 +1,35 @@
+// Russian `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Где вы публикуете',
+  'siteHosting.adapterOther': 'Этот адаптер не из тех, что устанавливает Stacki, поэтому он сохранён как написан. Измените его в коде.',
+  'siteHosting.done.adapter': 'Адаптер хостинга изменён на {adapter}.',
+  'siteHosting.done.adapterServer': 'Добавлен {adapter}. Теперь страницы создаются при каждом посещении, если не указано иное.',
+  'siteHosting.done.mode': 'Режим хостинга изменён на {mode}.',
+  'siteHosting.done.noAdapter': 'Адаптер хостинга удалён.',
+  'siteHosting.error.adapterOther': 'Адаптер этого сайта не из тех, что устанавливает Stacki. Измените его в коде.',
+  'siteHosting.error.changed': 'astro.config изменился после этой проверки. Выберите снова, чтобы увидеть актуальную версию.',
+  'siteHosting.error.configCode': 'Файл {file} написан так, что Stacki не может безопасно его изменить. Измените хостинг в коде.',
+  'siteHosting.error.install': 'Не удалось установить пакет {package}, поэтому ничего не изменилось.',
+  'siteHosting.error.noConfig': 'У этого сайта нет файла astro.config, который можно изменить.',
+  'siteHosting.error.remove': 'Не удалось удалить пакет {package}, он по-прежнему установлен. Удалите его в Пакетах.',
+  'siteHosting.error.unchanged': 'Сайт уже настроен так.',
+  'siteHosting.error.undo': 'Не удалось отменить это изменение хостинга. Возможно, astro.config с тех пор изменился.',
+  'siteHosting.error.write': 'Не удалось записать astro.config, поэтому он не изменился.',
+  'siteHosting.impact.needsPaths': 'Этим страницам нужен список их адресов (getStaticPaths), прежде чем их можно будет создать один раз:',
+  'siteHosting.impact.serverStays': 'Эти страницы по-прежнему создаются при каждом посещении, а это работает, только пока у сайта есть адаптер:',
+  'siteHosting.impact.serverStops': 'Эти страницы создаются при каждом посещении и перестанут работать без адаптера:',
+  'siteHosting.impact.toServer': 'Эти страницы будут создаваться при каждом посещении:',
+  'siteHosting.impact.toStatic': 'Эти страницы будут созданы один раз:',
+  'siteHosting.review.install': 'Устанавливает пакет {package}.',
+  'siteHosting.review.remove': 'Также удалить пакет {package}',
+  'siteHosting.review.removeHelp': 'Остаётся, пока вы не включите это, на случай если его использует другой код. Позже его можно удалить в Пакетах.',
+  'siteHosting.review.undo': 'Отмена вернёт astro.config на место.',
+  'siteHosting.review.undoInstalled': 'Отмена вернёт astro.config на место. Пакет останется установленным.',
+  'siteHosting.review.undoRemoved': 'Отмена вернёт astro.config на место, но не удалённый пакет: добавьте его снова в Пакетах.',
+  'siteHosting.unavailable': 'Хостинг меняется в Stacki Desktop.',
+  'siteHosting.undo.adapter': 'Изменить адаптер хостинга',
+  'siteHosting.undo.mode': 'Изменить режим хостинга',
+} as const satisfies CatalogOf<MessageKey>;

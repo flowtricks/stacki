@@ -1,0 +1,35 @@
+// Simplified Chinese `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': '你发布的位置',
+  'siteHosting.adapterOther': '这个适配器不是 Stacki 会安装的适配器，所以会保持原样。请在代码中更改。',
+  'siteHosting.done.adapter': '托管适配器已设为 {adapter}。',
+  'siteHosting.done.adapterServer': '已添加 {adapter}。除非页面另行指定，现在页面会在每次访问时生成。',
+  'siteHosting.done.mode': '托管模式已设为 {mode}。',
+  'siteHosting.done.noAdapter': '已移除托管适配器。',
+  'siteHosting.error.adapterOther': '这个站点的适配器不是 Stacki 会安装的适配器。请在代码中更改。',
+  'siteHosting.error.changed': '自这次审阅以来 astro.config 已变化。请重新选择以查看最新内容。',
+  'siteHosting.error.configCode': '{file} 的写法让 Stacki 无法安全地更改。请在代码中更改托管设置。',
+  'siteHosting.error.install': '无法安装 {package} 软件包，所以没有任何更改。',
+  'siteHosting.error.noConfig': '这个站点没有可更改的 astro.config 文件。',
+  'siteHosting.error.remove': '无法移除 {package} 软件包，所以它仍已安装。请在“软件包”中移除。',
+  'siteHosting.error.unchanged': '站点已经是这样设置的。',
+  'siteHosting.error.undo': '无法撤销那次托管更改。astro.config 此后可能已变化。',
+  'siteHosting.error.write': '无法写入 astro.config，所以它保持不变。',
+  'siteHosting.impact.needsPaths': '这些页面需要先有一份地址列表 (getStaticPaths)，才能只生成一次：',
+  'siteHosting.impact.serverStays': '这些页面仍会在每次访问时生成，只有站点有适配器时才能正常工作：',
+  'siteHosting.impact.serverStops': '这些页面会在每次访问时生成，没有适配器就无法工作：',
+  'siteHosting.impact.toServer': '这些页面将在每次访问时生成：',
+  'siteHosting.impact.toStatic': '这些页面将只生成一次：',
+  'siteHosting.review.install': '安装 {package} 软件包。',
+  'siteHosting.review.remove': '同时移除 {package} 软件包',
+  'siteHosting.review.removeHelp': '除非你打开此项，否则会保留，以防其他代码在使用。以后可以在“软件包”中移除。',
+  'siteHosting.review.undo': '撤销会恢复 astro.config。',
+  'siteHosting.review.undoInstalled': '撤销会恢复 astro.config。软件包仍保持已安装。',
+  'siteHosting.review.undoRemoved': '撤销会恢复 astro.config，但不会恢复已移除的软件包：请在“软件包”中重新添加。',
+  'siteHosting.unavailable': '托管需要在 Stacki Desktop 中更改。',
+  'siteHosting.undo.adapter': '更改托管适配器',
+  'siteHosting.undo.mode': '更改托管模式',
+} as const satisfies CatalogOf<MessageKey>;

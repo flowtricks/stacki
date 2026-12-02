@@ -76,7 +76,8 @@ export async function addAdapter(root: string, page: string, adapter: RenderingA
 }
 
 // The host the site publishes to, from .stacki/publish.json; undefined when none is set or the file cannot be read.
-function hostAdapterOf(root: string): RenderingAdapter | undefined {
+// Shared with the Site settings screen's Hosting rows (siteHostingHandlers.ts).
+export function hostAdapterOf(root: string): RenderingAdapter | undefined {
   try {
     return adapterForHost(readPublishConfig(root).hosting.provider);
   } catch {
@@ -84,7 +85,7 @@ function hostAdapterOf(root: string): RenderingAdapter | undefined {
   }
 }
 
-function desktopInstall(root: string, packageName: string): Promise<Result<void, string>> {
+export function desktopInstall(root: string, packageName: string): Promise<Result<void, string>> {
   // The one safe installer the Packages screen uses too, tracked so the preview restarts once it finishes.
   return trackInstall(() =>
     installPackage(root, packageName, (program, args, cwd, onLog, options) => {

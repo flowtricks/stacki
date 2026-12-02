@@ -1675,6 +1675,8 @@
     "shared/properties/configOptions/optionTypes.ts",
     "shared/properties/configOptions/textFormats.ts",
     "shared/properties/configOptions/viteOptions.ts",
+    "shared/properties/siteHosting.ts",
+    "shared/properties/siteIntegrations.ts",
     "shared/properties/siteSettings/changePreview.ts",
     "shared/properties/siteSettings/siteSettingsContract.ts",
     "shared/properties/siteSettings/siteSettingsLimits.ts",

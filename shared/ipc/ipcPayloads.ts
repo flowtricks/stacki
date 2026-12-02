@@ -84,6 +84,8 @@ import { parsePageSettingsDirection, parsePageSettingsRequest } from '../propert
 import { parsePageBulkRemoveRequest } from '../properties/pageBulkRemove';
 import { renamePath } from '../properties/pageRename';
 import { parseRenderingAdapter, parseRenderingMode } from '../properties/pageRendering';
+import { parseHostingApplyRequest, parseHostingChange } from '../properties/siteHosting';
+import { parseIntegrationApplyRequest, parseIntegrationEdit } from '../properties/siteIntegrations';
 import { parseAstroRemoteEdit, parseAstroRemoteRead } from '../properties/astroContent';
 import { parseStudioAuth } from './studioAuth';
 import { parseRepositoryRequest } from '../ipc/publishRepository';
@@ -844,6 +846,16 @@ export const IPC_PAYLOADS = {
   'page:setRendering': object({ ...project, page: renamePath, mode: parseRenderingMode }),
   'page:planAdapter': object({ ...project, page: renamePath, adapter: optional(parseRenderingAdapter) }),
   'page:addAdapter': object({ ...project, page: renamePath, adapter: parseRenderingAdapter }),
+  // Settings > Site's Hosting rows (siteHosting.ts): the host's adapter, a hosting change's review, and its write
+  // (one undo step through page:revertSettings).
+  'site:readHosting': object({ ...project }),
+  'site:planHosting': object({ ...project, change: parseHostingChange }),
+  'site:applyHosting': object({ ...project, request: parseHostingApplyRequest }),
+  // Settings > Site's Add-ons rows (siteIntegrations.ts): the integrations read statically, an option's or an entry's
+  // edit reviewed, and its write (one undo step through page:revertSettings).
+  'site:readIntegrations': object({ ...project }),
+  'site:planIntegration': object({ ...project, edit: parseIntegrationEdit }),
+  'site:applyIntegration': object({ ...project, request: parseIntegrationApplyRequest }),
   'page:parse': object({ pagePath: pathText, source: text }),
   // An edit request planned against `source` (the bytes at authoredChecksum)
   // and never written: reviewing an .astro page's unsaved gestures in code.

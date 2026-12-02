@@ -1,0 +1,35 @@
+// Arabic `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'أين تنشر',
+  'siteHosting.adapterOther': 'هذا المحوّل ليس من المحوّلات التي يثبّتها Stacki، لذا يبقى كما هو مكتوب. غيّره من الكود.',
+  'siteHosting.done.adapter': 'تم ضبط محوّل الاستضافة على {adapter}.',
+  'siteHosting.done.adapterServer': 'تمت إضافة {adapter}. تُبنى الصفحات الآن عند كل زيارة ما لم تحدد غير ذلك.',
+  'siteHosting.done.mode': 'تم ضبط وضع الاستضافة على {mode}.',
+  'siteHosting.done.noAdapter': 'تمت إزالة محوّل الاستضافة.',
+  'siteHosting.error.adapterOther': 'محوّل هذا الموقع ليس من المحوّلات التي يثبّتها Stacki. غيّره من الكود.',
+  'siteHosting.error.changed': 'تغيّر astro.config منذ هذه المراجعة. اختر مرة أخرى لرؤية الأحدث.',
+  'siteHosting.error.configCode': 'الملف {file} مكتوب بطريقة لا يستطيع Stacki تغييرها بأمان. غيّر الاستضافة من الكود.',
+  'siteHosting.error.install': 'تعذّر تثبيت الحزمة {package}، لذا لم يتغير شيء.',
+  'siteHosting.error.noConfig': 'لا يحتوي هذا الموقع على ملف astro.config لتغييره.',
+  'siteHosting.error.remove': 'تعذّرت إزالة الحزمة {package}، لذا ما زالت مثبّتة. أزلها من الحزم.',
+  'siteHosting.error.unchanged': 'الموقع مضبوط بهذه الطريقة بالفعل.',
+  'siteHosting.error.undo': 'تعذّر التراجع عن تغيير الاستضافة هذا. ربما تغيّر astro.config منذ ذلك الحين.',
+  'siteHosting.error.write': 'تعذّرت كتابة astro.config، لذا بقي كما هو.',
+  'siteHosting.impact.needsPaths': 'تحتاج هذه الصفحات إلى قائمة بعناوينها (getStaticPaths) قبل أن تُبنى مرة واحدة:',
+  'siteHosting.impact.serverStays': 'ما زالت هذه الصفحات تُبنى عند كل زيارة، ولا يصلح ذلك إلا ما دام للموقع محوّل:',
+  'siteHosting.impact.serverStops': 'تُبنى هذه الصفحات عند كل زيارة وستتوقف عن العمل بدون محوّل:',
+  'siteHosting.impact.toServer': 'ستُبنى هذه الصفحات عند كل زيارة:',
+  'siteHosting.impact.toStatic': 'ستُبنى هذه الصفحات مرة واحدة:',
+  'siteHosting.review.install': 'تثبّت الحزمة {package}.',
+  'siteHosting.review.remove': 'أزل الحزمة {package} أيضًا',
+  'siteHosting.review.removeHelp': 'تبقى ما لم تفعّل هذا الخيار، تحسبًا لاستخدام كود آخر لها. يمكنك إزالتها لاحقًا من الحزم.',
+  'siteHosting.review.undo': 'التراجع يعيد astro.config.',
+  'siteHosting.review.undoInstalled': 'التراجع يعيد astro.config. تبقى الحزمة مثبّتة.',
+  'siteHosting.review.undoRemoved': 'التراجع يعيد astro.config، لكن ليس الحزمة التي أُزيلت: أضفها مرة أخرى من الحزم.',
+  'siteHosting.unavailable': 'تتم تغييرات الاستضافة في Stacki Desktop.',
+  'siteHosting.undo.adapter': 'تغيير محوّل الاستضافة',
+  'siteHosting.undo.mode': 'تغيير وضع الاستضافة',
+} as const satisfies CatalogOf<MessageKey>;

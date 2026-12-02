@@ -1,0 +1,35 @@
+// Dutch `siteHosting` strings (Settings > Site, the Hosting rows). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/siteHosting';
+
+export const messages = {
+  'siteHosting.adapter.fromHost': 'Waar je publiceert',
+  'siteHosting.adapterOther': 'Deze adapter is er niet een die Stacki installeert, dus hij blijft staan zoals geschreven. Wijzig hem in code.',
+  'siteHosting.done.adapter': 'Hostingadapter ingesteld op {adapter}.',
+  'siteHosting.done.adapterServer': '{adapter} toegevoegd. Pagina’s worden nu bij elk bezoek gebouwd, tenzij ze iets anders aangeven.',
+  'siteHosting.done.mode': 'Hostingmodus ingesteld op {mode}.',
+  'siteHosting.done.noAdapter': 'Hostingadapter verwijderd.',
+  'siteHosting.error.adapterOther': 'De adapter van deze site is er niet een die Stacki installeert. Wijzig hem in code.',
+  'siteHosting.error.changed': 'astro.config is gewijzigd sinds deze controle. Kies opnieuw om de nieuwste versie te zien.',
+  'siteHosting.error.configCode': '{file} is geschreven op een manier die Stacki niet veilig kan wijzigen. Wijzig de hosting in code.',
+  'siteHosting.error.install': 'Het pakket {package} kon niet worden geïnstalleerd, dus er is niets gewijzigd.',
+  'siteHosting.error.noConfig': 'Deze site heeft geen astro.config-bestand om te wijzigen.',
+  'siteHosting.error.remove': 'Het pakket {package} kon niet worden verwijderd en is dus nog geïnstalleerd. Verwijder het in Pakketten.',
+  'siteHosting.error.unchanged': 'De site is al zo ingesteld.',
+  'siteHosting.error.undo': 'Die hostingwijziging kon niet ongedaan worden gemaakt. astro.config is sindsdien misschien gewijzigd.',
+  'siteHosting.error.write': 'astro.config kon niet worden geschreven en is dus ongewijzigd.',
+  'siteHosting.impact.needsPaths': 'Deze pagina’s hebben een lijst met hun adressen (getStaticPaths) nodig voordat ze één keer kunnen worden gebouwd:',
+  'siteHosting.impact.serverStays': 'Deze pagina’s worden nog steeds bij elk bezoek gebouwd, wat alleen werkt zolang de site een adapter heeft:',
+  'siteHosting.impact.serverStops': 'Deze pagina’s worden bij elk bezoek gebouwd en werken niet meer zonder adapter:',
+  'siteHosting.impact.toServer': 'Deze pagina’s worden bij elk bezoek gebouwd:',
+  'siteHosting.impact.toStatic': 'Deze pagina’s worden één keer gebouwd:',
+  'siteHosting.review.install': 'Installeert het pakket {package}.',
+  'siteHosting.review.remove': 'Verwijder ook het pakket {package}',
+  'siteHosting.review.removeHelp': 'Blijft staan tenzij je dit aanzet, voor het geval andere code het gebruikt. Je kunt het later verwijderen in Pakketten.',
+  'siteHosting.review.undo': 'Ongedaan maken zet astro.config terug.',
+  'siteHosting.review.undoInstalled': 'Ongedaan maken zet astro.config terug. Het pakket blijft geïnstalleerd.',
+  'siteHosting.review.undoRemoved': 'Ongedaan maken zet astro.config terug, maar niet het verwijderde pakket: voeg het opnieuw toe in Pakketten.',
+  'siteHosting.unavailable': 'Hosting wijzig je in Stacki Desktop.',
+  'siteHosting.undo.adapter': 'Hostingadapter wijzigen',
+  'siteHosting.undo.mode': 'Hostingmodus wijzigen',
+} as const satisfies CatalogOf<MessageKey>;

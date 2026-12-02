@@ -44,8 +44,7 @@ export const messages = {
   'site.error.unreadable': 'astro.config ne peut pas être lu sans risque, donc il n’a pas été modifié.',
   'site.error.unusualConfig': 'astro.config est écrit d’une façon que Stacki ne peut pas modifier sans risque. Modifiez-le en code.',
   'site.facts.adapter': 'Adaptateur d’hébergement',
-  'site.facts.adapterHelp':
-    'Le paquet qui prépare votre site pour son hébergeur, lorsque les pages sont créées à chaque visite. Il est configuré à la publication.',
+  'site.facts.adapterHelp': 'Le paquet qui exécute votre site sur le serveur de son hébergeur. Les pages créées à chaque visite en ont besoin.',
   'site.facts.env': 'Variables d’environnement',
   'site.facts.envCount': { one: '{count} déclarée', other: '{count} déclarées' },
   'site.facts.envHelp': 'Les noms que astro.config déclare dans env.schema. Leurs valeurs restent chez votre hébergeur, jamais ici.',
@@ -149,7 +148,7 @@ export const messages = {
   'site.section.addressHelp': 'Où se trouve votre site sur le web.',
   'site.section.hosting': 'Hébergement et extensions',
   'site.section.hostingHelp':
-    'Affiché, pas modifiable ici. Chaque page choisit comment elle est créée dans Réglages de la page, et les extensions se gèrent dans Paquets.',
+    'Comment le site est créé et où il s’exécute. Une page peut toujours choisir son propre mode dans Réglages de la page ; les extensions se gèrent dans Paquets.',
   'site.section.images': 'Images', // same
   'site.section.imagesHelp': 'Comment Astro gère les images par défaut.',
   'site.section.languages': 'Langues du site',
