@@ -14,8 +14,10 @@ is a row with a control. It writes through the same engine and rules as Site set
 | Read, plan, service | `electron/project/configOptions/` (one `ConfigOptionsService`) |
 | Desktop host | `electron/handlers/configOptionsHandlers.ts`, `src/ipc/configOptionsBridge.ts`, `src/app/shell/DesktopConfigOptions.tsx` |
 | Screen | `src/features/configOptions/`, behind `ConfigOptionsHost` (`src/lib/configOptionsHost.ts`) |
-| Rows, groups and the search | `src/ui/settingsList/` (shared with Site settings: `SettingsGroup`, `SettingsRow`, `SettingsReadOnly`, `SettingsChangedDot`, `settingsQuery.tsx`) |
-| Folds remembered per project | `src/features/configOptions/configFolds.ts` (`stacki.config.openGroups`; Site settings keeps its own `stacki.site.openGroups`) |
+| What each section's dialog leads with, its clusters and "More options" | `shared/properties/configOptions/configSections.ts` (in Studio's shared sources) |
+| Index, dialog, clusters, results | `ConfigSectionIndex.tsx`, `ConfigSectionDialog.tsx`, `ConfigCluster.tsx`, `ConfigFindResults.tsx` |
+| Summaries in words, the dialog's draft, the line "Open as code" opens at | `configSummary.ts`, `configDraft.ts`, `configLines.ts` |
+| Rows and the search | `src/ui/settingsList/` (shared with Site settings: `SettingsRow`, `SettingsReadOnly`, `SettingsChangedDot`, `settingsQuery.tsx`) |
 
 ## The catalog
 
@@ -26,7 +28,7 @@ is a row with a control. It writes through the same engine and rules as Site set
 - **Vite's options** are curated from Vite 8's types (`viteOptions.ts`): Astro passes `vite` through unchecked.
 - **Curated words** (`curated*.ts`) give 86 options a label, a one-sentence tip, synonyms for search and,
   where Astro accepts more than the screen offers, a narrower type (the catalog test proves each is a subset of the
-  schema). The other 18 schema options appear under **More options** by their key, with the schema's type in the tip;
+  schema). The other 18 schema options appear under **Other options** by their key, with the schema's type in the tip;
   experimental flags without words go to **Experimental**. 104 options in all; 74 editable.
 - **Site settings' 16 options** are the same rows here: each names its Site settings field (`siteField`) and takes
   that screen's words (`site.field.*`), value parser (`parseFieldValue`) and planner (`plannedConfig`, with its
@@ -34,18 +36,22 @@ is a row with a control. It writes through the same engine and rules as Site set
 
 ## Design
 
-The screen follows Site settings' second design pass ([site-settings-screen.md](site-settings-screen.md)), on the
-same shared components, so the two read as one product:
+Owner feedback (2026-12-02) on the first version, which expanded each group inline as a dozen labelled controls: "maybe
+each of these should open a popup. and also this is all still pretty busy and complex." So the screen is an index of
+sections, each opened in a dialog that shows little at first.
 
 | Part | How it looks |
 |---|---|
 | Header | The file chip, the Astro version chip, look-only warnings, `{}` for the whole file. |
-| Find | "Search options" and a quiet "Changed N" toggle (`ConfigFilters.tsx`). The search is the settings lists' one search (`settingsQuery.tsx`, at most 64 characters): it matches an option's label, key (`vite.build.cssTarget`), group name or synonyms, marks the match in the label, opens every folded group that holds one and leaves out groups without one. "Changed" leaves only options the config decides (value, code, or written another way). Nothing matching is one quiet line. |
-| Groups | Small-caps headings set apart by whitespace: no card, fill or border. One distinct Central icon per heading (globe, box, server, image, markdown, bubble-text, gauge, lock, variables, sparkle, code, more), the count of options the config decides, a chevron fold, and `{}` (the group's code) at the end. Site and URLs and Build and output start open; every other group (Experimental, Vite and More options among them) starts folded. Folds are remembered per project in this viewer's local storage. While searching or filtering, groups with a match are open and do not fold. |
-| Row | Plain label, no icon; its explanation is the label's tip. Narrow: the control under the label at full width, every control sharing one left edge and width; a switch sits beside its label. From 560px: two aligned columns, a 280px control column. Cues after the label; small actions (reset, "Open as code", "Open Redirects", `{}`) at the end of the label's line. |
+| Find | "Find a setting" and a quiet "Changed N" toggle (`ConfigFilters.tsx`). The search is the settings lists' one search (`settingsQuery.tsx`, at most 64 characters): it matches every option's label, key (`vite.build.cssTarget`), section name or synonyms, folded ones included, and lists the matches in section order, the match marked in the label, each with its section and value in words. A result opens its section's dialog with the cluster or "More options" fold that holds it open, scrolled to the row and marked with a fading accent fill. "Changed" lists only options the config decides. Nothing matching is one quiet line. |
+| Index | One row per section (twelve), a button: its Central icon (one distinct icon each), its name, one line of what the config sets there in words (`configSummary.ts`: "Remote images from 2 sites · Image layout: Constrained", "Web address set in code", at most two phrases and "+N more"), or "Default"; a quiet dot when anything is set; a chevron. Rows are set apart by a hover fill only. |
+| Dialog | The app's own dialog (`Popup`), 640px at most, header (icon, name with its tip, `{}` for the section's code, close), a body scrolled inside with a stable gutter, and a footer that stays put: "Open as code", "Reset section" (only when something is set plainly), the count of edits to review, Done. Escape or close drops the edits; Done sends them. From 560px a row is label left, control right. |
+| Leads with | At most five rows (`SECTION_PRIMARY_ROWS_MAX`), the settings most sites change (`configSections.ts`). Options that belong together are one row, a cluster, with a preview of what they say in words, opening into their rows: Images leads with "Remote images" (domains, address patterns) and "Layout and fit" (layout, responsive styles, fit, position). |
+| More options | Everything else, folded until opened, with the count the config decides; there an option at its default is one muted line (its name and Astro's default in words) until opened. "Other options" (uncurated keys) has nothing to lead with and lists everything at once. Every option is reachable exactly once (`configModel.test.js`); an option the list does not name joins "More options" on its own. |
+| Row | The shared settings row: plain label (its explanation is the label's tip), cues after it, small actions (reset, "Open as code", "Open Redirects", `{}`) at the end of the label's line. |
 | Value | Dropdowns and fields show the value in effect in plain words: what is written, else Astro's default (selected in a dropdown, the placeholder of a field), else "Astro decides" / "Not set". Never "Default:". |
 | Changed | A small dot after the label and a reset (hover or focus) at the end of the label's line. |
-| Set in code | A "Set in code" (or "Written another way") cue with its reason as the tip, the code as written read-only in the control's place (`SettingsReadOnly`), and "Open as code". Plugins, integrations and environment variable names are listed under it. |
+| Set in code | A "Set in code" (or "Written another way") cue with its reason as the tip, the code as written, highlighted and read-only, in the control's place (`SettingsReadOnly` over `CodeInline`), and "Open as code" at its line. Plugins, integrations and environment variable names are listed under it. |
 | Version gate | "Needs Astro x" as a cue after the label; the control is disabled. |
 
 ## States and controls
@@ -58,11 +64,17 @@ suggestions for browser targets; one item of a text-or-list option is written as
 prefetch pair (two dropdowns, one under the other). Options another screen owns link there (Redirects, Packages);
 plugins, integrations and environment variable names are listed by name only. Every row and group has a `{}` view of
 its exact code; the top `{}` opens the whole file (saved only over the text it opened, and only text that still
-parses). Site settings' "All config options" opens this screen at Site and URLs, unfolding it if the person folded it.
+parses). "Open as code" opens astro.config in the code window at the first line the section (or row) is written on,
+selected (`configLines.ts` finds the option's own text in the file); not written, it opens at the top. Site settings'
+"All config options" opens this screen with the "Site and URLs" dialog open.
 
 ## Writes
 
-- A control proposes; the host plans the whole new text and the "Review changes" window shows the lines it swaps.
+- A control in a dialog drafts its change (`configDraft.ts`); an edit back to what the config says leaves the draft,
+  and a row's reset drafts Astro's default. Done sends the whole draft as one request (at most `changesMax`, 24: the
+  largest section, Vite, writes 17), so one dialog is one review and one undo step. "Reset section" drafts every
+  option the section sets plainly back to the default. Cancel on the review keeps the draft.
+- The host plans the whole new text and the "Review changes" window shows the lines it swaps.
   Save writes the one file through the document actors, only while it holds what was read, and reads it back: each
   changed option must hold what was asked, every other catalog option must read as it did. One undo reverses it.
 - Missing parents are added minimally in the file's own quoting, indentation and trailing-comma style
@@ -83,13 +95,19 @@ parses). Site settings' "All config options" opens this screen at Site and URLs,
 ## Tests
 
 `test/renderer/configOptions/configOptionsScreen.test.js` draws the screen in a hidden Electron window from a
-real service read (layout at 380px and 720px, icons, folds, search, Changed, set-in-code rows, `{}`, review, the
-Site settings link); `configModel.test.js` holds the folds parser and the search; the catalog, service and real
-Astro build tests are under `test/shared/properties/configOptions/` and `test/electron/project/configOptions/`.
+real service read: the index (icons, summaries, dots, one line at 240px), the Images dialog (what it leads with, cluster
+previews, More options folded, label left and control right), two edits making one review whose request carries both,
+a row's reset, "Reset section", "Open as code" at a line, Find a setting opening the right dialog at a marked row,
+"Changed", set-in-code and version-gated rows, `{}`, the look-only role, no borders, the Site settings link.
+`configModel.test.js` holds the sections (every option reachable once, at most five lead rows, every section within one
+request), the summaries, the draft, the lines and the search; the catalog, service and real Astro build tests are under
+`test/shared/properties/configOptions/` and `test/electron/project/configOptions/`.
 
 ## Not built yet
 
-Studio (the screen is Desktop only, like Site settings and Fonts; only the contract files are in Studio's shared
-sources), editing code in place inside a row (rows show code read-only; the whole-file `{}` view edits), object-shaped
+Studio (the screen is Desktop only, like Site settings and Fonts; only the contract files and the sections model are
+in Studio's shared sources), one chip editor for image domains and address patterns together (patterns are objects the
+planner does not write yet, so "Remote images" opens into the domains chips and the patterns as code), resolving a
+value set in code to what it evaluates to (a shared static resolver is planned with Site settings' open-as-code work), editing code in place inside a row (rows show code read-only; the whole-file `{}` view edits), object-shaped
 options other than prefetch (CSP policies, image remote patterns, session drivers stay code), and Astro majors other
 than 7 (look-only).

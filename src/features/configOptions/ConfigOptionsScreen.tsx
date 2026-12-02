@@ -1,15 +1,16 @@
-// The Config screen (Settings > Config): every astro.config option the project's Astro supports, grouped as Astro's
-// configuration reference groups them, Vite's common options among them, so what used to be reachable only in code
-// (`vite: { build: { cssTarget: 'safari15.4' } }`) is a row with a control. It is drawn like Site settings
-// (docs/config-options.md): groups as small-caps headings set apart by whitespace, one distinct icon per heading and
-// none on rows, one row layout. Site and URLs and Build and output start open, the rest folded, and the folds are
-// remembered per project (configFolds.ts). Each option is not set (Astro's default in effect), set plainly
-// (editable, marked changed), or set by code (shown as written, never rewritten). The search is the settings lists'
-// one search (settingsQuery.tsx): it finds options by name, key or synonym, marks the match and opens every group
-// with one; "Changed" shows only what the config sets. A change is reviewed before it is saved, and one undo
-// reverses it. The `{}` switch at the top shows astro.config itself; each group and row has its own.
-import { useEffect, useRef, useState } from 'react';
+// The Config screen (Settings > Config): every astro.config option the project's Astro supports, so what used to be
+// reachable only in code (`vite: { build: { cssTarget: 'safari15.4' } }`) is a setting with a control. Owner feedback
+// (2026-12-02) found sections expanded inline "still pretty busy and complex", so the screen is a calm index
+// (ConfigSectionIndex): one row per section with a one-line summary of what the config sets there, each opening the
+// section in a dialog (ConfigSectionDialog) that leads with the few settings most sites change and folds the rest.
+// "Find a setting" searches every option by name, key or synonym across all sections and opens the right dialog at
+// the option; "Changed" lists only what the config sets. Edits in a dialog are drafted and Done sends them to one
+// "Review changes" and one undo step. Each option is not set (Astro's default in effect), set plainly (editable,
+// marked changed), or set by code (shown as written, never rewritten). The `{}` switch at the top shows astro.config
+// itself; each dialog opens astro.config at its section's lines.
+import { useState } from 'react';
 import type { ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
+import { configSection } from '../../../shared/properties/configOptions/configSections';
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
 import { takeConfigGroup } from '../../lib/configFocus';
 import type { ConfigOptionsHost } from '../../lib/configOptionsHost';
@@ -25,11 +26,14 @@ import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import { settingsQueryOf, SettingsQueryProvider } from '../../ui/settingsList/settingsQuery';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import { draftChanges, draftedView, draftFits, draftWith, EMPTY_DRAFT, type ConfigDraft } from './configDraft';
 import { ConfigFilters } from './ConfigFilters';
-import { useConfigFolds } from './configFolds';
-import { ConfigGroupBlock } from './ConfigGroupBlock';
-import { changedTotal, isFiltering, visibleGroups } from './configModel';
+import { ConfigFindResults } from './ConfigFindResults';
+import { firstWrittenLine } from './configLines';
+import { allRowsById, changedTotal, findResults, isFiltering, type ConfigRowModel } from './configModel';
 import { ConfigReviewDialog } from './ConfigReview';
+import { ConfigSectionDialog } from './ConfigSectionDialog';
+import { ConfigSectionIndex } from './ConfigSectionIndex';
 import { CONFIG_ERROR_KEYS } from './configText';
 import { useConfigOptions } from './useConfigOptions';
 import '../../ui/seo/seo.css';
@@ -58,14 +62,18 @@ function lookChips(translate: Translator, state: ConfigOptionsState, host: Confi
   return chips;
 }
 
-function toggled<T>(set: ReadonlySet<T>, item: T): ReadonlySet<T> {
-  const next = new Set(set);
-  if (next.has(item)) {
-    next.delete(item);
-  } else {
-    next.add(item);
+/** The section dialog open now, and the option "Find a setting" opened it at. */
+interface OpenSection {
+  readonly group: ConfigGroupId;
+  readonly focus: string | undefined;
+}
+
+/** Every row as the dialog draws it: each drafted option with its drafted value. */
+function draftedRows(rows: ReadonlyMap<string, ConfigRowModel>, draft: ConfigDraft): ReadonlyMap<string, ConfigRowModel> {
+  if (draft.size === 0) {
+    return rows;
   }
-  return next;
+  return new Map([...rows].map(([id, row]) => [id, { ...row, view: draftedView(row.view, draft) }]));
 }
 
 export default function ConfigOptionsScreen({ host, notify }: { readonly host: ConfigOptionsHost; readonly notify: (message: string) => void }) {
@@ -74,17 +82,12 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const code = useCodeToggle();
   const [search, setSearch] = useState('');
   const [changedOnly, setChangedOnly] = useState(false);
-  const [focused] = useState(takeConfigGroup);
-  const folds = useConfigFolds(host.project, focused);
-  const [groupCode, setGroupCode] = useState<ReadonlySet<ConfigGroupId>>(new Set());
-  const root = useRef<HTMLDivElement>(null);
-  const ready = screen.load.kind === 'ready';
-  useEffect(() => {
-    // A link that asked for one group (Site settings' "All config options") scrolls to it once it is drawn.
-    if (ready && focused !== undefined) {
-      root.current?.querySelector(`[data-settings-group="${focused}"]`)?.scrollIntoView({ block: 'start' });
-    }
-  }, [ready, focused]);
+  // A link that asked for one group (Site settings' "All config options") opens that section's dialog.
+  const [open, setOpen] = useState<OpenSection | undefined>(() => {
+    const group = takeConfigGroup();
+    return group === undefined ? undefined : { group, focus: undefined };
+  });
+  const [draft, setDraft] = useState<ConfigDraft>(EMPTY_DRAFT);
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
   }
@@ -104,14 +107,42 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const state = screen.load.state;
   const editable = host.access.kind === 'change' && state.block === undefined;
   const configFile = state.configFile;
-  const openCode = host.openFile === undefined || configFile === undefined || host.access.kind === 'look' ? undefined : () => host.openFile?.(configFile);
+  const openFile = host.openFile;
+  const rows = allRowsById(state);
+  // "Open as code": astro.config at the first line these options are written on, read from the file as it is now.
+  const openCode =
+    openFile === undefined || configFile === undefined || host.access.kind === 'look'
+      ? undefined
+      : (ids: readonly string[]): void => {
+          const views = ids.flatMap((id) => rows.get(id)?.view ?? []);
+          void host.readSource().then(
+            (read) => {
+              const line = read.ok ? firstWrittenLine(read.value.text, views) : undefined;
+              openFile(configFile, ...(line === undefined ? [] : [{ line }]));
+            },
+            () => openFile(configFile),
+          );
+        };
   const showCode = code.on && host.access.kind === 'change' && configFile !== undefined;
   const changed = changedTotal(state);
   const filter = { query: settingsQueryOf(search), changedOnly: changedOnly && changed > 0 };
   const filtering = isFiltering(filter);
-  const groups = visibleGroups(translate, state, filter);
+  const results = filtering ? findResults(translate, state, filter) : [];
+  const closeSection = (): void => {
+    setOpen(undefined);
+    setDraft(EMPTY_DRAFT);
+  };
+  const done = (): void => {
+    if (draft.size === 0) {
+      closeSection();
+    } else if (draftFits(draft)) {
+      screen.propose(draftChanges(draft));
+    } else {
+      reportErrorToast(translate('configSection.tooMany'));
+    }
+  };
   return (
-    <div ref={root} className="seo config-screen" data-config-screen="">
+    <div className="seo config-screen" data-config-screen="">
       <div className="seo-head">
         <div className="seo-head-row">
           <div className="seo-heading">
@@ -158,7 +189,9 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
           }}
           save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
-      ) : groups.length === 0 ? (
+      ) : !filtering ? (
+        <ConfigSectionIndex rows={rows} onOpen={(group) => setOpen({ group, focus: undefined })} />
+      ) : results.length === 0 ? (
         <div className="config-no-match" role="status">
           <SettingsValue>
             {filter.query.length > 0 ? translate('config.empty.search', { query: search.trim() }) : translate('config.empty.changed')}
@@ -166,21 +199,24 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
         </div>
       ) : (
         <SettingsQueryProvider query={filter.query}>
-          {groups.map((model) => (
-            <ConfigGroupBlock
-              key={model.group}
-              model={model}
-              state={state}
-              fold={filtering ? undefined : { open: folds.open.includes(model.group), onToggle: () => folds.toggle(model.group) }}
-              codeOn={groupCode.has(model.group)}
-              editable={editable}
-              propose={screen.propose}
-              openCode={openCode}
-              openView={host.openView}
-              onToggleCode={() => setGroupCode(toggled(groupCode, model.group))}
-            />
-          ))}
+          <ConfigFindResults results={results} onOpen={(group, option) => setOpen({ group, focus: option })} />
         </SettingsQueryProvider>
+      )}
+      {open !== undefined && (
+        <ConfigSectionDialog
+          key={`${open.group}:${open.focus ?? ''}`}
+          section={configSection(open.group)}
+          rows={draftedRows(rows, draft)}
+          state={state}
+          pending={draft.size}
+          editable={editable}
+          focus={open.focus}
+          propose={(changes) => setDraft((current) => draftWith(current, rows, changes))}
+          openCode={openCode}
+          openView={host.openView}
+          onDone={done}
+          onClose={closeSection}
+        />
       )}
       <ConfigReviewDialog
         review={screen.review}
@@ -188,6 +224,8 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
         onSave={async () => {
           const written = await screen.save();
           if (written) {
+            // Saved: the dialog's draft is now the config, so the dialog is done.
+            closeSection();
             notify(translate('config.saved'));
           }
           return written;

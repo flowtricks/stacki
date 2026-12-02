@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'Сохранить',
   'config.review.title': 'Проверить изменения',
   'config.saved': 'Сохранено. «Отменить» откатит изменение.',
-  'config.search': 'Искать параметры',
+  'config.search': 'Найти настройку',
   'config.setInCode': 'Задано в коде',
   'config.setInCodeHelp': 'Ваш astro.config вычисляет это кодом, поэтому Stacki показывает значение, но не будет его менять.',
   'config.title': 'Конфигурация',

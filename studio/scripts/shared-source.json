@@ -1667,6 +1667,7 @@
     "shared/properties/configOptions/configGroups.ts",
     "shared/properties/configOptions/configOptionsContract.ts",
     "shared/properties/configOptions/configOptionsLimits.ts",
+    "shared/properties/configOptions/configSections.ts",
     "shared/properties/configOptions/curatedContent.ts",
     "shared/properties/configOptions/curatedExperimental.ts",
     "shared/properties/configOptions/curatedOption.ts",

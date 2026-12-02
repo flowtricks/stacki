@@ -1,10 +1,12 @@
 // What the Config screen draws, worked out from what the host read: each option with its view (unset when the
-// config leaves it to Astro), grouped in catalog order, narrowed by the search and the "Changed" filter. Search is
+// config leaves it to Astro), in its section's order (configSections.ts), narrowed by the search and the "Changed"
+// filter. Search is
 // the settings lists' one search (src/ui/settingsList/settingsQuery.tsx): it finds an option by its label, its key,
-// its group's name or a synonym, and a match keeps its group's heading, so a result is always seen in context.
+// its group's name or a synonym, and a result names its section and opens that section's dialog at it.
 // Pure: the screen only draws what this returns.
 import { assert } from '../../../shared/core/assert';
-import { CONFIG_GROUPS, CONFIG_GROUP_WORDS, type ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
+import { CONFIG_GROUP_WORDS } from '../../../shared/properties/configOptions/configGroups';
+import { CONFIG_SECTIONS } from '../../../shared/properties/configOptions/configSections';
 import { CONFIG_OPTIONS, supportedOn, type ConfigOption } from '../../../shared/properties/configOptions/configCatalog';
 import type { ConfigOptionsState, OptionView } from '../../../shared/properties/configOptions/configOptionsContract';
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
@@ -17,14 +19,6 @@ export interface ConfigRowModel {
   readonly view: OptionView;
   /** False when the option needs a newer Astro than the project has. */
   readonly supported: boolean;
-}
-
-export interface ConfigGroupModel {
-  readonly group: ConfigGroupId;
-  /** The rows the filter leaves, in catalog order. */
-  readonly rows: readonly ConfigRowModel[];
-  /** How many of the group's options the config decides, whatever the filter leaves. */
-  readonly changed: number;
 }
 
 export interface ConfigFilter {
@@ -61,16 +55,26 @@ export function allRows(state: ConfigOptionsState): readonly ConfigRowModel[] {
   return rows;
 }
 
-/** The groups and rows to draw, in catalog order; a group with no row left is left out. */
-export function visibleGroups(translate: Translator, state: ConfigOptionsState, filter: ConfigFilter): readonly ConfigGroupModel[] {
-  const rows = allRows(state);
-  const groups = CONFIG_GROUPS.flatMap((group) => {
-    const inGroup = rows.filter((row) => row.option.group === group);
-    const shown = inGroup.filter((row) => (!filter.changedOnly || isChanged(row.view)) && matches(translate, row.option, filter.query));
-    return shown.length === 0 ? [] : [{ group, rows: shown, changed: inGroup.filter((row) => isChanged(row.view)).length }];
-  });
-  assert(groups.length <= CONFIG_GROUPS.length, 'visibleGroups: at most one entry per group');
-  return groups;
+/** Every option with its view, by id, for the sections to look their options up. */
+export function allRowsById(state: ConfigOptionsState): ReadonlyMap<string, ConfigRowModel> {
+  const rows = new Map(allRows(state).map((row) => [row.option.id, row]));
+  assert(rows.size === CONFIG_OPTIONS.length, 'allRowsById: one entry per catalog option');
+  return rows;
+}
+
+/**
+ * What "Find a setting" and "Changed" leave: every matching option in the order the index and the dialogs show them
+ * (section by section, what a dialog leads with first), so a result is never out of its section's context.
+ */
+export function findResults(translate: Translator, state: ConfigOptionsState, filter: ConfigFilter): readonly ConfigRowModel[] {
+  const rows = allRowsById(state);
+  const ordered = CONFIG_SECTIONS.flatMap((section) =>
+    [...section.primary, ...section.more].flatMap((cluster) => cluster.options.flatMap((id) => rows.get(id) ?? [])),
+  );
+  assert(ordered.length === rows.size, 'findResults: every option sits in one section');
+  const found = ordered.filter((row) => (!filter.changedOnly || isChanged(row.view)) && matches(translate, row.option, filter.query));
+  assert(found.length <= ordered.length, 'findResults: at most every option');
+  return found;
 }
 
 /** How many options the config decides, for the "Changed" filter's count. */

@@ -34,7 +34,10 @@ export interface ConfigOptionsHost {
   readonly record: (step: SiteUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */
   readonly watch: (changed: () => void) => () => void;
-  /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
-  readonly openFile: ((file: string) => void) | undefined;
+  /**
+   * Opens a project file as code in the app, at `at.line` (1-based, selected) when given; undefined where the host
+   * has no editor or the role no code.
+   */
+  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
 }

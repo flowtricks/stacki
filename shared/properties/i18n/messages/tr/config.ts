@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'Kaydet',
   'config.review.title': 'Değişiklikleri gözden geçir',
   'config.saved': 'Kaydedildi. Geri al, değişikliği geri çevirir.',
-  'config.search': 'Seçeneklerde ara',
+  'config.search': 'Bir ayar bul',
   'config.setInCode': 'Kodda belirlenmiş',
   'config.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor, bu yüzden Stacki onu gösterir ama değiştirmez.',
   'config.title': 'Yapılandırma',
