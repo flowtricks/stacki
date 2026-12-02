@@ -113,7 +113,12 @@ async function selectStackedImage(window) {
   // The canvas page's Navigator: a row per frame holding its closed Card; the third Card is the stacked frame's.
   const stackedCard = window.locator('[data-node-id]', { hasText: /^Card$/ }).nth(2);
   await stackedCard.dblclick();
-  await waitFor({ what: 'inside the stacked Card', read: () => window.locator('.titlebar .comp-back').count(), until: (count) => count === 2 });
+  // The title bar shows one way back, for the top of the stack: inside the Card its own back replaces Close Card canvas.
+  await waitFor({
+    what: 'inside the stacked Card',
+    read: async () => `${await window.locator('.titlebar .comp-back').count()}|${await window.getByRole('button', { name: 'Close Card canvas' }).count()}`,
+    until: (counts) => counts === '1|0',
+  });
   await window.getByRole('button', { name: 'Expand all' }).click();
   await window
     .locator('.structure-node', { hasText: /^\s*Img\s*$/ })
