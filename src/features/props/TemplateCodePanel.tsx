@@ -9,7 +9,7 @@ import { CodeIcon } from '../../ui/Icons';
 import { PanelHeader } from '../../ui/PanelHeader';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { assert } from '../../../shared/core/assert';
-import { templateCodeNamesText, type TemplateCodeSelection } from '../../editor/templateCodeRow';
+import { templateCodeNamesText, templateCodeTip, type TemplateCodeSelection } from '../../editor/templateCodeRow';
 import './templateCode.css';
 
 export function TemplateCodePanel({
@@ -22,7 +22,7 @@ export function TemplateCodePanel({
   const translate = useTranslate();
   const { code } = selection;
   const names = templateCodeNamesText(code.names);
-  const tip = translate(code.shape === 'around' ? 'structure.code.tipAround' : 'structure.code.tip');
+  const tip = translate(templateCodeTip(selection.host, code));
   return (
     <div className="panel-section grow template-code-panel" style={{ flex: '1 1 50%', overflow: 'hidden' }}>
       <PanelHeader title={translate('props.templateCode.title')} titleHint={tip} />

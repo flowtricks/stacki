@@ -917,7 +917,7 @@ export function dataTree(context: DataContext | undefined): TreeNode[] {
   // everything else it holds. Each root says which of those it is, so the
   // picker can head each group with where its data lives (dataPickerModel.ts).
   // What a loop's own code declares sits right under its item: it is that item's data, worked on.
-  const tree = [...inSection(loops, 'loop'), ...inSection(declared, 'loop-code'), ...inSection(props, 'props'), ...inSection(values, 'frontmatter')];
+  const tree = [...inSection(loops, 'loop'), ...inSection(declared, 'code'), ...inSection(props, 'props'), ...inSection(values, 'frontmatter')];
   assert(tree.length === loops.length + declared.length + props.length + values.length, 'Sectioning keeps every root');
   return tree;
 }

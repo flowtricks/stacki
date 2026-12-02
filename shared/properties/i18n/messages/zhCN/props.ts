@@ -204,11 +204,11 @@ export const messages = {
   'props.dataPicker.previousEntry': '上一个条目',
   'props.dataPicker.reading': '正在读取一个条目…',
   'props.dataPicker.search': '搜索数据',
+  'props.dataPicker.section.code': '代码',
   'props.dataPicker.section.collections': '内容集合',
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 属性',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': '循环代码',
   'props.dataPicker.section.loopItem': '循环项',
   'props.dataPicker.section.onPage': '在此页面上',
   'props.dataPicker.section.projectData': '项目数据',

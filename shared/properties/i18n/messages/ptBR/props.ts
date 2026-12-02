@@ -206,11 +206,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Entrada anterior',
   'props.dataPicker.reading': 'Lendo uma entrada…',
   'props.dataPicker.search': 'Buscar dados',
+  'props.dataPicker.section.code': 'Código',
   'props.dataPicker.section.collections': 'Coleções de conteúdo',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter de {file}',
   'props.dataPicker.section.fileProps': 'Propriedades de {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Código do laço',
   'props.dataPicker.section.loopItem': 'Item do laço',
   'props.dataPicker.section.onPage': 'Nesta página',
   'props.dataPicker.section.projectData': 'Dados do projeto',

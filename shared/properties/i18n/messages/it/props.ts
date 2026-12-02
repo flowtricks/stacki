@@ -206,11 +206,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Voce precedente',
   'props.dataPicker.reading': 'Lettura di una voce…',
   'props.dataPicker.search': 'Cerca nei dati',
+  'props.dataPicker.section.code': 'Codice',
   'props.dataPicker.section.collections': 'Collezioni di contenuti',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter di {file}',
   'props.dataPicker.section.fileProps': 'Prop di {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Codice del ciclo',
   'props.dataPicker.section.loopItem': 'Elemento del ciclo',
   'props.dataPicker.section.onPage': 'In questa pagina',
   'props.dataPicker.section.projectData': 'Dati del progetto',

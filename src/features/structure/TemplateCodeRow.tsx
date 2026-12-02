@@ -1,5 +1,5 @@
-// The Code row: the first row inside a loop whose callback runs code before the
-// markup it returns (src/editor/templateCodeRow.ts). It names what the code
+// The Code row: the first row inside a loop whose callback, or a function the
+// template calls, runs code before the markup it returns (src/editor/templateCodeRow.ts). It names what the code
 // declares, its tooltip says what the code is for, and a click selects it as the
 // Frontmatter row is selected: the Code panel shows its lines and the Settings tab
 // shows it as code. A double click opens it in the code editor. It is never
@@ -9,7 +9,7 @@ import { CodeIcon } from '../../ui/Icons';
 import React from 'react';
 import type { TemplateCode, TemplateCodeName } from '../../../shared/page/templateCodeTypes';
 import './templateCodeRow.css';
-import { templateCodeNamesText, templateCodeRowId } from '../../editor/templateCodeRow';
+import { templateCodeNamesText, templateCodeRowId, templateCodeTip, type TemplateCodeOwner } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
 
 /** How many names the row lists before it stops; the tooltip and the panel list them all. */
@@ -17,6 +17,7 @@ const SUMMARY_NAMES_MAX = 4;
 
 export function TemplateCodeRow(props: {
   readonly ownerId: string;
+  readonly host: TemplateCodeOwner;
   readonly code: TemplateCode;
   readonly depth: number;
   readonly indent: string;
@@ -27,7 +28,7 @@ export function TemplateCodeRow(props: {
   const translate = useTranslate();
   const id = templateCodeRowId(props.ownerId);
   const summary = templateCodeSummary(props.code.names);
-  const tip = translate(props.code.shape === 'around' ? 'structure.code.tipAround' : 'structure.code.tip');
+  const tip = translate(templateCodeTip(props.host, props.code));
   return (
     <div
       className={`structure-node is-code${props.selected ? ' selected' : ''}`}

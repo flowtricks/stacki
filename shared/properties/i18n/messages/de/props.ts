@@ -207,11 +207,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Vorheriger Eintrag',
   'props.dataPicker.reading': 'Ein Eintrag wird gelesen …',
   'props.dataPicker.search': 'Daten durchsuchen',
+  'props.dataPicker.section.code': 'Code', // same
   'props.dataPicker.section.collections': 'Content Collections', // same
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter von {file}',
   'props.dataPicker.section.fileProps': 'Eigenschaften von {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Schleifencode',
   'props.dataPicker.section.loopItem': 'Schleifenelement',
   'props.dataPicker.section.onPage': 'Auf dieser Seite',
   'props.dataPicker.section.projectData': 'Projektdaten',

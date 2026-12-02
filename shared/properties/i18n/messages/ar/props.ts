@@ -204,11 +204,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'المدخل السابق',
   'props.dataPicker.reading': 'جارٍ قراءة مدخل واحد…',
   'props.dataPicker.search': 'بحث في البيانات',
+  'props.dataPicker.section.code': 'الشيفرة',
   'props.dataPicker.section.collections': 'مجموعات المحتوى',
   'props.dataPicker.section.fileFrontmatter': 'frontmatter الخاص بـ {file}',
   'props.dataPicker.section.fileProps': 'خصائص {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'شيفرة الحلقة',
   'props.dataPicker.section.loopItem': 'عنصر الحلقة',
   'props.dataPicker.section.onPage': 'في هذه الصفحة',
   'props.dataPicker.section.projectData': 'بيانات المشروع',

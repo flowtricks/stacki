@@ -205,11 +205,11 @@ export const messages = {
   'props.dataPicker.previousEntry': '前のエントリー',
   'props.dataPicker.reading': 'エントリーを1件読み込んでいます…',
   'props.dataPicker.search': 'データを検索',
+  'props.dataPicker.section.code': 'コード',
   'props.dataPicker.section.collections': 'コンテンツコレクション',
   'props.dataPicker.section.fileFrontmatter': '{file}のfrontmatter',
   'props.dataPicker.section.fileProps': '{file}のprops',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'ループのコード',
   'props.dataPicker.section.loopItem': 'ループの項目',
   'props.dataPicker.section.onPage': 'このページ',
   'props.dataPicker.section.projectData': 'プロジェクトデータ',

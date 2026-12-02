@@ -204,11 +204,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Önceki girdi',
   'props.dataPicker.reading': 'Bir girdi okunuyor…',
   'props.dataPicker.search': 'Verilerde ara',
+  'props.dataPicker.section.code': 'Kod',
   'props.dataPicker.section.collections': 'İçerik koleksiyonları',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter’ı',
   'props.dataPicker.section.fileProps': '{file} prop’ları',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Döngü kodu',
   'props.dataPicker.section.loopItem': 'Döngü öğesi',
   'props.dataPicker.section.onPage': 'Bu sayfada',
   'props.dataPicker.section.projectData': 'Proje verileri',

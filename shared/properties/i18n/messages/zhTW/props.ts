@@ -204,11 +204,11 @@ export const messages = {
   'props.dataPicker.previousEntry': '上一個項目',
   'props.dataPicker.reading': '正在讀取一個項目…',
   'props.dataPicker.search': '搜尋資料',
+  'props.dataPicker.section.code': '程式碼',
   'props.dataPicker.section.collections': '內容集合',
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 的 props',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': '迴圈程式碼',
   'props.dataPicker.section.loopItem': '迴圈項目',
   'props.dataPicker.section.onPage': '在此頁面上',
   'props.dataPicker.section.projectData': '專案資料',

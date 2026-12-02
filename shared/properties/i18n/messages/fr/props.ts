@@ -205,11 +205,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Entrée précédente',
   'props.dataPicker.reading': 'Lecture d’une entrée…',
   'props.dataPicker.search': 'Rechercher des données',
+  'props.dataPicker.section.code': 'Code', // same
   'props.dataPicker.section.collections': 'Collections de contenu',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter de {file}',
   'props.dataPicker.section.fileProps': 'Propriétés de {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Code de la boucle',
   'props.dataPicker.section.loopItem': 'Élément de la boucle',
   'props.dataPicker.section.onPage': 'Sur cette page',
   'props.dataPicker.section.projectData': 'Données du projet',

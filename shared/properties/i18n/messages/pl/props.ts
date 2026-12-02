@@ -204,11 +204,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Poprzedni wpis',
   'props.dataPicker.reading': 'Odczytywanie jednego wpisu…',
   'props.dataPicker.search': 'Szukaj danych',
+  'props.dataPicker.section.code': 'Kod',
   'props.dataPicker.section.collections': 'Kolekcje treści',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter: {file}',
   'props.dataPicker.section.fileProps': 'Właściwości: {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Kod pętli',
   'props.dataPicker.section.loopItem': 'Element pętli',
   'props.dataPicker.section.onPage': 'Na tej stronie',
   'props.dataPicker.section.projectData': 'Dane projektu',

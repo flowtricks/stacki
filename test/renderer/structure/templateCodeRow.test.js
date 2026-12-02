@@ -38,6 +38,7 @@ const PAGE = [
   '<div class="nested">{cond && (() => { const top = items.slice(0, 2); return <ol>{top.map((item) => { const t = item.title; return <li>{t}</li>; })}</ol>; })()}</div>',
   '<ul class="early">{items.map((item) => { const t = item.title; if (t) { return <li>{t}</li>; } return <p>none</p>; })}</ul>',
   '<ul class="typed">{items.map((item) => { const label: string = item.title; let tags: string[] = []; const n = 1; return <li>{label}</li>; })}</ul>',
+  '<div class="opaque">{(() => { const n = 1; const el = <b>x</b>; return <i>{el}</i>; })()}</div>',
   '',
 ].join('\n');
 
@@ -106,18 +107,18 @@ function checkRules(app, page) {
     ['label:text', 'href:text'],
   );
   const tree = app.dataTree(scope);
-  const code = tree.filter((node) => node.section === 'loop-code');
+  const code = tree.filter((node) => node.section === 'code');
   assert.deepEqual(
     code.map((node) => `${node.path}:${node.kind}`),
     ['href:text', 'label:text'],
   );
-  assert.ok(tree.findIndex((node) => node.section === 'loop') < tree.findIndex((node) => node.section === 'loop-code'), 'the item comes first');
-  assert.equal(app.sectionHeading('loop-code', undefined), 'Loop code');
+  assert.ok(tree.findIndex((node) => node.section === 'loop') < tree.findIndex((node) => node.section === 'code'), 'the item comes first');
+  assert.equal(app.sectionHeading('code', undefined), 'Code');
   // Typed names carry their written type into the picker, and it wins over the value's kind.
   const typed = byClass(page.nodes, 'typed');
   const typedLoop = typed.children[0];
   const typedTree = app.dataTree(app.loopScopeOf(page, [typed, typedLoop, typedLoop.children[0]]));
-  const typedCode = typedTree.filter((node) => node.section === 'loop-code');
+  const typedCode = typedTree.filter((node) => node.section === 'code');
   assert.deepEqual(
     typedCode.map((node) => [node.path, node.kind, node.declaredType, node.note]),
     [
@@ -134,7 +135,44 @@ function checkRules(app, page) {
   assert.deepEqual(app.loopScopeOf(page, [declared]).ancestorCode, []);
   // A move out of the loop drops bindings to the declared names, as to the item.
   assert.deepEqual(app.loopVarsAt(page.nodes, anchor.id, app.templateCodeNames).sort(), ['href', 'item', 'label']);
+  checkFunctionRules(app, page);
   return { loop, codeId };
+}
+
+// A function the template calls: its Code row selects its code's lines, inside a condition's branch too (read with
+// braces the file does not have there), and what it declares is in the picker's Code group for its markup.
+function checkFunctionRules(app, page) {
+  const holder = byClass(page.nodes, 'iife');
+  const iife = holder.children[0];
+  const paragraph = iife.children[0];
+  const range = app.sourceRangeForSelection(page, app.templateCodeRowId(iife.id), PAGE.length);
+  assert.equal(PAGE.slice(range.from, range.to), 'const total = items.length;');
+  assert.equal(app.templateCodeSelectionOf(page.nodes, app.templateCodeRowId(iife.id)).host, 'function');
+  const nested = byClass(page.nodes, 'nested').children[0].children[0].children[0];
+  const nestedRange = app.sourceRangeForSelection(page, app.templateCodeRowId(nested.id), PAGE.length);
+  assert.equal(PAGE.slice(nestedRange.from, nestedRange.to), 'const top = items.slice(0, 2);');
+  const scope = app.loopScopeOf(page, [holder, iife, paragraph]);
+  assert.deepEqual(
+    scope.ancestorCode.map((entry) => `${entry.name}:${entry.kind}`),
+    ['total:number'],
+  );
+  assert.deepEqual(
+    app
+      .dataTree(scope)
+      .filter((node) => node.section === 'code')
+      .map((node) => node.path),
+    ['total'],
+  );
+  // Inside the nested loop inside the nested function both declare: the function's names, then the loop's.
+  const nestedLoop = nested.children[0].children[0];
+  const item = nestedLoop.children[0];
+  const nestedScope = app.loopScopeOf(page, [nested, nested.children[0], nestedLoop, item]);
+  assert.deepEqual(
+    nestedScope.ancestorCode.map((entry) => entry.name),
+    ['top', 't'],
+  );
+  assert.deepEqual(app.loopVarsAt(page.nodes, paragraph.id, app.templateCodeNames), ['total']);
+  assert.deepEqual(app.loopScopeOf(page, [holder]).ancestorCode, [], 'outside the function nothing it declares is in scope');
 }
 
 async function checkNavigator(StructurePanel, page, loop, codeId) {
@@ -202,26 +240,41 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
     container.querySelector('.panel-header button').click();
     await settle(20);
   });
+  // A function the template calls is a Code block with a Code row of its own, nested ones too.
+  const iife = byClass(page.nodes, 'iife').children[0];
+  const nested = byClass(page.nodes, 'nested').children[0].children[0].children[0];
+  const nestedLoop = nested.children[0].children[0];
+  assert.equal(iife.kind, 'function');
+  assert.equal(nested.kind, 'function');
+  assert.equal(nestedLoop.kind, 'map');
   assert.deepEqual(
     rows().map((entry) => entry.dataset.codeOf),
-    [loop.id, byClass(page.nodes, 'early').children[0].id, byClass(page.nodes, 'typed').children[0].id],
+    [loop.id, iife.id, nested.id, nestedLoop.id, byClass(page.nodes, 'early').children[0].id, byClass(page.nodes, 'typed').children[0].id],
   );
   // A typed name shows its type beside it, muted; the tooltip of the names reads them all.
-  const typedPreview = rows()[2].querySelector('.prop-preview');
+  const typedPreview = rows()[5].querySelector('.prop-preview');
   assert.equal(typedPreview.textContent, 'label: string, tags: string[], n');
   assert.deepEqual(
     [...typedPreview.querySelectorAll('.template-code-type')].map((entry) => entry.textContent),
     [': string', ': string[]'],
   );
   assert.equal(typedPreview.title, 'label: string, tags: string[], n');
-  assert.equal(rows()[1].title, 'Code that runs as this loop draws its items, and chooses what each one shows');
-  // An expression that runs its own code reads as Code, with what it declares, where it stands.
-  const iife = byClass(page.nodes, 'iife').children[0];
+  assert.equal(rows()[4].title, 'Code that runs as this loop draws its items, and chooses what each one shows');
+  // The Code block reads as one, its Code row names what its code declares, and the markup it returns follows.
   const iifeRow = container.querySelector(`.structure-node[data-node-id="${iife.id}"]`);
-  assert.equal(iifeRow.querySelector('.label').textContent, 'Code · total');
-  assert.equal(iifeRow.querySelector('.label').title, 'Code that draws part of this page. Edit it in the Code panel.');
-  const nested = byClass(page.nodes, 'nested').children[0];
-  assert.equal(container.querySelector(`.structure-node[data-node-id="${nested.id}"] .label`).textContent, 'Code · top');
+  assert.equal(iifeRow.querySelector('.label').textContent, 'Code block');
+  assert.equal(iifeRow.querySelector('.label').title, 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
+  assert.equal(rows()[1].querySelector('.prop-preview').textContent, 'total');
+  assert.equal(rows()[1].title, 'Code that runs before this markup is drawn');
+  assert.equal(rows()[2].querySelector('.prop-preview').textContent, 'top');
+  const returned = container.querySelector(`.structure-node[data-node-id="${iife.children[0].id}"]`);
+  assert.ok(rows()[1].compareDocumentPosition(returned) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'the markup follows its code');
+  // Markup the function does not return where it stands keeps the expression one Code row, with its tooltip.
+  const opaque = byClass(page.nodes, 'opaque').children[0];
+  assert.equal(opaque.kind, 'expr');
+  const opaqueLabel = container.querySelector(`.structure-node[data-node-id="${opaque.id}"] .label`);
+  assert.equal(opaqueLabel.textContent, 'Code · n');
+  assert.equal(opaqueLabel.title, 'Code that draws part of this page. Edit it in the Code panel.');
   await act(async () => reactRoot.unmount());
 }
 

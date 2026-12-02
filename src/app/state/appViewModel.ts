@@ -79,8 +79,8 @@ export function loopScopeOf(
     imports: model.imports || [],
     ancestorHeads: loops.map((node) => String(node.head)),
     ancestorIds: loops.map((node) => node.id),
-    // What the loops' callbacks declare before their markup, `const label = …`: in scope inside them.
-    ancestorCode: templateCodeNamesIn(loops),
+    // What the loops' callbacks and the functions around the selection declare, `const label = …`: in scope inside them.
+    ancestorCode: templateCodeNamesIn(selectedAncestors.slice(0, -1).filter((node) => node.kind === 'map' || node.kind === 'function')),
   };
 }
 

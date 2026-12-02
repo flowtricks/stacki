@@ -29,11 +29,11 @@ function all(nodes: readonly ParserNode[], depth = 0): readonly ParserNode[] {
 }
 
 // The first node of `kind` in the page, its code read as the Navigator reads it, and the span checked on the file.
-function codeOf(body: string, kind: 'map' | 'expr'): TemplateCode | undefined {
+function codeOf(body: string, kind: 'map' | 'function' | 'expr'): TemplateCode | undefined {
   const { source, nodes } = nodesOf(body);
   const node = all(nodes).find((entry) => entry.kind === kind);
   assert.ok(node, `the fixture has a ${kind}`);
-  const text = kind === 'map' ? node.source : node.value;
+  const text = kind === 'expr' ? node.value : node.source;
   assert.ok(text !== undefined, 'the node keeps its text');
   const code = readTemplateCode(text, kind === 'map' ? 'loop' : 'expression');
   if (code !== undefined) {
@@ -131,18 +131,21 @@ test('a template literal that only looks like markup is code, and set:html is no
   );
 });
 
-test('an expression that runs statements and draws markup is code, with what it declares', () => {
-  assert.deepEqual(names(codeOf('<div>{(() => { const x = items.length; return <p>{x}</p>; })()}</div>\n', 'expr')), ['x:number']);
-  assert.deepEqual(names(codeOf('<div>{(function () { const x = 2; return <p>{x}</p>; })()}</div>\n', 'expr')), ['x:number']);
-  assert.deepEqual(names(codeOf('<div>{cond && (() => { const y = 3; return <p>{y}</p>; })()}</div>\n', 'expr')), ['y:number']);
-  assert.deepEqual(names(codeOf('<div>{cond ? (() => { const y = "a"; return <p>{y}</p>; })() : <span>no</span>}</div>\n', 'expr')), ['y:text']);
-  assert.deepEqual(names(codeOf('<div>{await posts.then((list) => { const n = list.length; return <p>{n}</p>; })}</div>\n', 'expr')), ['n:number']);
+test('a function the template calls is code before its markup, with what it declares', () => {
+  assert.deepEqual(names(codeOf('<div>{(() => { const x = items.length; return <p>{x}</p>; })()}</div>\n', 'function')), ['x:number']);
+  assert.deepEqual(names(codeOf('<div>{(function () { const x = 2; return <p>{x}</p>; })()}</div>\n', 'function')), ['x:number']);
+  assert.deepEqual(names(codeOf('<div>{cond && (() => { const y = 3; return <p>{y}</p>; })()}</div>\n', 'function')), ['y:number']);
+  assert.deepEqual(names(codeOf('<div>{cond ? (() => { const y = "a"; return <p>{y}</p>; })() : <span>no</span>}</div>\n', 'function')), ['y:text']);
+  assert.deepEqual(names(codeOf('<div>{await posts.then((list) => { const n = list.length; return <p>{n}</p>; })}</div>\n', 'function')), ['n:number']);
   // Nested: a loop inside an IIFE inside a condition. The expression's code is the IIFE's, before its markup.
   const nested = codeOf(
     '<div>{cond && (() => { const top = items.slice(0, 2); return <ul>{top.map((item) => { const t = item.title; return <li>{t}</li>; })}</ul>; })()}</div>\n',
-    'expr',
+    'function',
   );
   assert.equal(nested?.code, 'const top = items.slice(0, 2);');
+  // Markup a function does not return where it stands (a declaration, a push in a loop) keeps the expression one
+  // node, which still reads as code with what it declares.
+  assert.deepEqual(names(codeOf('<div>{(() => { const n = 1; const el = <p/>; return <div>{el}</div>; })()}</div>\n', 'expr')), ['n:number']);
   // A function that draws no markup is not this code: a value computed in place stays an expression.
   assert.equal(readTemplateCode('{(() => { const x = 1; return x + 1; })()}', 'expression'), undefined);
   assert.equal(readTemplateCode('{label}', 'expression'), undefined);
@@ -198,9 +201,9 @@ const typedNames = (code: TemplateCode | undefined) => code?.names.map((entry) =
 test('typed declarations are read with the type they are written with, wherever the code is', () => {
   const loop = codeOf(`<ul>{items.map(async (item) => { ${TYPED} return <li>{x}</li>; })}</ul>\n`, 'map');
   assert.deepEqual(typedNames(loop), TYPED_NAMES);
-  const iife = codeOf(`<div>{(async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'expr');
+  const iife = codeOf(`<div>{(async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'function');
   assert.deepEqual(typedNames(iife), TYPED_NAMES);
-  const conditional = codeOf(`<div>{cond && (async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'expr');
+  const conditional = codeOf(`<div>{cond && (async () => { ${TYPED} return <p>{x}</p>; })()}</div>\n`, 'function');
   assert.deepEqual(typedNames(conditional), TYPED_NAMES);
   // A written type wins over the initializer's kind: a list asserted to be text is text.
   assert.deepEqual(typedNames(readTemplateCode('{items.map((i) => { const t = [1] as unknown as string; const n: number = "3"; return <li/>; })}', 'loop')), [

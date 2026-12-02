@@ -205,11 +205,11 @@ export const messages = {
   'props.dataPicker.previousEntry': 'Entri sebelumnya',
   'props.dataPicker.reading': 'Membaca satu entri…',
   'props.dataPicker.search': 'Cari data',
+  'props.dataPicker.section.code': 'Kode',
   'props.dataPicker.section.collections': 'Koleksi Konten',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Prop {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
-  'props.dataPicker.section.loopCode': 'Kode loop',
   'props.dataPicker.section.loopItem': 'Item loop',
   'props.dataPicker.section.onPage': 'Di halaman ini',
   'props.dataPicker.section.projectData': 'Data proyek',
