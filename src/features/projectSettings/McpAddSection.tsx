@@ -1,4 +1,6 @@
-// The MCP tab's one add row: a provider dropdown attached to a single input, and an Add button. From a provider: a searchable list of common providers, then a small
+// The MCP tab's one add row: a provider dropdown attached to a single input, and an Add button; in a narrow panel the
+// row wraps, the dropdown and Add on the first line and the input on its own line below, so its placeholder is never cut
+// short (mcp.css); what can be pasted is the input's tip, not an (i) mark. From a provider: a searchable list of common providers, then a small
 // form for what that provider needs (a name, an address variant, and secrets, which are stored by NAME in
 // `.env`; `.mcp.json` gets a `${NAME}` reference). From a pasted line: a terminal command, a URL or an `npx`
 // line is read as inert text (shared/properties/mcpCommand.ts: nothing is run), shown as a preview of what would
@@ -18,6 +20,7 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import { ChevronLeftIcon, HideIcon, PreviewIcon } from '../../ui/Icons';
 import ProviderLogo from '../../ui/ProviderLogo';
 import InfoHint from '../../ui/InfoHint';
+import TipAnchor from '../../ui/TipAnchor';
 import { addServerWithSecrets, type SecretToStore } from './mcpFlows';
 import { PASTE_PROBLEM_KEYS, PROVIDER_PROBLEM_KEYS } from './mcpModel';
 import { DEFAULT_SECRETS_FILE_PARAMS, problemKey } from './secretsModel';
@@ -299,30 +302,31 @@ function PasteRow({ projectPath, listing, envNames, onAdded, onFailure, onPick }
             onFailure(undefined);
           }}
         />
-        <input
-          id="mcp-paste"
-          className={`mcp-add-input${committed && parsed?.ok === false ? ' is-invalid' : ''}`}
-          aria-label={translate('settings.mcp.custom.label')}
-          placeholder={translate('settings.mcp.add.paste.placeholder')}
-          value={pasted}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => {
-            setPasted(event.target.value);
-            setNameOverride(undefined);
-            setProblem(undefined);
-            setCommitted(false);
-          }}
-          onBlur={() => setCommitted(true)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              setCommitted(true);
-              void confirm();
-            }
-          }}
-        />
-        <InfoHint text={translate('settings.mcp.custom.hint')} />
+        <TipAnchor text={translate('settings.mcp.custom.hint')} className="mcp-add-field">
+          <input
+            id="mcp-paste"
+            className={`mcp-add-input${committed && parsed?.ok === false ? ' is-invalid' : ''}`}
+            aria-label={translate('settings.mcp.custom.label')}
+            placeholder={translate('settings.mcp.add.paste.placeholder')}
+            value={pasted}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => {
+              setPasted(event.target.value);
+              setNameOverride(undefined);
+              setProblem(undefined);
+              setCommitted(false);
+            }}
+            onBlur={() => setCommitted(true)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                setCommitted(true);
+                void confirm();
+              }
+            }}
+          />
+        </TipAnchor>
         <button type="button" className="primary mcp-add-button" disabled={busy || parsed?.ok !== true} onClick={() => void confirm()}>
           {translate('settings.mcp.add.submit')}
         </button>

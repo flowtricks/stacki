@@ -34,7 +34,7 @@ export default function DesktopSettings({
 }: {
   /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
   readonly pages: SitemapPagesLink;
-  /** Opens a project file in the code window (the Site and Redirects screens' "Open as code"). */
+  /** Opens a project file in the code window (the Site and Redirects screens' "Open as code", the MCP header's file). */
   readonly openFile?: ((file: string, at?: { readonly line: number }) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
   readonly previewKey: string;
@@ -53,6 +53,7 @@ export default function DesktopSettings({
   return (
     <ProjectSettingsPanel
       projectPath={projectPath}
+      openFile={can(role, 'code:edit') ? openFile : undefined}
       views={views}
       // Back closes the instruction opened from the list, as its own close button does: its edits are saved as it unmounts.
       onLeaveView={(view) => {

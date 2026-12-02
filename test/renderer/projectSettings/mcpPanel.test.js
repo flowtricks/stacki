@@ -2,9 +2,11 @@
 // one line, a status that only says what the files show, and the agents each server is available to), adds a
 // server from a provider (secrets go to `.env` by name; `.mcp.json` gets a `${NAME}` reference), adds one from a
 // pasted line with a preview and a confirm (the line is only read, never run), removes behind the app's own
-// confirm, edits a server with its values masked until the eye is pressed, switches to a JSON view that
-// validates as it is typed, saves only when valid, never overwrites a file that moved, and warns before edits
-// are lost; it shows Codex's state honestly, asks before touching a file outside the project, lists servers only
+// confirm, edits a server with its values masked until the eye is pressed, switches with the header's `{}` (no
+// Servers/JSON tabs, the choice remembered per project in browser storage, and storage that fails changes
+// nothing) to a JSON view that validates as it is typed, saves only when valid, never overwrites a file that
+// moved, and warns before edits are lost; the header names `.mcp.json` as a chip that opens the file and carries
+// the one tip, and no (i) mark is left beside the title, the add row or "Only in Codex"; it shows Codex's state honestly, asks before touching a file outside the project, lists servers only
 // in Codex, and tells the person to restart when the running app lacks the channels.
 // Method: bundle the real tab with esbuild (the CodeMirror editor is replaced by a textarea, since jsdom has no
 // layout), mount it in jsdom over a fake `window.avb` that keeps `.mcp.json`, `.env` and Codex's file in memory
@@ -228,6 +230,7 @@ const leave = async (element) => {
 const byLabel = (label) => document.querySelector(`[aria-label="${label}"]`);
 const button = (label) => [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.trim() === label);
 const menuItem = (label) => [...document.querySelectorAll('[role="menuitem"]')].find((candidate) => candidate.textContent.trim() === label);
+const codeToggle = () => document.querySelector('[data-mcp-code-toggle]');
 const cards = () => [...document.querySelectorAll('.mcp-card')];
 const cardOf = (name) => cards().find((card) => card.querySelector('.mcp-card-name')?.textContent === name);
 const pageText = () => document.body.textContent;
@@ -254,6 +257,8 @@ function reset({ mcp, env, codex } = {}) {
   envText = env;
   codexText = codex;
   calls = [];
+  // The view choice is remembered per project; every test starts from the servers view.
+  window.localStorage.clear();
   installMain();
 }
 const FILE = `{
@@ -452,7 +457,7 @@ test('Copy config puts the server on the clipboard with literal values hidden', 
 test('the JSON view validates as it is typed, saves only when valid, and warns before edits are lost', async () => {
   reset({ mcp: FILE, env: '' });
   await mount();
-  await click(button('JSON'));
+  await click(codeToggle());
   const editor = document.querySelector('[data-code-editor]');
   assert.equal(editor.value, FILE, 'the whole file, as written');
   const saveButton = () => button('Save');
@@ -468,7 +473,7 @@ test('the JSON view validates as it is typed, saves only when valid, and warns b
   await leave(editor);
   assert.ok(toastLog.messages().join('\n').includes('Enter a valid http or https address'), 'a schema problem by path');
   assert.equal(saveButton().disabled, true);
-  await click(button('Servers'));
+  await click(codeToggle());
   assert.ok(document.querySelector('dialog')?.textContent.includes('Discard your JSON changes?'), 'the app’s own dialog warns');
   await click(button('Keep editing'));
   assert.ok(document.querySelector('[data-code-editor]'), 'still in the JSON view');
@@ -480,7 +485,7 @@ test('the JSON view validates as it is typed, saves only when valid, and warns b
   await act(async () => document.querySelector('.mcp-json').dispatchEvent(new window.KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true })));
   await settleAll();
   assert.equal(mcpText, good, 'Cmd+S saved');
-  await click(button('Servers'));
+  await click(codeToggle());
   assert.deepEqual(
     cards().map((card) => card.querySelector('.mcp-card-name').textContent),
     ['a'],
@@ -491,7 +496,7 @@ test('the JSON view validates as it is typed, saves only when valid, and warns b
 test('Revert drops the edits, and a file that changed on disk is not overwritten', async () => {
   reset({ mcp: FILE, env: '' });
   await mount();
-  await click(button('JSON'));
+  await click(codeToggle());
   await type(document.querySelector('[data-code-editor]'), '{"mcpServers":{}}');
   await click(button('Revert'));
   assert.equal(document.querySelector('[data-code-editor]').value, FILE);
@@ -641,7 +646,7 @@ test('model: a mark is the same for the same name, a status says only what the f
 test('the JSON view of a missing file starts from a ready-to-save starter', async () => {
   reset({});
   await mount();
-  await click(button('JSON'));
+  await click(codeToggle());
   assert.equal(document.querySelector('[data-code-editor]').value, '{\n  "mcpServers": {}\n}\n');
   assert.equal(button('Save').disabled, false, 'Save is on for the starter');
   await click(button('Save'));
@@ -715,5 +720,98 @@ test('a server just added is asked about and offered a sign-in; a host without s
   reset({ mcp: FILE });
   await mount();
   assert.equal(document.querySelector('.mcp-signin') ?? undefined, undefined);
+  await unmount();
+});
+
+test('the header has the `{}` switch and the file chip, not Servers/JSON tabs or (i) marks', async () => {
+  reset({ mcp: FILE, env: '', codex: CODEX });
+  await mount();
+  assert.equal(document.querySelector('[role="tablist"], [role="tab"]') ?? undefined, undefined, 'no tabs');
+  assert.equal(button('Servers'), undefined);
+  assert.equal(button('JSON'), undefined);
+  const toggle = codeToggle();
+  assert.ok(toggle.classList.contains('seo-code-toggle'), 'the same `{}` button as the other Settings headers');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(toggle.getAttribute('title'), 'Show code');
+  assert.equal(toggle.getAttribute('aria-label'), 'Show code');
+  const chip = document.querySelector('[data-mcp-file=".mcp.json"]');
+  assert.ok(chip, 'the file is named as a chip');
+  assert.equal(chip.querySelector('.mcp-file-path').textContent, '.mcp.json');
+  assert.equal(chip.closest('.seo-head-row').lastElementChild, toggle, 'the switch ends the header row');
+  assert.ok(chip.querySelector('.info-hint-text').textContent.includes('MCP servers are stored in this file.'), 'the one tip is on the file');
+  assert.equal(document.querySelector('.settings-info') ?? undefined, undefined, 'no (i) mark anywhere on the screen');
+  assert.ok(!pageText().includes('Stored in .mcp.json'), 'the intro line is gone');
+  assert.ok(document.querySelector('.mcp-add-field .info-hint-text').textContent.includes('It is never run.'), 'the add row explains itself in a tip');
+  assert.ok(document.querySelector('.mcp-disclosure-tip .info-hint-text').textContent.includes('In your Codex settings'), 'so does Only in Codex');
+  assert.equal(document.querySelector('.mcp-disclosure .mcp-count').textContent, '1');
+  await click(toggle);
+  assert.equal(codeToggle().getAttribute('aria-pressed'), 'true');
+  assert.equal(codeToggle().getAttribute('title'), 'Show servers');
+  assert.ok(codeToggle().classList.contains('on'));
+  assert.ok(document.querySelector('[data-code-editor]'), 'the whole body is the code');
+  assert.equal(cards().length, 0, 'and not the cards');
+  await click(codeToggle());
+  assert.equal(cards().length, 2);
+  await unmount();
+});
+
+test('no servers is one quiet line whose tip holds the longer explanation', async () => {
+  reset({});
+  await mount();
+  const empty = document.querySelector('[data-mcp-empty]');
+  assert.ok(empty.textContent.includes('No MCP servers yet'));
+  assert.equal(document.querySelector('.secrets-empty') ?? undefined, undefined, 'no card slab');
+  const tip = empty.closest('.tip-anchor').querySelector('.info-hint-text').textContent;
+  assert.ok(tip.includes('extra abilities') && tip.includes('Add one below'), tip);
+  await unmount();
+});
+
+test('the view is remembered per project in browser storage, and failing storage changes nothing', async () => {
+  reset({ mcp: FILE, env: '' });
+  await mount();
+  await click(codeToggle());
+  assert.equal(window.localStorage.getItem('stacki.settings.mcp.view:/project'), 'code');
+  await unmount();
+  await mount();
+  assert.equal(codeToggle().getAttribute('aria-pressed'), 'true', 'opens where it was left');
+  assert.ok(document.querySelector('[data-code-editor]'));
+  await click(codeToggle());
+  assert.equal(window.localStorage.getItem('stacki.settings.mcp.view:/project') ?? undefined, undefined, 'the default is stored as nothing');
+  await unmount();
+  window.localStorage.setItem('stacki.settings.mcp.view:/project', 'something-else');
+  await mount();
+  assert.equal(codeToggle().getAttribute('aria-pressed'), 'false', 'an unknown stored word reads as the servers view');
+  await unmount();
+  const original = Object.getOwnPropertyDescriptor(dom.window, 'localStorage');
+  Object.defineProperty(dom.window, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('storage is blocked');
+    },
+  });
+  try {
+    await mount();
+    assert.equal(codeToggle().getAttribute('aria-pressed'), 'false');
+    await click(codeToggle());
+    assert.equal(codeToggle().getAttribute('aria-pressed'), 'true', 'the switch still works');
+    await unmount();
+  } finally {
+    Object.defineProperty(dom.window, 'localStorage', original);
+  }
+});
+
+test('the file chip opens .mcp.json where the host can, and is plain text where it cannot', async () => {
+  reset({ mcp: FILE, env: '' });
+  const opened = [];
+  root = createRoot(document.getElementById('root'));
+  await act(async () => root.render(React.createElement(panel.McpTab, { projectPath: '/project', openFile: (file) => opened.push(file) })));
+  await settleAll();
+  await click(document.querySelector('[data-mcp-file-open]'));
+  assert.deepEqual(opened, ['.mcp.json']);
+  assert.equal(document.querySelector('[data-mcp-file-open]').getAttribute('aria-label'), 'Open .mcp.json');
+  await unmount();
+  await mount();
+  assert.equal(document.querySelector('[data-mcp-file-open]') ?? undefined, undefined, 'no code window, no button');
+  assert.equal(document.querySelector('.mcp-file-name').tagName, 'SPAN');
   await unmount();
 });

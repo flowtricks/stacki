@@ -11,6 +11,8 @@ import SecretsTab from './SecretsTab';
 
 export interface ProjectSettingsPanelProps {
   readonly projectPath: string;
+  /** Opens a project file in the code window (the MCP header's `.mcp.json`); undefined where the role may not open code. */
+  readonly openFile?: ((file: string) => void) | undefined;
   /** The views the person's role may open, in the order the root lists them. */
   readonly views: readonly SettingsViewId[];
   /** Closes what a view opened in the main area when the person leaves it by Back or Escape. */
@@ -37,6 +39,7 @@ export interface ProjectSettingsPanelProps {
 
 export default function ProjectSettingsPanel({
   projectPath,
+  openFile,
   views,
   renderInstructions,
   renderAgents,
@@ -64,7 +67,7 @@ export default function ProjectSettingsPanel({
           case 'secrets':
             return <SecretsTab projectPath={projectPath} />;
           case 'mcp':
-            return <McpTab projectPath={projectPath} />;
+            return <McpTab projectPath={projectPath} openFile={openFile} />;
           case 'instructions':
             return renderInstructions(context);
           case 'agents':

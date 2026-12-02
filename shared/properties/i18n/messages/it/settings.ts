@@ -517,7 +517,7 @@ export const messages = {
   'settings.mcp.add.docs': 'Guida alla configurazione di {name}',
   'settings.mcp.add.name': 'Nome del server',
   'settings.mcp.add.option.projectRef': 'Riferimento del progetto (facoltativo)',
-  'settings.mcp.add.paste.placeholder': 'Oppure incolla un comando, un URL o una riga npx',
+  'settings.mcp.add.paste.placeholder': 'Incolla un comando o un URL',
   'settings.mcp.add.option.url': 'URL del tuo server',
   'settings.mcp.add.provider.label': 'Aggiungi da un provider',
   'settings.mcp.add.provider.placeholder': 'Provider', // same
@@ -532,6 +532,8 @@ export const messages = {
   'settings.mcp.add.title': 'Aggiungi un server',
   'settings.mcp.agent.claude': 'Claude Code', // same
   'settings.mcp.cancel': 'Annulla',
+  'settings.mcp.code.hide': 'Mostra i server',
+  'settings.mcp.code.show': 'Mostra il codice',
   'settings.mcp.codex.add.body': 'Modifica ~/.codex/config.toml, condiviso da tutti i progetti. Cambia solo questa voce.',
   'settings.mcp.codex.add.confirm': 'Aggiungi a Codex',
   'settings.mcp.codex.add.title': 'Aggiungere {name} a Codex?',
@@ -592,7 +594,10 @@ export const messages = {
   'settings.mcp.error.tooLarge': 'Il file è troppo grande per essere modificato qui.',
   'settings.mcp.error.unmappable': 'Codex non può usare questo tipo di connessione o riferimento segreto.',
   'settings.mcp.error.unreadable': 'Impossibile leggere il file. Correggilo nella vista JSON.',
-  'settings.mcp.intro': 'Memorizzato in .mcp.json',
+  'settings.mcp.file.copied': 'Copiato',
+  'settings.mcp.file.copy': 'Copia il nome del file',
+  'settings.mcp.file.open': 'Apri {file}',
+  'settings.mcp.file.tip': 'I server MCP sono memorizzati in questo file.',
   'settings.mcp.info': 'I server MCP danno ai tuoi strumenti AI capacità extra, come leggere il tuo CMS o i tuoi design.',
   'settings.mcp.invalid.line': 'Questa voce non può essere mostrata qui',
   'settings.mcp.invalid.open': 'Apri la vista JSON',
@@ -708,9 +713,6 @@ export const messages = {
   'settings.mcp.unavailable': 'Riavvia Stacki per usare i server MCP.',
   'settings.mcp.value.hide': 'Nascondi {name}',
   'settings.mcp.value.show': 'Mostra {name}',
-  'settings.mcp.view.json': 'JSON', // same
-  'settings.mcp.view.label': 'Vista',
-  'settings.mcp.view.ui': 'Server',
   'settings.hosted.mcp.info':
     'I server MCP si trovano nel .mcp.json del progetto, che gli agenti sul tuo computer leggono. Studio ospitato non può ancora mostrarli né modificarli.',
   'settings.hosted.mcp.line': 'Non ancora disponibile in Studio ospitato. Usa Stacki Desktop.',
