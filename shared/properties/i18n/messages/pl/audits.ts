@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '„{value}” jest też na: {routes}',
   'audits.detail.alsoOnMore': '„{value}” jest też na: {routes} i na {more} innych',
   'audits.detail.ariaHiddenFocusable': 'aria-hidden="true" na elemencie aktywnym z klawiatury',
+  'audits.detail.ariaHiddenFocusableInside': 'Element aktywny z klawiatury wewnątrz aria-hidden="true"',
   'audits.detail.autoplayWithoutOne': 'Uruchamia się automatycznie bez {first}',
   'audits.detail.autoplayWithoutTwo': 'Uruchamia się automatycznie bez {first} i {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" nie jest adresem URL',

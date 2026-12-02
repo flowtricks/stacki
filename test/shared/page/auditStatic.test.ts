@@ -88,6 +88,12 @@ const CASES: readonly (readonly [string, string, string, string])[] = [
   ['duplicate-id', '<p id="a">1</p><p id="a">2</p>', '<p id="a">1</p><p id="b">2</p>', '<p id="a">1</p><p id="b">2</p><p id="b">3</p>'],
   ['aria-role', '<div role="buton">x</div>', '<div role="button" tabindex="0">x</div>', '<div role="buttons" tabindex="0">x</div>'],
   ['aria-hidden-focusable', '<a href="/" aria-hidden="true">Home</a>', '<span aria-hidden="true">★</span>', '<span aria-hidden="true" tabindex="0">★</span>'],
+  [
+    'aria-hidden-focusable',
+    '<div aria-hidden="true"><a href="/">Home</a></div>',
+    '<div aria-hidden="true"><span>★</span><a href="/" tabindex="-1">Home</a></div>',
+    '<div aria-hidden="true"><span><button tabindex="-1">A</button><input type="text"></span></div>',
+  ],
   ['tabindex-positive', '<div tabindex="3">x</div>', '<div tabindex="0">x</div>', '<div tabindex="1">x</div>'],
   [
     'video-autoplay',
@@ -339,4 +345,13 @@ test('placeholder copy is found in elements, component slots and copy props, not
   assert.deepEqual(placeholders('<p>Our heading sets the tone</p><input placeholder="Placeholder"><code>lorem ipsum</code><p>Dolorem ipsumque</p>'), []);
   assert.deepEqual(placeholders('<html><head><title>Heading</title></head><body><h1>Real</h1></body></html>'), []);
   assert.equal(placeholders('<img src="/hero.png" alt="Placeholder">').length, 1);
+});
+
+test('a focusable element inside aria-hidden="true" is flagged where it is, with its own words', () => {
+  const finding = only('<header aria-hidden="true"><nav><a href="/about">About</a></nav></header>', 'aria-hidden-focusable');
+  assert.equal(finding.detail, 'A focusable element inside aria-hidden="true"');
+  assert.equal(finding.detailRef?.key, 'audits.detail.ariaHiddenFocusableInside');
+  assert.equal(finding.element?.tag, 'a', 'the link is what takes focus, so it is the row');
+  assert.ok(!checks('<div aria-hidden={hidden}><a href="/about">About</a></div>').includes('aria-hidden-focusable'), 'an expression is the render’s');
+  assert.ok(!checks('<div aria-hidden="false"><a href="/about">About</a></div>').includes('aria-hidden-focusable'));
 });

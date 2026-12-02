@@ -156,6 +156,8 @@ interface Visit {
   readonly insideHead: boolean;
   /** Inside <noscript>, <template> or <svg>: a <style> there is not the page's stylesheet. */
   readonly insideInert: boolean;
+  /** Inside an element written `aria-hidden="true"`: screen readers skip this one too, so it must not take focus. */
+  readonly insideHidden: boolean;
 }
 
 /** Everything one file's checks share: the input, the facts, and where findings collect. */
@@ -207,7 +209,7 @@ export function auditFile(input: AuditFileInput, facts: AuditFacts): StaticAudit
 function walk(nodes: readonly PageNode[]): readonly Visit[] {
   const visits: Visit[] = [];
   const pending: Visit[] = nodes
-    .map((node, index) => ({ node, path: [index], insideLabel: false, insideLoop: false, insideHead: false, insideInert: false }))
+    .map((node, index) => ({ node, path: [index], insideLabel: false, insideLoop: false, insideHead: false, insideInert: false, insideHidden: false }))
     .reverse();
   for (let visited = 0; pending.length > 0; visited++) {
     assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'walk: a file stays inside the tree bound');
@@ -225,6 +227,7 @@ function walk(nodes: readonly PageNode[]): readonly Visit[] {
       insideLoop: visit.insideLoop || node.kind === 'map',
       insideHead: visit.insideHead || name === 'head',
       insideInert: visit.insideInert || INERT_STYLE_PARENTS.has(name),
+      insideHidden: visit.insideHidden || writtenHidden(node),
     }));
     pending.push(...children.reverse());
   }
@@ -433,10 +436,23 @@ function checkGlobalAttributes(run: FileRun, visit: Visit): void {
       });
     }
   }
-  const hidden = attrState(props, 'aria-hidden');
-  if (hidden.tag === 'value' && hidden.value === 'true' && focusableNow(visit)) {
-    add(run, visit, { check: 'aria-hidden-focusable', ...detailText('audits.detail.ariaHiddenFocusable') });
+  if (focusableNow(visit)) {
+    // Hidden itself, or inside a hidden element: either way focus lands on something screen readers skip.
+    if (writtenHidden(visit.node)) {
+      add(run, visit, { check: 'aria-hidden-focusable', ...detailText('audits.detail.ariaHiddenFocusable') });
+    } else if (visit.insideHidden) {
+      add(run, visit, { check: 'aria-hidden-focusable', ...detailText('audits.detail.ariaHiddenFocusableInside') });
+    }
   }
+}
+
+// Whether the element is written `aria-hidden="true"`; an expression or a spread is the render's to judge.
+function writtenHidden(node: PageNode): boolean {
+  if (node.kind !== 'element' && node.kind !== 'component') {
+    return false;
+  }
+  const hidden = attrState(nodeProps(node), 'aria-hidden');
+  return hidden.tag === 'value' && hidden.value.trim().toLowerCase() === 'true';
 }
 
 function checkId(run: FileRun, visit: Visit, id: AttrState): void {

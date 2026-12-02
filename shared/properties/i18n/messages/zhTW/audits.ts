@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '「{value}」也出現在 {routes}',
   'audits.detail.alsoOnMore': '「{value}」也出現在 {routes} 及其他 {more} 個頁面',
   'audits.detail.ariaHiddenFocusable': '可聚焦元素上有 aria-hidden="true"',
+  'audits.detail.ariaHiddenFocusableInside': 'aria-hidden="true" 內的可聚焦元素',
   'audits.detail.autoplayWithoutOne': '自動播放但沒有 {first}',
   'audits.detail.autoplayWithoutTwo': '自動播放但沒有 {first} 或 {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" 不是網址',

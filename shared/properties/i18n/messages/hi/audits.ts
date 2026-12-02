@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '"{value}" {routes} पर भी है',
   'audits.detail.alsoOnMore': '"{value}" {routes} और {more} अन्य पर भी है',
   'audits.detail.ariaHiddenFocusable': 'फ़ोकस होने योग्य एलिमेंट पर aria-hidden="true"',
+  'audits.detail.ariaHiddenFocusableInside': 'aria-hidden="true" के अंदर फ़ोकस होने योग्य एलिमेंट',
   'audits.detail.autoplayWithoutOne': '{first} के बिना अपने-आप चलता है',
   'audits.detail.autoplayWithoutTwo': '{first} या {second} के बिना अपने-आप चलता है',
   'audits.detail.canonicalNotURL': 'href="{href}" URL नहीं है',
