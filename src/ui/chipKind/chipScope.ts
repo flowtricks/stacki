@@ -14,7 +14,7 @@ import { dataTree, parseDeclarations, sampleKind, type DataContext, type TreeNod
 import type { ImportLike } from '../../editor/dataSource';
 import type { ImportedValue } from '../../editor/importedValues';
 import type { SchemaField } from '../../editor/dataScope';
-import { kindOfExpression } from './chipExpression';
+import { isWebAddress, kindOfExpression } from './chipExpression';
 import { isDecisive, type ChipScope } from './chipKind';
 import { CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes';
 
@@ -135,6 +135,10 @@ export interface ChipNodeShape {
   readonly kind: string;
   readonly entryCount?: number | undefined;
   readonly children?: readonly { readonly key: string }[] | undefined;
+  /** The sampled value as the tree previews it: text in quotes (`"https://…"`). */
+  readonly preview?: string | undefined;
+  /** The whole address of an image the sampled text names. */
+  readonly image?: string | undefined;
 }
 
 // An Astro content entry: its id, its collection and its data, side by side.
@@ -152,6 +156,9 @@ export function chipValueOfNode(node: ChipNodeShape): ChipValue {
     return { kind: 'entry' };
   }
   const kind = chipKindOfTreeKind(node.kind);
+  if (kind === 'text') {
+    return textValueOfNode(node);
+  }
   if (kind === 'list') {
     return { kind, count: node.entryCount ?? node.children?.length };
   }
@@ -159,6 +166,20 @@ export function chipValueOfNode(node: ChipNodeShape): ChipValue {
     return { kind, count: node.children?.length };
   }
   return { kind };
+}
+
+// Sampled text that names an image is the image; a whole web address is a link; the rest is text.
+function textValueOfNode(node: ChipNodeShape): ChipValue {
+  if (node.image !== undefined && node.image !== '') {
+    return { kind: 'image' };
+  }
+  const preview = node.preview ?? '';
+  if (preview.length >= 2 && preview.startsWith('"') && preview.endsWith('"')) {
+    if (isWebAddress(preview.slice(1, -1))) {
+      return { kind: 'link' };
+    }
+  }
+  return { kind: 'text' };
 }
 
 /** Every node of `tree` by path, breadth first, at most scopeNodesMax of them. */

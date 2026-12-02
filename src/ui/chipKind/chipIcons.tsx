@@ -25,10 +25,10 @@ import {
   ElementLinkIcon,
   FieldNumberIcon,
   FieldSwitchIcon,
-  RepeatIcon,
   ValueFunctionIcon,
+  ValueListIcon,
+  ValueTextIcon,
   ValueUnknownIcon,
-  VariableTextSizeIcon,
 } from '../Icons';
 import { CHIP_KINDS, type ChipKind } from './chipKindTypes';
 
@@ -37,11 +37,11 @@ export type ChipIconComponent = ComponentType<IconProps>;
 export const CHIP_KIND_ICONS: Readonly<Record<ChipKind, ChipIconComponent>> = {
   image: ElementImageIcon,
   component: ElementComponentIcon,
-  text: VariableTextSizeIcon,
+  text: ValueTextIcon, // Quotation marks: what a string is written between.
   link: ElementLinkIcon,
   number: FieldNumberIcon,
   boolean: FieldSwitchIcon,
-  list: RepeatIcon,
+  list: ValueListIcon, // Square brackets, unlike the object's braces at 12px and 16px.
   object: BracesIcon,
   entry: CmsIcon,
   date: CalendarIcon,

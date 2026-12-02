@@ -228,8 +228,8 @@ app.whenReady().then(async () => {
       JSON.stringify(pickerRows),
     );
     check(
-      'the picker’s list icon is the chip’s',
-      pickerRows.filter((row) => row.startsWith('list:')).every((row) => row === 'list:repeat'),
+      'the picker’s list icon is the chip’s square brackets',
+      pickerRows.filter((row) => row.startsWith('list:')).every((row) => row === 'list:brackets-1'),
       JSON.stringify(pickerRows),
     );
   }

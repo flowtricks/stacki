@@ -77,6 +77,11 @@ const TEMPLATE = /^`(?:\\.|[^\\`])*`$/;
 // A web address written out whole: the one kind of text that is certainly a link.
 const WEB_ADDRESS = /^(?:https?:\/\/|mailto:|tel:)\S+$/;
 
+/** Whether `text` is a whole web address (`https://…`, `mailto:…`, `tel:…`): text that is certainly a link. */
+export function isWebAddress(text: string): boolean {
+  return WEB_ADDRESS.test(text);
+}
+
 function literalKind(text: string): ChipValue | undefined {
   if (text === 'null' || text === 'undefined') {
     return { kind: 'empty' };
