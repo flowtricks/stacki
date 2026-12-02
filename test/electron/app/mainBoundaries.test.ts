@@ -163,7 +163,8 @@ test('the complete channel inventory matches real main and terminal registration
   // A page's rendering adds three (page:setRendering, :planAdapter and :addAdapter;
   // electron/handlers/pageRenderingHandlers.ts), 399 in all.
   // The REST API source's request channel adds one (cmsRest:request), 400 in all.
-  assert.equal(harness.handlers.size, 400); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // A loose font file's preview adds one (fonts:fileSample; electron/handlers/fontHandlers.ts), 401 in all.
+  assert.equal(harness.handlers.size, 401); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

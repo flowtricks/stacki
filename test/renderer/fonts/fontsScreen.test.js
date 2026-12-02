@@ -140,7 +140,7 @@ async function states() {
   for (const [name, bytes] of files) {
     fs.writeFileSync(path.join(dropped, name), bytes);
   }
-  const inspection = await service.inspect(site, { paths: files.map(([name]) => path.join(dropped, name)) }, all);
+  const inspection = await service.inspect(site, { paths: files.map(([name]) => path.join(dropped, name)), projectFiles: [] }, all);
   const ready = inspection.value.files[0];
   const plan = service.preview(
     site,

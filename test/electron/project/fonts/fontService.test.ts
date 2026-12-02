@@ -123,7 +123,7 @@ test('the finder explains FontFamilyNotFound and the other mismatches, and says 
     ['tag:src/layouts/Base.astro:8', 'css:src/styles/global.css:1', 'css:src/styles/global.css:2'],
   );
   assert.deepEqual(state.heads, [{ file: 'src/layouts/Base.astro', pages: 1, hasFontTag: true }]);
-  assert.deepEqual(state.other, [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false }]);
+  assert.deepEqual(state.other, [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false, code: undefined, bytes: 200 }]);
   assert.equal(state.folder, 'src/assets/fonts');
 });
 
@@ -183,6 +183,7 @@ test('an upload repairs FontFamilyNotFound: files, config and tag written, then 
           await service.inspect(
             root,
             {
+              projectFiles: [],
               paths: [
                 chosen(root, 'Clash-Regular.woff2', woff2({ family: 'Clash Display', weight: 400 })),
                 chosen(root, 'Clash-Italic.ttf', sfnt({ family: 'Clash Display', weight: 400, italic: true })),

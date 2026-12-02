@@ -11,19 +11,29 @@ export function DesktopFonts({
   assets,
   record,
   notify,
+  onOpenFile,
 }: {
   readonly projectPath: string;
   readonly code: boolean;
   readonly assets: boolean;
   readonly record: (step: FontsUndo) => void;
   readonly notify: (message: string) => void;
+  /** Opens a project file in the Files panel; undefined for a role without that panel. */
+  readonly onOpenFile: ((file: string) => void) | undefined;
 }) {
   // The app's undo is read when a step is recorded, so the host is not rebuilt on every render.
   const recordRef = useRef(record);
   recordRef.current = record;
   const host = useMemo(
-    () => desktopFontsHost({ projectPath, access: fontsAccessOf({ code, assets }), record: (step) => recordRef.current(step) }),
-    [projectPath, code, assets],
+    () =>
+      desktopFontsHost({
+        projectPath,
+        access: fontsAccessOf({ code, assets }),
+        record: (step) => recordRef.current(step),
+        // The Files panel opens a file from its first line: it has no way to jump to a line yet.
+        openFile: onOpenFile === undefined ? undefined : (file) => onOpenFile(file),
+      }),
+    [projectPath, code, assets, onOpenFile],
   );
   return <FontsScreen host={host} notify={notify} />;
 }

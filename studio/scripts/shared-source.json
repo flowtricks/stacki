@@ -636,6 +636,7 @@
     "shared/properties/fonts/fontLimits.ts",
     "shared/properties/fonts/fontNames.ts",
     "shared/properties/fonts/fontsContract.ts",
+    "shared/properties/fonts/looseFiles.ts",
     "shared/properties/functionSlot.ts",
     "shared/properties/generated/appUiKitBundle.ts",
     "shared/properties/guideLimits.ts",

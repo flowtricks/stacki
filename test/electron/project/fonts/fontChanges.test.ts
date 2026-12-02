@@ -352,7 +352,8 @@ test('Move to Astro fonts sets up a hand-written @font-face family, copies publi
   const service = testFontService({ port: plainFontPort });
   const state = read(service, root);
   const setup = state.other.find((each) => each.kind === 'font-face');
-  assert.deepEqual(setup, { kind: 'font-face', family: 'Old Grotesk', file: 'src/styles/global.css', movable: true });
+  assert.deepEqual(setup, { kind: 'font-face', family: 'Old Grotesk', file: 'src/styles/global.css', movable: true, code: setup?.code, bytes: undefined });
+  assert.match(setup?.code ?? '', /^@font-face \{ font-family: "Old Grotesk"/);
   const before = contents(root);
   const { plan, undo } = change(service, root, {
     kind: 'migrate',

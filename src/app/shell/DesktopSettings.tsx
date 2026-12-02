@@ -86,6 +86,7 @@ export default function DesktopSettings({
           assets={can(role, 'panel:assets')}
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
           notify={(message) => showToast(message, 'success')}
+          onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
         />
       )}
       renderSite={(view) => (

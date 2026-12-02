@@ -67,6 +67,12 @@ test('inspect and revert requests take only what they need', () => {
     paths: ['/Users/me/Inter.woff2', 'C:\\Fonts\\a.ttf'],
     projectFiles: [],
   });
+  assert.deepEqual(parseFontInspectRequest({ paths: [], projectFiles: ['src/assets/fonts/inter.woff2'] }), {
+    paths: [],
+    projectFiles: ['src/assets/fonts/inter.woff2'],
+  });
+  assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: ['../inter.woff2'] }));
+  assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: Array.from({ length: 21 }, (_, index) => `f/${index}.woff2`) }));
   assert.throws(() => parseFontInspectRequest({ paths: ['relative.woff2'] }));
   assert.throws(() => parseFontInspectRequest({ paths: Array.from({ length: 81 }, () => '/a.ttf') }));
   assert.throws(() => parseFontInspectRequest({ paths: ['/a\0b.ttf'] }));

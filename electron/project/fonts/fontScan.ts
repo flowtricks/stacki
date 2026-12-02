@@ -15,7 +15,7 @@ import { readConfigFonts, type ConfigFonts } from '../astroConfig/configFonts';
 import { readProjectFile, walkProject } from '../seo/seoFiles';
 import ts from 'typescript';
 import { fontTagsOf, pagesReaching, writesHead, type AstroFile, type FontTag, type ImportAliases } from './fontAstro';
-import { readCssFacts, styleBlocks, type CssFacts, type CssSource } from './fontCss';
+import { codeOf, readCssFacts, styleBlocks, type CssFacts, type CssSource } from './fontCss';
 
 export interface FontFileOnDisk {
   readonly file: string;
@@ -32,7 +32,13 @@ export interface FontScan {
   readonly heads: readonly { readonly file: string; readonly pages: number; readonly hasFontTag: boolean }[];
   readonly css: CssFacts;
   /** Google Fonts links and Fontsource imports outside CSS: in `.astro`, script and HTML files. */
-  readonly linked: readonly { readonly file: string; readonly kind: 'google-link' | 'fontsource-package'; readonly family: string | undefined }[];
+  readonly linked: readonly {
+    readonly file: string;
+    readonly kind: 'google-link' | 'fontsource-package';
+    readonly family: string | undefined;
+    /** The `<link>` tag or import line that loads it, for the code view. */
+    readonly code: string;
+  }[];
   readonly fontFiles: readonly FontFileOnDisk[];
   /** Custom properties set outside stylesheets (`style="--x: …"` in templates): defined, though CSS does not show it. */
   readonly inlineVariables: ReadonlySet<string>;
@@ -89,16 +95,33 @@ export function googleFamilies(url: string): readonly string[] {
   return families;
 }
 
+/** The tag (`<link …>`) around a position, else its line: the code that loads a font, as written. */
+export function loadingCode(text: string, at: number): string {
+  assert(at >= 0, 'A match lies inside its text');
+  assert(at <= text.length, 'A match lies inside its text');
+  const open = text.lastIndexOf('<', at);
+  const close = text.indexOf('>', at);
+  const lineStart = text.lastIndexOf('\n', at - 1) + 1;
+  const lineEnd = text.indexOf('\n', at);
+  const insideTag = open >= 0 && close >= 0 && close - open < 2_000 && !text.slice(open, at).includes('>');
+  return codeOf(insideTag ? text.slice(open, close + 1) : text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd));
+}
+
 function linkedFonts(file: string, text: string): FontScan['linked'] {
-  const found: { file: string; kind: 'google-link' | 'fontsource-package'; family: string | undefined }[] = [];
+  const found: { file: string; kind: 'google-link' | 'fontsource-package'; family: string | undefined; code: string }[] = [];
   for (const match of text.matchAll(/fonts\.googleapis\.com\/css2?\?[^"'`)\s]+/g)) {
     for (const family of googleFamilies(match[0].replaceAll('&amp;', '&'))) {
-      found.push({ file, kind: 'google-link', family });
+      found.push({ file, kind: 'google-link', family, code: loadingCode(text, match.index) });
     }
   }
   for (const match of text.matchAll(/['"]@fontsource(?:-variable)?\/([a-z0-9-]+)/g)) {
     const slug = match[1] ?? '';
-    found.push({ file, kind: 'fontsource-package', family: slug.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) });
+    found.push({
+      file,
+      kind: 'fontsource-package',
+      family: slug.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      code: loadingCode(text, match.index),
+    });
   }
   return found.slice(0, 32);
 }

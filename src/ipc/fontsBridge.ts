@@ -12,8 +12,9 @@ export function desktopFontsHost(options: {
   readonly projectPath: string;
   readonly access: FontsAccess;
   readonly record: (step: FontsUndo) => void;
+  readonly openFile: ((file: string) => void) | undefined;
 }): FontsHost {
-  const { projectPath, access, record } = options;
+  const { projectPath, access, record, openFile } = options;
   return {
     project: projectPath,
     access,
@@ -46,8 +47,9 @@ export function desktopFontsHost(options: {
     onlinePreview: async (request) =>
       parseFontsResult(await window.avb.previewOnlineFont(parseIpcPayload('fonts:onlinePreview', { projectPath, request })), parseOnlinePreview),
     sample: async (request) => parseFontsResult(await window.avb.fontSample(parseIpcPayload('fonts:sample', { projectPath, request })), parseFontSample),
-    fileSample: () => Promise.resolve({ ok: true, value: { kind: 'missing', reason: 'unreadable' } }),
-    openFile: undefined,
+    fileSample: async (request) =>
+      parseFontsResult(await window.avb.fontFileSample(parseIpcPayload('fonts:fileSample', { projectPath, request })), parseFontSample),
+    openFile: openFile === undefined ? undefined : (file) => openFile(file),
     // Files edited outside the app show when its window is focused again.
     watch: onWindowReturn,
   };

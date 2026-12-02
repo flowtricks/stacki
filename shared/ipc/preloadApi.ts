@@ -175,6 +175,7 @@ interface InvokeChannels {
   readonly fontCatalog: 'fonts:catalog';
   readonly previewOnlineFont: 'fonts:onlinePreview';
   readonly fontSample: 'fonts:sample';
+  readonly fontFileSample: 'fonts:fileSample';
   readonly readSiteSettings: 'site:read';
   readonly previewSiteSettings: 'site:preview';
   readonly changeSiteSettings: 'site:change';

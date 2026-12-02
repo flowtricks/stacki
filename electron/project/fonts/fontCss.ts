@@ -4,6 +4,7 @@
 // not CSS, so their fonts are not checked.
 import postcss, { AtRule } from 'postcss';
 import { assert } from '../../../shared/core/assert';
+import { ADVANCED_LIMITS } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 
 export interface CssPlace {
@@ -24,9 +25,11 @@ export interface CssFacts {
     readonly sources: readonly string[];
     readonly weight: string | undefined;
     readonly style: string | undefined;
+    /** The rule as written, for the code view; cut at the code view's bound. */
+    readonly code: string;
   })[];
   /** `@import` of a Google Fonts stylesheet or a Fontsource package. */
-  readonly imports: readonly (CssPlace & { readonly url: string })[];
+  readonly imports: readonly (CssPlace & { readonly url: string; readonly code: string })[];
   /** Every declaration of a custom property named for fonts, where it is and what it holds (fontRoles.ts). */
   readonly fontDeclarations: readonly (CssPlace & { readonly variable: string; readonly value: string; readonly plain: boolean })[];
   /** How many declarations ask for each weight (`font-weight: 700`, `bold`). */
@@ -90,12 +93,19 @@ export function styleBlocks(file: string, text: string): readonly CssSource[] {
   return blocks;
 }
 
+/** Code shown in the code view: as written, cut at the view's bound so a huge rule cannot flood the screen. */
+export function codeOf(written: string): string {
+  const code = written.trim().slice(0, ADVANCED_LIMITS.entryCodeCharsMax);
+  assert(code.length <= ADVANCED_LIMITS.entryCodeCharsMax, 'Shown code is bounded');
+  return code;
+}
+
 export function readCssFacts(sources: readonly CssSource[]): CssFacts {
   const fontVariables: (CssPlace & { variable: string; fallback: boolean; from: string | undefined })[] = [];
   const definitions = new Map<string, string>();
   const families: (CssPlace & { family: string })[] = [];
-  const fontFaces: (CssPlace & { family: string; sources: readonly string[]; weight: string | undefined; style: string | undefined })[] = [];
-  const imports: (CssPlace & { url: string })[] = [];
+  const fontFaces: (CssPlace & { family: string; sources: readonly string[]; weight: string | undefined; style: string | undefined; code: string })[] = [];
+  const imports: (CssPlace & { url: string; code: string })[] = [];
   const fontDeclarations: (CssPlace & { variable: string; value: string; plain: boolean })[] = [];
   const weights = new Map<number, number>();
   let italic = 0;
@@ -111,7 +121,7 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
     root.walkAtRules((rule) => {
       const name = rule.name.toLowerCase();
       if (name === 'import' && /fonts\.googleapis\.com|@fontsource/i.test(rule.params) && !full()) {
-        imports.push({ ...place(rule), url: unquoted(rule.params.replace(/^url\(|\)$/g, '')) });
+        imports.push({ ...place(rule), url: unquoted(rule.params.replace(/^url\(|\)$/g, '')), code: codeOf(`${rule.toString()};`) });
       }
       if (name !== 'font-face' || full()) {
         return;
@@ -135,7 +145,7 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
         }
       });
       if (family !== undefined) {
-        fontFaces.push({ ...place(rule), family, sources: urls.slice(0, FONT_LIMITS.facesMax), weight, style });
+        fontFaces.push({ ...place(rule), family, sources: urls.slice(0, FONT_LIMITS.facesMax), weight, style, code: codeOf(rule.toString()) });
       }
     });
     root.walkDecls((declaration) => {
