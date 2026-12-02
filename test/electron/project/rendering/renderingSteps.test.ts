@@ -141,10 +141,13 @@ test('adapter: a failed install writes nothing, and the installer puts package.j
     const before = site.snapshot();
     const failing = (root: string, name: string) =>
       installPackage(root, name, (_program, args, cwd) => {
+        if (!args.includes('@astrojs/node')) {
+          // The installer's own restore: a plain install over the package files it has already put back.
+          return Promise.resolve('');
+        }
         // A stand-in package manager that changes the manifest, then fails, as an interrupted install would.
         fs.writeFileSync(path.join(cwd, 'package.json'), '{"broken": true}');
         fs.writeFileSync(path.join(cwd, 'package-lock.json'), '{}');
-        assert.ok(args.includes('@astrojs/node'));
         return Promise.reject(new Error('offline'));
       });
     const result = await addAdapter(site.root, 'about.astro', 'node', failing);

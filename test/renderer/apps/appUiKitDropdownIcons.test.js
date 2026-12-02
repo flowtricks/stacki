@@ -80,9 +80,10 @@ const check = (what, condition, detail) => {
          }
        };
        const triggerText = (dropdown) => (dropdown.querySelector('.dd-trigger') || {}).textContent || '';
-       // What one icon slot shows: its path, its size, and whether it leads the row.
+       // What one icon slot shows: its path, its size, and whether it leads the row. An icon-less row holds an
+       // invisible copy of a sibling's icon (.dd-icon-spacer) so labels line up; that copy is no icon of its own.
        const icon = (row) => {
-         const slot = row && row.querySelector('.dd-icon');
+         const slot = row && row.querySelector('.dd-icon:not(.dd-icon-spacer)');
          const svg = slot && slot.querySelector('svg');
          return {
            glyph: svg?.dataset.centralIcon,

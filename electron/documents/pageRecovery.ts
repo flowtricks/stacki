@@ -15,6 +15,7 @@ import path from 'node:path';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { atomicDirectoryOf } from './atomicDirectory';
+import { ensureExcluded } from '../lib/projectExclusions';
 
 export const PAGE_RECOVERY_LIMITS = {
   /** Copies kept of one page; the oldest goes first. */
@@ -44,6 +45,9 @@ export function keepRecoveryCopy(file: string, bytes: Uint8Array, now: Date = ne
   const target = path.join(directory, `${stem}.${stamp}${COPY_SUFFIX}`);
   try {
     fs.mkdirSync(directory, { recursive: true });
+    // The exclusion is normally written when the project opens; a copy made by a write that came another way (a git
+    // merge's resolution, a test repository) names it here too, so the copy never shows as a change to commit.
+    ensureExcluded(project);
     fs.writeFileSync(target, bytes, { flag: 'w' });
     const back = fs.readFileSync(target);
     assert(back.length === bytes.length, 'The recovery copy reads back at the length written');

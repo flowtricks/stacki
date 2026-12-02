@@ -514,7 +514,8 @@ function check(output, big) {
     (output.viewMenu || []).every((row) => row.checkLast),
     output.viewMenu,
   );
-  const sorts = ['Newest first', 'Oldest first', 'Alphabetical (A-Z)', 'Alphabetical (Z-A)', 'Largest first', 'Smallest first'];
+  // Type joined the sorts with the flat list of every asset (4ccd8bbd2).
+  const sorts = ['Newest first', 'Oldest first', 'Alphabetical (A-Z)', 'Alphabetical (Z-A)', 'Largest first', 'Smallest first', 'Type'];
   expect('the sort menu lists every sort', JSON.stringify((output.sortMenu || []).map((row) => row.label)) === JSON.stringify(sorts), output.sortMenu);
   expect(
     'the sort menu checks Newest first only',

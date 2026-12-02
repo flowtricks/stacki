@@ -119,7 +119,7 @@ test('px flag: a file that never set it reads on; an explicit false stays off', 
 function withoutUnitFields(tokens: typeof DEFAULT_TOKEN_SETTINGS) {
   const { sizes, allowedUnits, ...rest } = tokens;
   assert.equal(sizes, false);
-  assert.deepEqual(allowedUnits, []);
+  assert.deepEqual(allowedUnits, ['em'], 'em is allowed by default (a0429f6ad), so the file leaves it out');
   return rest;
 }
 
@@ -134,7 +134,7 @@ test('version 2 settings: defaults fill what the file leaves out, and only choic
     version: 2,
     ignored: [],
     checks: { 'token-value': { enabled: false } },
-    // `sizes` off and no allowed units are their defaults, so the file leaves them out.
+    // `sizes` off and the default allowed units (em) are their defaults, so the file leaves them out.
     tokens: { ...withoutUnitFields(DEFAULT_TOKEN_SETTINGS), px: false, allowed: ['1px'] },
   });
   assert.deepEqual(parseAuditIgnoresSource(text), chosen);

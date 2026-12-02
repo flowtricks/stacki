@@ -313,7 +313,7 @@ test('a required prop is marked with an asterisk glyph that keeps its label and 
   const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
   assert.match(css, /\.prop-required::before \{\s*content: '\*';/, 'the glyph is an asterisk');
   assert.match(css, /\.prop-required \{[^}]*color: inherit;/, 'in the label’s own colour');
-  assert.match(css, /\.prop-required\.missing \{\s*color: var\(--red\);/, 'red only while missing');
+  assert.match(css, /\.prop-required\.missing \{\s*color: var\(--danger-text\);/, 'red (the danger text colour) only while missing');
 });
 
 test('an object prop of plain fields is edited as a labelled group of its fields', async () => {

@@ -1,6 +1,26 @@
 {
   "exceptions": [
     {
+      "file": "src/app/LeftRail.tsx",
+      "pattern": "className=\"rail-tooltip-note\"",
+      "reason": "A second sentence inside the Git tab's tooltip: tooltip text, never drawn in the panel."
+    },
+    {
+      "file": "src/app/settings/AgentFormField.tsx",
+      "pattern": "className=\"info-hint-text\"",
+      "reason": "The visually hidden description a screen reader reads for the field (aria-describedby); never drawn."
+    },
+    {
+      "file": "src/app/settings/agentTools/AgentToolsMenu.tsx",
+      "pattern": "className=\"dd-hint agent-tools-name\"",
+      "reason": "Inside the tools menu's open popup: an option's own tool name, as the shared dropdown's option hint is."
+    },
+    {
+      "file": "src/features/fonts/PlanReview.tsx",
+      "pattern": "className=\"fonts-note\"",
+      "reason": "The Fonts review dialog's own body: what the planned change will do and what to watch for, read before confirming it, as a confirm dialog states its consequences."
+    },
+    {
       "file": "src/features/palette/InsertAppRows.tsx",
       "pattern": "insert-apps-empty-note",
       "reason": "The Apps tab empty state: a legitimate empty state that explains what apps are, shown instead of the list."
@@ -494,6 +514,11 @@
       "file": "src/features/welcome/FolderDropHost.tsx",
       "pattern": "className=\"folder-drop-hint\"",
       "reason": "The line of the full-window overlay shown only while a folder is dragged over Stacki: it is the overlay itself, replaces nothing on the page, and is gone on drop or leave."
+    },
+    {
+      "file": "src/ui/seo/SeoFrame.tsx",
+      "pattern": "className=\"seo-section-note\"",
+      "reason": "A quiet word inside the section heading (\"Set by code\") with its reason in a tip: a fixed label beside the title, not text that appears under a field."
     },
     {
       "file": "src/ui/settingsList/useHelpTip.tsx",
