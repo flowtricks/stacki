@@ -2348,6 +2348,35 @@ never deleted. Adding and removing a source needs `settings:cms` and `panel:cms`
 `panel:cms` (`cmsSources/sourcePermissions.ts`). A CSV collection's listing carries
 `addressField`, its page address field's key.
 
+### CMS sources: a blog or news feed (RSS or Atom)
+
+An RSS 0.9x/1.0/2.0 or Atom 1.0 feed becomes a read-only content collection read by the loader file Stacki
+writes, `src/loaders/stacki-feed.ts` (marker line `// stacki:source rss-feed v1`), through
+`feedLoader({ url, itemsMax, idFrom, snapshot? })` with a fixed schema written into the config. Its
+`source` descriptor (`{ stacki: 1, kind: 'rss-feed', url, itemsMax, idFrom, snapshot }`, parsed by
+`cmsSources/sourceConfig.ts`) and the marker make the collection an `rss-feed` source. The loader text is
+generated from the feed reader's own files (`shared/properties/dataSources/feed/feed{Limits,Xml,Text,Read}.ts`,
+`scripts/build/feedLoader.mts` → `shared/properties/generated/feedLoaderSource.ts`). Shapes and parsers are
+in `shared/properties/cmsSources/feedSourceContract.ts` (`FEED_SOURCE_LIMITS`) and ride
+`content:remoteRead` / `content:remoteEdit` as `{ operation: 'feed', request }`:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `feed` `{ kind: 'preview', preview: { url, idFrom? } }` | `FeedPreview`: `feed` (the address read after redirects, title, format, post count, suggested and used address source, the first 10 posts as clipped plain text) or `choices` (up to 8 https feeds a web page names) |
+| read | `sourcePlan` `{ kind: 'add-feed', spec }`, `{ kind: 'replace-feed', collection, url }`, `{ kind: 'remove', collection }` | `SourcePlan` as for CSV (a snapshot shows its first 120 lines) |
+| edit | `feed` `{ kind: 'add', spec, revision }`, `{ kind: 'replace', collection, url, revision }` | `SourceStep` `{ undo }`, one step: config, loader, snapshot |
+| edit | `sourceRemove` `{ collection, revision }` | `SourceStep`: config entry, loader (when unused and unedited) and snapshot removed together |
+| edit | `feed` `{ kind: 'refresh', collection }` | `FeedRefreshAnswer` `{ fetchedAtMs, itemCount }`; at most once per 30 s per source |
+
+Every fetch goes through `safeFetch` (`expect: 'feed'`, https and public addresses only, 5 MB, 15 s); a web
+page is read once more as HTML (512 KB prefix) only for `<link rel="alternate">` feeds. Only Desktop's main
+process passes a network (`ContentPreview.feedNetwork`); Studio's server refuses previews, adds, relinks and
+Refresh in words and lists the saved posts. A feed source's listing reads its rows from the committed
+snapshot (`src/data/<collection>.snapshot.json`) or Stacki's preview cache
+(`.stacki/preview/sources/<collection>.json`), parsed back with bounds, read-only; its `CollectionSource`
+carries `web: { url, fetchedAtMs }`. A read-only source's document opens with every field `readOnly: 'always'`.
+Permissions are the CSV source's. Details: `docs/cms-sources-feed.md`.
+
 ### EmDash
 
 EmDash (the `emdash` package, an Astro-native CMS whose content Astro reads at request time through the `_emdash`
