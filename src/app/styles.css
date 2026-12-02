@@ -2894,6 +2894,19 @@ html[data-platform='win32'] .titlebar {
   margin-inline-start: 6px;
   opacity: 0.6;
 }
+/* A tip with a second sentence (the Git tab's note on when its dot appears): it wraps, within the window. */
+.rail-tooltip-noted {
+  display: block;
+  max-width: min(260px, calc(100vw - 16px));
+  white-space: normal;
+  line-height: 1.45;
+}
+.rail-tooltip-note {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  opacity: 0.75;
+}
 /* Variant shown below its anchor (arrow points up, centered). */
 .rail-tooltip.below {
   transform: translateX(-50%);

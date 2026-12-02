@@ -44,9 +44,11 @@ export const messages = {
   'error.componentRename.same': 'Wähle einen anderen Namen oder Ordner.',
   'error.componentRename.unreadable':
     '{file} erwähnt diese Komponente, kann aber nicht sicher gelesen werden, daher wurde nichts geändert. Repariere zuerst diese Datei.',
+  'error.documents.changedWhileSaving': '{name} wurde beim Speichern in einem anderen Programm geändert, daher wurde deine Änderung nicht geschrieben.',
   'error.documents.createFailed': '{file} konnte nicht erstellt werden',
   'error.documents.createRaced': '{file} wurde beim Erstellen geändert',
   'error.documents.exists': '{file} existiert bereits',
+  'error.documents.fileInUse': 'Ein anderes Programm verwendet {name}. Versuche es gleich noch einmal.',
   'error.documents.flushFailed': '{file} wurde gespeichert, aber der Ordner konnte nicht synchronisiert werden: {reason}',
   'error.documents.lockFailed': '{file} konnte nicht gesperrt werden: {reason}',
   'error.documents.lockHeld': '{file} wird gerade von einem anderen Programm gespeichert',

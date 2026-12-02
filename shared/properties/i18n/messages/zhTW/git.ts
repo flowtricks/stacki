@@ -241,6 +241,7 @@ export const messages = {
   'git.pull.unavailable': '無法檢查 GitHub。將自動重試。{message}',
   'git.pull.upToDate': '已與 GitHub 同步',
   'git.reminder.chip': '已有 {duration} 未提交的變更',
+  'git.reminder.hint': '未提交的變更持續一小時，或變更行數達到 {lines} 行時，這裡會出現一個圓點。',
   'git.reminder.lines': { other: '有 {count} 行變更尚未提交' },
   'git.restore.fileBodyFinal': '它會恢復為「{subject}」時的狀態。檔案的目前版本會被取代，且無法復原。',
   'git.studio.branchExists': '此分支已存在。',

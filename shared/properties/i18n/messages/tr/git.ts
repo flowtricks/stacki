@@ -248,6 +248,7 @@ export const messages = {
   'git.pull.unavailable': 'GitHub denetlenemedi. Otomatik olarak yeniden deneniyor. {message}',
   'git.pull.upToDate': 'GitHub ile zaten güncel',
   'git.reminder.chip': '{duration} süredir commit edilmemiş değişiklikler',
+  'git.reminder.hint': 'Bir saat boyunca commit edilmemiş değişiklik olduğunda veya değiştirilmiş satır sayısı {lines} olduğunda burada bir nokta görünür.',
   'git.reminder.lines': { one: '{count} değiştirilmiş satır henüz commit edilmedi', other: '{count} değiştirilmiş satır henüz commit edilmedi' },
   'git.restore.fileBodyFinal': 'Dosya, “{subject}” içindeki haline döner. Dosyanın şu anki sürümü değiştirilir ve bu geri alınamaz.',
   'git.studio.branchExists': 'Bu dal zaten var.',

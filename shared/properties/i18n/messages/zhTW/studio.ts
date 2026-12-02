@@ -64,6 +64,7 @@ export const messages = {
   'studio.collab.takeOver': '接管',
   'studio.component.packageReadOnly': '套件元件為唯讀。請在頁面上編輯實例屬性。',
   'studio.components.createInSource': '請在專案原始碼中建立元件範本。',
+  'studio.dataFile.tooLarge': '此檔案過大，無法從 Studio 儲存（上限 {size} MB）',
   'studio.draft.queueFull': '草稿儲存佇列已滿。請暫停輸入後重試。',
   'studio.gateway.unavailable': 'Studio 尚無法使用。部署設定仍在進行中。',
   'studio.header.backToPage': '返回頁面',

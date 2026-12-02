@@ -36,7 +36,9 @@ import { CANVAS_ROUTE_FILE, CANVAS_ROUTE_PATTERN } from '../../vendor/stacki/ele
 import { createRooms } from '../features/collaboration/rooms';
 import { assert } from '../../vendor/stacki/shared/core/assert';
 import { safePath, preparePath, readSource } from '../features/project/projectServer';
-import { filePath, sourcePath, string, record, MAX_SOURCE } from '../shared/validation';
+import { filePath, sourcePath, string, record } from '../shared/validation';
+import { bodyBytes, routeBody } from './boundedBody';
+import { SOURCE_REQUEST_BYTES_MAX } from '../shared/dataFileLimit';
 import { featureRoutes } from './featureRoutes';
 import { DescribedError } from '../../vendor/stacki/shared/properties/describedError';
 import { ReferencedError } from '../shared/referencedError';
@@ -239,7 +241,8 @@ async function handleRequestInWorkspace(
   }
   // Project roles: a write the sender's role does not allow is refused before any handler runs.
   let received: Promise<string> | undefined;
-  const readBody = () => (received ??= body(request));
+  // Each route reads within its own bound; the CMS route's is the data-file one (boundedBody.ts).
+  const readBody = () => (received ??= routeBody(request, url.pathname));
   if (!(await roleAllows(request, response, options.root, url.pathname, readBody))) {
     return;
   }
@@ -398,24 +401,7 @@ function json(response: ServerResponse, status: number, value: unknown) {
   response.end(JSON.stringify(value));
 }
 async function body(request: IncomingMessage) {
-  return (await bodyBytes(request, MAX_SOURCE + 1000)).toString('utf8');
-}
-async function bodyBytes(request: IncomingMessage, maximum: number) {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const input of request) {
-    const value: unknown = input;
-    if (!Buffer.isBuffer(value) && typeof value !== 'string') {
-      throw new Error('Invalid request chunk');
-    }
-    const chunk = Buffer.from(value);
-    size += chunk.length;
-    if (size > maximum) {
-      throw new Error('Request is too large');
-    }
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
+  return (await bodyBytes(request, SOURCE_REQUEST_BYTES_MAX)).toString('utf8');
 }
 
 function configureStudioServer(

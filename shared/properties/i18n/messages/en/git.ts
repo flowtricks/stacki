@@ -245,6 +245,7 @@ export const messages = {
   'git.pull.unavailable': 'Could not check GitHub. Retrying automatically. {message}',
   'git.pull.upToDate': 'Already up to date with GitHub',
   'git.reminder.chip': 'Uncommitted changes for {duration}',
+  'git.reminder.hint': 'A dot appears here after an hour of uncommitted changes, or sooner at {lines} changed lines.',
   'git.reminder.lines': { one: '{count} changed line not committed yet', other: '{count} changed lines not committed yet' },
   'git.restore.fileBodyFinal': 'It goes back to how it was in “{subject}”. Your current version of the file is replaced, and this can’t be undone.',
   'git.studio.branchExists': 'This branch already exists.',

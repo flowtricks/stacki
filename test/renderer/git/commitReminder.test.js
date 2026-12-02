@@ -11,7 +11,7 @@
 // and no clock control, and stays until a commit quiets it; reopened on the same commit after hours closed it shows at
 // once with the whole time, and on another commit it starts afresh; another project starts from its own state. Last,
 // Desktop's Git tab: its dot shows only while the reminder is due, says why, and stays away while the Git panel is open
-// or for a role without it.
+// or for a role without it; while changes wait and the dot is not due, its tooltip says when the dot will appear.
 const assert = require('node:assert/strict');
 const { test, mock } = require('node:test');
 const fs = require('node:fs');
@@ -26,6 +26,7 @@ const {
   COMMIT_REMINDER_INTERVAL_MS,
   COMMIT_REMINDER_LINES,
   commitReminderDuration,
+  commitReminderHint,
   COMMIT_REMINDER_START_SPEC,
   commitReminderState,
   nextCommitReminderClock,
@@ -389,4 +390,67 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, says why,
   } finally {
     await act(async () => root.unmount());
   }
+});
+
+test('the Git tab tooltip says when the dot will appear while changes wait, and only then', async () => {
+  const directory = repoPath('node_modules/.stacki-test/commit-reminder');
+  fs.mkdirSync(directory, { recursive: true });
+  const outfile = path.join(directory, 'railTip.cjs');
+  await esbuild.build({
+    stdin: {
+      contents: [
+        `export { DesktopGitContext } from ${sourceSpecifier('src/app/shell/DesktopGitPull.tsx')};`,
+        `export { RailTipText } from ${sourceSpecifier('src/app/LeftRail.tsx')};`,
+      ].join('\n'),
+      resolveDir: repoPath('src'),
+      loader: 'tsx',
+    },
+    outfile,
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    external: ['react', 'react-dom', 'react/jsx-runtime', 'electron'],
+    loader: { '.css': 'empty', '.svg': 'text', '.png': 'empty', '.woff2': 'empty' },
+    logLevel: 'silent',
+  });
+  const React = require('react');
+  const { act } = React;
+  const { createRoot } = require('react-dom/client');
+  const { DesktopGitContext, RailTipText } = require(outfile);
+  const label = 'Git (⌘G)';
+  const hint = 'A dot appears here after an hour of uncommitted changes, or sooner at 200 changed lines.';
+  const git = (state, access = 'allowed') => ({ session: { reminder: { state, nowMs: 0 } }, incoming: 0, access, shortcut: undefined });
+  const root = createRoot(document.getElementById('root'));
+  const render = (state, { id = 'history', access = 'allowed' } = {}) =>
+    act(async () =>
+      root.render(React.createElement(DesktopGitContext.Provider, { value: git(state, access) }, React.createElement(RailTipText, { id, label }))),
+    );
+  const text = () => document.getElementById('root').textContent;
+  const note = () => document.querySelector('.rail-tooltip-note')?.textContent;
+  try {
+    await render({ kind: 'quiet', dueAtMs: HOUR_MS });
+    assert.equal(note(), hint, 'changes wait, no dot yet: the tooltip says when it appears');
+    assert.equal(text(), `${label}${hint}`, 'the name and key first, then the sentence');
+    await render({ kind: 'quiet', dueAtMs: undefined });
+    assert.equal(text(), label, 'nothing to commit: the name and key alone');
+    await render({ kind: 'time', sinceMs: 0 });
+    assert.equal(text(), label, 'the dot shows: it says why itself, and the tooltip is unchanged');
+    await render({ kind: 'lines', lines: 230 });
+    assert.equal(text(), label);
+    await render({ kind: 'quiet', dueAtMs: HOUR_MS }, { id: 'pages' });
+    assert.equal(text(), label, 'only the Git tab carries the sentence');
+    await render({ kind: 'quiet', dueAtMs: HOUR_MS }, { access: 'denied' });
+    assert.equal(text(), label, 'a role without the Git panel has nowhere to commit from');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('the hint refuses a quiet reminder that should already have fired', () => {
+  const translate = (key) => key;
+  assert.throws(
+    () => commitReminderHint({ state: { kind: 'quiet', dueAtMs: HOUR_MS }, nowMs: HOUR_MS }, translate),
+    /Assertion failed: Commit reminder: a quiet reminder fires later/,
+  );
+  assert.equal(commitReminderHint({ state: { kind: 'quiet', dueAtMs: HOUR_MS }, nowMs: 0 }, translate), 'git.reminder.hint');
 });

@@ -72,20 +72,25 @@ function windowsFilesystem() {
 }
 
 /** Hold `file` open from a Windows process with the given sharing until the
- * returned release is called. Resolves once the handle is held. */
-function holdFromWindows(windows, file, share) {
-  const script =
-    `$f=[System.IO.File]::Open('${windows.toWindows(file)}','Open','Read','${share}');` + `Write-Output held; [Console]::In.ReadLine() | Out-Null; $f.Close()`;
+ * returned release is called, or, with `releaseAfterMs`, until that time has
+ * passed. Resolves once the handle is held. */
+function holdFromWindows(windows, file, share, { releaseAfterMs } = {}) {
+  const wait = releaseAfterMs === undefined ? '[Console]::In.ReadLine() | Out-Null' : `Start-Sleep -Milliseconds ${releaseAfterMs}`;
+  const script = `$f=[System.IO.File]::Open('${windows.toWindows(file)}','Open','Read','${share}');` + `Write-Output held; ${wait}; $f.Close()`;
   const child = spawn(windows.powershell, ['-NoProfile', '-Command', script], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
+  // A timed hold may end before release is called; its exit is remembered, not awaited twice.
+  const exited = new Promise((done) => child.on('exit', done));
+  // Ending stdin of a hold that already closed by itself may fail with EPIPE; the hold is over either way.
+  child.stdin.on('error', () => {});
   return new Promise((resolve, reject) => {
     child.on('error', reject);
     child.stdout.on('data', (chunk) => {
       if (String(chunk).includes('held')) {
         resolve(() => {
           child.stdin.end('\n');
-          return new Promise((done) => child.on('exit', done));
+          return exited;
         });
       }
     });

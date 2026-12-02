@@ -3,7 +3,8 @@ import { rm } from 'node:fs/promises';
 import { checksum, type createRooms } from '../collaboration/rooms';
 import { changeFiles } from '../project/changeFiles';
 import { safePath } from '../project/projectServer';
-import { sourcePath, string } from '../../shared/validation';
+import { sourcePath } from '../../shared/validation';
+import { savedSource } from '../../shared/dataFileRefusal';
 import type { RoleView } from '../../../vendor/stacki/shared/properties/projectRoles';
 import { writesCode } from '../roles/codeGuard';
 import { assertRoleWrite } from '../roles/writeRules';
@@ -22,7 +23,8 @@ export async function commitCms(
   }
   for (const file of changed) {
     sourcePath(file);
-    string(after.get(file) ?? '');
+    // A data file saves up to the data-file limit, every other file up to MAX_SOURCE (dataFileLimit.ts).
+    savedSource(file, after.get(file) ?? '');
     const original = before.get(file);
     if (file !== CMS_DELETED && original !== undefined && versions[file] !== checksum(original)) {
       throw new Error(`${file} changed. Refresh the collection before saving.`);

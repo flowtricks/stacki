@@ -5,7 +5,7 @@ import { parseIpcPayload } from '../../../vendor/stacki/shared/ipc/ipcPayloads';
 import type { IpcResults } from '../../../vendor/stacki/shared/ipc/ipcResults';
 import { registerCmsHandlers } from '../../../vendor/stacki/electron/handlers/cmsHandlers';
 import { registerContentHandlers } from '../../../vendor/stacki/electron/handlers/contentHandlers';
-import { string } from '../../shared/validation';
+import { savedSource } from '../../shared/dataFileRefusal';
 
 export interface MainHost {
   readonly ipcMain: {
@@ -41,9 +41,9 @@ export function writeProjectText(file: string, text: string, expectedSource?: st
   if (expectedSource !== undefined && readFileSync(file, 'utf8') !== expectedSource) {
     throw new Error('Content changed before it could be saved');
   }
-  writeFileSync(file, string(text), 'utf8');
+  writeFileSync(file, savedSource(file, text), 'utf8');
 }
 export function createProjectText(file: string, text: string) {
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, string(text), { encoding: 'utf8', flag: 'wx' });
+  writeFileSync(file, savedSource(file, text), { encoding: 'utf8', flag: 'wx' });
 }

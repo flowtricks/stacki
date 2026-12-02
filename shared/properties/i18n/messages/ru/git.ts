@@ -280,6 +280,7 @@ export const messages = {
   'git.pull.unavailable': 'Не удалось проверить GitHub. Повтор выполняется автоматически. {message}',
   'git.pull.upToDate': 'Уже синхронизировано с GitHub',
   'git.reminder.chip': 'Незакоммиченные изменения: {duration}',
+  'git.reminder.hint': 'Здесь появится точка после часа незакоммиченных изменений или раньше, при {lines} изменённых строках.',
   'git.reminder.lines': {
     one: '{count} изменённая строка не закоммичена',
     few: '{count} изменённые строки не закоммичены',

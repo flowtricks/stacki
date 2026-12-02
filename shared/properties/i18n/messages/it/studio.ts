@@ -68,6 +68,7 @@ export const messages = {
   'studio.collab.takeOver': 'Prendi il controllo',
   'studio.component.packageReadOnly': 'I componenti dei pacchetti sono di sola lettura. Modifica le proprietà dell’istanza nella pagina.',
   'studio.components.createInSource': 'Crea i template dei componenti nel sorgente del progetto.',
+  'studio.dataFile.tooLarge': 'Questo file è troppo grande per essere salvato da Studio (massimo {size} MB)',
   'studio.draft.queueFull': 'La coda di salvataggio delle bozze è piena. Smetti di digitare e riprova.',
   'studio.gateway.unavailable': 'Lo studio non è ancora disponibile. La configurazione della distribuzione è ancora in corso.',
   'studio.header.backToPage': 'Torna alla pagina',

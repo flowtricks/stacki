@@ -6,6 +6,8 @@ import { batchedRead } from '../../shared/batchedRead';
 import { opendir, readFile, realpath, stat, mkdir, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { sourcePath, filePath, MAX_SOURCE } from '../../shared/validation';
+import { isDataFile, sourceBytesMax } from '../../shared/dataFileLimit';
+import { dataFileTooLarge } from '../../shared/dataFileRefusal';
 import { packageComponentFiles, readPackageSource, packageComponentImport } from '../../../vendor/stacki/electron/lib/componentSources';
 import { componentSpecifier } from '../../../vendor/stacki/electron/properties/componentImports';
 import { packageOf } from '../../../vendor/stacki/electron/lib/installedPackages';
@@ -82,9 +84,9 @@ export async function readListedSource(root: string, relative: string, bytesMax:
   }
   return readFile(absolute, 'utf8');
 }
-/** Whether Studio can edit this file: a path its routes accept, within the editing limit. */
+/** Whether Studio can edit this file: a path its routes accept, within its editing limit (a data file's is larger, dataFileLimit.ts). */
 export async function editableSource(root: string, relative: string): Promise<boolean> {
-  return supportedPath(relative) && (await stat(await safePath(root, relative))).size <= MAX_SOURCE;
+  return supportedPath(relative) && (await stat(await safePath(root, relative))).size <= sourceBytesMax(relative);
 }
 export async function preparePath(root: string, relative: string) {
   const absolute = await safePath(root, relative);
@@ -94,8 +96,9 @@ export async function preparePath(root: string, relative: string) {
 export async function readSource(root: string, relative: string): Promise<string> {
   sourcePath(relative);
   const absolute = await safePath(root, relative);
-  if ((await stat(absolute)).size > MAX_SOURCE) {
-    throw new Error('File exceeds 1 MB limit');
+  // A data file opens up to the data-file limit, so a room can hold what a CMS save wrote; every other file keeps MAX_SOURCE.
+  if ((await stat(absolute)).size > sourceBytesMax(relative)) {
+    throw isDataFile(relative) ? dataFileTooLarge() : new Error('File exceeds 1 MB limit');
   }
   return readFile(absolute, 'utf8');
 }

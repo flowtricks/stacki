@@ -70,6 +70,7 @@ export const messages = {
   'studio.collab.takeOver': 'Übernehmen',
   'studio.component.packageReadOnly': 'Paket-Komponenten sind schreibgeschützt. Bearbeite die Instanz-Eigenschaften auf der Seite.',
   'studio.components.createInSource': 'Erstelle Komponentenvorlagen im Quellcode des Projekts.',
+  'studio.dataFile.tooLarge': 'Diese Datei ist zu groß, um sie aus Studio zu speichern (max. {size} MB)',
   'studio.draft.queueFull': 'Die Warteschlange zum Speichern des Entwurfs ist voll. Pausiere kurz mit dem Tippen und versuche es erneut.',
   'studio.gateway.unavailable': 'Das Studio ist noch nicht verfügbar. Die Einrichtung der Bereitstellung läuft noch.',
   'studio.header.backToPage': 'Zurück zur Seite',

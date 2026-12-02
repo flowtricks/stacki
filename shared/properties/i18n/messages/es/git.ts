@@ -248,6 +248,7 @@ export const messages = {
   'git.pull.unavailable': 'No se pudo consultar GitHub. Se reintentará automáticamente. {message}',
   'git.pull.upToDate': 'Ya está al día con GitHub',
   'git.reminder.chip': 'Cambios sin guardar desde hace {duration}',
+  'git.reminder.hint': 'Aquí aparece un punto tras una hora de cambios sin guardar, o antes si llegan a {lines} líneas modificadas.',
   'git.reminder.lines': { one: '{count} línea modificada sin guardar', other: '{count} líneas modificadas sin guardar' },
   'git.restore.fileBodyFinal': 'Vuelve a ser como en «{subject}». Tu versión actual del archivo se reemplaza, y no se puede deshacer.',
   'git.studio.branchExists': 'Esta rama ya existe.',

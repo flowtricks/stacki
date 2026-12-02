@@ -249,6 +249,7 @@ export const messages = {
   'git.pull.unavailable': 'Tidak dapat memeriksa GitHub. Mencoba lagi secara otomatis. {message}',
   'git.pull.upToDate': 'Sudah mutakhir dengan GitHub',
   'git.reminder.chip': 'Perubahan belum di-commit selama {duration}',
+  'git.reminder.hint': 'Titik muncul di sini setelah satu jam perubahan belum di-commit, atau lebih cepat saat mencapai {lines} baris berubah.',
   'git.reminder.lines': { other: '{count} baris berubah belum di-commit' },
   'git.restore.fileBodyFinal': 'File kembali seperti pada “{subject}”. Versi file Anda saat ini diganti, dan ini tidak bisa dibatalkan.',
   'git.studio.branchExists': 'Branch ini sudah ada.',

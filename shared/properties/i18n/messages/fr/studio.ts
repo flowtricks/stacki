@@ -69,6 +69,7 @@ export const messages = {
   'studio.collab.takeOver': 'Prendre la main',
   'studio.component.packageReadOnly': 'Les composants de paquet sont en lecture seule. Modifiez les propriétés de l’instance sur la page.',
   'studio.components.createInSource': 'Créez les modèles de composants dans le code source du projet.',
+  'studio.dataFile.tooLarge': 'Ce fichier est trop volumineux pour être enregistré depuis Studio ({size} Mo max.)',
   'studio.draft.queueFull': 'La file d’enregistrement du brouillon est pleine. Arrêtez de taper un instant et réessayez.',
   'studio.gateway.unavailable': 'Le studio n’est pas encore disponible. La configuration du déploiement est toujours en cours.',
   'studio.header.backToPage': 'Retour à la page',

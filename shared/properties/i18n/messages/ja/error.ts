@@ -42,9 +42,11 @@ export const messages = {
   'error.componentRename.same': '別の名前またはフォルダを選択してください。',
   'error.componentRename.unreadable':
     '{file}はこのコンポーネントを参照していますが、安全に読み取れないため、何も変更しませんでした。先にそのファイルを修正してください。',
+  'error.documents.changedWhileSaving': '保存中に別のプログラムで{name}が変更されたため、あなたの変更は書き込まれませんでした。',
   'error.documents.createFailed': '{file}を作成できませんでした',
   'error.documents.createRaced': '作成中に{file}が変更されました',
   'error.documents.exists': '{file}はすでに存在します',
+  'error.documents.fileInUse': '別のプログラムが{name}を使用しています。少し待ってからもう一度お試しください。',
   'error.documents.flushFailed': '{file}は保存されましたが、フォルダをフラッシュできませんでした：{reason}',
   'error.documents.lockFailed': '{file}をロックできませんでした：{reason}',
   'error.documents.lockHeld': '{file}は別のプログラムが保存中です',

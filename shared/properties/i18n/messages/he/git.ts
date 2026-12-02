@@ -244,6 +244,7 @@ export const messages = {
   'git.pull.unavailable': 'לא ניתן היה לבדוק את GitHub. מנסים שוב אוטומטית. {message}',
   'git.pull.upToDate': 'כבר מעודכן מול GitHub',
   'git.reminder.chip': 'שינויים בלי קומיט כבר {duration}',
+  'git.reminder.hint': 'נקודה תופיע כאן אחרי שעה של שינויים בלי קומיט, או מוקדם יותר כשיש {lines} שורות ששונו.',
   'git.reminder.lines': { one: 'שורה אחת שונתה בלי קומיט', two: 'שתי שורות שונו בלי קומיט', other: '{count} שורות שונו בלי קומיט' },
   'git.restore.fileBodyFinal': 'הוא חוזר למצבו ב־“{subject}”. הגרסה הנוכחית שלך של הקובץ מוחלפת, ולא ניתן לבטל זאת.',
   'git.studio.branchExists': 'הענף הזה כבר קיים.',

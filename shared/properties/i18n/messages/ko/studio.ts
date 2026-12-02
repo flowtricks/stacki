@@ -66,6 +66,7 @@ export const messages = {
   'studio.collab.takeOver': '넘겨받기',
   'studio.component.packageReadOnly': '패키지 컴포넌트는 읽기 전용입니다. 페이지에서 인스턴스 속성을 편집하세요.',
   'studio.components.createInSource': '컴포넌트 템플릿은 프로젝트 소스에서 만드세요.',
+  'studio.dataFile.tooLarge': '이 파일은 너무 커서 Studio에서 저장할 수 없습니다(최대 {size}MB)',
   'studio.draft.queueFull': '초안 저장 대기열이 가득 찼습니다. 입력을 잠시 멈추고 다시 시도하세요.',
   'studio.gateway.unavailable': '스튜디오를 아직 사용할 수 없습니다. 배포 설정이 진행 중입니다.',
   'studio.header.backToPage': '페이지로 돌아가기',
