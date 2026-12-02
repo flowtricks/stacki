@@ -1,6 +1,6 @@
-// Desktop's side of the Assets panel (src/features/assets/): where it sits. Docked in the left panel, or, chosen from
-// its "⋯" menu, filling the editor over the canvas area (ExpandedPanelCover.tsx), where the grid gets the editor's
-// width: more columns and larger thumbnails. The way back is the same menu row ("Return to the side panel"),
+// Desktop's side of the Assets panel (src/features/assets/): where it sits. Docked in the left panel, or, chosen with
+// the header's expand icon, filling the editor over the canvas area (ExpandedPanelCover.tsx), where the grid gets the editor's
+// width: more columns and larger thumbnails. The way back is the same icon ("Return to the side panel"),
 // Escape, or the rail's Assets button.
 //
 // Expanding closes the left panel, so the cover is as wide as the editor gets; returning reopens the left panel on

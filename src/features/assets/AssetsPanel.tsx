@@ -43,7 +43,7 @@ import type { DimensionCache } from './assetDimensionCache';
 import { PanelHeader } from '../../ui/PanelHeader';
 import type { PanelExpansion } from '../../lib/panelExpansion';
 import { useAssetScopeChoice, type AssetScope, type AssetScopeChoice } from './assetScopePreferences';
-import { AssetKindFilterButton, AssetPanelMenu, AssetScopeToggle } from './AssetScopeControls';
+import { AssetKindFilterButton, AssetExpandButton, AssetScopeToggle } from './AssetScopeControls';
 import { useTruncationNotice, useVisibleAssets } from './useVisibleAssets';
 import { FolderOpenIcon } from '../../ui/Icons';
 
@@ -555,8 +555,10 @@ function AssetPanelBody({
       )}
       <PickBanner {...(props.pick === undefined ? {} : { pick: props.pick })} {...(props.onPickCancel === undefined ? {} : { onCancel: props.onPickCancel })} />
       {!props.pick && <AssetBatchTools batch={state.batch} files={visible.files} />}
-      <AssetScopeToggle scope={scope.scope} onChange={(next) => setScope({ ...scope, scope: next })} />
-      <PanelSearch value={query} placeholder={translate('assets.search.placeholder')} onChange={setQuery} />
+      <div className="asset-search-row">
+        <PanelSearch value={query} placeholder={translate('assets.search.placeholder')} onChange={setQuery} />
+        <AssetScopeToggle scope={scope.scope} onChange={(next) => setScope({ ...scope, scope: next })} />
+      </div>
       {!searching && !flatScope && <AssetBreadcrumbs state={state} actions={actions} />}
       <AssetContents
         props={props}
@@ -635,7 +637,7 @@ function AssetHeader({
           >
             <UploadCloudIcon size={14} />
           </button>
-          <AssetPanelMenu expansion={expansion} />
+          <AssetExpandButton expansion={expansion} />
         </>
       }
     />

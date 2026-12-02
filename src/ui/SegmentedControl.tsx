@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { segmentIndicatorStyle, useSegmentIndicator } from './segmentIndicator';
 import { tooltipHost } from './delayedTooltip';
 import './segmentedControl.css';
@@ -66,6 +66,7 @@ export default function SegmentedControl<T extends string>({ options, value, onC
       role="radiogroup"
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
+      onKeyDown={(event) => moveWithArrowKey(event, { options, selectedIndex, buttons: buttonsRef.current, onChange, disabled })}
     >
       <span className={`u-segmented-indicator${animated ? ' is-animated' : ''}`} aria-hidden="true" style={segmentIndicatorStyle(indicator)} />
       {options.map((option, index) => (
@@ -78,6 +79,8 @@ export default function SegmentedControl<T extends string>({ options, value, onC
           role="radio"
           aria-checked={option.value === value}
           aria-label={option.ariaLabel}
+          // Roving focus, as a radio group has it: Tab enters on the chosen segment (the first when none is), arrows move.
+          tabIndex={index === Math.max(selectedIndex, 0) ? 0 : -1}
           className={`u-segmented-button${option.value === value ? ' is-selected' : ''}`}
           disabled={disabled}
           onClick={() => {
@@ -94,6 +97,62 @@ export default function SegmentedControl<T extends string>({ options, value, onC
       {activeTooltip && hoveredButton ? <HoverTooltip anchor={hoveredButton}>{activeTooltip}</HoverTooltip> : undefined}
     </div>
   );
+}
+
+// Arrow keys move the choice and the focus together, like a native radio group; they follow the reading direction
+// for left and right, wrap at the ends, and Home and End jump. A disabled control takes none.
+function moveWithArrowKey<T extends string>(
+  event: ReactKeyboardEvent<HTMLDivElement>,
+  {
+    options,
+    selectedIndex,
+    buttons,
+    onChange,
+    disabled,
+  }: {
+    readonly options: ReadonlyArray<SegmentedOption<T>>;
+    readonly selectedIndex: number;
+    readonly buttons: ReadonlyArray<HTMLButtonElement | undefined>;
+    readonly onChange: (value: T) => void;
+    readonly disabled: boolean;
+  },
+): void {
+  if (disabled || options.length === 0) {
+    return;
+  }
+  const rtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+  const from = Math.max(selectedIndex, 0);
+  let target: number | undefined;
+  switch (event.key) {
+    case 'ArrowRight':
+      target = rtl ? from - 1 : from + 1;
+      break;
+    case 'ArrowLeft':
+      target = rtl ? from + 1 : from - 1;
+      break;
+    case 'ArrowDown':
+      target = from + 1;
+      break;
+    case 'ArrowUp':
+      target = from - 1;
+      break;
+    case 'Home':
+      target = 0;
+      break;
+    case 'End':
+      target = options.length - 1;
+      break;
+    default:
+      return;
+  }
+  const wrapped = (target + options.length) % options.length;
+  const next = options[wrapped];
+  if (next === undefined) {
+    return;
+  }
+  event.preventDefault();
+  onChange(next.value);
+  buttons[wrapped]?.focus();
 }
 
 function segmentedClass({

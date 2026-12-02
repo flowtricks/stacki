@@ -137,7 +137,7 @@ async function mount() {
   const tiles = () => [...container.querySelectorAll('.asset-tile')];
   const tileNames = () => tiles().map((tile) => tile.querySelector('.asset-name')?.textContent);
   const tilePaths = () => tiles().map((tile) => tile.querySelector('.asset-path')?.textContent ?? '');
-  const scopeButton = (label) => [...container.querySelectorAll('.asset-scope button')].find((button) => button.textContent.trim() === label);
+  const scopeButton = (label) => [...container.querySelectorAll('.asset-scope button')].find((button) => button.getAttribute('aria-label') === label);
   const menuRows = () => [...document.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]')];
   const menuRow = (label) => menuRows().find((row) => row.textContent.trim().startsWith(label));
   const setSearch = async (text) => {
@@ -275,20 +275,64 @@ test('the flat grid never moves a dragged file, uploads where the panel last was
   await ui.unmount();
 });
 
-test('the "⋯" menu fills the editor and returns, and the flat grid says when it is cut', async () => {
+test('the By folder / All assets switch is the compact icon pair in the search row, with names, state and arrow keys', async () => {
+  const ui = await mount();
+  localStorage.clear();
+  await ui.render({ projectPath: '/switch' });
+  const group = ui.container.querySelector('.asset-search-row [role="radiogroup"]');
+  assert.ok(group, 'the switch sits in the search row, not on a row of its own');
+  assert.ok(group.classList.contains('u-segmented') && group.classList.contains('is-hug'), 'the same segmented control the CMS list/table switch uses');
+  assert.equal(group.getAttribute('aria-label'), 'Show assets');
+  assert.equal(ui.container.querySelector('.asset-search-row input') !== null, true, 'the search box shares the row');
+  const folders = ui.scopeButton('By folder');
+  const all = ui.scopeButton('All assets');
+  assert.equal(folders.textContent.trim(), '', 'icon only: the names are accessible names and tooltips');
+  assert.ok(folders.querySelector('svg') && all.querySelector('svg'));
+  assert.equal(folders.getAttribute('role'), 'radio');
+  assert.equal(folders.getAttribute('aria-checked'), 'true');
+  assert.equal(all.getAttribute('aria-checked'), 'false');
+  assert.deepEqual([folders.tabIndex, all.tabIndex], [0, -1], 'one tab stop, on the chosen segment');
+  // Arrow keys move the choice and the focus; they wrap at the ends.
+  await ui.key(folders, 'ArrowRight');
+  assert.equal(ui.scopeButton('All assets').getAttribute('aria-checked'), 'true');
+  assert.equal(document.activeElement, ui.scopeButton('All assets'));
+  await ui.key(ui.scopeButton('All assets'), 'ArrowRight');
+  assert.equal(ui.scopeButton('By folder').getAttribute('aria-checked'), 'true', 'wraps to the first');
+  await ui.key(ui.scopeButton('By folder'), 'End');
+  assert.equal(ui.scopeButton('All assets').getAttribute('aria-checked'), 'true');
+  await ui.unmount();
+});
+
+test('the expand icon fills the editor and returns, and the flat grid says when it is cut', async () => {
   const ui = await mount();
   localStorage.clear();
   const toggles = [];
   await ui.render({ projectPath: '/menu' });
-  assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no menu where the host has no expand');
+  assert.equal(ui.container.querySelector('.asset-panel-expand') === null, true, 'no button where the host has no expand');
+  assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no "⋯" menu: the expand control is not a menu row');
   await ui.render({ projectPath: '/menu', expansion: { expanded: false, onToggle: () => toggles.push('expand') } });
-  await ui.click(ui.container.querySelector('.asset-panel-more'));
-  await ui.click(ui.menuRow('Expand to fill the editor'));
+  const expand = ui.container.querySelector('.asset-panel-expand');
+  assert.equal(expand.getAttribute('aria-label'), 'Expand to fill the editor');
+  assert.equal(expand.getAttribute('title'), 'Expand to fill the editor');
+  assert.equal(expand.getAttribute('aria-pressed'), 'false');
+  assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no empty or single-item menu in the side panel');
+  const upload = ui.container.querySelector('button[aria-label="Upload assets"]');
+  assert.equal(upload.nextElementSibling, expand, 'the expand icon follows upload in header order');
+  assert.equal(expand.tabIndex, 0, 'focusable in header order');
+  const expandGlyph = expand.querySelector('svg')?.dataset.centralIcon;
+  assert.equal(expandGlyph, 'expand', 'the Central expand glyph');
+  await ui.click(expand);
   assert.deepEqual(toggles, ['expand']);
   await ui.render({ projectPath: '/menu', expansion: { expanded: true, onToggle: () => toggles.push('return') } });
   assert.ok(ui.container.querySelector('.asset-panel-expanded'), 'the panel knows it fills the editor');
-  await ui.click(ui.container.querySelector('.asset-panel-more'));
-  await ui.click(ui.menuRow('Return to the side panel'));
+  const back = ui.container.querySelector('.asset-panel-expand');
+  assert.equal(back.getAttribute('aria-label'), 'Return to the side panel');
+  assert.equal(back.getAttribute('title'), 'Return to the side panel');
+  assert.equal(back.getAttribute('aria-pressed'), 'true');
+  assert.equal(back.querySelector('svg')?.dataset.centralIcon, 'layout', 'the panel-layout glyph returns');
+  assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no menu in the expanded header either');
+  assert.equal(document.querySelector('[role="menu"]') === null, true);
+  await ui.click(back);
   assert.deepEqual(toggles, ['expand', 'return']);
 
   // 5,001 files: the grid lists 5,000 and a toast (never a paragraph) says so, once.

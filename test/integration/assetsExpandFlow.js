@@ -73,6 +73,78 @@ function menuRow(window, label) {
     .first();
 }
 
+// Boxes of the header's buttons, the switch and the search box inside one panel root, as the real layout draws them.
+function measureHeader(window, rootSelector) {
+  return window.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    const box = (element) => {
+      const rect = element?.getBoundingClientRect();
+      return rect === undefined ? undefined : { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, start: rect.left, end: rect.right };
+    };
+    const header = root?.querySelector('.panel-header');
+    const expand = root?.querySelector('.asset-panel-expand');
+    const buttons = [...(header?.querySelectorAll('button.ghost') ?? [])].map(box);
+    const toggle = root?.querySelector('.asset-search-row .asset-scope');
+    const input = root?.querySelector('.asset-search-row input');
+    return {
+      expand: box(expand),
+      expandLabel: expand?.getAttribute('aria-label') ?? '',
+      expandPressed: expand?.getAttribute('aria-pressed') ?? '',
+      headerButtons: buttons,
+      moreMenus: root?.querySelectorAll('.asset-panel-more').length ?? -1,
+      toggle: box(toggle),
+      searchInput: box(input),
+      toggleChecked: [...(toggle?.querySelectorAll('[role="radio"]') ?? [])].map(
+        (radio) => `${radio.getAttribute('aria-label')}:${radio.getAttribute('aria-checked')}`,
+      ),
+      toggleBackground: toggle === null || toggle === undefined ? '' : getComputedStyle(toggle).backgroundColor,
+      toggleBorder: toggle === null || toggle === undefined ? '' : getComputedStyle(toggle).borderTopWidth,
+      expandBorder: expand === null || expand === undefined ? '' : getComputedStyle(expand).borderTopColor,
+    };
+  }, rootSelector);
+}
+
+function checkHeader(where, geometry, check) {
+  const expand = geometry.expand;
+  check(`${where}: the expand icon button exists`, expand !== undefined);
+  check(`${where}: no "⋯" menu`, geometry.moreMenus === 0, String(geometry.moreMenus));
+  if (expand === undefined || geometry.toggle === undefined || geometry.searchInput === undefined) {
+    return;
+  }
+  for (const other of geometry.headerButtons) {
+    check(`${where}: header icon buttons share one height`, Math.abs(other.height - expand.height) <= 0.5, `${other.height} vs ${expand.height}`);
+    check(
+      `${where}: header icon buttons share one row`,
+      Math.abs(other.top - expand.top) <= 0.5 && Math.abs(other.bottom - expand.bottom) <= 0.5,
+      `${other.top} vs ${expand.top}`,
+    );
+  }
+  const upload = geometry.headerButtons.at(-2);
+  check(
+    `${where}: the expand icon follows upload at the end`,
+    upload !== undefined && expand.start > upload.start && geometry.headerButtons.at(-1)?.start === expand.start,
+  );
+  check(
+    `${where}: the switch is as tall as a header icon button`,
+    Math.abs(geometry.toggle.height - expand.height) <= 0.5,
+    `${geometry.toggle.height} vs ${expand.height}`,
+  );
+  check(
+    `${where}: the switch shares the search row`,
+    Math.abs((geometry.toggle.top + geometry.toggle.bottom) / 2 - (geometry.searchInput.top + geometry.searchInput.bottom) / 2) <= 0.5,
+    JSON.stringify([geometry.toggle, geometry.searchInput]),
+  );
+  check(
+    `${where}: the search box keeps the width beside the switch`,
+    geometry.searchInput.end <= geometry.toggle.start + 0.5 || geometry.searchInput.start >= geometry.toggle.end - 0.5,
+  );
+  check(
+    `${where}: no borders on the switch or the icon`,
+    geometry.toggleBorder === '0px' && /rgba\(\d+, \d+, \d+, 0\)|transparent/.test(geometry.expandBorder),
+    `${geometry.toggleBorder} ${geometry.expandBorder}`,
+  );
+}
+
 async function waitFor(read, what, timeoutMs = WAIT_MS) {
   const started = Date.now();
   for (let attempt = 0; attempt < Math.ceil(timeoutMs / POLL_MS); attempt++) {
@@ -109,12 +181,10 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
       failures.push(`${what}${detail === undefined ? '' : `: ${detail}`}`);
     }
   };
+  // The page's own capture: the window's capture of a hidden window shows only the canvas frame, not the panels.
   const shot = async (name) => {
-    const png = await app.evaluate(async ({ BrowserWindow }) => {
-      const target = BrowserWindow.getAllWindows()[0];
-      return target === undefined ? '' : (await target.capturePage()).toPNG().toString('base64');
-    });
-    fs.writeFileSync(path.join(SHOTS, name), Buffer.from(png, 'base64'));
+    const page = await app.firstWindow();
+    await page.screenshot({ path: path.join(SHOTS, name) });
   };
   try {
     const window = await app.firstWindow();
@@ -130,9 +200,17 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     results.widthBefore = await leftWidth();
     await shot('01-panel-normal.png');
 
-    // Fill the editor from the "⋯" menu: the left panel closes, the cover is the editor's width, tiles grow.
-    await window.locator('.asset-panel-more').click();
-    await menuRow(window, 'Expand to fill the editor').click();
+    // The header's own icon button and the compact switch, measured in Chromium: the expand icon is the same size
+    // as its neighbours in one row, there is no "⋯" menu, and the switch is one icon-pair track in the search row.
+    results.sideGeometry = await measureHeader(window, '.panel.left');
+    checkHeader('side panel', results.sideGeometry, check);
+    check(
+      'the expand icon says what it does',
+      results.sideGeometry.expandLabel === 'Expand to fill the editor' && results.sideGeometry.expandPressed === 'false',
+    );
+
+    // Fill the editor from the icon button: the left panel closes, the cover is the editor's width, tiles grow.
+    await window.locator('.asset-panel-expand').click();
     await window.locator('.expanded-panel-cover').waitFor({ timeout: WAIT_MS });
     results.expanded = await window.evaluate(() => ({
       coverWidth: document.querySelector('.expanded-panel-cover')?.getBoundingClientRect().width ?? 0,
@@ -143,6 +221,12 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     check('the cover is wider than the side panel', results.expanded.coverWidth > results.widthBefore * 2, JSON.stringify(results.expanded));
     check('the left panel closed', results.expanded.leftPanel === false);
     check('expanded tiles are at least 128px', results.expanded.tileWidth >= 128, String(results.expanded.tileWidth));
+    results.expandedGeometry = await measureHeader(window, '.expanded-panel-cover');
+    checkHeader('expanded editor', results.expandedGeometry, check);
+    check(
+      'the return icon says what it does',
+      results.expandedGeometry.expandLabel === 'Return to the side panel' && results.expandedGeometry.expandPressed === 'true',
+    );
     await shot('02-panel-expanded.png');
 
     // Escape returns it, at the width the left panel had.
@@ -154,7 +238,7 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     check('no cover is left', (await window.locator('.expanded-panel-cover').count()) === 0);
 
     // All assets in the side panel: every nested file, equal names told apart.
-    await window.locator('.asset-scope button', { hasText: 'All assets' }).click();
+    await window.locator('.asset-scope button[aria-label="All assets"]').click();
     await waitFor(async () => (await names()).includes('ana.png'), 'the flat grid lists a nested file');
     const flatNames = await names();
     results.flatCount = flatNames.length;
@@ -197,8 +281,7 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     check('a flat tile drags its path', results.dragPayload === 'src/assets/images/hero.png', results.dragPayload);
 
     // Fill the editor again, flat, with the sort menu open.
-    await window.locator('.asset-panel-more').click();
-    await menuRow(window, 'Expand to fill the editor').click();
+    await window.locator('.asset-panel-expand').click();
     await window.locator('.expanded-panel-cover .asset-footer-sort').click();
     await menuRow(window, 'Type').waitFor({ timeout: WAIT_MS });
     await new Promise((resolve) => setTimeout(resolve, 400)); // The menu's fade-in.
@@ -227,8 +310,7 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     await shot('05-truncation-toast.png');
 
     // Narrow window: return to the side panel and shrink the window.
-    await window.locator('.asset-panel-more').click();
-    await menuRow(window, 'Return to the side panel').click();
+    await window.locator('.asset-panel-expand').click();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1024, 700));
     await new Promise((resolve) => setTimeout(resolve, 600));
     results.narrowOverflow = await window.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
