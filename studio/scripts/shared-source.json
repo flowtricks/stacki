@@ -2989,6 +2989,7 @@
     "src/ui/soundScope.tsx",
     "src/ui/switch.css",
     "src/ui/toastNotice.ts",
+    "src/ui/toastRelevance.ts",
     "src/ui/tomlSyntax.ts",
     "src/ui/touchClaim.ts",
     "src/ui/useDismiss.ts",

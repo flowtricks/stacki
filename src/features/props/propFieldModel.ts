@@ -26,6 +26,7 @@ import { arrayItems, objectFields } from './arrayValue';
 import { optionAttr } from './propKinds';
 import { decideNormalField, planReset, type ResetPlan } from './normalFieldDecision';
 import { reportBindingRemoved } from './codeCleared';
+import { toastTicket } from '../../ui/toastRelevance';
 import { deprecationOf, readPropDocumentation } from '../../editor/propDocumentation';
 import LinkField from './LinkField';
 import type { SpreadFieldReading } from '../../editor/spread/spreadFields';
@@ -477,10 +478,12 @@ export function propFieldActions(state: ReturnType<typeof usePropFieldModel>) {
       return;
     }
     const code = value;
+    // Taken before the write, so the write is the one edit the notice explains (toastRelevance.ts).
+    const ticket = toastTicket();
     setCustom(false);
     onChange(decision.value, true);
     if (decision.kind === 'replace') {
-      reportBindingRemoved(translate, () => {
+      reportBindingRemoved(translate, ticket, () => {
         setCustom(true);
         onChange(code, true);
       });

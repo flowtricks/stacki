@@ -346,16 +346,22 @@ function pinSnapshot(pin: CommentPin): PinSnapshot {
 // A toast that puts a pin back as it was before it was moved, or before its unsaved changes were discarded.
 function offerUndo(before: CommentPin, message: string, translate: Translator): void {
   const snapshot = pinSnapshot(before);
-  reportActionToast(message, 'info', [
-    {
-      label: translate('ai.pins.undo'),
-      run: () => {
-        if (restorePin(snapshot) === 'full') {
-          reportErrorToast(translate('ai.pins.full', { count: PIN_LIMITS.pinsMax }));
-        }
+  // Keyed by the pin: a second move or discard of it replaces the first toast, whose Undo would skip a state back.
+  reportActionToast(
+    message,
+    'info',
+    [
+      {
+        label: translate('ai.pins.undo'),
+        run: () => {
+          if (restorePin(snapshot) === 'full') {
+            reportErrorToast(translate('ai.pins.full', { count: PIN_LIMITS.pinsMax }));
+          }
+        },
       },
-    },
-  ]);
+    ],
+    { key: `pin-undo:${before.id}` },
+  );
 }
 
 /** A removed pin as a step of the app's Undo and Redo, so ⌘Z takes it back in order with every other step. */

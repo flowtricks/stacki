@@ -93,6 +93,7 @@ import {
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { dataPickerPosition } from './dataPickerPosition';
 import { reportCodeCleared } from './codeCleared';
+import { toastTicket } from '../../ui/toastRelevance';
 import { FieldTypeIcon } from './FieldTypeIcon';
 import { RowPopup } from './LoopRows';
 import type { RichContext } from './RichContent';
@@ -466,8 +467,10 @@ export function ConditionalEditor(props: ConditionalEditorProps) {
     written.current = true;
     const before = latest.current.value;
     const onApply = latest.current.onApply;
+    // Taken before the write, so the write is the one edit the notice explains (toastRelevance.ts).
+    const ticket = toastTicket();
     onApply(undefined);
-    reportCodeCleared(translate, () => onApply(before));
+    reportCodeCleared(translate, ticket, () => onApply(before));
     props.onClose();
   };
   return (

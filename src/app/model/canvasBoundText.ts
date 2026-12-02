@@ -31,6 +31,7 @@ import {
 import { canvasTypedText } from '../../ui/canvasTextDraft';
 import { CANDIDATES_MAX, TARGETS_MAX, candidatesOf, refused, resolvePageTexts, type ListCounter, type LoopHead, type Resolved } from './canvasBoundSites';
 import { reportActionToast } from '../../ui/errorNotices';
+import { toastTicket, type ToastTicket } from '../../ui/toastRelevance';
 import { collectionTexts, type BoundCollectionHost, type CollectionItem } from './canvasCollectionText';
 
 /** What the host gives the canvas to follow and write data modules: Desktop over IPC, Studio from its dev server. */
@@ -198,10 +199,19 @@ async function commitCollection(commit: CollectionCommit): Promise<void> {
     return; // The same words write nothing, so a look is never an edit.
   }
   const write = { collection: item.collection, id: item.id, file: item.file, fields: item.fields, before: item.value, after: value };
+  const ticket = toastTicket();
   await collections.writeField(write);
   requestCanvasTextRefresh();
+  reportSaved(host, words, words.saved(['data', ...item.fields].join('.'), item.file), ticket);
+}
+
+// "Saved" with the history's Undo. Its ticket is taken before the write, which is the one edit it explains: once that
+// step is undone or redone, or another edit lands, the history's Undo would take back something else (toastRelevance.ts).
+function reportSaved(host: BoundTextHost, words: BoundTextWords, message: string, ticket: ToastTicket): void {
   const undo = host.undo;
-  reportActionToast(words.saved(['data', ...item.fields].join('.'), item.file), 'success', undo === undefined ? [] : [{ label: words.undo, run: undo }]);
+  reportActionToast(message, 'success', undo === undefined ? [] : [{ label: words.undo, run: undo }], {
+    binding: { ticket, editsOwn: 1, selection: 'keep' },
+  });
 }
 
 // Items that spell the same words as another of the same text, within one candidate, are dropped: the canvas finds a text by its words. A text with some dropped is refused once, by name.
@@ -305,29 +315,33 @@ async function commitSource(commit: Commit): Promise<void> {
   if (value === site.value) {
     return; // The same words write nothing, so a look is never an edit.
   }
+  const ticket = await writeSource(commit);
+  reportSaved(host, words, words.saved(commit.expression, site.file === document.file ? document.file : site.file), ticket);
+}
+
+// The write itself; resolves with the toast ticket taken just before it (reportSaved).
+async function writeSource(commit: Commit): Promise<ToastTicket> {
+  const { document, host, words, site, value } = commit;
   if (site.file === document.file) {
     const next = rewriteBoundText(document.source, site, value);
     if (next === undefined) {
       throw new Error(words.sourceChanged);
     }
+    const ticket = toastTicket();
     await document.apply(next, site.start);
-  } else {
-    const write = host.writeModule;
-    assert(write !== undefined, 'A text is edited in another file only when the host can write it');
-    const before = await host.readFile(site.file);
-    const after = before === undefined ? undefined : rewriteBoundText(before, site, value);
-    if (before === undefined || after === undefined) {
-      throw new Error(words.sourceChanged);
-    }
-    await write({ file: site.file, before, after });
-    requestCanvasTextRefresh();
+    return ticket;
   }
-  const undo = host.undo;
-  reportActionToast(
-    words.saved(commit.expression, site.file === document.file ? document.file : site.file),
-    'success',
-    undo === undefined ? [] : [{ label: words.undo, run: undo }],
-  );
+  const write = host.writeModule;
+  assert(write !== undefined, 'A text is edited in another file only when the host can write it');
+  const before = await host.readFile(site.file);
+  const after = before === undefined ? undefined : rewriteBoundText(before, site, value);
+  if (before === undefined || after === undefined) {
+    throw new Error(words.sourceChanged);
+  }
+  const ticket = toastTicket();
+  await write({ file: site.file, before, after });
+  requestCanvasTextRefresh();
+  return ticket;
 }
 
 /** A prop's binding followed to its string: the words it prints, what the canvas says of it, and the write. */

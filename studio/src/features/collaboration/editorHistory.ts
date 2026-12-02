@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import { getEditorRole, type EditorRole } from '../roles/roleStore';
+import { noteToastEvent } from '../../../vendor/stacki/src/ui/toastRelevance';
 interface Command {
   readonly role?: EditorRole;
   readonly undo: () => unknown;
@@ -51,6 +52,8 @@ export class EditorHistory {
     }
     this.future.length = 0;
     this.last = Date.now();
+    // A toast about an earlier step no longer describes the document (toastRelevance.ts).
+    noteToastEvent('edit');
     this.announce();
   }
   subscribe(listener: () => void) {
@@ -118,6 +121,8 @@ export class EditorHistory {
       throw new Error('Switch to Admin to undo or redo Admin changes.');
     }
     this.restoring = true;
+    // Every route to undo and redo comes here (⌘Z, the buttons, a toast's Undo): a toast about the step is now untrue.
+    noteToastEvent(direction);
     this.announce();
     try {
       await command[direction]();
