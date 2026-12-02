@@ -42,14 +42,14 @@ test('the CSV wrapper: a file() parser with Stacki’s descriptor and the marked
     asked.push(`${path}:${kind}`);
     return true;
   });
-  assert.deepEqual(recognized, { kind: 'csv-file', config: { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug' } });
+  assert.deepEqual(recognized, { kind: 'csv-file', config: { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' } });
   assert.deepEqual(asked, ['src/loaders/table-file.ts:csv-file']);
   // The tableFile() wrapper carries the descriptor on the loader it returns, beside file()'s spread tag.
   assert.equal(recognizeLoader({ kind: 'file', file: 'src/data/team.csv', parser: true, source: CSV }, marked).kind, 'csv-file');
   // The descriptor without the marked file, or the marked file without the descriptor: somebody's own parser.
   assert.deepEqual(recognizeLoader(loader, unmarked), { kind: 'data-file', parser: 'foreign' });
   assert.deepEqual(recognizeLoader({ ...loader, parserSource: undefined }, marked), { kind: 'data-file', parser: 'foreign' });
-  assert.deepEqual(recognizeLoader({ ...loader, parserSource: { ...CSV, delimiter: 'pipe' } }, marked), { kind: 'data-file', parser: 'foreign' });
+  assert.deepEqual(recognizeLoader({ ...loader, parserSource: { ...CSV, delimiter: 'colon' } }, marked), { kind: 'data-file', parser: 'foreign' });
   assert.deepEqual(recognizeLoader({ ...loader, parserSource: REST }, marked), { kind: 'data-file', parser: 'foreign' });
 });
 
@@ -96,7 +96,11 @@ test('the marker counts only in the opening lines, for its own kind', () => {
 });
 
 test('parseSourceConfig: one known-good per kind, then each bad shape', () => {
-  assert.deepEqual(parseSourceConfig(CSV), { ok: true, value: { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug' } });
+  assert.deepEqual(parseSourceConfig(CSV), { ok: true, value: { kind: 'csv-file', delimiter: 'comma', idColumn: 'slug', header: 'first-row' } });
+  assert.deepEqual(parseSourceConfig({ ...CSV, delimiter: 'pipe', header: 'none' }), {
+    ok: true,
+    value: { kind: 'csv-file', delimiter: 'pipe', idColumn: 'slug', header: 'none' },
+  });
   assert.equal(parseSourceConfig(REST).ok, true);
   assert.equal(parseSourceConfig(SHEET).ok, true);
   assert.equal(parseSourceConfig(FEED).ok, true);
@@ -116,6 +120,7 @@ test('parseSourceConfig: one known-good per kind, then each bad shape', () => {
     { ...FEED, url: `https://example.com/${'a'.repeat(SOURCE_CONFIG_LIMITS.urlCharsMax)}` },
     { ...CSV, delimiter: undefined },
     { ...CSV, idColumn: '' },
+    { ...CSV, header: 'second-row' },
     { ...SHEET, idColumn: 7 },
     { ...REST, idField: undefined },
     { ...REST, headers: 'Authorization' },

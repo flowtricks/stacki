@@ -3,7 +3,7 @@
 // bounded JSON (electron/content/workers/introspect.mjs); this parser is the only way back in.
 //
 // The contract later stages generate against:
-//   tableParser(options)  → a function with `source = { stacki: 1, kind: 'csv-file', delimiter, idColumn }`
+//   tableParser(options)  → a function with `source = { stacki: 1, kind: 'csv-file', delimiter, idColumn, header }`
 //   tableFile(file, opts) → file()'s loader spread, plus the same `source` (the wrapper's own parser hides the first)
 //   sheetLoader(options)  → a loader named 'stacki-sheet' with `source = { stacki: 1, kind: 'sheet-link', url, idColumn }`
 //   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers }`
@@ -26,8 +26,12 @@ export const SOURCE_CONFIG_LIMITS = {
 /** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
 export const SOURCE_CONFIG_VERSION = 1;
 
-export type TableDelimiter = 'comma' | 'semicolon' | 'tab';
-const DELIMITERS: readonly TableDelimiter[] = ['comma', 'semicolon', 'tab'];
+// The delimiters the shared CSV codec reads (csvTypes.ts CSV_DELIMITERS), so every file it opens can become a source.
+export type TableDelimiter = 'comma' | 'semicolon' | 'tab' | 'pipe';
+const DELIMITERS: readonly TableDelimiter[] = ['comma', 'semicolon', 'tab', 'pipe'];
+
+/** Whether a table file's first row names its columns; a descriptor without one means it does (the loader's default). */
+export type TableHeader = 'first-row' | 'none';
 
 export interface SourceHeaderSecret {
   readonly name: string;
@@ -37,7 +41,7 @@ export interface SourceHeaderSecret {
 }
 
 export type SourceConfig =
-  | { readonly kind: 'csv-file'; readonly delimiter: TableDelimiter; readonly idColumn: string }
+  | { readonly kind: 'csv-file'; readonly delimiter: TableDelimiter; readonly idColumn: string; readonly header: TableHeader }
   | { readonly kind: 'sheet-link'; readonly url: string; readonly idColumn: string }
   | {
       readonly kind: 'rest-api';
@@ -88,10 +92,14 @@ export function configKind(config: SourceConfig): GeneratedSourceKind {
 function csvConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
   const delimiter = DELIMITERS.find((candidate) => candidate === value['delimiter']);
   const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  const header = value['header'] ?? 'first-row';
   if (delimiter === undefined || idColumn === undefined) {
     return err('bad-field');
   }
-  return ok({ kind: 'csv-file', delimiter, idColumn });
+  if (header !== 'first-row' && header !== 'none') {
+    return err('bad-field');
+  }
+  return ok({ kind: 'csv-file', delimiter, idColumn, header });
 }
 
 function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {

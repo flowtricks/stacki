@@ -26,11 +26,12 @@ export const CSV_LOADER_VERSION = 1;
 
 export const CSV_LOADER_PATH = 'src/loaders/table-file.ts';
 
-export const CSV_LOADER_SOURCE = String.raw`// Reads CSV and TSV files for Astro's file() loader.
-// Written by Stacki (table-file loader v1). This file is yours: edit it freely.
+export const CSV_LOADER_SOURCE = String.raw`// stacki:source csv-file v1. Written by Stacki; safe to edit.
+// Reads CSV and TSV files for Astro's file() loader. This file is yours: edit it freely.
 // Stacki only updates it while it is unchanged. It needs nothing but Astro.
 
 import { file } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 export type TableDelimiter = 'comma' | 'semicolon' | 'tab' | 'pipe';
 export type TableHeader = 'first-row' | 'none';
@@ -343,6 +344,7 @@ export function tableFile(fileName: string, options: TableParserOptions) {
   // The spread keeps file()'s own properties, so Stacki still reads this as a file collection.
   return {
     ...inner,
+    source: sourceOf(options),
     load: async (context: Parameters<typeof inner.load>[0]) => {
       await inner.load(context);
       if (failure !== undefined) {
@@ -356,9 +358,26 @@ export function tableFile(fileName: string, options: TableParserOptions) {
 export function tableParser(options: TableParserOptions) {
   const parse = (text: string): Record<string, unknown>[] =>
     tableEntries(readTable(text, options), options.idColumn).map((entry) => ({ ...entry.data, id: entry.id }));
-  // Lets Stacki tell its own parser from any other when it reads content.config.ts.
-  return Object.assign(parse, { source: { format: 'table-file', version: 1, delimiter: options.delimiter, idColumn: options.idColumn } });
+  return Object.assign(parse, { source: sourceOf(options) });
 }
+
+// Lets Stacki tell its own loader from any other when it reads content.config.ts. Plain data only.
+function sourceOf(options: TableParserOptions) {
+  return { stacki: 1, kind: 'csv-file', delimiter: options.delimiter, idColumn: options.idColumn, header: options.header ?? 'first-row' };
+}
+
+// Column types for the schema. Every cell is text; these read it as the value it stands for, and
+// a cell that is not one fails the build with the column's name. Empty cells never reach them:
+// the parser leaves them out, so a column with empty cells is written .optional().
+export const csvNumber = z
+  .string()
+  .regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, { message: 'Expected a number like 12 or 3.5' })
+  .transform((value) => Number(value));
+export const csvBoolean = z
+  .string()
+  .regex(/^(?:true|false|yes|no|1|0)$/i, { message: 'Expected true, false, yes, no, 1 or 0' })
+  .transform((value) => csvBooleanValue(value) === true);
+export const csvImage = z.string().regex(/^\S+\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#]\S*)?$/i, { message: 'Expected an image path' });
 
 /** A number only when it reads back as the same text: "007" and "1e3" stay text. */
 export function csvNumberValue(value: string): number | undefined {
