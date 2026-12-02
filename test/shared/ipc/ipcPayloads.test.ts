@@ -263,7 +263,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'project:setEnv': { projectPath: '/site', name: 'API_TOKEN', value: 'value' },
   'emdash:project': { projectPath: '/site' },
   'seo:read': { projectPath: '/site', request: { target: 'robots' } },
-  'seo:change': { projectPath: '/site', request: { target: 'robots', revision: 'a'.repeat(64), edit: { op: 'remove-rule', line: 1 } } },
+  'seo:change': { projectPath: '/site', request: { target: 'robots', revision: 'a'.repeat(64), dryRun: false, edit: { op: 'remove-rule', line: 1 } } },
   'seo:setUp': { projectPath: '/site', request: { target: 'sitemap', setup: 'sitemap-file', revision: 'a'.repeat(64), site: 'https://example.com' } },
   'seo:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
   'seo:readSource': { projectPath: '/site', request: { target: 'robots', file: 'public/robots.txt' } },

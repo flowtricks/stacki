@@ -114,13 +114,15 @@ test('a public robots.txt takes a client change to that file alone, with undo an
   const changed = value(
     await editor.change(
       root,
-      { target: 'robots', revision: state.revision, file: undefined, edit: { op: 'add-rule', group: 0, kind: 'disallow', path: '/thanks/' } },
+      { target: 'robots', revision: state.revision, file: undefined, dryRun: false, edit: { op: 'add-rule', group: 0, kind: 'disallow', path: '/thanks/' } },
       CLIENT,
     ),
   );
   assert.deepEqual(projectContents(root), { ...before, 'public/robots.txt': `${source}Disallow: /thanks/\n` });
   assert.equal(
-    code(await editor.change(root, { target: 'robots', revision: state.revision, file: undefined, edit: { op: 'remove-rule', line: 2 } }, CLIENT)),
+    code(
+      await editor.change(root, { target: 'robots', revision: state.revision, file: undefined, dryRun: false, edit: { op: 'remove-rule', line: 2 } }, CLIENT),
+    ),
     'changed',
   );
   fs.appendFileSync(path.join(root, 'public/robots.txt'), '# typed elsewhere\n');
@@ -140,7 +142,11 @@ test('without code permission there is no source, no config change, no install',
   );
   assert.equal(
     code(
-      await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, edit: { op: 'option', name: 'priority', value: 0.5 } }, CLIENT),
+      await editor.change(
+        root,
+        { target: 'sitemap', revision: state.revision, file: undefined, dryRun: false, edit: { op: 'option', name: 'priority', value: 0.5 } },
+        CLIENT,
+      ),
     ),
     'needs-code',
   );
@@ -169,7 +175,7 @@ test('connecting @astrojs/sitemap adds only its lines, and pages are then data a
   const left = value(
     await editor.change(
       root,
-      { target: 'sitemap', revision: connected.state.revision, file: undefined, edit: { op: 'rules', add: ['/thanks', '/blog/*'], remove: [] } },
+      { target: 'sitemap', revision: connected.state.revision, file: undefined, dryRun: false, edit: { op: 'rules', add: ['/thanks', '/blog/*'], remove: [] } },
       CLIENT,
     ),
   );
@@ -190,7 +196,13 @@ test('connecting @astrojs/sitemap adds only its lines, and pages are then data a
   value(
     await editor.change(
       root,
-      { target: 'sitemap', revision: left.state.revision, file: undefined, edit: { op: 'addresses', add: ['https://example.com/shop'], remove: [] } },
+      {
+        target: 'sitemap',
+        revision: left.state.revision,
+        file: undefined,
+        dryRun: false,
+        edit: { op: 'addresses', add: ['https://example.com/shop'], remove: [] },
+      },
       CLIENT,
     ),
   );
@@ -225,7 +237,13 @@ test('a filter and other code of the site are never rewritten', async () => {
   assert.ok(view.preview.every((row) => row.state === 'unknown'));
   assert.deepEqual(view.changefreq, { kind: 'value', value: 'weekly' });
   assert.equal(
-    code(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, edit: { op: 'rules', add: ['/a'], remove: [] } }, CODE)),
+    code(
+      await editor.change(
+        root,
+        { target: 'sitemap', revision: state.revision, file: undefined, dryRun: false, edit: { op: 'rules', add: ['/a'], remove: [] } },
+        CODE,
+      ),
+    ),
     'unusual-config',
   );
   const connected = value(await editor.setUp(root, { target: 'sitemap', setup: 'sitemap-connect', revision: state.revision, site: undefined }, CODE));
@@ -236,7 +254,7 @@ test('a filter and other code of the site are never rewritten', async () => {
   const changed = value(
     await editor.change(
       root,
-      { target: 'sitemap', revision: connected.state.revision, file: undefined, edit: { op: 'option', name: 'changefreq', value: 'daily' } },
+      { target: 'sitemap', revision: connected.state.revision, file: undefined, dryRun: false, edit: { op: 'option', name: 'changefreq', value: 'daily' } },
       CODE,
     ),
   );
@@ -244,7 +262,7 @@ test('a filter and other code of the site are never rewritten', async () => {
   value(
     await editor.change(
       root,
-      { target: 'sitemap', revision: changed.state.revision, file: undefined, edit: { op: 'option', name: 'changefreq', value: undefined } },
+      { target: 'sitemap', revision: changed.state.revision, file: undefined, dryRun: false, edit: { op: 'option', name: 'changefreq', value: undefined } },
       CODE,
     ),
   );
@@ -275,8 +293,8 @@ test('a plain customPages list in the config is edited in place, by code callers
   const editor = service();
   const state = editor.read(root, { target: 'sitemap', file: undefined });
   const edit = { op: 'addresses' as const, add: ["https://example.com/o'brien"], remove: [] };
-  assert.equal(code(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, edit }, CLIENT)), 'needs-code');
-  value(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, edit }, CODE));
+  assert.equal(code(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, dryRun: false, edit }, CLIENT)), 'needs-code');
+  value(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, dryRun: false, edit }, CODE));
   assert.ok(projectContents(root)['astro.config.mjs']?.includes("customPages: ['https://example.com/a', 'https://example.com/o\\'brien']"));
 });
 
@@ -333,7 +351,13 @@ test('static sitemaps, several of them, are chosen between and edited', async ()
   value(
     await editor.change(
       root,
-      { target: 'sitemap', revision: other.revision, file: 'public/sitemap-news.xml', edit: { op: 'addresses', add: ['https://x.test/m'], remove: [] } },
+      {
+        target: 'sitemap',
+        revision: other.revision,
+        file: 'public/sitemap-news.xml',
+        dryRun: false,
+        edit: { op: 'addresses', add: ['https://x.test/m'], remove: [] },
+      },
       CLIENT,
     ),
   );
@@ -422,7 +446,13 @@ test('a host that cannot save the config refuses it and offers no config setup',
   assert.deepEqual(state.setups, []);
   assert.deepEqual(state.codeFiles, [{ file: 'astro.config.mjs', writable: false }]);
   assert.equal(
-    code(await editor.change(root, { target: 'sitemap', revision: state.revision, file: undefined, edit: { op: 'option', name: 'priority', value: 1 } }, CODE)),
+    code(
+      await editor.change(
+        root,
+        { target: 'sitemap', revision: state.revision, file: undefined, dryRun: false, edit: { op: 'option', name: 'priority', value: 1 } },
+        CODE,
+      ),
+    ),
     'config-desktop',
   );
 });

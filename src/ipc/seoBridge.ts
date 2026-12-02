@@ -33,6 +33,7 @@ export function desktopSeoHost(options: {
   readonly previewKey: string;
   readonly startPreview: (() => void) | undefined;
   readonly openFile: ((file: string) => void) | undefined;
+  readonly openCode: ((file: string, line: number | undefined) => void) | undefined;
 }): SeoHost {
   const { projectPath, write, code, record } = options;
   return {
@@ -54,6 +55,7 @@ export function desktopSeoHost(options: {
     },
     preview: { key: options.previewKey, start: options.startPreview },
     openFile: options.openFile,
+    openCode: options.openCode,
     // Files edited in the app, and outside it once its window is focused again.
     watch: watchProject,
   };

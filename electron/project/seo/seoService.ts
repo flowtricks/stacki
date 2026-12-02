@@ -4,6 +4,7 @@
 // file (a public robots.txt or sitemap, or the sitemap settings file) or create one. Reading source, saving
 // source, adding a package and changing astro.config all need code permission, checked here.
 import { createHash } from 'node:crypto';
+import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { err, ok, type Result } from '../../../shared/core/result';
 import {
@@ -150,7 +151,7 @@ export class SeoService {
   ): Promise<SeoResult<SeoChanged>> {
     const changes = step.changes.filter((change) => change.before !== change.after);
     if (changes.length === 0) {
-      return ok({ state: this.read(root, { target, file: step.shown }), undo: undefined });
+      return ok({ state: this.read(root, { target, file: step.shown }), undo: undefined, planned: undefined });
     }
     const needsCode = changes.some((change) => !step.dataFiles.includes(change.file));
     if (needsCode && !step.caller.code) {
@@ -164,7 +165,7 @@ export class SeoService {
       return written;
     }
     const undo = this.undo.record({ root, target, changes, needsCode });
-    return ok({ state: this.read(root, { target, file: step.shown }), undo });
+    return ok({ state: this.read(root, { target, file: step.shown }), undo, planned: undefined });
   }
 
   change(root: string, request: SeoChangeRequest, caller: SeoCaller): Promise<SeoResult<SeoChanged>> {
@@ -177,16 +178,42 @@ export class SeoService {
       let planned: SeoResult<SeoFileChange>;
       let dataFiles: readonly string[];
       if (found.target === 'robots' && request.target === 'robots') {
-        planned = await planRobotsChange(port, found.robots, request.edit);
-        dataFiles = found.robots.dataFile === undefined ? [] : [found.robots.dataFile];
+        planned = await planRobotsChange(port, found.model, found.robots, request.edit);
+        // An endpoint's code is not data: changing it, even visually, needs code permission.
+        dataFiles = found.robots.dataFile === undefined || found.robots.dataIsCode ? [] : [found.robots.dataFile];
       } else if (found.target === 'sitemap' && request.target === 'sitemap') {
         planned = await planSitemapChange(port, found.model, found.sitemap, request.edit);
         dataFiles = found.sitemap.dataFiles;
       } else {
         return err({ code: 'invalid' });
       }
-      return planned.ok ? this.commit(root, request.target, { changes: [planned.value], dataFiles, caller, shown: request.file }) : planned;
+      if (!planned.ok) {
+        return planned;
+      }
+      const step = { changes: [planned.value], dataFiles, caller, shown: request.file };
+      return request.dryRun ? this.planned(root, request.target, step) : this.commit(root, request.target, step);
     });
+  }
+
+  // A dry run: what the change would write, checked as a write would be, and nothing written.
+  private planned(
+    root: string,
+    target: SeoTarget,
+    step: { readonly changes: readonly SeoFileChange[]; readonly dataFiles: readonly string[]; readonly caller: SeoCaller; readonly shown: string | undefined },
+  ): SeoResult<SeoChanged> {
+    assert(step.changes.length === 1, 'A structured change writes one file');
+    const [change] = step.changes;
+    const state = this.read(root, { target, file: step.shown });
+    if (change === undefined || change.before === change.after || change.before === undefined || change.after === undefined) {
+      return ok({ state, undo: undefined, planned: undefined });
+    }
+    if (!step.dataFiles.includes(change.file) && !step.caller.code) {
+      return err({ code: 'needs-code' });
+    }
+    if (!this.host.canSave(change.file) || projectPath(root, change.file) === undefined) {
+      return err({ code: 'config-desktop' });
+    }
+    return ok({ state, undo: undefined, planned: { file: change.file, before: change.before, after: change.after } });
   }
 
   setUp(root: string, request: SeoSetupRequest, caller: SeoCaller): Promise<SeoResult<SeoChanged>> {
@@ -233,7 +260,7 @@ export class SeoService {
         return err({ code: 'needs-code' });
       }
       const written = await writeStep(this.port(root), request.direction === 'undo' ? inverted(step.changes) : step.changes);
-      return written.ok ? ok({ state: this.read(root, { target: step.target, file: undefined }), undo: request.token }) : written;
+      return written.ok ? ok({ state: this.read(root, { target: step.target, file: undefined }), undo: request.token, planned: undefined }) : written;
     });
   }
 

@@ -56,7 +56,7 @@ test('the channels read, change, undo and save the open project, and no other', 
   const changed = parseSeoResult(
     await app.call('seo:change', {
       projectPath: root,
-      request: { target: 'robots', revision: state.revision, edit: { op: 'add-rule', group: 0, kind: 'disallow', path: '/x' } },
+      request: { target: 'robots', revision: state.revision, dryRun: false, edit: { op: 'add-rule', group: 0, kind: 'disallow', path: '/x' } },
     }),
     parseSeoChanged,
   );

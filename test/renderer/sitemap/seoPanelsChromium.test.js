@@ -99,27 +99,27 @@ const SITEMAP_INTEGRATION = { kind: 'integration', file: 'astro.config.mjs', nam
 const SCENES = {
   'robots-endpoint': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
     reply: reply({ served: true, running: true, buildable: true, result: result('served', [{ path: '/robots.txt', text: ROBOTS_TEXT }]), lastBuild: result('last-build', [{ path: '/robots.txt', text: 'User-agent: *\\nAllow: /\\n' }], { madeAtMs: Date.now() - 2 * 3600 * 1000 }) }),
   },
   'robots-stopped': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
     reply: reply({ served: true, running: false, buildable: false, problem: 'stopped' }),
   },
   'robots-stopped-buildable': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
     reply: reply({ served: true, running: false, buildable: true, problem: 'stopped', lastBuild: result('last-build', [{ path: '/robots.txt', text: ROBOTS_TEXT }], { madeAtMs: Date.now() - 3 * 86400 * 1000 }) }),
   },
   'robots-unreachable': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none' }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [ENDPOINT], codeFiles: [{ file: 'src/pages/robots.txt.ts', writable: true }], view: { kind: 'generated', text: undefined, from: 'none', readOnly: 'route-code' }, sitemapAddresses: [] },
     reply: reply({ served: true, running: true, buildable: true, problem: 'unreachable' }),
   },
   'robots-file': {
     editor: 'robots',
-    state: { ...base, target: 'robots', sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }], codeFiles: [{ file: 'public/robots.txt', writable: true }], view: { kind: 'file', file: 'public/robots.txt', text: ROBOTS_TEXT }, sitemapAddresses: [] },
+    state: { ...base, target: 'robots', sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }], codeFiles: [{ file: 'public/robots.txt', writable: true }], view: { kind: 'file', file: 'public/robots.txt', text: ROBOTS_TEXT, editing: 'plain', line: undefined }, sitemapAddresses: [] },
     reply: reply({}),
   },
   'sitemap-integration': {
@@ -192,6 +192,7 @@ function stand(scene) {
     cancelBuild: () => Promise.resolve(),
     preview: { key: 'on', start: () => { window.started += 1; } },
     openFile: (file) => window.opened.push(file),
+    openCode: undefined,
     watch: () => () => {},
   };
 }
@@ -260,6 +261,7 @@ window.steps = (() => {
       const rows = [...editor.querySelectorAll('[data-sitemap-path]')];
       return {
         sentence: text('[data-seo-sentence]'),
+        file: document.querySelector('[data-seo-file]')?.getAttribute('data-seo-file'),
         tag: text('[data-seo-tag]'),
         picker: text('.seo-result-picker'),
         tagTone: document.querySelector('[data-seo-tag]')?.getAttribute('data-seo-tag'),
@@ -286,6 +288,8 @@ window.steps = (() => {
         advanced: editor.querySelector('[data-sitemap-advanced]') !== null,
         manage: editor.querySelector('[data-sitemap-setup="sitemap-connect"]') !== null,
         crawlers: editor.querySelectorAll('.dd-trigger').length,
+        values: editor.querySelectorAll('.robots-value').length,
+        viewMenus: editor.querySelectorAll('[data-seo-generated-view] .dd-trigger, [data-seo-generated-view] .robots-expand').length,
         paragraphs: [...editor.querySelectorAll('p')].map((element) => element.textContent.trim()).filter((line) => line.length > 0),
         toasts: [...window.toasts],
       };
@@ -386,8 +390,8 @@ function check(output) {
       continue;
     }
     expect(
-      `${name}: one status line with one tip`,
-      typeof measured.sentence === 'string' && measured.sentence.length > 0 && measured.statusTips === 1,
+      `${name}: one status line (a sentence, or the file the robots.txt editor works on) with one tip`,
+      ((typeof measured.sentence === 'string' && measured.sentence.length > 0) || typeof measured.file === 'string') && measured.statusTips === 1,
       measured,
     );
     expect(`${name}: nothing draws a border`, measured.borders.length === 0, measured.borders);
@@ -404,12 +408,16 @@ function check(output) {
   }
   const robots = cases.get('robots-endpoint')?.measured;
   if (robots !== undefined) {
-    expect('endpoint robots: says it is made by code', robots.sentence === 'Made by code', robots.sentence);
+    expect('endpoint robots: names the endpoint file', robots.file === 'src/pages/robots.txt.ts', robots.file);
     expect('endpoint robots: the picker names the live result, with no second tag', robots.tag === undefined && /^Live/.test(robots.picker ?? ''), [
       robots.tag,
       robots.picker,
     ]);
-    expect('endpoint robots: the rules are drawn as controls', robots.generatedView && robots.crawlers > 3, robots);
+    expect(
+      'endpoint robots: the rules are drawn read only, as words and no menus',
+      robots.generatedView && robots.viewMenus === 0 && robots.values > 3,
+      robots,
+    );
     expect('endpoint robots: no empty state', robots.emptyStates === 0);
     expect('endpoint robots: Refresh is on', robots.refresh === false);
     expect('endpoint robots: Open the code is offered', robots.openCode === true);

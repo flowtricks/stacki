@@ -49,6 +49,18 @@ One status line says how the site makes the file (`Made by code`, `Made by @astr
 notes (a conflict, no site address, Cloudflare...) and what code decides. Its mark turns amber when a note needs
 a look. A quiet tag says where a result made by code came from. Nothing else is a badge.
 
+The robots.txt editor names its file instead of the sentence: `public/robots.txt`, `src/pages/robots.txt.ts` or
+`astro.config.mjs` as code, with a copy button. A click opens it in the code window (at the `lines` array of an
+endpoint) for a person with code permission, or in Files. Its tip says what the editor does with it: "Changes are
+written to this file", or why it is shown read only. Read only, every value is plain words (no menus, no
+chevrons), and a group of crawlers is opened only where its crawlers differ. A change to an endpoint opens
+"Review changes to src/pages/robots.txt.ts" with the exact lines from a dry run; only Save writes.
+
+"Who can visit" leads each group with a Central icon (globe, search, brain, search-intelligence) and explains it
+in a tip on its name, never an (i) beside it. Each crawler starts with its company's mark (`src/ui/brandLogos/`,
+simple-icons, an owner-approved exception to Central only), or a Central icon in the same tile where simple-icons
+has none (Bing, OpenAI, Common Crawl). A menu's value is sized to its words and never cut short; the name gives way.
+
 The sitemap's page list is the main thing. Every row says whether the page is in the sitemap: a switch where
 the setup lets it be changed safely (a plain XML file, or the managed settings), plain words otherwise
 (`In sitemap`, `Left out`, `Set by code`), and why in the row's tip. Folders carry their count; a file that makes
@@ -57,6 +69,28 @@ the running preview or a build knows them. `All / In sitemap / Left out` appears
 `Manage this list here` (the managed settings) is a quiet button, offered only where astro.config can take it
 without touching the site's own code. How often pages change and how important they are sit under a folded
 `Advanced`, only where they can be changed.
+
+## Editing a robots.txt endpoint in place
+
+Most sites keep the endpoint Astro's starters write: `const lines = [...]` of plain strings, an `if (site)` block
+that pushes the sitemap's address (`new URL("sitemap-index.xml", site).href`), and a Response that joins the lines.
+`electron/project/seo/robotsRoute.ts` reads that shape without running it (quotes, template strings without
+substitutions, multi-line lists with comments, `prerender`, `lines.push` of plain strings, and the three ways of
+joining are all the same shape) and the view becomes `{ kind: 'file', editing: 'route' }`: exactly what the route
+serves for the site's address, editable with the same controls as a public file. Anything else (a rule made by a
+function, a spread, an environment check, other statements) is the site's own code: the view stays `generated`
+with `readOnly: 'route-code'` and the file is never rewritten.
+
+A change is applied to what the route serves first, exactly as to a plain file; that is the file the person
+means. Then the fewest strings change (`robotsRouteChange.ts`): the `lines` array, its kept elements as written
+and new ones in its own quotes, indentation and trailing comma; or the path inside `new URL(...)` for a new
+sitemap address (`set-sitemap`); or the whole `if (site)` block when the sitemap line goes and the block holds
+nothing else. The new code is read back and must still be the recognised shape, free of syntax errors, and serve
+the intended file byte for byte, or nothing is written. Every other byte of the file stays.
+
+The endpoint is code: a visual change to it needs code permission (`needs-code` otherwise). A change can be sent
+as a dry run (`dryRun: true`), which answers the file's text before and after and writes nothing, for "Review
+changes". Undo is one step and puts the original bytes back.
 
 ## Made by code: what it produces
 

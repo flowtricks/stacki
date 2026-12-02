@@ -2,18 +2,52 @@
 .robots-editor {
   container: robots-editor / inline-size;
 }
-/* Two classes: the app's own dropdown trigger rule sets a full width. */
+/* Two classes: the app's own dropdown trigger rule sets a full width. The value is sized to its words and never
+   cut short; the row's name gives way instead (robots-row-name). */
 .robots-editor .dd-trigger.robots-access {
-  flex: 0 0 124px;
-  width: 124px;
-  min-width: 0;
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 96px;
+}
+.robots-editor .dd-trigger.robots-access .dd-label {
+  overflow: visible;
+  text-overflow: clip;
 }
 .robots-editor .dd-trigger.robots-access-blocked {
   background: color-mix(in srgb, var(--red) 18%, transparent);
 }
-.robots-everyone {
-  padding-inline-start: 4px;
+/* A value read only: plain words where a menu would be, at the menu's place in the row. */
+.robots-value {
+  flex: 0 0 auto;
+  padding-inline: 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.robots-value-blocked {
+  color: var(--red);
+}
+.robots-row-name {
+  flex: 1 1 auto;
+}
+.robots-name-tip {
+  display: inline-flex;
+  min-width: 0;
+}
+.robots-strong {
   font-weight: 600;
+}
+.robots-kind-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-dim);
+}
+.robots-expand {
+  flex: 0 0 auto;
 }
 .robots-single {
   padding-inline-start: 30px;
@@ -26,6 +60,17 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+.robots-rule-read {
+  min-height: 26px;
+}
+.robots-path {
+  overflow: hidden;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .robots-editor .dd-trigger.robots-kind {
   flex: 0 0 78px;
@@ -49,7 +94,7 @@
   .robots-editor .robots-choice-row.seo-row .seo-row-name {
     min-height: 44px;
   }
-  .robots-rule {
+  .robots-rule:not(.robots-rule-read) {
     flex-wrap: wrap;
   }
   /* Block or allow, and remove, share the first line; the path takes the second. */
@@ -63,8 +108,8 @@
     font-size: 16px;
   }
 }
-/* In a narrow panel the name takes the first line and its choice the second: the names must never be cut short. */
-@container robots-editor (max-width: 340px) {
+/* In a very narrow panel the name takes the first line and its choice the second: neither is cut short. */
+@container robots-editor (max-width: 300px) {
   .robots-editor .robots-choice-row.seo-row {
     flex-wrap: wrap;
     row-gap: 2px;
@@ -73,4 +118,15 @@
     flex: 1 0 100%;
     width: 100%;
   }
+}
+.robots-review-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.robots-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
 }

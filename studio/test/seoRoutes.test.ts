@@ -122,6 +122,7 @@ test('a client changes only search files through structured edits; source, confi
     const changed = await ask(route, 'acme', '/studio/api/seo/change', {
       target: 'robots',
       revision: state['revision'],
+      dryRun: false,
       edit: { op: 'add-rule', group: 0, kind: 'disallow', path: '/private/' },
     });
     assert.equal(changed.status, 200);
@@ -134,7 +135,7 @@ test('a client changes only search files through structured edits; source, confi
       ['/source/save', { target: 'sitemap', file: 'astro.config.mjs', revision: sitemap['revision'], text: 'export default {}' }, 'needs-code'],
       ['/setup', { target: 'sitemap', setup: 'sitemap-connect', revision: sitemap['revision'] }, 'needs-code'],
       ['/setup', { target: 'sitemap', setup: 'sitemap-install', revision: sitemap['revision'] }, 'needs-code'],
-      ['/change', { target: 'sitemap', revision: sitemap['revision'], edit: { op: 'option', name: 'priority', value: 0.5 } }, 'config-desktop'],
+      ['/change', { target: 'sitemap', revision: sitemap['revision'], dryRun: false, edit: { op: 'option', name: 'priority', value: 0.5 } }, 'config-desktop'],
     ];
     for (const [action, body, code] of refusals) {
       const reply = await ask(route, 'acme', `/studio/api/seo${action}`, body);
@@ -165,6 +166,7 @@ test('with code permission, hosted Studio still refuses to save the config publi
     const option = await ask(route, 'owner', '/studio/api/seo/change', {
       target: 'sitemap',
       revision: sitemap['revision'],
+      dryRun: false,
       edit: { op: 'option', name: 'priority', value: 1 },
     });
     assert.equal(errorOf(option), 'config-desktop');

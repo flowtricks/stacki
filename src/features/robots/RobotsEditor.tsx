@@ -1,13 +1,17 @@
-// The robots.txt editor (Settings > Robots.txt): one line says how the site makes the file; a plain file gets
-// plain controls and its source one `{}` away. A file made by code is shown as what it produces, with the same
-// controls read only (from the running preview, worked out from settings, a build, or the last build), its
-// text one `{}` away and its code one click away in the Files panel. A change that would
-// newly shut a search engine out, or take written path rules with it, is confirmed first.
+// The robots.txt editor (Settings > Robots.txt). The header names the file the editor reads and writes
+// (public/robots.txt, src/pages/robots.txt.ts, astro.config.mjs), opened in the code window by a click. A plain
+// file, or a route in the shape Stacki can rewrite exactly (electron/project/seo/robotsRoute.ts), gets plain
+// controls and its source one `{}` away; a change to the route is reviewed first (the exact lines of that one
+// file) and needs code permission. Any other file made by code is shown as what it produces, every value plain
+// words (from the running preview, worked out from settings, a build, or the last build), its text one `{}` away
+// and its code one click away. A change that would newly shut a search engine out, or take written path rules
+// with it, is confirmed first.
 import { useMemo, useState } from 'react';
-import type { RobotsState } from '../../../shared/properties/seo/seoContract';
+import type { RobotsReadOnly, RobotsState, RobotsView, SeoPlanned } from '../../../shared/properties/seo/seoContract';
 import { newlyBlockedSearchEngines } from '../../../shared/properties/seo/robots/robotsAccess';
 import { outlineRobots, parseRobots, printRobots } from '../../../shared/properties/seo/robots/robotsDocument';
 import { applyRobotsEdit, type AccessChoice, type RobotsEdit } from '../../../shared/properties/seo/robots/robotsEdits';
+import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import type { SeoHost } from '../../lib/seoHost';
 import { confirmDialog } from '../../ui/ConfirmDialog';
@@ -21,11 +25,15 @@ import { RefreshButton } from '../../ui/seo/GeneratedActions';
 import { choicesOf, effectiveChoice, originTag, resultOf, type ResultChoice } from '../../ui/seo/generatedChoice';
 import { notesDetails, SeoChip, SeoSkeleton, SeoStatus, SeoUnavailable } from '../../ui/seo/SeoFrame';
 import { statusText } from '../../ui/seo/seoText';
+import { reportErrorToast } from '../../ui/errorNotices';
+import type { SeoFile } from '../../ui/seo/SeoFileChip';
+import { SEO_ERROR_KEYS } from '../../ui/seo/seoText';
 import { useGenerated, type GeneratedView } from '../../ui/seo/useGenerated';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { useSeoEditor, type SeoEditor } from '../../ui/seo/useSeoEditor';
 import { CrawlerAccess } from './CrawlerAccess';
 import { pathChoices, removesPathRules } from './robotsModel';
+import { RobotsReviewDialog } from './RobotsReview';
 import { RobotsRules } from './RobotsRules';
 import { RobotsSitemaps } from './RobotsSitemaps';
 import './robots.css';
@@ -55,18 +63,27 @@ function Controls({
   host,
   editor,
   state,
-  text,
+  view,
 }: {
   readonly host: SeoHost;
   readonly editor: SeoEditor<RobotsState>;
   readonly state: RobotsState;
-  readonly text: string;
+  readonly view: Extract<RobotsView, { readonly kind: 'file' }>;
 }) {
   const translate = useTranslate();
+  const text = view.text;
   const document = useMemo(() => parseRobots(text), [text]);
   const outline = useMemo(() => outlineRobots(document), [document]);
   const paths = useMemo(() => pathChoices(state.pages), [state.pages]);
+  const [review, setReview] = useState<
+    { readonly planned: SeoPlanned; readonly change: RobotsEdit; readonly after: string; readonly saving: boolean } | undefined
+  >(undefined);
 
+  const write = (change: RobotsEdit, after: string): Promise<boolean> =>
+    editor.run(
+      (current) => host.change({ target: 'robots', revision: current.revision, file: undefined, edit: change, dryRun: false }),
+      (current) => (current.view.kind === 'file' ? { ...current, view: { ...current.view, text: after } } : current),
+    );
   const edit = async (change: RobotsEdit, replacing?: string): Promise<void> => {
     const next = applyRobotsEdit(document, change);
     if (!next.ok) {
@@ -77,29 +94,64 @@ function Controls({
     if (after === text || !(await confirmChange(translate, { before: text, after, ...(replacing === undefined ? {} : { replacing }) }))) {
       return;
     }
-    await editor.run(
-      (current) => host.change({ target: 'robots', revision: current.revision, file: undefined, edit: change }),
-      (current) => (current.view.kind === 'file' ? { ...current, view: { ...current.view, text: after } } : current),
-    );
+    if (view.editing === 'plain') {
+      await write(change, after);
+      return;
+    }
+    // A route is code: the host works out the exact lines it would write and checks the route still makes this
+    // file, and the person sees them before anything is written.
+    const planned = await host.change({ target: 'robots', revision: state.revision, file: undefined, edit: change, dryRun: true });
+    if (!planned.ok) {
+      reportErrorToast(translate(SEO_ERROR_KEYS[planned.error.code]));
+      editor.reload();
+      return;
+    }
+    const shown = planned.value.planned;
+    if (shown === undefined) {
+      editor.reload();
+      return;
+    }
+    setReview({ planned: shown, change, after, saving: false });
   };
   const choose = (agents: readonly string[], access: AccessChoice, name: string): Promise<void> =>
     edit({ op: 'access', agents, access }, removesPathRules(outline, agents, access) ? name : undefined);
-  const disabled = !host.write;
+  const readOnly = robotsReadOnly(host, view);
   return (
     <>
-      <CrawlerAccess outline={outline} disabled={disabled} onChoose={(agents, access, name) => void choose(agents, access, name)} />
-      <RobotsRules outline={outline} paths={paths} disabled={disabled} onEdit={(change) => void edit(change)} />
-      <RobotsSitemaps outline={outline} suggested={state.sitemapAddresses} disabled={disabled} onEdit={(change) => void edit(change)} />
+      <CrawlerAccess outline={outline} readOnly={readOnly} onChoose={(agents, access, name) => void choose(agents, access, name)} />
+      <RobotsRules outline={outline} paths={paths} readOnly={readOnly} onEdit={(change) => void edit(change)} />
+      <RobotsSitemaps outline={outline} suggested={state.sitemapAddresses} readOnly={readOnly} onEdit={(change) => void edit(change)} />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.unreadableLines', { count: outline.unreadable.length })} help={translate('seo.robots.group.othersHelp')} />
         </div>
       )}
+      {review !== undefined && (
+        <RobotsReviewDialog
+          planned={review.planned}
+          saving={review.saving}
+          onCancel={() => setReview(undefined)}
+          onSave={async () => {
+            setReview({ ...review, saving: true });
+            const written = await write(review.change, review.after);
+            setReview(written ? undefined : { ...review, saving: false });
+            return written;
+          }}
+        />
+      )}
     </>
   );
 }
 
-// A robots.txt that code makes, drawn as the controls draw a plain file, every control read only.
+/** Whether the person sees words instead of controls: no permission to change the file, or a route without code permission. */
+function robotsReadOnly(host: SeoHost, view: Extract<RobotsView, { readonly kind: 'file' }>): boolean {
+  if (!host.write) {
+    return true;
+  }
+  return view.editing === 'route' ? !host.code : false;
+}
+
+// A robots.txt that code makes, drawn as the controls draw a plain file, every value plain words.
 function ReadOnlyRobots({ state, text }: { readonly state: RobotsState; readonly text: string }) {
   const translate = useTranslate();
   const outline = useMemo(() => outlineRobots(parseRobots(text)), [text]);
@@ -107,9 +159,9 @@ function ReadOnlyRobots({ state, text }: { readonly state: RobotsState; readonly
   const ignore = (): void => undefined;
   return (
     <div className="seo-generated-view" data-seo-generated-view>
-      <CrawlerAccess outline={outline} disabled onChoose={ignore} />
-      <RobotsRules outline={outline} paths={paths} disabled onEdit={ignore} />
-      <RobotsSitemaps outline={outline} suggested={[]} disabled onEdit={ignore} />
+      <CrawlerAccess outline={outline} readOnly onChoose={ignore} />
+      <RobotsRules outline={outline} paths={paths} readOnly onEdit={ignore} />
+      <RobotsSitemaps outline={outline} suggested={[]} readOnly onEdit={ignore} />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.unreadableLines', { count: outline.unreadable.length })} help={translate('seo.robots.generated.linesHelp')} />
@@ -124,7 +176,7 @@ function Body({ host, editor, state }: { readonly host: SeoHost; readonly editor
   const view = state.view;
   switch (view.kind) {
     case 'file':
-      return <Controls host={host} editor={editor} state={state} text={view.text} />;
+      return <Controls host={host} editor={editor} state={state} view={view} />;
     case 'generated':
       // Drawn by GeneratedRobots, which has the result.
       return undefined;
@@ -186,6 +238,36 @@ function GeneratedRobots(props: {
   );
 }
 
+const READ_ONLY_TIPS: Readonly<Record<RobotsReadOnly, MessageKey>> = {
+  'route-code': 'seo.file.readOnly.route',
+  integration: 'seo.file.readOnly.integration',
+  emdash: 'seo.file.readOnly.other',
+  other: 'seo.file.readOnly.other',
+};
+
+/** The file the header names: the one a change is written to, or the code that makes what is shown. */
+function headerFile(host: SeoHost, state: RobotsState, translate: Translate): SeoFile | undefined {
+  const source = state.sources[0];
+  const path = source?.kind === 'public-file' || source?.kind === 'endpoint' || source?.kind === 'integration' ? source.file : undefined;
+  if (path === undefined) {
+    return undefined;
+  }
+  const view = state.view;
+  const line = view.kind === 'file' ? view.line : undefined;
+  const openCode = host.openCode;
+  const openFile = host.openFile;
+  const onOpen = openCode !== undefined ? () => openCode(path, line) : openFile !== undefined ? () => openFile(path) : undefined;
+  let tip: string;
+  if (view.kind === 'generated') {
+    tip = translate(READ_ONLY_TIPS[view.readOnly]);
+  } else if (view.kind === 'file' && robotsReadOnly(host, view)) {
+    tip = translate('seo.file.noPermission');
+  } else {
+    tip = translate('seo.file.writes');
+  }
+  return { path, tip, onOpen };
+}
+
 /** The project file that makes the robots.txt, for Open the code: an endpoint, or the config with the integration. */
 function makerFile(state: RobotsState): string | undefined {
   const source = state.sources[0];
@@ -236,6 +318,7 @@ export default function RobotsEditor({ host }: { readonly host: SeoHost }) {
         tag={shown === undefined || picking ? undefined : originTag(translate, format, shown, 'robots')}
         tools={madeByCode ? <RefreshButton generated={generated} reply={reply} /> : undefined}
         code={toggle}
+        file={headerFile(host, state, translate)}
       />
       {madeByCode ? (
         <GeneratedRobots host={host} state={state} generated={generated} code={code.on} choice={picked} onChoice={setPicked} />

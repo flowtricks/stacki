@@ -58,6 +58,9 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     // The Style panel's overflow: scroll segment (SizeSection.tsx).
     ['arrowExpandVertical', 'arrowExpandVertical'],
     ['liveFull', 'live-full'],
+    // The robots.txt editor's AI training and AI search groups (CrawlerAccess.tsx).
+    ['brain', 'brain'],
+    ['searchIntelligence', 'searchIntelligence'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];
