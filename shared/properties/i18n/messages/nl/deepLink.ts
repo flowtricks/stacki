@@ -1,0 +1,51 @@
+// Dutch `deepLink` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/deepLink';
+
+export const messages = {
+  'deepLink.copy.done': 'Open-link gekopieerd',
+  'deepLink.copy.failed': 'Stacki kon de open-link niet kopiëren.',
+  'deepLink.copy.menu': 'Open-link kopiëren',
+  'deepLink.copy.none': 'Dit project is niet verbonden met GitHub of een andere host, dus het heeft nog geen open-link.',
+  'deepLink.dialog.branch': 'Branch', // same
+  'deepLink.dialog.destination': 'Opgeslagen in',
+  'deepLink.dialog.download.body': 'Stacki downloadt dit project naar {destination} en opent het.',
+  'deepLink.dialog.download.title': '{project} openen vanaf {source}?',
+  'deepLink.dialog.downloading': 'Downloaden…',
+  'deepLink.dialog.existing.body': 'Je hebt dit project al in {path}. Er wordt niets gedownload.',
+  'deepLink.dialog.existing.confirm': 'Het project openen dat je al hebt',
+  'deepLink.dialog.existing.title': '{project} openen vanaf {source}?',
+  'deepLink.dialog.folder.body': 'Stacki opent het project in {path}.',
+  'deepLink.dialog.folder.title': '{project} openen?',
+  'deepLink.dialog.open': 'Openen',
+  'deepLink.dialog.subfolder': 'Map van de site',
+  'deepLink.dialog.trust':
+    'Een link vroeg Stacki om dit project te openen. Als je een project opent, start de site ervan op deze computer en draait de eigen code van het project. Open dus alleen projecten die je vertrouwt.',
+  'deepLink.failure.accessDenied': 'Stacki kon dit project niet downloaden. Controleer of je toegang hebt en open de link opnieuw.',
+  'deepLink.failure.branchMissing': 'Dit project heeft geen branch met de naam uit de link.',
+  'deepLink.failure.destinationTaken': 'Er verscheen een map met de naam van dit project terwijl Stacki zich voorbereidde. Open de link opnieuw.',
+  'deepLink.failure.downloadFailed': 'Stacki kon dit project niet downloaden.',
+  'deepLink.failure.gitMissing': 'Stacki heeft Git nodig om projecten te downloaden. Installeer Git en open de link opnieuw.',
+  'deepLink.failure.notProject': 'De map in deze link is geen project dat Stacki kan openen.',
+  'deepLink.failure.offline': 'Stacki kon de plek waar dit project staat niet bereiken. Controleer je verbinding en open de link opnieuw.',
+  'deepLink.failure.signIn': 'Inloggen bij GitHub',
+  'deepLink.failure.signInNeeded': 'Stacki kon dit project niet downloaden. Is het privé, log dan in bij GitHub en open de link opnieuw.',
+  'deepLink.failure.signedIn': 'Ingelogd bij GitHub. Open de link opnieuw om het project te downloaden.',
+  'deepLink.failure.subfolderMissing': 'Het project is gedownload, maar de map uit de link zit er niet in.',
+  'deepLink.failure.timedOut': 'Het downloaden duurde te lang en is gestopt. Open de link opnieuw om het nog eens te proberen.',
+  'deepLink.menu.title': 'Projectopties',
+  'deepLink.notice.cooldown': 'Je hebt deze link net geannuleerd. Probeer het zo meteen opnieuw.',
+  'deepLink.notice.credentials': 'Deze link bevat een wachtwoord of token, dus Stacki gebruikt hem niet.',
+  'deepLink.notice.invalid': 'Stacki kan deze link niet openen. Het is geen open-link van Stacki.',
+  'deepLink.notice.newerVersion': 'Deze link is gemaakt voor een nieuwere versie van Stacki. Werk Stacki bij en open de link opnieuw.',
+  'deepLink.notice.noRoom': 'Stacki kon geen vrije mapnaam vinden om dit project in te downloaden.',
+  'deepLink.notice.notProject': 'Er staat geen Astro-project in de map van deze link.',
+  'deepLink.notice.queued': 'Er wacht nog een link. Stacki vraagt daar hierna naar.',
+  'deepLink.notice.remote': 'Stacki kan niet downloaden van het adres in deze link. Links mogen alleen https- of ssh-adressen gebruiken.',
+  'deepLink.notice.replaced': 'Een nieuwere link heeft de wachtende link vervangen.',
+  'deepLink.notice.tooLong': 'Deze link is te lang om door Stacki te worden geopend.',
+  'deepLink.notice.unknownHost':
+    'Stacki opent geen projecten van {host}. Links kunnen projecten openen van GitHub, GitLab, Bitbucket en plekken waar je projecten al vandaan komen.',
+  'deepLink.notice.unknownPart': 'Deze link vraagt om iets wat deze versie van Stacki niet kent, dus hij is niet geopend.',
+  'deepLink.page.missing': 'De pagina uit de link staat niet in dit project, dus Stacki heeft de homepage geopend.',
+} as const satisfies CatalogOf<MessageKey>;

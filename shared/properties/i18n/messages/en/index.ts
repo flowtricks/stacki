@@ -15,6 +15,7 @@ import { messages as componentCanvas } from './componentCanvas';
 import { messages as componentProps } from './componentProps';
 import { messages as contentUi } from './contentUi';
 import { messages as customAudits } from './customAudits';
+import { messages as deepLink } from './deepLink';
 import { messages as dialog } from './dialog';
 import { messages as dictation } from './dictation';
 import { messages as editor } from './editor';
@@ -61,6 +62,7 @@ export const messages = {
   ...componentProps,
   ...contentUi,
   ...customAudits,
+  ...deepLink,
   ...dialog,
   ...dictation,
   ...editor,
