@@ -50,6 +50,24 @@ export const messages = {
   'props.bounds.orMore': '{min} of meer',
   'props.bounds.steps': 'stappen van {step}',
   'props.bounds.wholeNumbers': 'gehele getallen',
+  'props.chipKind.boolean': 'Waar/onwaar',
+  'props.chipKind.component': 'Component', // same
+  'props.chipKind.componentNamed': 'Component: {name}', // same
+  'props.chipKind.date': 'Datum',
+  'props.chipKind.empty': 'Leeg',
+  'props.chipKind.entry': 'Collectie-item',
+  'props.chipKind.expression': 'Expressie',
+  'props.chipKind.function': 'Functie',
+  'props.chipKind.image': 'Afbeelding',
+  'props.chipKind.imageFrom': 'Afbeelding uit {file}',
+  'props.chipKind.link': 'Link', // same
+  'props.chipKind.list': 'Lijst',
+  'props.chipKind.listOf': { one: 'Lijst met {count} item', other: 'Lijst met {count} items' },
+  'props.chipKind.number': 'Getal',
+  'props.chipKind.object': 'Object', // same
+  'props.chipKind.objectWith': { one: 'Object met {count} veld', other: 'Object met {count} velden' },
+  'props.chipKind.text': 'Tekst',
+  'props.chipKind.unknown': 'Waarde',
   'props.classInput.caretTitle': 'Klik om de cursor na deze class te plaatsen',
   'props.classInput.create': '{name} maken',
   'props.classInput.switchTitle': 'Klik om naar een verwante class te wisselen',
