@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Questo testo conteneva paragrafi, un elenco o altri blocchi che non possono stare dentro questo elemento. Viene mostrato come righe di parole e verrà salvato così dopo la modifica.',
   'ui.loading': 'Caricamento',
+  'ui.multiSelect.chooseShown': { one: 'Seleziona {count} elemento mostrato', other: 'Seleziona tutti i {count} elementi mostrati' },
+  'ui.multiSelect.clearShown': { one: 'Deseleziona {count} elemento mostrato', other: 'Deseleziona tutti i {count} elementi mostrati' },
   'ui.multiSelect.closeOptions': 'Chiudi opzioni',
   'ui.multiSelect.openOptions': 'Apri opzioni',
   'ui.multiSelect.options': 'Opzioni',

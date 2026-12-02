@@ -11,6 +11,7 @@ import {
 } from '../../../vendor/stacki/shared/properties/seo/seoContract';
 import { SeoRefusal, type SeoHost, type SeoUndo } from '../../../vendor/stacki/src/lib/seoHost';
 import { StudioRequestError } from '../project/responseError';
+import { requestSettingsSection } from '../../../vendor/stacki/src/lib/settingsSections';
 import { onWindowReturn } from '../../../vendor/stacki/src/lib/windowReturn';
 import { request } from '../project/projectClient';
 
@@ -59,6 +60,9 @@ export function studioSeoHost(options: { readonly write: boolean; readonly code:
     preview: undefined,
     openFile: undefined,
     openCode: undefined,
+    // Hosted Studio lists the Sitemap screen beside this one, and has no Site screen.
+    openSitemapSettings: () => requestSettingsSection('sitemap'),
+    openSiteSettings: undefined,
     // Another panel's save, or coming back to the window, reads the project again.
     watch: (changed) => {
       const stop = onWindowReturn(changed);

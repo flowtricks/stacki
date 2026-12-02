@@ -59,7 +59,31 @@ chevrons), and a group of crawlers is opened only where its crawlers differ. A c
 "Who can visit" leads each group with a Central icon (globe, search, brain, search-intelligence) and explains it
 in a tip on its name, never an (i) beside it. Each crawler starts with its company's mark (`src/ui/brandLogos/`,
 simple-icons, an owner-approved exception to Central only, on the one dark tile the Packages screen also uses), or a
-Central icon in the same tile where simple-icons has none (Bing, OpenAI, Common Crawl). A menu's value is sized to its words and never cut short; the name gives way.
+Central icon in the same tile where there is none (Common Crawl; Bing and OpenAI are the owner's own files). A menu's value is sized to its words and never cut short; the name gives way.
+
+Rows inherit (`src/features/robots/robotsInheritance.ts`, owner request 2026-12-02): Everyone is the root; a group
+(Search engines, AI training, AI search) has a rule when all its crawlers have their own answer and one answer is
+held by more of them than any other; a crawler follows its group's rule, else Everyone's. An inheriting row shows
+only the answer it gets, in quiet text after a link mark; its menu's first row is "Same as <above>". A row with its
+own rule shows its answer in the text colour on a soft fill, with a reset (on hover or focus, always on touch) that
+returns it to the rule above. robots.txt has no group rule of its own, so the rows are read from the file and every
+action is the same `access` edit as before: for the same settings the file is byte for byte the same
+(`test/renderer/robots/robotsInheritance.test.js`). A group's whole header opens and closes it (pointer, Enter,
+Space); its menu keeps its own click. A group with an exception opens at first.
+
+"Pages and folders" adds rules with the action chosen first, starting at the useful one (Block where the group
+allows everything, Allow where it blocks everything); a choice that would change nothing says so in a tip. Pages
+and folders are picked many at a time (Select all shown), or a pattern is typed in plain words: a folder and
+everything inside it (`/blog/`), starts with (`/drafts`), ends with (`/*.pdf$`), contains (`/*preview`), exactly
+this page (`/thank-you$`) (`shared/properties/seo/robots/robotsPatterns.ts`). Each rule shows its words, its exact
+line as highlighted code and how many of the project's pages it matches (a tip names them). Adding is one
+`add-rules` change: one review, one undo.
+
+"Sitemap link" is optional (its tip says it helps search engines find every page). The host detects the site's own
+sitemap (the sitemap integration, a `public/` file, an endpoint) and its full address from `site`; the section offers
+it once as a suggested line with Add, marks a listed one "Detected", marks another address with a tip and Replace,
+says when `site` is missing (with a way to Site settings), and with no sitemap offers "Create a sitemap", which opens
+the Sitemap screen.
 
 For a file made by code, the line under it holds one pill and one button (`src/ui/seo/generatedHeader.tsx`):
 

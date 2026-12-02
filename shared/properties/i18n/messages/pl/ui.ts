@@ -102,6 +102,18 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Ten tekst zawierał akapity, listę lub inne bloki, które nie mogą znaleźć się w tym elemencie. Jest pokazany jako wiersze słów i zostanie tak zapisany po edycji.',
   'ui.loading': 'Wczytywanie',
+  'ui.multiSelect.chooseShown': {
+    one: 'Zaznacz {count} widoczny',
+    few: 'Zaznacz wszystkie {count} widoczne',
+    many: 'Zaznacz wszystkie {count} widocznych',
+    other: 'Zaznacz wszystkie {count} widocznych',
+  },
+  'ui.multiSelect.clearShown': {
+    one: 'Wyczyść {count} widoczny',
+    few: 'Wyczyść wszystkie {count} widoczne',
+    many: 'Wyczyść wszystkie {count} widocznych',
+    other: 'Wyczyść wszystkie {count} widocznych',
+  },
   'ui.multiSelect.closeOptions': 'Zamknij opcje',
   'ui.multiSelect.openOptions': 'Otwórz opcje',
   'ui.multiSelect.options': 'Opcje',

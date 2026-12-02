@@ -421,6 +421,11 @@
       "reason": "Inside the dropdown's open popup: an option's own hint, and the create row's refusal, which replaces the row's input hint in place while the popup is open."
     },
     {
+      "file": "src/ui/MultiSelect.tsx",
+      "pattern": "className=\"dd-hint\"",
+      "reason": "Inside the multi-select's open popup: an option's own hint (robots.txt's Folder beside a folder path), the same quiet label Dropdown draws, never a notice."
+    },
+    {
       "file": "src/ui/HtmlField.tsx",
       "pattern": "className=\"html-notice\"",
       "reason": "The HTML editor's own footer and its restricted-mode banner: fixed parts of the editor frame, not text that appears under a field."

@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'このテキストには、この要素の中に置けない段落、リスト、その他のブロックが含まれていました。単語の行として表示され、編集すると、その形で保存されます。',
   'ui.loading': '読み込み中',
+  'ui.multiSelect.chooseShown': { other: '表示中の {count} 件をすべて選択' },
+  'ui.multiSelect.clearShown': { other: '表示中の {count} 件をすべて解除' },
   'ui.multiSelect.closeOptions': 'オプションを閉じる',
   'ui.multiSelect.openOptions': 'オプションを開く',
   'ui.multiSelect.options': 'オプション',

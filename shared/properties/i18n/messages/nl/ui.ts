@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     "Deze tekst bevatte alinea's, een lijst of andere blokken die niet in dit element passen. Hij wordt getoond als regels met woorden en zo opgeslagen zodra je hem bewerkt.",
   'ui.loading': 'Laden',
+  'ui.multiSelect.chooseShown': { one: '{count} getoonde selecteren', other: 'Alle {count} getoonde selecteren' },
+  'ui.multiSelect.clearShown': { one: '{count} getoonde wissen', other: 'Alle {count} getoonde wissen' },
   'ui.multiSelect.closeOptions': 'Opties sluiten',
   'ui.multiSelect.openOptions': 'Opties openen',
   'ui.multiSelect.options': 'Opties',

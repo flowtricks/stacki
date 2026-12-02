@@ -171,8 +171,24 @@ export interface SeoStateBase {
   readonly codeFiles: readonly SeoCodeFile[];
 }
 
+/** Where the site's own sitemap comes from, as robots.txt's Sitemap section offers it. */
+export const SITEMAP_ORIGINS = ['integration', 'file', 'endpoint'] as const;
+export type SitemapOrigin = (typeof SITEMAP_ORIGINS)[number];
+
+/** The sitemaps robots.txt could link: one the site makes, where the address is known when the site's address is. */
+export const SITEMAP_DETECTED_MAX = 3;
+
+/**
+ * What the robots.txt editor found of the site's own sitemap. `found` names the files the site serves at its base
+ * (`sitemap-index.xml`) and, when `site` is set in astro.config, their full addresses in the same order; with no
+ * `site`, `addresses` is empty and the editor says why. `none`: the site makes no sitemap.
+ */
+export type SitemapDetection =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'found'; readonly origin: SitemapOrigin; readonly files: readonly string[]; readonly addresses: readonly string[] };
+
 export type SeoState =
-  | (SeoStateBase & { readonly target: 'robots'; readonly view: RobotsView; readonly sitemapAddresses: readonly string[] })
+  | (SeoStateBase & { readonly target: 'robots'; readonly view: RobotsView; readonly sitemap: SitemapDetection })
   | (SeoStateBase & { readonly target: 'sitemap'; readonly view: SitemapView; readonly lastBuild: LastBuild | undefined });
 
 export type RobotsState = Extract<SeoState, { readonly target: 'robots' }>;
@@ -366,6 +382,24 @@ function bounded<T>(max: number, parse: (input: unknown) => T): (input: unknown)
 const maybeText = optional(text);
 const texts = bounded(SEO_LIMITS.entriesShownMax, text);
 
+/** The detected sitemap: each address a full http or https address, never more of either than the bound. */
+export function parseSitemapDetection(input: unknown): SitemapDetection {
+  const value = record(input);
+  const kind = oneOf(['none', 'found'])(value['kind']);
+  if (kind === 'none') {
+    return { kind };
+  }
+  const files = bounded(SITEMAP_DETECTED_MAX, pathText)(value['files']);
+  const addresses = bounded(SITEMAP_DETECTED_MAX, webAddress)(value['addresses']);
+  if (files.length === 0) {
+    throw new Error('A found sitemap names a file');
+  }
+  if (addresses.length !== 0 && addresses.length !== files.length) {
+    throw new Error('A found sitemap has an address for every file, or none without a site address');
+  }
+  return { kind, origin: oneOf(SITEMAP_ORIGINS)(value['origin']), files, addresses };
+}
+
 const parseSource = object({ kind: oneOf(SEO_SOURCE_KINDS), file: maybeText, name: text });
 const parseNote = object({ code: oneOf(SEO_NOTE_CODES), detail: text });
 const parsePage = object({ path: text, file: text, kind: oneOf(['page', 'dynamic']) });
@@ -482,7 +516,7 @@ export function parseSeoState(input: unknown): SeoState {
   };
   assert(shared.base.length > 0, 'A site has a base path, `/` by default');
   if (target === 'robots') {
-    return { ...shared, target, view: parseRobotsView(value['view']), sitemapAddresses: texts(value['sitemapAddresses']) };
+    return { ...shared, target, view: parseRobotsView(value['view']), sitemap: parseSitemapDetection(value['sitemap']) };
   }
   const build = value['lastBuild'] === undefined ? undefined : record(value['lastBuild']);
   return {

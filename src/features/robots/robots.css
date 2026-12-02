@@ -16,6 +16,171 @@
 .robots-editor .dd-trigger.robots-access-blocked {
   background: color-mix(in srgb, var(--red) 18%, transparent);
 }
+/* Inheritance (CrawlerAccess.tsx): a row that follows the rule above shows its answer quietly, a link mark before
+   it and no fill; a row with its own rule shows its answer in the text colour on a soft fill, so the exceptions are
+   what the eye finds. Fills, never borders. */
+.robots-editor .dd-trigger.robots-access-inherit {
+  background: transparent;
+}
+.robots-editor .dd-trigger.robots-access-inherit:hover:not(:disabled),
+.robots-editor .dd-trigger.robots-access-inherit[aria-expanded='true'] {
+  background: var(--bg-hover);
+}
+.robots-editor .dd-trigger.robots-access-inherit .dd-icon {
+  color: var(--text-faint);
+}
+.robots-editor .dd-trigger.robots-access-own .dd-label {
+  color: var(--text);
+}
+.robots-override {
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.robots-cell {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+.robots-cell-tip {
+  display: inline-flex;
+}
+/* The reset shows where it can be used: on the row under the pointer or with focus inside, always on touch. */
+.robots-reset {
+  opacity: 0;
+}
+.robots-choice-row:hover .robots-reset,
+.robots-choice-row:focus-within .robots-reset {
+  opacity: 1;
+}
+.robots-value-inherit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-faint);
+}
+/* A group's header opens and closes it as a whole: a pointer over it, a fill on hover and on keyboard focus. */
+.robots-group-toggle {
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.robots-group-toggle:hover,
+.robots-group-toggle:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+.robots-group-toggle.robots-override:hover,
+.robots-group-toggle.robots-override:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.robots-chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--text-faint);
+  transition: transform 120ms ease;
+}
+.robots-chevron-open {
+  transform: rotate(90deg);
+}
+[dir='rtl'] .robots-chevron-open {
+  transform: rotate(-90deg);
+}
+/* A path rule's words, its exact line and how many pages it matches, under the rule. */
+.robots-rule-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.robots-rule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline-start: 2px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.robots-rule-code {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.robots-matches {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+}
+.robots-matches-none {
+  background: transparent;
+  color: var(--text-faint);
+}
+.robots-add {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.robots-editor .dd-trigger.robots-add-mode {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.robots-editor .dd-trigger.robots-kind-redundant .dd-label {
+  color: var(--text-faint);
+}
+.robots-add-what .multi-select,
+.robots-pattern-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.robots-pattern-input {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.robots-add-button {
+  flex: 0 0 auto;
+}
+.robots-add-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* The Sitemap section's marks and quiet offers: words in a soft fill, a tip for why. */
+.robots-mark {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.robots-mark-warn {
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+  color: var(--text);
+}
+.robots-suggested {
+  justify-content: space-between;
+  padding-inline: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.robots-text-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
 /* A value read only: plain words where a menu would be, at the menu's place in the row. */
 .robots-value {
   flex: 0 0 auto;
@@ -45,9 +210,6 @@
   width: 20px;
   height: 20px;
   color: var(--text-dim);
-}
-.robots-expand {
-  flex: 0 0 auto;
 }
 .robots-single {
   padding-inline-start: 30px;
@@ -83,6 +245,11 @@
 }
 .robots-editor .dd-trigger.robots-add-rule {
   width: 100%;
+}
+@media (pointer: coarse) {
+  .robots-reset {
+    opacity: 1;
+  }
 }
 @media (pointer: coarse), (max-width: 760px) {
   .robots-single {

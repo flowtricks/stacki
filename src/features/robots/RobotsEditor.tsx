@@ -34,7 +34,7 @@ import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { useSeoEditor, type SeoEditor } from '../../ui/seo/useSeoEditor';
 import { SourceIcon } from '../../ui/seo/SourceIcon';
 import { CrawlerAccess } from './CrawlerAccess';
-import { pathChoices, removesPathRules } from './robotsModel';
+import { pagePaths, pathChoices, removesPathRules } from './robotsModel';
 import { RobotsReviewDialog } from './RobotsReview';
 import { RobotsRules } from './RobotsRules';
 import { RobotsSitemaps } from './RobotsSitemaps';
@@ -77,6 +77,7 @@ function Controls({
   const document = useMemo(() => parseRobots(text), [text]);
   const outline = useMemo(() => outlineRobots(document), [document]);
   const paths = useMemo(() => pathChoices(state.pages), [state.pages]);
+  const pages = useMemo(() => pagePaths(state.pages), [state.pages]);
   const [review, setReview] = useState<
     { readonly planned: SeoPlanned; readonly change: RobotsEdit; readonly after: string; readonly saving: boolean } | undefined
   >(undefined);
@@ -121,8 +122,15 @@ function Controls({
   return (
     <>
       <CrawlerAccess outline={outline} readOnly={readOnly} onChoose={(agents, access, name) => void choose(agents, access, name)} />
-      <RobotsRules outline={outline} paths={paths} readOnly={readOnly} onEdit={(change) => void edit(change)} />
-      <RobotsSitemaps outline={outline} suggested={state.sitemapAddresses} readOnly={readOnly} onEdit={(change) => void edit(change)} />
+      <RobotsRules outline={outline} paths={paths} pages={pages} readOnly={readOnly} onEdit={(change) => void edit(change)} />
+      <RobotsSitemaps
+        outline={outline}
+        detection={state.sitemap}
+        readOnly={readOnly}
+        onEdit={(change) => void edit(change)}
+        onOpenSitemap={host.openSitemapSettings}
+        onOpenSite={host.openSiteSettings}
+      />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.unreadableLines', { count: outline.unreadable.length })} help={translate('seo.robots.group.othersHelp')} />
@@ -158,12 +166,13 @@ function ReadOnlyRobots({ state, text }: { readonly state: RobotsState; readonly
   const translate = useTranslate();
   const outline = useMemo(() => outlineRobots(parseRobots(text)), [text]);
   const paths = useMemo(() => pathChoices(state.pages), [state.pages]);
+  const pages = useMemo(() => pagePaths(state.pages), [state.pages]);
   const ignore = (): void => undefined;
   return (
     <div className="seo-generated-view" data-seo-generated-view>
       <CrawlerAccess outline={outline} readOnly onChoose={ignore} />
-      <RobotsRules outline={outline} paths={paths} readOnly onEdit={ignore} />
-      <RobotsSitemaps outline={outline} suggested={[]} readOnly onEdit={ignore} />
+      <RobotsRules outline={outline} paths={paths} pages={pages} readOnly onEdit={ignore} />
+      <RobotsSitemaps outline={outline} detection={state.sitemap} readOnly onEdit={ignore} onOpenSitemap={undefined} onOpenSite={undefined} />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.unreadableLines', { count: outline.unreadable.length })} help={translate('seo.robots.generated.linesHelp')} />

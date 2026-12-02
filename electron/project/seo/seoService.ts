@@ -20,12 +20,13 @@ import {
   type SeoSourceText,
   type SeoState,
   type SeoTarget,
+  type SitemapDetection,
 } from '../../../shared/properties/seo/seoContract';
 import { parseRobots } from '../../../shared/properties/seo/robots/robotsDocument';
 import { parseSitemapSettings } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
 import { syntaxErrorsIn } from '../astroConfig/configAst';
-import { describeRobots, sitemapAddresses, type RobotsDescription } from './robotsState';
+import { describeRobots, sitemapDetection, type RobotsDescription } from './robotsState';
 import { describeSitemap, type SitemapDescription } from './sitemapState';
 import { readSiteModel, type SiteModel } from './siteModel';
 import { planRobotsChange, planSitemapChange } from './seoChange';
@@ -68,7 +69,7 @@ type Description =
       readonly target: 'robots';
       readonly model: SiteModel;
       readonly robots: RobotsDescription;
-      readonly addresses: readonly string[];
+      readonly detected: SitemapDetection;
       readonly revision: Digest;
     }
   | { readonly target: 'sitemap'; readonly model: SiteModel; readonly sitemap: SitemapDescription; readonly revision: Digest };
@@ -88,7 +89,7 @@ function describe(root: string, target: SeoTarget, file: string | undefined): De
   if (target === 'robots') {
     const robots = describeRobots(model);
     const sitemap = describeSitemap(model, undefined);
-    return { target, model, robots, addresses: sitemapAddresses(model, sitemap.served.slice(0, 3)), revision: revisionOf(model, robots.codeFiles) };
+    return { target, model, robots, detected: sitemapDetection(model, sitemap), revision: revisionOf(model, robots.codeFiles) };
   }
   const sitemap = describeSitemap(model, file);
   return { target, model, sitemap, revision: revisionOf(model, sitemap.codeFiles) };
@@ -139,7 +140,7 @@ export class SeoService {
       codeFiles: this.codeFiles(part.codeFiles),
     };
     return found.target === 'robots'
-      ? { ...shared, target: 'robots', view: found.robots.view, sitemapAddresses: found.addresses }
+      ? { ...shared, target: 'robots', view: found.robots.view, sitemap: found.detected }
       : { ...shared, target: 'sitemap', view: found.sitemap.view, lastBuild: found.sitemap.lastBuild };
   }
 
@@ -229,7 +230,7 @@ export class SeoService {
         return err({ code: 'exists' });
       }
       const found = describe(root, request.target, undefined);
-      const sitemaps = found.target === 'robots' ? found.addresses : [];
+      const sitemaps = found.target === 'robots' && found.detected.kind === 'found' ? found.detected.addresses : [];
       const planned = await planSetup(this.port(root), found.model, request, sitemaps);
       if (!planned.ok) {
         return planned;

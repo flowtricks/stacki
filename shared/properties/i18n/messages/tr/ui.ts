@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Bu metin, bu öğenin içine konamayan paragraflar, bir liste veya başka bloklar içeriyordu. Kelime satırları olarak gösteriliyor ve düzenlediğinizde bu şekilde kaydedilecek.',
   'ui.loading': 'Yükleniyor',
+  'ui.multiSelect.chooseShown': { one: 'Görünen {count} öğeyi seç', other: 'Görünen {count} öğenin tümünü seç' },
+  'ui.multiSelect.clearShown': { one: 'Görünen {count} öğeyi temizle', other: 'Görünen {count} öğenin tümünü temizle' },
   'ui.multiSelect.closeOptions': 'Seçenekleri kapat',
   'ui.multiSelect.openOptions': 'Seçenekleri aç',
   'ui.multiSelect.options': 'Seçenekler',

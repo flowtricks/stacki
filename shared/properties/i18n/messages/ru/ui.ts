@@ -102,6 +102,18 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'В этом тексте были абзацы, список или другие блоки, которые нельзя поместить в этот элемент. Он показан как строки из слов и сохранится в таком виде после редактирования.',
   'ui.loading': 'Загрузка',
+  'ui.multiSelect.chooseShown': {
+    one: 'Выбрать {count} показанный',
+    few: 'Выбрать все {count} показанных',
+    many: 'Выбрать все {count} показанных',
+    other: 'Выбрать все {count} показанных',
+  },
+  'ui.multiSelect.clearShown': {
+    one: 'Снять выбор с {count} показанного',
+    few: 'Снять выбор со всех {count} показанных',
+    many: 'Снять выбор со всех {count} показанных',
+    other: 'Снять выбор со всех {count} показанных',
+  },
   'ui.multiSelect.closeOptions': 'Закрыть варианты',
   'ui.multiSelect.openOptions': 'Открыть варианты',
   'ui.multiSelect.options': 'Варианты',

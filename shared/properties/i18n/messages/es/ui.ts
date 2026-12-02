@@ -102,6 +102,8 @@ export const messages = {
   'ui.inlineHtml.reshaped':
     'Este texto contenía párrafos, una lista u otros bloques que no caben dentro de este elemento. Se muestra como líneas de palabras y se guarda así cuando lo edites.',
   'ui.loading': 'Cargando',
+  'ui.multiSelect.chooseShown': { one: 'Seleccionar {count} visible', other: 'Seleccionar las {count} visibles' },
+  'ui.multiSelect.clearShown': { one: 'Borrar {count} visible', other: 'Borrar las {count} visibles' },
   'ui.multiSelect.closeOptions': 'Cerrar opciones',
   'ui.multiSelect.openOptions': 'Abrir opciones',
   'ui.multiSelect.options': 'Opciones',

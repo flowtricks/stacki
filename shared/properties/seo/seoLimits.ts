@@ -8,6 +8,8 @@ export const SEO_LIMITS = {
   pathCharsMax: 2_000,
   urlCharsMax: 2_000,
   agentCharsMax: 120,
+  /** Path rules one change adds: the pages picked at once in the editor, with room to spare. */
+  rulesPerEditMax: 500,
   /** Crawlers one change names: every listed crawler at once, with room to grow. */
   agentsPerEditMax: 64,
   /** URL entries of one static sitemap file that are read and edited (the sitemap protocol allows 50,000). */

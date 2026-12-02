@@ -44,6 +44,11 @@ export type DropdownOptionTone = 'collection';
 export interface DropdownOption<T = string> {
   readonly value: T;
   readonly label: string;
+  /**
+   * The trigger's words when this option is chosen, where they differ from the row's: robots.txt's "Same as Everyone"
+   * row reads as the answer it inherits ("Allowed") on the closed field.
+   */
+  readonly triggerLabel?: string;
   readonly hint?: string;
   readonly group?: string;
   /** A mark beside the group's heading (a CMS's logo); taken from the group's first option. */
@@ -203,7 +208,7 @@ export default function Dropdown<T>(props: DropdownProps<T>) {
       >
         {state.selected?.icon && <span className="dd-icon">{state.selected.icon}</span>}
         <span className={`dd-label ${state.selected && !state.selected.dim ? '' : 'dim'}`}>
-          {state.selected ? state.selected.label : props.placeholder || ''}
+          {state.selected ? (state.selected.triggerLabel ?? state.selected.label) : props.placeholder || ''}
         </span>
         <span className="dd-chevron">
           <ChevronDownIcon size={11} />

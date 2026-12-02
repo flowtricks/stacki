@@ -18,6 +18,8 @@ export type RobotsEdit =
   /** `block` and `allow` give each crawler its own answer; `default` removes it, so it follows the general rules. */
   | { readonly op: 'access'; readonly agents: readonly string[]; readonly access: AccessChoice }
   | { readonly op: 'add-rule'; readonly group: number; readonly kind: 'allow' | 'disallow'; readonly path: string }
+  /** Several rules of one kind at once (pages picked together): one change, one review, one undo. */
+  | { readonly op: 'add-rules'; readonly group: number; readonly kind: 'allow' | 'disallow'; readonly paths: readonly string[] }
   | { readonly op: 'set-rule'; readonly line: number; readonly kind: 'allow' | 'disallow'; readonly path: string }
   | { readonly op: 'remove-rule'; readonly line: number }
   | { readonly op: 'remove-group'; readonly group: number }
@@ -50,6 +52,13 @@ export function parseRobotsEdit(input: unknown): RobotsEdit {
     }
     case 'add-rule':
       return { op, group: count(value['group']), kind: ruleKind(value['kind']), path: robotsPath(value['path']) };
+    case 'add-rules': {
+      const paths = list(robotsPath)(value['paths']);
+      if (paths.length === 0 || paths.length > SEO_LIMITS.rulesPerEditMax) {
+        throw new Error('A change adds between one rule and the limit');
+      }
+      return { op, group: count(value['group']), kind: ruleKind(value['kind']), paths };
+    }
     case 'set-rule':
       return { op, line: count(value['line']), kind: ruleKind(value['kind']), path: robotsPath(value['path']) };
     case 'remove-rule':
@@ -213,6 +222,29 @@ function replaced(document: RobotsDocument, index: number, next: RobotsLine): Ro
   return { ...document, lines: document.lines.map((line, each) => (each === index ? next : line)) };
 }
 
+// New rules go after the group's last line, each path once, none the group already has with the same kind; a
+// change that adds nothing new leaves the file as it is.
+function addRules(
+  document: RobotsDocument,
+  outline: RobotsOutline,
+  edit: Extract<RobotsEdit, { readonly op: 'add-rules' }>,
+): Result<RobotsDocument, RobotsEditFailure> {
+  assert(edit.paths.length > 0, 'addRules: a change adds a rule');
+  assert(edit.paths.length <= SEO_LIMITS.rulesPerEditMax, 'addRules: a change adds no more rules than the limit');
+  const group = outline.groups[edit.group];
+  if (group === undefined && edit.group !== outline.groups.length) {
+    return err('stale');
+  }
+  const had = new Set((group?.rules ?? []).filter((rule) => rule.kind === edit.kind).map((rule) => rule.path));
+  const fresh = [...new Set(edit.paths)].filter((path) => !had.has(path));
+  if (fresh.length === 0) {
+    return ok(document);
+  }
+  const lines = fresh.map((path) => `${spelled(document, edit.kind)}: ${path}`);
+  // The index after the last group starts a general group, as one rule does.
+  return ok(group === undefined ? appendGroup(document, ['*'], lines) : inserted(document, groupEnd(group) + 1, lines));
+}
+
 /** The document after `edit`. `stale`: the change names a line or group the file does not have. */
 export function applyRobotsEdit(document: RobotsDocument, edit: RobotsEdit): Result<RobotsDocument, RobotsEditFailure> {
   const outline = outlineRobots(document);
@@ -230,6 +262,8 @@ export function applyRobotsEdit(document: RobotsDocument, edit: RobotsEdit): Res
       }
       return ok(inserted(document, groupEnd(group) + 1, [`${spelled(document, edit.kind)}: ${edit.path}`]));
     }
+    case 'add-rules':
+      return addRules(document, outline, edit);
     case 'set-rule': {
       const line = document.lines[edit.line];
       return line !== undefined && ruleLine(outline, edit.line)

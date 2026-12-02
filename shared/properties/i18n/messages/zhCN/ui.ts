@@ -101,6 +101,8 @@ export const messages = {
   'ui.infoLabel.about': '关于{label}',
   'ui.inlineHtml.reshaped': '此文本包含无法放入该元素的段落、列表或其他块。它现在显示为文字行，编辑后将以这种形式保存。',
   'ui.loading': '正在加载',
+  'ui.multiSelect.chooseShown': { other: '选择显示的全部 {count} 项' },
+  'ui.multiSelect.clearShown': { other: '清除显示的全部 {count} 项' },
   'ui.multiSelect.closeOptions': '关闭选项',
   'ui.multiSelect.openOptions': '打开选项',
   'ui.multiSelect.options': '选项',
