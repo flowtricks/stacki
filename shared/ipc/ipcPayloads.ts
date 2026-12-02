@@ -6,6 +6,7 @@ import {
   parseSeoSetupRequest,
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
+import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -732,6 +733,13 @@ export const IPC_PAYLOADS = {
   'seo:revert': object({ ...project, request: parseSeoRevertRequest }),
   'seo:readSource': object({ ...project, request: parseSeoSourceRequest }),
   'seo:saveSource': object({ ...project, request: parseSeoSaveRequest }),
+  // The Fonts screen (Settings > Fonts): describe, check dropped or chosen files, preview and make a setup, undo it.
+  'fonts:read': object({ ...project }),
+  'fonts:inspect': object({ ...project, request: parseFontInspectRequest }),
+  'fonts:choose': object({ ...project }),
+  'fonts:preview': object({ ...project, request: parseFontSetupRequest }),
+  'fonts:setUp': object({ ...project, request: parseFontSetupRequest }),
+  'fonts:revert': object({ ...project, request: parseFontRevertRequest }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),

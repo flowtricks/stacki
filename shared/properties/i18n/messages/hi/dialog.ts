@@ -10,6 +10,8 @@ export const messages = {
   'dialog.open.cmsFile.title': 'फ़ाइल चुनें',
   'dialog.open.cmsImage.filter': 'छवियाँ',
   'dialog.open.cmsImage.title': 'छवि चुनें',
+  'dialog.open.fonts.filter': 'फ़ॉन्ट',
+  'dialog.open.fonts.title': 'फ़ॉन्ट फ़ाइलें चुनें',
   'dialog.open.mediaUpload.title': 'मीडिया अपलोड करें',
   'dialog.open.project.title': 'Astro प्रोजेक्ट खोलें',
   'dialog.open.projectFile.title': 'इस प्रोजेक्ट में फ़ाइल चुनें',

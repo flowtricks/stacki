@@ -127,6 +127,12 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     copyFileSync: { count: 1, reason: 'the Files panel copies a file to a new name with COPYFILE_EXCL, so nothing is ever replaced' },
     symlinkSync: { count: 1, reason: 'a link inside a copied or imported folder is copied as a link, never followed' },
   },
+  // The Fonts screen's uploads: binary font files, never a page, chunk or stylesheet, created only where nothing
+  // is (wx) inside the project, and removed by undo only while they hold the bytes written. Its text edits
+  // (astro.config, a head component) go through the actors (electron/handlers/fontHandlers.ts).
+  'electron/project/fonts/fontFiles.ts': {
+    writeFileSync: { count: 1, reason: 'a font file a person uploaded, created exclusively (wx) in the project fonts folder' },
+  },
   'electron/project/pageRelocationWrite.ts': {
     createFileExclusive: {
       count: 1,

@@ -156,6 +156,12 @@ interface InvokeChannels {
   readonly revertSeo: 'seo:revert';
   readonly readSeoSource: 'seo:readSource';
   readonly saveSeoSource: 'seo:saveSource';
+  readonly readFonts: 'fonts:read';
+  readonly inspectFonts: 'fonts:inspect';
+  readonly chooseFonts: 'fonts:choose';
+  readonly previewFontSetup: 'fonts:preview';
+  readonly setUpFont: 'fonts:setUp';
+  readonly revertFonts: 'fonts:revert';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';
