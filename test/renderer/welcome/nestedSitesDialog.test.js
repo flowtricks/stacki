@@ -72,6 +72,9 @@ const nested = (sites, more = {}) => ({ kind: 'nestedSites', folderPath: FOLDER,
   dom.window.avb = {
     onCreateLog: () => () => {},
     // A folder that was waiting when the window came up, as a drop on the app's icon at launch leaves it.
+    // The `stacki://` inbox (src/features/deepLink/DeepLinkHost.tsx): nothing handed over.
+    takeDeepLinks: async () => [],
+    onDeepLink: () => () => {},
     takeOpenedFolders: async () => [nested([found('waiting/site')])],
     onFolderOpened: (callback) => {
       handOver = callback;

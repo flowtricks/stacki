@@ -21,6 +21,7 @@ import { toEditorPageState, carriedParse, type OpenFile } from '../../editor/pag
 import { addRecentProject, pendingProject, previewProjectCommit, resolveProjectImport, stopProjectCommitPreview, watchProject } from '../../ipc/appBridge';
 import { chooseSiteFolder } from '../../features/welcome/welcomeBridge';
 import { receiveOpenedFolder } from '../../features/welcome/FolderDropHost';
+import { findLandingPage, takeLandingPage } from '../../features/deepLink/landingPage';
 import { componentEntry } from '../model/pageGestures';
 import { offerStyleMoveRecovery } from './styleMoveRecovery';
 import { windowHeld } from '../../ui/busyLock';
@@ -114,8 +115,18 @@ export function useSelectPage(lifecycle: ReturnType<typeof useLifecycle>, coreSt
       void offerStyleMoveRecovery(projectPath, { translate, showToast, rescan });
 
       const remembered = options.keepLayout === true ? bootSnapshotFor(projectPath)?.pageName : undefined;
+      // A `stacki://` link may name the page to land on (features/deepLink/landingPage.ts); one it names that is not here is said.
+      const landing = takeLandingPage(projectPath);
+      const linked = landing === undefined ? undefined : findLandingPage(result.pages, landing);
+      if (landing !== undefined && linked === undefined) {
+        showToast(translate('deepLink.page.missing'), 'info');
+      }
       const first =
-        result.pages.find((page) => page.name === remembered) || result.pages.find((page) => page.name === 'index.astro') || result.pages[0] || undefined;
+        linked ||
+        result.pages.find((page) => page.name === remembered) ||
+        result.pages.find((page) => page.name === 'index.astro') ||
+        result.pages[0] ||
+        undefined;
       if (first) {
         // Opening a page reports its own failures as toasts.
         void selectPage(first);
