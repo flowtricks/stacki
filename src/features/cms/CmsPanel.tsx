@@ -19,6 +19,7 @@ import { prefetchConnection } from './remoteCmsCache';
 import { ConnectionLogo, type RemoteCmsSelection } from './remoteCmsShared';
 import { PanelHeader } from '../../ui/PanelHeader';
 import { FileTypeIcon } from '../../ui/ElementIcons';
+import type { RecordSourceUndo } from './sources/sourceUndo';
 
 interface CmsPanelProps {
   readonly project: { readonly path: string };
@@ -44,6 +45,10 @@ interface CmsPanelProps {
   readonly onOpenFileSettings?: ((file: CmsFileSettingsTarget) => void) | undefined;
   /** The person moved to another place in the list (a group, a CMS, back): open file settings close. */
   readonly onNavigate?: (() => void) | undefined;
+  /** The app's undo history, for a CMS source added from the panel; a host that keeps none leaves it out. */
+  readonly onRecordUndo?: RecordSourceUndo | undefined;
+  /** Opens a project file in the code view (a content config written as code); absent where the host has none. */
+  readonly onOpenFile?: ((path: string) => void) | undefined;
 }
 
 /** The data file whose settings open: `consts.ts`, `pages/about.astro`, under src/. */
@@ -90,6 +95,8 @@ function ProjectCmsPanel(props: CmsPanelProps) {
         selected={props.selectedRemote}
         onOpen={props.onSelectRemote ?? (() => undefined)}
         onClose={() => setRemote(undefined)}
+        onRecordUndo={props.onRecordUndo}
+        onOpenFile={props.onOpenFile}
       />
     );
   }
