@@ -1,0 +1,120 @@
+// Writes each chip's kind onto it, wherever it is drawn. The editors that make
+// chips (BindInput, RichContent, ExprInput's widgets, DataChip...) each own their
+// DOM, so rather than teach every one of them, one watcher over a region of the
+// app finds every `.expr-chip` that appears or is repointed, and sets two
+// attributes: the kind (which the icon stylesheet draws, chipIcons.tsx) and the
+// kind's spoken name. The chip's class, its `data-expr`/`data-full`, its text and
+// its children are never touched, so copying, selecting and editing a chip work
+// exactly as before.
+
+import { assert } from '../../../shared/core/assert';
+import { CHIP_KIND_ATTRIBUTE, CHIP_KIND_LABEL_ATTRIBUTE } from './chipIcons';
+import { CHIP_KINDS, type ChipFacts, type ChipKind } from './chipKind';
+
+/** How a region resolves its chips: the kind for a chip's text, and a kind's spoken name. */
+export interface ChipResolver {
+  readonly facts: (text: string, expected: ChipKind | undefined) => ChipFacts;
+  readonly name: (kind: ChipKind) => string;
+}
+
+export const CHIP_SELECTOR = '.expr-chip';
+/** Set on a field around chips: the kind of value the field takes, for chips whose own value is not known. */
+export const CHIP_EXPECT_ATTRIBUTE = 'data-chip-expect';
+
+// Chips decorated in one pass. A panel shows tens; more than this is a runaway, and the rest wait for the next change.
+export const CHIP_DECORATE_MAX = 2000;
+
+/**
+ * What a chip stands for: the whole path of a chip reached through `?`
+ * (`data-full`), else the expression it writes (`data-expr`, without the
+ * braces the Content field keeps around it), else its text.
+ */
+export function chipTextOf(chip: Element): string {
+  const full = chip.getAttribute('data-full');
+  if (full !== null && full !== '') {
+    return full;
+  }
+  const written = chip.getAttribute('data-expr');
+  if (written !== null && written !== '') {
+    const braced = written.startsWith('{') && written.endsWith('}');
+    return braced ? written.slice(1, -1) : written;
+  }
+  return chip.textContent ?? '';
+}
+
+function expectedOf(chip: Element): ChipKind | undefined {
+  const holder = chip.closest(`[${CHIP_EXPECT_ATTRIBUTE}]`);
+  const value = holder?.getAttribute(CHIP_EXPECT_ATTRIBUTE) ?? '';
+  return CHIP_KINDS.find((kind) => kind === value);
+}
+
+/** What `resolver` knows about `chip`'s value, with the kind its field expects as the fallback. */
+export function chipFactsOf(chip: Element, resolver: ChipResolver): ChipFacts {
+  return resolver.facts(chipTextOf(chip), expectedOf(chip));
+}
+
+/** Writes `chip`'s kind and spoken name, touching each attribute only when it changes. */
+export function decorateChip(chip: Element, resolver: ChipResolver): ChipKind {
+  assert(chip.matches(CHIP_SELECTOR), 'decorateChip: a chip');
+  const { value } = chipFactsOf(chip, resolver);
+  if (chip.getAttribute(CHIP_KIND_ATTRIBUTE) !== value.kind) {
+    chip.setAttribute(CHIP_KIND_ATTRIBUTE, value.kind);
+  }
+  const label = resolver.name(value.kind);
+  if (chip.getAttribute(CHIP_KIND_LABEL_ATTRIBUTE) !== label) {
+    chip.setAttribute(CHIP_KIND_LABEL_ATTRIBUTE, label);
+  }
+  assert(chip.getAttribute(CHIP_KIND_ATTRIBUTE) === value.kind, 'decorateChip: the kind is written');
+  return value.kind;
+}
+
+/** Decorates `root` itself if it is a chip, and every chip inside it; the count decorated. */
+export function decorateWithin(root: Element, resolver: ChipResolver): number {
+  let count = 0;
+  if (root.matches(CHIP_SELECTOR)) {
+    decorateChip(root, resolver);
+    count++;
+  }
+  for (const chip of root.querySelectorAll(CHIP_SELECTOR)) {
+    if (count < CHIP_DECORATE_MAX) {
+      decorateChip(chip, resolver);
+      count++;
+    } else {
+      break;
+    }
+  }
+  assert(count <= CHIP_DECORATE_MAX + 1, 'decorateWithin: bounded');
+  return count;
+}
+
+/**
+ * Decorates every chip under `root` now, and every chip added or repointed
+ * later, until the returned function stops it. The watcher listens only for
+ * added nodes and the two attributes that say what a chip stands for; the
+ * attributes it writes itself are not among them, so it never wakes itself.
+ */
+export function watchChips(root: Element, resolver: ChipResolver): () => void {
+  decorateWithin(root, resolver);
+  const view = root.ownerDocument.defaultView;
+  assert(view !== null, 'watchChips: the region is in a window');
+  const observer = new view.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        const target = record.target;
+        if (target instanceof view.Element) {
+          if (target.matches(CHIP_SELECTOR)) {
+            decorateChip(target, resolver);
+          }
+        }
+      } else {
+        for (const node of record.addedNodes) {
+          if (node instanceof view.Element) {
+            decorateWithin(node, resolver);
+          }
+        }
+      }
+    }
+  });
+  observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-expr', 'data-full'] });
+  return () => observer.disconnect();
+}

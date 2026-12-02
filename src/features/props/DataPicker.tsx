@@ -4,22 +4,7 @@ import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
-import {
-  BracesIcon,
-  ChevronRightIcon,
-  ChevronLeftIcon,
-  CmsIcon,
-  ElementComponentIcon,
-  FileIcon,
-  CodeIcon,
-  ElementImageIcon,
-  FieldNumberIcon,
-  FieldSwitchIcon,
-  GearIcon,
-  PencilIcon,
-  RepeatIcon,
-  TextIcon,
-} from '../../ui/Icons';
+import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon, PencilIcon } from '../../ui/Icons';
 import { pathSteps, previewText, treeKindLabel } from '../../editor/dataSample';
 import type { TypedMessageRef, Translator } from '../../../shared/properties/i18n/messageRef';
 import { useTranslate, useTranslateRef } from '../../lib/i18n/useTranslate';
@@ -40,6 +25,11 @@ import {
 } from './dataPickerModel';
 import { DataSearch, DataSection, DataSubsection, DataTreeRow, ItemNavigation, PreviewValue, dataRowIndentPx, type ItemPosition } from '../../ui/DataTree';
 import type { PropSettingsOffer } from './newPropModel';
+import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
+import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
+import { isDecisive, type ChipKind } from '../../ui/chipKind/chipKind';
+import { chipKindWords } from '../../ui/chipKind/chipKindWords';
+import { chipValueOfNode } from '../../ui/chipKind/chipScope';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
 
@@ -555,9 +545,9 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
     </React.Fragment>
   );
 }
-// What a root row leads with: a prop's kind, or the CMS mark on a collection —
+// What a root row leads with: a prop's kind, the CMS mark on a collection —
 // a collection is a CMS collection to the person reading the list, as in the
-// left rail. Its section heading carries Astro's.
+// left rail, and its section heading carries Astro's — or a value's kind.
 function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly depth: number }) {
   const translate = useTranslate();
   if (depth > 0) {
@@ -573,7 +563,7 @@ function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly dept
       </span>
     );
   }
-  return undefined;
+  return <ValueKindIcon node={node} />;
 }
 
 // The end of every row of a picker that can open settings, filled only on a
@@ -727,50 +717,46 @@ function EntryNavigation({ entries }: { readonly entries: Entries }) {
 
 // What a component prop holds, as the icon its row leads with: words, a
 // number, a switch, attributes, an image or a list of items. Other kinds have
-// no icon of their own.
+// no icon of their own. The icons are the chips' own (src/ui/chipKind/chipIcons.tsx),
+// so a prop's row and a chip bound to it wear the same one.
+const PROP_KIND_ICONS: ReadonlyMap<string, { readonly kind: ChipKind; readonly title: MessageKey }> = new Map([
+  ['string', { kind: 'text', title: 'props.dataPicker.kind.text' }],
+  ['text', { kind: 'text', title: 'props.dataPicker.kind.text' }],
+  ['enum', { kind: 'text', title: 'props.dataPicker.kind.text' }],
+  ['number', { kind: 'number', title: 'props.dataPicker.kind.number' }],
+  ['boolean', { kind: 'boolean', title: 'props.dataPicker.kind.switch' }],
+  ['rest props', { kind: 'object', title: 'props.dataPicker.kind.attributes' }],
+  ['image', { kind: 'image', title: 'props.dataPicker.kind.image' }],
+  ['image url', { kind: 'image', title: 'props.dataPicker.kind.image' }],
+  ['list', { kind: 'list', title: 'props.dataPicker.kind.list' }],
+] as const);
+
 function PropKindIcon({ kind }: { readonly kind: string }) {
   const translate = useTranslate();
-  switch (kind) {
-    case 'string':
-    case 'text':
-    case 'enum':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.text')}>
-          <TextIcon size={11} />
-        </span>
-      );
-    case 'number':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.number')}>
-          <FieldNumberIcon size={11} />
-        </span>
-      );
-    case 'boolean':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.switch')}>
-          <FieldSwitchIcon size={11} />
-        </span>
-      );
-    case 'rest props':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.attributes')}>
-          <BracesIcon size={11} />
-        </span>
-      );
-    case 'image':
-    case 'image url':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.image')}>
-          <ElementImageIcon size={11} />
-        </span>
-      );
-    case 'list':
-      return (
-        <span className="dp-kind-icon" title={translate('props.dataPicker.kind.list')}>
-          <RepeatIcon size={11} />
-        </span>
-      );
-    default:
-      return undefined;
+  const shown = PROP_KIND_ICONS.get(kind);
+  if (shown === undefined) {
+    return undefined;
   }
+  const Icon = CHIP_KIND_ICONS[shown.kind];
+  return (
+    <span className="dp-kind-icon" title={translate(shown.title)} data-chip-kind={shown.kind}>
+      <Icon size={11} />
+    </span>
+  );
+}
+
+// A value of the file or a loop's item, as the icon a chip bound to it shows: a
+// list, an image, an object. A row whose kind is not known has none, never a guess.
+function ValueKindIcon({ node }: { readonly node: PickerNode }) {
+  const translate = useTranslate();
+  const value = chipValueOfNode(node);
+  if (!isDecisive(value.kind)) {
+    return undefined;
+  }
+  const Icon = CHIP_KIND_ICONS[value.kind];
+  return (
+    <span className="dp-kind-icon" title={chipKindWords(value, translate)} data-chip-kind={value.kind}>
+      <Icon size={11} />
+    </span>
+  );
 }

@@ -66,6 +66,8 @@ import {
   merge as centralMerge,
   more as centralMore,
   number as centralNumber,
+  mathScientific as centralMathScientific,
+  placeholder as centralPlaceholder,
   panelRight as centralPanelRight,
   paperclip as centralPaperclip,
   paragraph as centralParagraph,
@@ -551,3 +553,8 @@ export const FieldSwitchIcon = /* @__PURE__ */ centralIcon(centralToggle);
 export const VariableIcon = /* @__PURE__ */ centralIcon(centralVariables, 20);
 /** The paint brush the Style selectors rail draws (central `styles`): a CSS class. */
 export const PaintBrushIcon = /* @__PURE__ */ centralIcon(centralStyles, 20);
+
+// A value that is a function (central `math-scientific`): something the page calls, not data it shows.
+export const ValueFunctionIcon = /* @__PURE__ */ centralIcon(centralMathScientific);
+// A value whose kind is unknown or empty (central `placeholder`): a dashed box that claims nothing.
+export const ValueUnknownIcon = /* @__PURE__ */ centralIcon(centralPlaceholder);
