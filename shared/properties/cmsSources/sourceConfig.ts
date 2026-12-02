@@ -5,12 +5,14 @@
 // The contract later stages generate against:
 //   tableParser(options)  → a function with `source = { stacki: 1, kind: 'csv-file', delimiter, idColumn, header }`
 //   tableFile(file, opts) → file()'s loader spread, plus the same `source` (the wrapper's own parser hides the first)
-//   sheetLoader(options)  → a loader named 'stacki-sheet' with `source = { stacki: 1, kind: 'sheet-link', url, idColumn }`
+//   sheetLoader(options)  → a loader named 'stacki-sheet' with
+//                           `source = { stacki: 1, kind: 'sheet-link', url, idColumn, delimiter, header, snapshot? }`
 //   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers }`
 //   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url }`
 // Secrets appear only as `.env` names; a value never reaches a descriptor (facts §2).
 import { assert } from '../../core/assert';
 import { err, ok, type Result } from '../../core/result';
+import { parseSheetLink } from './sheet/sheetLink';
 import type { GeneratedSourceKind } from './sourceKinds';
 
 export const SOURCE_CONFIG_LIMITS = {
@@ -21,6 +23,7 @@ export const SOURCE_CONFIG_LIMITS = {
   headerNameCharsMax: 128,
   envNameCharsMax: 128,
   descriptorKeysMax: 16,
+  snapshotCharsMax: 512,
 } as const satisfies Record<string, number>;
 
 /** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
@@ -42,7 +45,16 @@ export interface SourceHeaderSecret {
 
 export type SourceConfig =
   | { readonly kind: 'csv-file'; readonly delimiter: TableDelimiter; readonly idColumn: string; readonly header: TableHeader }
-  | { readonly kind: 'sheet-link'; readonly url: string; readonly idColumn: string }
+  | {
+      readonly kind: 'sheet-link';
+      /** The CSV address the loader fetches (cmsSources/sheet/sheetLink.ts). */
+      readonly url: string;
+      readonly idColumn: string;
+      readonly delimiter: TableDelimiter;
+      readonly header: TableHeader;
+      /** The copy of the rows saved in the project, used when the sheet cannot be reached; undefined when none. */
+      readonly snapshot: string | undefined;
+    }
   | {
       readonly kind: 'rest-api';
       readonly url: string;
@@ -105,10 +117,32 @@ function csvConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfi
 function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
   const url = httpsURL(value['url']);
   const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
-  if (url === undefined || idColumn === undefined) {
+  const delimiter = DELIMITERS.find((candidate) => candidate === (value['delimiter'] ?? 'comma'));
+  const header = value['header'] ?? 'first-row';
+  const snapshot = value['snapshot'] === undefined ? ok(undefined) : snapshotPath(value['snapshot']);
+  if (url === undefined || idColumn === undefined || delimiter === undefined || !snapshot.ok) {
     return err('bad-field');
   }
-  return ok({ kind: 'sheet-link', url, idColumn });
+  // Only a link the Add source step would take: a public https address, never this computer or a private network.
+  if (!parseSheetLink(url).ok) {
+    return err('bad-field');
+  }
+  if (header !== 'first-row' && header !== 'none') {
+    return err('bad-field');
+  }
+  return ok({ kind: 'sheet-link', url, idColumn, delimiter, header, snapshot: snapshot.value });
+}
+
+// A snapshot's project-relative path: a .csv file inside the project; a descriptor naming another place is refused.
+function snapshotPath(input: unknown): Result<string, 'bad-field'> {
+  const path = boundedText(input, SOURCE_CONFIG_LIMITS.snapshotCharsMax);
+  if (path === undefined || !/\.csv$/i.test(path)) {
+    return err('bad-field');
+  }
+  if (path.startsWith('/') || path.includes('\\') || path.split('/').some((part) => part === '' || part === '.' || part === '..')) {
+    return err('bad-field');
+  }
+  return ok(path);
 }
 
 function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
