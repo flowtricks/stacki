@@ -13,6 +13,8 @@ import type { Attr, ImportDecl } from '../../../shared/page/pageNode';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
 import { assert } from '../../../shared/core/assert';
 import { componentReference } from './componentReference';
+import { canvasSpreadProp, instanceSpreads } from './canvasPropSpread';
+import type { AttributePlacement } from '../../../shared/engine/intent';
 import type { BoundCollectionProps, BoundPropText } from './canvasBoundText';
 import { leavesCopiesOut, loopCombinations, type ListCounter, type LoopHead } from './canvasBoundSites';
 import { boundLoopOf, expressionInLoops, parseBoundPath, type BoundTextBlock } from '../../editor/boundText';
@@ -40,7 +42,9 @@ export interface PropTextContext extends PropSiteContext {
   readonly file: string;
   readonly nodes: readonly PropNode[];
   readonly imports: readonly ImportDecl[];
-  readonly setProp: (nodeId: string, prop: string, value: Attr) => void;
+  /** The page's frontmatter after its imports: what an instance's spreads are read against. Absent, their values are not known. */
+  readonly frontmatter?: string | undefined;
+  readonly setProp: (nodeId: string, prop: string, value: Attr, placement?: AttributePlacement) => void;
   /**
    * Follows a prop the page sets to a binding (`body={aiCallout1.body}`) to the
    * string it comes from: typing then writes that source, as the same words
@@ -83,26 +87,37 @@ export async function canvasPropEdits(document: CanvasTextDocument, context: Pro
     if (!component || component.origin?.kind === 'package' || !scope) {
       continue;
     }
+    const spreads = instanceSpreads(instance, context);
     for (const site of await sites(component)) {
+      const spread = canvasSpreadProp(spreads, site.prop, { repeated });
+      if (spread.kind === 'unknown') {
+        continue;
+      }
       if (repeated) {
         edits.push(...(await loopedEdits({ instance, site, loops, ordered, scope, context })));
         continue;
       }
-      const followed = await followedBinding(instance, site, context);
+      // Words a spread passes stand in the attribute's place, which the spread beats or the tag does not write.
+      const followed = spread.kind === 'words' ? undefined : await followedBinding(instance, site, context);
       if (followed !== undefined) {
         edits.push(boundPropEdit({ instance, site, followed, scope, label: context.label }));
         continue;
       }
-      const value = shownValue(instance, component, site.prop);
+      const value = spread.kind === 'words' ? (usable(spread.value) ? spread.value : undefined) : shownValue(instance, component, site.prop);
       if (value === undefined) {
         continue;
       }
-      const shown = { instance, site, value, scope, setProp: context.setProp, label: context.label };
+      const shown = { instance, site, value, scope, setProp: placedSetProp(context.setProp, spread.placement), label: context.label };
       edits.push(...(site.kind === 'text' ? [textEdit(shown, site)] : htmlEdits(shown, site)));
     }
   }
   assert(edits.length <= EDITS_MAX + SITES_MAX * 8, 'Prop text stays within its bounds');
   return edits;
+}
+
+// The canvas's write, standing where the instance's spreads let it take effect.
+function placedSetProp(setProp: PropTextContext['setProp'], placement: AttributePlacement | undefined): PropTextContext['setProp'] {
+  return placement === undefined ? setProp : (nodeId, prop, value) => setProp(nodeId, prop, value, placement);
 }
 
 // A prop an instance inside a loop sets to an expression (`heading={feature.text}`). Each copy prints its own item's words, so

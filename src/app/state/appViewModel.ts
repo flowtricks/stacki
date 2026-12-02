@@ -14,7 +14,12 @@ import { resolveInstanceProps } from '../../editor/instanceProps';
 import { cleanError } from '../../lib/cleanError';
 import { findImportOf } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataScope';
+import type { EditorNode } from '../../editor/pageView';
+import { templateCodeNamesIn } from '../../editor/templateCodeRow';
 import type { TagOption } from '../../features/props/propNodeEditors';
+// A file window opens in its file's own grammar, the Files editor's table: an `.astro` file is markup, so its
+// `<style>` blocks get the CSS chips (codeChipTextOf). Every file but a stylesheet once opened as JavaScript.
+import { editorLanguageFor } from '../../features/files/fileLanguage';
 import { codeWindowFor, fileWindowIndentation, FRONTMATTER_SUBJECT, type CodeSubject, type CodeWindowState } from '../../features/code/codeWindowTarget';
 import { toEditorPageState } from '../../editor/pageState';
 import { readDynamicPaths, readProjectAsset } from '../../ipc/appBridge';
@@ -69,7 +74,7 @@ export function usePageOps(
  */
 export function loopScopeOf(
   model: { readonly extraFrontmatter?: string | undefined; readonly imports?: DataContext['imports'] | undefined },
-  selectedAncestors: readonly { readonly kind: string; readonly head?: string; readonly id: string }[],
+  selectedAncestors: readonly EditorNode[],
 ) {
   const loops = selectedAncestors.slice(0, -1).filter((node) => node.kind === 'map');
   return {
@@ -77,6 +82,8 @@ export function loopScopeOf(
     imports: model.imports || [],
     ancestorHeads: loops.map((node) => String(node.head)),
     ancestorIds: loops.map((node) => node.id),
+    // What the loops' callbacks and the functions around the selection declare, `const label = …`: in scope inside them.
+    ancestorCode: templateCodeNamesIn(selectedAncestors.slice(0, -1).filter((node) => node.kind === 'map' || node.kind === 'function')),
   };
 }
 
@@ -313,7 +320,7 @@ export function useCodeWindow(
           kind: 'file',
           rel,
           title: name,
-          language: /\.css$/i.test(name) ? 'css' : 'javascript',
+          language: editorLanguageFor(name),
           ...fileWindowIndentation(rel),
         });
       } catch (error: unknown) {
@@ -366,7 +373,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           area: 'src',
           rel: symbol.rel,
           title: symbol.rel,
-          language: /\.css$/i.test(symbol.rel) ? 'css' : 'javascript',
+          language: editorLanguageFor(symbol.rel),
           ...fileWindowIndentation(symbol.rel),
           revealLine: symbol.line,
         });
@@ -394,7 +401,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           area: 'src',
           rel,
           title: rel,
-          language: /\.css$/i.test(rel) ? 'css' : 'javascript',
+          language: editorLanguageFor(rel),
           ...fileWindowIndentation(rel),
           ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now() }),
         });

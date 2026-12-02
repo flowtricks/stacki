@@ -2,7 +2,10 @@
 // number of release files and nothing a person reads. Method: for every language, load the
 // assembled index (what Studio and a release carry) and the Stacki source index, and hold their
 // messages equal key for key; then check that only the standalone namespaces stay files of their
-// own, that quotes, backslashes and line breaks survive, and that a broken inventory stops.
+// own, that quotes, backslashes and line breaks survive, and that a broken inventory stops. Every
+// language but English lists its values in English's key order and spells no key, which keeps the
+// release under the size installed clients accept; a language whose keys differ from English's
+// stops the assemble, and a generated module that no longer lines up with English throws on load.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -28,7 +31,10 @@ test('every assembled language holds exactly the messages its Stacki source does
     assert.deepEqual((await readdir(assembled)).sort(), ['index.ts', ...STANDALONE_NAMESPACES.map((namespace) => `${namespace}.ts`)].sort(), name);
     assert.deepEqual(await messagesOf(path.join(assembled, 'index.ts')), await messagesOf(path.join(root, CATALOG_ROOT, name, 'index.ts')), name);
     const text = await readFile(path.join(assembled, 'index.ts'), 'utf8');
-    assert.match(text, name === 'en' ? /satisfies CatalogOf<string>;\n\nexport type MessageKey/ : /satisfies CatalogOf<MessageKey>;\n$/, name);
+    assert.match(text, name === 'en' ? /satisfies CatalogOf<string>;\n\nexport type MessageKey/ : /\} as CatalogOf<MessageKey>;\n$/, name);
+    if (name !== 'en') {
+      assert.doesNotMatch(text, /^ {2}'[a-z]+\.[\w.]+': /m, `${name} spells no key: English holds them`);
+    }
   }
 });
 
@@ -54,6 +60,39 @@ test('awkward characters survive the merge, and other files are copied as they a
     assert.match(bundle, / {2}\.\.\.studio,\n\} as const/);
     await writeFile(path.join(english, 'merged.ts'), bundle.replace(/^import .*\n/gm, '').replace('...studio,', "'studio.title': 'Studio',"));
     assert.deepEqual(await messagesOf(path.join(english, 'merged.ts')), { ...messages, 'studio.title': 'Studio' });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('a language whose keys differ from English stops the assemble, and a stale module throws on load', async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), 'stacki-catalog-order-'));
+  try {
+    const write = async (locale: string, messages: Record<string, unknown>): Promise<void> => {
+      const directory = path.join(folder, CATALOG_ROOT, locale);
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, 'index.ts'), `export const messages = ${JSON.stringify(messages)};\n`);
+    };
+    await write('en', { 'a.first': 'First', 'a.plural': { one: 'one file', other: '{count} files' }, 'a.last': 'Last' });
+    await write('fr', { 'a.last': 'Dernier', 'a.first': 'Premier', 'a.plural': { one: 'un fichier', other: '{count} fichiers' } });
+    const inventory = [`${CATALOG_ROOT}en/index.ts`, `${CATALOG_ROOT}fr/index.ts`];
+    const plan = await planCatalogs(folder, inventory);
+    const french = plan.bundles.get(`${CATALOG_ROOT}fr/index.ts`);
+    assert.ok(french);
+    assert.ok(french.indexOf("'Premier'") < french.indexOf("'un fichier'"), 'values follow English order, not the source order');
+    assert.ok(french.indexOf("'un fichier'") < french.indexOf("'Dernier'"));
+    // A module is imported once per path, so each broken language gets a folder of its own.
+    await write('de', { 'a.first': 'Erste', 'a.last': 'Letzte' });
+    await assert.rejects(
+      planCatalogs(folder, [...inventory, `${CATALOG_ROOT}de/index.ts`]),
+      /de has 2 messages outside its standalone namespaces; English has 3/,
+    );
+    await write('it', { 'a.first': 'Primo', 'a.other': 'Altro', 'a.last': 'Ultimo' });
+    await assert.rejects(planCatalogs(folder, [...inventory, `${CATALOG_ROOT}it/index.ts`]), /it has no message for a\.plural/);
+    // The load-time check: a values list that no longer lines up with English refuses to label anything.
+    const stale = french.replace("'Premier',\n", '');
+    assert.notEqual(stale, french);
+    assert.match(stale, /throw new Error\('The fr catalog does not line up with the English one/);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

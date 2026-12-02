@@ -1,8 +1,9 @@
 // Sanity rich text (Portable Text) to and from the HTML Stacki's rich text field
 // edits, so a CMS's rich text uses the same editor as a project's.
 //
-//   Blocks   a paragraph, heading or quote is one block with its style; a list
-//            item is a block with `listItem` (bullet or number) and `level`.
+//   Blocks   a paragraph, heading or quote is one block with its style (a quote of
+//            several paragraphs is a block each); a list item is a block with
+//            `listItem` (bullet or number) and `level`, one deeper per nested list.
 //   Marks    bold, italic, underline, strike and code are decorators; a link is
 //            an annotation, a `markDefs` entry the text's marks point at.
 //
@@ -36,8 +37,10 @@ const BLOCK_STYLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
 // Blocks one rich text may hold, and elements read from one edit.
 export const PORTABLE_TEXT_BLOCKS_MAX = 2000;
 const NODES_MAX = 50_000;
+// Sanity's lists nest a few levels; deeper ones are read as the deepest.
+const LIST_LEVELS_MAX = 8;
 
-/** Portable Text as HTML; list items are gathered into their lists. */
+/** Portable Text as HTML; list items are gathered into their lists, nested as their levels say. */
 export function portableTextHTML(value: RemoteValue | undefined): string {
   const blocks = (remoteList(value) ?? []).flatMap((item) => {
     const block = remoteObject(item);
@@ -45,25 +48,41 @@ export function portableTextHTML(value: RemoteValue | undefined): string {
   });
   assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'Rich text stays within its block bound');
   let html = '';
-  let list: string | undefined;
+  // The lists open around the next item, outermost first; each holds one open item.
+  const open: ('ul' | 'ol')[] = [];
+  const closeTo = (depth: number) => {
+    while (open.length > depth) {
+      html += `</li></${open.pop()}>`;
+    }
+  };
   for (const block of blocks) {
     const item = block['listItem'];
     const tag = item === 'number' ? 'ol' : item === 'bullet' ? 'ul' : undefined;
-    if (list !== tag) {
-      html += list ? `</${list}>` : '';
-      html += tag ? `<${tag}>` : '';
-      list = tag;
-    }
     const inner = spansHTML(block);
-    if (tag) {
-      html += `<li>${inner}</li>`;
-    } else {
+    if (tag === undefined) {
+      closeTo(0);
       const style = typeof block['style'] === 'string' ? block['style'] : 'normal';
       const element = BLOCK_STYLES.includes(style) ? style : 'p';
       html += `<${element}>${inner}</${element}>`;
+      continue;
     }
+    const level = typeof block['level'] === 'number' ? Math.trunc(block['level']) : 1;
+    // A list opens inside the item before it, so an item is at most one deeper than that one.
+    const depth = Math.min(Math.max(level, 1), open.length + 1, LIST_LEVELS_MAX);
+    closeTo(depth);
+    if (open.length === depth && open[depth - 1] !== tag) {
+      closeTo(depth - 1);
+    }
+    if (open.length === depth) {
+      html += '</li>';
+    } else {
+      open.push(tag);
+      html += `<${tag}>`;
+    }
+    html += `<li>${inner}`;
   }
-  return html + (list ? `</${list}>` : '');
+  closeTo(0);
+  return html;
 }
 
 /** HTML from the rich text field back to Portable Text, keeping non-text members. */
@@ -89,16 +108,13 @@ export function htmlPortableText(
   };
   for (const node of Array.from(template.content.childNodes)) {
     const tag = isElement(node) ? node.localName : undefined;
-    if (tag === 'ul' || tag === 'ol') {
+    if (isElement(node) && (tag === 'ul' || tag === 'ol')) {
       flush();
-      for (const item of Array.from(node.childNodes)) {
-        const listItem = tag === 'ol' ? 'number' : 'bullet';
-        blocks.push(blockOf(Array.from(item.childNodes), { style: 'normal', listItem }, { ...context, tick }));
-      }
-    } else if (tag !== undefined && ['p', 'div', ...BLOCK_STYLES].includes(tag)) {
+      blocks.push(...listBlocks(node, { ...context, tick }));
+    } else if (tag !== undefined && ['p', 'div', 'pre', ...BLOCK_STYLES].includes(tag)) {
       flush();
       const style = BLOCK_STYLES.includes(tag) ? tag : 'normal';
-      blocks.push(blockOf(Array.from(node.childNodes), { style }, { ...context, tick }));
+      blocks.push(...styledBlocks(Array.from(node.childNodes), style, { ...context, tick }));
     } else {
       loose.push(node);
     }
@@ -107,6 +123,60 @@ export function htmlPortableText(
   const kept = (remoteList(previous) ?? []).filter((item) => remoteObject(item)?.['_type'] !== 'block');
   assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'An edit stays within the block bound');
   return [...blocks, ...kept];
+}
+
+// A list's items in reading order, each nested list's items one level deeper, after the item that holds it.
+function listBlocks(list: Element, reading: Reading): RemoteValue[] {
+  const blocks: RemoteValue[] = [];
+  const entries = (of: Element, level: number) => Array.from(of.childNodes, (node) => ({ node, level, listItem: of.localName === 'ol' ? 'number' : 'bullet' }));
+  const queue = entries(list, 1);
+  while (queue.length > 0) {
+    const next = queue.shift();
+    assert(next !== undefined, 'A queued list entry exists');
+    reading.tick();
+    const { node, level, listItem } = next;
+    if (!isElement(node) && (node.textContent ?? '').trim() === '') {
+      continue;
+    }
+    const children = isElement(node) ? Array.from(node.childNodes) : [node];
+    const own = children.filter((child) => !isList(child));
+    blocks.push(blockOf(inLines(own, reading), { style: 'normal', listItem, level }, reading));
+    queue.unshift(...children.filter(isList).flatMap((nested) => entries(nested, Math.min(level + 1, LIST_LEVELS_MAX))));
+  }
+  return blocks;
+}
+
+// A quote (or any block) of several paragraphs is a block for each; its words alone are one.
+function styledBlocks(nodes: readonly Node[], style: string, reading: Reading): RemoteValue[] {
+  if (!nodes.some((node) => isParagraph(node) || isList(node))) {
+    return [blockOf(nodes, { style }, reading)];
+  }
+  return nodes.flatMap((node): RemoteValue[] => {
+    if (isList(node)) {
+      return listBlocks(node, reading);
+    }
+    const words = isParagraph(node) ? Array.from(node.childNodes) : [node];
+    return (node.textContent ?? '').trim() === '' ? [] : [blockOf(words, { style }, reading)];
+  });
+}
+
+// An item's paragraphs read as lines of it, so the words of one never run into the next.
+function inLines(nodes: readonly Node[], reading: Reading): readonly Node[] {
+  return nodes.flatMap((node, index): Node[] => {
+    if (!isParagraph(node)) {
+      return [node];
+    }
+    const before = index > 0 && (nodes[index - 1]?.textContent ?? '').trim() !== '';
+    return [...(before ? [reading.document.createElement('br')] : []), ...Array.from(node.childNodes)];
+  });
+}
+
+function isList(node: Node): node is Element {
+  return isElement(node) && (node.localName === 'ul' || node.localName === 'ol');
+}
+
+function isParagraph(node: Node): node is Element {
+  return isElement(node) && node.localName === 'p';
 }
 
 function spansHTML(block: Fields): string {
@@ -148,7 +218,11 @@ interface Reading {
 // Sanity's name for a block's annotation definitions (links), written as it spells it.
 const MARK_DEFINITIONS = 'markDefs';
 
-function blockOf(nodes: readonly Node[], shape: { readonly style: string; readonly listItem?: string }, reading: Reading): RemoteValue {
+function blockOf(
+  nodes: readonly Node[],
+  shape: { readonly style: string; readonly listItem?: string; readonly level?: number },
+  reading: Reading,
+): RemoteValue {
   const children: Fields[] = [];
   const definitions: Fields[] = [];
   const queue: { readonly node: Node; readonly marks: readonly string[] }[] = nodes.map((node) => ({
@@ -178,7 +252,7 @@ function blockOf(nodes: readonly Node[], shape: { readonly style: string; readon
     _type: 'block',
     _key: reading.key(),
     style: shape.style,
-    ...(shape.listItem === undefined ? {} : { listItem: shape.listItem, level: 1 }),
+    ...(shape.listItem === undefined ? {} : { listItem: shape.listItem, level: shape.level ?? 1 }),
     [MARK_DEFINITIONS]: definitions,
     children: children.length > 0 ? children : [span('', [], reading)],
   };

@@ -1,5 +1,5 @@
 // Design mode (experimental, removable: docs/design-mode/REMOVE.md): the canvas from the click until the window is on
-// the copy. It shows every frame at once (a skeleton for one with no kept document yet), says the site is being
+// the copy. It shows every frame at once (its plain page background for one with no kept document yet), says the site is being
 // copied, and offers to cancel. Nothing in it is edited: there is no copy to edit yet.
 import { useEffect, useRef, useState } from 'react';
 import type { DesignFrameView } from '../../../shared/ipc/designSession';

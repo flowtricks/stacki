@@ -4,6 +4,7 @@ import { ENGLISH_TRANSLATE } from '../../../../shared/properties/i18n/englishTra
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { clipOptions } from '../BackgroundSection';
 import { DISPLAY_VALUES, displayMenuLabel } from '../DisplayControl';
+import { keywordIcon } from '../keywordIcons';
 import { BLEND_MODES, cursorOptions, eventsOptions, outlineOptions } from '../EffectsKit';
 import { FIT_OPTIONS } from '../ObjectFitFields';
 import { POSITION_PRESETS } from '../PositionSection';
@@ -76,7 +77,7 @@ const overflow: KeywordProperty = { options: (translate) => fromKeyed(OVERFLOW_S
 /** Every keyword property a chip offers, and where the panel keeps its options. */
 export const KEYWORD_PROPERTIES = {
   display: {
-    options: () => DISPLAY_VALUES.map((value) => ({ value, text: displayMenuLabel(value), icon: undefined })),
+    options: () => DISPLAY_VALUES.map((value) => ({ value, text: displayMenuLabel(value), icon: keywordIcon('display', value) })),
     // The panel's bar: Block, Flex, Grid, then None in its fourth slot; the inline set is its menu.
     segments: () => ['block', 'flex', 'grid', 'none'],
   },

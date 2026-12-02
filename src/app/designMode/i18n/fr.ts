@@ -17,7 +17,6 @@ export const designModeFr: DesignCatalog = {
   'frame.renameLabel': 'Nom du cadre',
   'frame.width': 'Largeur du cadre en pixels',
   'board.title': 'Cadres',
-  'frame.loading': 'Dessin de ce cadre',
   'menu.duplicate': 'Dupliquer',
   'menu.label': 'Actions du cadre',
   'toast.lastFrame': 'Le canevas garde au moins un cadre.',

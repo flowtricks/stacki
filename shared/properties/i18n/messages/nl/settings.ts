@@ -19,24 +19,36 @@ export const messages = {
   'settings.agents.field.tooMany': 'Dat zijn meer tools dan een agent kan opsommen.',
   'settings.agents.form.cancel': 'Annuleren',
   'settings.agents.form.claudeModel': 'Claude-model',
+  'settings.agents.form.claudeOnly': 'Alleen Claude',
+  'settings.agents.form.claudeOnlyTip': 'Alleen Claude leest deze lijst. Een Codex-agent werkt met de tools die zijn Codex-sessie toestaat.',
   'settings.agents.form.codexModel': 'Codex-model',
-  'settings.agents.form.codexModelHint': 'Een Codex-model-id. Elke CLI noemt zijn modellen anders, dus elk heeft een eigen veld.',
   'settings.agents.form.create': 'Agent maken',
   'settings.agents.form.description': 'Wanneer te gebruiken',
-  'settings.agents.form.descriptionHint': 'Eén regel. Beide CLI’s lezen die om te beslissen wanneer ze werk aan deze agent overdragen.',
+  'settings.agents.form.descriptionHint':
+    'Claude gebruikt dit om te bepalen wanneer de agent wordt aangeroepen, en Codex ook. Schrijf één regel over de taak, bijvoorbeeld “Controleert gewijzigde code op fouten”.',
+  'settings.agents.form.descriptionPlaceholder': 'Controleert gewijzigde code op fouten',
+  'settings.agents.form.discard.body': 'Wat je in deze agent hebt gewijzigd, is niet opgeslagen.',
+  'settings.agents.form.discard.confirm': 'Wijzigingen negeren',
+  'settings.agents.form.discard.keep': 'Doorgaan met bewerken',
+  'settings.agents.form.discard.title': 'Je wijzigingen negeren?',
   'settings.agents.form.editTitle': '{name} bewerken',
   'settings.agents.form.instructions': 'Instructies',
   'settings.agents.form.intro': 'Stacki schrijft uit deze velden een bestand voor Claude en een voor Codex, zodat beide agents hetzelfde blijven.',
+  'settings.agents.form.model': 'Model', // same
+  'settings.agents.form.modelClaude': 'Claude', // same
+  'settings.agents.form.modelCodex': 'Codex', // same
   'settings.agents.form.modelDefault': 'Standaard',
+  'settings.agents.form.modelHint':
+    'Welk model deze agent uitvoert. Elke CLI noemt haar modellen anders, dus elke heeft een eigen veld. Standaard gebruikt het model van de chat zelf.',
+  'settings.agents.form.moreAbout': 'Meer over {label}',
   'settings.agents.form.name': 'Naam',
-  'settings.agents.form.nameHint': 'Ook de naam van beide bestanden.',
+  'settings.agents.form.nameHint': 'Kleine letters, cijfers en streepjes. Het is ook de naam van beide bestanden.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same
   'settings.agents.form.save': 'Beide bestanden opslaan',
   'settings.agents.form.title': 'Nieuwe agent',
   'settings.agents.form.tools': 'Tools', // same
   'settings.agents.form.toolsHint':
-    'Alleen voor Claude, gescheiden door komma’s; leeg staat elke tool toe. Codex heeft geen toollijst per agent, dus zijn agent houdt elke tool.',
-  'settings.agents.form.toolsPlaceholder': 'Read, Grep, Glob', // same
+    'De tools die Claude met deze agent mag gebruiken. Laat leeg om Claudes standaardtools te geven. Codex-agents gebruiken deze lijst niet: ze werken met de tools die de Codex-sessie toestaat.',
   'settings.agents.list.info':
     'Een opgeslagen helper voor je AI-chat met een eigen taak, zoals een tekstredacteur of een reviewer voor toegankelijkheid. Kies er een als je chat. Opgeslagen in .claude/agents en .codex/agents.',
   'settings.agents.list.title': 'Agents', // same
@@ -70,6 +82,59 @@ export const messages = {
   'settings.agents.template.role': 'Je bent een gerichte helper voor dit project. Beschrijf het werk dat deze agent doet.',
   'settings.agents.template.steps':
     'Stappen:\n1. Lees de bestanden die de taak noemt.\n2. Doe het werk en houd wijzigingen klein.\n3. Controleer het resultaat.',
+  'settings.agents.tools.add': 'Voeg je eigen toe…',
+  'settings.agents.tools.addTip': 'Typ de exacte naam van een tool, zoals mcp__github__create_issue, of een regel zoals Bash(git status:*), en druk op Enter.',
+  'settings.agents.tools.addTyped': '“{name}” toevoegen',
+  'settings.agents.tools.addTyping': 'Typ een toolnaam en druk op Enter',
+  'settings.agents.tools.agent': 'Werk doorgeven aan andere agents',
+  'settings.agents.tools.agentTip': 'Start een andere agent voor een deel van de taak, met de eigen tools van die agent.',
+  'settings.agents.tools.bash': 'Terminalcommando’s uitvoeren',
+  'settings.agents.tools.bashTip':
+    'Voert elk commando uit in een terminal, zoals npm of git. Let op: een commando kan alles in je project wijzigen of verwijderen.',
+  'settings.agents.tools.caution': 'Kan je project wijzigen',
+  'settings.agents.tools.cautionCommands': 'Let op: dit voert terminalcommando’s uit, die alles in je project kunnen wijzigen of verwijderen.',
+  'settings.agents.tools.cautionFiles': 'Let op: dit wijzigt bestanden in je project.',
+  'settings.agents.tools.customPlaceholder': 'mcp__server__tool of Bash(git status:*)',
+  'settings.agents.tools.edit': 'Bestanden bewerken',
+  'settings.agents.tools.editTip': 'Wijzigt een deel van een bestand. Let op: het wijzigt je project.',
+  'settings.agents.tools.error.duplicate': 'Die tool is al gekozen.',
+  'settings.agents.tools.error.format': 'Dat is geen toolnaam. Gebruik een naam zoals Read of mcp__server__tool, of een regel zoals Bash(git status:*).',
+  'settings.agents.tools.error.tooLong': 'Een toolnaam is maximaal {count} tekens lang.',
+  'settings.agents.tools.error.tooMany': 'Een agent kan maximaal {count} tools vermelden.',
+  'settings.agents.tools.glob': 'Bestanden zoeken op naam',
+  'settings.agents.tools.globTip': 'Toont de bestanden waarvan de naam bij een patroon past, zoals elk .astro-bestand.',
+  'settings.agents.tools.grep': 'Zoeken in bestanden',
+  'settings.agents.tools.grepTip': 'Vindt woorden en code in de bestanden van het project.',
+  'settings.agents.tools.group.change': 'Bestanden wijzigen',
+  'settings.agents.tools.group.connected': 'Gekoppelde tools',
+  'settings.agents.tools.group.delegate': 'Delegeren',
+  'settings.agents.tools.group.look': 'Bestanden bekijken',
+  'settings.agents.tools.group.own': 'Je eigen',
+  'settings.agents.tools.group.presets': 'Snelle keuzes',
+  'settings.agents.tools.group.run': 'Commando’s uitvoeren',
+  'settings.agents.tools.group.web': 'Het web doorzoeken',
+  'settings.agents.tools.menu': 'Tools', // same
+  'settings.agents.tools.notebookEdit': 'Notebooks bewerken',
+  'settings.agents.tools.notebookEditTip': 'Wijzigt de cellen van een Jupyter-notebook. Let op: het wijzigt je project.',
+  'settings.agents.tools.placeholder': 'Standaardtools',
+  'settings.agents.tools.preset.commands': 'Kan commando’s uitvoeren',
+  'settings.agents.tools.preset.commandsTip':
+    'Alles wat “Kan bestanden bewerken” heeft, plus Bash om terminalcommando’s uit te voeren. Druk opnieuw om deze tools weg te halen.',
+  'settings.agents.tools.preset.edit': 'Kan bestanden bewerken',
+  'settings.agents.tools.preset.editTip':
+    'Alles wat “Alleen lezen” heeft, plus Edit en Write om bestanden te wijzigen. Druk opnieuw om deze tools weg te halen.',
+  'settings.agents.tools.preset.readOnly': 'Alleen lezen',
+  'settings.agents.tools.preset.readOnlyTip': 'Kan bestanden bekijken maar nooit wijzigen: Read, Grep en Glob. Druk opnieuw om deze tools weg te halen.',
+  'settings.agents.tools.read': 'Bestanden lezen',
+  'settings.agents.tools.readTip': 'Opent een bestand en leest het.',
+  'settings.agents.tools.server': 'Alle tools van {server}',
+  'settings.agents.tools.serverTip': 'Elke tool die de server {server} biedt, zoals ingesteld in Instellingen > MCP.',
+  'settings.agents.tools.webFetch': 'Webpagina’s openen',
+  'settings.agents.tools.webFetchTip': 'Leest een webpagina vanaf het adres.',
+  'settings.agents.tools.webSearch': 'Op het web zoeken',
+  'settings.agents.tools.webSearchTip': 'Zoekt op het web en leest de resultaten.',
+  'settings.agents.tools.write': 'Bestanden maken of vervangen',
+  'settings.agents.tools.writeTip': 'Schrijft een heel bestand, nieuw of over een oud bestand heen. Let op: het wijzigt je project.',
   'settings.agents.truncated': 'Dit project heeft meer agents dan hier worden getoond.',
   'settings.audits.rules.px': 'px buiten variabelen',
   'settings.audits.phrases.info': 'Een enkel woord moet de hele tekst zijn om te tellen; meerdere woorden mogen een deel ervan zijn.',
@@ -239,6 +304,9 @@ export const messages = {
   'settings.editor.section.code': 'Code', // same
   'settings.editor.section.general': 'Algemeen',
   'settings.editor.section.privacy': 'Privacy', // same
+  'settings.editor.serverStatus.info':
+    'Toont een klein stipje naast het adres met de status van het voorbeeld, plus opties om het te starten, te stoppen of opnieuw te starten. Zonder dit verschijnt het stipje alleen als het voorbeeld stopt of traag start.',
+  'settings.editor.serverStatus.label': 'Serverstatus tonen',
   'settings.editor.sound.label': 'Interfacegeluiden',
   'settings.empty.audits': 'Open een project om de audits te configureren.',
   'settings.empty.breakpoints': 'Open een project om de breakpoints in te stellen.',
@@ -448,7 +516,7 @@ export const messages = {
   'settings.mcp.add.docs': 'Installatiegids voor {name}',
   'settings.mcp.add.name': 'Servernaam',
   'settings.mcp.add.option.projectRef': 'Projectreferentie (optioneel)',
-  'settings.mcp.add.paste.placeholder': 'Of plak een commando, URL of npx-regel',
+  'settings.mcp.add.paste.placeholder': 'Plak een commando of URL',
   'settings.mcp.add.option.url': 'De URL van je server',
   'settings.mcp.add.provider.label': 'Toevoegen via een provider',
   'settings.mcp.add.provider.placeholder': 'Provider', // same
@@ -463,6 +531,8 @@ export const messages = {
   'settings.mcp.add.title': 'Een server toevoegen',
   'settings.mcp.agent.claude': 'Claude Code', // same
   'settings.mcp.cancel': 'Annuleren',
+  'settings.mcp.code.hide': 'Servers tonen',
+  'settings.mcp.code.show': 'Code tonen',
   'settings.mcp.codex.add.body': 'Bewerkt ~/.codex/config.toml, gedeeld door alle projecten. Alleen dit item verandert.',
   'settings.mcp.codex.add.confirm': 'Toevoegen aan Codex',
   'settings.mcp.codex.add.title': '{name} toevoegen aan Codex?',
@@ -523,7 +593,10 @@ export const messages = {
   'settings.mcp.error.tooLarge': 'Het bestand is te groot om hier te bewerken.',
   'settings.mcp.error.unmappable': 'Codex kan dit verbindingstype of deze secretverwijzing niet gebruiken.',
   'settings.mcp.error.unreadable': 'Het bestand kan niet worden gelezen. Herstel het in de JSON-weergave.',
-  'settings.mcp.intro': 'Opgeslagen in .mcp.json',
+  'settings.mcp.file.copied': 'Gekopieerd',
+  'settings.mcp.file.copy': 'De bestandsnaam kopiëren',
+  'settings.mcp.file.open': '{file} openen',
+  'settings.mcp.file.tip': 'MCP-servers worden in dit bestand opgeslagen.',
   'settings.mcp.info': 'MCP-servers geven je AI-tools extra mogelijkheden, zoals het lezen van je CMS of je ontwerpen.',
   'settings.mcp.invalid.line': 'Dit item kan hier niet worden getoond',
   'settings.mcp.invalid.open': 'De JSON-weergave openen',
@@ -639,9 +712,6 @@ export const messages = {
   'settings.mcp.unavailable': 'Herstart Stacki om MCP-servers te gebruiken.',
   'settings.mcp.value.hide': '{name} verbergen',
   'settings.mcp.value.show': '{name} tonen',
-  'settings.mcp.view.json': 'JSON', // same
-  'settings.mcp.view.label': 'Weergave',
-  'settings.mcp.view.ui': 'Servers', // same
   'settings.hosted.mcp.info':
     'MCP-servers staan in de .mcp.json van het project, die agents op je computer lezen. Gehoste Studio kan ze nog niet tonen of bewerken.',
   'settings.hosted.mcp.line': 'Nog niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',
@@ -736,7 +806,8 @@ export const messages = {
   'settings.audits.rules.sizesLabel': 'Breedtes en hoogtes markeren',
   'settings.audits.rules.sizesInfo': 'width, height, inline-size, block-size, met min en max',
   'settings.audits.rules.unitLabel': '{units} markeren',
-  'settings.audits.rules.unitInfo': 'Uit: {units}-waarden mogen zonder variabele',
+  'settings.audits.rules.unitInfoFlagged': 'Aan: {units}-waarden in de eigenschappen hieronder hebben een variabele nodig',
+  'settings.audits.rules.unitInfoAllowed': 'Uit: {units}-waarden mogen zonder variabele',
   'settings.audits.properties.title': 'Eigenschappen die variabelen nodig hebben',
   'settings.audits.properties.add': 'Voeg een eigenschap toe, of padding* voor elke padding',
   'settings.audits.allowed.title': 'Onbewerkte waarden die prima zijn',

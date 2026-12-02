@@ -12,6 +12,7 @@ import { htmlLanguage } from '@codemirror/lang-html';
 import { javascriptLanguage, tsxLanguage } from '@codemirror/lang-javascript';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import { tomlLanguage } from './tomlSyntax';
+import { robotsLanguage } from './robotsSyntax';
 import type { Parser, Tree } from '@lezer/common';
 import { highlightTree, tagHighlighter, tags as t, type Tag } from '@lezer/highlight';
 import { assert } from '../../shared/core/assert';
@@ -35,7 +36,7 @@ export interface CodeToken {
 /** A line of tokens. Joining a line's texts gives the source line, without its break. */
 export type CodeLine = readonly CodeToken[];
 
-export type CodeLanguage = 'astro' | 'commit' | 'css' | 'html' | 'javascript' | 'json' | 'markdown' | 'shell' | 'toml' | 'typescript';
+export type CodeLanguage = 'astro' | 'commit' | 'css' | 'html' | 'javascript' | 'json' | 'markdown' | 'robots' | 'shell' | 'toml' | 'typescript';
 
 export const CODE_TOKEN_RULES: readonly { readonly tag: Tag | readonly Tag[]; readonly style: CodeTokenStyle }[] = [
   { tag: [t.keyword, t.modifier], style: { color: '#c792ea' } },
@@ -290,6 +291,8 @@ function grammarFor(language: Exclude<CodeLanguage, 'astro' | 'commit' | 'shell'
       return markdownLanguage;
     case 'toml':
       return tomlLanguage;
+    case 'robots':
+      return robotsLanguage;
     case 'json':
       return javascriptLanguage;
     case 'javascript':

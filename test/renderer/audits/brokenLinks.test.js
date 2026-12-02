@@ -128,6 +128,7 @@ const asked = [];
 const io = (over = {}) => ({
   readFile: async (file) => readOf(FILES[file]),
   readText: async (rel) => (rel === 'astro.config.mjs' ? 'export default {}' : undefined),
+  fileExists: async () => false,
   listAssets: async () => ({ ok: true, value: [] }),
   imageSize: async () => undefined,
   renderPage: async (route) => {

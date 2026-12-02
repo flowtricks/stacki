@@ -44,10 +44,34 @@ import { entryImage, projectImage, withInferredReferences, type RecordCollection
 
 export { projectImage };
 import { globMatcher, listEntries, writeEntry, type ContentCollection, type Entry } from './contentEntries';
+import type { ParserRunner } from './sources/buildCheck';
+import { collectionSourceOf, isListedSource, withBuildChecks } from './sources/collectionSources';
 import { applyRename, entryRenameLock, planRename } from './contentRefs';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described, messageRef, type Described } from '../../shared/properties/i18n/messageRef';
 import { ENTRY_SLUG_LIMITS, splitEntryId, type EntrySlug } from '../../shared/properties/entrySlug';
+import { rowOrderIsPageOrder } from '../../shared/properties/cmsSources/astroSupport';
+import type {
+  CellInput,
+  CsvGesture,
+  CsvSourceSpec,
+  SourcePlan,
+  SourcePlanRequest,
+  SourceStart,
+  SourceStep,
+  StepDirection,
+  TablePreview,
+  TablePreviewRequest,
+} from '../../shared/properties/cmsSources/csvSourceContract';
+import { installedAstroVersion } from './sources/astroInstalled';
+import { csvSourceService } from './sources/csvSourceService';
+import { sheetSourceService } from './sources/sheet/sheetSourceService';
+import type { SheetEdit, SheetPreview, SheetRead, SheetRefreshed, SheetStatus } from '../../shared/properties/cmsSources/sheet/sheetSourceContract';
+import type { SafeFetch } from '../lib/safeFetch/safeFetch';
+import { planRestSource } from './sources/rest/restSourcePlan';
+import { feedSourceService, type FeedNetwork, type FeedSourceService } from './sources/feed/feedSourceService';
+import type { FeedEditRequest, FeedPreview, FeedReadRequest, FeedRefreshAnswer } from '../../shared/properties/cmsSources/feedSourceContract';
+import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
   readonly collections: () => Promise<RemoteCollection[]>;
@@ -65,6 +89,22 @@ export interface AstroRemoteService {
   /** A collection's settings (astroCollectionSettings.ts), and a change to them. */
   readonly settings: (name: string) => Promise<CollectionSettings>;
   readonly changeSettings: (name: string, change: SettingsChange) => Promise<CollectionSettings>;
+  /** The Add source dialog's reads (cmsSources/csvSourceContract.ts). */
+  readonly sourceStart: () => Promise<SourceStart>;
+  readonly tablePreview: (request: TablePreviewRequest) => Promise<TablePreview>;
+  readonly sourcePlan: (request: SourcePlanRequest) => Promise<SourcePlan>;
+  /** Adds or removes a CSV source as its reviewed plan said; one undo step each. */
+  readonly sourceAdd: (spec: CsvSourceSpec, revision: string) => Promise<SourceStep>;
+  readonly sourceRemove: (collection: string, revision: string) => Promise<SourceStep>;
+  /** One gesture on a CSV source's table: one write, one undo step. */
+  readonly tableEdit: (collection: string, gesture: CsvGesture) => Promise<SourceStep>;
+  readonly sourceRevert: (token: string, direction: StepDirection) => Promise<SourceStep>;
+  /** A Google Sheet or CSV link source's preview and status, and its edits (sources/sheet/sheetSourceService.ts). */
+  readonly sheetRead: (request: SheetRead) => Promise<SheetPreview | SheetStatus>;
+  readonly sheetEdit: (request: SheetEdit) => Promise<SourceStep | SheetRefreshed>;
+  /** A feed source's reads and changes (cmsSources/feedSourceContract.ts, sources/feed/feedSourceService.ts). */
+  readonly feedRead: (request: FeedReadRequest) => Promise<FeedPreview>;
+  readonly feedEdit: (request: FeedEditRequest) => Promise<SourceStep | FeedRefreshAnswer>;
 }
 
 /**
@@ -75,6 +115,20 @@ export interface AstroRemoteService {
 export interface AstroRemoteHost {
   readonly readConfig: () => Promise<AstroContentConfig>;
   readonly trash: (file: string) => Promise<void>;
+  /**
+   * Runs a parsed file() collection's parser in the config reader, so the panel lists the rows the build makes
+   * (sources/buildCheck.ts). Absent where the host cannot run the config: Stacki's own reading of the file stands.
+   */
+  readonly runParser?: ParserRunner;
+  /**
+   * The guarded fetch a sheet source's preview and Refresh use (Desktop main). Absent where the host does not fetch
+   * sources (Studio, plan decision 7): the panel then says Refresh is in Stacki Desktop.
+   */
+  readonly sheetFetch?: SafeFetch | undefined;
+  /** Asks the project's running dev server to sync these loaders' collections again (Desktop main). */
+  readonly refreshDevServer?: (loaders: readonly string[]) => Promise<void>;
+  /** Fetching feeds (Desktop only); absent, a feed source shows its saved posts and every fetch is refused in words. */
+  readonly feedNetwork?: FeedNetwork | undefined;
 }
 
 export interface AstroContentConfig {
@@ -98,7 +152,20 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     if (config.error !== undefined) {
       throw new Error(`The content config could not be read — ${config.error}`);
     }
-    return config.collections.filter(inFiles);
+    return withBuildChecks(
+      projectPath,
+      config.collections.filter((collection) => listed(projectPath, collection)),
+      host.runParser,
+    );
+  };
+  // Every change goes through here first: a read-only source (a web source, code, a file the build reads
+  // differently) refuses it in words, whatever the panel offered.
+  const writable = (collection: Collection) => {
+    const source = collectionSourceOf(projectPath, collection, listEntries(projectPath, collection));
+    if (source?.access.kind !== 'edit') {
+      throw new DescribedError(described('cmsSources.backend.readOnly', { collection: collection.name }));
+    }
+    return collection;
   };
   const collectionNamed = async (name: string) => {
     const found = (await editable()).find((collection) => collection.name === name);
@@ -115,12 +182,35 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     }
     return { collection, entry };
   };
+  const sheets = sheetSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    fetcher: host.sheetFetch,
+    refreshDevServer: host.refreshDevServer,
+    now: Date.now,
+  });
+  const sources = csvSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    documentId,
+  });
+  const feeds = feedSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    network: host.feedNetwork,
+  });
+  // A CSV source's rows change through its own gestures, which check page addresses and keep the file's layout.
+  const csvSource = (collection: Collection) => csvSourceOptions(collection.loader) !== undefined;
   const document = async (id: string) => {
     const { collection, entry } = await located(id);
     const collections = await editable();
     const targets = await referenceTargets(projectPath, collection, collections);
     const records = recordsOf(projectPath, collections);
-    return documentOf(projectPath, { collection, entry, targets, records });
+    const opened = documentOf(projectPath, { collection, entry, targets, records });
+    // A read-only source's item opens with every field locked: shown as it reads, never offered for an edit the
+    // source would refuse (a feed post's words are plain text, shown as text).
+    const source = collectionSourceOf(projectPath, collection, listEntries(projectPath, collection));
+    if (source?.access.kind !== 'read') {
+      return opened;
+    }
+    return { ...opened, fields: opened.fields.map((field) => ({ ...field, readOnly: 'always' as const })) };
   };
   return {
     collections: async () => (await editable()).flatMap(collectionSummary(projectPath)),
@@ -129,11 +219,20 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     template: async (name) => templateOf(projectPath, await collectionNamed(name), await editable()),
     write: async (write) => {
       const { collection, entry } = await located(write.id);
+      writable(collection);
+      if (csvSource(collection)) {
+        const step = sources.edit(collection, { kind: 'cells', cells: [{ row: write.id, field: write.field, value: cellInput(write.value) }] });
+        assert(step.undo.length > 0, 'A written cell is a step');
+        // A new address is a new id: the entry is read again under the id its row now gives it.
+        const moved = listEntries(projectPath, collection).entries.find((each) => each.locator[0] === entry.locator[0]);
+        return document(documentId(collection.name, moved?.id ?? entry.id));
+      }
       writeField(projectPath, { collection, entry, write });
       return document(write.id);
     },
     rename: async (id, slug) => {
       const { collection, entry } = await located(id);
+      writable(collection);
       const to = renamedId(collection, entry, slug);
       if (to !== entry.id) {
         const collections = (await editable()).map(renameable);
@@ -142,10 +241,88 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       }
       return document(documentId(collection.name, to));
     },
-    create: async (name) => createEntry(projectPath, await collectionNamed(name)),
-    remove: async (ids) => removeEntries(projectPath, host, await Promise.all(ids.map(located))),
+    create: async (name) => {
+      const collection = writable(await collectionNamed(name));
+      if (!csvSource(collection)) {
+        return createEntry(projectPath, collection);
+      }
+      const step = sources.edit(collection, { kind: 'add-row', values: [] });
+      const made = listEntries(projectPath, collection).entries.find((entry) => entry.id === step.row);
+      assert(made !== undefined, 'A row a gesture added is listed');
+      return summaryOf(projectPath, collection.name, made);
+    },
+    remove: async (ids) => {
+      const found = await Promise.all(ids.map(located));
+      for (const each of found) {
+        writable(each.collection);
+      }
+      const csv = found.filter((each) => csvSource(each.collection));
+      for (const name of new Set(csv.map((each) => each.collection.name))) {
+        const rows = csv.filter((each) => each.collection.name === name);
+        const collection = rows[0]?.collection;
+        assert(collection !== undefined, 'A group of rows has its collection');
+        sources.edit(collection, { kind: 'remove-rows', rows: rows.map((each) => documentId(name, each.entry.id)) });
+      }
+      const rest = found.filter((each) => !csvSource(each.collection));
+      return csv.length + (rest.length === 0 ? 0 : await removeEntries(projectPath, host, rest));
+    },
     settings: async (name) => readCollectionSettings(projectPath, name),
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
+    sourceStart: () => sources.start(),
+    tablePreview: async (request) => sources.preview(request),
+    sourcePlan: async (request) => {
+      switch (request.kind) {
+        case 'add-sheet':
+        case 'replace-sheet-link':
+          return sheets.plan(request);
+        case 'add-rest':
+        case 'edit-rest':
+        case 'remove-rest':
+          // A REST API source plans by names only; adding it writes on Desktop's own channel (restSourceHandlers.ts).
+          return planRestSource(projectPath, request, async () => (await host.readConfig()).collections);
+        case 'add-feed':
+        case 'replace-feed':
+          return feeds.plan(request);
+        case 'add-csv':
+          return sources.plan(request);
+        case 'remove':
+          // Removing a source is the plan of the kind it is.
+          if (await sheets.owns(request.collection)) {
+            return sheets.plan(request);
+          }
+          if (await feeds.owns(request.collection)) {
+            return feeds.plan(request);
+          }
+          return sources.plan(request);
+        default: {
+          const exhaustive: never = request;
+          return exhaustive;
+        }
+      }
+    },
+    sourceAdd: (spec, revision) => sources.add(spec, revision),
+    sourceRemove: async (name, revision) => {
+      // Removing a source is the change of the kind it is.
+      if (await sheets.owns(name)) {
+        return sheets.remove(name, revision);
+      }
+      if (await feeds.owns(name)) {
+        return feeds.remove(name, revision);
+      }
+      return sources.remove(name, revision);
+    },
+    sheetRead: (request) => (request.kind === 'preview' ? sheets.preview(request.preview) : sheets.status(request.collection)),
+    sheetEdit: (request) => sheets.edit(request),
+    tableEdit: async (name, gesture) => {
+      const collection = writable(await collectionNamed(name));
+      if (!csvSource(collection)) {
+        throw new DescribedError(described('cmsSources.refusal.notASource', { subject: name }));
+      }
+      return sources.edit(collection, gesture);
+    },
+    sourceRevert: async (token, direction) => sources.revert(token, direction),
+    feedRead: (request) => feeds.preview(request.preview),
+    feedEdit: (request) => feedEdit(feeds, request),
     createCollection: async (name) => {
       const config = await host.readConfig();
       if (config.collections.some((collection) => collection.name === name)) {
@@ -155,6 +332,14 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       return { name, count: 0, icon: undefined };
     },
   };
+}
+
+// A value the item editor writes, as a spreadsheet cell can hold it.
+function cellInput(value: RemoteValue | undefined): CellInput {
+  if (value === undefined || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  throw new DescribedError(described('cmsSources.table.fieldGone'));
 }
 
 /** An entry's remote id: its collection, then a short hash of its Astro id. */
@@ -174,29 +359,35 @@ function collectionOfId(id: string): string {
   return id.slice(0, dot);
 }
 
-function inFiles(collection: Collection): boolean {
-  const kind = collection.loader?.kind;
+// A collection the panel lists: a name the remote views can carry, and a loader the source registry recognises.
+// Collections built by code (custom loaders) are listed too, read-only (facts G6); one with no loader is not.
+function listed(projectPath: string, collection: Collection): boolean {
   if (!/^[A-Za-z_][\w.-]{0,127}$/.test(collection.name)) {
     return false;
   }
-  return kind === 'glob' || kind === 'file';
+  return isListedSource(projectPath, collection);
 }
 
 function collectionSummary(projectPath: string) {
-  return (collection: Collection): RemoteCollection[] => [
-    {
+  return (collection: Collection): RemoteCollection[] => {
+    const listed = listEntries(projectPath, collection);
+    const sourceKind = collectionSourceOf(projectPath, collection, listed)?.kind;
+    const summary = {
       name: collection.name,
-      count: Math.min(listEntries(projectPath, collection).entries.length, Number.MAX_SAFE_INTEGER),
-      // No Sanity icon: the panel draws its own CMS icon for content collections.
+      count: Math.min(listed.entries.length, Number.MAX_SAFE_INTEGER),
+      // No Sanity icon: the panel draws the source kind's icon for content collections.
       icon: undefined,
-    },
-  ];
+    };
+    return [sourceKind === undefined ? summary : { ...summary, sourceKind }];
+  };
 }
 
 function documentList(projectPath: string, collection: Collection, cellsOf: (entry: Entry) => RemoteDocumentSummary['cells'] | undefined): RemoteDocumentList {
-  // A collection whose file could not be read says why, rather than listing nothing.
   const listed = listEntries(projectPath, collection);
-  if (listed.entries.length === 0 && listed.reason !== undefined) {
+  const source = collectionSourceOf(projectPath, collection, listed);
+  // A collection whose file could not be read says why, rather than listing nothing. A read-only source with no
+  // rows here (code builds them, a parser throws) is a listing of its own: the table says why in its tooltip.
+  if (listed.entries.length === 0 && listed.reason !== undefined && source?.access.kind !== 'read') {
     throw new Error(listed.reason);
   }
   // A collection past the bound shows its first entries; the panel lists no more than that.
@@ -210,7 +401,14 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     return cells === undefined ? summary : { ...summary, cells };
   });
   assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
-  return { documents, orderable: false };
+  // Astro 6 and 7 sort getCollection() by id, so a dragged order would not show on the page (rowOrderIsPageOrder in
+  // cmsSources/astroSupport.ts): only an editable CSV source on Astro 5 keeps its rows in page order.
+  const orderable =
+    source?.kind === 'csv-file' &&
+    source.access.kind === 'edit' &&
+    csvSourceOptions(collection.loader) !== undefined &&
+    rowOrderIsPageOrder(installedAstroVersion(projectPath));
+  return source === undefined ? { documents, orderable: false } : { documents, orderable, source };
 }
 
 async function listWithColumns(
@@ -674,4 +872,19 @@ function modified(projectPath: string, file: string): string {
 
 function preview(value: string): string {
   return value.slice(0, CMS_REMOTE_LIMITS.previewCharsMax);
+}
+
+function feedEdit(feeds: FeedSourceService, request: FeedEditRequest): Promise<SourceStep | FeedRefreshAnswer> {
+  switch (request.kind) {
+    case 'add':
+      return feeds.add(request.spec, request.revision);
+    case 'replace':
+      return feeds.replace(request.collection, request.url, request.revision);
+    case 'refresh':
+      return feeds.refresh(request.collection);
+    default: {
+      const exhaustive: never = request;
+      return exhaustive;
+    }
+  }
 }

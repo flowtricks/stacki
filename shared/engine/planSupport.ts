@@ -184,6 +184,7 @@ export function isTagKind(kind: NodeKind): boolean {
     case 'raw-line':
     case 'comment':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':

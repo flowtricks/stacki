@@ -18,7 +18,7 @@ import './embedEditor.css';
 import { readAstroStyleFiles, readStyleFiles } from './stylePanelBridge';
 import { clickNote } from '../../ui/sound';
 import { SoundHere } from '../../ui/soundScope';
-import usePopupOpen from './usePopupOpen';
+import usePopupOpen, { POPUPS } from './usePopupOpen';
 
 interface StylePanelProps {
   readonly project: { readonly path: string } | undefined;
@@ -359,7 +359,6 @@ function useSwitchScrollAnchor(hostRef: React.RefObject<HTMLDivElement>, shownId
 // (a refreshed answer, a section's placeholders giving way to its fields), and what ends it
 // early: the person scrolling or pressing, after which where the rows go is theirs.
 const SCROLL_ANCHOR_HOLD_MS = 2000;
-const POPUP_ROLES = '[role="menu"],[role="dialog"],[role="listbox"]';
 const SCROLL_ANCHOR_RELEASE_EVENTS = ['wheel', 'pointerdown', 'keydown', 'touchstart'] as const;
 
 /**
@@ -377,7 +376,7 @@ function holdScrollAnchor(scroller: HTMLElement): () => void {
   const observer = new ResizeObserver(() => {
     // A picker or menu is anchored where it opened, and a scroll of the panel closes it:
     // with one open the rows are left where the layout puts them.
-    if (document.querySelector(POPUP_ROLES) === null) {
+    if (document.querySelector(POPUPS) === null) {
       restoreScrollAnchor(scroller, anchors);
     }
     anchors = visibleAnchors(scroller);

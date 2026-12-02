@@ -45,7 +45,7 @@ export function editableHTML(value: string, document: Document, options: Editabl
   assert(value.length <= BOUNDARY_LIMITS.textLengthMax, 'HTML field: text limit exceeded');
   const template = document.createElement('template');
   template.innerHTML = value;
-  const elements = template.content.querySelectorAll('*');
+  const elements = Array.from(template.content.querySelectorAll('*'));
   assert(elements.length <= BOUNDARY_LIMITS.itemsMax, 'HTML field: element limit exceeded');
   let restricted = false;
   for (const element of elements) {

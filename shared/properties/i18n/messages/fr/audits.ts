@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '« {value} » figure aussi sur {routes}',
   'audits.detail.alsoOnMore': '« {value} » figure aussi sur {routes} et {more} autres',
   'audits.detail.ariaHiddenFocusable': 'aria-hidden="true" sur un élément focalisable',
+  'audits.detail.ariaHiddenFocusableInside': 'Un élément focalisable dans aria-hidden="true"',
   'audits.detail.autoplayWithoutOne': 'Démarre seule sans {first}',
   'audits.detail.autoplayWithoutTwo': 'Démarre seule sans {first} ni {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" n’est pas une URL',

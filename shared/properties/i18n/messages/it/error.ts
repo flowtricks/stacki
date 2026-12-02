@@ -43,9 +43,11 @@ export const messages = {
   'error.componentRename.same': 'Scegli un altro nome o un’altra cartella.',
   'error.componentRename.unreadable':
     '{file} cita questo componente ma non può essere letto in sicurezza, quindi non è stato modificato nulla. Correggi prima quel file.',
+  'error.documents.changedWhileSaving': '{name} è cambiato in un altro programma durante il salvataggio, quindi la tua modifica non è stata scritta.',
   'error.documents.createFailed': 'Impossibile creare {file}',
   'error.documents.createRaced': '{file} è cambiato durante la creazione',
   'error.documents.exists': '{file} esiste già',
+  'error.documents.fileInUse': 'Un altro programma sta usando {name}. Riprova tra un momento.',
   'error.documents.flushFailed': '{file} è stato salvato, ma non è stato possibile scrivere su disco la sua cartella: {reason}',
   'error.documents.lockFailed': 'Impossibile bloccare {file}: {reason}',
   'error.documents.lockHeld': '{file} è in fase di salvataggio da parte di un altro programma',

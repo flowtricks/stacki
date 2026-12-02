@@ -406,11 +406,6 @@
       "reason": "The HTML editor's own footer and its restricted-mode banner: fixed parts of the editor frame, not text that appears under a field."
     },
     {
-      "file": "src/ui/HtmlField.tsx",
-      "pattern": "className=\"html-footer-hint\"",
-      "reason": "The HTML editor's own footer and its restricted-mode banner: fixed parts of the editor frame, not text that appears under a field."
-    },
-    {
       "file": "src/ui/InfoHint.tsx",
       "pattern": "className=\"info-hint-text\"",
       "reason": "The visually hidden description a screen reader reads for the hint button (aria-describedby); never drawn."
@@ -499,6 +494,11 @@
       "file": "src/features/welcome/FolderDropHost.tsx",
       "pattern": "className=\"folder-drop-hint\"",
       "reason": "The line of the full-window overlay shown only while a folder is dragged over Stacki: it is the overlay itself, replaces nothing on the page, and is gone on drop or leave."
+    },
+    {
+      "file": "src/ui/settingsList/useHelpTip.tsx",
+      "pattern": "className=\"info-hint-text\"",
+      "reason": "The visually hidden description a settings row or group label is described by (aria-describedby), for screen readers; never drawn. Its visible form is the tooltip."
     }
   ]
 }

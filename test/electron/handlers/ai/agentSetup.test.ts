@@ -8,6 +8,8 @@
 // exits without signing in, prints no page, exits with an error while the CLI
 // still reports an old sign-in, or is simply never finished) ends in a failed
 // state that carries the CLI's words, with links and tokens left out. The status readers understand what each CLI prints.
+// The page opened is always the whole address (issue 123): however the terminal's reads split it or its lines wrap it,
+// and an address that stays unfinished is never opened; the sign-in fails with what to do instead.
 // Methodology: AgentSetup from dist/ with an in-process fake CLI behind both
 // process seams (pipe and terminal), a temporary PATH holding a fake `claude`
 // and `codex`, and the pure readers on recorded-style outputs.
@@ -25,9 +27,8 @@ import {
   SETUP_LIMITS,
   signInStartFailure,
   signInStopped,
-  signInURL,
-  stripTerminalCodes,
 } from '#dist/electron/handlers/ai/agentSetup.js';
+import { stripTerminalCodes } from '#dist/electron/handlers/ai/terminalText.js';
 import type { SetupState } from '#dist/shared/ipc/aiChat.js';
 
 interface FakeProcess {
@@ -93,14 +94,23 @@ function fakeCli(script: (process: FakeProcess) => void) {
   return { bin, setup, started, states, opened, lines, install };
 }
 
-/** What `claude auth login` prints on macOS (CLI 2.1.x), recorded: the page as an OSC 8 link and as visible text, then the code prompt. */
+/**
+ * What `claude auth login` prints on macOS (CLI 2.1.322), recorded in a 120-column pseudo-terminal: the page as an OSC 8
+ * link and as visible text, then the code prompt. The challenge and state are stand-ins.
+ */
+const CLAUDE_PAGE =
+  'https://claude.com/cai/oauth/authorize?code=true&client_id=9d1c250a-e61b-44d9-88ed-5944d1962f5e&response_type=code' +
+  '&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope=org%3Acreate_api_key+user%3Aprofile+user%3Ainference' +
+  '&code_challenge=CHALLENGE&code_challenge_method=S256&state=SECRETSTATE';
 const CLAUDE_LOGIN_OUTPUT = [
   "Opening browser to sign in…\r\nIf the browser didn't open, visit: ",
-  '\x1b]8;;https://claude.com/cai/oauth/authorize?code=true&client_id=abc&state=SECRETSTATE\x07',
-  '\x1b[94mhttps://claude.com/cai/oauth/authorize?code=true&client_id=abc&state=SECRETSTATE\x1b[39m\x1b]8;;\x07',
+  `\x1b]8;;${CLAUDE_PAGE}\x07`,
+  `\x1b[94m${CLAUDE_PAGE}\x1b[39m\x1b]8;;\x07`,
   '\r\nPaste code here if prompted > ',
 ];
-const CLAUDE_PAGE = 'https://claude.com/cai/oauth/authorize?code=true&client_id=abc&state=SECRETSTATE';
+/** A Codex sign-in page with every parameter an OAuth request needs. */
+const CODEX_PAGE =
+  'https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_abc&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&code_challenge=C&state=1';
 
 const until = async (label: string, condition: () => boolean) => {
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -161,7 +171,7 @@ test('sign-in opens the provider’s page, takes a pasted code, and ends ready',
     if (process.args[0] === 'login' && process.args.length === 1) {
       login = process;
       process.emit('\x1b[1mVisit https://evil.example.com/steal first\x1b[0m\n');
-      process.emit('Open https://auth.openai.com/oauth/authorize?client_id=abc&state=1 to sign in.\n');
+      process.emit(`Open ${CODEX_PAGE} to sign in.\n`);
       process.emit('Paste the authorization code here: ');
     } else if (process.args.join(' ') === 'login status') {
       process.emit(signedIn ? 'Logged in using ChatGPT\n' : 'Not logged in\n');
@@ -172,10 +182,10 @@ test('sign-in opens the provider’s page, takes a pasted code, and ends ready',
   assert.equal((await cli.setup.act('codex', { kind: 'detect' })).step, 'signed-out');
   assert.equal((await cli.setup.act('codex', { kind: 'signIn' })).step, 'signing-in');
   await until('the code prompt', () => cli.states.some((state) => state.step === 'signing-in' && state.needsCode));
-  assert.deepEqual(cli.opened, ['https://auth.openai.com/oauth/authorize?client_id=abc&state=1'], 'only the provider’s own page opens, once');
+  assert.deepEqual(cli.opened, [CODEX_PAGE], 'only the provider’s own page opens, once');
   const asked = cli.states.at(-1);
   assert.ok(asked?.step === 'signing-in');
-  assert.equal(asked.url, 'https://auth.openai.com/oauth/authorize?client_id=abc&state=1');
+  assert.equal(asked.url, CODEX_PAGE);
   await cli.setup.act('codex', { kind: 'code', code: 'ABC-123' });
   assert.deepEqual(login?.written, ['ABC-123\r']);
   signedIn = true;
@@ -188,7 +198,7 @@ test('cancel stops the sign-in; a sign-in that ends signed out is a failure with
   let signedIn = false;
   const cli = fakeCli((process) => {
     if (process.args.join(' ') === 'auth login --claudeai') {
-      process.emit('Opening https://claude.ai/oauth/authorize?code=true\n');
+      process.emit(`Opening ${CLAUDE_PAGE} in your browser\n`);
       if (process.written.length === 0 && cli.started.filter((other) => other.args[1] === 'login').length === 2) {
         process.emit('Login failed: denied\n');
         process.exit(1);
@@ -217,12 +227,7 @@ test('cancel stops the sign-in; a sign-in that ends signed out is a failure with
   assert.equal((await cli.setup.act('claude', { kind: 'signOut' })).step, 'signed-out');
 });
 
-test('the readers: sign-in addresses, code prompts, terminal codes and each CLI’s status', () => {
-  const claudeHosts = ['claude.ai', 'claude.com', 'anthropic.com'];
-  assert.equal(signInURL('go to https://claude.ai/oauth/authorize?x=1).', claudeHosts), 'https://claude.ai/oauth/authorize?x=1');
-  assert.equal(signInURL('https://claude.ai.evil.com/x https://user:pass@claude.ai/x', claudeHosts), undefined);
-  assert.equal(signInURL('http://claude.ai/x', claudeHosts), undefined, 'never plain http');
-  assert.equal(signInURL('https://console.anthropic.com/oauth', claudeHosts), 'https://console.anthropic.com/oauth');
+test('the readers: code prompts, terminal codes and each CLI’s status (sign-in addresses: signInLink.test.ts)', () => {
   assert.ok(asksForCode('Paste code here if prompted >'));
   assert.ok(asksForCode('Enter the authorization code:'));
   assert.ok(!asksForCode('Signing in… waiting for the browser'));
@@ -356,7 +361,7 @@ test('a sign-in nobody finishes ends by itself after the bound, kills the proces
     await settled(() => cli.states.at(-1)?.step === 'failed');
     const failed = cli.states.at(-1);
     assert.ok(failed?.step === 'failed');
-    assert.equal(failed.message, 'Sign-in didn’t finish in 5 minutes. Try again.');
+    assert.match(failed.message, /^Sign-in didn’t finish in 5 minutes\. Try again, and open the emailed link in the browser the sign-in page opened in/);
     assert.match(failed.details, /Paste code here if prompted/);
     assert.doesNotMatch(failed.details, /SECRETSTATE/);
     assert.equal(cli.started.find((process) => process.args[1] === 'login')?.killed, true, 'no login process is left behind');
@@ -464,4 +469,123 @@ test('a spawn EINVAL from the system still gets a sentence and the last output i
   assert.doesNotMatch(failed.message, /EINVAL/);
   assert.match(failed.details, /spawn EINVAL/);
   assert.match(failed.details, /Tried: npm install --global --prefix/);
+});
+
+/** `text` broken into lines of `columns`, the way a terminal screen that wraps by printing line breaks shows it. */
+function wrapped(text: string, columns: number, indent: string): string {
+  const lines: string[] = [];
+  for (let start = 0; start < text.length; start += columns - indent.length) {
+    lines.push(`${start === 0 ? '' : indent}${text.slice(start, start + columns - indent.length)}`);
+  }
+  return lines.join('\r\n');
+}
+
+const settledSoon = async (condition: () => boolean) => {
+  for (let attempt = 0; attempt < 200 && !condition(); attempt++) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.ok(condition(), 'settled');
+};
+
+test('issue 123: a sign-in page split across terminal reads, or wrapped across lines, opens whole and only once', async () => {
+  let login: FakeProcess | undefined;
+  const cli = claudeCli(
+    (process) => {
+      login = process;
+    },
+    () => ({ signedIn: false, exit: 1 }),
+  );
+  await cli.setup.act('claude', { kind: 'signIn' });
+  await until('the login', () => login !== undefined);
+  const printed = `If the browser didn't open, visit:\r\n${wrapped(CLAUDE_PAGE, 120, '  ')}\r\nPaste code here if prompted > `;
+  // The read ends inside the address's second line, the way a terminal read of about a kilobyte can.
+  const cut = printed.indexOf('\r\n  ') + 12;
+  assert.ok(cut > 12, 'the address wraps');
+  assert.ok(cut < printed.indexOf('Paste'), 'the cut is inside it');
+  login?.emit(printed.slice(0, cut));
+  assert.deepEqual(cli.opened, [], 'half an address is never opened');
+  const waiting = cli.states.at(-1);
+  assert.ok(waiting?.step === 'signing-in');
+  assert.equal(waiting.url, undefined, 'and never offered to copy');
+  login?.emit(printed.slice(cut));
+  assert.deepEqual(cli.opened, [CLAUDE_PAGE], 'the whole page opens, wrapped lines joined back');
+  const offered = cli.states.at(-1);
+  assert.ok(offered?.step === 'signing-in');
+  assert.equal(offered.url, CLAUDE_PAGE, 'Copy sign-in link copies the whole page');
+  assert.doesNotMatch(cli.lines.join('\n'), /SECRETSTATE|CHALLENGE|redirect_uri/, 'no piece of the address reaches the log');
+  cli.setup.stopAll();
+});
+
+test('issue 123: every read the real output can be split into opens the whole page, once', async () => {
+  const whole = CLAUDE_LOGIN_OUTPUT.join('');
+  // Split points across both copies of the address (the OSC 8 link and the visible text), and around them.
+  for (let cut = whole.indexOf('\x1b]8;;') - 2; cut < whole.indexOf('Paste'); cut += 7) {
+    let login: FakeProcess | undefined;
+    const cli = claudeCli(
+      (process) => {
+        login = process;
+      },
+      () => ({ signedIn: false, exit: 1 }),
+    );
+    await cli.setup.act('claude', { kind: 'signIn' });
+    await until('the login', () => login !== undefined);
+    login?.emit(whole.slice(0, cut));
+    login?.emit(whole.slice(cut));
+    assert.deepEqual(cli.opened, [CLAUDE_PAGE], `split at ${cut}`);
+    assert.doesNotMatch(cli.lines.join('\n'), /SECRETSTATE|CHALLENGE/, `nothing of the address is logged, split at ${cut}`);
+    cli.setup.stopAll();
+  }
+});
+
+test('issue 123: an address that stays unfinished when the CLI goes quiet is never opened; the sign-in fails with what to do', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const cli = claudeCli(
+      (process) => {
+        process.emit(`If the browser didn't open, visit: ${CLAUDE_PAGE.slice(0, CLAUDE_PAGE.indexOf('&redirect_uri'))}\r\nPaste code here if prompted > `);
+      },
+      () => ({ signedIn: false, exit: 1 }),
+    );
+    await cli.setup.act('claude', { kind: 'signIn' });
+    await settledSoon(() => cli.states.some((state) => state.step === 'signing-in' && state.output !== ''));
+    assert.equal(SETUP_LIMITS.signInLinkQuietMs, 3_000, 'three seconds of quiet');
+    mock.timers.tick(SETUP_LIMITS.signInLinkQuietMs - 1);
+    assert.equal(cli.states.at(-1)?.step, 'signing-in', 'still waiting for the rest');
+    mock.timers.tick(1);
+    await settledSoon(() => cli.states.at(-1)?.step === 'failed');
+    const failed = cli.states.at(-1);
+    assert.ok(failed?.step === 'failed');
+    assert.equal(failed.message, 'Couldn’t read the sign-in link from Claude. Try again, or use the terminal instead.');
+    assert.equal(failed.messageRef?.key, 'ai.setupError.signInLinkUnreadable');
+    assert.match(failed.details, /Paste code here if prompted/, 'the CLI’s own words stay in Details');
+    assert.doesNotMatch(failed.details, /client_id|claude\.com/, 'the link does not');
+    assert.deepEqual(cli.opened, [], 'nothing was opened');
+    assert.equal(cli.started.find((process) => process.args[1] === 'login')?.killed, true, 'no login process is left behind');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('issue 123: an address the CLI prints last, with nothing after it, opens once the CLI goes quiet', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const cli = claudeCli(
+      (process) => {
+        process.emit(`Visit this page to sign in:\n${CLAUDE_PAGE}\n`);
+      },
+      () => ({ signedIn: false, exit: 1 }),
+    );
+    await cli.setup.act('claude', { kind: 'signIn' });
+    await settledSoon(() => cli.states.some((state) => state.step === 'signing-in' && state.output !== ''));
+    assert.deepEqual(cli.opened, [], 'more of it may still be coming');
+    mock.timers.tick(SETUP_LIMITS.signInLinkQuietMs);
+    await settledSoon(() => cli.opened.length === 1);
+    assert.deepEqual(cli.opened, [CLAUDE_PAGE]);
+    const waiting = cli.states.at(-1);
+    assert.ok(waiting?.step === 'signing-in');
+    assert.equal(waiting.url, CLAUDE_PAGE);
+    cli.setup.stopAll();
+  } finally {
+    mock.timers.reset();
+  }
 });

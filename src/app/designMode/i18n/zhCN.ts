@@ -17,7 +17,6 @@ export const designModeZhCN: DesignCatalog = {
   'frame.renameLabel': '框架名称',
   'frame.width': '框架宽度（像素）',
   'board.title': '框架',
-  'frame.loading': '正在绘制此画框',
   'menu.duplicate': '复制一份',
   'menu.label': '画框操作',
   'toast.lastFrame': '画布至少保留一个画框。',

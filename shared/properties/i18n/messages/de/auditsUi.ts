@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Prüfung hinzufügen',
+  'auditsUi.add.title': 'Eigene Prüfung hinzufügen: leer starten oder mit einem Beispiel',
   'auditsUi.after': 'Nachher',
   'auditsUi.again': 'Erneut prüfen',
   'auditsUi.before': 'Vorher',
@@ -92,6 +94,12 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Alle an KI senden',
   'auditsUi.menu.showIgnored': 'Ignorierte anzeigen ({count})',
   'auditsUi.more': 'Mehr',
+  'auditsUi.off.builtIn': 'Integriert',
+  'auditsUi.off.builtInTitle':
+    'Integrierte Prüfungen gehören zu Stacki und lassen sich deshalb nicht löschen. Lass sie ausgeschaltet oder schalte sie mit dem Schalter wieder ein.',
+  'auditsUi.off.group': 'Ausgeschaltet ({count})',
+  'auditsUi.off.groupTitle': 'Ausgeschaltete Prüfungen prüfen nichts, bis du sie wieder einschaltest',
+  'auditsUi.off.toast': 'Prüfung ausgeschaltet',
   'auditsUi.options': 'Prüfoptionen',
   'auditsUi.perf.allPages': 'Alle Seiten',
   'auditsUi.perf.error.stopped': 'Die Seite hat das Laden abgebrochen.',

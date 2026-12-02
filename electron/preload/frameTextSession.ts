@@ -13,6 +13,7 @@ import { canvasTextSourceMatches, pathsOf } from './frameRegions';
 import { matchCanvasText, textRunsAround, type TextMatch, type TextRun } from './frameTextMatch';
 import { openNativeText, showTypedWords, type NativeTextResult } from './frameTextNative';
 import { holdsInlineWords, openRichText, type RichTextKept, type RichTextPlace } from './frameRichText';
+import { receiveRichImage } from './frameRichImages';
 import { textEditorRoot, textSelection, type TextOffsets } from './frameTextSelection';
 
 interface ActiveText {
@@ -65,6 +66,10 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       }
     },
     receive: (input: unknown) => {
+      // A pasted image's answer reaches whichever editor waits for it, one already closed too.
+      if (receiveRichImage(input)) {
+        return;
+      }
       if (isRichMessage(input, 'avb:rich-hold')) {
         rich?.hold();
         return;
@@ -222,6 +227,8 @@ function openCanvasRich(context: CanvasRichContext, post: (message: unknown) => 
         }
         post({ type: 'avb:text-inactive', session: context.session() });
       },
+      images: (images, dropped) => post({ type: 'avb:rich-images', session: context.session(), edit: context.name, images, dropped }),
+      later: (html, base) => post({ type: 'avb:rich-save', session: context.session(), key: context.target.key, html, base, edit: context.name }),
       unsaved: context.again,
       unconfirmed: () =>
         // i18n-ignore: the English fallback beside the stable `reason` code, which the editor words in the person's language (useCanvasText); a frame older than the editor sends only this text.

@@ -5,6 +5,8 @@
 import { toRecord, toArray } from '../../shared/core/record';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import { englishText, messageRef, type MessageKey, type Translator, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
+import type { FrontmatterPart } from './dataParts';
+import { isImageMetadata } from './imageValue';
 import { parseDeclarations, firstObjectIn, objectEntries, kindOf, parseDestructures, referenceCallIn } from './dataSource';
 
 /** One step of a data path, and where in the path's text it ends. */
@@ -256,6 +258,7 @@ const TREE_KIND_KEYS: Readonly<Record<string, MessageKey>> = {
   list: 'editor.dataTree.kind.list',
   object: 'editor.dataTree.kind.object',
   date: 'editor.dataTree.kind.date',
+  image: 'editor.dataTree.kind.image',
   'image url': 'editor.dataTree.kind.imageUrl',
   imported: 'editor.dataTree.kind.imported',
   function: 'editor.dataTree.kind.function',
@@ -313,10 +316,17 @@ export interface TreeNode {
   unbindable?: string;
   /** `unbindable` as a reference the picker translates. */
   unbindableRef?: TypedMessageRef | undefined;
+  /**
+   * The type the value is declared with where the code writes one (`const label: string`, `x as Foo`), as written.
+   * It wins over a kind guessed from the value; a type icon can read it.
+   */
+  declaredType?: string;
   /** A muted word in the value column where there is no value to show: "not set". */
   note?: string;
   /** `note` as a reference the picker translates. */
   noteRef?: TypedMessageRef | undefined;
+  /** A muted line under the name, as a reference the picker translates: the values a prop takes from the component it is handed to. */
+  detailRef?: TypedMessageRef | undefined;
   /**
    * A data file export written as a list but computed (`[...a, ...b]`): it is a list,
    * and its items are known only to the code. The loop's Source menu lists it, disabled.
@@ -325,6 +335,13 @@ export interface TreeNode {
   lazy?: boolean;
   /** The whole address of an image the value names: the preview is clipped. */
   image?: string;
+  /** The module an imported image is read from (`../assets/hero.webp`): the picker draws its picture in the row's icon. */
+  importSpec?: string;
+  /**
+   * The part of its group a root is listed under: `imports` for the file's asset imports, `imported-files` for the data
+   * and code modules it imports (dataParts.ts). A root with none is the file's own variable or function.
+   */
+  part?: FrontmatterPart;
 }
 
 // A web address that names an image by its extension, or Sanity's image CDN.
@@ -339,7 +356,12 @@ export function fromSample(value: unknown, base: string, depth: number): TreeNod
   const kind = sampleKind(value);
   if (kind === 'object') {
     const record = toRecord(value) ?? {};
-    return shownKeys(value).map((key) => sampleNode(childPath(base, key), key, record[key], depth + 1));
+    const isImage = isImageMetadata(value);
+    return shownKeys(value).map((key) => {
+      const node = sampleNode(childPath(base, key), key, record[key], depth + 1);
+      // The `src` of an image's metadata is the image's address: its row is an image url, not plain text.
+      return isImage && key === 'src' && node.kind === 'text' ? { ...node, kind: 'image url' } : node;
+    });
   }
   if (kind === 'list') {
     return (toArray(value) ?? [])

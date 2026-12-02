@@ -1,0 +1,8 @@
+{
+  "name": "template-code-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "astro": "*"
+  }
+}

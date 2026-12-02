@@ -1,6 +1,7 @@
 // What is in scope in a page's frontmatter: marked queries, the names a
 // binding can use, and the chips a code field draws (dataSuggest.ts).
 
+import type { TemplateCodeName } from '../../shared/page/templateCodeTypes';
 import { parseDeclarations, type ImportLike, parseDestructures, looksCallable, collectionCallIn } from './dataSource';
 import type { ImportedValue } from './importedValues';
 import type { TreeNode } from './dataSample';
@@ -98,6 +99,8 @@ export interface DataContext {
   readonly frontmatter?: string;
   readonly imports?: readonly ImportLike[];
   readonly ancestorHeads?: readonly string[];
+  /** What the enclosing loops' callbacks declare before their markup (`const label = …`), outermost first. */
+  readonly ancestorCode?: readonly TemplateCodeName[];
   readonly propsSample?: unknown;
   /**
    * The component is being edited from one instance of it on a page, and
@@ -179,6 +182,8 @@ export interface SchemaField {
   readonly default?: unknown;
   readonly shape?: readonly ShapeMember[];
   readonly shapeIsList?: boolean;
+  /** The component the prop is handed to and takes its options from (shared/properties/propForwarding.ts). */
+  readonly forwardedFrom?: string;
 }
 
 export interface ScopeChip {

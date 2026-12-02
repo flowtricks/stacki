@@ -53,6 +53,7 @@ export function EditorSidebar({ panel, close, props, model, openCode, showNaviga
           refresh={refresh}
           error={report}
           collection={false}
+          document={document}
         />
       )}
       {panel === 'components' && <ComponentsSidebar props={props} model={model} showNavigator={showNavigator} />}
@@ -71,7 +72,9 @@ export function EditorSidebar({ panel, close, props, model, openCode, showNaviga
       {panel === 'history' && <HistorySidebar props={props} model={model} />}
       {panel === 'ai' && <ChatPanel file={file} project={project} refresh={refresh} error={report} />}
       {panel === 'apps' && <StudioAppsPanel props={props} />}
-      {panel === 'projectSettings' && <StudioProjectSettings />}
+      {panel === 'projectSettings' && (
+        <StudioProjectSettings record={document === undefined ? undefined : (step) => document.recordCommand({ undo: step.undo, redo: step.redo })} />
+      )}
       {!mobile && resize.handle}
     </aside>
   );

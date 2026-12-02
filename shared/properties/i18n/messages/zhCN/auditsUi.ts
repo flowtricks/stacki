@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': '添加审查',
+  'auditsUi.add.title': '添加你自己的审查：从空白开始，或从示例开始',
   'auditsUi.after': '之后',
   'auditsUi.again': '重新审查',
   'auditsUi.before': '之前',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': '全部发送给 AI',
   'auditsUi.menu.showIgnored': '显示已忽略项（{count}）',
   'auditsUi.more': '更多',
+  'auditsUi.off.builtIn': '内置',
+  'auditsUi.off.builtInTitle': '内置审查随 Stacki 提供，因此无法删除。可以让它保持关闭，或用开关重新打开。',
+  'auditsUi.off.group': '已关闭（{count}）',
+  'auditsUi.off.groupTitle': '已关闭的审查在重新打开之前不会检查任何内容',
+  'auditsUi.off.toast': '已关闭审查',
   'auditsUi.options': '审查选项',
   'auditsUi.perf.allPages': '所有页面',
   'auditsUi.perf.error.stopped': '页面已停止加载。',

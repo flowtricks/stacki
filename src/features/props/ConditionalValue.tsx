@@ -49,6 +49,7 @@ import { BindHandle, FieldDataPicker } from './BindingEditors';
 import type { FieldPickerAt, InsertAPI } from './bindingTypes';
 import { BindField } from './propBindings';
 import { ConditionCodeBox, ConditionCodeToggle } from './ConditionCodeToggle';
+import RichPreview, { hasRichMarkup } from '../../ui/richPreview/RichPreview';
 import { appliedCode, CONTROLS_DECISION, decideConditionView, type ConditionView } from './conditionViewDecision';
 import {
   appliedAttr,
@@ -92,6 +93,7 @@ import {
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { dataPickerPosition } from './dataPickerPosition';
 import { reportCodeCleared } from './codeCleared';
+import { toastTicket } from '../../ui/toastRelevance';
 import { FieldTypeIcon } from './FieldTypeIcon';
 import { RowPopup } from './LoopRows';
 import type { RichContext } from './RichContent';
@@ -262,6 +264,11 @@ function ValueWords({ result, language }: { readonly result: ValueResult; readon
         <code className="code-inline conditional-text conditional-css">
           <CodeTokens line={declarationTokens(result.text)} />
         </code>
+      ) : hasRichMarkup(result.text) ? (
+        // Words holding markup read as they do on the page, not as their tags.
+        <span className="conditional-text">
+          <RichPreview source={result.text} />
+        </span>
       ) : (
         <span className="conditional-text">{result.text}</span>
       );
@@ -460,8 +467,10 @@ export function ConditionalEditor(props: ConditionalEditorProps) {
     written.current = true;
     const before = latest.current.value;
     const onApply = latest.current.onApply;
+    // Taken before the write, so the write is the one edit the notice explains (toastRelevance.ts).
+    const ticket = toastTicket();
     onApply(undefined);
-    reportCodeCleared(translate, () => onApply(before));
+    reportCodeCleared(translate, ticket, () => onApply(before));
     props.onClose();
   };
   return (

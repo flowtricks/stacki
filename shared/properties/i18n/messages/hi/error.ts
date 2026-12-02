@@ -43,9 +43,11 @@ export const messages = {
   'error.componentRename.same': 'कोई दूसरा नाम या फ़ोल्डर चुनें।',
   'error.componentRename.unreadable':
     '{file} में इस कंपोनेंट का उल्लेख है पर उसे सुरक्षित रूप से पढ़ा नहीं जा सकता, इसलिए कुछ नहीं बदला गया। पहले वह फ़ाइल ठीक करें।',
+  'error.documents.changedWhileSaving': 'सहेजते समय {name} किसी दूसरे प्रोग्राम में बदल गई, इसलिए आपका बदलाव नहीं लिखा गया।',
   'error.documents.createFailed': '{file} बनाई नहीं जा सकी',
   'error.documents.createRaced': 'बनाते समय {file} बदल गई',
   'error.documents.exists': '{file} पहले से मौजूद है',
+  'error.documents.fileInUse': '{name} को कोई दूसरा प्रोग्राम इस्तेमाल कर रहा है। थोड़ी देर बाद फिर कोशिश करें।',
   'error.documents.flushFailed': '{file} सहेज ली गई, पर उसके फ़ोल्डर को फ़्लश नहीं किया जा सका: {reason}',
   'error.documents.lockFailed': '{file} को लॉक नहीं किया जा सका: {reason}',
   'error.documents.lockHeld': '{file} को कोई दूसरा प्रोग्राम सहेज रहा है',

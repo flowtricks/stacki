@@ -145,8 +145,29 @@ test('the complete channel inventory matches real main and terminal registration
   // File > Open Project asks what "Open from folder" asks (project:openSiteDialog), so its own channel is gone, 346 in all.
   // Opening a sent chat image large adds one (ai:chatImage, the full copy kept under userData), 347 in all.
   // The AI panel's opt-in to API billing adds one (ai:billing; shared/ipc/claudeBillingChannel.ts), 348 in all.
-  // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 349 in all.
-  assert.equal(harness.handlers.size, 349); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // A rich text paste's images add one (assets:importPasted: main fetches and checks them), 349 in all.
+  // The robots.txt and sitemap editors add six (seo:read, :change, :setUp, :revert, :readSource and :saveSource;
+  // electron/handlers/seoHandlers.ts), 355 in all.
+  // The Fonts screen adds six (fonts:read, :inspect, :choose, :preview, :setUp and :revert;
+  // electron/handlers/fontHandlers.ts), 361 in all.
+  // `stacki://` links add three (deepLink:take, :answer and :projectLink; shared/ipc/deepLinkChannel.ts), 364 in all.
+  // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 365 in all.
+  // The Site settings and Redirects screens add twelve (site: and redirects: read, preview, change, revert,
+  // readSource and saveSource; electron/handlers/siteSettingsHandlers.ts), 377 in all.
+  // Changing fonts already set up, recovery, online search and previews add six (fonts:previewChange, :change,
+  // :recover, :catalog, :onlinePreview and :sample; electron/handlers/fontHandlers.ts), 383 in all.
+  // The Packages screen adds nine (packages: read, consent, check, search, details, plan, start, job and cancel;
+  // electron/handlers/packagesHandlers.ts), 392 in all.
+  // What code makes of those files adds three (seo:generated, :build and :cancelBuild), 395 in all.
+  // Restarting the preview on request adds one (dev:restartServer; shared/ipc/devServerControl.ts), 396 in all.
+  // A page's rendering adds three (page:setRendering, :planAdapter and :addAdapter;
+  // electron/handlers/pageRenderingHandlers.ts), 399 in all.
+  // The REST API source's request channel adds one (cmsRest:request), 400 in all.
+  // The Packages screen's look-up of deprecated search results adds one (packages:flags), 401 in all.
+  // A loose font file's preview adds one (fonts:fileSample; electron/handlers/fontHandlers.ts), 402 in all.
+  // The Config screen adds six (config: read, preview, change, revert, readSource and saveSource;
+  // electron/handlers/configOptionsHandlers.ts), 408 in all.
+  assert.equal(harness.handlers.size, 408); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
@@ -232,6 +253,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
     aiTrackChanges: true,
     aiReviewChanges: false,
     codeChips: true,
+    showServerStatus: false,
     localePreference: 'system',
     httpCacheCleanupVersion: 0,
   });
@@ -261,6 +283,11 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
   assert.equal(parseSettings({ sound: true }).codeChips, true);
   assert.equal(parseSettings({ sound: true, codeChips: false }).codeChips, false);
   assert.equal(parseSettings({ sound: true, codeChips: true }).codeChips, true);
+  // The server status dot is quiet unless the person turned it on; a damaged value is off again, the rest kept.
+  assert.equal(parseSettings({ sound: true }).showServerStatus, false);
+  assert.equal(parseSettings({ sound: true, showServerStatus: true }).showServerStatus, true);
+  assert.equal(parseSettings({ sound: true, showServerStatus: 'yes', codeChips: false }).showServerStatus, false);
+  assert.equal(parseSettings({ sound: true, showServerStatus: 'yes', codeChips: false }).codeChips, false);
   for (const bad of ['yes', 'false', 0, 1, {}]) {
     assert.equal(parseSettings({ sound: true, codeChips: bad, aiTrackChanges: false }).codeChips, true, JSON.stringify(bad));
     assert.equal(parseSettings({ sound: true, codeChips: bad, aiTrackChanges: false }).aiTrackChanges, false);
@@ -292,6 +319,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
       aiTrackChanges: true,
       aiReviewChanges: false,
       codeChips: true,
+      showServerStatus: false,
       localePreference: 'system',
       httpCacheCleanupVersion: 0,
     },

@@ -15,6 +15,74 @@
   font-size: 11px;
   font-weight: 500;
 }
+
+/* The header (McpHeader.tsx): `.mcp.json` as code on a quiet fill, opened by a click, as the Robots header names its
+   file; the `{}` switch is the shared `.seo-code-toggle` at the row's end. */
+.mcp-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.mcp-file-tip {
+  display: inline-flex;
+  min-width: 0;
+}
+.mcp-file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+button.mcp-file-name:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.mcp-file-name .mcp-file-path {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  user-select: text;
+}
+.mcp-file-copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.mcp-file-copy:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* No servers yet: one quiet line with an icon, no card; the longer explanation is its tip. */
+.mcp-empty-tip {
+  display: flex;
+}
+.mcp-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 4px;
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
 .mcp-list {
   display: flex;
   flex-direction: column;
@@ -105,8 +173,10 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  container: mcp-add / inline-size;
 }
-/* The add row: one filled bar, the provider dropdown attached on the left, the input, the hint and Add. */
+/* The add row: one filled bar, the provider dropdown attached on the left, the input (its tip says what can be
+   pasted) and Add. */
 .mcp-add {
   display: flex;
   align-items: center;
@@ -121,6 +191,30 @@
   width: auto;
   max-width: 40%;
   background: var(--bg-input);
+}
+.mcp-add-field {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Narrow: the input would cut its placeholder short between the dropdown and Add, so the row wraps. The dropdown and
+   Add share the first line and the input takes the whole second line, on its own input fill. */
+@container mcp-add (max-width: 420px) {
+  .mcp-add {
+    flex-wrap: wrap;
+  }
+  .mcp-add-provider {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .mcp-add-field {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .mcp-add-field .mcp-add-input {
+    border-radius: 6px;
+    background: var(--bg-input);
+  }
 }
 .mcp-add-input {
   flex: 1 1 0;
@@ -165,10 +259,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mcp-disclosure-row {
+/* "Only in Codex": a section label that folds, in the same quiet colour as "In this project"; its tip says where
+   the servers come from. The chevron sits in the label's inline padding, so the words line up with the label above. */
+.mcp-disclosure-tip {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-self: flex-start;
+  margin-inline-start: -4px;
 }
 .mcp-disclosure {
   display: inline-flex;

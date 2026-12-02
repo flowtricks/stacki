@@ -22,6 +22,8 @@
      their own pair; the track is always transparent. */
   --scrollbar-thumb: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
+  /* The bar's thickness: the room a one-row sideways scroller keeps under its line (embedEditor.css). */
+  --scrollbar-size: 8px;
   /* Text, high to low emphasis. Each step clears WCAG AA (4.5:1) on the panel,
      the canvas, and the #232323 popovers with a hover or input fill on them:
      #666 was 2.4:1 on a popover's section fill, too faint to read. Pinned by
@@ -60,6 +62,10 @@
   --flow-purple: #c4afff;
   --flow-purple-soft: rgba(146, 116, 255, 0.32);
   --red: #ff453a;
+  /* A field whose value has an issue (fieldIssue.css): its label and mark in the danger red, which reads at 5.5:1 on
+     --bg-panel and 5.2:1 on --bg (WCAG AA for text is 4.5:1), and the soft fill only the mark takes while pointed at. */
+  --danger-text: var(--red);
+  --danger-soft: rgba(255, 69, 58, 0.16);
   --amber: #ffd60a;
   /* What git says happened to a file: VS Code's dark colours, shared by the Files panel's marks (files.css) and the Git
      panel's file badges. Its deleted red is lightened a step to stay readable on a selected row. */
@@ -2726,6 +2732,15 @@ html[data-platform='win32'] .titlebar {
   background: var(--accent);
   pointer-events: none;
 }
+/* The Git tab's dot while changes only wait (DesktopGitPull.tsx): grey and a size smaller, so the accent dot it turns into
+   when the reminder to commit is due reads as a change without colour too. */
+.rail-badge.is-pending {
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 5px;
+  height: 5px;
+  background: var(--text-faint);
+}
 /* The line between the panels and the apps a role pinned (railOverflow.ts counts its height). */
 .rail-separator {
   flex: none;
@@ -2888,6 +2903,19 @@ html[data-platform='win32'] .titlebar {
 .rail-tooltip-shortcut {
   margin-inline-start: 6px;
   opacity: 0.6;
+}
+/* A tip with a second sentence (the Git tab's note on when its dot appears): it wraps, within the window. */
+.rail-tooltip-noted {
+  display: block;
+  max-width: min(260px, calc(100vw - 16px));
+  white-space: normal;
+  line-height: 1.45;
+}
+.rail-tooltip-note {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  opacity: 0.75;
 }
 /* Variant shown below its anchor (arrow points up, centered). */
 .rail-tooltip.below {
@@ -3903,6 +3931,28 @@ body > .embed-editor_provenance {
 }
 /* A part of a group from elsewhere in the same file (a component's
    frontmatter under its props): quiet words, no fill of its own. */
+.dp-section.nested {
+  margin-inline-start: 10px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dp-section.nested.collapsible:hover {
+  background: var(--bg-hover);
+}
+/* How many roots a heading holds, as a quiet pill after its name. */
+.dp-section-count {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-active);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
 .dp-subsection {
   padding: 6px 8px 2px;
   font-size: 10px;
@@ -4705,19 +4755,25 @@ body > .embed-editor_provenance {
   background: var(--bg-active);
   cursor: help;
 }
-/* Required: a small dot after the name of a prop the component needs (no `?`
-   and no default). Quiet while a value is given; red when the instance is
-   missing it, with the note under the field saying so. */
+/* Required: an asterisk after the name of a prop the component needs (no `?`
+   and no default). A glyph in the label's own font, sitting on its baseline,
+   so it is crisp at every size; it takes the label's colour in every state
+   (set, inherited, deprecated, hover) and turns red only while the instance is
+   missing the value, with the label and the warning mark at the end of the row
+   (fieldIssue.css) saying so. */
 .prop-required {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-inline-start: 2px;
-  border-radius: 50%;
-  background: var(--text-faint);
+  display: inline;
+  margin-inline-start: 1px;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  vertical-align: baseline;
+}
+.prop-required::before {
+  content: '*';
 }
 .prop-required.missing {
-  background: var(--red);
+  color: var(--danger-text);
 }
 /* A colour prop: the swatch opens the system picker (the native input fills
    it, invisible), and the text beside it holds any CSS colour or token. */
@@ -5762,6 +5818,13 @@ body > .embed-editor_provenance {
   display: block;
   margin-bottom: 5px;
 }
+/* Beats `.modal-body label { display: block }`, which collapsed every SwitchRow in a dialog (Switch.tsx) and left
+   its label against the switch: the row stays the switch's own flex row, label first, switch at the end. */
+.modal-body label.ui-switch-row {
+  display: flex;
+  margin-bottom: 0;
+  font-size: 12px;
+}
 .modal-footer {
   padding: 12px 16px;
   display: flex;
@@ -6459,9 +6522,12 @@ body > .embed-editor_provenance {
   color: #fff;
 }
 
+/* Every bar in the app is drawn here, once. Never set `scrollbar-width` (other than `none`) or `scrollbar-color`
+   outside the Firefox block below: Chromium 121 and later then ignores all of these rules on that element and draws
+   the operating system's bar (test/renderer/ui/scrollbarStyle.test.js). */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
@@ -6480,6 +6546,14 @@ body > .embed-editor_provenance {
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+/* Firefox (Studio and the demo) has none of the pseudo-elements above: the same colours on its thin bar. Chromium and
+   Safari know the selector, so they never read this. `:where` keeps a `scrollbar-width: none` rule ahead of it. */
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -7342,6 +7416,10 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   align-items: center;
   gap: 4px;
   margin-bottom: 4px;
+}
+.cms-list-row > .props-field {
+  flex: 1;
+  min-width: 0;
 }
 .cms-list-row .ghost {
   padding: 3px;
@@ -8259,6 +8337,9 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .content-simple-row > *:first-child {
   flex: 1;
   min-width: 0;
+}
+.content-rich-item > .cms-field-head {
+  justify-content: flex-end;
 }
 .content-open-item {
   padding: 10px;

@@ -13,6 +13,8 @@ import CodeEditor from '../../ui/CodeEditor';
 import InfoHint from '../../ui/InfoHint';
 import { CheckIcon, ChevronRightIcon, CloseIcon, HelpCircleIcon, HideIcon } from '../../ui/Icons';
 import { FieldRow, UnionField, isPlainObject, issueMessageAt, omitField } from './ContentFields';
+import { OpenAsCodeButton } from '../../ui/OpenAsCodeButton';
+import { assert } from '../../../shared/core/assert';
 import type { FieldContext } from './ContentFields';
 
 const SAVE_DELAY_MS = 400;
@@ -31,6 +33,8 @@ interface ContentViewProps {
   readonly showToast?: ((message: string, kind: ToastKind) => void) | undefined;
   readonly onClose?: (() => void) | undefined;
   readonly onSaved?: (() => void) | undefined;
+  /** Opens the entry's file, named project-relative, as code; absent where the person cannot (no Files panel, or Studio). */
+  readonly onOpenAsCode?: ((file: string) => void) | undefined;
 }
 interface Draft {
   readonly data: Data;
@@ -125,6 +129,7 @@ function useContentEditor(props: ContentViewProps) {
     setRename,
     change,
     load,
+    openAsCode: openAsCodeFor(props, entry, timers),
   } as const;
 }
 
@@ -133,7 +138,9 @@ type TimerRef = React.MutableRefObject<ReturnType<typeof setTimeout> | undefined
 // Every value here is a React ref, written in place by the editor's handlers.
 interface EditorTimers {
   readonly flush: () => void;
-  readonly pending: React.MutableRefObject<(() => void) | undefined>;
+  /** Writes the waiting edit now and answers once it is on disk (or its failure is reported). */
+  readonly settle: () => Promise<void>;
+  readonly pending: React.MutableRefObject<(() => Promise<void>) | undefined>;
   readonly save: TimerRef;
   readonly check: TimerRef;
   readonly saved: TimerRef;
@@ -145,14 +152,15 @@ function useEditorTimers(): EditorTimers {
   const check = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saved = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const validationGeneration = useRef(0);
-  const pending = useRef<(() => void) | undefined>(undefined);
-  const flush = useCallback(() => {
+  const pending = useRef<(() => Promise<void>) | undefined>(undefined);
+  const settle = useCallback(async (): Promise<void> => {
     clearTimer(save);
     const apply = pending.current;
     pending.current = undefined;
-    apply?.();
+    await apply?.();
   }, []);
-  const timers = useMemo(() => ({ save, check, saved, validationGeneration, pending, flush }), [flush]);
+  const flush = useCallback(() => void settle(), [settle]);
+  const timers = useMemo(() => ({ save, check, saved, validationGeneration, pending, flush, settle }), [flush, settle]);
   useEffect(
     () => () => {
       flush();
@@ -163,6 +171,20 @@ function useEditorTimers(): EditorTimers {
     [flush],
   );
   return timers;
+}
+
+// Saves the entry's waiting edit, then opens its file: the editor shows the text the form shows.
+function openAsCodeFor(props: ContentViewProps, entry: ContentEntry | undefined, timers: EditorTimers): (() => Promise<void>) | undefined {
+  const open = props.onOpenAsCode;
+  if (open === undefined || entry === undefined) {
+    return undefined;
+  }
+  const file = entry.file;
+  assert(file.length > 0, 'ContentView open as code: an entry has a file');
+  return async () => {
+    await timers.settle();
+    open(file);
+  };
 }
 
 function clearTimer(timerRef: TimerRef): void {
@@ -267,7 +289,7 @@ function useContentChange(
       setDraft(next);
       clearTimer(saveTimerRef);
       const { pending } = timers;
-      pending.current = () => void save(next);
+      pending.current = () => save(next);
       saveTimerRef.current = setTimeout(timers.flush, SAVE_DELAY_MS);
       clearTimer(checkTimerRef);
       generationRef.current += 1;
@@ -422,6 +444,7 @@ function DetailHeader(props: EntryDetailProps) {
         </button>
       )}
       <span className="cms-detail-path">{props.entry ? props.entry.file : (props.state.collection.loader?.file ?? '')}</span>
+      {props.openAsCode !== undefined && <OpenAsCodeButton onOpen={props.openAsCode} />}
     </div>
   );
 }

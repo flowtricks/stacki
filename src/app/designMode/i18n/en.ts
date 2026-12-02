@@ -17,7 +17,6 @@ export const designModeEnglish = {
   'frame.renameLabel': 'Frame name',
   'frame.width': 'Frame width in pixels',
   'board.title': 'Frames',
-  'frame.loading': 'Drawing this frame',
   'menu.duplicate': 'Duplicate',
   'menu.label': 'Frame actions',
   'toast.lastFrame': 'A canvas keeps at least one frame.',

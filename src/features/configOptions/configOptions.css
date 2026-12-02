@@ -1,0 +1,176 @@
+/* The Config screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css), in
+   the same design as Site settings (docs/site-settings-screen.md), on the settings editors' frame
+   (src/ui/seo/seo.css); what is here is only what the screen adds. Nothing draws a border, a divider or a card:
+   whitespace and fills set things apart. Every side is logical, so the screen mirrors in right-to-left languages,
+   and every row wraps rather than scrolls sideways in the panel's width. */
+.config-screen {
+  gap: 18px;
+}
+.config-screen .seo-heading {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.config-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.config-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.config-filter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.config-filter:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.config-filter[aria-pressed='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.config-filter:disabled {
+  opacity: 0.5;
+}
+.config-filter:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.config-filter-count {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+.config-no-match {
+  padding: 8px;
+}
+
+/* The prefetch pair: two dropdowns, one under the other, each the control's full width. */
+.config-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.config-chip-code {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+/* The option's code, swapped in by `{}`: bounded in height, scrolled inside, never wider than the row. */
+.config-code {
+  width: 100%;
+  min-width: 0;
+  max-height: 240px;
+  margin: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  font-size: 11px;
+}
+.config-group-code {
+  max-height: 360px;
+}
+
+/* A list option as chips, with a field or a menu to add one. */
+.config-chips {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.config-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding-block: 1px;
+  padding-inline: 7px 3px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+.config-chip:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.config-chip .code-inline {
+  padding: 0;
+  background: transparent;
+}
+.config-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.config-chip-remove:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.config-chip-input {
+  flex: 1 1 96px;
+  min-width: 72px;
+  padding-block: 3px;
+}
+
+/* A key/value option: a name and a value side by side, wrapping under each other in a narrow panel. */
+.config-map {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.config-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.config-map-row input {
+  flex: 1 1 120px;
+}
+.config-map-add {
+  align-self: flex-start;
+}
+
+.config-review-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.config-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.config-review-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

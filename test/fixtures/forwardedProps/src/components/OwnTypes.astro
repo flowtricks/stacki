@@ -1,0 +1,20 @@
+---
+// What forwarding must leave alone: a prop typed by its own component, a value
+// made from a prop, a spread of a local object, and a loop item named like a prop.
+import Section from './Section.astro';
+
+interface Props {
+  /** This component's own words for the theme. */
+  theme?: 'sunrise' | 'night';
+  paddingTop?: string;
+  compact?: boolean;
+  align?: string;
+}
+
+const { theme, paddingTop, compact = false, align } = Astro.props;
+const settings = { gap: 'small' };
+---
+
+<Section theme={theme} paddingTop={compact ? 'small' : paddingTop} {...settings}>
+  {['start', 'center'].map((align) => <Section align={align} />)}
+</Section>

@@ -19,7 +19,8 @@ test('the info hint is a labelled, described button, shown at once on focus, dra
   assert.match(source, /onFocus=\{[^}]*showNow/, 'keyboard focus shows the tip without the hover wait');
   assert.match(source, /createPortal\(/, 'the tip is drawn on the body so the dialog never clips it');
   assert.match(read('src/ui/infoHint.css'), /\.rail-tooltip\.settings-info-tip\s*\{[^}]*z-index:\s*10001/, 'above popups');
-  for (const tab of ['McpTab.tsx', 'McpAddSection.tsx', 'SecretsTab.tsx']) {
+  // The MCP tab's header, add row and Codex-only label explain themselves in tips on the label, with no (i) mark.
+  for (const tab of ['McpAddSection.tsx', 'McpServerCard.tsx', 'SecretsTab.tsx']) {
     assert.match(read(`src/features/projectSettings/${tab}`), /import InfoHint from '\.\.\/\.\.\/ui\/InfoHint'/, `${tab} uses the shared hint from ui/`);
   }
 });

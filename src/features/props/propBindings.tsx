@@ -1,4 +1,5 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { pickerTree } from './pickerImports';
 import Popup from '../../ui/Popup';
 import { dataPickerPosition } from './dataPickerPosition';
 import { useEffect, useRef, useState } from 'react';
@@ -14,10 +15,21 @@ import BindInput from './BindInput';
 import CodeBindInput, { partsHoldHoles } from './CodeBindInput';
 import { attributeLanguageOf, type AttributeLanguage } from '../../ui/attributeLanguage';
 import DataPicker from './DataPicker';
+import { BoundValueChoices } from './BoundValueChoices';
+import { boundValueChoices } from './boundValueModel';
 import { BindOverrideWaiting, pickerPaths, useBindOverride } from './bindOverride';
 import ExprInput from '../../ui/ExprInput';
+import { expectedKindOfField } from '../../ui/chipKind/chipScope';
 import { type FieldPosition, type Chip, type BindFieldProps } from './bindingTypes';
 import { referencedName, symbolTarget, VarSourceEditor } from './BindingEditors';
+import { useDataHome } from './dataHome/useDataHome';
+import { dataEditRow } from './dataHome/dataEditRowModel';
+import type { DataHomeRequest } from './dataHome/dataHomeHost';
+import type { LoopScope } from '../../editor/dataHome/dataHomeTypes';
+import { findImportOf } from '../../editor/dataSource';
+import { parseMapHead } from './propNodeEditors';
+import type { RichContext } from './RichContent';
+import type { SourceContext } from './bindingTypes';
 export { default as CodeTextField } from './CodeTextField';
 // A prop's Default value set by conditions, in the attribute fields' own editor (ConditionalDefaultField.tsx).
 export { ComputedDefault, ConditionalDefaultField, ConditionalDefaultStart, useDefaultConditionContext } from './ConditionalDefaultField';
@@ -276,8 +288,27 @@ function BindFieldMenu({ state }: { readonly state: BindingViewState }) {
   return state.menu && <BindFieldMenuPopup state={state} menu={state.menu} />;
 }
 function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState; readonly menu: NonNullable<BindingViewState['menu']> }) {
-  const { bindContext, showInput, expr, pick, editTarget, editChip, editName, setMenu, setRaw } = state;
+  const translate = useTranslate();
+  const { bindContext, showInput, expr, pick, editTarget, editChip, editName, setMenu, setRaw, field, onLiteral, dataContext } = state;
   const current = menu.chip ? chipPath(menu.chip) : showInput ? undefined : expr;
+  // The values the field's own control takes, above the data: the binding stays until one is picked.
+  const choices = onLiteral === undefined ? undefined : boundValueChoices(field, translate);
+  const written = state.value !== undefined && state.value.type !== 'bare' ? state.value.value : '';
+  // Where the chip's value is kept, so the Edit row opens the panel that manages it (dataHome/).
+  const homes = dataContext?.dataHomes;
+  const home = useDataHome(homes, editName === '' ? undefined : dataHomeRequest(editName, dataContext, bindContext));
+  const edit = dataEditRow(
+    {
+      name: editName,
+      state: home,
+      host: homes,
+      codeTarget: editTarget,
+      codeFile: editTarget === 'file' ? findImportOf(dataContext?.imports ?? '', editName)?.spec : (homes?.file ?? dataContext?.filePath),
+      onCode: editChip,
+      onClose: () => setMenu(undefined),
+    },
+    translate,
+  );
   // A running app that answers `cms.bind` is asked first, as the field's dot and a loop's
   // Source ask (bindOverride.tsx); its path is picked as a row click would be, so a chip it
   // was opened on is repointed in place.
@@ -301,16 +332,28 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
           stepping to another entry from inside it changes what the data IS,
           and a snapshot would go on showing the entry you stepped away from. */
         <DataPicker
-          tree={dataTree(bindContext || {})}
+          tree={pickerTree(bindContext || {})}
           current={current}
           entries={bindContext?.entryNav ?? undefined}
           {...definedFields({ onStepItem: bindContext?.onStepItem })}
           onPick={pick}
           onExpand={(node, index) => node.query && bindContext?.onNeedSample?.(node.query.collection, index)}
           origin={bindContext?.origin}
-          onEdit={editTarget ? editChip : undefined}
-          editLabel={editTarget === 'file' ? `Open where ${editName} is defined` : `Edit ${editName}`}
+          edit={edit}
           propSettings={bindContext?.newProp?.propSettings}
+          lead={
+            choices === undefined || onLiteral === undefined ? undefined : (
+              <BoundValueChoices
+                choices={choices}
+                expression={written}
+                forwardedFrom={field?.forwardedFrom}
+                onPick={(value) => {
+                  setMenu(undefined);
+                  onLiteral(value);
+                }}
+              />
+            )
+          }
           onWrite={() => {
             setMenu(undefined);
             setRaw(true);
@@ -319,6 +362,17 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
       )}
     </Popup>
   );
+}
+// What the resolver reads: the whole frontmatter (imports included, which the field's own `frontmatter` leaves out) and
+// the loops around the field, each as its item name and its list.
+function dataHomeRequest(name: string, dataContext: SourceContext | undefined, bindContext: RichContext | undefined): DataHomeRequest {
+  const imports = dataContext?.imports;
+  const frontmatter = typeof imports === 'string' && imports !== '' ? imports : (dataContext?.frontmatter ?? '');
+  const loops = (bindContext?.ancestorHeads ?? []).flatMap((head): LoopScope[] => {
+    const parsed = parseMapHead(head);
+    return parsed?.item === undefined ? [] : [{ item: parsed.item, list: parsed.data }];
+  });
+  return { name, frontmatter, loops };
 }
 function BindFieldSource({ state }: { readonly state: BindingState }) {
   const { source, dataContext, setSource } = state;
@@ -360,7 +414,8 @@ function BindFieldView({ state }: { readonly state: BindingViewState }) {
   const sourceEditor = <BindFieldSource state={state} />;
   if (showInput) {
     return (
-      <div className="prop-expr-row bind-row" ref={wrapRef}>
+      // The kind the field takes is what a chip in it shows when its own value is not known (chipKind.ts).
+      <div className="prop-expr-row bind-row" ref={wrapRef} data-chip-expect={expectedKindOfField(field?.type)}>
         {language === undefined ? (
           <BindInput
             ref={inputRef}

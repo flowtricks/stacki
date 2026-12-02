@@ -68,6 +68,7 @@ export const messages = {
   'studio.collab.takeOver': 'Ambil alih',
   'studio.component.packageReadOnly': 'Komponen paket hanya-baca. Edit properti instance di halaman.',
   'studio.components.createInSource': 'Buat templat komponen di sumber proyek.',
+  'studio.dataFile.tooLarge': 'File ini terlalu besar untuk disimpan dari Studio (maks. {size} MB)',
   'studio.draft.queueFull': 'Antrean penyimpanan draf penuh. Berhenti mengetik sejenak lalu coba lagi.',
   'studio.gateway.unavailable': 'Studio belum tersedia. Penyiapan deployment masih berlangsung.',
   'studio.header.backToPage': 'Kembali ke halaman',

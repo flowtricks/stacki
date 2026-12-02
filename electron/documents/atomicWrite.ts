@@ -34,9 +34,13 @@
 //   change nobody asked for as a new owner.
 // - Windows replacement: the rename is MoveFileEx with REPLACE_EXISTING. A
 //   target held open without delete sharing (an antivirus scan, an indexer)
-//   fails the rename with EPERM, EBUSY or EACCES; the target is untouched, the
-//   temporary file is removed, and the actor reports `write-failed`. It never
-//   retries (plan §3.5).
+//   fails the rename with EPERM, EBUSY or EACCES. Such holds end within moments,
+//   so the rename alone is retried a bounded number of times (replaceRetry.ts:
+//   six attempts, 620 ms of pauses), each retry only while the target is still
+//   the file the save began with. If the hold outlasts the bound, or the file
+//   changed meanwhile, the target is untouched, the temporary file is removed,
+//   and the actor reports `write-failed` with a plain sentence. The actor itself
+//   still never resubmits an intent (plan §3.5): the retry is inside one replace.
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +50,7 @@ import { LIMITS } from '../../shared/core/limits';
 import { err, ok, type Result } from '../../shared/core/result';
 import { prepareAtomicDirectory } from './atomicDirectory';
 import { translateMain } from '../lib/mainLocale';
+import { fingerprintOf, renameWithRetry, type RenameRetrySeams } from './replaceRetry';
 
 /** Why a write did not happen, or did without a durability promise. */
 export type AtomicWriteError =
@@ -114,7 +119,7 @@ export function writeTargetOf(file: string): Result<string, AtomicWriteError> {
 
 /** Replace the existing `file` with `bytes` atomically. The caller verifies
  * what the file holds afterwards; this reports only what it did. */
-export function replaceFileAtomic(file: string, bytes: Uint8Array): Result<void, AtomicWriteError> {
+export function replaceFileAtomic(file: string, bytes: Uint8Array, seams?: RenameRetrySeams): Result<void, AtomicWriteError> {
   if (bytes.length > LIMITS.sourceBytesMax) {
     return err({ code: 'filesystem', message: translateMain('error.documents.sourceLimit', { file }) });
   }
@@ -155,11 +160,22 @@ export function replaceFileAtomic(file: string, bytes: Uint8Array): Result<void,
   }
   // Created exclusively above: nobody else can have written these bytes.
   assert(digestOf(fs.readFileSync(temporary)) === digestOf(bytes), 'The temporary holds the plan');
-  try {
-    fs.renameSync(temporary, target.value);
-  } catch (error: unknown) {
-    return discardTemporary(temporary, file, errorMessage(error));
+  const renamed = renameWithRetry(temporary, target.value, fingerprintOf(stats), seams);
+  switch (renamed.tag) {
+    case 'renamed':
+      break;
+    case 'held':
+      return discardTemporary(temporary, file, errorMessage(renamed.error), translateMain('error.documents.fileInUse', { name: path.basename(file) }));
+    case 'changed':
+      return discardTemporary(temporary, file, 'changed', translateMain('error.documents.changedWhileSaving', { name: path.basename(file) }));
+    case 'failed':
+      return discardTemporary(temporary, file, errorMessage(renamed.error));
+    default: {
+      const exhaustive: never = renamed;
+      return exhaustive;
+    }
   }
+  assert(!fs.existsSync(temporary), 'A renamed temporary file is gone');
   // The rename changes two directories. Flush both, even if the first fails.
   const sourceFlush = flushDirectory(directory.value, file);
   const targetFlush = flushDirectory(path.dirname(target.value), file);
@@ -258,7 +274,9 @@ function flushDirectory(directory: string, file: string): Result<void, AtomicWri
   return ok(undefined);
 }
 
-function discardTemporary(temporary: string, file: string, reason: string): Result<never, AtomicWriteError> {
+// Remove the temporary file and report why the save failed: `plain`, a whole sentence
+// for the person, when the cause has one, else the generic failure naming `reason`.
+function discardTemporary(temporary: string, file: string, reason: string, plain?: string): Result<never, AtomicWriteError> {
   try {
     fs.rmSync(temporary, { force: true });
   } catch (error: unknown) {
@@ -267,7 +285,7 @@ function discardTemporary(temporary: string, file: string, reason: string): Resu
       message: translateMain('error.documents.saveFailedTemporary', { file, temporary, reason, detail: errorMessage(error) }),
     });
   }
-  return err({ code: 'filesystem', message: translateMain('error.documents.saveFailed', { file, reason }) });
+  return err({ code: 'filesystem', message: plain ?? translateMain('error.documents.saveFailed', { file, reason }) });
 }
 
 function filesystemError(file: string, error: unknown): Result<never, AtomicWriteError> {

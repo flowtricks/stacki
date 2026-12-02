@@ -121,12 +121,26 @@ export const messages = {
   'assets.error.tooBig': 'Asset is groter dan {size} MB',
   'assets.error.tooLarge': 'Dat bestand is te groot om in de app te bewerken (meer dan 5 MB).',
   'assets.error.uploadMax': 'Upload maximaal {count} bestanden tegelijk.',
+  'assets.filter.all': 'Alle typen',
+  'assets.filter.audio': 'Audio', // same
+  'assets.filter.document': 'Documenten',
+  'assets.filter.font': 'Lettertypen',
+  'assets.filter.image': 'Afbeeldingen',
+  'assets.filter.label': 'Type: {kind}', // same
+  'assets.filter.menu': 'Filteren op type',
+  'assets.filter.other': 'Overige bestanden',
+  'assets.filter.vector': "SVG's",
+  'assets.filter.video': "Video's",
+  'assets.flat.pathTitle': '{path} · Schakel naar Per map om dit bestand te verplaatsen',
+  'assets.flat.truncated': 'De eerste {shown} van {total} assets worden getoond',
   'assets.folderName': 'Mapnaam',
   'assets.header.newFolder': 'Nieuwe map',
+  'assets.header.newFolderFlat': 'Schakel naar Per map om een map toe te voegen',
   'assets.header.openFirst': 'Open eerst public/ of src/',
   'assets.header.select': 'Selecteren',
   'assets.header.selectTitle': 'Selecteer assets om ze samen te comprimeren of te verwijderen',
   'assets.header.upload': 'Assets uploaden',
+  'assets.header.uploadTo': 'Uploaden naar {folder}',
   'assets.hosted.deleteFileBody':
     'Het bestand wordt van de host verwijderd en alles wat ernaar linkt, kan het niet meer vinden. Hosts hebben geen prullenbak, dus dit kan niet ongedaan worden gemaakt.',
   'assets.hosted.deleteFolderBody':
@@ -191,6 +205,9 @@ export const messages = {
   'assets.pick.video': 'Kies een video',
   'assets.provider.s3': 'S3-compatibel',
   'assets.request.failed': 'Het mediaverzoek is mislukt.',
+  'assets.scope.all': 'Alle assets',
+  'assets.scope.folders': 'Per map',
+  'assets.scope.label': 'Assets tonen',
   'assets.search.noMatch': 'Geen overeenkomende assets',
   'assets.search.placeholder': 'Assets zoeken',
   'assets.selection.all': 'Alle assets',
@@ -213,6 +230,7 @@ export const messages = {
   'assets.selection.selectAll': 'Alle assets selecteren',
   'assets.selection.selectAllTitle': 'Alles selecteren',
   'assets.selection.wait': 'Wacht tot de huidige batch klaar is',
+  'assets.sort.folder': 'Map',
   'assets.sort.label': 'Sorteren: {sort}',
   'assets.sort.largest': 'Grootste eerst',
   'assets.sort.menu': 'Assets sorteren',
@@ -221,6 +239,7 @@ export const messages = {
   'assets.sort.newest': 'Nieuwste eerst',
   'assets.sort.oldest': 'Oudste eerst',
   'assets.sort.smallest': 'Kleinste eerst',
+  'assets.sort.type': 'Type', // same
   'assets.source.addConnector': 'Connector toevoegen',
   'assets.source.project': 'Project', // same
   'assets.source.removeBody': 'Stacki vergeet deze host en de sleutels. De bestanden op de host blijven ongemoeid en links ernaar blijven werken.',
@@ -231,6 +250,7 @@ export const messages = {
   'assets.tile.copyLink': 'Link kopiëren',
   'assets.tile.options': 'Opties voor {name}',
   'assets.tile.replace': 'Vervangen…',
+  'assets.tile.showInFolder': 'Tonen in map',
   'assets.tile.use': '{path} gebruiken',
   'assets.title': 'Assets', // same
   'assets.toast.alreadyGone': 'Dat asset was al verdwenen.',

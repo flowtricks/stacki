@@ -37,7 +37,8 @@ import {
 } from '../../../shared/properties/mcp';
 import { MCP_LIMITS } from '../../../shared/properties/mcpConfig';
 import type { AgentId } from '../../../shared/properties/ai/agentIds';
-import { spawnPipeProcess, spawnPseudoTerminal, stripTerminalCodes, type SetupCommand, type SetupProcess } from './agentSetup';
+import { spawnPipeProcess, spawnPseudoTerminal, type SetupCommand, type SetupProcess } from './agentSetup';
+import { stripTerminalCodes } from './terminalText';
 import { realFileSystem, resolveWindowsCommand, type CommandFileSystem } from './windowsCommand';
 import { claudeSettingsArguments, claudeSubscriptionEnvironment } from '../../lib/claudeSubscriptionOnly';
 

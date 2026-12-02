@@ -1,0 +1,45 @@
+// Hindi `cmsSheet` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/cmsSheet';
+
+export const messages = {
+  'cmsSheet.link.credentials': 'लिंक से यूज़र नेम और पासवर्ड हटाएँ। यहाँ सिर्फ़ सार्वजनिक लिंक काम करते हैं।',
+  'cmsSheet.link.empty': 'Google Sheet या CSV फ़ाइल का लिंक पेस्ट करें।',
+  'cmsSheet.link.lookalike': 'यह पता सिर्फ़ Google Sheets जैसा दिखता है। Google Sheets में “शेयर करें” से लिंक कॉपी करें।',
+  'cmsSheet.link.notALink': 'यह पूरा वेब पता नहीं है। लिंक जाँचें और उसे दोबारा पेस्ट करें।',
+  'cmsSheet.link.notASheet': 'यह Google का लिंक है, लेकिन किसी शीट का नहीं। शीट खोलें और उसका लिंक कॉपी करें।',
+  'cmsSheet.link.notHttps': 'यहाँ सिर्फ़ https:// लिंक काम करते हैं।',
+  'cmsSheet.link.privateAddress': 'यह लिंक इसी कंप्यूटर या किसी निजी नेटवर्क की ओर जाता है। यहाँ सिर्फ़ सार्वजनिक लिंक काम करते हैं।',
+  'cmsSheet.link.tooLong': 'यह लिंक बहुत लंबा है। इसे Google Sheets में “शेयर करें” से दोबारा कॉपी करें।',
+  'cmsSheet.link.unknownSheetLink': 'Stacki इस Google Sheets लिंक को पहचान नहीं पा रहा। इसे Google Sheets में “शेयर करें” से कॉपी करें।',
+  'cmsSheet.listing.notFetched': '{collection} अभी तक इस कंप्यूटर पर लाया नहीं गया है। रीफ़्रेश करें का इस्तेमाल करें।',
+  'cmsSheet.menu.openGoogle': 'Google Sheets में खोलें',
+  'cmsSheet.menu.replace': 'लिंक बदलें…',
+  'cmsSheet.notASheet': '{collection} Stacki का जोड़ा हुआ शीट सोर्स नहीं है।',
+  'cmsSheet.problem.movedAway': 'यह लिंक Stacki को किसी दूसरी साइट पर भेजता है, और Stacki उसे फ़ॉलो नहीं करता।',
+  'cmsSheet.problem.notFound': 'Google Sheets को यह शीट नहीं मिल रही। लिंक जाँचें।',
+  'cmsSheet.problem.notShared': 'यह शीट साझा नहीं की गई है। इसे “लिंक वाला कोई भी व्यक्ति” (व्यूअर) पर सेट करें।',
+  'cmsSheet.problem.webPage': 'यह लिंक CSV फ़ाइल नहीं, एक वेब पेज खोलता है।',
+  'cmsSheet.refusal.addresses': 'इस शीट की कुछ पंक्तियों में पेज का पता नहीं है, या वे एक ही पता साझा करती हैं। शीट में ठीक करें, फिर उसे दोबारा लोड करें।',
+  'cmsSheet.refusal.columnsChanged': 'इस शीट के कॉलम मेल नहीं खाते। इसे दोबारा लोड करें, या वैसे ही कॉलम वाली शीट इस्तेमाल करें।',
+  'cmsSheet.refusal.unreadable': 'इस शीट को टेबल की तरह पढ़ा नहीं जा सका।',
+  'cmsSheet.replace.confirm': 'लिंक बदलें',
+  'cmsSheet.replace.tip': 'नए लिंक में वही कॉलम होने चाहिए, ताकि आपके पेज सही मान दिखाते रहें।',
+  'cmsSheet.replace.title': '{collection} का लिंक बदलें',
+  'cmsSheet.settings.columnsInSheet': 'इस कलेक्शन के कॉलम शीट से आते हैं। उन्हें वहीं बदलें, फिर रीफ़्रेश करें।',
+  'cmsSheet.step.csvLink': '{host} पर CSV फ़ाइल',
+  'cmsSheet.step.firstTab': 'पहला टैब',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
+  'cmsSheet.step.link': 'लिंक',
+  'cmsSheet.step.linkPlaceholder': 'Google Sheets या CSV लिंक पेस्ट करें',
+  'cmsSheet.step.linkTip':
+    'शीट को “लिंक वाला कोई भी व्यक्ति” (व्यूअर) के रूप में साझा करें, या उसे वेब पर प्रकाशित करें, फिर उसका लिंक पेस्ट करें। कोई भी सार्वजनिक CSV लिंक भी चलता है। सिर्फ़ सार्वजनिक डेटा: न साइन-इन, न कुंजियाँ।',
+  'cmsSheet.step.load': 'लोड करें',
+  'cmsSheet.step.loadAgain': 'दोबारा लोड करें',
+  'cmsSheet.step.publishedSheet': 'प्रकाशित Google Sheet',
+  'cmsSheet.step.snapshot': 'प्रोजेक्ट में कॉपी सेव करें',
+  'cmsSheet.step.snapshotTip': 'पंक्तियाँ {file} में रखता है, ताकि शीट न खुलने पर भी आपकी साइट बनती रहे। Stacki हर रीफ़्रेश पर कॉपी अपडेट करता है।',
+  'cmsSheet.step.tab': 'टैब {tab}',
+  'cmsSheet.step.tabTip': 'दूसरा टैब इस्तेमाल करने के लिए, उसे Google Sheets में खोलें और लिंक दोबारा कॉपी करें।',
+  'cmsSheet.undo.replace': 'शीट का लिंक बदलें',
+} as const satisfies CatalogOf<MessageKey>;

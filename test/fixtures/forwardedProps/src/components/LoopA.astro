@@ -1,0 +1,8 @@
+---
+// A cycle: tone goes to LoopB, which hands it back. Neither says what tone is.
+import LoopB from './LoopB.astro';
+
+const { tone } = Astro.props;
+---
+
+<div>{tone === 'stop' ? undefined : <LoopB tone={tone} />}</div>

@@ -9,6 +9,7 @@
 
 import type { SchemaField } from './astroParserTypes';
 import { readPropModel } from './propModel/readPropModel';
+import { readPropForwards, type PropForwardsRead } from './propModel/propForwards';
 import { schemaFieldsOf } from '../../shared/properties/propModelSchema';
 
 // `prelude` carries type declarations this file imports from elsewhere. A
@@ -18,4 +19,14 @@ import { schemaFieldsOf } from '../../shared/properties/propModelSchema';
 // file access; this doesn't) resolves and reads them.
 export function parsePropSchema(source: string, prelude = ''): SchemaField[] {
   return schemaFieldsOf(readPropModel(source, prelude));
+}
+
+/**
+ * The schema and where the component's props go (propForwards.ts), from one
+ * read of its prop model: what a project scan needs to type a prop by the
+ * component it is handed to (shared/properties/propForwarding.ts).
+ */
+export function parsePropSchemaAndForwards(source: string, prelude = ''): { readonly schema: SchemaField[]; readonly forwards: PropForwardsRead } {
+  const model = readPropModel(source, prelude);
+  return { schema: schemaFieldsOf(model), forwards: readPropForwards(source, model) };
 }

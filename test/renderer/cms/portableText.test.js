@@ -103,3 +103,28 @@ test('loose text becomes a paragraph; numbered lists and line breaks are kept', 
   const empty = htmlPortableText('<p></p>', undefined, { document, key: keys() });
   assert.equal(empty[0].children[0].text, '', 'an emptied paragraph keeps one empty span');
 });
+
+test('nested lists keep their levels both ways, and a quote’s paragraphs never run together', () => {
+  const { JSDOM } = require('jsdom');
+  const { htmlPortableText: read, portableTextHTML: shown } = require('../../helpers/rendererModule')('src/features/cms/portableText.ts');
+  const dom = new JSDOM('');
+  let count = 0;
+  const context = { document: dom.window.document, key: () => `k${count++}` };
+  const html = '<ul><li>Design<ul><li>Icons</li></ul></li><li><p>Build</p><p>twice</p></li></ul><ol><li>First</li></ol>';
+  const blocks = read(`${html}<blockquote><p>One</p><p>Two</p></blockquote>`, undefined, context);
+  assert.deepEqual(
+    blocks.map((block) => [block.style, block.listItem, block.level, block.children.map((child) => child.text).join('')]),
+    [
+      ['normal', 'bullet', 1, 'Design'],
+      ['normal', 'bullet', 2, 'Icons'],
+      ['normal', 'bullet', 1, 'Build\ntwice'],
+      ['normal', 'number', 1, 'First'],
+      ['blockquote', undefined, undefined, 'One'],
+      ['blockquote', undefined, undefined, 'Two'],
+    ],
+  );
+  assert.equal(
+    shown(blocks),
+    '<ul><li>Design<ul><li>Icons</li></ul></li><li>Build<br>twice</li></ul><ol><li>First</li></ol><blockquote>One</blockquote><blockquote>Two</blockquote>',
+  );
+});

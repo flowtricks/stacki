@@ -3,6 +3,8 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
+  'auditsUi.add.button': 'Add audit',
+  'auditsUi.add.title': 'Add an audit of your own: start blank or from an example',
   'auditsUi.after': 'After',
   'auditsUi.again': 'Audit again',
   'auditsUi.before': 'Before',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Send all to AI',
   'auditsUi.menu.showIgnored': 'Show ignored ({count})',
   'auditsUi.more': 'More',
+  'auditsUi.off.builtIn': 'Built-in',
+  'auditsUi.off.builtInTitle': 'Built-in audits come with Stacki, so they can’t be deleted. Leave it off, or turn it back on with its switch.',
+  'auditsUi.off.group': 'Turned off ({count})',
+  'auditsUi.off.groupTitle': 'Audits that are off don’t check anything until you turn them back on',
+  'auditsUi.off.toast': 'Audit turned off',
   'auditsUi.options': 'Audit options',
   'auditsUi.perf.allPages': 'All pages',
   'auditsUi.perf.error.stopped': 'The page stopped loading.',

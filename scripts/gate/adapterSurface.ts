@@ -71,7 +71,8 @@ const BASELINE: Counts = {
   wholeFileWrites: 0,
 };
 
-const FILES_MAX = 20_000;
+// A runaway guard on the walk of electron/, shared/ and src/ (about 4,000 paths on 2026-12-01), not a budget.
+const FILES_MAX = 200_000;
 const FIELDS = ['props|children|attrOrder|attrSource|kind|name|value|id', 'dynamicTag|slots|body|test|nodes|mdRaw|mdSource'].join('|');
 const MUTATORS = 'push|pop|splice|shift|unshift|sort|reverse|fill|copyWithin';
 const EXCLUDED_RECEIVERS = new Set(['event', 'target', 'currentTarget', 'gain', 'input', 'field', 'style', 'dataset']);

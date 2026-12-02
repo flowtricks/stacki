@@ -48,6 +48,7 @@ type NodeFields =
       /** The body's `<>` / `<Fragment>` wrapper, unwrapped into children (shared MapNode.fragment). */
       fragment?: '<>' | 'Fragment';
     }
+  | { kind: 'function'; parts: readonly string[]; children: ParserNode[] }
   | { kind: 'cond'; op: '?' | '&&'; test: string; children: ParserNode[] }
   | { kind: 'branch'; name: 'then' | 'else'; children: ParserNode[] }
   | { kind: 'chunk-group'; name: string; chunkFile: string; children: ParserNode[] };
@@ -59,6 +60,7 @@ type CompleteVariant<T, Keys extends PropertyKey> = T extends object ? T & { [Ke
 
 export type ParserNode = NodeMetadata & CompleteVariant<NodeFields, UnionKeys<NodeFields>>;
 export type MapNode = Extract<ParserNode, { kind: 'map' }>;
+export type FunctionNode = Extract<ParserNode, { kind: 'function' }>;
 export type CondNode = Extract<ParserNode, { kind: 'cond' }>;
 export type BranchNode = Extract<ParserNode, { kind: 'branch' }>;
 export type ValueNode = Extract<ParserNode, { value: string }>;
@@ -134,6 +136,8 @@ export interface SchemaField extends NumberRules {
   // The `@deprecated` notice, and whether the component reads the prop (shared/properties/propSchema.ts).
   readonly deprecated?: string;
   readonly usage?: PropFieldUsage;
+  // The component this prop is handed to and takes its type from (shared/properties/propForwarding.ts).
+  readonly forwardedFrom?: string;
 }
 
 export type RenderTag = { readonly tag: string; readonly prop?: string } | { readonly prop: string } | { readonly options: readonly string[] };

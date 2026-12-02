@@ -9,6 +9,7 @@ import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon } from './Icons';
 import { useTranslate } from '../lib/i18n/useTranslate';
+import RichPreview, { hasRichMarkup } from './richPreview/RichPreview';
 
 // How far a nested field steps in: the width of a chevron and the gap after
 // it. A nested field with nothing beneath it drops its empty chevron slot, so
@@ -65,6 +66,10 @@ export interface DataTreeRowProps {
   /** After the check, at the very end: a prop's settings. */
   readonly end?: ReactNode;
   readonly rowRef?: Ref<HTMLDivElement> | undefined;
+  /** Extra left padding, in pixels, for a row inside a nested part of its group (DataSection `nested`). */
+  readonly inset?: number | undefined;
+  /** The row's id, for the search's `aria-activedescendant` when Enter there picks it. */
+  readonly id?: string | undefined;
   readonly onToggle: () => void;
   readonly onPick: () => void;
 }
@@ -78,8 +83,9 @@ export function DataTreeRow(props: DataTreeRowProps) {
   return (
     <div
       ref={props.rowRef}
+      id={props.id}
       className={`dp-row ${props.selected ? 'selected' : ''} ${toneClass}`}
-      style={{ paddingInlineStart: dataRowIndentPx(depth) }}
+      style={{ paddingInlineStart: dataRowIndentPx(depth) + (props.inset ?? 0) }}
       title={props.title}
       aria-selected={props.selected}
       aria-disabled={tone === 'disabled' ? true : undefined}
@@ -168,11 +174,16 @@ export function DataSearch({
   value,
   label,
   inputRef,
+  activeId,
+  onEnter,
   onChange,
 }: {
   readonly value: string;
   readonly label: string;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
+  /** The row Enter acts on, announced as the search's active option while the focus stays in the search. */
+  readonly activeId?: string | undefined;
+  readonly onEnter?: (() => void) | undefined;
   readonly onChange: (value: string) => void;
 }) {
   const translate = useTranslate();
@@ -186,6 +197,13 @@ export function DataSearch({
         aria-label={label}
         spellCheck={false}
         autoFocus
+        aria-activedescendant={activeId}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && onEnter !== undefined) {
+            event.preventDefault();
+            onEnter();
+          }
+        }}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -210,8 +228,17 @@ export function DataSection({
   icon,
   action,
   collapse,
+  nested,
+  count,
+  title,
 }: {
   readonly heading: string;
+  /** A part of the group above it (Imports under Frontmatter): indented, in sentence case, with its own fold. */
+  readonly nested?: boolean;
+  /** How many roots the group holds, as a badge after its name. */
+  readonly count?: number | undefined;
+  /** What the heading says when the pointer rests on it, in place of "Open"/"Close". */
+  readonly title?: string | undefined;
   readonly tone: DataSectionTone;
   readonly icon?: ReactNode;
   readonly action?: { readonly label: string; readonly onClick: () => void } | undefined;
@@ -220,7 +247,8 @@ export function DataSection({
   const translate = useTranslate();
   assert(heading.length > 0, 'DataSection: a heading has words');
   assert(heading.length <= LIMITS.attrCharsMax, 'DataSection: heading limit exceeded');
-  const className = `${tone === 'component' ? 'dp-section component' : 'dp-section'}${collapse === undefined ? '' : ' collapsible'}`;
+  const className = `${tone === 'component' ? 'dp-section component' : 'dp-section'}${collapse === undefined ? '' : ' collapsible'}${nested === true ? ' nested' : ''}`;
+  const badge = count === undefined ? undefined : <span className="dp-section-count">{count}</span>;
   if (collapse !== undefined) {
     return (
       <div
@@ -228,7 +256,7 @@ export function DataSection({
         role="button"
         tabIndex={0}
         aria-expanded={collapse.open}
-        title={translate(collapse.open ? 'ui.close' : 'ui.open')}
+        title={title ?? translate(collapse.open ? 'ui.close' : 'ui.open')}
         // Pressing it keeps the caret in the search, as pressing a row does.
         onMouseDown={(event) => event.preventDefault()}
         onClick={collapse.onToggle}
@@ -244,13 +272,15 @@ export function DataSection({
         </span>
         {icon}
         <span className="dp-section-heading">{heading}</span>
+        {badge}
       </div>
     );
   }
   return (
-    <div className={className}>
+    <div className={className} title={title}>
       {icon}
       <span className="dp-section-heading">{heading}</span>
+      {badge}
       {action !== undefined && (
         <button
           type="button"
@@ -288,9 +318,18 @@ export function PreviewValue(props: { readonly preview: string; readonly kind: s
     return <span className="dp-val kind">{props.kind}</span>;
   }
   const words = unquoted(props.preview);
-  return words === undefined ? (
-    <span className="dp-val">{props.preview}</span>
-  ) : (
+  if (words === undefined) {
+    return <span className="dp-val">{props.preview}</span>;
+  }
+  if (hasRichMarkup(words)) {
+    // Rich text reads as it does on the page; the preview carries the plain words as its tooltip.
+    return (
+      <span className="dp-val text">
+        <RichPreview source={words} />
+      </span>
+    );
+  }
+  return (
     <span className="dp-val text" title={words}>
       {words.replace(/^https?:\/\//, '')}
     </span>

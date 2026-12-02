@@ -30,6 +30,7 @@ import { AutoCompactPicker } from '../../features/ai/autoCompactPreference';
 import { ClaudeBillingSetting } from '../../features/ai/ClaudeBillingSetting';
 import { publishReviewMode, reviewModeOf } from '../../features/ai/reviewChanges';
 import { codeChipsModeOf, publishCodeChipsMode } from '../../features/style/codeChips/codeChipsPreference';
+import { publishServerStatusShown } from '../../features/preview/server/serverStatusPreference';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { LanguageSetting } from './LanguageSetting';
 import { DictationSetting } from './DictationSetting';
@@ -362,6 +363,8 @@ function usePreferences() {
       publishReviewMode(reviewModeOf({ enabled: result.aiReviewChanges }));
       // Every open code editor shows or drops its chips at once.
       publishCodeChipsMode(codeChipsModeOf({ enabled: result.codeChips }));
+      // The preview's status dot shows or hides at once.
+      publishServerStatusShown({ shown: result.showServerStatus });
       if (!result.saved) {
         setError(translate('settings.editor.saveFailed'));
       }
@@ -389,6 +392,13 @@ function Preferences() {
           checked={value?.sound ?? false}
           disabled={!value || busy}
           onToggle={() => void change({ setting: 'sound', enabled: !value?.sound })}
+        />
+        <PreferenceToggle
+          label={translate('settings.editor.serverStatus.label')}
+          info={translate('settings.editor.serverStatus.info')}
+          checked={value?.showServerStatus ?? false}
+          disabled={!value || busy}
+          onToggle={() => void change({ setting: 'showServerStatus', enabled: !value?.showServerStatus })}
         />
       </SettingsSection>
       <SettingsSection title={translate('settings.editor.section.code')}>

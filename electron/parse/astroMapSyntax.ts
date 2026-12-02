@@ -79,7 +79,7 @@ export function readMapSyntax(source: string): MapSyntax | undefined {
   };
 }
 
-function mapSourceFile(source: string): ts.SourceFile | undefined {
+export function mapSourceFile(source: string): ts.SourceFile | undefined {
   // Parser recursion is a resource failure caused by external source. Only
   // that library call is caught; our own assertions must remain loud.
   try {
@@ -132,7 +132,7 @@ function conditionalMarkupCount(expression: ts.Expression, depth: number): numbe
   return 0;
 }
 
-function mapDiagnosticsAccepted(syntax: ts.SourceFile, markup: MapSyntax['markup'], runs: MapSyntax['markup']): boolean {
+export function mapDiagnosticsAccepted(syntax: ts.SourceFile, markup: MapSyntax['markup'], runs: MapSyntax['markup']): boolean {
   // Astro allows HTML comments, raw scripts and sibling roots inside JSX.
   // TypeScript only owns the surrounding JavaScript; parseTemplate validates
   // every markup hole, so a diagnostic inside one root or one sibling run is
@@ -155,7 +155,7 @@ function mapDiagnosticsAccepted(syntax: ts.SourceFile, markup: MapSyntax['markup
   });
 }
 
-function unwrapExpression(expression: ts.Expression): ts.Expression {
+export function unwrapExpression(expression: ts.Expression): ts.Expression {
   let current = expression;
   for (let depth = 0; depth <= LIMITS.treeDepthMax; depth++) {
     if (!ts.isParenthesizedExpression(current)) {
@@ -214,9 +214,9 @@ function mapMarkup(body: ts.Node, syntax: ts.SourceFile): MapSyntax['markup'] | 
   return roots.sort((left, right) => left.start - right.start);
 }
 
-type JsxRoot = ts.JsxElement | ts.JsxSelfClosingElement | ts.JsxFragment;
+export type JsxRoot = ts.JsxElement | ts.JsxSelfClosingElement | ts.JsxFragment;
 
-function isJsxRoot(node: ts.Node): node is JsxRoot {
+export function isJsxRoot(node: ts.Node): node is JsxRoot {
   return ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node);
 }
 
@@ -231,7 +231,7 @@ function isMarkup(expression: ts.Expression): boolean {
 // chain of comma expressions whose comma token has zero width, because no comma
 // was written. A written comma, `(<a />, <b />)`, is a JavaScript sequence and
 // is not a run.
-function siblingRun(expression: ts.Expression): readonly JsxRoot[] | undefined {
+export function siblingRun(expression: ts.Expression): readonly JsxRoot[] | undefined {
   const siblings: JsxRoot[] = [];
   let current: ts.Expression = expression;
   for (let index = 0; index < LIMITS.treeNodesMax; index++) {

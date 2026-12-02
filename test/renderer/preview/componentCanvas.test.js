@@ -361,8 +361,12 @@ test('a prop value from the Settings panel is a preview value only when the canv
 test('the canvas root is the page’s <html>: its path is found, and its classes follow the layout’s', () => {
   const layout = model.buildCanvasLayout(button, undefined);
   const source = pageOf(layout, { rootClasses: ['theme-dark', 'u-wide'] });
-  assert.match(source, /class=\{\[htmlAttributes\.class, "theme-dark", "u-wide", 'stacki-designer'\]/, 'after the layout’s own, before the canvas’s');
-  assert.match(pageOf(layout), /class=\{\[htmlAttributes\.class, 'stacki-designer'\]/, 'none set, the layout’s alone');
+  assert.match(
+    source,
+    /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, "theme-dark", "u-wide", 'stacki-designer'\]/,
+    'after the page’s own (else the layout’s), before the canvas’s',
+  );
+  assert.match(pageOf(layout), /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, 'stacki-designer'\]/, 'none set, the page’s alone');
   const parsed = parsePage(source);
   assert.equal(parsed.editable, true);
   const tree = page.canvasTreeOf(parsed.model.nodes);
@@ -668,4 +672,93 @@ test('each level is laid out on its own element, so none reaches another’s', (
   assert.match(script, /data-crowded/);
   assert.match(script, /attributeFilter: \[[^\]]*'data-arrange'/, 'a rearranged group is measured again');
   assert.match(css, /\[data-crowded\]::before/);
+});
+
+test('the page the canvas was opened from gives its <html>, <body>, styles, sheets, definitions, scripts and wrapper properties', () => {
+  const layout = model.buildCanvasLayout(button, undefined);
+  const context = {
+    html: { class: 'theme-dark', lang: 'en', 'data-theme': 'brand' },
+    body: { class: 'u-body' },
+    inlineStyles: ['@layer base, patterns, components, utilities;', '@font-face { font-family: Inter; src: url(/_astro/fonts/inter.woff2); }'],
+    sheets: [{ href: '/src/layouts/shapes.css', source: '/site/src/layouts/shapes.css' }, { href: '/link-shapes.css' }],
+    definitions: ['<filter id="wobble"><feTurbulence baseFrequency="0.02"></feTurbulence></filter>'],
+    scripts: ['/src/layouts/Layout.astro?astro&type=script&index=0&lang.ts'],
+    variables: { '--button-background': 'rgb(255, 120, 0)', 'font-size': '20px' },
+  };
+  const source = pageOf(layout, { context });
+  assert.match(source, /<html \{\.\.\.htmlAttributes\} \{\.\.\.pageContext\.html\}/, 'the page’s attributes after the layout’s, so they win');
+  assert.match(source, /<body \{\.\.\.bodyAttributes\} \{\.\.\.pageContext\.body\}/);
+  const declared = /const pageContext = (.*);\n/.exec(source);
+  assert.ok(declared, 'the context is written as data');
+  assert.deepEqual(JSON.parse(declared[1]), context, 'written exactly, as data, never as markup');
+  const variables = /const contextVariables = (.*);\n/.exec(source);
+  assert.ok(variables, 'the wrapper properties are written as data');
+  assert.equal(
+    JSON.parse(variables[1]),
+    'stacki-frame[data-frame] { --button-background: rgb(255, 120, 0); font-size: 20px; }',
+    'on each frame, the instance’s parent',
+  );
+  const head = source.slice(source.indexOf('<head>'), source.indexOf('</head>'));
+  assert.ok(head.indexOf('data-stacki-chrome') < head.indexOf('pageContext.inlineStyles'), 'the inline styles after the chrome, before the dev server’s');
+  assert.ok(head.indexOf('pageContext.inlineStyles') < head.indexOf('pageContext.sheets'), 'the stylesheets after them, in the page’s order');
+  assert.match(head, /<link rel="stylesheet" href=\{sheet\.href\} data-stacki-context-sheet=\{sheet\.source \?\? ''\} \/>/);
+  const body = source.slice(source.indexOf('<body'), source.indexOf('</body>'));
+  assert.ok(body.indexOf('pageContext.definitions') < body.indexOf('<stacki-frame'), 'the definitions before the frames');
+  assert.ok(body.indexOf('link.sheet.disabled = true') < body.indexOf('<stacki-frame'), 'the duplicate sheets are switched off before the frames');
+  assert.ok(body.indexOf('pageContext.scripts') > body.lastIndexOf('</stacki-frame>'), 'the page’s scripts after the frames and the chrome');
+  const parsed = parsePage(source);
+  assert.equal(parsed.editable, true, 'the editor still reads the page');
+  assert.equal(page.canvasTreeOf(parsed.model.nodes).instances.length, layout.frames.length);
+  // A context too large for the page's bound costs its inline styles and definitions, never the canvas.
+  const huge = { ...context, inlineStyles: ['a{}'.padEnd(250_000, ' ')] };
+  const bounded = pageOf(layout, { context: huge });
+  assert.ok(bounded.length <= 256 * 1024, 'the page stays within its bound');
+  assert.match(bounded, /"inlineStyles":\[\],"sheets":\[\{/, 'the inline styles are dropped, the sheets kept');
+  assert.match(bounded, /"definitions":\[\]/);
+  assert.match(bounded, /"data-theme":"brand"/);
+  // No context: an empty one, so the page reads as the layout alone.
+  assert.match(
+    pageOf(layout),
+    /const pageContext = \{"html":\{\},"body":\{\},"inlineStyles":\[\],"sheets":\[\],"definitions":\[\],"scripts":\[\],"variables":\{\}\};\nconst contextVariables = "";/,
+  );
+});
+
+test('the wrapper rule refuses a property or value the parser would have refused', () => {
+  const markup = loadRenderer('src/features/preview/componentCanvas/canvasContextMarkup.ts');
+  assert.equal(markup.contextVariablesCss({}, []), '', 'nothing to carry, no rule');
+  assert.throws(() => markup.contextVariablesCss({ display: 'none' }, []), /plain name/);
+  assert.throws(() => markup.contextVariablesCss({ '--a': 'red; } body { x' }, []), /one declaration/);
+  assert.throws(() => markup.contextVariablesCss({ display: 'none' }, ['theme-dark']), /plain name/, 'refused with root classes too');
+});
+
+// The owner's report: theme-dark on the canvas root, and the frames still drawn in the light theme of the section the
+// component sat in on its page. That section's values were written on every frame, and a value set on an element beats
+// one inherited from the root, so no class on the root could reach them. With a root class they are the root's
+// defaults, in the canvas's own (weakest) layer; without one they stay on the frames, as the page draws them.
+test('a class on the canvas root outranks what a wrapper gave the component on its page', () => {
+  const markup = loadRenderer('src/features/preview/componentCanvas/canvasContextMarkup.ts');
+  const light = { '--text': '#1f1d1e', '--background': '#d9d9d9', color: 'rgb(31, 29, 30)', 'font-size': '20px' };
+  assert.equal(
+    markup.contextVariablesCss(light, []),
+    'stacki-frame[data-frame] { --text: #1f1d1e; --background: #d9d9d9; color: rgb(31, 29, 30); font-size: 20px; }',
+    'no root class: on each frame, as the page gives them',
+  );
+  const themed = markup.contextVariablesCss(light, ['theme-dark']);
+  assert.equal(
+    themed,
+    '@layer stacki-canvas { html { --text: #1f1d1e; --background: #d9d9d9; } html > body { color: rgb(31, 29, 30); font-size: 20px; } }',
+    'a root class: the root’s defaults, custom properties on <html>, text properties on <body>',
+  );
+  assert.ok(!themed.includes('stacki-frame'), 'nothing is written on a frame, so the root’s theme reaches it');
+  assert.match(chrome.chromeStyles('dark'), /^@layer stacki-canvas \{/, 'the same layer as the chrome, declared first: the weakest');
+  assert.equal(markup.contextVariablesCss({ '--text': '#000' }, ['u-wide']), '@layer stacki-canvas { html { --text: #000; } }', 'an empty group is left out');
+  assert.equal(markup.contextVariablesCss({ color: 'red' }, ['u-wide']), '@layer stacki-canvas { html > body { color: red; } }');
+  assert.equal(markup.contextVariablesCss({}, ['theme-dark']), '', 'nothing to carry, no rule');
+  // The page writes the one that matches its root's classes.
+  const layout = model.buildCanvasLayout(button, undefined);
+  const context = { html: {}, body: {}, inlineStyles: [], sheets: [], definitions: [], scripts: [], variables: light };
+  const written = (rootClasses) => JSON.parse(/const contextVariables = (.*);\n/.exec(pageOf(layout, { context, rootClasses }))[1]);
+  assert.equal(written(['theme-dark']), themed);
+  assert.equal(written([]), markup.contextVariablesCss(light, []));
+  assert.equal(written(undefined), markup.contextVariablesCss(light, []), 'no root classes given: none');
 });

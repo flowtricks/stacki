@@ -19,6 +19,12 @@ export async function saveAsset(root: string, file: string, bytes: Uint8Array) {
   if (inventory.length >= 200 || sizes.reduce((total, size) => total + size, bytes.length) > 100_000_000) {
     throw new ReferencedError('assets.error.allowance');
   }
+  await storeUpload(root, file, bytes);
+}
+
+/** Keeps one upload: in draft storage (or the local upload store), then in the project. */
+export async function storeUpload(root: string, file: string, bytes: Uint8Array) {
+  filePath(file);
   const destination = await preparePath(root, file);
   const backend = process.env['STUDIO_BACKEND_URL'];
   if (backend) {

@@ -19,6 +19,7 @@ import type { ScanComponent } from '../../../shared/properties/projectScan';
 import { findWithParent, selectionAfterDelete } from '../../editor/treeSelection';
 import { setSoundEnabled } from '../../ui/sound';
 import { LIMITS } from '../../../shared/core/limits';
+import { templateCodeNames } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
 import { keepsSlot as keepsSlotAttribute } from '../../editor/slotAttr';
 import { duplicateGesture, frontmatterGesture, insertGesture, moveGesture, removalGesture, sequence } from '../../editor/editGestures';
@@ -231,7 +232,7 @@ export function useComponentQueries(coreState: ReturnType<typeof useCoreState>) 
       return [];
     }
     const scope = namesInScope(model.extraFrontmatter || '', model.imports || []);
-    for (const variable of loopVarsAt(model.nodes, node.id)) {
+    for (const variable of loopVarsAt(model.nodes, node.id, templateCodeNames)) {
       scope.add(variable);
     }
     // An imported component is carried across as an import, not passed as a prop.
@@ -254,7 +255,7 @@ export function useComponentQueries(coreState: ReturnType<typeof useCoreState>) 
         origin,
         nodeId: node.id,
         names: propsNeededFor(model, node),
-        loopNames: new Set(loopVarsAt(model.nodes, node.id)),
+        loopNames: new Set(loopVarsAt(model.nodes, node.id, templateCodeNames)),
         inLoop: chain.some((ancestor) => ancestor.kind === 'map'),
         parent: /[\\/]src[\\/]pages[\\/]/.test(currentPage?.path ?? '') ? 'page' : 'component',
         shown: model,
@@ -576,8 +577,8 @@ export function useMoveNode(coreState: ReturnType<typeof useCoreState>, history:
       }
       // Left a loop? Anything still reading its item would throw; say what
       // the move replaced.
-      const before = loopVarsAt(state.model.nodes, nodeId);
-      const after = loopVarsAt(gesture.apply(state.model).nodes, nodeId);
+      const before = loopVarsAt(state.model.nodes, nodeId, templateCodeNames);
+      const after = loopVarsAt(gesture.apply(state.model).nodes, nodeId, templateCodeNames);
       const lost = before.filter((variable) => !after.includes(variable));
       const node = findNodeById(state.model.nodes, nodeId);
       const removed = node && lost.length ? strippedBindings(node, lost).removed : 0;
@@ -650,7 +651,8 @@ export function useRemoveNode(coreState: ReturnType<typeof useCoreState>, lifecy
         const host = { projectPath, showToast, pushCommand, saved: () => pageStateRef.current.pageState?.save.tag === 'clean' };
         void offerStyleCleanup(host, namesInSubtree(target), translate);
       }
-      if (removed.dropped.length) {
+      // Only for a removal that happened: a refused one dropped nothing.
+      if (committed && removed.dropped.length) {
         const names = removed.dropped;
         showToast(translate('shell.remove.alsoRemoved', { count: names.length, names: names.map((name) => `\`${name}\``).join(', ') }), 'info');
       }
@@ -701,7 +703,7 @@ export function useCopyNode(
         node, // Readonly: later edits build new nodes and leave this one as copied.
         // The loop variables this subtree may reference; pasting somewhere
         // they don't exist has to drop those bindings.
-        vars: loopVarsAt(state.model.nodes, nodeId),
+        vars: loopVarsAt(state.model.nodes, nodeId, templateCodeNames),
         // And the code behind it. A `<Card options={jobs}/>` is not just its
         // markup: `jobs` is a const on the page it was copied from, and pasted
         // into another page it names nothing at all. Taken now rather than at

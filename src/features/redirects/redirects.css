@@ -1,0 +1,102 @@
+/* The Redirects screen and its windows, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css). Rows
+   are set apart by background fills, as across the app; none draws a border or a divider. Long addresses wrap
+   inside the Settings panel's width instead of scrolling sideways. */
+.redirects-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.redirects-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.redirects-addresses {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.redirects-address {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.redirects-arrow {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.redirects-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+.redirects-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+}
+.redirects-open,
+.redirects-suggestion {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.redirects-open:hover:not(:disabled),
+.redirects-suggestion:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.redirects-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+.redirects-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.redirects-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.redirects-field input {
+  width: 100%;
+  min-width: 0;
+}
+.redirects-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.redirects-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: -4px;
+}

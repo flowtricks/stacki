@@ -1,4 +1,4 @@
-/* Settings > Agents (AgentsSettings.tsx): filled cards of rows, the New agent form. Backgrounds, never
+/* Settings > Agents (AgentsSettings.tsx): filled cards of rows, and the agent dialog. Backgrounds, never
    borders; 16px card padding, 8px inside, as Settings > Instructions. */
 .agents-settings {
   display: flex;
@@ -147,18 +147,12 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.agents-form .agents-actions {
-  justify-content: flex-end;
-}
 .agents-new,
 .agents-actions button,
 .agents-pair-actions button {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.agents-form {
-  gap: 12px;
 }
 .agents-field {
   display: flex;
@@ -179,11 +173,96 @@
 .agents-field[data-invalid] textarea {
   background: rgba(255, 69, 58, 0.18);
 }
+/* The instructions grow by their handle at the bottom corner; the dark colour scheme draws that handle light, so it
+   shows on the dark field. */
 .agents-field textarea {
   min-height: 120px;
+  max-height: 70vh;
   overflow: auto;
   scrollbar-gutter: stable;
   resize: vertical;
+  color-scheme: dark;
   /* An agent's instructions are prose, not code (AGENTS.md, Code display): they keep the interface font. */
   font-family: inherit;
+}
+/* The Model heading over the two model fields, which share one row and wrap below each other when the panel is narrow. */
+.agents-model {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agents-heading {
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+.agents-model-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+.agents-model-fields .agents-field label {
+  color: var(--text-faint);
+}
+/* The agent dialog (AgentDialog.tsx): wide enough that every field and placeholder fits, never taller than the window.
+   The header and the footer stay put and only the fields scroll. The footer is set apart by space, not a rule. */
+.modal.agents-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+}
+.agents-dialog-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.agents-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.agents-dialog-title {
+  display: inline-flex;
+  align-items: center;
+}
+.agents-dialog-body {
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.agents-dialog .modal-footer {
+  border-top: 0;
+}
+/* Beats `.modal-body label { display: block }`: a label is its provider mark and its words on one line. */
+.agents-dialog .agents-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.agents-dialog .agents-field-label .settings-info {
+  margin-inline-start: 2px;
+}
+.agents-dialog .agents-field textarea {
+  min-height: 240px;
+}
+/* "Claude only" after Tools: the provider's mark first, then the words, on a soft fill. */
+.agents-provider-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 6px;
+  padding-block: 1px;
+  padding-inline: 6px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  color: var(--text-dim);
+  font-size: 11px;
 }

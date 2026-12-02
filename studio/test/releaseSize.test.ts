@@ -1,5 +1,6 @@
 // Goal: a Studio release that installed Desktop and Studio clients cannot download never ships
-// again. 1.4.18's release file was 32,255,496 bytes; every client up to 1.4.17 refuses more than
+// again, and the move to the larger limits clients accept from 1.4.24 happens on a stated day,
+// not by accident. 1.4.18's release file was 32,255,496 bytes; every client up to 1.4.17 refuses more than
 // 32,000,000 (RELEASE_BYTES_MAX), and the content-only count in parseRelease (31.3 MB) passed
 // because JSON escaping adds about 3%, so `astro-studio update` and Desktop setup both failed.
 // Method: build the release in memory from the assembled tree, exactly as `release:bundle` does,
@@ -11,7 +12,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { buildRelease, RELEASE_FILES_TARGET, RELEASE_SERIALIZED_BYTES_TARGET, serializeRelease } from '../scripts/releaseBundle';
 import { stripReleaseComments } from '../scripts/releaseComments';
-import { parseRelease, RELEASE_BYTES_MAX, RELEASE_FILES_MAX } from '../src/features/updates/release';
+import { LEGACY_CLIENTS, parseRelease, RELEASE_BYTES_MAX, RELEASE_FILES_MAX } from '../src/features/updates/release';
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
 
@@ -19,15 +20,15 @@ test('the release file stays a megabyte under what installed clients accept', as
   const release = await buildRelease(studio);
   const text = serializeRelease(release);
   const bytes = Buffer.byteLength(text, 'utf8');
-  assert.equal(RELEASE_BYTES_MAX, 32_000_000, 'Installed clients hold this bound; raising it here does not reach them');
+  assert.equal(LEGACY_CLIENTS.releaseBytesMax, 32_000_000, 'Clients up to 1.4.23 hold this bound; raising it here does not reach them');
   assert.ok(
     bytes <= RELEASE_SERIALIZED_BYTES_TARGET,
-    `Studio release is ${bytes} bytes, over the ${RELEASE_SERIALIZED_BYTES_TARGET} target (installed clients refuse ${RELEASE_BYTES_MAX})`,
+    `Studio release is ${bytes} bytes, over the ${RELEASE_SERIALIZED_BYTES_TARGET} target (clients up to 1.4.23 refuse ${LEGACY_CLIENTS.releaseBytesMax})`,
   );
-  assert.equal(RELEASE_FILES_MAX, 3000, 'Installed clients hold this bound; raising it here does not reach them');
+  assert.equal(LEGACY_CLIENTS.releaseFilesMax, 3000, 'Clients up to 1.4.23 hold this bound; raising it here does not reach them');
   assert.ok(
     release.files.length <= RELEASE_FILES_TARGET,
-    `Studio release has ${release.files.length} files, over the ${RELEASE_FILES_TARGET} target (installed clients refuse ${RELEASE_FILES_MAX}); ` +
+    `Studio release has ${release.files.length} files, over the ${RELEASE_FILES_TARGET} target (clients up to 1.4.23 refuse ${LEGACY_CLIENTS.releaseFilesMax}); ` +
       'drop vendored files Studio does not import from scripts/shared-source.json',
   );
   // The parser an installed client runs reads the written file back unchanged.
@@ -39,11 +40,29 @@ test('the release file stays a megabyte under what installed clients accept', as
   assert.ok(own?.content.includes('// Why this exists'));
 });
 
-test('the serialized size, not the content size, is held to the limit', () => {
-  const content = '"\n'.repeat(Math.ceil(RELEASE_BYTES_MAX / 4) + 1);
+test("the serialized size, not the content size, is held to the old clients' limit", () => {
+  const content = '"\n'.repeat(Math.ceil(LEGACY_CLIENTS.releaseBytesMax / 4) + 1);
   const release = { format: 1, version: '1.0.0', files: [{ path: 'README.md', content }] } as const;
-  assert.ok(Buffer.byteLength(content) < RELEASE_BYTES_MAX, 'The content alone fits');
-  assert.throws(() => serializeRelease(release), /installed Desktop and Studio refuse more than 32000000/);
+  assert.ok(Buffer.byteLength(content) < LEGACY_CLIENTS.releaseBytesMax, 'The content alone fits');
+  assert.throws(() => serializeRelease(release), /up to 1\.4\.23 refuse more than 32000000/);
+});
+
+// The transition, held both ways: a client from 1.4.24 accepts more than the old ones, still
+// within a bound, and every release keeps to the old limits. Using the room is a deliberate change
+// to the targets, made on or after LEGACY_CLIENTS.untilDay, never a side effect of growth.
+test('new clients accept more, within a bound, and releases keep to the old limits until the stated day', () => {
+  assert.ok(RELEASE_BYTES_MAX > LEGACY_CLIENTS.releaseBytesMax, 'clients from 1.4.24 accept more bytes');
+  assert.ok(RELEASE_BYTES_MAX <= 64_000_000, 'the download stays bounded');
+  assert.ok(RELEASE_FILES_MAX > LEGACY_CLIENTS.releaseFilesMax, 'clients from 1.4.24 accept more files');
+  assert.ok(RELEASE_FILES_MAX <= 10_000, 'the file count stays bounded');
+  assert.ok(RELEASE_SERIALIZED_BYTES_TARGET < LEGACY_CLIENTS.releaseBytesMax);
+  assert.ok(RELEASE_FILES_TARGET < LEGACY_CLIENTS.releaseFilesMax);
+  assert.match(LEGACY_CLIENTS.untilDay, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('parseRelease still refuses a release over the bound this client accepts', () => {
+  const files = Array.from({ length: RELEASE_FILES_MAX + 1 }, (_, index) => ({ path: `docs/f${index}.md`, content: '' }));
+  assert.throws(() => parseRelease({ format: 1, version: '1.0.0', files }), /Unsupported Studio release/);
 });
 
 test('vendored comments go, directives and code stay', () => {

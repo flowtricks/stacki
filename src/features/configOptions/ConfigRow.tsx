@@ -1,0 +1,207 @@
+// One option of the Config screen as one row of the shared settings list (src/ui/settingsList), in the one layout
+// every settings row has: a plain label (no icon; its one explanation is the label's tip), small cues after it, small
+// actions at the end of its line, and the control under it in a narrow panel or in the fixed control column in a
+// wide one (a switch sits beside its label). A row is in one of the states the host reports: not set (the control
+// shows Astro's default as the value in effect, nothing marked), set plainly (editable, a changed dot after the
+// label and a reset with the row's hover or focus), set in code or written another way (a "Set in code" cue and the
+// code as written, read-only, in the control's place, with a way to the file). Options another screen owns
+// (redirects, packages) and options only code can hold show what is written and where to change it. The `{}`
+// action swaps the control for the row's exact code.
+import { useState, type ReactNode } from 'react';
+import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { Translator } from '../../lib/i18n/localeContext';
+import type { ConfigOtherView } from '../../lib/configOptionsHost';
+import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
+import { BracesIcon, ResetIcon } from '../../ui/Icons';
+import { SettingsRow } from '../../ui/settingsList/SettingsRow';
+import { SettingsAction, SettingsChangedDot, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import { ChipsControl } from './ConfigChips';
+import { ChoiceControl, SuggestedTextControl, SwitchControl, TextControl, type ControlProps } from './ConfigControls';
+import { MapControl } from './ConfigMap';
+import type { ConfigRowModel } from './configModel';
+import { PrefetchControl } from './ConfigPrefetch';
+import { optionHelp, optionLabel } from './configText';
+
+export interface ConfigRowProps {
+  readonly row: ConfigRowModel;
+  readonly state: ConfigOptionsState;
+  /** The person may change options and the config may be written. */
+  readonly editable: boolean;
+  readonly propose: ControlProps['propose'];
+  readonly openCode: (() => void) | undefined;
+  readonly openView: (view: ConfigOtherView) => void;
+}
+
+interface RowControl {
+  readonly control: ReactNode;
+  readonly controlKind: 'field' | 'switch';
+}
+
+/** The longest one-line summary of written code; the `{}` view shows all of it. */
+const WRITTEN_CHARS_MAX = 80;
+
+/** One line of code, for the read-only value in the control's place. */
+function oneLine(code: string): string {
+  const flat = code.replace(/\s+/g, ' ').trim();
+  return flat.length > WRITTEN_CHARS_MAX ? `${flat.slice(0, WRITTEN_CHARS_MAX - 1)}…` : flat;
+}
+
+function names(items: readonly string[]): ReactNode {
+  return items.map((name) => (
+    <SettingsChip key={name}>
+      <CodeInline text={name} className="config-chip-code" />
+    </SettingsChip>
+  ));
+}
+
+// What a read-only option lists under its value: the names it holds.
+function readOnlyBelow(translate: Translator, row: ConfigRowModel, state: ConfigOptionsState): ReactNode {
+  switch (row.option.id) {
+    case 'vite.plugins':
+      return state.plugins.kind === 'list' ? names(state.plugins.names) : undefined;
+    case 'integrations':
+      return state.integrations.length > 0 ? names(state.integrations.map((each) => each.name)) : undefined;
+    case 'env.schema':
+      if (state.envNames.kind === 'names') {
+        return state.envNames.names.length > 0 ? names(state.envNames.names) : <SettingsValue>{translate('config.env.none')}</SettingsValue>;
+      }
+      return undefined;
+    default:
+      return undefined;
+  }
+}
+
+// The way to change a row the screen only shows: the screen that owns it, or the file.
+function ownerAction(translate: Translator, props: ConfigRowProps): ReactNode {
+  const reason = props.row.option.readOnly;
+  if (reason === 'redirects') {
+    return <SettingsAction label={translate('config.openRedirects')} onClick={() => props.openView('redirects')} />;
+  }
+  if (reason === 'packages') {
+    return <SettingsAction label={translate('config.openPackages')} onClick={() => props.openView('packages')} />;
+  }
+  const open = props.openCode;
+  return open === undefined || props.row.view.state === 'unset' ? undefined : <SettingsAction label={translate('config.openCode')} onClick={open} />;
+}
+
+/** The control of an option the screen edits; a `code` option never reaches here (ConfigRow shows it read-only). */
+function editor(props: ConfigRowProps, { disabled }: { readonly disabled: boolean }): RowControl {
+  const { option, view } = props.row;
+  const control: ControlProps = { option, view, disabled, propose: props.propose };
+  const suggestions = option.curated?.suggestions;
+  switch (option.control) {
+    case 'switch':
+      return { control: <SwitchControl {...control} />, controlKind: 'switch' };
+    case 'dropdown':
+      return { control: <ChoiceControl {...control} />, controlKind: 'field' };
+    case 'number':
+      return { control: <TextControl {...control} />, controlKind: 'field' };
+    case 'text':
+      return {
+        control: suggestions === undefined ? <TextControl {...control} /> : <SuggestedTextControl {...control} suggestions={suggestions} />,
+        controlKind: 'field',
+      };
+    case 'chips':
+      return { control: <ChipsControl {...control} suggestions={suggestions} />, controlKind: 'field' };
+    case 'map':
+      return { control: <MapControl {...control} />, controlKind: 'field' };
+    case 'prefetch':
+      return { control: <PrefetchControl {...control} />, controlKind: 'field' };
+    case 'code':
+      throw new Error('Assertion failed: an option held as code is shown read-only, never edited');
+    default: {
+      const exhaustive: never = option.control;
+      return exhaustive;
+    }
+  }
+}
+
+// The value of a row the screen only shows, in the control's place: the code as written, or "Not set".
+function shownValue(translate: Translator, row: ConfigRowModel): ReactNode {
+  const { view } = row;
+  if (view.state === 'unset') {
+    return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
+  }
+  return <SettingsReadOnly tone="code">{oneLine(view.code)}</SettingsReadOnly>;
+}
+
+function cuesOf(translate: Translator, props: ConfigRowProps, { shownOnly }: { readonly shownOnly: boolean }): ReactNode {
+  const { option, view, supported } = props.row;
+  const written = view.state === 'code' || view.state === 'unsupported';
+  const marks: ReactNode[] = [];
+  if (written) {
+    marks.push(
+      <SettingsChip key="written" tip={translate(view.state === 'code' ? 'config.setInCodeHelp' : 'config.writtenOtherHelp')}>
+        {translate(view.state === 'code' ? 'config.setInCode' : 'config.writtenOther')}
+      </SettingsChip>,
+    );
+  } else if (view.state === 'value' && !shownOnly) {
+    marks.push(<SettingsChangedDot key="changed" label={translate('site.changedCue')} />);
+  }
+  if (!supported) {
+    marks.push(
+      <SettingsChip key="version" tone="warn" tip={translate('config.newerAstroHelp', { current: props.state.astroVersion ?? '' })}>
+        {translate('config.newerAstro', { version: option.since ?? '' })}
+      </SettingsChip>,
+    );
+  }
+  return marks.length === 0 ? undefined : <>{marks}</>;
+}
+
+export function ConfigRow(props: ConfigRowProps) {
+  const translate = useTranslate();
+  const [codeOn, setCodeOn] = useState(false);
+  const { option, view, supported } = props.row;
+  const label = optionLabel(translate, option);
+  const shownOnly = option.control === 'code' || view.state === 'code' || view.state === 'unsupported';
+  const reset =
+    view.state === 'value' && props.editable && supported && !shownOnly ? (
+      <SettingsIconAction
+        label={translate('config.reset')}
+        icon={<ResetIcon size={12} />}
+        presence="hover"
+        onClick={() => props.propose([{ id: option.id, value: undefined }])}
+      />
+    ) : undefined;
+  const actions = (
+    <>
+      {shownOnly && ownerAction(translate, props)}
+      {reset}
+      <SettingsIconAction
+        label={translate(codeOn ? 'config.code.hide' : 'config.code.show')}
+        icon={<BracesIcon size={12} />}
+        presence={codeOn ? 'always' : 'hover'}
+        onClick={() => setCodeOn(!codeOn)}
+      />
+    </>
+  );
+  const body: RowControl = codeOn
+    ? {
+        control: (
+          <CodeBlock
+            text={view.state === 'unset' ? `// ${translate('config.notSet')}: ${option.id}` : view.code}
+            language="typescript"
+            className="config-code"
+            label={label}
+          />
+        ),
+        controlKind: 'field',
+      }
+    : shownOnly
+      ? { control: shownValue(translate, props.row), controlKind: 'field' }
+      : editor(props, { disabled: !props.editable || !supported });
+  const listed = codeOn || !shownOnly ? undefined : readOnlyBelow(translate, props.row, props.state);
+  return (
+    <SettingsRow
+      attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group }}
+      label={label}
+      help={optionHelp(translate, option)}
+      cues={cuesOf(translate, props, { shownOnly })}
+      actions={actions}
+      control={body.control}
+      controlKind={body.controlKind}
+      {...(listed === undefined ? {} : { below: listed })}
+    />
+  );
+}

@@ -262,14 +262,6 @@ body:has(.dm-bar):has(.ai-pin-bar-slot):has(.ai-pin-bar) .toast-stack {
   /* The canvas hears every pointer; the document is only read. */
   pointer-events: none;
 }
-.dm-skeleton {
-  position: absolute;
-  inset: 0;
-}
-.dm-skeleton.ui-skeleton {
-  border-radius: 0;
-  background: var(--bg-active);
-}
 .dm-outline {
   position: absolute;
   box-sizing: border-box;

@@ -12,6 +12,8 @@ export interface TreeView {
   readonly test?: string;
   readonly body?: readonly string[];
   readonly bodyParts?: readonly string[];
+  /** A function node's code around the markup it returns (FunctionNode.parts). */
+  readonly parts?: readonly string[];
   readonly props?: Readonly<Record<string, { readonly type: string; readonly value?: string }>>;
   readonly children?: readonly TreeView[] | undefined;
 }

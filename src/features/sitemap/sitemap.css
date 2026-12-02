@@ -1,0 +1,312 @@
+/* The sitemap editor's own rows; the shared frame is src/ui/seo/seo.css. Rows are set apart by background fills,
+   never borders, and laid out with logical properties so a right-to-left interface mirrors them. */
+.sitemap-search {
+  width: 100%;
+}
+
+/* The summary line: each count a chip that filters the list. */
+.sitemap-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.sitemap-chip {
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sitemap-chip:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.sitemap-chip.is-on {
+  background: var(--bg-pressed);
+  color: var(--text);
+}
+.sitemap-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sitemap-names {
+  min-height: 22px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.sitemap-names:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.sitemap-names.is-on {
+  background: var(--bg-pressed);
+  color: var(--text);
+}
+
+/* The list: compact rows, a small step per level, the icon column lined up. */
+.sitemap-list {
+  gap: 0;
+  padding: 4px;
+}
+.sitemap-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 30px;
+  padding-inline-end: 4px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.sitemap-row:hover,
+.sitemap-row:focus-within {
+  background: var(--bg-active);
+}
+.sitemap-twisty {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+.sitemap-twisty-button {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.sitemap-twisty-button:hover {
+  color: var(--text);
+}
+.sitemap-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.sitemap-icon[data-sitemap-icon='content'] {
+  color: var(--collection-purple);
+}
+.sitemap-name {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The parent and the address give way long before the part that names the page. */
+.sitemap-parent {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+}
+.sitemap-name:not([data-sitemap-title]) .sitemap-parent {
+  margin-inline-end: -6px;
+}
+.sitemap-address {
+  font-size: 11px;
+}
+.sitemap-last {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.sitemap-folder .sitemap-last,
+.sitemap-route .sitemap-last {
+  font-weight: 500;
+}
+.sitemap-match {
+  border-radius: 2px;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.sitemap-out .sitemap-last,
+.sitemap-out .sitemap-icon {
+  color: var(--text-faint);
+}
+.sitemap-out .sitemap-name {
+  opacity: 0.7;
+}
+.sitemap-badge {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sitemap-mark-anchor {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.sitemap-mark {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.sitemap-mark-icon {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+.sitemap-hints {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sitemap-route-anchor {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* What can be done to a row shows on hover and on keyboard focus, over the end of the row so it takes no room
+   while hidden; a finger always sees it. */
+.sitemap-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 8px 4px;
+  border-radius: 6px;
+  /* The hovered row's own fill, laid the way it is laid (the row over the card over the panel), so the actions sit
+     on it without a seam and hide the end of the row beneath them. */
+  background: linear-gradient(var(--bg-active), var(--bg-active)), linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-panel);
+  opacity: 0;
+}
+.sitemap-row:hover .sitemap-actions,
+.sitemap-row:focus-within .sitemap-actions {
+  opacity: 1;
+}
+.sitemap-action {
+  width: 22px;
+  height: 22px;
+}
+.sitemap-more {
+  align-self: flex-start;
+  margin: 2px 4px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.sitemap-more:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.seo-quiet-button {
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11px;
+}
+.seo-quiet-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+/* Advanced: folded, then flat rows like the list's (icon, words, a compact choice), no card. */
+.sitemap-advanced {
+  gap: 2px;
+}
+.sitemap-disclosure {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+.sitemap-disclosure:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.sitemap-advanced-rows {
+  display: flex;
+  flex-direction: column;
+}
+.sitemap-advanced-rows .sitemap-field {
+  min-height: 30px;
+  padding-inline: 4px;
+  border-radius: 6px;
+}
+.sitemap-advanced-rows .sitemap-field:hover {
+  background: var(--bg-hover);
+}
+.sitemap-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-inline-start: 24px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.sitemap-field .seo-row-name {
+  color: var(--text-dim);
+}
+.sitemap-editor .sitemap-choice {
+  flex: 0 0 116px;
+  width: 116px;
+  min-width: 0;
+}
+.sitemap-editor .dd-trigger.sitemap-file {
+  flex: 0 1 170px;
+  width: 170px;
+  min-width: 0;
+}
+.sitemap-site {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sitemap-start-choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sitemap-start-choice .seo-wide-button {
+  flex: 1;
+}
+@media (hover: none), (pointer: coarse) {
+  .sitemap-actions {
+    position: static;
+    margin-inline-start: auto;
+    background: transparent;
+    opacity: 1;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .sitemap-row {
+    min-height: 44px;
+  }
+}

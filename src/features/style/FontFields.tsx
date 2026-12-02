@@ -1,10 +1,14 @@
-// Font family and weight: the web, Google and project fonts a family can be
-// picked from, and the weights a font names (TypographySection.tsx).
+// Font family and weight: the fonts a family can be picked from (the site's own, from astro.config and its
+// CSS, then the system fonts every computer has) and the weights a font names (TypographySection.tsx). A font
+// astro.config sets up is picked as its variable, `var(--font-inter)`, which is what loads it: a bare name
+// would only show on computers that happen to have it installed.
 
 import { useEffect, useState } from 'react';
+import { fontsOpener, readSiteFonts, type SiteFont } from '../../lib/siteFonts';
 import type { SelectOption } from './components/Select';
 import { VariableSelect } from './KeywordConnect';
 import { getProjectFontFamilies } from './model/webflow';
+import { getHost } from './model/host';
 import { displayOf, displayText } from './model/styleDisplay';
 import { useStyleHint } from './model/computedStyle';
 import { type Props, CUSTOM, PropLabel, LiveInput } from './TypographyKit';
@@ -21,31 +25,11 @@ import { useHoverPreview } from './connectFieldHelpers';
 
 // ─────────────────────────── Font family ───────────────────────────
 
-// Webflow's built-in web fonts — real project fonts, so picking one applies natively
-// (an arbitrary web-safe name Webflow doesn't stock would be dropped on the native write).
+// Fonts installed on nearly every computer, which a site may name without loading them.
 export const WEB_FONTS = ['Arial', 'Georgia', 'Impact', 'Palatino Linotype', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'system-ui'];
 
-// Webflow's Google fonts.
-export const GOOGLE_FONTS = [
-  'Bitter',
-  'Changa One',
-  'Droid Sans',
-  'Droid Serif',
-  'Exo',
-  'Great Vibes',
-  'Inconsolata',
-  'Lato',
-  'Merriweather',
-  'Montserrat',
-  'Open Sans',
-  'Oswald',
-  'PT Sans',
-  'PT Serif',
-  'Ubuntu',
-  'Varela',
-  'Varela Round',
-  'Vollkorn',
-];
+// The picker's "Add a font" row: opens Settings > Fonts instead of choosing a value.
+const ADD_FONT = '__add_font';
 
 const FONT_FAMILY_PLACEHOLDER = 'font-family'; // i18n-ignore: the CSS property name.
 const FONT_WEIGHT_PLACEHOLDER = 'font-weight'; // i18n-ignore: the CSS property name.
@@ -59,9 +43,9 @@ export function primaryFamily(value: string): string {
     .replace(/^['"]|['"]$/g, '')
     .toLowerCase();
 }
-// Quote a family name that needs it (spaces / non-identifier chars) when writing.
+// Quote a family name that needs it (spaces / non-identifier chars) when writing. A variable is written as it is.
 export function quoteFamily(name: string): string {
-  return /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(name) ? name : `"${name}"`;
+  return /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(name) || /^var\(--[A-Za-z0-9_-]+\)$/.test(name) ? name : `"${name}"`;
 }
 
 export function FontFamilyField(props: Props) {
@@ -71,7 +55,7 @@ export function FontFamilyField(props: Props) {
   const display = displayOf(read('font-family'));
   const translate = useTranslate();
   const [forceCustom, setForceCustom] = useSelectorState(false);
-  const { options, byPrimary } = fontOptions(useProjectFonts(), translate);
+  const { options, byPrimary } = fontOptions({ fonts: useProjectFonts(), site: useSiteFonts(), addFont: fontsOpener() !== undefined }, translate);
   const computed = useStyleHint(display.present ? '' : 'font-family');
   const current = display.present ? display.value : computed;
   const matched = current ? byPrimary.get(primaryFamily(current)) : undefined;
@@ -82,6 +66,10 @@ export function FontFamilyField(props: Props) {
   const pick = (value: string) => {
     if (value === CUSTOM) {
       setForceCustom(true);
+      return;
+    }
+    if (value === ADD_FONT) {
+      fontsOpener()?.();
       return;
     }
     setForceCustom(false);
@@ -120,7 +108,7 @@ export function FontFamilyField(props: Props) {
         onChange={pick}
         onPreview={(value) => {
           const previewed = value ?? undefined;
-          const font = previewed && previewed !== CUSTOM ? quoteFamily(previewed) : undefined;
+          const font = previewed && previewed !== CUSTOM && previewed !== ADD_FONT ? quoteFamily(previewed) : undefined;
           hoverPreview('font-family', font, false);
         }}
         ariaLabel={translate('style.fontFields.fontFamily')}
@@ -169,27 +157,48 @@ export function useProjectFonts(): string[] {
   return fonts;
 }
 
-// The dropdown's options, grouped under headings, and every named font by its
-// primary family. The project's fonts minus the ones already listed under
-// Google/Web are what's left: the project's own custom fonts.
-export function fontOptions(fonts: string[], translate: Translator) {
-  const builtInLower = new Set([...GOOGLE_FONTS, ...WEB_FONTS].map((font) => font.toLowerCase()));
-  const customFonts = fonts.filter((font) => !builtInLower.has(font.toLowerCase()));
-  const named = [...customFonts, ...GOOGLE_FONTS, ...WEB_FONTS];
-  const byPrimary = new Map(named.map((font) => [primaryFamily(font), font]));
+// The fonts astro.config sets up, empty until they have loaded or where the host has none (src/lib/siteFonts.ts).
+export function useSiteFonts(): readonly SiteFont[] {
+  const [fonts, setFonts] = useState<readonly SiteFont[]>([]);
+  useEffect(() => {
+    let live = true;
+    void readSiteFonts(getHost().projectPath).then((list) => {
+      if (live) {
+        setFonts(list);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return fonts;
+}
+
+// The dropdown's options, grouped under headings, and every named font by its primary family. "In this site"
+// lists astro.config's fonts (as their variable, which loads them) and the families the CSS names that are not
+// system fonts; "System fonts" lists the ones every computer has. Nothing is offered that the site would not
+// load: the old hard-coded Google list only wrote a name.
+export function fontOptions(
+  input: { readonly fonts: readonly string[]; readonly site: readonly SiteFont[]; readonly addFont: boolean },
+  translate: Translator,
+) {
+  const systemLower = new Set(WEB_FONTS.map((font) => font.toLowerCase()));
+  const configuredLower = new Set(input.site.map((font) => font.name.toLowerCase()));
+  const customFonts = input.fonts.filter((font) => !systemLower.has(font.toLowerCase()) && !configuredLower.has(font.toLowerCase()));
+  const siteOptions: SelectOption<string>[] = [
+    ...input.site.map((font) => ({ value: `var(${font.cssVariable})`, label: font.name, indent: true })),
+    ...customFonts.map((font) => ({ value: font, label: font, indent: true })),
+  ];
+  const byPrimary = new Map([...siteOptions.map((option) => option.value), ...WEB_FONTS].map((font) => [primaryFamily(font), font]));
   const options: SelectOption<string>[] = [{ value: '', label: translate('style.fontFields.default') }];
-  const group = (heading: string, headingLabel: string, list: string[]) => {
-    if (!list.length) {
-      return;
-    }
-    options.push({ value: `__head_${heading}`, label: headingLabel, heading: true });
-    for (const font of list) {
-      options.push({ value: font, label: font, indent: true });
-    }
-  };
-  group('Custom fonts', translate('style.fontFields.customFonts'), customFonts);
-  group('Google fonts', translate('style.fontFields.googleFonts'), GOOGLE_FONTS);
-  group('Web fonts', translate('style.fontFields.webFonts'), WEB_FONTS);
+  if (siteOptions.length > 0) {
+    options.push({ value: '__head_site', label: translate('style.fontFields.siteFonts'), heading: true }, ...siteOptions);
+  }
+  options.push({ value: '__head_system', label: translate('style.fontFields.systemFonts'), heading: true });
+  options.push(...WEB_FONTS.map((font) => ({ value: font, label: font, indent: true })));
+  if (input.addFont) {
+    options.push({ value: ADD_FONT, label: translate('style.fontFields.addFont') });
+  }
   options.push({ value: CUSTOM, label: translate('style.fontFields.custom') });
   return { options, byPrimary };
 }

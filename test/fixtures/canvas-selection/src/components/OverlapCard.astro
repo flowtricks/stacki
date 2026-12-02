@@ -1,0 +1,14 @@
+---
+const { title, body } = Astro.props;
+---
+
+<div class="overlap">
+  <h3 class="heading">{title}</h3>
+  <p class="text">{body}</p>
+</div>
+
+<style is:global>
+  .overlap { padding: 14px; background: #151515; color: #fff; }
+  .overlap .heading { height: 44px; margin: 0; font-size: 20px; line-height: 20px; }
+  .overlap .text { position: relative; height: 40px; margin: -20px 0 0; font-size: 14px; line-height: 20px; }
+</style>

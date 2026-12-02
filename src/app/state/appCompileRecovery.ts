@@ -8,6 +8,7 @@ import { onPageMaybeChanged } from '../../ipc/appBridge';
 import { onCanvasRecovery } from '../../features/preview/canvasRecoveryBus';
 import { dismissErrorToast, reportActionToast } from '../../ui/errorNotices';
 import { failureFollowsEdit } from '../model/compileRecovery';
+import { TOAST_KEYS } from '../model/toastKeys';
 import type { useCoreState } from './appLifecycle';
 
 export function useCompileFailureNotice(coreState: ReturnType<typeof useCoreState>, undo: () => Promise<void>): void {
@@ -61,12 +62,13 @@ export function useCompileFailureNotice(coreState: ReturnType<typeof useCoreStat
             translate(afterEdit ? 'structure.placement.compileFailed' : 'shell.canvas.errorShown', { message }),
             'error',
             afterEdit ? [undoLast, reload] : [reload],
+            { key: TOAST_KEYS.canvasCompile },
           );
           return;
         }
         case 'recovered': {
           if (dismiss()) {
-            reportActionToast(translate('shell.canvas.recovered'), 'info', []);
+            reportActionToast(translate('shell.canvas.recovered'), 'info', [], { key: TOAST_KEYS.canvasCompile });
           }
           return;
         }

@@ -13,6 +13,7 @@ import { WelcomeView } from './shell/WelcomeView';
 import PanelBoundary from '../ui/PanelBoundary';
 import { componentRuleFile } from '../../shared/properties/componentAccess';
 import type { ScanComponent } from '../../shared/properties/projectScan';
+import type { DataHomeHost } from '../features/props/dataHome/dataHomeHost';
 
 // The project window (the editor shell and everything only it needs) loads behind the start screen
 // (lazyShell.ts). A window that opens a project awaits it before its first render (src/main.tsx), so the first
@@ -97,6 +98,8 @@ export type ShellView = AppView &
   CanvasRoute & {
     readonly bindContext: BindContext;
     readonly project: ProjectIdentity;
+    /** Where a bound value is kept and how to open it there (desktopDataHomes.ts); undefined with no file open. */
+    readonly dataHomes: DataHomeHost | undefined;
   };
 
 // A void callback over an async action, for props typed to return nothing: the child

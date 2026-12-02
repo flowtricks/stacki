@@ -59,6 +59,8 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   'dev:diagnose',
   'dev:inspect',
   'dev:network',
+  // A restart stops and starts the same server on the copy (shared/ipc/devServerControl.ts).
+  'dev:restartServer',
   // The canvas's check that what it shows is what the copy's files say (read only).
   'preview:check',
   'audit:measure',
@@ -66,7 +68,7 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   // Pages, the navigator, settings and props: the page write path, on the copy's files.
   ...['page:applySettings', 'page:create', 'page:delete', 'page:dynamicPaths', 'page:edit', 'page:editBatch', 'page:importPathFor'],
   ...['page:move', 'page:parse', 'page:planRemoveMany', 'page:planSettings', 'page:previewEdit', 'page:read', 'page:readTemplate'],
-  ...['page:rebaseImport', 'page:removeMany', 'page:retargetTemplate', 'page:revertSettings'],
+  ...['page:rebaseImport', 'page:removeMany', 'page:retargetTemplate', 'page:revertSettings', 'page:setRendering'],
   ...['pageTemplate:create', 'pageTemplate:plan', 'pageTemplate:sample', 'pagefolder:create', 'pagefolder:delete', 'pagefolder:rename'],
   // Styles, selectors and variables.
   ...['style:listAstroStyles', 'style:listFiles', 'style:readFile', 'style:removeSelectors', 'style:restoreSelectors'],
@@ -80,7 +82,7 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   ...['component:rename', 'component:restoreRemoved', 'component:revertProperties', 'component:revertRename', 'component:usage'],
   // Assets, source text and the Files panel, inside the copy.
   ...['assets:convert', 'assets:delete', 'assets:dimensions', 'assets:list', 'assets:mkdir', 'assets:move', 'assets:pickUpload'],
-  ...['assets:readText', 'assets:rename', 'assets:replace', 'assets:upload', 'assets:writeText'],
+  ...['assets:importPasted', 'assets:readText', 'assets:rename', 'assets:replace', 'assets:upload', 'assets:writeText'],
   ...['src:readSymbol', 'src:readText', 'src:resolvePath', 'src:writeText'],
   ...['files:allowClose', 'files:create', 'files:find', 'files:guardClose', 'files:import', 'files:list', 'files:read'],
   ...['files:rename', 'files:transfer', 'files:trash', 'files:watch', 'files:write'],

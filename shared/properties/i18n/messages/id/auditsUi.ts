@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Tambah audit',
+  'auditsUi.add.title': 'Tambahkan audit buatanmu sendiri: mulai kosong atau dari contoh',
   'auditsUi.after': 'Sesudah',
   'auditsUi.again': 'Audit ulang',
   'auditsUi.before': 'Sebelum',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Kirim semua ke AI',
   'auditsUi.menu.showIgnored': 'Tampilkan yang diabaikan ({count})',
   'auditsUi.more': 'Lainnya',
+  'auditsUi.off.builtIn': 'Bawaan',
+  'auditsUi.off.builtInTitle': 'Audit bawaan datang bersama Stacki, jadi tidak bisa dihapus. Biarkan tetap mati, atau nyalakan lagi dengan sakelarnya.',
+  'auditsUi.off.group': 'Dimatikan ({count})',
+  'auditsUi.off.groupTitle': 'Audit yang dimatikan tidak memeriksa apa pun sampai kamu menyalakannya lagi',
+  'auditsUi.off.toast': 'Audit dimatikan',
   'auditsUi.options': 'Opsi audit',
   'auditsUi.perf.allPages': 'Semua halaman',
   'auditsUi.perf.error.stopped': 'Halaman berhenti dimuat.',

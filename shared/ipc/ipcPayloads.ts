@@ -1,4 +1,29 @@
+import {
+  parseSeoChangeRequest,
+  parseSeoReadRequest,
+  parseSeoRevertRequest,
+  parseSeoSaveRequest,
+  parseSeoSetupRequest,
+  parseSeoSourceRequest,
+} from '../properties/seo/seoContract';
+import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
+import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
+import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
+import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
+import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
+import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
+import {
+  parsePackagesChangeRequest,
+  parsePackagesConsentRequest,
+  parsePackagesDetailsRequest,
+  parsePackagesFlagsRequest,
+  parsePackagesSearchRequest,
+  parsePackagesStartRequest,
+} from '../properties/packages/packagesContract';
+import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
 import { parseCodeIntelRequest } from './codeIntel';
+import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
+import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
@@ -58,10 +83,12 @@ import {
 import { parsePageSettingsDirection, parsePageSettingsRequest } from '../properties/pageSettings';
 import { parsePageBulkRemoveRequest } from '../properties/pageBulkRemove';
 import { renamePath } from '../properties/pageRename';
+import { parseRenderingAdapter, parseRenderingMode } from '../properties/pageRendering';
 import { parseAstroRemoteEdit, parseAstroRemoteRead } from '../properties/astroContent';
 import { parseStudioAuth } from './studioAuth';
 import { parseRepositoryRequest } from '../ipc/publishRepository';
 import { parseDevNetworkRequest } from './devNetwork';
+import { parseDevRestartRequest } from './devServerControl';
 import { parseAstroCopyRequest } from './astroCopy';
 import { parseCanvasCreate, defaultsCanvasFile } from '../properties/defaultsCanvas';
 import { parseDiscoveryRequest } from '../properties/publishDiscovery';
@@ -96,6 +123,7 @@ import { CLAUDE_BILLING_PAYLOADS } from './claudeBillingChannel';
 import { AGENT_PAYLOADS } from './projectAgentChannels';
 import { parseEmDashInstallRequest } from '../properties/emdashInstall';
 import { parseModelRequest } from '../properties/voice/dictationModel';
+import { parseRestRequest } from '../properties/cmsSources/rest/restSourceContract';
 // Complete invoke-channel inventory. Every main-process listener receives the
 // parsed shape below; payload field names retain the existing renderer protocol.
 import { object, text, pathText, boolean, count, optional, nullable, list, dictionary, data, digest, record } from '../core/boundary';
@@ -363,6 +391,7 @@ export const IPC_PAYLOADS = {
   'assets:convert': object({ ...project, rel: parseImagePath, format: parseImageFormat }),
   'assets:rename': object({ ...relative, newName: text }),
   'assets:replace': object({ ...relative }),
+  'assets:importPasted': object({ ...project, use: parsePasteImageUse, images: parsePasteImportImages }),
   'assets:upload': object({ ...project, destRel: pathText, filePaths: optional(list(pathText)) }),
   'assets:writeText': object({ ...relative, text }),
   'cms:assetRef': object({ ...relative, assetRel: pathText }),
@@ -426,6 +455,8 @@ export const IPC_PAYLOADS = {
   // The CMS panel's reads and edits of content collections, as a connected CMS's (astroContent.ts).
   'content:remoteEdit': object({ ...project, request: parseAstroRemoteEdit }),
   'content:remoteRead': object({ ...project, request: parseAstroRemoteRead }),
+  // A REST API source's own calls (Desktop only): the sample fetch and the add carry a typed key once.
+  'cmsRest:request': object({ ...project, request: parseRestRequest }),
   'content:renamePlan': object({ ...named, from: text, to: text }),
   // `index` is a position in getCollection's own order: the picker's entry pager
   // reads `stats[2]` as the page's code would.
@@ -478,6 +509,7 @@ export const IPC_PAYLOADS = {
   'dev:inspect': pathText,
   'dev:network': pathText,
   'dev:probe': pathText,
+  'dev:restartServer': parseDevRestartRequest,
   'dev:setNetwork': parseDevNetworkRequest,
   'dev:start': pathText,
   'dev:stop': nothing,
@@ -716,6 +748,69 @@ export const IPC_PAYLOADS = {
   // What an EmDash project holds, read from its own files and database (read only).
   'emdash:project': object({ ...project }),
   // Adding EmDash to this project: the plan (read only), the run (which names the command the person was shown) and its cancel.
+  'seo:read': object({ ...project, request: parseSeoReadRequest }),
+  'seo:change': object({ ...project, request: parseSeoChangeRequest }),
+  'seo:setUp': object({ ...project, request: parseSeoSetupRequest }),
+  'seo:revert': object({ ...project, request: parseSeoRevertRequest }),
+  'seo:readSource': object({ ...project, request: parseSeoSourceRequest }),
+  'seo:saveSource': object({ ...project, request: parseSeoSaveRequest }),
+  // The Fonts screen (Settings > Fonts): describe, check dropped or chosen files, preview and make a setup, undo it.
+  'fonts:read': object({ ...project }),
+  'fonts:inspect': object({ ...project, request: parseFontInspectRequest }),
+  'fonts:choose': object({ ...project }),
+  'fonts:preview': object({ ...project, request: parseFontSetupRequest }),
+  'fonts:setUp': object({ ...project, request: parseFontSetupRequest }),
+  'fonts:revert': object({ ...project, request: parseFontRevertRequest }),
+  // Changes to a font already set up (rename, weights, files, replace, remove, tag, role, move), previewed then
+  // made; recovery of a change a crash left half written; the online catalog, a preview face, a font's own files.
+  'fonts:previewChange': object({ ...project, request: parseFontChangeRequest }),
+  'fonts:change': object({ ...project, request: parseFontChangeRequest }),
+  'fonts:recover': object({ ...project, request: parseFontRecoverRequest }),
+  'fonts:catalog': object({ ...project }),
+  'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
+  'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
+  // A font file in the project that is not set up yet, drawn in itself on its row.
+  'fonts:fileSample': object({ ...project, request: parseFontFileSampleRequest }),
+  // The Site settings screen (Settings > Site): describe astro.config's settings, preview and make a change, undo
+  // it, and the {} view's source.
+  'site:read': object({ ...project }),
+  'site:preview': object({ ...project, request: parseSiteChangeRequest }),
+  'site:change': object({ ...project, request: parseSiteChangeRequest }),
+  'site:revert': object({ ...project, request: parseSiteRevertRequest }),
+  'site:readSource': object({ ...project }),
+  'site:saveSource': object({ ...project, request: parseSiteSaveRequest }),
+  // The Redirects screen (Settings > Redirects): the same six, for the list in _redirects or astro.config.
+  'redirects:read': object({ ...project }),
+  'redirects:preview': object({ ...project, request: parseRedirectsChangeRequest }),
+  'redirects:change': object({ ...project, request: parseRedirectsChangeRequest }),
+  'redirects:revert': object({ ...project, request: parseRedirectsRevertRequest }),
+  'redirects:readSource': object({ ...project }),
+  'redirects:saveSource': object({ ...project, request: parseRedirectsSaveRequest }),
+  // The Config screen (Settings > Config): every astro.config option the installed Astro supports, by id; the same
+  // six as Site settings, with its undo and `{}` requests.
+  'config:read': object({ ...project }),
+  'config:preview': object({ ...project, request: parseConfigChangeRequest }),
+  'config:change': object({ ...project, request: parseConfigChangeRequest }),
+  'config:revert': object({ ...project, request: parseConfigRevertRequest }),
+  'config:readSource': object({ ...project }),
+  'config:saveSource': object({ ...project, request: parseConfigSaveRequest }),
+  // The Packages screen (Settings > Packages): describe the project's packages and health, the online checks the
+  // person allows, search and describe a package to add, plan one change, run it in the background, follow it and
+  // stop it.
+  'packages:read': object({ ...project }),
+  'packages:consent': object({ ...project, request: parsePackagesConsentRequest }),
+  'packages:check': object({ ...project }),
+  'packages:search': object({ ...project, request: parsePackagesSearchRequest }),
+  'packages:details': object({ ...project, request: parsePackagesDetailsRequest }),
+  'packages:flags': object({ ...project, request: parsePackagesFlagsRequest }),
+  'packages:plan': object({ ...project, request: parsePackagesChangeRequest }),
+  'packages:start': object({ ...project, request: parsePackagesStartRequest }),
+  'packages:job': object({ ...project }),
+  'packages:cancel': object({ ...project }),
+  // What code makes of robots.txt or the sitemap (read only), a build into a temporary folder, and its cancel.
+  'seo:generated': object({ ...project, request: parseGeneratedRequest }),
+  'seo:build': object({ ...project, request: parseGeneratedRequest }),
+  'seo:cancelBuild': object({ ...project }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),
@@ -743,6 +838,12 @@ export const IPC_PAYLOADS = {
   'page:removeMany': object({ ...project, request: parsePageBulkRemoveRequest }),
   'page:readTemplate': object({ ...project, page: renamePath }),
   'page:retargetTemplate': object({ ...project, page: renamePath, source: parseDataSource }),
+  // A page's rendering (shared/properties/pageRendering.ts): the mode written into the page file as one undoable step, and
+  // the "Add a server adapter" review (adapterPlan.ts) and its write. The adapter is planned for the site's host when
+  // none is named.
+  'page:setRendering': object({ ...project, page: renamePath, mode: parseRenderingMode }),
+  'page:planAdapter': object({ ...project, page: renamePath, adapter: optional(parseRenderingAdapter) }),
+  'page:addAdapter': object({ ...project, page: renamePath, adapter: parseRenderingAdapter }),
   'page:parse': object({ pagePath: pathText, source: text }),
   // An edit request planned against `source` (the bytes at authoredChecksum)
   // and never written: reviewing an .astro page's unsaved gestures in code.
@@ -786,6 +887,10 @@ export const IPC_PAYLOADS = {
   // A folder dropped on the window, and the folders the app's icon or the command line handed over (shared/ipc/folderOpen.ts).
   'project:inspectFolder': pathText,
   'project:takeOpenedFolders': nothing,
+  // A `stacki://` link (shared/ipc/deepLinkChannel.ts): the waiting messages, Open or Cancel for an offer main made, and the open project's own link.
+  'deepLink:take': nothing,
+  'deepLink:answer': parseDeepLinkAnswerRequest,
+  'deepLink:projectLink': parseProjectOpenLinkRequest,
   'project:parentDialog': nothing,
   'project:pending': nothing,
   'project:resolveImport': object({ ...source }),

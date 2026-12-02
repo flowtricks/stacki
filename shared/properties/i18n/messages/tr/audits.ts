@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '“{value}” ayrıca şurada da var: {routes}',
   'audits.detail.alsoOnMore': '“{value}” ayrıca şurada da var: {routes} ve {more} sayfa daha',
   'audits.detail.ariaHiddenFocusable': 'odaklanabilir bir öğede aria-hidden="true"',
+  'audits.detail.ariaHiddenFocusableInside': 'aria-hidden="true" içinde odaklanabilir bir öğe',
   'audits.detail.autoplayWithoutOne': '{first} olmadan otomatik oynar',
   'audits.detail.autoplayWithoutTwo': '{first} veya {second} olmadan otomatik oynar',
   'audits.detail.canonicalNotURL': 'href="{href}" bir URL değil',

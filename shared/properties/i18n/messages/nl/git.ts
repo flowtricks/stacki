@@ -141,7 +141,7 @@ export const messages = {
   'git.conflict.yourEdit': 'Jouw bewerking',
   'git.conflict.yourEdits': 'Jouw bewerkingen',
   'git.discard.body':
-    'Het bestand gaat terug naar hoe het was in de laatst opgeslagen versie. Alles wat je sindsdien hebt gewijzigd, gaat verloren en dit kan niet ongedaan worden gemaakt.',
+    'Het bestand gaat terug naar hoe het was in de laatste commit. Alles wat je sindsdien hebt gewijzigd, gaat verloren en dit kan niet ongedaan worden gemaakt.',
   'git.discard.confirm': 'Wijzigingen negeren',
   'git.discard.done': 'Wijzigingen in {name} genegeerd',
   'git.discard.title': 'Wijzigingen in {name} negeren?',
@@ -213,7 +213,7 @@ export const messages = {
   'git.file.moved.why': 'Dit bestand is verplaatst of hernoemd',
   'git.file.new': 'Nieuw',
   'git.file.new.inVersion': 'Nieuw in deze versie',
-  'git.file.new.why': 'Dit bestand is nieuw — het staat niet in de laatst opgeslagen versie',
+  'git.file.new.why': 'Dit bestand is nieuw — het staat niet in de laatste commit',
   'git.file.unknownWhy': 'Git noemt dit “{status}”',
   'git.publish.checkingCli': 'GitHub CLI controleren…',
   'git.publish.cliMissing': 'GitHub CLI (gh) is niet geïnstalleerd. Installeer het via cli.github.com en voer daarna gh auth login uit.',
@@ -252,6 +252,11 @@ export const messages = {
   'git.pull.unavailable': 'GitHub kon niet worden gecontroleerd. Er wordt automatisch opnieuw geprobeerd. {message}',
   'git.pull.upToDate': 'Al up-to-date met GitHub',
   'git.reminder.chip': 'Al {duration} niet-gecommitte wijzigingen',
+  'git.reminder.dot.due': 'Tijd om te committen: {reason}',
+  'git.reminder.dot.pending': 'Wijzigingen nog niet opgeslagen in een versie',
+  'git.reminder.hint.due': 'Gekleurde stip: er is veel werk opgestapeld. Overweeg het als versie te committen.',
+  'git.reminder.hint.pending':
+    'Grijze stip: je hebt wijzigingen die nog niet in een versie zijn opgeslagen. Na een uur, of bij {lines} gewijzigde regels, verandert de kleur.',
   'git.reminder.lines': { one: '{count} gewijzigde regel nog niet gecommit', other: '{count} gewijzigde regels nog niet gecommit' },
   'git.restore.fileBodyFinal':
     'Het gaat terug naar hoe het was in “{subject}”. Je huidige versie van het bestand wordt vervangen en dit kan niet ongedaan worden gemaakt.',

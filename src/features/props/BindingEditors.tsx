@@ -1,4 +1,5 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { pickerTree } from './pickerImports';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { dataPickerPosition } from './dataPickerPosition';
 import Popup from '../../ui/Popup';
@@ -17,7 +18,7 @@ import type { PickerNode } from './DataPicker';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { definedFields } from '../../../shared/core/boundary';
-import { dataTree, findDeclaration, findImportOf, scopeChips, scopeCompletions } from '../../editor/dataSuggest';
+import { findDeclaration, findImportOf, scopeChips, scopeCompletions } from '../../editor/dataSuggest';
 import { resolvePick, type PickNeed } from '../../editor/bindings';
 import { checkStatement } from './jsCheck';
 import { sourceFileLabel, type SourceFileLabel } from './sourceFileLabel';
@@ -53,7 +54,7 @@ export function referencedName(expr: unknown) {
   return match?.[1] ?? '';
 }
 
-export function symbolTarget(name: string, dataContext: SourceContext | undefined) {
+export function symbolTarget(name: string, dataContext: SourceContext | undefined): 'local' | 'file' | undefined {
   if (!name || !dataContext) {
     return undefined;
   }
@@ -330,7 +331,7 @@ export function FieldDataPicker({
   // The class list row opens the same form, for a prop the element's classes are rewritten to read.
   const classOffer = host !== undefined && classList !== undefined ? { host, classList } : undefined;
   const [creatingClassList, setCreatingClassList] = useState(false);
-  const fullTree: readonly PickerNode[] = tree || dataTree(bindContext || {});
+  const fullTree: readonly PickerNode[] = tree || pickerTree(bindContext || {});
   // A running app that answers `cms.bind` is asked first; its path is picked as a row click would be.
   const override = useBindOverride({
     ask: () => ({ purpose: 'field', current: current ?? undefined, paths: pickerPaths(fullTree) }),

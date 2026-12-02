@@ -490,7 +490,19 @@ function inCode(projection: ValidProjection, node: ProjectedNode): boolean {
   }
   const parent = nodeAtPath(projection, parentPath(node.path));
   assert(parent !== undefined, 'A nested node has a parent');
-  return parent.kind === 'branch' || parent.kind === 'map';
+  return parent.kind === 'branch' || parent.kind === 'map' || parent.kind === 'function';
+}
+
+// A root a function in the template returns: `return (<p/>)` has nothing to stand on once the root is gone
+// (`return ()` does not parse), and a second root beside it would be outside the return. The renderer refuses those
+// gestures first (src/editor/codeRoots.ts); this is the same rule on the bytes.
+function returnedByFunction(projection: ValidProjection, node: ProjectedNode): boolean {
+  if (node.path.length === 1) {
+    return false;
+  }
+  const parent = nodeAtPath(projection, parentPath(node.path));
+  assert(parent !== undefined, 'A nested node has a parent');
+  return parent.kind === 'function';
 }
 
 // A condition's branch and a loop's body are JavaScript around markup: taking
@@ -503,6 +515,9 @@ function leavesCodeEmpty(bytes: ByteString, projection: ValidProjection, node: P
   }
   if (!inCode(projection, node)) {
     return false;
+  }
+  if (returnedByFunction(projection, node)) {
+    return true;
   }
   const label = labelOf(bytes, projection, node); // Goes with the node, so it fills nothing.
   const others = siblingsOf(projection, node).filter((sibling) => sibling !== node && sibling !== label && !blankText(bytes, sibling));
@@ -1218,6 +1233,7 @@ function nodeLevel(bytes: ByteString, node: ProjectedNode): FlowLevel {
     case 'comment':
     case 'raw-line':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':
@@ -1351,6 +1367,9 @@ function placeWritable(bytes: ByteString, projection: ValidProjection, node: Pro
     }
     return nodeEditable(node);
   }
+  if (returnedByFunction(projection, node)) {
+    return false; // Beside a returned root is outside the return.
+  }
   if (node.capability === 'repeated-source-node') {
     // Repetition is inherited by every descendant. Only the immediate owner
     // decides whether siblings are markup or separate JavaScript return sites.
@@ -1421,6 +1440,7 @@ function movable(kind: ProjectedNode['kind']): boolean {
     case 'raw-line':
     case 'comment':
     case 'map':
+    case 'function':
     case 'cond':
       return true;
     default: {

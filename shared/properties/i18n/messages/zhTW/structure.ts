@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': '繪製此頁面一部分的程式碼。請在程式碼面板中編輯。',
+  'structure.code.functionTip': '在繪製此標記之前執行的程式碼',
+  'structure.code.functionTipAround': '在繪製此標記時執行、並決定其顯示內容的程式碼',
+  'structure.code.label': '程式碼',
+  'structure.code.returnedFixed': '此標記由程式碼傳回，因此無法在此處刪除、移動或複製。請在程式碼面板中修改。',
+  'structure.code.tip': '在繪製此迴圈的項目之前執行的程式碼',
+  'structure.code.tipAround': '在此迴圈繪製各項目時執行、並決定每個項目顯示內容的程式碼',
   'structure.collapseAll': '全部收合',
   'structure.cond.and': '且',
   'structure.cond.if': '若 {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} 位置接近 {near}',
   'structure.expandAll': '全部展開',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': '程式碼區塊',
+  'structure.function.tip': '由程式碼繪製的標記。請在此編輯標記，在程式碼面板中編輯程式碼。',
   'structure.imports': { other: '{count} 個匯入' },
   'structure.menu.convertTo': '轉換為',
   'structure.menu.copy': '拷貝',

@@ -1,0 +1,16 @@
+---
+const { title, body } = Astro.props;
+---
+
+<div class="feature">
+  <div class="icon"></div>
+  <h3 class="heading">{title}</h3>
+  <p class="text">{body}</p>
+</div>
+
+<style is:global>
+  .feature { padding: 14px; background: #151515; color: #fff; border-radius: 12px; }
+  .feature .icon { width: 40px; height: 24px; background: #e74; }
+  .feature .heading { width: fit-content; margin: 12px 0; font-size: 28px; line-height: 0.8; }
+  .feature .text { margin: 0; font-size: 14px; line-height: 1.4; }
+</style>

@@ -8,7 +8,7 @@ import { usePageRename } from './usePageRename';
 import { useProjectPageOrder } from '../../../vendor/stacki/src/features/pages/pageOrderPersistence';
 import { usePageOrderDrag } from '../../../vendor/stacki/src/features/pages/usePageOrderDrag';
 import { PageOrderNotice } from '../../../vendor/stacki/src/features/pages/PageOrderNotice';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslate, useTranslateRich } from '../../../vendor/stacki/src/lib/i18n/useTranslate';
 import type { Peer } from '../collaboration/presence';
 import { PageFileList } from './PageFileList';
@@ -17,6 +17,9 @@ import { CodeInline } from '../../../vendor/stacki/src/ui/CodeBlock';
 import { PlusIcon } from '../../../vendor/stacki/src/ui/Icons';
 import { request, type Project } from '../project/projectClient';
 import { record, string } from '../../shared/validation';
+import type { SharedDocument } from '../collaboration/useDocument';
+import { projectPages } from '../project/pageLabels';
+import { studioRenderingHost } from './studioRenderingHost';
 
 interface Props {
   readonly flushSave?: (() => Promise<void>) | undefined;
@@ -27,8 +30,10 @@ interface Props {
   readonly refresh: () => void;
   readonly error: (error: unknown) => void;
   readonly collection?: boolean;
+  /** The open file's shared document: a page's rendering is changed as an edit to it. */
+  readonly document?: SharedDocument | undefined;
 }
-export function PagesPanel({ project, flushSave, peers, file, open, refresh, error, collection = false }: Props) {
+export function PagesPanel({ project, flushSave, peers, file, open, refresh, error, collection = false, document }: Props) {
   const translate = useTranslate();
   const translateRich = useTranslateRich();
   const renaming = usePageRename({ file, open, refresh, flushSave });
@@ -55,7 +60,7 @@ export function PagesPanel({ project, flushSave, peers, file, open, refresh, err
         />
       </div>
       {creating && <CreateFileDialog create={create} collection={collection} busy={busy} failure={failure} close={() => setCreating(false)} />}
-      <ProjectRenameDialog renaming={renaming} project={project} />
+      <ProjectRenameDialog renaming={renaming} project={project} context={{ file, open, refresh, document }} />
       <PageOrderNotice state={ordering.state} reload={ordering.reload} />
       <PageFileList
         rename={renaming.rename}
@@ -144,15 +149,41 @@ function PagesHeader({ collection, create }: { readonly collection: boolean; rea
   );
 }
 
-function ProjectRenameDialog({ renaming, project }: { readonly renaming: ReturnType<typeof usePageRename>; readonly project: Project }) {
+interface SettingsContext {
+  readonly file: string;
+  readonly open: (file: string) => void;
+  readonly refresh: () => void;
+  readonly document: SharedDocument | undefined;
+}
+
+function ProjectRenameDialog({
+  renaming,
+  project,
+  context,
+}: {
+  readonly renaming: ReturnType<typeof usePageRename>;
+  readonly project: Project;
+  readonly context: SettingsContext;
+}) {
   const item = renaming.item;
+  const settingsFor = item?.kind === 'page' ? 'src/pages/' + item.from : undefined;
+  const { file, open } = context;
+  // As on Desktop, a page's settings open that page: its rendering is an edit to its document.
+  useEffect(() => {
+    if (settingsFor !== undefined && settingsFor !== file && project.pages.includes(settingsFor)) {
+      open(settingsFor);
+    }
+    // Only when the dialog opens for a page: navigating away inside the dialog is the person's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per page the dialog opens for
+  }, [settingsFor]);
   if (!item) {
     return undefined;
   }
   const inventory = { pages: project.pages.map((page) => page.slice(10)), folders: project.pageFolders ?? [] };
   if (item.kind === 'page') {
     // Desktop's Page settings dialog; Studio renames, and says where the rest (homepage, duplicate, delete) is done.
-    const pages = inventory.pages.map((name) => ({ path: 'src/pages/' + name, name, route: pageURLPath(name) }));
+    const metadata = new Map(projectPages(project).map((entry) => [entry.path, entry]));
+    const pages = inventory.pages.map((name) => ({ ...metadata.get('src/pages/' + name), path: 'src/pages/' + name, name, route: pageURLPath(name) }));
     const page = pages.find((entry) => entry.name === item.from);
     if (page === undefined) {
       return undefined;
@@ -164,6 +195,7 @@ function ProjectRenameDialog({ renaming, project }: { readonly renaming: ReturnT
         pages={pages}
         folders={inventory.folders}
         host={studioSettingsHost(renaming)}
+        rendering={studioRenderingHost(project.rendering, page, context.document, context.refresh)}
         allowed={{ rename: true, create: false, remove: false }}
         close={renaming.close}
       />

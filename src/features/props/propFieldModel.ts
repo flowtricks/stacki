@@ -2,6 +2,7 @@
 // a number in bounds), the state the field holds, the actions it takes and its
 // placeholder (PropField.tsx).
 
+import { objectGroupFieldsOf, objectGroupShape } from './objectGroupValue';
 import { PropValuePolicyContext } from './propValuePolicy';
 import { usePropFieldExtra } from './propFieldExtras';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -25,8 +26,12 @@ import { arrayItems, objectFields } from './arrayValue';
 import { optionAttr } from './propKinds';
 import { decideNormalField, planReset, type ResetPlan } from './normalFieldDecision';
 import { reportBindingRemoved } from './codeCleared';
+import { toastTicket } from '../../ui/toastRelevance';
 import { deprecationOf, readPropDocumentation } from '../../editor/propDocumentation';
 import LinkField from './LinkField';
+import type { SpreadFieldReading } from '../../editor/spread/spreadFields';
+import { useSpreadField } from './spread/useSpreadField';
+import type { SpreadView } from './spread/spreadDisplay';
 import { plainTextOf, textValue } from './propLiteral';
 
 export interface AssetContext {
@@ -64,6 +69,8 @@ export interface PropFieldProps {
   readonly field: FieldDefinition;
   readonly branchDefault?: string | number | undefined;
   readonly value?: Attr | undefined;
+  /** What the tag's spreads pass for this prop (spread/useSpreadField.ts); absent where the host reads none. */
+  readonly spread?: SpreadFieldReading | undefined;
   readonly nodeKey?: string | undefined;
   readonly bindContext?: RichContext | undefined;
   readonly slotOptions?: readonly string[] | undefined;
@@ -73,6 +80,11 @@ export interface PropFieldProps {
   readonly dataContext?: SourceContext | undefined;
   /** The element's class field offers "New Class list property" in its picker (classListProp.ts). */
   readonly classList?: ClassListOffer | undefined;
+  /**
+   * `inline`: the component writes this prop's HTML where only inline content is valid (an <h1>, a <p>, a <button>;
+   * shared/page/htmlContentModel.ts), so its text field is one run of words with inline marks (InlineHtmlField).
+   */
+  readonly htmlHost?: 'inline' | undefined;
   readonly onChange: ValueChange;
 }
 export function attrText(value: Attr | undefined): string | undefined {
@@ -136,6 +148,10 @@ export function isBoundValue(field: FieldDefinition, value: Attr | undefined) {
   // — is a program, and the code editor is the only field that can show one.
   // An object of simple fields is the same: the object control writes it.
   if (field.type === 'code' && field.codeKind === 'object') {
+    // An object whose type names its fields can hold code in them (an imported image): still one object of fields.
+    if (objectGroupShape(field) !== undefined && objectGroupFieldsOf(source) !== undefined) {
+      return false;
+    }
     return objectFields(source) === undefined;
   }
   if (field.type === 'code') {
@@ -160,7 +176,8 @@ export function valueFromExpr(field: FieldDefinition, raw: string): Attr | undef
     return (field.options || []).includes(source) ? optionAttr(field, source) : undefined;
   }
   if (field.type === 'code' && field.codeKind === 'object') {
-    return objectFields(source) ? { type: 'expr', value: source } : undefined;
+    const fieldsShown = objectFields(source) !== undefined || (objectGroupShape(field) !== undefined && objectGroupFieldsOf(source) !== undefined);
+    return fieldsShown ? { type: 'expr', value: source } : undefined;
   }
   // An array of plain items survives the trip: the list can show it, so going
   // back to the control keeps the value rather than dropping the prop.
@@ -240,25 +257,29 @@ export function usePropFieldModel(props: PropFieldProps) {
   const field = policy === 'defaults' && !showsFallback ? { ...props.field, default: undefined, hint: '' } : props.field;
   const {
     branchDefault,
-    value,
+    value: written,
     nodeKey,
 
     assetContext,
 
     dataContext,
   } = props;
+  // `value` is what the control draws: the written attribute, or what a spread passes.
+  const spread = useSpreadField({ spread: props.spread, field: props.field, written, nodeKey, onChange: props.onChange, translate });
+  const value = spread.shown;
   // Over things that differ the field says so in place of a value (propFieldExtras.ts mixed).
   const extra = usePropFieldExtra(props.field.name);
-  const mixed = extra?.mixed;
+  const mixed = extra?.mixed ?? (spread.unknown ? spread.placeholder : undefined);
+  const spreadPlaceholder = mixed ?? spread.placeholder;
   const hostReset = extra?.reset;
   const placeholderFor = (target: FieldDefinition) =>
-    mixed !== undefined && target.name === props.field.name
-      ? mixed
+    spreadPlaceholder !== undefined && target.name === props.field.name
+      ? spreadPlaceholder
       : policy === 'defaults' && !showsFallback
         ? ''
         : propFieldPlaceholder(target, assetContext, branchDefault);
   const { name, type } = field;
-  const isSet = value !== undefined;
+  const isSet = written !== undefined;
   const [menuPosition, setMenuPosition] = useState<FieldPosition | undefined>(undefined);
   const [custom, setCustom] = useState(false);
   const [insertAt, setInsertAt] = useState<FieldPickerAt | undefined>(undefined);
@@ -293,11 +314,15 @@ export function usePropFieldModel(props: PropFieldProps) {
   // Required and its note are an instance's concern: a defaults recipe or a
   // CMS entry states its own obligations (remoteCms.css marks those).
   const required = policy === 'instance' && isRequiredField(props.field, branchDefault);
-  const missingRequired = required && !isSet && !spreadsProps(assetContext?.siblingProps);
+  const missingRequired = required && isMissing({ view: spread.view, isSet, props: assetContext?.siblingProps });
   const deprecated = fieldDeprecation(props.field);
-  const normalBlockedText = normalFieldBlocked({ field, value, required }) ? translate('props.control.normalRequired') : undefined;
+  const normalBlockedText = normalFieldBlocked({ field, value: written, required }) ? translate('props.control.normalRequired') : undefined;
   // Reset removes the attribute; for a required prop that leaves the component without what it needs.
-  const resetPlan: ResetPlan = planReset({ field, value, required: required && !spreadsProps(assetContext?.siblingProps) });
+  // Over a spread, Reset takes the written value out and the spread's shows again.
+  const resetPlan: ResetPlan =
+    props.spread?.underneath === true && isSet
+      ? { kind: 'remove' }
+      : planReset({ field, value: written, required: required && !spreadsProps(assetContext?.siblingProps) });
   const resetRefusal =
     policy === 'preview' || resetPlan.kind !== 'disabled'
       ? undefined
@@ -305,6 +330,12 @@ export function usePropFieldModel(props: PropFieldProps) {
   const isColor = isColorField(props.field);
   return {
     ...props,
+    value,
+    written,
+    onChange: spread.onChange,
+    spreadView: spread.view,
+    keepsDefault: spread.keepsDefault,
+    leaveSpreadField: spread.leave,
     policy,
     field,
     name,
@@ -356,6 +387,17 @@ export function isRequiredField(field: FieldDefinition, branchDefault: string | 
     return false;
   }
   return branchDefault === undefined;
+}
+
+// Whether a required prop reaches the component with nothing: not written (or
+// written and replaced by a spread) and not supplied by a spread. A host that
+// reads no spreads cannot tell, so any spread silences the warning.
+function isMissing(input: { readonly view: SpreadView | undefined; readonly isSet: boolean; readonly props: PropValues | undefined }): boolean {
+  const { view, isSet } = input;
+  if (view === undefined) {
+    return !isSet && !spreadsProps(input.props);
+  }
+  return !view.supplies && (!isSet || view.fromSpread);
 }
 
 // A spread (`{...rest}`) on the instance may well carry any prop, so a missing
@@ -441,10 +483,12 @@ export function propFieldActions(state: ReturnType<typeof usePropFieldModel>) {
       return;
     }
     const code = value;
+    // Taken before the write, so the write is the one edit the notice explains (toastRelevance.ts).
+    const ticket = toastTicket();
     setCustom(false);
     onChange(decision.value, true);
     if (decision.kind === 'replace') {
-      reportBindingRemoved(translate, () => {
+      reportBindingRemoved(translate, ticket, () => {
         setCustom(true);
         onChange(code, true);
       });

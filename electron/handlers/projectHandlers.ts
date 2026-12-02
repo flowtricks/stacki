@@ -1,6 +1,7 @@
 // The project IPC: opening and creating projects (from a dialog, the Astro
 // template or a starter), and installing their dependencies.
 
+import { trackInstall } from '../preview/installActivity';
 import { gitErrorDetail } from '../git/git';
 import { toRecord } from '../../shared/core/record';
 import * as path from 'path';
@@ -175,7 +176,7 @@ export async function installDependencies({ send }: Pick<MainHost, 'send'>, dire
   ensureToolPath(); // npm/pnpm/yarn are Node shims, and bun lives in ~/.bun/bin — same PATH problem as astro
   send('progress', { message: `Installing dependencies (${pm} install)…` });
   try {
-    await run(pm, [...installArguments(pm)], directory, { timeout: 10 * 60 * 1000 });
+    await trackInstall(() => run(pm, [...installArguments(pm)], directory, { timeout: 10 * 60 * 1000 }));
   } catch (error: unknown) {
     if (toRecord(error)?.['code'] === 'ENOENT') {
       throw new Error(`This project uses ${pm}, but ${pm} is not installed. Install it and try again.`);

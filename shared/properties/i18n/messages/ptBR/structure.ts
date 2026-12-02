@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Código que desenha parte desta página. Edite-o no painel de código.',
+  'structure.code.functionTip': 'Código executado antes de esta marcação ser desenhada',
+  'structure.code.functionTipAround': 'Código executado enquanto esta marcação é desenhada e que escolhe o que ela mostra',
+  'structure.code.label': 'Código',
+  'structure.code.returnedFixed': 'O código retorna esta marcação, então ela não pode ser removida, movida nem copiada aqui. Altere-a no painel de código.',
+  'structure.code.tip': 'Código executado antes de os itens deste laço serem desenhados',
+  'structure.code.tipAround': 'Código executado enquanto este laço desenha seus itens e que escolhe o que cada um mostra',
   'structure.collapseAll': 'Recolher tudo',
   'structure.cond.and': 'e',
   'structure.cond.if': 'se {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} Perto de {near}',
   'structure.expandAll': 'Expandir tudo',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'Bloco de código',
+  'structure.function.tip': 'Marcação que o código desenha. Edite a marcação aqui e o código no painel de código.',
   'structure.imports': { one: '1 importação', other: '{count} importações' },
   'structure.menu.convertTo': 'Converter em',
   'structure.menu.copy': 'Copiar',

@@ -17,7 +17,6 @@ export const designModeDe: DesignCatalog = {
   'frame.renameLabel': 'Frame-Name',
   'frame.width': 'Frame-Breite in Pixeln',
   'board.title': 'Frames',
-  'frame.loading': 'Frame wird gezeichnet',
   'menu.duplicate': 'Duplizieren',
   'menu.label': 'Frame-Aktionen',
   'toast.lastFrame': 'Eine Arbeitsfläche behält mindestens einen Frame.',

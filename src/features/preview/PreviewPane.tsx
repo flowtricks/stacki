@@ -8,6 +8,8 @@ import { useCanvasInteraction } from './useCanvasInteraction';
 import { usePreviewSource } from './usePreviewSource';
 import { PreviewFrame } from './PreviewFrame';
 import { PreviewCover } from './PreviewCover';
+import { componentCanvasShown } from './componentCanvas/componentCanvasSession';
+import { defaultsPreviewTransition } from '../../../shared/properties/previewRoute';
 import { useCanvasWidthRequest, usePreviewDimensions, usePreviewSizing, type CanvasWidthRequest, type PreviewDimensions } from './usePreviewSizing';
 import { SizedFrame } from './SizedFrame';
 import CanvasView from './CanvasView';
@@ -129,7 +131,7 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
     // The dev server serves every page at the site root.
     pages: props.pageRoutes === undefined ? undefined : { base: '', routes: props.pageRoutes },
   });
-  const source = usePreviewSource(url, runtime.post);
+  const source = usePreviewSource(url, runtime.post, componentCanvasMorphs);
   const ownDimensions = usePreviewDimensions();
   const dimensions = props.dimensions ?? ownDimensions;
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(props.projectPath);
@@ -192,6 +194,13 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
       </div>
     </>
   );
+}
+
+// A component canvas page swaps the page's scripts for its own chrome, so patching the open page into it always ends in
+// a reload after a render spent for nothing: entering and leaving it navigates the frame instead, one render, not two.
+// The defaults canvas (the same page with its defaults) keeps its patch.
+function componentCanvasMorphs(before: string, after: string): boolean {
+  return defaultsPreviewTransition(before, after) && !componentCanvasShown();
 }
 
 // Apply each new width request once, as the width field would.
@@ -325,14 +334,14 @@ function PreviewPlaceholder({ props }: { readonly props: PreviewPaneProps }) {
   if (props.coveredByBusyOverlay) {
     return undefined;
   }
+  // A server on its way shows the canvas's own background until the page paints: never a spinner, a line of loading
+  // text or a page-shaped placeholder (docs/ui-loading.md). The address bar's status dot says so after a while.
+  if (props.devStatus === 'starting') {
+    return undefined;
+  }
   return (
     <div className="preview-placeholder">
-      {props.devStatus === 'starting' ? (
-        <>
-          <div className="spinner" />
-          <div>{translate('preview.pane.starting')}</div>
-        </>
-      ) : props.devStatus === 'on' ? (
+      {props.devStatus === 'on' ? (
         <div className="offline-title">{translate('preview.pane.empty')}</div>
       ) : (
         <DevOffline

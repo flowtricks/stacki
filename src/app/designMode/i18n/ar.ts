@@ -17,7 +17,6 @@ export const designModeAr: DesignCatalog = {
   'frame.renameLabel': 'اسم الإطار',
   'frame.width': 'عرض الإطار بالبكسل',
   'board.title': 'الإطارات',
-  'frame.loading': 'جارٍ رسم هذا الإطار',
   'menu.duplicate': 'تكرار',
   'menu.label': 'إجراءات الإطار',
   'toast.lastFrame': 'تحتفظ اللوحة بإطار واحد على الأقل.',

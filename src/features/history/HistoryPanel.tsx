@@ -19,7 +19,7 @@ export default function HistoryPanel(props: HistoryPanelProps) {
   return (
     <div className="panel-section grow">
       {/* i18n-ignore: Git is a product name. */}
-      <PanelHeader title="Git" />
+      <PanelHeader title="Git" actions={props.headerActions} />
       <div className="panel-body history-body">
         {props.controls}
         {props.previewRef && (

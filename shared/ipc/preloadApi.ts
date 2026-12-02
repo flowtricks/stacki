@@ -32,6 +32,9 @@ interface InvokeChannels {
   readonly createAstroCopy: 'project:createAstroCopy';
   readonly inspectFolder: 'project:inspectFolder';
   readonly takeOpenedFolders: 'project:takeOpenedFolders';
+  readonly takeDeepLinks: 'deepLink:take';
+  readonly answerDeepLink: 'deepLink:answer';
+  readonly projectOpenLink: 'deepLink:projectLink';
   readonly designSession: 'design:session'; // Design mode (experimental): docs/design-mode/REMOVE.md
   readonly createStarter: 'project:createStarter';
   readonly scanProject: 'project:scan';
@@ -40,6 +43,7 @@ interface InvokeChannels {
   readonly listAssets: 'assets:list';
   readonly pickUploadAssets: 'assets:pickUpload';
   readonly uploadAssets: 'assets:upload';
+  readonly importPastedImages: 'assets:importPasted';
   readonly moveAsset: 'assets:move';
   readonly convertAsset: 'assets:convert';
   readonly renameAsset: 'assets:rename';
@@ -87,6 +91,7 @@ interface InvokeChannels {
   readonly renameContentEntry: 'content:rename';
   readonly contentRemoteRead: 'content:remoteRead';
   readonly contentRemoteEdit: 'content:remoteEdit';
+  readonly restSourceRequest: 'cmsRest:request';
   readonly setCmsMeta: 'cms:setMeta';
   readonly listRecents: 'recents:list';
   readonly addRecent: 'recents:add';
@@ -123,6 +128,9 @@ interface InvokeChannels {
   readonly removePages: 'page:removeMany';
   readonly readPageTemplate: 'page:readTemplate';
   readonly retargetPageTemplate: 'page:retargetTemplate';
+  readonly setPageRendering: 'page:setRendering';
+  readonly planRenderingAdapter: 'page:planAdapter';
+  readonly addRenderingAdapter: 'page:addAdapter';
   readonly createPageFolder: 'pagefolder:create';
   readonly renamePageFolder: 'pagefolder:rename';
   readonly deletePageFolder: 'pagefolder:delete';
@@ -149,6 +157,56 @@ interface InvokeChannels {
   readonly resolveStyleMove: 'styleMove:resolve';
   readonly dynamicPaths: 'page:dynamicPaths';
   readonly emDashProject: 'emdash:project';
+  readonly readSeo: 'seo:read';
+  readonly changeSeo: 'seo:change';
+  readonly setUpSeo: 'seo:setUp';
+  readonly revertSeo: 'seo:revert';
+  readonly readSeoSource: 'seo:readSource';
+  readonly saveSeoSource: 'seo:saveSource';
+  readonly readFonts: 'fonts:read';
+  readonly inspectFonts: 'fonts:inspect';
+  readonly chooseFonts: 'fonts:choose';
+  readonly previewFontSetup: 'fonts:preview';
+  readonly setUpFont: 'fonts:setUp';
+  readonly revertFonts: 'fonts:revert';
+  readonly previewFontChange: 'fonts:previewChange';
+  readonly changeFont: 'fonts:change';
+  readonly recoverFonts: 'fonts:recover';
+  readonly fontCatalog: 'fonts:catalog';
+  readonly previewOnlineFont: 'fonts:onlinePreview';
+  readonly fontSample: 'fonts:sample';
+  readonly fontFileSample: 'fonts:fileSample';
+  readonly readSiteSettings: 'site:read';
+  readonly previewSiteSettings: 'site:preview';
+  readonly changeSiteSettings: 'site:change';
+  readonly revertSiteSettings: 'site:revert';
+  readonly readSiteSource: 'site:readSource';
+  readonly saveSiteSource: 'site:saveSource';
+  readonly readRedirects: 'redirects:read';
+  readonly previewRedirects: 'redirects:preview';
+  readonly changeRedirects: 'redirects:change';
+  readonly revertRedirects: 'redirects:revert';
+  readonly readRedirectsSource: 'redirects:readSource';
+  readonly saveRedirectsSource: 'redirects:saveSource';
+  readonly readConfigOptions: 'config:read';
+  readonly previewConfigOptions: 'config:preview';
+  readonly changeConfigOptions: 'config:change';
+  readonly revertConfigOptions: 'config:revert';
+  readonly readConfigSource: 'config:readSource';
+  readonly saveConfigSource: 'config:saveSource';
+  readonly readPackages: 'packages:read';
+  readonly consentPackages: 'packages:consent';
+  readonly checkPackages: 'packages:check';
+  readonly searchPackages: 'packages:search';
+  readonly packageDetails: 'packages:details';
+  readonly packageFlags: 'packages:flags';
+  readonly planPackageChange: 'packages:plan';
+  readonly startPackageChange: 'packages:start';
+  readonly packageJob: 'packages:job';
+  readonly cancelPackageChange: 'packages:cancel';
+  readonly readSeoGenerated: 'seo:generated';
+  readonly buildSeo: 'seo:build';
+  readonly cancelSeoBuild: 'seo:cancelBuild';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';
@@ -165,6 +223,7 @@ interface InvokeChannels {
   readonly probeDevPage: 'dev:probe';
   readonly devNetwork: 'dev:network';
   readonly setDevNetwork: 'dev:setNetwork';
+  readonly restartDevServer: 'dev:restartServer';
   readonly listStyleFiles: 'style:listFiles';
   readonly listAstroStyleFiles: 'style:listAstroStyles';
   readonly readStyleFile: 'style:readFile';
@@ -395,6 +454,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onDevExit: (callback: (data: unknown) => void) => () => void;
   /** Main restarting the dev server on purpose (shared/ipc/devRestart.ts, parseDevRestartNotice). */
   readonly onDevRestart: (callback: (data: unknown) => void) => () => void;
+  /** A project change a running dev server never loads, or a package install (shared/ipc/devServerControl.ts, parseDevProjectChange). */
+  readonly onDevProjectChange: (callback: (data: unknown) => void) => () => void;
   readonly onProgress: (callback: (data: unknown) => void) => () => void;
   readonly onStudioProgress: (callback: (data: unknown) => void) => () => void;
   /** Bytes of the dictation model received so far (shared/properties/voice/dictationModel.ts, parseDownloadProgress). */
@@ -408,6 +469,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onCreateLog: (callback: (data: unknown) => void) => () => void;
   /** A folder the app's icon or a second launch handed over while the window listens (shared/ipc/folderOpen.ts FolderOpenChoice). */
   readonly onFolderOpened: (callback: (data: unknown) => void) => () => void;
+  /** An offer or a notice about a `stacki://` link, while the window listens (shared/ipc/deepLinkChannel.ts DeepLinkMessage). */
+  readonly onDeepLink: (callback: (data: unknown) => void) => () => void;
   readonly onEmDashInstallLog: (callback: (data: unknown) => void) => () => void;
   readonly onFsChanged: (callback: (data: unknown) => void) => () => void;
   /** A Markdown file the Instructions panel lists changed outside the app, or the hidden paths did: `{ files }`, project-relative. */

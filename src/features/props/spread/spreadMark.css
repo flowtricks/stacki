@@ -1,0 +1,39 @@
+/* The spread that fills a prop (SpreadMark.tsx): the fill of a connected value (.expr-chip), cut short at its end. */
+.prop-spread {
+  display: inline-block;
+  max-width: 120px;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(146, 116, 255, 0.28);
+  color: #c4afff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: help;
+}
+/* It only may pass the value, or the tag's own value beats it: the same mark, quieter. */
+.prop-spread.maybe,
+.prop-spread.overrides {
+  background: rgba(146, 116, 255, 0.13);
+  color: rgba(196, 175, 255, 0.75);
+}
+/* The wrapper that notices the field being left; it takes no part in layout. */
+.prop-spread-field {
+  display: contents;
+}
+/* A spread of a component that has no attribute list of its own: shown as written, read only. */
+.prop-spread-row {
+  display: block;
+  padding: 5px 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-active);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

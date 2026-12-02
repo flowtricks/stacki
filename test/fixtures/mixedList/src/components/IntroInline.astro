@@ -1,0 +1,13 @@
+---
+// Words and pictures, read inline in one paragraph: each part is words (which may
+// carry <em>) or an image with its alt text.
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  parts: (string | { src: ImageMetadata | string; alt: string })[];
+}
+const { parts } = Astro.props;
+---
+<p class="intro">
+  {parts.map((part) => (typeof part === 'string' ? <Fragment set:html={part} /> : <img src={typeof part.src === 'string' ? part.src : part.src.src} alt={part.alt} />))}
+</p>

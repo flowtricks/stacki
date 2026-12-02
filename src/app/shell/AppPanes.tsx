@@ -1,11 +1,14 @@
 import { projectRelativePath } from '../../lib/projectPath';
+import { frontmatterManagerHost } from './frontmatterManagerHost';
+import type { PropPlacements } from '../../editor/editGestures';
 import { DEFAULT_SLOT_FIELD } from '../../../shared/properties/componentDefaults';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { InspectorTabButton } from './InspectorTabButton';
 import { assetScopeOf, shownAssetSource } from '../../editor/richAssetImports';
 import { innerSourceOf } from '../../features/props/richTextContent';
 import { sourceRangeForSelection } from '../../features/code/codePanelModel';
-import { FilesCover } from './DesktopFiles';
+import { templateCodeSelectionOf } from '../../editor/templateCodeRow';
+import { FilesCover, useOpenInFiles } from './DesktopFiles';
 import { useFormat, useTranslate, useTranslateRich } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { desktopCanvasText } from './desktopCanvasText';
@@ -430,6 +433,8 @@ export function openCanvasPath(app: ShellView, path: string | undefined, occurre
 // The CMS edits content, not layout — it covers the canvas rather than replacing it,
 // so the preview keeps its loaded page.
 export function CanvasCovers({ app }: { readonly app: ShellView }) {
+  // A data file or a content entry opens as code in the Files panel, for a role that has that panel.
+  const openAsCode = useOpenInFiles(app);
   return (
     <>
       <InstructionsCover app={app} />
@@ -454,6 +459,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
           showToast={app.showToast}
           onSaved={() => app.setCmsTick((count) => count + 1)}
           onClose={() => app.setContentName(undefined)}
+          onOpenAsCode={openAsCode}
         />
       )}
       {app.cmsRel && (
@@ -471,6 +477,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
             app.setCmsSettings(false);
           }}
           onClose={() => app.setCmsRel(undefined)}
+          onOpenAsCode={openAsCode}
         />
       )}
       {app.cmsFileSettings && (
@@ -493,6 +500,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
           selection={app.cmsRemote}
           hidden={app.leftTab !== 'cms'}
           onSelect={app.setCmsRemote}
+          onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
         />
       )}
     </>
@@ -868,6 +876,7 @@ export function settingsValues(app: ShellView) {
   return {
     valuePolicy: app.defaultsCanvas.isOpen ? ('defaults' as const) : ('instance' as const),
     node: selectedNode,
+    templateCode: app.model === undefined ? undefined : templateCodeSelectionOf(app.model.nodes, selectedId),
     focusClass: app.classFocus,
     focusContent: app.contentFocus,
     isLayout: selectedId === 'layout',
@@ -895,6 +904,8 @@ export function settingsValues(app: ShellView) {
     tagOptions: app.tagOptions,
     frontmatterSource: app.frontmatterCode,
     frontmatterImports: app.model?.imports,
+    // Read only while the frontmatter is what is selected: the manager's host holds the page's origin.
+    frontmatterManager: selectedNode?.kind === 'frontmatter' ? frontmatterManagerHost(app) : undefined,
     projectPath: app.project.path,
     filePath: app.editStack[app.editStack.length - 1]?.path || app.currentPage?.path || undefined,
   };
@@ -930,15 +941,15 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
         app.setComment(selectedId, text);
       }
     },
-    onSetProp: (propName: string, value: Attr | undefined, immediate?: boolean) => {
+    onSetProp: (propName: string, value: Attr | undefined, immediate?: boolean, placements?: PropPlacements) => {
       if (selectedId) {
-        app.setProp(selectedId, propName, value, immediate, app.pathFor(selectedId));
+        app.setProp(selectedId, propName, value, immediate, app.pathFor(selectedId), placements);
       }
     },
-    onSetProps: (nodeId: string, patch: PropValues) => app.setProps(nodeId, patch, true, app.pathFor(nodeId)),
+    onSetProps: (nodeId: string, patch: PropValues, placements?: PropPlacements) => app.setProps(nodeId, patch, true, app.pathFor(nodeId), placements),
     onReplaceProps: (nodeId: string, props: Readonly<Record<string, Attr>>) => app.replaceProps(nodeId, props),
-    onSetAssetProp: (nodeId: string, propName: string, picked: PickedAsset, reference: AssetReference, also?: PropValues) => {
-      void app.setAssetProp(nodeId, propName, picked, reference, also).catch(app.reportFailure);
+    onSetAssetProp: (nodeId: string, propName: string, picked: PickedAsset, reference: AssetReference, also?: PropValues, placements?: PropPlacements) => {
+      void app.setAssetProp(nodeId, propName, picked, reference, also, placements).catch(app.reportFailure);
     },
     onRenameProp: (oldName: string, newName: string) => {
       if (selectedId) {
@@ -955,6 +966,7 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
       return /^[A-Z]/.test(tag) ? app.changeNodeKind(selectedId, tag) : app.changeElementTag(selectedId, tag);
     },
     onOpenCode: app.openCodeWindow,
+    onOpenCodePanel: () => app.setLeftTab('code'),
     onSetFrontmatter: app.setExtraFrontmatter,
     onSetLoopSource: (target: LoopTarget, sanityClient: 'available' | 'unavailable', declaration?: PropDeclaration): LoopApplyResult =>
       selectedId ? app.setLoopSource(selectedId, target, sanityClient, declaration) : { ok: false, message: translate('shell.loop.selectFirst') },
@@ -963,6 +975,7 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
       selectedId ? app.setLoopHead(selectedId, value, renames) : translate('shell.loop.selectFirst'),
     onRenameVariable: app.renameVariable,
     onOpenSymbol: app.onOpenSymbol,
+    dataHomes: app.dataHomes,
     onToggleElse: (want: boolean) => {
       if (selectedId) {
         app.toggleElseBranch(selectedId, want);
@@ -994,6 +1007,7 @@ export function settingsTextHandlers(app: ShellView) {
     },
     richTextContent: app.selectedNode?.kind === 'component' && app.componentEditing(app.selectedComponent?.path, DEFAULT_SLOT_FIELD).richText === true,
     richTextProps: (app.selectedComponent?.htmlProps ?? []).filter((prop) => app.componentEditing(app.selectedComponent?.path, prop).richText === true),
+    inlineHtmlProps: app.selectedNode?.kind === 'component' ? app.selectedComponent?.inlineHtmlProps : undefined,
     contentSource: selectedContentSource(app),
     contentShown: shownContentSource(app),
     onSetContentSource: (source: string) => {

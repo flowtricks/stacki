@@ -1,0 +1,24 @@
+/* The brand mark tile (BrandLogo.tsx). A mark keeps one tile in both themes, chosen from its brand colour for 3:1 or
+   better (brandLogoTable.ts); a Central icon stands on the theme's quiet fill. */
+.brand-logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+.brand-logo[data-tile='light'] {
+  background: #f4f4f5;
+}
+.brand-logo[data-tile='dark'] {
+  background: #1f1f23;
+}
+.brand-logo img {
+  display: block;
+  width: 13px;
+  height: 13px;
+}

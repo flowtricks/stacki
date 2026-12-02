@@ -20,16 +20,18 @@ import { type SetProp, type ClearProp, type LiveSetProp, type Props, SizeLabel, 
 import { RatioOtherInput } from './AspectRatioField';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { useHoverPreview } from './connectFieldHelpers';
+import { keywordIcon } from './keywordIcons';
 
 // ─────────────────────── Image fit (object-fit / object-position) ───────────────────────
 
+// Each option draws its value's icon from keywordIcons.tsx, the one the code editor's chip draws.
 export const FIT_OPTIONS: SelectOption<string>[] = [
   // The labels are the CSS object-fit keywords, which designers read untranslated.
-  { value: 'fill', label: 'Fill' }, // i18n-ignore: CSS keyword.
-  { value: 'contain', label: 'Contain' }, // i18n-ignore: CSS keyword.
-  { value: 'cover', label: 'Cover' }, // i18n-ignore: CSS keyword.
-  { value: 'none', label: 'None' }, // i18n-ignore: CSS keyword.
-  { value: 'scale-down', label: 'Scale Down' }, // i18n-ignore: CSS keyword.
+  { value: 'fill', label: 'Fill', icon: keywordIcon('object-fit', 'fill') }, // i18n-ignore: CSS keyword.
+  { value: 'contain', label: 'Contain', icon: keywordIcon('object-fit', 'contain') }, // i18n-ignore: CSS keyword.
+  { value: 'cover', label: 'Cover', icon: keywordIcon('object-fit', 'cover') }, // i18n-ignore: CSS keyword.
+  { value: 'none', label: 'None', icon: keywordIcon('object-fit', 'none') }, // i18n-ignore: CSS keyword.
+  { value: 'scale-down', label: 'Scale Down', icon: keywordIcon('object-fit', 'scale-down') }, // i18n-ignore: CSS keyword.
 ];
 export const FIT_CUSTOM = '__custom__';
 

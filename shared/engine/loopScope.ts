@@ -17,6 +17,7 @@ import { LIMITS } from '../core/limits';
 import { ancestorsOf, byteOffsetsIn, startsWith, subtreeOf, tagNameEnd, textOf, whitespaceBefore, type ValidProjection } from './planSupport';
 import type { StructuralPath } from '../page/ref';
 import type { ProjectedNode } from '../page/sourceProjection';
+import { readFunctionNames, readTemplateCode } from '../page/templateCode';
 import { toByteSpan, type ByteSpan, type ByteString } from '../core/span';
 
 export interface LoopParameter {
@@ -110,7 +111,9 @@ function bodyRegion(projection: ValidProjection, node: ProjectedNode, headEnd: n
   return toByteSpan(headEnd, first.span.start);
 }
 
-/** The loop variables in scope at a node: every enclosing loop's parameters.
+/** The loop variables in scope at a node: every enclosing loop's parameters,
+ * and the names its statement body declares before the markup (`const label`),
+ * as loopVarsAt reads them in the model (templateCode.ts reads both).
  * Undefined when an enclosing loop's head cannot be read. */
 export function scopeAt(projection: ValidProjection, bytes: ByteString, path: StructuralPath): readonly string[] | undefined {
   const names: string[] = [];
@@ -121,6 +124,13 @@ export function scopeAt(projection: ValidProjection, bytes: ByteString, path: St
         return undefined;
       }
       names.push(...head.parameters.map((parameter) => parameter.name));
+      if (head.body !== undefined) {
+        names.push(...(readTemplateCode(textOf(bytes, ancestor.span), 'loop')?.names.map((entry) => entry.name) ?? []));
+      }
+    }
+    // A function the template calls: its parameters and what its body declares (readFunctionNames).
+    if (ancestor.kind === 'function') {
+      names.push(...readFunctionNames(bracedText(bytes, ancestor.span)).map((entry) => entry.name));
     }
   }
   return [...new Set(names)];
@@ -200,6 +210,12 @@ function referencesIn(
       }
       return { sites, shadows };
     }
+    case 'function':
+      // Its code reads the loop's names as freely as its markup does (renamedNode in src/editor/loopBindings.ts).
+      for (const region of codeRegions(projection, node)) {
+        sites.push(...identifierSpans(bytes, region, name));
+      }
+      return { sites, shadows: false };
     case 'component':
     case 'element':
     case 'raw':
@@ -293,6 +309,21 @@ function stripNode(
       }
       return { edits, remaining: undefined };
     }
+    case 'function':
+      // Code reading a lost name would throw: it leaves placeholder text, as an expression does, and nothing below
+      // it is read again (strippedOwn in src/editor/loopBindings.ts).
+      if (
+        readsAny(
+          codeRegions(projection, node)
+            .map((region) => textOf(bytes, region))
+            .join(' '),
+          active,
+        )
+      ) {
+        edits.push({ span: node.span, text: UNBOUND_TEXT });
+        return { edits, remaining: [] };
+      }
+      return { edits, remaining: undefined };
     case 'component':
     case 'element':
     case 'raw':
@@ -356,6 +387,27 @@ function testRegion(projection: ValidProjection, bytes: ByteString, node: Projec
   assert(start !== undefined, 'The test start was converted');
   assert(end !== undefined, 'The test end was converted');
   return toByteSpan(region.start + start, region.start + end);
+}
+
+// A function node's code, its markup left out: the spans between its children, one more than it has children.
+function codeRegions(projection: ValidProjection, node: ProjectedNode): readonly ByteSpan[] {
+  assert(node.kind === 'function', 'codeRegions: only a function node is code around markup');
+  const regions: ByteSpan[] = [];
+  let position = node.span.start;
+  for (const child of childrenOf(projection, node)) {
+    assert(child.span.start >= position, 'codeRegions: children are in order inside their function');
+    regions.push(toByteSpan(position, child.span.start));
+    position = child.span.end;
+  }
+  assert(position <= node.span.end, 'codeRegions: children end inside their function');
+  regions.push(toByteSpan(position, node.span.end));
+  return regions;
+}
+
+// The text of a node as a template expression in braces: a function inside a branch is written without them.
+function bracedText(bytes: ByteString, span: ByteSpan): string {
+  const text = textOf(bytes, span);
+  return text.startsWith('{') && text.endsWith('}') ? text : `{${text}}`;
 }
 
 function childrenOf(projection: ValidProjection, node: ProjectedNode): readonly ProjectedNode[] {

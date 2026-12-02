@@ -2,19 +2,35 @@
 // on the right (an icon button showing the current view). Both open the shared Menu, whose check
 // ends the chosen row, and a choice applies in the same frame it is made: it is a state change, with
 // nothing to load. Remembering the choice per project is the caller's (assetViewPreferences.ts).
+//
+// The All assets grid adds its type filter between the two (`filter`) and the Folder sort; the folder view's
+// menu leaves Folder out, since every file there shares one, and reads a remembered Folder sort as A to Z.
 import type { ReactNode } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
 import { ChevronDownIcon, CompactListViewIcon, GridViewIcon, ListViewIcon } from '../../ui/Icons';
-import { ASSET_SORTS, ASSET_VIEWS, type AssetSort, type AssetView } from './assetOrder';
+import { ASSET_SORTS, ASSET_VIEWS, FOLDER_VIEW_SORTS, effectiveSort, type AssetSort, type AssetView } from './assetOrder';
+import type { AssetScope } from './assetScopePreferences';
 import type { AssetViewChoice } from './assetViewPreferences';
 
-export function AssetFooter({ choice, onChange }: { readonly choice: AssetViewChoice; readonly onChange: (next: AssetViewChoice) => void }) {
+export function AssetFooter({
+  choice,
+  scope = 'folders',
+  filter,
+  onChange,
+}: {
+  readonly choice: AssetViewChoice;
+  readonly scope?: AssetScope;
+  /** The All assets grid's type filter, between the sort and the view. */
+  readonly filter?: ReactNode;
+  readonly onChange: (next: AssetViewChoice) => void;
+}) {
   const translate = useTranslate();
   const sortMenu = useMenuTrigger();
   const viewMenu = useMenuTrigger();
-  const sortLabel = sortText(choice.sort, translate);
+  const sortLabel = sortText(effectiveSort(choice.sort, scope), translate);
+  const sorts = scope === 'all' ? ASSET_SORTS : FOLDER_VIEW_SORTS;
   const viewLabel = viewText(choice.view, translate);
   return (
     <div className="asset-footer">
@@ -31,6 +47,7 @@ export function AssetFooter({ choice, onChange }: { readonly choice: AssetViewCh
         <span className="asset-footer-sort-label">{sortLabel}</span>
         <ChevronDownIcon size={11} />
       </button>
+      {filter}
       <button
         ref={viewMenu.ref}
         type="button"
@@ -48,7 +65,7 @@ export function AssetFooter({ choice, onChange }: { readonly choice: AssetViewCh
         anchor={sortMenu.anchor}
         label={translate('assets.sort.menu')}
         placement="above-start"
-        entries={sortMenu.open ? sortEntries(choice, translate, onChange) : []}
+        entries={sortMenu.open ? sortEntriesOf(sorts, { ...choice, sort: effectiveSort(choice.sort, scope) }, translate, onChange) : []}
         onClose={sortMenu.close}
       />
       <Menu
@@ -64,7 +81,17 @@ export function AssetFooter({ choice, onChange }: { readonly choice: AssetViewCh
 }
 
 export function sortEntries(choice: AssetViewChoice, translate: Translator, onChange: (next: AssetViewChoice) => void): readonly MenuEntry[] {
-  return ASSET_SORTS.map((sort): MenuEntry => ({
+  return sortEntriesOf(ASSET_SORTS, choice, translate, onChange);
+}
+
+/** The sort menu's rows for the sorts a scope offers (the folder view leaves Folder out). */
+export function sortEntriesOf(
+  sorts: readonly AssetSort[],
+  choice: AssetViewChoice,
+  translate: Translator,
+  onChange: (next: AssetViewChoice) => void,
+): readonly MenuEntry[] {
+  return sorts.map((sort): MenuEntry => ({
     kind: 'item',
     id: `sort-${sort}`,
     label: sortText(sort, translate),
@@ -98,6 +125,10 @@ function sortText(sort: AssetSort, translate: Translator): string {
       return translate('assets.sort.largest');
     case 'smallest':
       return translate('assets.sort.smallest');
+    case 'type':
+      return translate('assets.sort.type');
+    case 'folder':
+      return translate('assets.sort.folder');
     default: {
       const exhaustive: never = sort;
       return exhaustive;

@@ -117,3 +117,31 @@ stacki-popover > .stacki-kit-popover-body {
   background: var(--stacki-danger);
   filter: brightness(1.08);
 }
+/* The kit's popups scroll as the editor's lists do (styles.css, `::-webkit-scrollbar`): without these an app's frame
+   draws the operating system's bar inside them. Only the kit's own elements; the app's page keeps its own bars. */
+.stacki-ui ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.stacki-ui ::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-clip: padding-box;
+}
+.stacki-ui ::-webkit-scrollbar-thumb:hover,
+.stacki-ui ::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.stacki-ui ::-webkit-scrollbar-track,
+.stacki-ui ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  :where(.stacki-ui *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}

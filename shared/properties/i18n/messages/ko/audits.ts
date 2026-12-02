@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '"{value}"은(는) {routes}에도 있습니다',
   'audits.detail.alsoOnMore': '"{value}"은(는) {routes} 외 {more}곳에도 있습니다',
   'audits.detail.ariaHiddenFocusable': '포커스 가능한 요소에 aria-hidden="true"',
+  'audits.detail.ariaHiddenFocusableInside': 'aria-hidden="true" 안의 포커스 가능한 요소',
   'audits.detail.autoplayWithoutOne': '{first} 없이 자동 재생',
   'audits.detail.autoplayWithoutTwo': '{first} 또는 {second} 없이 자동 재생',
   'audits.detail.canonicalNotURL': 'href="{href}"은(는) URL이 아닙니다',

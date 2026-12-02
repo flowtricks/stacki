@@ -121,12 +121,26 @@ export const messages = {
   'assets.error.tooBig': 'Das Asset überschreitet {size} MB',
   'assets.error.tooLarge': 'Diese Datei ist zu groß, um sie in der App zu bearbeiten (über 5 MB).',
   'assets.error.uploadMax': 'Lade höchstens {count} Dateien auf einmal hoch.',
+  'assets.filter.all': 'Alle Typen',
+  'assets.filter.audio': 'Audio', // same
+  'assets.filter.document': 'Dokumente',
+  'assets.filter.font': 'Schriften',
+  'assets.filter.image': 'Bilder',
+  'assets.filter.label': 'Typ: {kind}',
+  'assets.filter.menu': 'Nach Typ filtern',
+  'assets.filter.other': 'Andere Dateien',
+  'assets.filter.vector': 'SVGs', // same
+  'assets.filter.video': 'Videos', // same
+  'assets.flat.pathTitle': '{path} · Um diese Datei zu verschieben, wechsle zu Nach Ordner',
+  'assets.flat.truncated': 'Die ersten {shown} von {total} Assets werden angezeigt',
   'assets.folderName': 'Ordnername',
   'assets.header.newFolder': 'Neuer Ordner',
+  'assets.header.newFolderFlat': 'Wechsle zu Nach Ordner, um einen Ordner hinzuzufügen',
   'assets.header.openFirst': 'Öffne zuerst public/ oder src/',
   'assets.header.select': 'Auswählen',
   'assets.header.selectTitle': 'Assets auswählen, um sie gemeinsam zu komprimieren oder zu löschen',
   'assets.header.upload': 'Assets hochladen',
+  'assets.header.uploadTo': 'Hochladen nach {folder}',
   'assets.hosted.deleteFileBody':
     'Die Datei wird beim Host gelöscht, und alles, was darauf verweist, findet sie nicht mehr. Hosts haben keinen Papierkorb, das lässt sich nicht rückgängig machen.', // review
   'assets.hosted.deleteFolderBody':
@@ -191,6 +205,9 @@ export const messages = {
   'assets.pick.video': 'Wähle ein Video',
   'assets.provider.s3': 'S3-kompatibel',
   'assets.request.failed': 'Die Medienanfrage ist fehlgeschlagen.',
+  'assets.scope.all': 'Alle Assets',
+  'assets.scope.folders': 'Nach Ordner',
+  'assets.scope.label': 'Assets anzeigen',
   'assets.search.noMatch': 'Keine Assets passen zur Suche',
   'assets.search.placeholder': 'Assets suchen',
   'assets.selection.all': 'Alle Assets',
@@ -212,6 +229,7 @@ export const messages = {
   'assets.selection.selectAll': 'Alle Assets auswählen',
   'assets.selection.selectAllTitle': 'Alle auswählen',
   'assets.selection.wait': 'Warte, bis der aktuelle Stapel fertig ist',
+  'assets.sort.folder': 'Ordner',
   'assets.sort.label': 'Sortierung: {sort}',
   'assets.sort.largest': 'Größte zuerst',
   'assets.sort.menu': 'Assets sortieren',
@@ -220,6 +238,7 @@ export const messages = {
   'assets.sort.newest': 'Neueste zuerst',
   'assets.sort.oldest': 'Älteste zuerst',
   'assets.sort.smallest': 'Kleinste zuerst',
+  'assets.sort.type': 'Typ',
   'assets.source.addConnector': 'Connector hinzufügen',
   'assets.source.project': 'Projekt',
   'assets.source.removeBody':
@@ -231,6 +250,7 @@ export const messages = {
   'assets.tile.copyLink': 'Link kopieren',
   'assets.tile.options': 'Optionen für {name}',
   'assets.tile.replace': 'Ersetzen …',
+  'assets.tile.showInFolder': 'Im Ordner anzeigen',
   'assets.tile.use': '{path} verwenden',
   'assets.title': 'Assets', // same
   'assets.toast.alreadyGone': 'Dieses Asset war bereits weg.',

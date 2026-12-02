@@ -17,8 +17,8 @@ import { assert } from '../core/assert';
 import type { Digest } from '../core/brand';
 import { digest, pathText } from '../core/boundary';
 import type { CodeHunk } from './codePatch';
-import type { AttributeValue, Placement, SourceEdit, StyleDeclaration } from './intent';
-import { PLACEMENTS, TAG_NAME_RE } from './intent';
+import type { AttributePlacement, AttributeValue, Placement, SourceEdit, StyleDeclaration } from './intent';
+import { PLACEMENTS, TAG_NAME_RE, parseBeside } from './intent';
 import { LIMITS } from '../core/limits';
 import { parsePageModel, parsePageNode, type PageModel, type PageNode } from '../page/pageNode';
 import { toArray, toRecord } from '../core/record';
@@ -42,6 +42,7 @@ export type Edit =
       readonly target: NodeRef;
       readonly name: string;
       readonly value: AttributeValue;
+      readonly beside?: AttributePlacement;
     }
   | { readonly tag: 'remove-attribute'; readonly target: NodeRef; readonly name: string }
   | {
@@ -238,6 +239,7 @@ function parseAttributeEdit(record: Record<string, unknown>, tag: 'set-attribute
         target,
         name: attributeName(record['name'], 'Edit.name'),
         value: parseAttributeValue(record['value']),
+        ...parseBeside(record['beside'], 'Edit.beside'),
       };
     case 'remove-attribute':
       return { tag, target, name: attributeName(record['name'], 'Edit.name') };

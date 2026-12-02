@@ -17,6 +17,7 @@
 // was, so it is left out of the form, and its value stays in the file untouched:
 // a write sets one top-level field and never the whole entry.
 
+import { csvFieldTypeOfPattern } from '../../shared/properties/cmsSources/csvFields';
 import { assert } from '../../shared/core/assert';
 import { toArray, toRecord } from '../../shared/core/record';
 import { REMOTE_SCHEMA_LIMITS, type RemoteOption, type RemoteRule, type RemoteSchemaField, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
@@ -128,6 +129,15 @@ function typeOf(name: string, input: SchemaNode, context: MapContext): RemoteTyp
   const choices = toArray(node['enum']);
   if (choices !== undefined) {
     return enumType(choices);
+  }
+  // A CSV source's number and true/false columns are text on disk, read by the loader's csvNumber and csvBoolean,
+  // which JSON Schema shows by their patterns (cmsSources/csvFields.ts): they are edited as what they stand for.
+  const csvType = csvFieldTypeOfPattern(node['pattern']);
+  if (csvType === 'number') {
+    return { kind: 'number', options: [] };
+  }
+  if (csvType === 'boolean') {
+    return { kind: 'boolean', options: [] };
   }
   switch (node['type']) {
     case 'string':

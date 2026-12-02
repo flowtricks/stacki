@@ -17,7 +17,6 @@ export const designModeKo: DesignCatalog = {
   'frame.renameLabel': '프레임 이름',
   'frame.width': '프레임 너비(픽셀)',
   'board.title': '프레임',
-  'frame.loading': '이 프레임을 그리는 중',
   'menu.duplicate': '복제',
   'menu.label': '프레임 작업',
   'toast.lastFrame': '캔버스에는 프레임이 하나 이상 남습니다.',

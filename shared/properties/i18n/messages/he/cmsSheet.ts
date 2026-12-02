@@ -1,0 +1,45 @@
+// Hebrew `cmsSheet` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/cmsSheet';
+
+export const messages = {
+  'cmsSheet.link.credentials': 'הסירו מהקישור את שם המשתמש והסיסמה. כאן עובדים רק קישורים ציבוריים.',
+  'cmsSheet.link.empty': 'הדביקו קישור ל-Google Sheet או לקובץ CSV.',
+  'cmsSheet.link.lookalike': 'הכתובת הזו רק נראית כמו Google Sheets. העתיקו את הקישור מ״שיתוף״ ב-Google Sheets.',
+  'cmsSheet.link.notALink': 'זו לא כתובת אינטרנט שלמה. בדקו את הקישור והדביקו אותו שוב.',
+  'cmsSheet.link.notASheet': 'זה קישור של Google, אבל לא לגיליון. פתחו את הגיליון והעתיקו את הקישור שלו.',
+  'cmsSheet.link.notHttps': 'כאן עובדים רק קישורי https://.',
+  'cmsSheet.link.privateAddress': 'הקישור הזה מפנה למחשב הזה או לרשת פרטית. כאן עובדים רק קישורים ציבוריים.',
+  'cmsSheet.link.tooLong': 'הקישור ארוך מדי. העתיקו אותו שוב מ״שיתוף״ ב-Google Sheets.',
+  'cmsSheet.link.unknownSheetLink': 'Stacki לא מזהה את קישור Google Sheets הזה. העתיקו אותו מ״שיתוף״ ב-Google Sheets.',
+  'cmsSheet.listing.notFetched': '{collection} עדיין לא נטען במחשב הזה. השתמשו ברענון.',
+  'cmsSheet.menu.openGoogle': 'פתיחה ב-Google Sheets',
+  'cmsSheet.menu.replace': 'החלפת הקישור…',
+  'cmsSheet.notASheet': '{collection} אינו מקור גיליון ש-Stacki הוסיף.',
+  'cmsSheet.problem.movedAway': 'הקישור הזה מפנה את Stacki לאתר אחר, ו-Stacki לא עוקב אחרי ההפניה.',
+  'cmsSheet.problem.notFound': 'Google Sheets לא מוצא את הגיליון הזה. בדקו את הקישור.',
+  'cmsSheet.problem.notShared': 'הגיליון הזה לא משותף. הגדירו אותו ל“כל מי שיש לו את הקישור” (צופה).',
+  'cmsSheet.problem.webPage': 'הקישור הזה פותח דף אינטרנט ולא קובץ CSV.',
+  'cmsSheet.refusal.addresses': 'לחלק מהשורות בגיליון הזה אין כתובת עמוד, או שהן חולקות כתובת. מתקנים בגיליון וטוענים אותו שוב.',
+  'cmsSheet.refusal.columnsChanged': 'העמודות של הגיליון הזה לא תואמות. טענו אותו שוב, או השתמשו בגיליון עם אותן עמודות.',
+  'cmsSheet.refusal.unreadable': 'לא ניתן היה לקרוא את הגיליון הזה כטבלה.',
+  'cmsSheet.replace.confirm': 'החלפת הקישור',
+  'cmsSheet.replace.tip': 'בקישור החדש צריכות להיות אותן עמודות, כדי שהעמודים שלכם ימשיכו להציג את הערכים הנכונים.',
+  'cmsSheet.replace.title': 'החלפת הקישור של {collection}',
+  'cmsSheet.settings.columnsInSheet': 'העמודות של האוסף הזה מגיעות מהגיליון. משנים אותן שם, ואז מרעננים.',
+  'cmsSheet.step.csvLink': 'קובץ CSV ב-{host}',
+  'cmsSheet.step.firstTab': 'הלשונית הראשונה',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
+  'cmsSheet.step.link': 'קישור',
+  'cmsSheet.step.linkPlaceholder': 'הדביקו קישור ל-Google Sheets או ל-CSV',
+  'cmsSheet.step.linkTip':
+    'שתפו את הגיליון כ“כל מי שיש לו את הקישור” (צופה), או פרסמו אותו באינטרנט, ואז הדביקו את הקישור שלו. גם כל קישור ציבורי לקובץ CSV עובד. רק נתונים ציבוריים: בלי התחברות ובלי מפתחות.',
+  'cmsSheet.step.load': 'טעינה',
+  'cmsSheet.step.loadAgain': 'טעינה מחדש',
+  'cmsSheet.step.publishedSheet': 'Google Sheet שפורסם',
+  'cmsSheet.step.snapshot': 'שמירת עותק בפרויקט',
+  'cmsSheet.step.snapshotTip': 'שומר את השורות ב-{file}, כך שהאתר ימשיך להיבנות גם כשאי אפשר להגיע לגיליון. Stacki מעדכן את העותק בכל רענון.',
+  'cmsSheet.step.tab': 'לשונית {tab}',
+  'cmsSheet.step.tabTip': 'כדי להשתמש בלשונית אחרת, פתחו אותה ב-Google Sheets והעתיקו את הקישור שוב.',
+  'cmsSheet.undo.replace': 'החלפת קישור הגיליון',
+} as const satisfies CatalogOf<MessageKey>;

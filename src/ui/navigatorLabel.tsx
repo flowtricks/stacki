@@ -8,6 +8,7 @@ import { isFragmentNode } from '../editor/liveClasses';
 import type { Translator } from '../../shared/properties/i18n/messageRef';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import { conditionLabel } from './conditionLabel';
+import { readTemplateCode } from '../../shared/page/templateCode';
 import {
   BranchIcon,
   CodeIcon,
@@ -48,7 +49,7 @@ export function describeNode(node: PageNode, live: readonly string[] | undefined
     case 'chunk-group':
       return { icon: <FileIcon size={12} />, label: node.name };
     case 'expr':
-      return { icon: <CodeIcon size={12} />, label: truncate(node.value.replace(/\s+/g, ' '), 34) };
+      return describeExpression(node.value, translate);
     case 'map': {
       const at = node.head.indexOf('.map');
       return {
@@ -56,6 +57,9 @@ export function describeNode(node: PageNode, live: readonly string[] | undefined
         label: at > 0 ? node.head.slice(0, at + 4) : truncate(node.head, 24),
       };
     }
+    case 'function':
+      // Markup a function draws: its code is its first row (TemplateCodeRow.tsx), its markup the rows after.
+      return { icon: <CodeIcon size={12} />, label: translate('structure.function.label'), title: translate('structure.function.tip') };
     case 'cond': {
       // In words a designer reads ("if Variant = Play"), cut short; the test as written is the tooltip.
       const described = conditionLabel(node.test, translate);
@@ -66,6 +70,23 @@ export function describeNode(node: PageNode, live: readonly string[] | undefined
     case 'component':
       return describeComponent(node, live);
   }
+}
+
+// An expression is its own text, cut short. One that runs statements of its own and then draws markup, `{(() => {
+// const x = …; return <p>{x}</p>; })()}`, is code that draws part of the page: it reads as Code, with what it
+// declares, and the whole expression as its tooltip. Its markup is not the page's to place, so it has no rows.
+function describeExpression(value: string, translate: Translator): NodeDescription {
+  const code = readTemplateCode(value, 'expression');
+  if (code === undefined) {
+    return { icon: <CodeIcon size={12} />, label: truncate(value.replace(/\s+/g, ' '), 34) };
+  }
+  const names = code.names.map((entry) => entry.name);
+  const label = translate('structure.code.label');
+  return {
+    icon: <CodeIcon size={12} />,
+    label: names.length === 0 ? label : truncate(`${label} · ${names.join(', ')}`, 34),
+    title: translate('structure.code.expressionTip'),
+  };
 }
 
 function describeElement(node: PairedNode, live?: readonly string[]) {

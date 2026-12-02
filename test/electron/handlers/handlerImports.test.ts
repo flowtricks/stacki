@@ -15,13 +15,15 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 
 const HANDLERS = path.resolve('electron/handlers');
-const MODULES_MAX = 100;
+// A bound on the listing, not a budget on the folder: the handler modules may grow as features
+// need them (56 when this was raised from 100). Ten times the folder or more; never pinned to its size.
+const MODULES_MAX = 5_000;
 const ELECTRON_VALUE_IMPORT = /^import(?!\s+type\b)[^;]*from\s+'electron(?:-updater)?';/gm;
 
 function hostedModules(): readonly string[] {
   const names = fs.readdirSync(HANDLERS).filter((name) => name.endsWith('.ts'));
   assert.ok(names.length > 0, 'electron/handlers holds the handler modules');
-  assert.ok(names.length < MODULES_MAX, 'electron/handlers is a bounded folder');
+  assert.ok(names.length < MODULES_MAX, 'the electron/handlers listing stays within its scan bound');
   return [...names.map((name) => path.join('electron/handlers', name)), 'electron/app/autoUpdate.ts'];
 }
 

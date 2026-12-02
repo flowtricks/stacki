@@ -12,6 +12,10 @@
 // never ambiguous — it is the chip that was pressed. The failure this guards is
 // the quiet one: a menu that opens on the second chip and offers to edit the
 // first. Both chips are real here, and both are pressed.
+//
+// With no host to say where the data is kept (dataHome/), the row is "Edit in
+// code" for both; its tooltip names the chip and the file the row opens, and
+// pressing it opens that chip's code, which is how the two are told apart.
 
 const fs = require('fs');
 const path = require('path');
@@ -111,6 +115,7 @@ const check = (what, condition, detail) => {
             imports: IMPORTS,
             onSetFrontmatter: (code) => wrote.push(code),
             onOpenSymbol: (name) => opened.push(name),
+            filePath: 'src/pages/index.astro',
           },
           onChange: () => {},
         }),
@@ -123,11 +128,14 @@ const check = (what, condition, detail) => {
       });
     };
     // Every action row in the open menu, by its text.
-    const menuRows = () => [...document.querySelectorAll('.bind-menu .dp-foot')].map((row) => row.textContent.trim());
+    const rowSelector = '.bind-menu .dp-edit-main, .bind-menu .dp-foot';
+    const menuRows = () => [...document.querySelectorAll(rowSelector)].map((row) => row.textContent.trim());
+    // The Edit row's explanation, which names the chip and the file.
+    const editTip = () => document.querySelector('.bind-menu .dp-edit .info-hint-text')?.textContent ?? '';
     // A missing row is a FAILURE, not a crash: this is exactly what regresses,
     // and a stack trace buries which case it was.
     const clickRow = async (match) => {
-      const row = [...document.querySelectorAll('.bind-menu .dp-foot')].find((row) => row.textContent.includes(match));
+      const row = [...document.querySelectorAll(rowSelector)].find((row) => row.textContent.includes(match));
       check(`the menu offers "${match}"`, !!row, `rows were ${JSON.stringify(menuRows())}`);
       if (!row) {
         return false;
@@ -142,6 +150,7 @@ const check = (what, condition, detail) => {
       chips,
       press,
       menuRows,
+      editTip,
       clickRow,
       opened,
       wrote,
@@ -163,29 +172,22 @@ const check = (what, condition, detail) => {
     // First chip: a const in this file, so the row offers to edit it here.
     await mounted.press(mounted.chips()[0]);
     check('pressing a chip opens the menu', mounted.menuOpen(), 'no menu');
-    check(
-      'and the menu offers to edit THAT chip',
-      mounted.menuRows().some((label) => label === 'Edit media'),
-      JSON.stringify(mounted.menuRows()),
-    );
+    check('and the menu offers to edit it in code', mounted.menuRows().includes('Edit in code'), JSON.stringify(mounted.menuRows()));
+    check('THAT chip, in this file', mounted.editTip().includes('media') && mounted.editTip().includes('src/pages/index.astro'), mounted.editTip());
 
     // Second chip: imported, so the row offers to open its file instead.
     await mounted.press(mounted.chips()[1]);
-    check(
-      'the second chip gets its own answer',
-      mounted.menuRows().some((label) => label === 'Open where theme is defined'),
-      JSON.stringify(mounted.menuRows()),
-    );
-    check('and not the first chip’s', !mounted.menuRows().some((label) => label.includes('media')), JSON.stringify(mounted.menuRows()));
+    check('the second chip gets its own answer', mounted.editTip().includes('theme') && mounted.editTip().includes('../lib/theme.js'), mounted.editTip());
+    check('and not the first chip’s', !mounted.editTip().includes('media'), mounted.editTip());
 
     // …and taking it does the thing for the chip that was pressed.
-    await mounted.clickRow('Open where theme');
+    await mounted.clickRow('Edit in code');
     check('choosing it opens that symbol', mounted.opened.join(',') === 'theme', JSON.stringify(mounted.opened));
     check('and closes the menu', !mounted.menuOpen(), 'menu still open');
 
     // The local one edits in place, under the field, rather than opening a file.
     await mounted.press(mounted.chips()[0]);
-    await mounted.clickRow('Edit media');
+    await mounted.clickRow('Edit in code');
     check('editing a local const opens it in place', !!document.querySelector('.var-src'), 'no inline editor');
     check('and does not open a file', mounted.opened.join(',') === 'theme', JSON.stringify(mounted.opened));
     await mounted.done();
@@ -197,11 +199,7 @@ const check = (what, condition, detail) => {
     // row would have nowhere to go, so it isn't offered.
     const mounted = await mount({ type: 'expr', value: '`${nowhere}`' });
     check('an unfindable binding still opens the menu', (await mounted.press(mounted.chips()[0]), mounted.menuOpen()));
-    check(
-      'but offers no edit row',
-      !mounted.menuRows().some((label) => label.startsWith('Edit') || label.startsWith('Open where')),
-      JSON.stringify(mounted.menuRows()),
-    );
+    check('but offers no edit row', !mounted.menuRows().some((label) => label.startsWith('Edit')), JSON.stringify(mounted.menuRows()));
     check(
       'while still offering the rest of it',
       mounted.menuRows().some((label) => label.includes('Write an expression')),

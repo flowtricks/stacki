@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'إضافة تدقيق',
+  'auditsUi.add.title': 'أضف تدقيقًا خاصًا بك: ابدأ من فراغ أو من مثال',
   'auditsUi.after': 'بعد',
   'auditsUi.again': 'إعادة التدقيق',
   'auditsUi.before': 'قبل',
@@ -190,6 +192,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'إرسال الكل إلى الذكاء الاصطناعي',
   'auditsUi.menu.showIgnored': 'إظهار المتجاهَل ({count})',
   'auditsUi.more': 'المزيد',
+  'auditsUi.off.builtIn': 'مضمّن',
+  'auditsUi.off.builtInTitle': 'عمليات التدقيق المضمّنة تأتي مع Stacki، لذا لا يمكن حذفها. اتركها متوقفة أو أعد تشغيلها بمفتاحها.',
+  'auditsUi.off.group': 'متوقفة ({count})',
+  'auditsUi.off.groupTitle': 'عمليات التدقيق المتوقفة لا تفحص أي شيء حتى تعيد تشغيلها',
+  'auditsUi.off.toast': 'أُوقف التدقيق',
   'auditsUi.options': 'خيارات التدقيق',
   'auditsUi.perf.allPages': 'كل الصفحات',
   'auditsUi.perf.error.stopped': 'توقف تحميل الصفحة.',

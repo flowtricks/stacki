@@ -1,4 +1,6 @@
+import type { DataHomeHost } from './dataHome/dataHomeHost';
 import type { PropValuePolicy } from './propValuePolicy';
+import type { TemplateCodeSelection } from '../../editor/templateCodeRow';
 // The shapes the settings panel is built from: the selected node, the panel's
 // props, and the props each kind of node's panel takes (PropsPanel.tsx).
 
@@ -6,6 +8,7 @@ import type { PageNode, PairedNode, ChunkGroupNode, Attr, ValueNode, ImportDecl 
 import type { LoopTarget } from '../../editor/loopQueryPlan';
 import type { PropDeclaration } from '../../editor/propDeclaration';
 import type { ListProp } from '../../editor/listProps';
+import type { PropPlacements } from '../../editor/editGestures';
 import type { LoopApplyResult } from './LoopSettings';
 import type { FieldDefinition, PropValues } from './propRules';
 import type { SetProp, SetProps } from './propAttributes';
@@ -20,6 +23,7 @@ import type { AssetDimensions } from '../../ui/AssetThumb';
 import type { AssetReference, PickedAsset } from '../../ui/AssetField';
 import React from 'react';
 import LinkField from './LinkField';
+import type { FrontmatterManagerHost } from './frontmatter/managerHost';
 
 export interface ContentValue {
   readonly nodes: readonly InlineCandidate[];
@@ -32,6 +36,10 @@ export type ElementNode = (PairedNode | ChunkGroupNode) & { readonly props?: Pro
 export interface PropsPanelProps {
   readonly valuePolicy?: PropValuePolicy;
   readonly node?: SelectedNode | undefined;
+  /** The selection is a loop's Code row (src/editor/templateCodeRow.ts): the panel shows that code. */
+  readonly templateCode?: TemplateCodeSelection | undefined;
+  /** Opens the Code panel, where the selection's lines are selected and editable. */
+  readonly onOpenCodePanel?: (() => void) | undefined;
   readonly focusClass?: number;
   readonly focusContent?: number;
   readonly isLayout?: boolean;
@@ -65,7 +73,14 @@ export interface PropsPanelProps {
   /** Writes an element's whole attribute list in a new order: an attributes prop's spread and the defaults before it. */
   readonly onReplaceProps?: ((nodeId: string, props: Readonly<Record<string, Attr>>) => void) | undefined;
   /** `also` are props written in the same edit (one undo step): the alt text an app's pick came with. */
-  readonly onSetAssetProp?: (nodeId: string, name: string, picked: PickedAsset, reference: AssetReference, also?: PropValues) => void;
+  readonly onSetAssetProp?: (
+    nodeId: string,
+    name: string,
+    picked: PickedAsset,
+    reference: AssetReference,
+    also?: PropValues,
+    placements?: PropPlacements,
+  ) => void;
   readonly onRenameProp: (previous: string, next: string) => void;
   readonly onChangeTag?: TagFieldProps['onChangeTag'];
   readonly onSetText: SetText;
@@ -78,6 +93,11 @@ export interface PropsPanelProps {
   readonly richTextContent?: boolean | undefined;
   /** Props of the selected instance that its component sets with `set:html` and whose rich text setting is on. */
   readonly richTextProps?: readonly string[] | undefined;
+  /**
+   * Props of the selected instance whose HTML its component writes where only inline content is valid (an <h1>): each is
+   * edited as one run of words with inline marks (InlineHtmlField), never with paragraphs, lists or images.
+   */
+  readonly inlineHtmlProps?: readonly string[] | undefined;
   /** Writes the selected node's content as code, byte for byte; absent where the host has no source writer. */
   readonly onSetContentSource?: ((source: string) => void) | undefined;
   /** The selected node's content as the file holds it (the bytes between its tags); undefined when it cannot be read. */
@@ -100,6 +120,10 @@ export interface PropsPanelProps {
   /** Renames a list setting's property, or changes its tooltip; resolves with why it could not. */
   readonly onEditLoopProperty?: (key: string, edit: { readonly name: string; readonly description: string }) => Promise<string | undefined>;
   readonly onOpenSymbol?: (name: string) => void;
+  /** Where a bound value is kept and how to open it there; absent, a picker's Edit row opens the code. */
+  readonly dataHomes?: DataHomeHost | undefined;
+  /** The Frontmatter manager's host: what the frontmatter's sections read and write through. Absent: Edit code alone. */
+  readonly frontmatterManager?: FrontmatterManagerHost | undefined;
   readonly onToggleElse?: (value: boolean) => void;
   readonly projectPath?: string | undefined;
   readonly filePath?: string | undefined;

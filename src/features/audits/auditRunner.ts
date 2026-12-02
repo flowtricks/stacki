@@ -13,6 +13,7 @@ import type { Result } from '../../../shared/core/result';
 import { AUDIT_LIMITS, uniqueFindings, type AuditFinding } from '../../../shared/page/auditFindings';
 import { auditRenderedPage, sameRoute, type RenderedElement, type RenderedLink, type RenderedOptions } from '../../../shared/page/auditRendered';
 import { copyHolding } from './copyHolding';
+import { configuredFindings } from './configuredFindings';
 import { instanceLinkFindings, LINK_HOPS_MAX, type LinkFacts } from '../../../shared/page/auditLinks';
 import {
   SITE_FILE_ENDPOINTS,
@@ -40,7 +41,7 @@ import {
 } from '../../../shared/page/auditStatic';
 import { HEADING_TAG_PROPS, headingPromotionFix, instanceIdFix } from '../../../shared/page/auditRepairs';
 import { nodeAt, traceAuthored, traceThrough, type Authored } from '../../../shared/page/auditTrace';
-import { auditFinding, detailText, measureText } from '../../../shared/page/auditFindings';
+import { auditFinding, detailText, labelText, measureText } from '../../../shared/page/auditFindings';
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import type { ScanResult } from '../../../shared/properties/projectScan';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
@@ -57,6 +58,8 @@ export interface AuditIO {
   readonly readFile: (path: string) => Promise<AuditRead>;
   /** A project file's text, or undefined when it does not exist. */
   readonly readText: (rel: string) => Promise<string | undefined>;
+  /** Whether a project file exists: one check that never fails, for probes of files that are usually absent. */
+  readonly fileExists: (rel: string) => Promise<boolean>;
   readonly listAssets: () => Promise<Result<readonly WireAssetEntry[], string>>;
   readonly imageSize: (rel: string) => Promise<{ readonly width: number; readonly height: number } | undefined>;
   /** Undefined when no dev server is running. */
@@ -218,7 +221,7 @@ export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<Audit
     findings.push(...(await socialImageFindings(rendered.pages, io)));
   }
   const kept = findings.filter((finding) => !served.has(finding.id));
-  const unique = withUses(configured(uniqueFindings(kept), input.settings), links, input).slice(0, AUDIT_LIMITS.findingsMax);
+  const unique = withUses(configuredFindings(uniqueFindings(kept), input.settings), links, input).slice(0, AUDIT_LIMITS.findingsMax);
   assert(unique.length <= AUDIT_LIMITS.findingsMax, 'runAudit: the findings are bounded');
   const trees = new Map([...inputs].map(([file, fileInput]) => [file, fileInput.nodes] as const));
   assert(trees.size <= AUDIT_LIMITS.filesMax, 'runAudit: the trees are bounded');
@@ -648,13 +651,24 @@ async function siteFileMade(kind: 'sitemap' | 'robots', configText: string | und
   if (SITE_FILE_URLS[kind].some((url) => facts.publicFiles.has(url))) {
     return true;
   }
-  for (const rel of SITE_FILE_ENDPOINTS[kind]) {
-    if ((await io.readText(rel).catch(() => undefined)) !== undefined) {
+  // The config is already read: an integration answers without touching the disk. Asked before the
+  // endpoint files because @astrojs/sitemap serves nothing in dev, so the served check above misses
+  // it on every run, and each run used to read nine absent files (one IPC error each, every audit).
+  if (configText !== undefined && configMakes(configText, kind)) {
+    return true;
+  }
+  const endpoints = SITE_FILE_ENDPOINTS[kind];
+  assert(endpoints.length <= SITE_ENDPOINT_PROBES_MAX, 'siteFileMade: the endpoint probes are bounded');
+  for (const rel of endpoints) {
+    if (await io.fileExists(rel).catch(() => false)) {
       return true;
     }
   }
-  return configText !== undefined && configMakes(configText, kind);
+  return false;
 }
+
+/** Endpoint files one audit run may probe for one site file: a fixed list, never a loop over the disk. */
+const SITE_ENDPOINT_PROBES_MAX = 9;
 
 /** Head values traced to where they are written, and the attribute that holds each (none: the element's text). */
 const TRACED: ReadonlyMap<AuditFinding['check'], string | undefined> = new Map<AuditFinding['check'], string | undefined>([
@@ -990,7 +1004,8 @@ async function stylesheetFindings(input: AuditRunInput, facts: AuditFacts, io: A
     const lines = lineStarts(text);
     for (const issue of lintCss(text, facts.tokens).slice(0, AUDIT_LIMITS.findingsPerFileMax)) {
       const fixes = variablesFor(issue.token, facts.variables).map((name) => ({
-        label: `Use var(${name})`,
+        // The same words a `<style>` block's fix uses, by reference, so the label follows the app's language.
+        ...labelText('audits.fix.useVariable', { variable: `var(${name})` }),
         before: `${issue.property}: ${issue.value};`,
         after: `${issue.property}: ${swapped(issue, name)};`,
         file: entry.rel,
@@ -1134,13 +1149,4 @@ function localImagePath(url: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-// The project's settings over the findings: checks turned off are dropped, re-prioritised ones carry their priority.
-function configured(findings: readonly AuditFinding[], settings: AuditFile): readonly AuditFinding[] {
-  const kept = findings.filter((finding) => settings.checks[finding.check]?.enabled !== false);
-  return kept.map((finding) => {
-    const priority = settings.checks[finding.check]?.priority;
-    return priority === undefined ? finding : { ...finding, priority };
-  });
 }

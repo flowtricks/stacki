@@ -1,0 +1,5 @@
+slug,name,role,bio,photo,featured,order
+zed,Zed,Ops,Z,https://example.com/z.png,false,3
+anna,Anna,"Lead, design","Line one
+line two",,yes,1
+ben,Ben,Dev,"Says ""hi""",,0,

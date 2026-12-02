@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import {
   arrowDown,
+  arrowExpandVertical,
   arrowLeft,
   arrowRight,
   arrowUp,
@@ -45,6 +46,7 @@ function IMulti({ paths }: { paths: Array<[string, number?]> }) {
 }
 
 const ArrowDownGlyph = centralIcon(arrowDown);
+const ArrowExpandVerticalGlyph = centralIcon(arrowExpandVertical);
 const ArrowLeftGlyph = centralIcon(arrowLeft);
 const ArrowRightGlyph = centralIcon(arrowRight);
 const ArrowUpGlyph = centralIcon(arrowUp);
@@ -163,7 +165,7 @@ export const CURSOR_ICONS: Record<string, ReactNode> = {
   'nesw-resize': <ExpandGlyph />,
   'nwse-resize': <I d={NWSE_RESIZE_CURSOR_PATH} />,
   'ew-resize': <I d="M16.5 13.5V18L22.5 12L16.5 6V10.5H7.5V6L1.5 12L7.5 18V13.5H16.5Z" />,
-  'ns-resize': <I d="M13.5 7.5H18L12 1.5L6 7.5H10.5V16.5H6L12 22.5L18 16.5H13.5V7.5Z" />,
+  'ns-resize': <ArrowExpandVerticalGlyph />,
   'n-resize': <ArrowUpGlyph />,
   'w-resize': <ArrowLeftGlyph />,
   's-resize': <ArrowDownGlyph />,
@@ -177,4 +179,6 @@ export const CURSOR_ICONS: Record<string, ReactNode> = {
 // No Central v1.35 glyph exists for these keywords, so they keep their hand-drawn paths:
 // auto, default (plain arrow), progress (arrow with spinner), cell, vertical-text, grabbing
 // (closed hand), zoom-out (magnifier with minus), col-resize, row-resize, ew-resize,
-// ns-resize, nwse-resize, nw-/ne-/sw-/se-resize.
+// nwse-resize, nw-/ne-/sw-/se-resize. ew-resize has a Central match not imported yet
+// (arrow-expand-hor, set 6136:49499). ns-resize draws Central's arrow-expand-ver, the same
+// up-and-down arrows as overflow's Scroll segment.

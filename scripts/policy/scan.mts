@@ -7,8 +7,10 @@
 //
 // File checks run in both modes: shell scripts, test headers,
 // the no-check directive, layout names. Repository checks run only in full
-// mode: the dependency record, one lockfile, the CLAUDE.md import, unique
-// layout names, and assertion density in shared/.
+// mode: the dependency record, one lockfile, the CLAUDE.md import and unique
+// layout names. (An average-assertions floor for shared/ ran here until the
+// owner removed it, decision D1 in docs/engineering-plan.md: it was met by
+// restating checks that had already run.)
 // Output is one line per violation, `path:line  rule  message`; exit 1 on any.
 
 import fs from 'node:fs';
@@ -17,7 +19,6 @@ import { pathToFileURL } from 'node:url';
 import { assert } from './assert.mts';
 import { runChild } from './child.mts';
 import { POLICY_LIMITS } from './limits.mts';
-import { sharedAssertionDensity } from './density.mts';
 
 export interface Violation {
   readonly file: string;
@@ -291,12 +292,6 @@ export function repositoryViolations(root: string, files: readonly string[]): re
   }
   found.push(...layoutUniquenessViolations(files));
   found.push(...testMirrorViolations(files));
-  const density = sharedAssertionDensity(root, files);
-  if (density.perFunction < POLICY_LIMITS.sharedAssertionsPerFunctionMin) {
-    const measured = density.perFunction.toFixed(2);
-    const message = `shared/ averages ${measured} assertions per function; the floor is ` + `${POLICY_LIMITS.sharedAssertionsPerFunctionMin} (AGENTS.md §9).`;
-    found.push({ file: 'shared', line: 1, rule: 'assertion-density', message });
-  }
   return found;
 }
 

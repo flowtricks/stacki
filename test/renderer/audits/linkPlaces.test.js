@@ -101,6 +101,7 @@ const run = () =>
     {
       readFile: async (file) => readOf(FILES[file]),
       readText: async () => undefined,
+      fileExists: async () => false,
       listAssets: async () => ({ ok: true, value: [] }),
       imageSize: async () => undefined,
       renderPage: async (route) => (SERVED[route] === undefined ? { ok: true, status: 404, html: '' } : { ok: true, ...SERVED[route] }),

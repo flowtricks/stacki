@@ -5,6 +5,11 @@
 // Save collection (settingsDraft.ts), which takes any field form still open and
 // writes them to the content config, with the entries and code that depend on
 // them (astroCollectionSettings.ts).
+import type { CmsSourceKind } from '../../../shared/properties/cmsSources/sourceKinds';
+import { RemoveSourceDialog } from './sources/RemoveSourceDialog';
+import { webSourceActionsOf } from './sources/web/registerWebSource';
+import { webSourceUnavailable } from './sources/web/WebSourceMenu';
+import TipAnchor from '../../ui/TipAnchor';
 import InfoHint from '../../ui/InfoHint';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,10 +50,17 @@ export function RemoteCollectionSettings(props: {
   readonly onSelect: (selection: RemoteCmsSelection | undefined) => void;
   /** After a save that went through whole, before the items show again. */
   readonly onSaved: () => void;
+  /** Where the collection's rows come from; a CSV source's columns change in its table, and it is removed, not deleted. */
+  readonly sourceKind?: CmsSourceKind | undefined;
 }) {
   const { selection } = props;
   const translate = useTranslate();
   const editing = useSettingsDraft(props);
+  const csv = props.sourceKind === 'csv-file';
+  // A web source's columns are its source's (a sheet, an API, a feed): they change there, and it is removed, not deleted.
+  const web = webSourceActionsOf(props.sourceKind);
+  const columnsHint = columnsHintOf(props.sourceKind);
+  const [removing, setRemoving] = useState(false);
   const { draft, error } = editing;
   return (
     <div className="cms-detail remote-cms-settings">
@@ -87,17 +99,91 @@ export function RemoteCollectionSettings(props: {
           ) : (
             <>
               <CollectionName settings={draft} name={editing.name} onName={editing.setName} />
-              <FieldList key={editing.formRound} settings={draft} collections={editing.collections} onChange={editing.stage} onForm={editing.reportForm} />
+              {columnsHint === undefined ? (
+                <FieldList key={editing.formRound} settings={draft} collections={editing.collections} onChange={editing.stage} onForm={editing.reportForm} />
+              ) : (
+                // A source's columns are not edited here; the heading's tooltip says where they change (never a paragraph).
+                <section className="remote-cms-settings-section">
+                  <h3 className="remote-cms-settings-label">
+                    <span>
+                      {translate('cmsRemote.settings.fields')}
+                      <InfoHint text={translate(columnsHint)} />
+                    </span>
+                  </h3>
+                </section>
+              )}
               <div className="remote-cms-settings-danger">
-                <button className="danger" disabled={editing.saving} onClick={() => void editing.remove()}>
-                  <TrashIcon size={12} /> {translate('cmsRemote.settings.deleteCollection')}
-                </button>
+                {csv || web !== undefined ? (
+                  <RemoveSourceButton
+                    saving={editing.saving}
+                    unavailable={web === undefined ? undefined : webSourceUnavailable(web)}
+                    onRemove={() => setRemoving(true)}
+                  />
+                ) : (
+                  <button className="danger" disabled={editing.saving} onClick={() => void editing.remove()}>
+                    <TrashIcon size={12} /> {translate('cmsRemote.settings.deleteCollection')}
+                  </button>
+                )}
               </div>
             </>
           )}
         </div>
       </div>
+      {removing && web !== undefined && (
+        <web.Remove
+          projectPath={props.projectPath}
+          collection={selection.collection}
+          onClose={() => {
+            setRemoving(false);
+            props.onSelect(undefined);
+          }}
+        />
+      )}
+      {removing && web === undefined && (
+        <RemoveSourceDialog
+          projectPath={props.projectPath}
+          collection={selection.collection}
+          label={labelize(selection.collection)}
+          onRemoved={() => props.onSelect(undefined)}
+          onClose={() => setRemoving(false)}
+        />
+      )}
     </div>
+  );
+}
+
+// Where a source's columns change, said in the Fields heading's tooltip; undefined where they change here.
+function columnsHintOf(kind: CmsSourceKind | undefined): MessageKey | undefined {
+  switch (kind) {
+    case 'csv-file':
+      return 'cmsSources.settings.columnsInTable';
+    case 'sheet-link':
+      return 'cmsSheet.settings.columnsInSheet';
+    case 'rest-api':
+    case 'rss-feed':
+      return 'cmsSources.readOnly.webSource';
+    case 'content-collection':
+    case 'data-file':
+    case 'connected-cms':
+    case 'code-loader':
+    case undefined:
+      return undefined;
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
+
+// Remove source, off with its reason as a tooltip where this window cannot change the source (Studio, for a web kind).
+function RemoveSourceButton(props: { readonly saving: boolean; readonly unavailable: MessageKey | undefined; readonly onRemove: () => void }) {
+  const translate = useTranslate();
+  return (
+    <TipAnchor text={props.unavailable === undefined ? undefined : translate(props.unavailable)}>
+      <button className="danger" disabled={props.saving || props.unavailable !== undefined} onClick={props.onRemove}>
+        <TrashIcon size={12} /> {translate('cmsSources.remove.action')}
+      </button>
+    </TipAnchor>
   );
 }
 

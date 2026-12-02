@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 // Why this exists: every Studio release is one JSON file, and every Desktop and Studio already
-// installed refuses one larger than 32,000,000 bytes (RELEASE_BYTES_MAX in
+// installed up to 1.4.23 refuses one larger than 32,000,000 bytes (LEGACY_CLIENTS in
 // shared/ipc/studioRelease.ts). 1.4.18 measured 32,255,496 bytes and could not be installed. The
 // vendored Desktop sources (vendor/stacki) are about four fifths of the file, and their comments
 // are about 3.9 MB of it once JSON escapes them. An install only type checks and bundles that

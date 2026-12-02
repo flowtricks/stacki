@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Код, который рисует часть этой страницы. Измените его в панели кода.',
+  'structure.code.functionTip': 'Код, который выполняется до отрисовки этой разметки',
+  'structure.code.functionTipAround': 'Код, который выполняется, пока рисуется эта разметка, и выбирает, что она показывает',
+  'structure.code.label': 'Код',
+  'structure.code.returnedFixed': 'Код возвращает эту разметку, поэтому её нельзя здесь удалить, переместить или скопировать. Измените её в панели кода.',
+  'structure.code.tip': 'Код, который выполняется до отрисовки элементов этого цикла',
+  'structure.code.tipAround': 'Код, который выполняется, пока цикл рисует свои элементы, и выбирает, что показывает каждый',
   'structure.collapseAll': 'Свернуть все',
   'structure.cond.and': 'и',
   'structure.cond.if': 'если {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} Рядом с {near}',
   'structure.expandAll': 'Развернуть все',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'Блок кода',
+  'structure.function.tip': 'Разметка, которую рисует код. Разметку редактируйте здесь, а код — в панели кода.',
   'structure.imports': { one: '{count} импорт', few: '{count} импорта', many: '{count} импортов', other: '{count} импорта' },
   'structure.menu.convertTo': 'Преобразовать в',
   'structure.menu.copy': 'Копировать',

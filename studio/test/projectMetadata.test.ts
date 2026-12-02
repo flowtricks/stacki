@@ -50,6 +50,26 @@ const firstSettings = {
   breakpointSync: { version: 1, laptop: { excluded: [{ file: 'src/pages/index.astro', locator: '2d535645:0' }] } },
   breakpoints: { version: 2, laptop: { value: 1100, unit: 'px' }, tablet: { value: 48, unit: 'rem' }, phone: { value: 30, unit: 'rem' } },
   variables: { version: 1, hiddenFromSuggestions: ['--light-100', '--tint-100'] },
+  cmsViews: {
+    version: 1,
+    collections: {
+      'local:content/faqs.json': {
+        views: [
+          {
+            id: 'grid',
+            name: 'Grid',
+            order: ['question'],
+            hidden: [],
+            pinned: [],
+            widths: { question: 240 },
+            sorts: [{ field: 'question', direction: 'ascending' }],
+            filter: { conjunction: 'and', conditions: [] },
+            rowHeight: 'short',
+          },
+        ],
+      },
+    },
+  },
   audits: { version: 1, ignored: [{ id: 'img-alt|src/pages/index.astro|0.1|src="/a.png"', reason: 'Decorative hero' }] },
   roles: { version: 1, defaultRole: 'admin', roles: [{ id: 'admin', name: 'Admin', members: ['owner'] }] },
   publishDestinations: {

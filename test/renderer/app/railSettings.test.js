@@ -1,6 +1,6 @@
 // Goal: the Settings button sits at the rail's foot immediately before the AI chat button, carries the
 // tooltip text "Settings", opens the project Settings panel, is hidden from a role without the panel
-// (the built-in client by default), and stays when there is no AI button. The Instructions have no rail button
+// (a role granted no Settings view; the built-in client has Robots.txt and Sitemap), and stays when there is no AI button. The Instructions have no rail button
 // of their own: they are a view inside Settings, so ⌥I opens Settings at them, and a role granted only
 // `panel:instructions` still gets the Settings button. The shortcut table has no duplicate chord; each of AI chat
 // (⌥A), Secrets (⌥R), MCP (⌥M) and Instructions (⌥I) routes by role, toggles like the panels, and stays quiet in a field.
@@ -106,7 +106,9 @@ test('without an AI button Settings still anchors the foot; the client role does
   await mount(false);
   assert.match(labels().at(-1), /^Settings/);
   await act(async () => root.unmount());
-  rail.setActualRole(rail.roleViewOf(rail.DEFAULT_PROJECT_ROLES, 'client'));
+  // A role with no Settings view: a saved client that was granted none (the built-in one has Robots.txt and Sitemap).
+  const saved = rail.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:pages'] }] });
+  rail.setActualRole(rail.roleViewOf(saved, 'client'));
   await mount(true);
   assert.ok(!labels().some((label) => label?.startsWith('Settings')));
   assert.equal(labels().at(-1), 'AI chat (⌥A)');
@@ -173,6 +175,13 @@ const CHORDS = {
   mcp: '⌥M',
   instructions: '⌥I',
   agents: '⌥Q',
+  robots: '⌥T',
+  sitemap: '⌥X',
+  fonts: '⌥Y',
+  site: '⌥W',
+  redirects: '⌥L',
+  packages: '⌥H',
+  config: '⌥J',
 };
 
 test('no two chords are the same, the preview toggle among them', () => {

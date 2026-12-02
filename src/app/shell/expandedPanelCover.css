@@ -1,0 +1,16 @@
+/* A side panel that fills the editor (ExpandedPanelCover.tsx): over the canvas area, as the CMS and the Variables
+   sheet are, on the left panel's own fill, its scrolling inside. */
+.expanded-panel-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+.expanded-panel-cover > * {
+  flex: 1;
+  min-height: 0;
+}

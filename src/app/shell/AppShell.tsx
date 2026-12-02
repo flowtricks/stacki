@@ -1,7 +1,9 @@
 import { ErrorToast } from '../../ui/ErrorToast';
+import { ChipKindBody } from '../../ui/chipKind/ChipKinds';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { PREVIEW_SHORTCUT, railShortcutLabel } from '../railShortcuts';
 import { FilesTab, useGitChangesHost } from './DesktopFiles';
+import { revealInFiles } from '../../features/files/fileEditorControl';
 import { FilesKeeper } from '../../features/files/FilesKeeper';
 import { DesktopPageSettings } from './PageSettingsDesktop';
 import { CanvasTextFormatBar } from './CanvasTextFormatBar';
@@ -36,6 +38,7 @@ import { useComponentRoleRules } from '../roles/componentRoleRules';
 import StructurePanel from '../../features/structure/StructurePanel';
 import PanelBoundary from '../../ui/PanelBoundary';
 import GitChip from '../../features/git/GitChip';
+import { CopyOpenLinkMenu } from '../../features/deepLink/CopyOpenLinkMenu';
 import { GitSessionDialogs } from '../../features/git/GitSessionDialogs';
 import { DesktopGitContext, TitleBarPull, useDesktopGit, useDesktopGitControls, useCommitReminderText } from './DesktopGitPull';
 import HistoryPanel from '../../features/history/HistoryPanel';
@@ -47,6 +50,7 @@ import DynamicPicker from '../DynamicPicker';
 import { DesktopInsertSearch } from './DesktopInsertSearch';
 import { usePreviewPrewarm } from '../../features/palette/previewTiles';
 import AssetsPanel from '../../features/assets/AssetsPanel';
+import { AssetsCover, AssetsTab, useAssetsRail } from './DesktopAssets';
 import TerminalDock from '../../features/terminal/TerminalDock';
 import { cleanError, cleanErrorKeepingReference } from '../../lib/cleanError';
 import { translateErrorText } from '../../lib/i18n/translateErrorText';
@@ -82,7 +86,9 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { rootSwatchScope, SwatchScopeContext } from '../../features/style/model/computedColor';
 import { useSharedVars } from '../../features/style/sharedVars';
 import { PreviewModeStage } from '../../features/preview/SizedFrame';
+import { PreviewModeFrame } from './PreviewModeFrame';
 import { PreviewCover } from '../../features/preview/PreviewCover';
+import { ServerStatusDot } from '../../features/preview/server/ServerStatusDot';
 import { previewReloadAsked, useSupervision } from '../../features/preview/previewSupervisorBus';
 import { usePreviewSizing } from '../../features/preview/usePreviewSizing';
 import { useProjectBreakpoints } from '../../ipc/useProjectBreakpoints';
@@ -90,10 +96,14 @@ import { prefetchPanels, prefetchTimeline } from './panelPrefetch';
 import { useLiveInsertables } from './useLiveInsertables';
 import { CanvasPane, CanvasCovers, OldVersionCover, RightPanel, CodeWindowHost, ConflictNotice, BusyOverlay, pickPseudo } from './AppPanes';
 import { selectedPseudo } from '../model/selectionStructure';
+import { templateCodeOwnerOf } from '../../editor/templateCodeRow';
 import type { ShellView } from '../App';
 import { useCurrentRole } from '../../lib/useCurrentRole';
+import { usePasteImportHost } from '../../ui/pasteImportSlot';
 import { canPanel, canRailTab } from '../../lib/roleAccess';
 import { requestSettingsSection } from '../../lib/settingsSections';
+import { setFontsOpener, setSiteFontReader } from '../../lib/siteFonts';
+import { desktopSiteFonts } from '../../ipc/fontsBridge';
 import { can } from '../../../shared/properties/projectRoles';
 import { ViewAsChip } from '../roles/ViewAsChip';
 import { AppsTab, DesktopAppsHost } from './DesktopApps';
@@ -116,6 +126,19 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   // The style selectors check reads every project file and installed package;
   // done once in the background, opening its panel shows a finished report.
   useEffect(() => prewarmSelectorReport(projectPath), [projectPath]);
+  // The style panel's font picker lists astro.config's fonts and offers "Add a font" (src/lib/siteFonts.ts).
+  const { setLeftTab } = app;
+  useEffect(() => {
+    setSiteFontReader(desktopSiteFonts);
+    setFontsOpener(() => {
+      requestSettingsSection('fonts');
+      setLeftTab('projectSettings');
+    });
+    return () => {
+      setSiteFontReader(undefined);
+      setFontsOpener(undefined);
+    };
+  }, [setLeftTab]);
   // The other panels' chunks and first reads, so each opens on its content the first time.
   useEffect(() => prefetchPanels({ projectPath, preloadChunks: preloadPanels, hostReads: desktopPanelReads(projectPath) }), [projectPath]);
   // The component pictures of the insert palette, made in the background once the dev server is up, so the palette opens on them.
@@ -127,86 +150,103 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   useEffect(() => (gitTracked ? prefetchTimeline(projectPath, gitBranch, gitHead) : undefined), [projectPath, gitTracked, gitBranch, gitHead]);
   // A panel the role hides closes, including one open when "View as" switched roles.
   const role = useCurrentRole();
+  // Where a rich text paste's images go: the open project, for a role that may add assets and change images.
+  usePasteImportHost(can(role, 'panel:assets') && !role.editorOff.has('images') ? projectPath : undefined);
   const leftTab = app.leftTab !== undefined && canRailTab(role, app.leftTab) ? app.leftTab : undefined;
   const aiButton = useAiRailButton(app);
+  // The Assets panel filling the editor keeps its rail button lit, and that button returns it (DesktopAssets.tsx).
+  const assetsRail = useAssetsRail(app);
+  const railActive = leftTab === undefined && assetsRail.expanded && canRailTab(role, 'assets') ? 'assets' : leftTab;
   // The component canvas (useDesktopComponentCanvas.ts): the title bar, the Components panel and the right panel read it.
   const componentCanvas = useDesktopComponentCanvas(app);
   // The window's one git session: the title bar's pull button, ⌥⇧G and the Git panel share it (DesktopGitPull.tsx).
   const git = useDesktopGit(app, componentCanvas);
   return (
-    <DesktopGitContext.Provider value={git}>
-      <ComponentCanvasContext.Provider value={componentCanvas}>
-        <div className="app" data-component-canvas={componentCanvas.state.kind === 'idle' ? undefined : ''}>
-          {app.propertySave.phase === 'saving' && (
-            <div className="property-saving-overlay" role="status">
-              {translate('shell.saving.properties')}
-            </div>
-          )}
-          <TitleBar app={app} />
-          <DefaultsCanvasBar canvas={app.defaultsCanvas} />
-          <div className="main">
-            <LeftRail
-              active={leftTab === 'ai' ? undefined : leftTab}
-              componentOpen={app.componentPropertiesOpen}
-              projectPath={projectPath}
-              onSelect={(id) => app.setLeftTab((tab) => (tab === id ? undefined : id))}
-              onOpenSettings={(target) => {
-                // Opens, never toggles: the shortcut for a section must not close Settings that is already showing it.
-                requestSettingsSection(target);
-                app.setLeftTab('projectSettings');
-              }}
-              aiButton={aiButton}
-            />
-            {leftTab && <LeftPanel app={app} tab={leftTab} />}
-            <div className="center">
-              {/* Each pane is its own boundary, so one that throws names itself and the rest of the window keeps working. */}
-              <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
-                <CanvasPane app={app} />
-              </PanelBoundary>
-              <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
-                <CanvasCovers app={app} />
-                {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
-                <AiCover app={app} />
-              </PanelBoundary>
-              <ComponentCanvasZoom canvas={componentCanvas} />
-              <CanvasFramePopup canvas={componentCanvas} />
-            </div>
-            {app.assetPick?.presentation === 'overlay' && (
-              <AssetPickOverlay mediaKind={app.assetPick.mediaKind} onClose={() => app.endAssetPick(false)}>
-                <AssetsPanel
-                  project={app.project}
-                  showToast={app.showToast}
-                  pick={app.assetPick}
-                  onPickCancel={() => app.endAssetPick(false)}
-                  onRecordUndo={app.pushCommand}
-                />
-              </AssetPickOverlay>
-            )}
-            {app.inPreview && app.previewSource && <PreviewModeView app={app} source={app.previewSource} />}
-            <OldVersionCover app={app} />
-            {app.pageState?.editable && !app.previewRef && (
-              // An open CMS item has nothing to style, so the CMS takes the Style and
-              // Settings panel's width too. Hidden, not unmounted: closing the CMS
-              // returns the panel as it was, on the same tab and scroll.
-              <div style={{ display: cmsCovering(app) ? 'none' : 'contents' }}>
-                <PanelBoundary name="The right panel" label={translate('recovery.pane.rightPanel')} resetKey={app.selectedId}>
-                  <RightPanel app={app} />
-                </PanelBoundary>
+    // Every purple chip in the window shows its value's kind, read in the selection's data scope.
+    <ChipKindBody
+      context={app.bindContext || undefined}
+      site={{ projectPath, filePath: app.editStack[app.editStack.length - 1]?.path || app.currentPage?.path || undefined }}
+    >
+      <DesktopGitContext.Provider value={git}>
+        <ComponentCanvasContext.Provider value={componentCanvas}>
+          <div className="app" data-component-canvas={componentCanvas.state.kind === 'idle' ? undefined : ''}>
+            {app.propertySave.phase === 'saving' && (
+              <div className="property-saving-overlay" role="status">
+                {translate('shell.saving.properties')}
               </div>
             )}
+            <TitleBar app={app} />
+            <DefaultsCanvasBar canvas={app.defaultsCanvas} />
+            <div className="main">
+              <LeftRail
+                active={railActive === 'ai' ? undefined : railActive}
+                componentOpen={app.componentPropertiesOpen}
+                projectPath={projectPath}
+                onSelect={(id) => {
+                  if (!assetsRail.select(id)) {
+                    app.setLeftTab((tab) => (tab === id ? undefined : id));
+                  }
+                }}
+                onOpenSettings={(target) => {
+                  // Opens, never toggles: the shortcut for a section must not close Settings that is already showing it.
+                  requestSettingsSection(target);
+                  app.setLeftTab('projectSettings');
+                }}
+                aiButton={aiButton}
+              />
+              {leftTab && <LeftPanel app={app} tab={leftTab} />}
+              <div className="center">
+                {/* Each pane is its own boundary, so one that throws names itself and the rest of the window keeps working. */}
+                <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
+                  <CanvasPane app={app} />
+                </PanelBoundary>
+                <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
+                  <CanvasCovers app={app} />
+                  {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
+                  <AssetsCover app={app} />
+                  {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
+                  <AiCover app={app} />
+                </PanelBoundary>
+                <ComponentCanvasZoom canvas={componentCanvas} />
+                <CanvasFramePopup canvas={componentCanvas} />
+              </div>
+              {app.assetPick?.presentation === 'overlay' && (
+                <AssetPickOverlay mediaKind={app.assetPick.mediaKind} onClose={() => app.endAssetPick(false)}>
+                  <AssetsPanel
+                    project={app.project}
+                    showToast={app.showToast}
+                    pick={app.assetPick}
+                    onPickCancel={() => app.endAssetPick(false)}
+                    onRecordUndo={app.pushCommand}
+                  />
+                </AssetPickOverlay>
+              )}
+              {app.inPreview && app.previewSource && <PreviewModeView app={app} source={app.previewSource} />}
+              <OldVersionCover app={app} />
+              {app.pageState?.editable && !app.previewRef && (
+                // An open CMS item has nothing to style, so the CMS takes the Style and
+                // Settings panel's width too. Hidden, not unmounted: closing the CMS
+                // returns the panel as it was, on the same tab and scroll.
+                <div style={{ display: cmsCovering(app) ? 'none' : 'contents' }}>
+                  <PanelBoundary name="The right panel" label={translate('recovery.pane.rightPanel')} resetKey={app.selectedId}>
+                    <RightPanel app={app} />
+                  </PanelBoundary>
+                </div>
+              )}
+            </div>
+            {/* Reads the project's files ahead and keeps them current, so the Files panel opens on its tree. */}
+            {canRailTab(role, 'files') && <FilesKeeper key={projectPath} projectPath={projectPath} gitSignal={app.gitInfo} />}
+            <AppOverlays app={app} />
+            <AuditsHost app={app} />
+            <AiHost app={app} />
+            <PinsHost app={app} />
+            <DesignModeHost app={app} /> {/* Design mode (experimental): docs/design-mode/REMOVE.md */}
+            {/* The merge review of a pull, here so it opens with the Git panel closed. */}
+            <GitSessionDialogs session={git.session} />
           </div>
-          {/* Reads the project's files ahead and keeps them current, so the Files panel opens on its tree. */}
-          {canRailTab(role, 'files') && <FilesKeeper key={projectPath} projectPath={projectPath} gitSignal={app.gitInfo} />}
-          <AppOverlays app={app} />
-          <AuditsHost app={app} />
-          <AiHost app={app} />
-          <PinsHost app={app} />
-          <DesignModeHost app={app} /> {/* Design mode (experimental): docs/design-mode/REMOVE.md */}
-          {/* The merge review of a pull, here so it opens with the Git panel closed. */}
-          <GitSessionDialogs session={git.session} />
-        </div>
-      </ComponentCanvasContext.Provider>
-    </DesktopGitContext.Provider>
+        </ComponentCanvasContext.Provider>
+      </DesktopGitContext.Provider>
+    </ChipKindBody>
   );
 }
 
@@ -238,12 +278,12 @@ function PreviewModeView({ app, source }: { readonly app: ShellView; readonly so
   const translate = useTranslate();
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(app.project.path);
   const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx }, app.setDevice);
-  // A new document after the preview was recovered (previewSupervisor.ts): the old one holds nothing.
+  // A new document after the preview was recovered (previewSupervisor.ts); the old one stays on show until it loads.
   const { reloads } = useSupervision();
   return (
     <>
       <PreviewModeStage sizing={sizing}>
-        <iframe key={reloads} ref={app.previewIframeRef} src={source} title={translate('shell.preview.interactiveTitle')} />
+        <PreviewModeFrame reloads={reloads} source={source} title={translate('shell.preview.interactiveTitle')} frameRef={app.previewIframeRef} />
       </PreviewModeStage>
       <PreviewCover />
     </>
@@ -317,8 +357,9 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
   const canPublish = can(useCurrentRole(), 'publish');
   const commitReminder = useCommitReminderText();
   const componentCanvas = useComponentCanvas();
-  // On the canvas page the way back leaves the canvas; inside an instance, back steps out one level as anywhere, and
-  // Close canvas beside it leaves from any depth.
+  // One way back at a time, for the top of the navigation stack: on the canvas page it leaves the canvas; inside an
+  // instance (or any component opened from a page) it steps out one level, and the level beneath shows its own back
+  // only once it is on top again. Two back buttons side by side read as two places to go, and only one is next.
   const canvasOpen = componentCanvas !== undefined && componentCanvas.state.kind !== 'idle';
   const atCanvas = canvasOpen && app.editStack.length <= 1;
   return (
@@ -352,22 +393,19 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
       ) : atCanvas ? (
         <ComponentCanvasBack canvas={componentCanvas} />
       ) : app.editStack.length > 1 ? (
-        <>
-          {canvasOpen && <ComponentCanvasBack canvas={componentCanvas} />}
-          <button
-            className="page-switch-btn comp-back"
-            title={translate('shell.titleBar.back')}
-            onClick={() => {
-              // Opening the parent file reports its own failures.
-              void app.closeComponent();
-            }}
-          >
-            <ChevronLeftIcon size={13} />
-            <span className="comp-back-sep" />
-            <ElementComponentIcon size={13} />
-            <span className="page-switch-label">{app.currentPage?.name}</span>
-          </button>
-        </>
+        <button
+          className="page-switch-btn comp-back"
+          title={translate('shell.titleBar.back')}
+          onClick={() => {
+            // Opening the parent file reports its own failures.
+            void app.closeComponent();
+          }}
+        >
+          <ChevronLeftIcon size={13} />
+          <span className="comp-back-sep" />
+          <ElementComponentIcon size={13} />
+          <span className="page-switch-label">{app.currentPage?.name}</span>
+        </button>
       ) : (
         <PageSwitcher pages={app.scan.pages} currentPage={app.currentScanPage} onSelect={app.onSelectPage} />
       )}
@@ -376,6 +414,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
         trailing={
           <PhonePreviewButton projectPath={app.project.path} devUrl={app.devUrl} devStatus={app.devStatus} route={app.pageUrlPath} showToast={app.showToast} />
         }
+        beside={<ServerStatusDot />}
       />
       <span className="spacer" />
       <ViewAsChip />
@@ -402,9 +441,10 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
 
 /**
  * The address bar. `trailing` is a host's own control drawn in it before "Open in browser" (Desktop's phone
- * preview, PhonePreviewMenu.tsx); a host without one passes nothing, and the bar is as it always was.
+ * preview, PhonePreviewMenu.tsx); `beside` is one drawn next to it (Desktop's server status dot, ServerStatusDot.tsx).
+ * A host without them passes nothing, and the bar is as it always was.
  */
-export function UrlGroup({ app, trailing }: { readonly app: ShellView; readonly trailing?: ReactNode }) {
+export function UrlGroup({ app, trailing, beside }: { readonly app: ShellView; readonly trailing?: ReactNode; readonly beside?: ReactNode }) {
   const translate = useTranslate();
   const { liveUrl, patternRoute } = app;
   return (
@@ -447,6 +487,7 @@ export function UrlGroup({ app, trailing }: { readonly app: ShellView; readonly 
         <OpenBrowserButton liveUrl={liveUrl} />
         <PageLoadLine />
       </div>
+      {beside}
       {/* Which entry of a dynamic route the canvas is showing. The template
           is what gets edited either way — this only changes the data it's
           rendered against. */}
@@ -652,19 +693,18 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           showToast={app.showToast}
           onOpenPanel={(panel) => app.setLeftTab(panel)}
           componentOpen={app.componentPropertiesOpen}
+          pushCommand={app.pushCommand}
+          openFile={(file, at) => void app.openProjectFile(file, at)}
+          previewKey={app.devStatus === 'on' ? `on:${app.devUrl}` : app.devStatus}
+          pages={{ scan: app.scan.pages, open: (page) => app.onSelectPage(page) }}
+          onOpenFile={(file) => {
+            app.setLeftTab('files');
+            revealInFiles(app.project.path, parseExplorerPath(file), 'file');
+          }}
         />
       )}
       {tab === 'ai' && <AiTab app={app} />}
-      {tab === 'assets' && (
-        <AssetsPanel
-          project={app.project}
-          showToast={app.showToast}
-          onOpenFile={app.onOpenAssetFile}
-          pick={app.assetPick}
-          onPickCancel={() => app.endAssetPick(false)}
-          onRecordUndo={app.pushCommand}
-        />
-      )}
+      {tab === 'assets' && <AssetsTab app={app} />}
     </>
   );
 }
@@ -826,7 +866,9 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
           app.setHoverNodeId(id);
         }}
         {...desktopElementActions(app)}
-        onOpenCode={app.openCodeWindowById}
+        // A loop's Code row opens where its lines are: the Code panel, which shows the selection's range.
+        onOpenCode={(id) => (templateCodeOwnerOf(id) === undefined ? app.openCodeWindowById(id) : app.setLeftTab('code'))}
+        templateCodeRows={canvasView === undefined}
         onChangeLayout={app.onChangeLayout}
         {...(canvasView === undefined ? { onDropInsert: app.insertItemAt, onDropComponent: app.onDropComponent, onMoveNode: app.moveNode } : CANVAS_READ_ONLY)}
         onCodeChange={app.onCodeChange}
@@ -934,6 +976,8 @@ export function CmsTab({ app }: { readonly app: ShellView }) {
   return (
     <CmsPanel
       project={app.project}
+      onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
+      onOpenFile={(rel) => void app.openProjectFile(rel)}
       selectedRel={app.cmsRel}
       selectedContent={app.contentName}
       selectedRemote={app.cmsRemote}
@@ -1059,6 +1103,8 @@ export function HistoryTab({ app }: { readonly app: ShellView }) {
       project={app.project}
       gitInfo={app.gitInfo}
       controls={<HistoryGitControls app={app} />}
+      // A link that opens this project in Stacki, only once there is a remote for it to name (features/deepLink/CopyOpenLinkMenu.tsx).
+      headerActions={app.gitInfo?.isRepo === true && app.gitInfo.remote ? <CopyOpenLinkMenu page={app.currentScanPage} showToast={app.showToast} /> : undefined}
       previewRef={app.previewRef}
       onPreviewCommit={app.onPreviewCommit}
       onExitPreview={app.onExitCommitPreview}

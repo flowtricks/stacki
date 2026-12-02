@@ -4,7 +4,7 @@
 // own frames (the direction prop then greyed out); preview values from the Settings panel and backgrounds from Frame
 // settings land in .stacki/component-canvas.json and never in the component or the canvas page; an edit on the canvas
 // page is refused; a double click goes inside an instance, where an element added reaches every frame (with undo),
-// Escape steps back out, and Close canvas leaves from inside. Frame settings minimize and expand from their header. Then
+// Escape steps back out; the title bar shows one way back at a time (the instance's, then Close canvas). Frame settings minimize and expand from their header. Then
 // a modal with its preview switch, a card with slots, a section, a component with required props and one whose union
 // is an imported TypeScript type.
 //
@@ -244,7 +244,11 @@ function electronEnvironment() {
       .locator('[data-node-id]', { hasText: /^Button$/ })
       .first()
       .dblclick();
-    await waitFor(async () => (await window.locator('.titlebar .comp-back').count()) === 2, 'inside the instance: Back and Close canvas');
+    await waitFor(
+      async () =>
+        (await window.locator('.titlebar .comp-back').count()) === 1 && (await window.getByRole('button', { name: 'Close Button canvas' }).count()) === 0,
+      'inside the instance: one way back, out of the instance',
+    );
     results.stackInside = await window.locator('.titlebar .comp-back').allInnerTexts();
     await press(canvas.locator('stacki-frame[data-frame="variant=main"] .button_wrap').first());
     await settled(canvas);
@@ -270,17 +274,24 @@ function electronEnvironment() {
     // Escape steps back out one level, as anywhere: the canvas page again, the canvas still open.
     await window.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
     await window.keyboard.press('Escape');
-    await waitFor(async () => (await window.locator('.titlebar .comp-back').count()) === 1, 'back on the canvas page');
+    await waitFor(
+      async () =>
+        (await window.getByRole('button', { name: 'Close Button canvas' }).count()) === 1 && (await window.locator('.titlebar .comp-back').count()) === 1,
+      'back on the canvas page: Close canvas is the one way back',
+    );
     results.backedOut = (await canvas.locator('stacki-frame').count()) === 6;
 
-    // Close canvas from inside an instance: back on the page, and the canvas page is gone.
+    // From inside an instance again: back out of it, then Close canvas: back on the page, and the canvas page is gone.
     await realDoubleClick(window, 'stacki-frame[data-frame="variant=main"] .button_wrap');
-    await waitFor(async () => (await window.locator('.titlebar .comp-back').count()) === 2, 'inside the instance again, by a double click on the canvas').catch(
-      async (error) => {
-        results.canvasDoubleClickToasts = await window.locator('.toast').allInnerTexts();
-        throw error;
-      },
-    );
+    await waitFor(
+      async () =>
+        (await window.locator('.titlebar .comp-back').count()) === 1 && (await window.getByRole('button', { name: 'Close Button canvas' }).count()) === 0,
+      'inside the instance again, by a double click on the canvas',
+    ).catch(async (error) => {
+      results.canvasDoubleClickToasts = await window.locator('.toast').allInnerTexts();
+      throw error;
+    });
+    await window.locator('.titlebar .comp-back').click();
     await window.getByRole('button', { name: 'Close Button canvas' }).click();
     await waitFor(async () => (await canvas.locator('stacki-frame').count()) === 0, 'the canvas closed');
     results.canvasPagesLeft = fs.existsSync(path.join(project, '.stacki/canvas')) ? canvasFiles().length : 0;

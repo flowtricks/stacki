@@ -1,0 +1,24 @@
+---
+export const THEMES = ['light', 'dark', 'brand'] as const;
+type Space = 'none' | 'small' | 'medium' | 'large';
+
+export interface Props {
+  /** The colour scheme of the section. */
+  theme?: (typeof THEMES)[number];
+  /** Space above the content. */
+  paddingTop?: Space;
+  /** Space below the content. */
+  paddingBottom?: Space;
+  /** Space between the children. */
+  gap?: 'small' | 'large';
+  align?: 'start' | 'center';
+  /** Fill the height of the screen. */
+  fullHeight?: boolean;
+}
+
+const { theme = 'light', paddingTop = 'large', paddingBottom = 'large', gap = 'small', align = 'start', fullHeight = false } = Astro.props;
+---
+
+<section class:list={['section', `theme-${theme}`, `pt-${paddingTop}`, `pb-${paddingBottom}`, `gap-${gap}`, `align-${align}`, { full: fullHeight }]}>
+  <slot />
+</section>

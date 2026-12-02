@@ -1,0 +1,63 @@
+/* The read-only marker and Refresh in a CMS table's header: fills, never borders (the app's rule). */
+.cms-source-read-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: default;
+}
+.cms-source-read-only.is-errored {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--text);
+}
+.cms-source-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.cms-source-refresh.is-stale {
+  color: var(--orange);
+}
+.cms-source-refresh.is-running {
+  /* A refresh in flight pulses as a skeleton does (never a spinner); the rows stay on screen meanwhile. */
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  animation: cms-source-pulse 1.2s ease-in-out infinite;
+}
+@keyframes cms-source-pulse {
+  50% {
+    background: var(--bg-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cms-source-refresh.is-running {
+    animation: none;
+  }
+}
+@media (pointer: coarse) {
+  .cms-source-refresh {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* A read-only grid: cells take no edit, so nothing under the pointer promises one. */
+.cms-table-view.is-read-only .cms-table-scroller [role='gridcell'] {
+  cursor: default;
+}
+
+/* A CSV cell a spreadsheet app might run as a formula: a tint, with the reason in its tooltip. */
+.cms-table-formula {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+}

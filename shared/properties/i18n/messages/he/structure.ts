@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'קוד שמצייר חלק מהעמוד הזה. אפשר לערוך אותו בלוח הקוד.',
+  'structure.code.functionTip': 'קוד שרץ לפני שהסימון הזה מצויר',
+  'structure.code.functionTipAround': 'קוד שרץ בזמן שהסימון הזה מצויר, ובוחר מה הוא מציג',
+  'structure.code.label': 'קוד',
+  'structure.code.returnedFixed': 'הקוד מחזיר את הסימון הזה, ולכן אי אפשר להסיר, להזיז או להעתיק אותו כאן. אפשר לשנות אותו בלוח הקוד.',
+  'structure.code.tip': 'קוד שרץ לפני שהפריטים של הלולאה הזאת מצוירים',
+  'structure.code.tipAround': 'קוד שרץ בזמן שהלולאה הזאת מציירת את הפריטים שלה, ובוחר מה כל אחד מציג',
   'structure.collapseAll': 'כיווץ הכול',
   'structure.cond.and': 'וגם',
   'structure.cond.if': 'אם {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} ליד {near}',
   'structure.expandAll': 'הרחבת הכול',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'בלוק קוד',
+  'structure.function.tip': 'סימון שהקוד מצייר. אפשר לערוך את הסימון כאן, ואת הקוד בלוח הקוד.',
   'structure.imports': { one: 'ייבוא אחד', two: 'שני ייבואים', other: '{count} ייבואים' },
   'structure.menu.convertTo': 'המרה ל־',
   'structure.menu.copy': 'העתקה',

@@ -199,7 +199,7 @@ function valueTable(refused: string): readonly boolean[] {
 }
 
 const MARKUP_KINDS: ReadonlySet<ProjectedNode['kind']> = new Set(['element', 'component']);
-const EXPRESSION_KINDS: ReadonlySet<ProjectedNode['kind']> = new Set(['cond', 'branch', 'map']);
+const EXPRESSION_KINDS: ReadonlySet<ProjectedNode['kind']> = new Set(['cond', 'branch', 'map', 'function']);
 
 // Preorder: every node containing a range is an ancestor of the next one.
 function assertOneChain(containing: readonly ProjectedNode[]): void {

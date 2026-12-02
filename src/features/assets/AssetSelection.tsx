@@ -112,7 +112,7 @@ export function SelectableAssetTile({
   readonly view: AssetView;
   readonly slot: ItemSlot;
   readonly dimensions: DimensionCache;
-  /** A search result in a list view names its folder under its name. */
+  /** A file from across folders (All assets, a search) names its folder under its name. */
   readonly showPath: boolean;
 }) {
   const translate = useTranslate();
@@ -137,7 +137,7 @@ export function SelectableAssetTile({
       <AssetThumb file={file} onImageLoad={videoSizeRecorder(file, dimensions)} downscale={{ key: thumbnailKey(file) }} />
       <div className="asset-tile-text">
         <AssetName name={file.name} tailChars={VIEW_METRICS[view].nameTailChars} />
-        {showPath && view !== 'grid' && <AssetPath file={file} />}
+        {showPath && <AssetPath file={file} />}
         {view === 'list' && <AssetDetail file={file} cache={dimensions} />}
       </div>
     </label>

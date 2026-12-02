@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Code qui dessine une partie de cette page. Modifiez-le dans le panneau de code.',
+  'structure.code.functionTip': 'Code exécuté avant le dessin de ce balisage',
+  'structure.code.functionTipAround': 'Code exécuté pendant le dessin de ce balisage, et qui choisit ce qu’il affiche',
+  'structure.code.label': 'Code', // same
+  'structure.code.returnedFixed': 'Le code renvoie ce balisage : impossible de le retirer, le déplacer ou le copier ici. Modifiez-le dans le panneau de code.',
+  'structure.code.tip': 'Code exécuté avant le dessin des éléments de cette boucle',
+  'structure.code.tipAround': 'Code exécuté pendant que cette boucle dessine ses éléments, et qui choisit ce que chacun affiche',
   'structure.collapseAll': 'Tout réduire',
   'structure.cond.and': 'et',
   'structure.cond.if': 'si {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} Près de {near}',
   'structure.expandAll': 'Tout développer',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'Bloc de code',
+  'structure.function.tip': 'Balisage dessiné par du code. Modifiez le balisage ici, et le code dans le panneau de code.',
   'structure.imports': { one: '1 import', other: '{count} imports' }, // same
   'structure.menu.convertTo': 'Convertir en',
   'structure.menu.copy': 'Copier',

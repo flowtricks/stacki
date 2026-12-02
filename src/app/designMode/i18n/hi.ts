@@ -17,7 +17,6 @@ export const designModeHi: DesignCatalog = {
   'frame.renameLabel': 'फ़्रेम का नाम',
   'frame.width': 'पिक्सेल में फ़्रेम की चौड़ाई',
   'board.title': 'फ़्रेम',
-  'frame.loading': 'यह फ़्रेम बनाया जा रहा है',
   'menu.duplicate': 'डुप्लिकेट करें',
   'menu.label': 'फ़्रेम की क्रियाएँ',
   'toast.lastFrame': 'कैनवस पर कम से कम एक फ़्रेम रहता है।',

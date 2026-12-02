@@ -1,0 +1,97 @@
+// Curated words and shapes for the "Server and preview", "Security", "Prefetch" and "Environment variables"
+// groups. The environment schema is shown by name only: its values are secrets' shapes, written as code, and
+// the screen never writes into it.
+import type { CuratedOption } from './curatedOption';
+
+export const CURATED_SERVER: readonly CuratedOption[] = [
+  { path: 'server.port', group: 'server', label: 'site.field.serverPort', help: 'site.field.serverPortHelp', siteField: 'serverPort' },
+  {
+    path: 'server.host',
+    group: 'server',
+    label: 'site.field.serverHost',
+    help: 'site.field.serverHostHelp',
+    siteField: 'serverHost',
+    type: { kind: 'boolean' },
+    synonyms: ['network', 'lan', 'phone'],
+  },
+  {
+    path: 'server.allowedHosts',
+    group: 'server',
+    label: 'configServer.allowedHosts',
+    help: 'configServer.allowedHostsHelp',
+    type: { kind: 'list' },
+    format: 'host',
+    synonyms: ['tunnel', 'proxy', 'domain'],
+  },
+  {
+    path: 'server.open',
+    group: 'server',
+    label: 'configServer.open',
+    help: 'configServer.openHelp',
+    type: { kind: 'boolean' },
+    synonyms: ['browser'],
+  },
+  { path: 'server.headers', group: 'server', label: 'configServer.headers', help: 'configServer.headersHelp' },
+  { path: 'devToolbar.enabled', group: 'server', label: 'site.field.devToolbar', help: 'site.field.devToolbarHelp', siteField: 'devToolbar' },
+  {
+    path: 'devToolbar.placement',
+    group: 'server',
+    label: 'configServer.toolbarPlacement',
+    help: 'configServer.toolbarPlacementHelp',
+    choiceLabels: {
+      'bottom-left': 'configServer.toolbarPlacement.left',
+      'bottom-center': 'configServer.toolbarPlacement.center',
+      'bottom-right': 'configServer.toolbarPlacement.right',
+    },
+  },
+  {
+    path: 'security.checkOrigin',
+    group: 'security',
+    label: 'site.field.checkOrigin',
+    help: 'site.field.checkOriginHelp',
+    siteField: 'checkOrigin',
+    synonyms: ['csrf'],
+  },
+  {
+    path: 'security.csp',
+    group: 'security',
+    label: 'configServer.csp',
+    help: 'configServer.cspHelp',
+    type: { kind: 'boolean' },
+    synonyms: ['content security policy'],
+  },
+  {
+    path: 'security.actionBodySizeLimit',
+    group: 'security',
+    label: 'configServer.actionBodySize',
+    help: 'configServer.actionBodySizeHelp',
+    type: { kind: 'number', min: 1, max: 1_073_741_824, integer: true },
+    synonyms: ['upload', 'bytes'],
+  },
+  {
+    path: 'security.serverIslandBodySizeLimit',
+    group: 'security',
+    label: 'configServer.islandBodySize',
+    help: 'configServer.islandBodySizeHelp',
+    type: { kind: 'number', min: 1, max: 1_073_741_824, integer: true },
+    synonyms: ['bytes'],
+  },
+  { path: 'security.allowedDomains', group: 'security', label: 'configServer.allowedDomains', help: 'configServer.allowedDomainsHelp' },
+  {
+    path: 'prefetch',
+    group: 'prefetch',
+    label: 'site.field.prefetch',
+    help: 'site.field.prefetchHelp',
+    siteField: 'prefetch',
+    synonyms: ['preload', 'speed', 'links'],
+  },
+  {
+    path: 'env.schema',
+    group: 'env',
+    label: 'site.facts.env',
+    help: 'configServer.envSchemaHelp',
+    readOnly: 'secrets',
+    synonyms: ['secrets', 'api key'],
+  },
+  { path: 'env.validateSecrets', group: 'env', label: 'configServer.validateSecrets', help: 'configServer.validateSecretsHelp' },
+];

@@ -38,7 +38,7 @@ project.
   picture) while each element is nearest the middle, and writes it on the copy only, never over a value changed
   since. Every copy is taken with the page at its top, and the canvas is put back where it was scrolled. The
   canvas is never walked while the pointer button shows it, nor is the person's own preview before the copy opens
-  (a new session's first frame is a skeleton until the copy's own picture arrives).
+  (a new session's first frame shows its plain page background until the copy's own picture arrives).
   What a still frame shows instead of motion: a pinned sequence (`.pin-spacer`) appears once, as it starts,
   without its scroll room; an endless animation or marquee at a still point; a canvas or video as one picture
   (an `<img>` stands for a canvas, which Chromium collapses where scripts are off, so a rule that names the
@@ -219,7 +219,7 @@ byte-identical afterwards.
    - `test/shared/ipc/ipcPayloads.test.ts`: the `'design:session'` sample.
    - `test/electron/app/mainBoundaries.test.ts`: the Design mode comment line, and the channel count one lower (it counts `design:session`).
    - `test/electron/documents/singleWriter.test.ts`: the comment and the four `electron/handlers/designMode/` entries.
-   - `scripts/gate/testSuites.ts`: the comment and the four `test/renderer/app/designMode/` entries that run alone.
+   - `scripts/gate/testSuites.ts`: the comments and the six `test/renderer/app/designMode/` soak entries (four run alone; all six run in the nightly tier).
 3. Optionally delete `design-drafts/` (and `design-sandboxes/`, which is empty unless the app crashed during a
    session) from Stacki's user data folder: once the feature is gone nothing reads or sweeps them.
 

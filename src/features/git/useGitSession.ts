@@ -181,9 +181,10 @@ function useActionRunner({ flushSave, refresh, onWorktreeChanged, showToast, bus
  * Why a reminder and not automatic backups: a commit is the step people come back to, share and publish. A safety net
  * that saves work on its own teaches people new to Git that committing is optional; a reminder teaches the habit.
  *
- * Why two triggers, and why neither shows right away: every edit is saved at once, so from the first keystroke there is
- * something uncommitted, and a dot that is always on is a dot that is ignored. The panel already shows the number of
- * changes as soon as there is one; the nudge is for when it matters, which is either of
+ * Two strengths of dot on the rail's Git tab (commitReminderDot). A grey dot from the first uncommitted change says only
+ * that there is something not yet saved as a version: every edit is saved to disk at once, so it is a fact, not a
+ * request, and it is grey so that a dot nearly always on does not shout. The dot turns the accent colour, and a touch
+ * larger so the change reads without colour, when the work has piled up enough to matter, which is either of
  *   - time: the work has stayed uncommitted for an hour (COMMIT_REMINDER_INTERVAL_MS), or
  *   - size: it has grown to a couple of hundred changed lines (COMMIT_REMINDER_LINES), in however many files.
  * Whichever comes first. Both are fixed: a setting people must find and tune before it helps is a setting few will use,
@@ -371,6 +372,55 @@ export function commitReminderText(reminder: CommitReminder, translate: Translat
   }
 }
 
+/**
+ * The rail's Git tab dot: none with nothing to commit, grey (`pending`) from the first uncommitted change, and the accent
+ * colour (`due`) once the reminder is due. Read from the reminder's state alone, whose clock keeps what it knew while git
+ * is being read again, so a refresh never blinks the dot.
+ */
+export type CommitReminderDot = 'none' | 'pending' | 'due';
+
+export function commitReminderDot(state: CommitReminderState): CommitReminderDot {
+  switch (state.kind) {
+    case 'quiet':
+      // A quiet reminder has a time to fire only while there are uncommitted changes (commitReminderState).
+      return state.dueAtMs === undefined ? 'none' : 'pending';
+    case 'time':
+      assert(Number.isFinite(state.sinceMs), 'Commit reminder: a due reminder began at a time');
+      return 'due';
+    case 'lines':
+      assert(state.lines >= COMMIT_REMINDER_LINES, 'Commit reminder: a lines reminder is at the threshold');
+      return 'due';
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * What the Git tab's tooltip adds about its dot: while it is grey, what grey means and when it turns colour; once it is
+ * coloured, what colour means. Undefined with nothing to commit, where there is no dot to explain.
+ */
+export function commitReminderHint(reminder: CommitReminder, translate: Translator): string | undefined {
+  const { state } = reminder;
+  const dot = commitReminderDot(state);
+  switch (dot) {
+    case 'none':
+      return undefined;
+    case 'pending':
+      assert(state.kind === 'quiet', 'Commit reminder: a grey dot is a quiet reminder');
+      assert(state.dueAtMs !== undefined, 'Commit reminder: a grey dot has a time to turn colour');
+      assert(state.dueAtMs > reminder.nowMs, 'Commit reminder: a quiet reminder fires later');
+      return translate('git.reminder.hint.pending', { lines: COMMIT_REMINDER_LINES });
+    case 'due':
+      return translate('git.reminder.hint.due');
+    default: {
+      const exhaustive: never = dot;
+      return exhaustive;
+    }
+  }
+}
+
 type Repository = IpcResults['git:info'] | undefined;
 
 /** The reminder for the project on screen, driven by the git info the editor already keeps current. */
@@ -382,7 +432,15 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
   const clock = tracked.projectKey === projectKey ? tracked.clock : CLEAN_CLOCK;
   const worktree = worktreeOf(info);
   const head = info?.isRepo ? info.head : undefined;
-  const changedLines = info?.isRepo ? info.changedLines : undefined;
+  // Until git answers, the count keeps what it knew as well, so the rail's dot never drops from colour to grey and back.
+  const [heldLines, setHeldLines] = useState<{ readonly projectKey: string; readonly lines: number | undefined }>(() => ({ projectKey, lines: undefined }));
+  const answeredLines = countedLines(info?.isRepo ? info.changedLines : undefined);
+  const changedLines = worktree === 'unknown' ? (heldLines.projectKey === projectKey ? heldLines.lines : undefined) : answeredLines;
+  useEffect(() => {
+    if (worktree !== 'unknown') {
+      setHeldLines((previous) => (previous.projectKey === projectKey && previous.lines === answeredLines ? previous : { projectKey, lines: answeredLines }));
+    }
+  }, [worktree, answeredLines, projectKey]);
   useEffect(() => {
     // Until git answers, the clock keeps what it knew.
     if (worktree === 'unknown') {
@@ -406,7 +464,9 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
       saveProjectPreference(COMMIT_REMINDER_START_SPEC, projectKey, { sinceMs: clock.sinceMs, head: clock.head });
     }
   }, [worktree, clock, projectKey]);
-  const state = commitReminderState(clock, countedLines(changedLines), nowMs);
+  // Git's answer that nothing is left is taken at once, before the clock's effect stops it, so a commit or a discard never
+  // shows the dot one more frame in a lower state (colour, then grey, then gone).
+  const state = commitReminderState(worktree === 'clean' ? CLEAN_CLOCK : clock, changedLines, nowMs);
   // Quiet: wake when the time trigger fires. Time: wake when the duration it shows next changes, since nothing else
   // moves it. Lines: the sentence is a count that only a git read changes, so there is nothing to wake for.
   const wakeAtMs = wakeAtOf(state, nowMs);

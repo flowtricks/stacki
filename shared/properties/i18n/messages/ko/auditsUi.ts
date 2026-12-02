@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': '감사 추가',
+  'auditsUi.add.title': '나만의 감사를 추가하세요: 빈 상태로 시작하거나 예시로 시작할 수 있습니다',
   'auditsUi.after': '변경 후',
   'auditsUi.again': '다시 감사',
   'auditsUi.before': '변경 전',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': '모두 AI에 보내기',
   'auditsUi.menu.showIgnored': '무시된 항목 보기({count})',
   'auditsUi.more': '더 보기',
+  'auditsUi.off.builtIn': '기본 제공',
+  'auditsUi.off.builtInTitle': '기본 제공 감사는 Stacki에 포함되어 있어 삭제할 수 없습니다. 꺼 둔 채로 두거나 스위치로 다시 켜세요.',
+  'auditsUi.off.group': '꺼짐 ({count})',
+  'auditsUi.off.groupTitle': '꺼진 감사는 다시 켜기 전까지 아무것도 확인하지 않습니다',
+  'auditsUi.off.toast': '감사를 껐습니다',
   'auditsUi.options': '감사 옵션',
   'auditsUi.perf.allPages': '모든 페이지',
   'auditsUi.perf.error.stopped': '페이지 로드가 중단되었습니다.',

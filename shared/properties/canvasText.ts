@@ -1,4 +1,5 @@
 // Only bounded text values cross the frame boundary. Source ranges stay in the editor.
+import { PASTE_IMPORT_LIMITS, parsePasteImportImages, type PasteImportImage } from './pasteImport';
 import { digest, list, pathText, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 
@@ -222,6 +223,17 @@ export type CanvasTextEvent =
       /** The content as the editor opened on it: a save never writes over content that changed since. */
       readonly base: string;
     }
+  /**
+   * The images of a paste typed in the block editor, to be saved into the project, and how many it had that are left
+   * out. The host answers each with `avb:rich-image`.
+   */
+  | {
+      readonly type: 'avb:rich-images';
+      readonly session: string;
+      readonly edit: CanvasRichEditName;
+      readonly images: readonly PasteImportImage[];
+      readonly dropped: number;
+    }
   /** Where the `+` of an empty block goes, in the frame's pixels; absent when the caret is not in one. */
   | {
       readonly type: 'avb:rich-plus';
@@ -384,6 +396,35 @@ function parseSegment(input: unknown): number {
   return input;
 }
 
+// A paste whose images are all left out sends none of them, only their count.
+function parseRichImages(input: unknown): readonly PasteImportImage[] {
+  return Array.isArray(input) && input.length === 0 ? [] : parsePasteImportImages(input);
+}
+
+function parseDroppedImages(input: unknown): number {
+  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < 0 || input > CANVAS_DROPPED_IMAGES_MAX) {
+    throw new Error('Canvas paste: expected a bounded count of images');
+  }
+  return input;
+}
+
+const CANVAS_DROPPED_IMAGES_MAX = 100_000;
+
+/** The host's answer about one pasted image, as the frame reads it; undefined for any other or a malformed message. */
+export function parseRichImageReply(input: unknown): { readonly token: string; readonly address: string | undefined } | undefined {
+  if (typeof input !== 'object' || input === null || !('type' in input) || input.type !== 'avb:rich-image' || !('token' in input)) {
+    return undefined;
+  }
+  const { token } = input;
+  const address = 'address' in input ? input.address : undefined;
+  if (typeof token !== 'string' || token.length > PASTE_IMPORT_LIMITS.tokenCharsMax) {
+    return undefined;
+  }
+  // A saved image's address is one the site serves: rooted, with nothing that could act.
+  const rooted = typeof address === 'string' && address.length <= PASTE_IMPORT_LIMITS.urlCharsMax && /^\/(?!\/)[^\\<>"\u0000-\u001f]*$/.test(address);
+  return { token, address: rooted ? address : undefined };
+}
+
 export function parseCanvasTextEvent(input: unknown): CanvasTextEvent | undefined {
   const data = record(input);
   switch (data['type']) {
@@ -419,6 +460,14 @@ export function parseCanvasTextEvent(input: unknown): CanvasTextEvent | undefine
         html: richHTML(data['html']),
         caret: richCaret(data['caret']),
         edit: parseRichEditName(data['edit']),
+      };
+    case 'avb:rich-images':
+      return {
+        type: 'avb:rich-images',
+        session: pathText(data['session']),
+        edit: parseRichEditName(data['edit']),
+        images: parseRichImages(data['images']),
+        dropped: parseDroppedImages(data['dropped']),
       };
     case 'avb:rich-plus':
       return {

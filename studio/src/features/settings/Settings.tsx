@@ -8,6 +8,7 @@ import { LockedSettings } from './LockedSettings';
 import { slotOptions } from './slotOptions';
 import { useBindContext } from './bindContext';
 import PropsPanel from '../../../vendor/stacki/src/features/props/PropsPanel';
+import { ChipKindBody } from '../../../vendor/stacki/src/ui/chipKind/ChipKinds';
 import { ImagePropFields } from '../../../vendor/stacki/src/features/props/ImagePropFields';
 import { useEditorRole } from '../roles/useEditorRole';
 import { parsePageModel, parsePageNode, type ImportDecl } from '../../../vendor/stacki/shared/page/pageNode';
@@ -24,8 +25,10 @@ import { described } from '../../../vendor/stacki/shared/properties/i18n/message
 import { loopSourceEdit } from './loopSourceEdit';
 import { commentEdits, commentFieldValue } from './commentEdit';
 import { useStructureSettings } from './useStructureSettings';
+import { useStudioFrontmatterHost } from './frontmatterManagerHost';
 import { useCodeChips } from '../../../vendor/stacki/src/features/style/codeChips/CodeChips';
 import { installCssFieldChips } from '../../../vendor/stacki/src/ui/cssFieldChips';
+import type { DataHomeHost } from '../../../vendor/stacki/src/features/props/dataHome/dataHomeHost';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips, as in Desktop.
 installCssFieldChips(useCodeChips);
@@ -38,6 +41,8 @@ interface Props {
   readonly component: Component | undefined;
   readonly project: Project;
   readonly openCode?: () => void;
+  /** Where a bound value is kept and how to open it in Studio's panels (studioDataHomes.ts); absent in Client mode. */
+  readonly dataHomes?: DataHomeHost | undefined;
   readonly error: (error: unknown) => void;
   /** The canvas image popup: only these fields of the selected element, drawn and written as the panel does. */
   readonly imageFields?: readonly string[];
@@ -74,6 +79,15 @@ export function Settings(props: Props) {
     newProp: structure.newProp,
   };
   const handlers = settingsHandlers(props, change);
+  // The frontmatter's sections, read and written only while the frontmatter row is selected; a client edits content only.
+  const frontmatterManager = useStudioFrontmatterHost({
+    source,
+    file: document.file,
+    components: project.components,
+    enabled: !client && current?.kind === 'frontmatter',
+    change,
+    openCode: props.openCode,
+  });
   const notice = document.selectionNotice;
   if (notice) {
     return <LockedSettings notice={notice} report={props.error} />;
@@ -96,10 +110,10 @@ export function Settings(props: Props) {
         filePath={document.file}
         frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
         frontmatterImports={page.imports}
-        onSetAssetProp={(id, name, picked, _reference, also) =>
+        onSetAssetProp={(id, name, picked, _reference, also, placements) =>
           change((source) => {
-            const withAsset = assetProp(source, id, document.file, name, picked.rel);
-            return also === undefined ? withAsset : writeAttributes(withAsset, id, also);
+            const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
+            return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
           })
         }
         {...handlers}
@@ -108,48 +122,55 @@ export function Settings(props: Props) {
     );
   }
   return (
-    <VariantPreview file={document.file} node={selected} component={component?.file} source={source}>
-      <PropsPanel
-        valuePolicy={isDefaultsCanvas(document.file) ? 'defaults' : 'instance'}
-        node={client && !['element', 'component', 'text'].includes(current?.kind ?? '') ? undefined : current}
-        schema={component?.fields ?? []}
-        isLayout={node?.id === 'layout'}
-        currentLayoutName={node?.name ?? ''}
-        takesSlotText={component?.slots.includes('default') ?? false}
-        slotOptions={slotOptions(project, document.file, source, selected)}
-        allowAttrs={takesAttributes(current, component)}
-        attributesTag={current?.kind === 'component' ? component?.extendsTag : undefined}
-        projectClasses={project.classes}
-        bindContext={bindContext}
-        loopContext={{ ...bindContext, frontmatter: page.frontmatter }}
-        frontmatterImports={page.imports}
-        projectPath="studio"
-        filePath={document.file}
-        frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
-        linkContext={{
-          pages: projectPages(project),
-          loadEntries,
-          sectionIds: flatten(nodes).flatMap((node) => (node.props?.['id']?.type === 'string' ? [node.props['id'].value] : [])),
-          projectPath: 'studio',
-        }}
-        // `also` (an app pick's alt text) goes in the same source change, so one undo step.
-        onSetAssetProp={(id, name, picked, _reference, also) =>
-          change((source) => {
-            const withAsset = assetProp(source, id, document.file, name, picked.rel);
-            return also === undefined ? withAsset : writeAttributes(withAsset, id, also);
-          })
-        }
-        {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
-        {...(client
-          ? {}
-          : {
-              onSetFrontmatter: (value: string) => change((source) => applyEdits(source, [frontmatterEdit(source, value)])),
-              onSetLoopSource: loopSourceHandler(props, change),
-            })}
-        {...handlers}
-        {...structure.handlers}
-      />
-    </VariantPreview>
+    // Every purple chip shows its value's kind, read in the same scope its picker lists.
+    <ChipKindBody context={bindContext}>
+      <VariantPreview file={document.file} node={selected} component={component?.file} source={source}>
+        <PropsPanel
+          valuePolicy={isDefaultsCanvas(document.file) ? 'defaults' : 'instance'}
+          node={client && !['element', 'component', 'text'].includes(current?.kind ?? '') ? undefined : current}
+          schema={component?.fields ?? []}
+          isLayout={node?.id === 'layout'}
+          currentLayoutName={node?.name ?? ''}
+          takesSlotText={component?.slots.includes('default') ?? false}
+          slotOptions={slotOptions(project, document.file, source, selected)}
+          allowAttrs={takesAttributes(current, component)}
+          attributesTag={current?.kind === 'component' ? component?.extendsTag : undefined}
+          // A prop the component writes into an <h1> or another inline-only element: one run of marked words, as on Desktop.
+          inlineHtmlProps={current?.kind === 'component' ? component?.inlineHtmlProps : undefined}
+          projectClasses={project.classes}
+          bindContext={bindContext}
+          loopContext={{ ...bindContext, frontmatter: page.frontmatter }}
+          frontmatterImports={page.imports}
+          projectPath="studio"
+          filePath={document.file}
+          frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
+          linkContext={{
+            pages: projectPages(project),
+            loadEntries,
+            sectionIds: flatten(nodes).flatMap((node) => (node.props?.['id']?.type === 'string' ? [node.props['id'].value] : [])),
+            projectPath: 'studio',
+          }}
+          // `also` (an app pick's alt text) goes in the same source change, so one undo step.
+          onSetAssetProp={(id, name, picked, _reference, also, placements) =>
+            change((source) => {
+              const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
+              return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
+            })
+          }
+          {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
+          dataHomes={client ? undefined : props.dataHomes}
+          {...(client
+            ? {}
+            : {
+                onSetFrontmatter: (value: string) => change((source) => applyEdits(source, [frontmatterEdit(source, value)])),
+                frontmatterManager,
+                onSetLoopSource: loopSourceHandler(props, change),
+              })}
+          {...handlers}
+          {...structure.handlers}
+        />
+      </VariantPreview>
+    </ChipKindBody>
   );
 }
 // The picker's ensureQuery and ensureImport: each answers with the name the
@@ -205,8 +226,8 @@ function settingsHandlers(
         }
       : {}),
     // Attribute and prop writes go through the source planner, as Desktop's do (attributeEdit.ts).
-    onSetProp: (name, value) => change((source) => writeAttributes(source, id, { [name]: value })),
-    onSetProps: (id, values) => change((source) => writeAttributes(source, id, values)),
+    onSetProp: (name, value, _immediate, placements) => change((source) => writeAttributes(source, id, { [name]: value }, placements)),
+    onSetProps: (id, values, placements) => change((source) => writeAttributes(source, id, values, placements)),
     onRenameProp: (previous, next) => change((source) => renameAttribute(source, id, previous, next)),
     onSetContent: (value) => change((source) => applyEdits(source, [contentEdit(source, id, value)])),
     onSetText: (value, renames) =>

@@ -20,6 +20,7 @@ import { publishRoute } from '../features/publishing/publishRoutes';
 import { componentUsageRoute } from '../features/components/componentUsageServer';
 import { propertyRoutes } from '../features/componentProperties/propertyServer';
 import { variableRoutes } from '../features/variables/variableServer';
+import { seoRoutes } from '../features/seo/seoRoutes';
 import { StorageCleanup } from '../features/storage/cleanup';
 import { styleFiles, saveSource } from '../features/settings/styleRoutes';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -42,6 +43,7 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
   const mediaHosting = mediaHostingRoutes(root);
   const apps = appsRoutes(root);
   const variables = variableRoutes(root, rooms);
+  const searchFiles = seoRoutes(root, rooms);
   const properties = propertyRoutes(root, rooms);
   const { cleanup, publisher, synchronization, proposals } = featureServices(root, rooms);
   const git = gitWorkspaceRoutes(root, repository, rooms, () => publisher.state.kind === 'building');
@@ -67,6 +69,7 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
       (await mediaHosting(request, response, pathname, readBody)) ||
       (await apps(request, response, pathname, readBody)) ||
       (await variables(request, response, pathname, readBody)) ||
+      (await searchFiles(request, response, pathname, readBody)) ||
       (await properties(request, response, pathname, readBody)) ||
       (await storageRoute(cleanup, request, response, pathname, readBody))
     ) {

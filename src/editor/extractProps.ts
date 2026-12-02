@@ -41,6 +41,10 @@ function expressionsOf(node: TreeView): readonly string[] {
   if (node.kind === 'cond') {
     out.push(String(node.test ?? ''));
   }
+  // A function in the template reads outer names in its code (what it declares itself is no outer name).
+  if (node.kind === 'function') {
+    out.push(...(node.parts ?? []));
+  }
   // A loop's data is read outside the loop; its body runs inside it.
   if (node.kind === 'map') {
     out.push(loopHead(node.head)?.data ?? String(node.head ?? ''));

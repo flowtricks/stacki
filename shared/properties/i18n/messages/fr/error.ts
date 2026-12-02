@@ -46,9 +46,11 @@ export const messages = {
   'error.componentRename.same': 'Choisissez un autre nom ou dossier.',
   'error.componentRename.unreadable':
     '{file} mentionne ce composant mais ne peut pas être lu en toute sécurité, donc rien n’a été modifié. Corrigez d’abord ce fichier.',
+  'error.documents.changedWhileSaving': '{name} a changé dans un autre programme pendant l’enregistrement, donc votre modification n’a pas été écrite.',
   'error.documents.createFailed': 'Impossible de créer {file}',
   'error.documents.createRaced': '{file} a changé pendant sa création',
   'error.documents.exists': '{file} existe déjà',
+  'error.documents.fileInUse': 'Un autre programme utilise {name}. Réessayez dans un instant.',
   'error.documents.flushFailed': '{file} a été enregistré, mais son dossier n’a pas pu être synchronisé : {reason}',
   'error.documents.lockFailed': 'Impossible de verrouiller {file} : {reason}',
   'error.documents.lockHeld': '{file} est en cours d’enregistrement par un autre programme',

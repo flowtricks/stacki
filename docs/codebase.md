@@ -246,9 +246,10 @@ green at every commit.
 
 - **Phase 0 (done)** — strict `tsconfig` (all of AGENTS.md's flags), an
   ESLint flat config enforcing the ruleset (no `any`, no unchecked
-  assertions, exhaustive switches, ≤70-line functions), a **`@ts-nocheck`
-  ratchet** (`scripts/ratchet-check.ts`, baseline zero after removing 44 legacy
-  headers), and ~4,800 mechanical `curly` fixes. No suites remain
+  assertions, exhaustive switches, ≤70-line functions, a limit removed on
+  2026-11-01), a **`@ts-nocheck` ratchet** (then `scripts/ratchet-check.ts`,
+  baseline zero after removing 44 legacy headers; the policy scan's
+  `no-ts-nocheck` rule holds it now), and ~4,800 mechanical `curly` fixes. No suites remain
   quarantined: `varsrowheight` healed in `v0.1.26`, after five earlier repairs.
   The latest complete gate passed all 150 test commands.
 - **Phase 1 (done)** — the `shared/` contract layer above, with contract
@@ -312,6 +313,12 @@ pain, in priority order:
    `electron/parse/astro*.ts` modules. The sandboxed preload and the morph
    client, which the runtime loads as one file each, are modules bundled
    back into that file by esbuild (`scripts/build/bundleClients.ts`).
+   *Reversed 2026-11-01:* the 800-line file and 70-line function limits were
+   removed: they were frustrating, and agents met them by making code denser
+   rather than better structured (`docs/file-limit-proposal.md`). Length is now a judgement (AGENTS.md §11, §16); the
+   largest hand-written files are again over 1,500 lines (`electron/main.ts`,
+   `electron/handlers/ai/agentHost.ts`), and `docs/engineering-plan.md` plans
+   splitting them by responsibility under a feature-boundary check instead.
 
 Explicit non-changes: no state library (the WeakMap ack issue is
 identity-vs-version, not missing stores), no `.astro` AST dependency (loses

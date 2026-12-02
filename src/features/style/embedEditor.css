@@ -3003,6 +3003,12 @@
 .embed-editor_display-menu-item.is-selected {
   color: var(--color-info);
 }
+/* A value's icon (keywordIcons.tsx) leads its row, as the code editor's chip draws it. */
+.embed-editor_display-menu-icon {
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: var(--space-2);
+}
 .embed-editor_display-menu-divider {
   height: 1px;
   margin: var(--space-2) 0;
@@ -3591,8 +3597,13 @@
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
+  /* The bar comes only with a long selector, so its room under the text is always there: the line never changes
+     height. The negative margin gives that room back to the layout, so the bar hangs in the space above the selector
+     well, and only the clear edge of its track reaches the well. */
+  height: calc(var(--font-size-sm) * var(--line-height-tight) + var(--scrollbar-size));
+  margin-block-end: calc(-1 * var(--scrollbar-size));
 }
 .embed-editor_element-id.is-empty {
   color: var(--color-text-tertiary);

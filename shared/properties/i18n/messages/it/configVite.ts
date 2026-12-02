@@ -1,0 +1,51 @@
+// Italian `configVite` strings (Settings > Config). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/configVite';
+
+export const messages = {
+  'configVite.alias': 'Scorciatoie di importazione',
+  'configVite.aliasHelp': 'Nomi brevi per le cartelle, come @components → /src/components, così le importazioni restano corte.',
+  'configVite.allowedHosts': 'Indirizzi consentiti del server di sviluppo',
+  'configVite.allowedHostsHelp': 'Altri nomi a cui risponde il server di sviluppo di Vite, come mysite.test.',
+  'configVite.assetsInlineLimit': 'Incorpora i file piccoli (byte)',
+  'configVite.assetsInlineLimitHelp': 'Immagini e font più piccoli di questo valore finiscono dentro il CSS o lo script invece di essere file separati.',
+  'configVite.chunkSizeWarning': 'Avviso per script grandi (kB)',
+  'configVite.chunkSizeWarningHelp': 'La build avvisa per ogni script più grande di questo valore. Non cambia nulla nel sito.',
+  'configVite.cssCodeSplit': 'Dividi il CSS per pagina',
+  'configVite.cssCodeSplitHelp': 'Ogni pagina carica solo gli stili che usa. Disattivato mette tutti gli stili in un solo file.',
+  'configVite.cssMinify': 'Minifica il CSS',
+  'configVite.cssMinifyHelp': 'Rende più piccoli i fogli di stile. Lightning CSS è lo strumento predefinito.',
+  'configVite.cssTarget': 'Supporto browser per il CSS',
+  'configVite.cssTargetDefault': 'Come JavaScript',
+  'configVite.cssTargetHelp':
+    'Browser meno recenti per cui scrivere il CSS, come safari15.4. Il CSS più nuovo viene riscritto perché quei browser lo capiscano.',
+  'configVite.cssTransformer': 'Processore CSS',
+  'configVite.cssTransformerHelp': 'Lo strumento che elabora il tuo CSS durante la build: PostCSS o Lightning CSS.',
+  'configVite.devSourcemap': 'Source map CSS nell’anteprima',
+  'configVite.devSourcemapHelp': 'Gli strumenti del browser mostrano da quale file e riga viene ogni stile mentre guardi l’anteprima.',
+  'configVite.minify': 'Minifica JavaScript',
+  'configVite.minifyHelp': 'Rende più piccoli gli script. Oxc è lo strumento predefinito.',
+  'configVite.optimizeExclude': 'Salta il pre-bundling',
+  'configVite.optimizeExcludeHelp':
+    'Pacchetti che l’anteprima deve caricare così come sono. Usalo quando un pacchetto smette di funzionare dopo il pre-bundling.',
+  'configVite.optimizeInclude': 'Pre-bundling dei pacchetti',
+  'configVite.optimizeIncludeHelp': 'Pacchetti da preparare in anticipo, così l’anteprima parte e si ricarica più in fretta.',
+  'configVite.plugins': 'Plugin di Vite',
+  'configVite.pluginsHelp': 'Plugin che il tuo astro.config aggiunge a Vite, come Tailwind. Sono codice, quindi qui sono solo elencati.',
+  'configVite.proxy': 'Proxy dell’anteprima',
+  'configVite.proxyHelp': 'Inoltra alcune richieste dell’anteprima a un altro server, come un’API. Scritto come codice.',
+  'configVite.reportCompressedSize': 'Riporta le dimensioni compresse',
+  'configVite.reportCompressedSizeHelp': 'Elenca la dimensione compressa di ogni file dopo una build. Disattivato rende un po’ più veloci le build grandi.',
+  'configVite.sourcemap': 'Source map',
+  'configVite.sourcemap.file': 'File separati',
+  'configVite.sourcemap.hidden': 'File, non collegati',
+  'configVite.sourcemap.inline': 'Dentro ogni script',
+  'configVite.sourcemapHelp':
+    'Collega gli script costruiti al tuo codice per il debug. Chiunque può leggerle, quindi lasciale disattivate per un sito pubblico.',
+  'configVite.ssrExternal': 'Tieni fuori dalla build del server',
+  'configVite.ssrExternalHelp': 'Pacchetti caricati così come sono quando le pagine vengono create su richiesta.',
+  'configVite.ssrNoExternal': 'Includi nella build del server',
+  'configVite.ssrNoExternalHelp': 'Pacchetti integrati nel codice del server invece di essere caricati da node_modules.',
+  'configVite.target': 'Supporto browser per JavaScript',
+  'configVite.targetHelp': 'Browser meno recenti per cui scrivere gli script, come es2020 o safari15.4. La sintassi più nuova viene riscritta per loro.',
+} as const satisfies CatalogOf<MessageKey>;

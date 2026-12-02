@@ -316,12 +316,17 @@ export type WireSchemaField = {
   readonly shape?: ReadonlyArray<WirePropShapeField>;
   readonly shapeIsList?: boolean;
   readonly itemKind?: 'text' | 'number' | 'switch' | 'choice';
+  readonly itemVariants?: ReadonlyArray<
+    | { readonly kind: 'text' }
+    | { readonly kind: 'object'; readonly shape: ReadonlyArray<WirePropShapeField>; readonly tag?: { readonly key: string; readonly value: string } }
+  >;
   readonly unions?: undefined | ReadonlyArray<WirePropUnion>;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
   readonly minExclusive?: boolean;
   readonly maxExclusive?: boolean;
+  readonly forwardedFrom?: string;
 };
 
 export type WireStyleFile = {
@@ -497,6 +502,29 @@ export type WireParserNode =
       readonly test?: never;
     })
   | (WireNodeMetadata & {
+      readonly kind: 'function';
+      readonly parts: ReadonlyArray<string>;
+      readonly children: ReadonlyArray<WireParserNode>;
+    } & {
+      readonly name?: never;
+      readonly value?: never;
+      readonly shorthand?: never;
+      readonly tightClose?: never;
+      readonly closeSource?: never;
+      readonly dynamicTag?: never;
+      readonly astroAsset?: never;
+      readonly chunkFile?: never;
+      readonly chunkAggregate?: never;
+      readonly jsx?: never;
+      readonly inner?: never;
+      readonly head?: never;
+      readonly headSource?: never;
+      readonly body?: never;
+      readonly bare?: never;
+      readonly op?: never;
+      readonly test?: never;
+    })
+  | (WireNodeMetadata & {
       readonly kind: 'cond';
       readonly op: '?' | '&&';
       readonly test: string;
@@ -586,6 +614,7 @@ export interface WirePropShapeField {
   readonly options?: ReadonlyArray<string>;
   readonly shape?: ReadonlyArray<WirePropShapeField>;
   readonly shapeIsList?: boolean;
+  readonly optional?: boolean;
 }
 
 export type WirePropUnion = {

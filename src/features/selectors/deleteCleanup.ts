@@ -8,6 +8,7 @@ import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTransl
 import { messageRef, type Translator, type TypedMessageRef } from '../../../shared/properties/i18n/messageRef';
 import type { Attr } from '../../../shared/page/pageNode';
 import { reportActionToast } from '../../ui/errorNotices';
+import { toastTicket } from '../../ui/toastRelevance';
 import { readSelectorReport, removeSelectors, restoreSelectors } from './selectorsBridge';
 import type { SelectorEntry } from '../../../shared/properties/selectorUsage';
 
@@ -66,6 +67,9 @@ export async function offerStyleCleanup(host: DeleteCleanupHost, names: readonly
   if (names.length === 0) {
     return;
   }
+  // Called once the deletion is recorded, so no later edit is this offer's own: undoing the deletion (the names are used
+  // again), any other edit (it may use them) or another document leaves the offer untrue (toastRelevance.ts).
+  const ticket = toastTicket();
   if (!(await waitForSave(host.saved))) {
     return;
   }
@@ -79,32 +83,37 @@ export async function offerStyleCleanup(host: DeleteCleanupHost, names: readonly
     return;
   }
   const files = report.value.files.filter((file) => orphans.some((entry) => entry.rel === file.rel));
-  reportActionToast(translate('selectors.deleteCleanup.unused', { names: describe(orphans, translate) }), 'info', [
-    {
-      label: translate('selectors.deleteCleanup.remove', { count: orphans.length }),
-      run: async () => {
-        const result = await removeSelectors(
-          host.projectPath,
-          orphans.map((entry) => entry.id),
-          files,
-          'cleanup',
-          translate,
-        );
-        if (!result.ok) {
-          host.showToast(result.error, 'error');
-          return;
-        }
-        const { changes, removed } = result.value;
-        host.pushCommand({
-          label: translate('selectors.cleanup.title'),
-          labelRef: messageRef('selectors.cleanup.title'),
-          undo: () => restoreSelectors(host.projectPath, changes, 'before', translate),
-          redo: () => restoreSelectors(host.projectPath, changes, 'after', translate),
-        });
-        host.showToast(translate('selectors.deleteCleanup.removed', { count: removed }), 'success');
+  reportActionToast(
+    translate('selectors.deleteCleanup.unused', { names: describe(orphans, translate) }),
+    'info',
+    [
+      {
+        label: translate('selectors.deleteCleanup.remove', { count: orphans.length }),
+        run: async () => {
+          const result = await removeSelectors(
+            host.projectPath,
+            orphans.map((entry) => entry.id),
+            files,
+            'cleanup',
+            translate,
+          );
+          if (!result.ok) {
+            host.showToast(result.error, 'error');
+            return;
+          }
+          const { changes, removed } = result.value;
+          host.pushCommand({
+            label: translate('selectors.cleanup.title'),
+            labelRef: messageRef('selectors.cleanup.title'),
+            undo: () => restoreSelectors(host.projectPath, changes, 'before', translate),
+            redo: () => restoreSelectors(host.projectPath, changes, 'after', translate),
+          });
+          host.showToast(translate('selectors.deleteCleanup.removed', { count: removed }), 'success');
+        },
       },
-    },
-  ]);
+    ],
+    { binding: { ticket, editsOwn: 0, selection: 'keep' } },
+  );
 }
 
 function describe(entries: readonly SelectorEntry[], translate: Translator): string {

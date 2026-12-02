@@ -17,7 +17,6 @@ export const designModeEs: DesignCatalog = {
   'frame.renameLabel': 'Nombre del marco',
   'frame.width': 'Ancho del marco en píxeles',
   'board.title': 'Marcos',
-  'frame.loading': 'Dibujando este marco',
   'menu.duplicate': 'Duplicar',
   'menu.label': 'Acciones del marco',
   'toast.lastFrame': 'El lienzo conserva al menos un marco.',

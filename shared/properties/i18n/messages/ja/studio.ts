@@ -68,6 +68,7 @@ export const messages = {
   'studio.collab.takeOver': '引き継ぐ',
   'studio.component.packageReadOnly': 'パッケージのコンポーネントは読み取り専用です。インスタンスのプロパティはページ上で編集してください。',
   'studio.components.createInSource': 'コンポーネントのテンプレートはプロジェクトのソースで作成してください。',
+  'studio.dataFile.tooLarge': 'このファイルは大きすぎるため、Studioから保存できません（上限 {size} MB）',
   'studio.draft.queueFull': '下書きの保存キューがいっぱいです。入力を一旦止めて、再試行してください。',
   'studio.gateway.unavailable': 'Studioはまだ利用できません。デプロイのセットアップが進行中です。',
   'studio.header.backToPage': 'ページに戻る',

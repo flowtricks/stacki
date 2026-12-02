@@ -1,9 +1,16 @@
 // Fetches a sample of an external data source for the template form. It runs in
 // the main process so a secret read from .env never reaches the renderer, and
-// every request has a deadline, a size limit and no redirect: a redirect could
-// carry a custom key header to a host the designer never typed.
+// every request goes through safeFetch (docs/safe-fetch.md): https to the public
+// internet, a deadline, a size limit and no redirect followed — a redirect could
+// carry a custom key header to a host the designer never typed. A JSON link may
+// also be the developer's own API on this computer (`http://localhost:4000`):
+// Desktop allows that one exception, Studio never does.
 
 import { DescribedError } from '../../shared/properties/describedError';
+import type { SecretHeaderInput } from '../../shared/properties/safeFetch/fetchHeaders';
+import { describeFetchProblem, type FetchProblem } from '../../shared/properties/safeFetch/fetchProblem';
+import type { FetchReach } from '../../shared/properties/safeFetch/fetchTarget';
+import type { SafeFetch } from '../lib/safeFetch/safeFetch';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { assert } from '../../shared/core/assert';
 import { toArray, toRecord } from '../../shared/core/record';
@@ -31,8 +38,6 @@ export const DATA_SAMPLE_FETCH = {
   nodesVisitedMax: 20_000,
 } as const satisfies Record<string, number>;
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
-
 export interface SanityTarget {
   readonly projectId: string;
   readonly dataset: string;
@@ -41,7 +46,8 @@ export interface SanityTarget {
 }
 
 export interface DataSampleHost {
-  readonly fetch: Fetch;
+  /** safeFetch in the app; a safeFetch with test seams in tests. */
+  readonly fetch: SafeFetch;
   /** The project's env variables (projectEnv.ts). */
   readonly env: ReadonlyMap<string, string>;
   /** A connection's project, dataset and key; it throws when the connection cannot be used. */
@@ -63,7 +69,8 @@ export async function sampleData(request: DataSampleRequest, host: DataSampleHos
       return { kind: 'lists', lists: [{ path: '', count: items.length, fields: fieldsOf(items) }] };
     }
     case 'http-json': {
-      const reply = await sampleDataJSON(request.url, headersOf(request.headers, host.env), host.fetch);
+      // The one source that may be this computer: a developer's local API (Desktop only, enforced by safeFetch).
+      const reply = await sampleDataJSON(request.url, headersOf(request.headers, host.env), host.fetch, 'public-or-loopback');
       const lists = listsIn(reply);
       if (lists.length === 0) {
         throw new Error('That address didn’t return a list. Check it’s the right link, and that opening it in a browser shows your items.');
@@ -73,14 +80,14 @@ export async function sampleData(request: DataSampleRequest, host: DataSampleHos
     case 'sanity-types': {
       const target = host.sanityConnection(request.connectionId);
       const url = sanityQueryURL(target, 'token', { query: TYPES_QUERY, parameters: {} });
-      const reply = await sampleDataJSON(url, sanityHeaders(target), host.fetch);
+      const reply = await sampleDataJSON(url, sanityHeaders(target), host.fetch, 'public');
       return { kind: 'types', types: sanityTypes(toRecord(reply)?.['result']), access: await sanityAccess(target, host.fetch) };
     }
     case 'sanity-documents': {
       const target = host.sanityConnection(request.connectionId);
       const query = `*[_type == $type][0...${SANITY_DOCUMENTS_READ}]`;
       const url = sanityQueryURL(target, 'token', { query, parameters: { type: request.documentType } });
-      const reply = await sampleDataJSON(url, sanityHeaders(target), host.fetch);
+      const reply = await sampleDataJSON(url, sanityHeaders(target), host.fetch, 'public');
       const items = toArray(toRecord(reply)?.['result']) ?? [];
       if (items.length === 0) {
         throw new Error(`Sanity has no “${request.documentType}” documents to read.`);
@@ -109,29 +116,27 @@ export function sanityQueryURL(
   return url.href;
 }
 
-function sanityHeaders(target: SanityTarget): Readonly<Record<string, string>> {
+function sanityHeaders(target: SanityTarget): readonly SecretHeaderInput[] {
   // i18n-ignore: HTTP header value, not interface text.
-  return { Authorization: `Bearer ${target.token}` };
+  return [{ name: 'Authorization', value: `Bearer ${target.token}` }];
 }
 
 // Asked without the key, because that is how a built site without one would
 // ask. A private dataset refuses, or answers with nothing it can show.
-async function sanityAccess(target: SanityTarget, fetcher: Fetch): Promise<DatasetAccess> {
+async function sanityAccess(target: SanityTarget, fetcher: SafeFetch): Promise<DatasetAccess> {
   try {
-    const reply = await sampleDataJSON(sanityQueryURL(target, 'public', { query: TYPES_QUERY, parameters: {} }), {}, fetcher);
+    const reply = await sampleDataJSON(sanityQueryURL(target, 'public', { query: TYPES_QUERY, parameters: {} }), [], fetcher, 'public');
     return sanityTypes(toRecord(reply)?.['result']).length > 0 ? 'public' : 'private';
   } catch {
     return 'private';
   }
 }
 
-function headersOf(headers: readonly SourceHeader[], env: ReadonlyMap<string, string>): Readonly<Record<string, string>> {
-  const out: Record<string, string> = {};
-  for (const header of headers) {
+function headersOf(headers: readonly SourceHeader[], env: ReadonlyMap<string, string>): readonly SecretHeaderInput[] {
+  return headers.map((header) => {
     const value = required(header.env, env);
-    out[header.name] = header.scheme === 'bearer' ? `Bearer ${value}` : value;
-  }
-  return out;
+    return { name: header.name, value: header.scheme === 'bearer' ? `Bearer ${value}` : value };
+  });
 }
 
 function required(name: string, env: ReadonlyMap<string, string>): string {
@@ -150,63 +155,72 @@ function sanityTypes(input: unknown): readonly string[] {
     .slice(0, PAGE_TEMPLATE_LIMITS.typesMax);
 }
 
-async function sampleDataJSON(url: string, headers: Readonly<Record<string, string>>, fetcher: Fetch): Promise<unknown> {
-  const response = await sampleDataResponse(url, headers, fetcher);
+async function sampleDataJSON(url: string, headers: readonly SecretHeaderInput[], fetcher: SafeFetch, reach: FetchReach): Promise<unknown> {
+  const reply = await fetcher({
+    url,
+    expect: 'json',
+    // Reported, never followed: the designer should save the final address, and a key never travels on.
+    redirects: 'report',
+    statuses: 'any',
+    body: { mode: 'whole', bytesMax: DATA_SAMPLE_FETCH.bytesMax },
+    secretHeaders: headers,
+    reach,
+    timeoutMs: DATA_SAMPLE_FETCH.timeoutMs,
+  });
+  if (!reply.ok) {
+    throw sampleDataProblem(reply.error);
+  }
+  const response = reply.value;
   if (response.status >= 300 && response.status < 400) {
-    const target = response.headers.get('location');
+    const target = response.location;
     throw new Error(
-      target === null ? 'That address redirects somewhere else.' : `That address redirects to ${target.slice(0, 300)}. Use that address instead.`,
+      target === undefined ? 'That address redirects somewhere else.' : `That address redirects to ${target.slice(0, 300)}. Use that address instead.`,
     );
   }
-  const bytes = await sampleDataBytes(response);
-  if (!response.ok) {
-    throw new DescribedError(failureMessage(response.status, bytes));
+  if (response.status < 200 || response.status >= 300) {
+    throw new DescribedError(failureMessage(response.status, response.body));
   }
   try {
-    const reply: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return reply;
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(response.body));
+    return parsed;
   } catch {
-    throw new Error('That address didn’t return data Stacki can read. Check it’s the link to your data, not a web page.');
+    throw new Error(NOT_DATA);
   }
 }
 
-async function sampleDataResponse(url: string, headers: Readonly<Record<string, string>>, fetcher: Fetch): Promise<Response> {
-  try {
-    return await fetcher(url, {
-      method: 'GET',
-      redirect: 'manual',
-      headers: { Accept: 'application/json', ...headers },
-      signal: AbortSignal.timeout(DATA_SAMPLE_FETCH.timeoutMs),
-    });
-  } catch (error: unknown) {
-    const name = toRecord(error)?.['name'];
-    if (name === 'TimeoutError') {
-      throw new Error(`That address did not answer within ${Math.round(DATA_SAMPLE_FETCH.timeoutMs / 1000)} seconds.`);
-    }
-    throw new Error('Could not reach that address. Check it, and that this computer is online.');
-  }
-}
+const NOT_DATA = 'That address didn’t return data Stacki can read. Check it’s the link to your data, not a web page.';
 
-async function sampleDataBytes(response: Response): Promise<Uint8Array> {
-  const reader = response.body?.getReader();
-  if (reader === undefined) {
-    return new Uint8Array();
-  }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  // Each read yields bytes until done, so the size bound ends the loop.
-  while (size <= DATA_SAMPLE_FETCH.bytesMax) {
-    const chunk = await reader.read();
-    if (chunk.done) {
-      return Buffer.concat(chunks);
+// The sampler's sentences where it had its own before safeFetch, safeFetch's for the rest.
+function sampleDataProblem(problem: FetchProblem): Error {
+  switch (problem.code) {
+    case 'timeout':
+      return new Error(`That address did not answer within ${Math.round(DATA_SAMPLE_FETCH.timeoutMs / 1000)} seconds.`);
+    case 'connect-failure':
+    case 'dns-failure':
+      return new Error('Could not reach that address. Check it, and that this computer is online.');
+    case 'too-large':
+      return new DescribedError(described('cmsBackend.sample.tooLarge', { size: Math.floor(DATA_SAMPLE_FETCH.bytesMax / (1024 * 1024)) }));
+    case 'bad-content-type':
+      return new Error(NOT_DATA);
+    case 'bad-address':
+    case 'bad-header':
+    case 'bad-redirect':
+    case 'bad-response':
+    case 'blocked-address':
+    case 'blocked-port':
+    case 'blocked-scheme':
+    case 'busy':
+    case 'credentials-in-address':
+    case 'http-status':
+    case 'rate-limited':
+    case 'tls-failure':
+    case 'too-many-redirects':
+      return new DescribedError(describeFetchProblem(problem));
+    default: {
+      const exhaustive: never = problem;
+      return exhaustive;
     }
-    const value: unknown = chunk.value;
-    assert(value instanceof Uint8Array, 'A response body streams bytes');
-    chunks.push(value);
-    size += value.length;
   }
-  await reader.cancel();
-  throw new DescribedError(described('cmsBackend.sample.tooLarge', { size: Math.floor(DATA_SAMPLE_FETCH.bytesMax / (1024 * 1024)) }));
 }
 
 function failureMessage(status: number, bytes: Uint8Array): Described {

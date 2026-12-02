@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'شيفرة ترسم جزءًا من هذه الصفحة. عدّلها في لوحة الشيفرة.',
+  'structure.code.functionTip': 'شيفرة تعمل قبل رسم هذا الترميز',
+  'structure.code.functionTipAround': 'شيفرة تعمل أثناء رسم هذا الترميز، وتحدد ما يعرضه',
+  'structure.code.label': 'الشيفرة',
+  'structure.code.returnedFixed': 'ترجع الشيفرة هذا الترميز، لذا لا يمكن حذفه أو نقله أو نسخه هنا. غيّره في لوحة الشيفرة.',
+  'structure.code.tip': 'شيفرة تعمل قبل رسم عناصر هذه الحلقة',
+  'structure.code.tipAround': 'شيفرة تعمل أثناء رسم هذه الحلقة لعناصرها، وتحدد ما يعرضه كل عنصر',
   'structure.collapseAll': 'طي الكل',
   'structure.cond.and': 'و',
   'structure.cond.if': 'إذا {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} بالقرب من {near}',
   'structure.expandAll': 'توسيع الكل',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': 'كتلة شيفرة',
+  'structure.function.tip': 'ترميز ترسمه الشيفرة. عدّل الترميز هنا، والشيفرة في لوحة الشيفرة.',
   'structure.imports': {
     zero: 'لا عمليات استيراد',
     one: 'استيراد واحد',

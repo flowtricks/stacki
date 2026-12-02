@@ -31,16 +31,21 @@ import MoreMenu from '../../ui/MoreMenu';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { allowDragEffect } from '../../editor/dragState';
 import { PICK_HOME, type AssetFile, kindMatches, pickPrompt, buildCrumbs, parentOf, basename, isInPickHome, assetTitle } from './assetPaths';
-import { sortAssets, sortFolders, type AssetView } from './assetOrder';
-import { VIEW_METRICS } from './assetLayout';
+import type { AssetView } from './assetOrder';
+import { GRID_OPTIONS_DEFAULT, GRID_TILE_WIDTH_PX_MIN_EXPANDED, VIEW_METRICS, type GridOptions } from './assetLayout';
 import { useAssetViewChoice } from './assetViewPreferences';
 import { AssetFooter } from './AssetFooter';
 import { AssetItems, type ItemSlot } from './AssetItems';
 import { AssetDetail, AssetName, AssetPath, dimensionCacheFor, thumbnailKey, videoSizeRecorder } from './AssetItemParts';
 import { PanelSearch } from '../../ui/PanelSearch';
-import { buildAssetIndex, isSearching, searchAssets } from './assetSearch';
+import { isSearching } from './assetSearch';
 import type { DimensionCache } from './assetDimensionCache';
 import { PanelHeader } from '../../ui/PanelHeader';
+import type { PanelExpansion } from '../../lib/panelExpansion';
+import { useAssetScopeChoice, type AssetScope, type AssetScopeChoice } from './assetScopePreferences';
+import { AssetKindFilterButton, AssetExpandButton, AssetScopeToggle } from './AssetScopeControls';
+import { useTruncationNotice, useVisibleAssets } from './useVisibleAssets';
+import { FolderOpenIcon } from '../../ui/Icons';
 
 const FILE_DROP_COUNT_MAX = assetDropLimit;
 type Toast = (message: string, kind: 'error' | 'success') => void;
@@ -59,6 +64,8 @@ interface AssetsPanelProps {
   readonly pick?: AssetRequest | undefined;
   readonly onPickCancel?: () => void;
   readonly onRecordUndo?: (command: AssetUndo) => void;
+  /** The host's toggle for filling the editor (src/lib/panelExpansion.ts); absent where it has none (Studio, a pick). */
+  readonly expansion?: PanelExpansion | undefined;
 }
 
 interface AssetPanelState {
@@ -144,7 +151,21 @@ const EMPTY_ENTRIES: readonly AssetPanelEntry[] = [];
 const assetDirectories = createPanelCache<string>();
 const ASSET_IMAGES = `${PICK_HOME}/images`;
 function defaultAssetDirectory(entries: readonly AssetPanelEntry[]): string {
-  for (const directory of [ASSET_IMAGES, PICK_HOME]) {
+  return firstDirectory(entries, [ASSET_IMAGES, PICK_HOME]);
+}
+/**
+ * Where an upload goes. The folder view uploads into the open folder (none at the top, where only the roots are).
+ * The All assets grid has no open folder, so it uploads into the folder the panel last had open, or else the
+ * project's image folder, or public/.
+ */
+export function uploadDirectory(scope: AssetScope, cwd: string, entries: readonly AssetPanelEntry[]): string {
+  if (scope === 'folders' || cwd !== '') {
+    return cwd;
+  }
+  return firstDirectory(entries, [ASSET_IMAGES, PICK_HOME, 'public']);
+}
+function firstDirectory(entries: readonly AssetPanelEntry[], candidates: readonly string[]): string {
+  for (const directory of candidates) {
     if (entries.some((entry) => entry.isDir && entry.rel === directory)) {
       return directory;
     }
@@ -210,8 +231,11 @@ interface AssetActions {
   readonly commitRename: (entry: AssetPanelEntry, value: string) => void;
   readonly remove: (file: AssetFile) => void;
   readonly replace: (file: AssetFile) => void;
-  readonly dropInto: (destinationRel: string) => React.DragEventHandler<HTMLElement>;
+  /** A drop's handler: files from the computer upload, and a dragged asset moves unless `moves` is false (the All assets grid). */
+  readonly dropInto: (destinationRel: string, options?: { readonly moves: boolean }) => React.DragEventHandler<HTMLElement>;
   readonly dragOverInto: (destinationRel: string) => React.DragEventHandler<HTMLElement>;
+  /** Accepts only files from the computer: the All assets grid takes uploads, never a move. */
+  readonly dragOverFiles: (destinationRel: string) => React.DragEventHandler<HTMLElement>;
 }
 
 function useAssetActions(props: AssetsPanelProps, state: AssetPanelState): AssetActions {
@@ -242,7 +266,8 @@ function useAssetActions(props: AssetsPanelProps, state: AssetPanelState): Asset
     [rename, setRenaming],
   );
   const dropInto = useDropInto(project.path, translate, showToast, setDragTarget, move);
-  const dragOverInto = useDragOverInto(setDragTarget);
+  const dragOverInto = useDragOverInto(setDragTarget, acceptsDrop);
+  const dragOverFiles = useDragOverInto(setDragTarget, acceptsFiles);
   const replace = useCallback(
     (file: AssetFile): void => {
       void replaceAsset(project.path, file.rel).then((result) => {
@@ -255,7 +280,7 @@ function useAssetActions(props: AssetsPanelProps, state: AssetPanelState): Asset
     },
     [project.path, showToast, translate, translateDescribed],
   );
-  return { pickUpload, makeDirectory, commitRename, remove, replace, dropInto, dragOverInto };
+  return { pickUpload, makeDirectory, commitRename, remove, replace, dropInto, dragOverInto, dragOverFiles };
 }
 
 function useAssetMove(props: AssetsPanelProps) {
@@ -378,11 +403,17 @@ function useDropInto(
   move: (fromRel: string, destinationRel: string) => Promise<void>,
 ) {
   return useCallback(
-    (destinationRel: string): React.DragEventHandler<HTMLElement> =>
+    (destinationRel: string, options: { readonly moves: boolean } = { moves: true }): React.DragEventHandler<HTMLElement> =>
       (event): void => {
         event.preventDefault();
         event.stopPropagation();
         setDragTarget(undefined);
+        if (!options.moves && !acceptsFiles(event.dataTransfer)) {
+          return;
+        }
+        if (destinationRel === '' && !options.moves) {
+          return; // No folder to upload into.
+        }
         const payload = dropPayload(event.dataTransfer, translate);
         if (!payload.ok) {
           showToast(payload.error, 'error');
@@ -392,6 +423,9 @@ function useDropInto(
           return;
         }
         if (payload.value.kind === 'asset') {
+          if (!options.moves) {
+            return;
+          }
           if (payload.value.rel === destinationRel || parentOf(payload.value.rel) === destinationRel) {
             return;
           }
@@ -404,17 +438,17 @@ function useDropInto(
   );
 }
 
-function useDragOverInto(setDragTarget: AssetPanelState['setDragTarget']) {
+function useDragOverInto(setDragTarget: AssetPanelState['setDragTarget'], accepts: (transfer: DataTransfer) => boolean) {
   return useCallback(
     (destinationRel: string): React.DragEventHandler<HTMLElement> =>
       (event): void => {
-        if (acceptsDrop(event.dataTransfer)) {
+        if (accepts(event.dataTransfer)) {
           event.preventDefault();
           event.stopPropagation();
           setDragTarget(destinationRel);
         }
       },
-    [setDragTarget],
+    [setDragTarget, accepts],
   );
 }
 
@@ -453,12 +487,24 @@ function acceptsDrop(transfer: DataTransfer): boolean {
   return transfer.types.includes('avb/asset') || transfer.types.includes('Files');
 }
 
+function acceptsFiles(transfer: DataTransfer): boolean {
+  return transfer.types.includes('Files') && !transfer.types.includes('avb/asset');
+}
+
 function reportResult<Value>(result: Result<Value, string>, showToast: Toast): boolean {
   if (!result.ok) {
     showToast(result.error, 'error');
     return false;
   }
   return true;
+}
+
+/** How the panel is looking at the project: the remembered scope and type filter, and the room it has. */
+interface AssetLook {
+  readonly scope: AssetScopeChoice;
+  readonly setScope: (next: AssetScopeChoice) => void;
+  /** The grid's minimum tile width and folder line, wider when the panel fills the editor. */
+  readonly grid: GridOptions;
 }
 
 function AssetPanelBody({
@@ -471,47 +517,68 @@ function AssetPanelBody({
   readonly actions: AssetActions;
 }) {
   const translate = useTranslate();
-  // The view and the sort are read before the first frame, so the panel never draws the default first.
+  // The view, the sort and the scope are read before the first frame, so the panel never draws the default first.
   const [choice, setChoice] = useAssetViewChoice(props.project.path);
+  const [scope, setScope] = useAssetScopeChoice(props.project.path);
   // The search text is this panel's alone and is never remembered: a new panel starts on its folder.
   const [query, setQuery] = useState('');
   const searching = isSearching(query);
-  const pickKind = props.pick?.mediaKind;
-  // Searching looks through the whole project, so it lists files only: a folder is somewhere to go, and a result is not in one.
-  const folders = useMemo(
-    () => (searching ? NO_FOLDERS : sortFolders(state.entries.filter((entry) => entry.isDir && entry.parent === state.cwd))),
-    [state.entries, state.cwd, searching],
-  );
-  // Built once per listing; each keystroke is then one pass over it (assetSearch.ts).
-  const index = useMemo(() => buildAssetIndex(state.entries, (file) => pickKind === undefined || kindMatches(pickKind, file.name)), [state.entries, pickKind]);
-  const files = useMemo(
-    () =>
-      sortAssets(
-        searching
-          ? searchAssets(index, query)
-          : state.entries.filter(
-              (entry): entry is AssetFile => !entry.isDir && entry.parent === state.cwd && (pickKind === undefined || kindMatches(pickKind, entry.name)),
-            ),
-        choice.sort,
-      ),
-    [index, query, searching, state.entries, state.cwd, pickKind, choice.sort],
-  );
+  const flatScope = scope.scope === 'all';
+  const visible = useVisibleAssets({
+    projectPath: props.project.path,
+    entries: state.entries,
+    cwd: state.cwd,
+    query,
+    pickKind: props.pick?.mediaKind,
+    sort: choice.sort,
+    scope,
+  });
+  useTruncationNotice(props.project.path, visible.flat, props.showToast);
+  const expanded = props.expansion?.expanded === true;
+  const look: AssetLook = {
+    scope,
+    setScope,
+    grid: { tileWidthPxMin: expanded ? GRID_TILE_WIDTH_PX_MIN_EXPANDED : GRID_OPTIONS_DEFAULT.tileWidthPxMin, pathLine: visible.acrossFolders },
+  };
   return (
-    <div className="panel-section grow" role="region" aria-label={translate('assets.title')}>
+    <div className={`panel-section grow ${expanded ? 'asset-panel-expanded' : ''}`} role="region" aria-label={translate('assets.title')}>
       {(props.pick || !state.batch.selecting) && (
-        <AssetHeader cwd={state.cwd} actions={actions} state={state} picking={Boolean(props.pick)} source={props.navigation.picker} />
+        <AssetHeader
+          cwd={state.cwd}
+          actions={actions}
+          state={state}
+          picking={Boolean(props.pick)}
+          source={props.navigation.picker}
+          scope={scope.scope}
+          expansion={props.pick ? undefined : props.expansion}
+        />
       )}
       <PickBanner {...(props.pick === undefined ? {} : { pick: props.pick })} {...(props.onPickCancel === undefined ? {} : { onCancel: props.onPickCancel })} />
-      {!props.pick && <AssetBatchTools batch={state.batch} files={files} />}
-      <PanelSearch value={query} placeholder={translate('assets.search.placeholder')} onChange={setQuery} />
-      {!searching && <AssetBreadcrumbs state={state} actions={actions} />}
-      <AssetContents props={props} state={state} actions={actions} folders={folders} files={files} view={choice.view} search={{ searching, query }} />
-      <AssetFooter choice={choice} onChange={setChoice} />
+      {!props.pick && <AssetBatchTools batch={state.batch} files={visible.files} />}
+      <div className="asset-search-row">
+        <PanelSearch value={query} placeholder={translate('assets.search.placeholder')} onChange={setQuery} />
+        <AssetScopeToggle scope={scope.scope} onChange={(next) => setScope({ ...scope, scope: next })} />
+      </div>
+      {!searching && !flatScope && <AssetBreadcrumbs state={state} actions={actions} />}
+      <AssetContents
+        props={props}
+        state={state}
+        actions={actions}
+        look={look}
+        folders={visible.folders}
+        files={visible.files}
+        view={choice.view}
+        search={{ searching, query, acrossFolders: visible.acrossFolders }}
+      />
+      <AssetFooter
+        choice={choice}
+        scope={scope.scope}
+        filter={flatScope ? <AssetKindFilterButton kind={scope.kind} onChange={(kind) => setScope({ ...scope, kind })} /> : undefined}
+        onChange={setChoice}
+      />
     </div>
   );
 }
-
-const NO_FOLDERS: readonly AssetPanelEntry[] = [];
 
 function AssetHeader({
   cwd,
@@ -519,6 +586,8 @@ function AssetHeader({
   state,
   picking,
   source,
+  scope,
+  expansion,
 }: {
   readonly cwd: string;
   readonly actions: AssetActions;
@@ -526,8 +595,11 @@ function AssetHeader({
   readonly picking: boolean;
   /** The source switcher, which is the heading (AssetSources.tsx). */
   readonly source: React.ReactNode;
+  readonly scope: AssetScope;
+  readonly expansion: PanelExpansion | undefined;
 }) {
   const translate = useTranslate();
+  const uploadTarget = uploadDirectory(scope, cwd, state.entries);
   return (
     <PanelHeader
       title={source}
@@ -549,26 +621,42 @@ function AssetHeader({
           )}
           <button
             className="ghost"
-            title={cwd ? translate('assets.header.newFolder') : translate('assets.header.openFirst')}
+            title={newFolderTitle(scope, cwd, translate)}
             aria-label={translate('assets.header.newFolder')}
-            disabled={!cwd}
+            disabled={scope === 'all' || !cwd}
             onClick={() => state.setNewFolder(true)}
           >
             <FolderPlusIcon size={14} />
           </button>
           <button
             className="ghost"
-            title={cwd ? translate('assets.header.upload') : translate('assets.header.openFirst')}
+            title={uploadTitle(scope, uploadTarget, translate)}
             aria-label={translate('assets.header.upload')}
-            disabled={!cwd}
-            onClick={() => void actions.pickUpload(cwd)}
+            disabled={!uploadTarget}
+            onClick={() => void actions.pickUpload(uploadTarget)}
           >
             <UploadCloudIcon size={14} />
           </button>
+          <AssetExpandButton expansion={expansion} />
         </>
       }
     />
   );
+}
+
+function newFolderTitle(scope: AssetScope, cwd: string, translate: Translator): string {
+  if (scope === 'all') {
+    return translate('assets.header.newFolderFlat');
+  }
+  return cwd ? translate('assets.header.newFolder') : translate('assets.header.openFirst');
+}
+
+// The All assets grid names the folder an upload lands in, since no folder is open to say it.
+function uploadTitle(scope: AssetScope, target: string, translate: Translator): string {
+  if (!target) {
+    return translate('assets.header.openFirst');
+  }
+  return scope === 'all' ? translate('assets.header.uploadTo', { folder: `/${target}` }) : translate('assets.header.upload');
 }
 
 function PickBanner({ pick, onCancel }: { readonly pick?: AssetRequest | undefined; readonly onCancel?: () => void }) {
@@ -619,6 +707,7 @@ function AssetContents({
   props,
   state,
   actions,
+  look,
   folders,
   files,
   view,
@@ -627,10 +716,11 @@ function AssetContents({
   readonly props: AssetsPanelProps;
   readonly state: AssetPanelState;
   readonly actions: AssetActions;
+  readonly look: AssetLook;
   readonly folders: readonly AssetPanelEntry[];
   readonly files: readonly AssetFile[];
   readonly view: AssetView;
-  readonly search: { readonly searching: boolean; readonly query: string };
+  readonly search: { readonly searching: boolean; readonly query: string; readonly acrossFolders: boolean };
 }) {
   const translate = useTranslate();
   // The body is state, not a ref: the item list measures against it in a layout effect, which runs before this
@@ -644,23 +734,35 @@ function AssetContents({
   }, []);
   useSearchScroll(scrollerRef, search);
   const dimensions = dimensionCacheFor(props.project.path);
-  const onItemKey = useCallback(
-    (file: AssetFile, event: React.KeyboardEvent<HTMLElement>): boolean => itemKey(file, event.key, { props, state }),
-    [props, state],
+  const flatScope = look.scope.scope === 'all';
+  const showInFolder = useCallback(
+    (file: AssetFile): void => {
+      state.setCwd(file.parent);
+      look.setScope({ ...look.scope, scope: 'folders' });
+    },
+    [state, look],
   );
+  const onItemKey = useCallback(
+    (file: AssetFile, event: React.KeyboardEvent<HTMLElement>): boolean =>
+      itemKey(file, event.key, { props, state, showInFolder: flatScope ? showInFolder : undefined }),
+    [props, state, flatScope, showInFolder],
+  );
+  // The All assets grid has no folder to drop into: a dragged tile is never moved from it (moving needs a folder
+  // to land in, which only the folder view shows), and files from the computer land where an upload would.
+  const dropTarget = flatScope ? uploadDirectory('all', state.cwd, state.entries) : state.cwd;
   return (
     <div
       ref={attachScroller}
-      className={`panel-body asset-body ${state.dragTarget === state.cwd ? 'drop' : ''}`}
-      onDragOver={actions.dragOverInto(state.cwd)}
+      className={`panel-body asset-body ${state.dragTarget === dropTarget && dropTarget !== '' ? 'drop' : ''}`}
+      onDragOver={flatScope ? actions.dragOverFiles(dropTarget) : actions.dragOverInto(dropTarget)}
       onDragLeave={(event) => {
         if (event.target === event.currentTarget) {
           state.setDragTarget(undefined);
         }
       }}
-      onDrop={actions.dropInto(state.cwd)}
+      onDrop={actions.dropInto(dropTarget, { moves: !flatScope })}
     >
-      {state.newFolder && !search.searching && <NewFolderRow state={state} actions={actions} />}
+      {state.newFolder && !search.searching && !flatScope && <NewFolderRow state={state} actions={actions} />}
       {folders.map((folder) => (
         <AssetFolder key={folder.rel} folder={folder} state={state} actions={actions} />
       ))}
@@ -668,15 +770,26 @@ function AssetContents({
         view={view}
         items={files}
         label={translate('assets.items.label')}
+        grid={look.grid}
         scroller={scroller}
         onItemKey={onItemKey}
         renderItem={(file, slot) => (
-          <AssetTile file={file} view={view} slot={slot} dimensions={dimensions} props={props} state={state} actions={actions} showPath={search.searching} />
+          <AssetTile
+            file={file}
+            view={view}
+            slot={slot}
+            dimensions={dimensions}
+            props={props}
+            state={state}
+            actions={actions}
+            showPath={search.acrossFolders}
+            onShowInFolder={flatScope ? showInFolder : undefined}
+          />
         )}
       />
       <PanelReadStatus state={state.listing} label={translate('assets.listing.label')} layout="assets" retry={state.refresh} />
       {state.listing.kind === 'ready' && folders.length === 0 && files.length === 0 && !state.newFolder && (
-        <div className="props-empty">{translate(search.searching ? 'assets.search.noMatch' : 'assets.empty')}</div>
+        <div className="props-empty">{translate(search.searching || flatScope ? 'assets.search.noMatch' : 'assets.empty')}</div>
       )}
     </div>
   );
@@ -771,7 +884,12 @@ function AssetFolder({ folder, state, actions }: { readonly folder: AssetPanelEn
 
 // What Enter, Space and F2 do to the focused file: the same as a click on it (pick it, tick it, or open
 // a text file), and F2 renames. True when the key did something.
-function itemKey(file: AssetFile, key: string, { props, state }: { readonly props: AssetsPanelProps; readonly state: AssetPanelState }): boolean {
+function itemKey(
+  file: AssetFile,
+  key: string,
+  context: { readonly props: AssetsPanelProps; readonly state: AssetPanelState; readonly showInFolder: ((file: AssetFile) => void) | undefined },
+): boolean {
+  const { props, state } = context;
   if (props.pick) {
     if (key === 'Enter' || key === ' ') {
       props.pick.onPick(file.rel, file);
@@ -790,8 +908,22 @@ function itemKey(file: AssetFile, key: string, { props, state }: { readonly prop
     state.setRenaming(file.rel);
     return true;
   }
-  if (key === 'Enter' && TEXT_EXT.test(file.name)) {
+  if (key === ' ' && state.batch.progress === undefined) {
+    // Space starts a selection with the focused file, as a tick on it would once Select is on.
+    state.batch.setSelected(new Set([file.rel]));
+    state.batch.setSelecting(true);
+    return true;
+  }
+  if (key !== 'Enter') {
+    return false;
+  }
+  if (TEXT_EXT.test(file.name)) {
     props.onOpenFile?.({ rel: file.rel, name: file.name });
+    return true;
+  }
+  // In the All assets grid, Enter on a picture opens the folder it lives in.
+  if (context.showInFolder !== undefined) {
+    context.showInFolder(file);
     return true;
   }
   return false;
@@ -806,6 +938,7 @@ function AssetTile({
   state,
   actions,
   showPath,
+  onShowInFolder,
 }: {
   readonly file: AssetFile;
   readonly view: AssetView;
@@ -814,8 +947,10 @@ function AssetTile({
   readonly props: AssetsPanelProps;
   readonly state: AssetPanelState;
   readonly actions: AssetActions;
-  /** A search result names its folder under its name in the list views, so equal names can be told apart. */
+  /** A file from across folders (All assets, a search) names its folder under its name, so equal names can be told apart. */
   readonly showPath: boolean;
+  /** The All assets grid's way to the file's folder; absent in the folder view, where the file is already in it. */
+  readonly onShowInFolder: ((file: AssetFile) => void) | undefined;
 }) {
   const translate = useTranslate();
   if (!props.pick && state.batch.selecting) {
@@ -848,7 +983,7 @@ function AssetTile({
         ) : (
           <AssetName name={file.name} tailChars={VIEW_METRICS[view].nameTailChars} onDoubleClick={() => state.setRenaming(file.rel)} />
         )}
-        {showPath && view !== 'grid' && <AssetPath file={file} />}
+        {showPath && <AssetPath file={file} title={onShowInFolder === undefined ? undefined : translate('assets.flat.pathTitle', { path: `/${file.rel}` })} />}
         {view === 'list' && <AssetDetail file={file} cache={dimensions} />}
       </div>
       {!props.pick && (
@@ -861,6 +996,9 @@ function AssetTile({
               icon: <CopyIcon size={13} />,
               onSelect: () => void copyLink(localAssetLink(file.rel), translate, props.showToast),
             },
+            ...(onShowInFolder === undefined
+              ? []
+              : [{ label: translate('assets.tile.showInFolder'), icon: <FolderOpenIcon size={13} />, onSelect: () => onShowInFolder(file) }]),
             ...(convertible(file) ? conversionMenu(file, state.batch, translate) : []),
             { label: translate('assets.tile.replace'), icon: <UploadIcon size={13} />, onSelect: () => actions.replace(file) },
             {

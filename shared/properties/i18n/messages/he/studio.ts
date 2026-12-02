@@ -64,6 +64,7 @@ export const messages = {
   'studio.collab.takeOver': 'השתלטות',
   'studio.component.packageReadOnly': 'רכיבי חבילות הם לקריאה בלבד. אפשר לערוך את מאפייני ה־instance בדף.',
   'studio.components.createInSource': 'יש ליצור תבניות רכיבים במקור הפרויקט.',
+  'studio.dataFile.tooLarge': 'הקובץ הזה גדול מדי לשמירה מ־Studio (עד {size} MB)',
   'studio.draft.queueFull': 'תור שמירת הטיוטות מלא. יש להפסיק להקליד ולנסות שוב.',
   'studio.gateway.unavailable': 'ה־Studio עדיין לא זמין. הגדרת הפריסה עדיין מתבצעת.',
   'studio.header.backToPage': 'חזרה לדף',

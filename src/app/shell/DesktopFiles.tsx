@@ -32,15 +32,26 @@ const PAGE_FILE = /\.(astro|md|mdx)$/i;
  * follows an edit or a commit made anywhere), and a way to open a changed file there, for a role that has that panel.
  */
 export function useGitChangesHost(app: ShellView): { readonly changesSignal: string; readonly onOpenFile: ((path: string) => void) | undefined } {
+  const changesSignal = useFilesView(app.project.path).git.answer;
+  return { changesSignal, onOpenFile: useOpenInFiles(app) };
+}
+
+/**
+ * Opens a project file, named project-relative, in the Files panel: the panel takes the left side, the tree opens down
+ * to the file and the editor shows it from its first line. The panel the person came from keeps its state, so its rail
+ * button takes them back. Absent for a role without the Files panel, so the controls that would call it are not drawn.
+ */
+export function useOpenInFiles(app: ShellView): ((path: string) => void) | undefined {
   const role = useCurrentRole();
   const projectPath = app.project.path;
-  const changesSignal = useFilesView(projectPath).git.answer;
   const { setLeftTab } = app;
-  const onOpenFile = (path: string): void => {
+  if (!canRailTab(role, 'files')) {
+    return undefined;
+  }
+  return (path: string): void => {
     setLeftTab('files');
     revealInFiles(projectPath, parseExplorerPath(path), 'file');
   };
-  return { changesSignal, onOpenFile: canRailTab(role, 'files') ? onOpenFile : undefined };
 }
 
 export function FilesTab({ app }: { readonly app: ShellView }) {

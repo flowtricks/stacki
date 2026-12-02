@@ -3,6 +3,13 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
+  'structure.code.expressionTip': 'Code that draws part of this page. Edit it in the Code panel.',
+  'structure.code.functionTip': 'Code that runs before this markup is drawn',
+  'structure.code.functionTipAround': 'Code that runs as this markup is drawn, and chooses what it shows',
+  'structure.code.label': 'Code',
+  'structure.code.returnedFixed': 'Code returns this markup, so it can’t be removed, moved or copied here. Change it in the Code panel.',
+  'structure.code.tip': 'Code that runs before this loop’s items are drawn',
+  'structure.code.tipAround': 'Code that runs as this loop draws its items, and chooses what each one shows',
   'structure.collapseAll': 'Collapse all',
   'structure.cond.and': 'and',
   'structure.cond.if': 'if {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} Near {near}',
   'structure.expandAll': 'Expand all',
   'structure.frontmatter': 'Frontmatter',
+  'structure.function.label': 'Code block',
+  'structure.function.tip': 'Markup that code draws. Edit the markup here, and the code in the Code panel.',
   'structure.imports': { one: '1 import', other: '{count} imports' },
   'structure.menu.convertTo': 'Convert to',
   'structure.menu.copy': 'Copy',

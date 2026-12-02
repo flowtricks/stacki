@@ -1,0 +1,15 @@
+---
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  heading: string;
+  names: string[];
+  scene: { src: ImageMetadata | string; alt?: string };
+  options?: { title: string; featured?: boolean; count?: number; tone?: 'warm' | 'cool' };
+}
+const { heading, names, scene, options } = Astro.props;
+---
+<figure>
+  <img src={typeof scene.src === 'string' ? scene.src : scene.src.src} alt={scene.alt} />
+  <figcaption>{heading} {names.join(', ')} {options?.title}</figcaption>
+</figure>

@@ -1,4 +1,12 @@
 import { assert } from '../../../shared/core/assert';
+import { pickerTree } from './pickerImports';
+import { LIMITS } from '../../../shared/core/limits';
+import { clipboardBlocks, clipboardContent, looksLikeMarkdown } from '../../../shared/page/paste/pasteSource';
+import { writePaste } from '../../../shared/page/paste/pasteWrite';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { Translator } from '../../lib/i18n/localeContext';
+import { pastedMarkdownHTML } from '../../../shared/page/paste/pasteMarkdown';
+import { reportPastedImagesFailed } from '../../ui/pastedImages';
 import Popup from '../../ui/Popup';
 import { dataPickerPosition } from './dataPickerPosition';
 import React, { useEffect, useRef, useState } from 'react';
@@ -7,11 +15,13 @@ import DataPicker from './DataPicker';
 import type { DataPickerProps } from './DataPicker';
 import type { DataOrigin } from './dataPickerModel';
 import type { NewPropHost } from './newPropModel';
-import { dataTree } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataSuggest';
 import type { ImportNeed } from '../../editor/dataSample';
 import { resolvePick } from '../../editor/bindings';
 import { deleteChipAtCaret } from './chipKeys';
+import { richCopySelection, richPasteChips } from './richChipClipboard';
+import { markSelectedChips, richChipPress } from './richChipSelection';
+import './richChipSelection.css';
 import { insertAtRange } from './fieldFocus';
 import { CARET_BREAK_ATTRIBUTE, LITERAL_ATTRIBUTE, isDOMElement, nodesToHtml, isChippable, withoutTrailingBreaks } from './richContentModel';
 import type { InlineNode } from './richContentModel';
@@ -52,6 +62,8 @@ interface ChipMenu {
 export default function RichContent({ nodes, onChange, bindContext, insertRef }: RichContentProps) {
   const state = useRichState();
   const { hostRef } = state;
+  const translate = useTranslate();
+  const plainPaste = useRef(false);
   const emit = () => richEmit(state, onChange);
   const { onChipMouseDown, pickExpr } = richChipActions(state, emit);
   useRichSync(nodes, state);
@@ -71,16 +83,35 @@ export default function RichContent({ nodes, onChange, bindContext, insertRef }:
         spellCheck={false}
         onBlur={onBlur}
         onInput={emit}
-        // Plain text only: a paste from a page or a document would bring its
-        // fonts, sizes and markup into the content. Its line breaks stay as
-        // the <br> this field writes for Enter.
+        // This field holds one run of words: a rich paste keeps its words, marks and links, its blocks as lines and
+        // none of its styles or images. Plain words, and a ⇧⌘V paste, come in exactly as they are, their line breaks
+        // as the <br> this field writes for Enter.
         onPaste={(event) => {
           event.preventDefault();
-          document.execCommand('insertHTML', false, plainPasteHTML(event.clipboardData.getData('text/plain')));
+          const plain = plainPaste.current;
+          plainPaste.current = false;
+          // A paste of words copied from a Content field brings its chips back (richChipClipboard.ts).
+          if (plain || !richPasteChips(event.clipboardData)) {
+            pasteInline(event.clipboardData, { plain, translate });
+          }
           emit();
+        }}
+        // A copy or cut writes each chip as its {expression}, and Stacki's own payload beside it, so the chips come along.
+        onCopy={(event) => {
+          if (hostRef.current !== null && richCopySelection(hostRef.current, event.clipboardData)) {
+            event.preventDefault();
+          }
+        }}
+        onCut={(event) => {
+          if (hostRef.current !== null && richCopySelection(hostRef.current, event.clipboardData)) {
+            event.preventDefault();
+            document.execCommand('delete');
+            emit();
+          }
         }}
         onMouseDown={onChipMouseDown}
         onKeyDown={(event) => {
+          plainPaste.current = (event.metaKey || event.ctrlKey) && event.shiftKey && event.code === 'KeyV';
           // Keep formatting shortcuts local; Enter inserts <br> (inline field).
           if (event.key === 'Enter') {
             event.preventDefault();
@@ -309,7 +340,12 @@ function useRichCaret(state: RichState): void {
     const onSelectionChange = () => {
       const element = hostRef.current;
       const selection = window.getSelection();
-      if (!element || !selection?.rangeCount) {
+      if (!element) {
+        return;
+      }
+      // Chips inside the selection show a fill; they are unmarked as soon as it leaves them.
+      markSelectedChips(element);
+      if (!selection?.rangeCount) {
         return;
       }
       const range = selection.getRangeAt(0);
@@ -417,20 +453,18 @@ function richApplyLinkField(state: RichState, emit: () => void): void {
 }
 function richChipActions(state: RichState, emit: () => void) {
   const { chipMenu, setChipMenu } = state;
-  // Clicking a chip offers the other values in scope. mousedown rather than
-  // click, and preventDefault, so the caret never lands inside the chip.
+  // Clicking a chip offers the other values in scope. A press that moves instead selects from
+  // the chip, and a Shift, double or triple click is a selection too (richChipSelection.ts).
   const onChipMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-    const ElementType = event.currentTarget.ownerDocument.defaultView?.Element;
-    const chip = ElementType && event.target instanceof ElementType ? event.target.closest('.expr-chip') : undefined;
-    if (!chip) {
-      return;
-    }
-    event.preventDefault();
-    const rect = chip.getBoundingClientRect();
-    setChipMenu({
-      chip,
-      ...dataPickerPosition(rect),
-      current: (chip.getAttribute('data-expr') || '').replace(/^\{|\}$/g, ''),
+    richChipPress(event.nativeEvent, event.currentTarget, {
+      onClick: (chip) => {
+        const rect = chip.getBoundingClientRect();
+        setChipMenu({
+          chip,
+          ...dataPickerPosition(rect),
+          current: (chip.getAttribute('data-expr') || '').replace(/^\{|\}$/g, ''),
+        });
+      },
     });
   };
 
@@ -469,7 +503,7 @@ function RichChipMenu({
       style={{ left: chipMenu.left, top: chipMenu.top, width: chipMenu.width }}
     >
       <DataPicker
-        tree={dataTree(bindContext || {})}
+        tree={pickerTree(bindContext || {})}
         current={chipMenu.current}
         entries={bindContext?.entryNav ?? undefined}
         {...(bindContext?.onStepItem ? { onStepItem: bindContext.onStepItem } : {})}
@@ -549,6 +583,40 @@ function useRichBlur(state: RichState): () => void {
       setBubble((bubble) => (linkMode ? bubble : undefined));
     }, 150);
   };
+}
+
+function pasteInline(data: DataTransfer, options: { readonly plain: boolean; readonly translate: Translator }): void {
+  const clipboard = clipboardContent(data);
+  if (options.plain || (clipboard.html === '' && !looksLikeMarkdown(clipboard.text))) {
+    document.execCommand('insertHTML', false, plainPasteHTML(clipboard.text));
+    return;
+  }
+  const blocks = clipboardBlocks(clipboard, { parser: new DOMParser(), markdownHTML: pastedMarkdownHTML });
+  const written = writePaste(blocks, { blocks: 'inline', tables: 'lines', markdown: false, image: () => ({ kind: 'drop' }) }, 'inline');
+  if (written.html !== '') {
+    document.execCommand('insertHTML', false, literalBraces(written.html));
+  }
+  reportPastedImagesFailed(written.dropped, options.translate);
+}
+
+// Braces that are pasted are words, never a binding: each run of text holding one is marked as literal.
+function literalBraces(html: string): string {
+  const holder = document.createElement('template');
+  holder.innerHTML = html;
+  const walker = holder.content.ownerDocument.createTreeWalker(holder.content, NodeFilter.SHOW_TEXT);
+  const texts: Node[] = [];
+  for (let node = walker.nextNode(); node !== null && texts.length < LIMITS.treeNodesMax; node = walker.nextNode()) {
+    if (/[{}]/.test(node.textContent ?? '')) {
+      texts.push(node);
+    }
+  }
+  for (const text of texts) {
+    const literal = holder.content.ownerDocument.createElement('span');
+    literal.setAttribute(LITERAL_ATTRIBUTE, '');
+    text.parentNode?.replaceChild(literal, text);
+    literal.append(text);
+  }
+  return holder.innerHTML;
 }
 
 /** Pasted text as markup that holds only its characters and its line breaks. */

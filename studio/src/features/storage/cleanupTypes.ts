@@ -1,4 +1,4 @@
-import { managedAsset } from '../assets/assetStateTypes';
+import { uploadedFile } from '../assets/assetStateTypes';
 import { record, string } from '../../shared/validation';
 export interface StoredEntry {
   readonly key: string;
@@ -26,7 +26,7 @@ export interface CleanupReport {
   readonly candidates: readonly CleanupCandidate[];
 }
 export function assetPath(value: unknown) {
-  return managedAsset(value);
+  return uploadedFile(value);
 }
 export function parseEntries(value: unknown): StoredEntry[] {
   if (!Array.isArray(value) || value.length > 10_000) {

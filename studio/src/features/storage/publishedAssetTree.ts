@@ -1,4 +1,4 @@
-import { MEDIA_EXT } from '../assets/assetStateTypes';
+import { storedUpload } from '../assets/assetStateTypes';
 import { record, string, filePath } from '../../shared/validation';
 export function publishedAssetTree(value: unknown) {
   const tree = record(value);
@@ -9,7 +9,7 @@ export function publishedAssetTree(value: unknown) {
   return entries.flatMap((input) => {
     const entry = record(input);
     const file = string(entry['path'], 1000);
-    if (!/^(src|public)\//.test(file) || !MEDIA_EXT.test(file) || entry['type'] === 'tree') {
+    if (!/^(src|public)\//.test(file) || !storedUpload(file) || entry['type'] === 'tree') {
       return [];
     }
     if (entry['type'] !== 'blob' || !['100644', '100755'].includes(string(entry['mode'], 10))) {

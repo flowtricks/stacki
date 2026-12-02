@@ -143,6 +143,9 @@ function renamedNode(node: EditorNode, from: string, to: string, depth: number):
     }
     case 'expr':
       return below({ ...node, value: rename(node.value) });
+    case 'function':
+      // A function's code reads the loop's names as freely as its markup (renameSites in shared/engine/loopScope.ts).
+      return below({ ...node, parts: node.parts.map(rename) });
     case 'cond':
       return below({ ...node, test: rename(node.test) });
     case 'text':
@@ -226,12 +229,19 @@ function findPath(nodes: readonly EditorNode[], id: string, trail: readonly Edit
   return undefined;
 }
 
-// The loop variables in scope at a node: every enclosing map's item/index.
-export function loopVarsAt(nodes: readonly EditorNode[], id: string): string[] {
+// The loop variables in scope at a node: every enclosing map's item/index, and
+// the names `declaredIn` says its callback's code declares before the markup
+// (`const label = …`; templateCodeNames in templateCodeRow.ts). A node moved or
+// pasted out of the loop loses its bindings to all of them: a `{label}` left
+// behind is the same ReferenceError a `{item.title}` would be. The reader is
+// passed in so this module, which the renderer loads at startup, never loads the
+// parser that reads the code.
+export function loopVarsAt(nodes: readonly EditorNode[], id: string, declaredIn: (node: EditorNode) => readonly string[] = () => []): string[] {
   const path = findPath(nodes, id, [], 0) ?? [];
   const vars = path.slice(0, -1).flatMap((node) => {
     const head = node.kind === 'map' ? parseLoopHead(node.head) : undefined;
-    return [head?.item, head?.index].filter((name): name is string => Boolean(name));
+    const declared = node.kind === 'map' || node.kind === 'function' ? declaredIn(node) : [];
+    return [head?.item, head?.index, ...declared].filter((name): name is string => Boolean(name));
   });
   return [...new Set(vars)];
 }
@@ -319,6 +329,9 @@ function strippedOwn(node: EditorNode, active: readonly string[], reads: (code: 
     }
     case 'map':
       return strippedLoop(node, active, reads);
+    case 'function':
+      // Its code reading a lost name would throw: placeholder text, as for an expression (stripEdits on the bytes).
+      return node.parts.some(reads) ? { node: { id: node.id, kind: 'text', value: UNBOUND_TEXT }, removed: 1, below: [] } : { node, removed: 0, below: active };
     case 'cond':
       // A condition on a variable that's gone would throw; false keeps the
       // markup and renders the else branch.

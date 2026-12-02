@@ -72,6 +72,10 @@ export function canStudioPanel(role: RoleView, panel: string | undefined): boole
     return true;
   }
   assert(panel.length > 0, 'A panel id is never empty');
+  // Settings shows for anyone with one of its views here: the project's Secrets and MCP, or robots.txt and Sitemap.
+  if (panel === 'projectSettings') {
+    return canPanel(role, panel) || can(role, 'panel:searchFiles');
+  }
   return canPanel(role, panel === 'collections' ? 'cms' : panel);
 }
 

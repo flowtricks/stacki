@@ -1,0 +1,51 @@
+// Polish `configVite` strings (Settings > Config). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/configVite';
+
+export const messages = {
+  'configVite.alias': 'Skróty importów',
+  'configVite.aliasHelp': 'Krótkie nazwy folderów, na przykład @components → /src/components, żeby importy były krótkie.',
+  'configVite.allowedHosts': 'Dozwolone adresy serwera deweloperskiego',
+  'configVite.allowedHostsHelp': 'Inne nazwy, na które odpowiada serwer deweloperski Vite, na przykład mysite.test.',
+  'configVite.assetsInlineLimit': 'Osadzaj małe pliki (bajty)',
+  'configVite.assetsInlineLimitHelp': 'Obrazy i czcionki mniejsze niż ta wartość trafiają do CSS lub skryptu zamiast być osobnymi plikami.',
+  'configVite.chunkSizeWarning': 'Ostrzeżenie o dużym skrypcie (kB)',
+  'configVite.chunkSizeWarningHelp': 'Budowanie ostrzega o każdym skrypcie większym niż ta wartość. Nic to nie zmienia w witrynie.',
+  'configVite.cssCodeSplit': 'Dziel CSS na strony',
+  'configVite.cssCodeSplitHelp': 'Każda strona ładuje tylko używane style. Wyłączone umieszcza wszystkie style w jednym pliku.',
+  'configVite.cssMinify': 'Minifikuj CSS',
+  'configVite.cssMinifyHelp': 'Zmniejsza arkusze stylów. Domyślnym narzędziem jest Lightning CSS.',
+  'configVite.cssTarget': 'Obsługa CSS w przeglądarkach',
+  'configVite.cssTargetDefault': 'Tak jak JavaScript',
+  'configVite.cssTargetHelp':
+    'Starsze przeglądarki, dla których pisany jest CSS, na przykład safari15.4. Nowszy CSS jest przepisywany, żeby te przeglądarki go rozumiały.',
+  'configVite.cssTransformer': 'Procesor CSS',
+  'configVite.cssTransformerHelp': 'Narzędzie, które przetwarza Twój CSS podczas budowania: PostCSS lub Lightning CSS.',
+  'configVite.devSourcemap': 'Mapy źródeł CSS w podglądzie',
+  'configVite.devSourcemapHelp': 'Narzędzia przeglądarki pokazują, z jakiego pliku i wiersza pochodzi każdy styl podczas podglądu.',
+  'configVite.minify': 'Minifikuj JavaScript',
+  'configVite.minifyHelp': 'Zmniejsza skrypty. Domyślnym narzędziem jest Oxc.',
+  'configVite.optimizeExclude': 'Pomiń wstępne pakowanie',
+  'configVite.optimizeExcludeHelp': 'Pakiety, które podgląd ma ładować bez zmian. Użyj, gdy pakiet przestaje działać po wstępnym pakowaniu.',
+  'configVite.optimizeInclude': 'Pakiety do wstępnego pakowania',
+  'configVite.optimizeIncludeHelp': 'Pakiety przygotowywane z wyprzedzeniem, żeby podgląd startował i przeładowywał się szybciej.',
+  'configVite.plugins': 'Wtyczki Vite',
+  'configVite.pluginsHelp': 'Wtyczki, które Twój astro.config dodaje do Vite, na przykład Tailwind. To kod, więc tutaj są tylko wypisane.',
+  'configVite.proxy': 'Proxy podglądu',
+  'configVite.proxyHelp': 'Przekazuje niektóre żądania podglądu do innego serwera, na przykład API. Zapisywane jako kod.',
+  'configVite.reportCompressedSize': 'Raportuj rozmiary po kompresji',
+  'configVite.reportCompressedSizeHelp': 'Wypisuje rozmiar każdego pliku po kompresji po zbudowaniu. Wyłączone nieco przyspiesza duże budowania.',
+  'configVite.sourcemap': 'Mapy źródeł',
+  'configVite.sourcemap.file': 'Osobne pliki',
+  'configVite.sourcemap.hidden': 'Pliki, bez powiązania',
+  'configVite.sourcemap.inline': 'Wewnątrz każdego skryptu',
+  'configVite.sourcemapHelp':
+    'Wiąże zbudowane skrypty z Twoim kodem na potrzeby debugowania. Każdy może je odczytać, więc dla publicznej witryny zostaw wyłączone.',
+  'configVite.ssrExternal': 'Trzymaj poza budowaniem serwera',
+  'configVite.ssrExternalHelp': 'Pakiety ładowane bez zmian, gdy strony są tworzone na żądanie.',
+  'configVite.ssrNoExternal': 'Dołącz do budowania serwera',
+  'configVite.ssrNoExternalHelp': 'Pakiety wbudowane w kod serwera zamiast ładowane z node_modules.',
+  'configVite.target': 'Obsługa JavaScript w przeglądarkach',
+  'configVite.targetHelp':
+    'Starsze przeglądarki, dla których pisane są skrypty, na przykład es2020 lub safari15.4. Nowsza składnia jest dla nich przepisywana.',
+} as const satisfies CatalogOf<MessageKey>;

@@ -230,11 +230,10 @@ export function namesUsedIn(nodes: readonly TreeView[] | undefined): Set<string>
           out.add(name);
         }
       }
-      if (node.body !== undefined) {
-        for (const line of node.body) {
-          for (const name of identifiersIn(line)) {
-            out.add(name);
-          }
+      // Statements a loop's callback or a function in the template runs read names as freely as its markup.
+      for (const line of [...(node.body ?? []), ...(node.bodyParts ?? []), ...(node.parts ?? [])]) {
+        for (const name of identifiersIn(line)) {
+          out.add(name);
         }
       }
       for (const value of Object.values(node.props || {})) {

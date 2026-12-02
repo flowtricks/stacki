@@ -142,7 +142,7 @@ export const messages = {
   'git.conflict.yourEdit': 'Deine Änderung',
   'git.conflict.yourEdits': 'Deine Änderungen',
   'git.discard.body':
-    'Die Datei geht zurück auf den Stand der letzten gespeicherten Version. Alles, was du seitdem darin geändert hast, geht verloren, und das lässt sich nicht rückgängig machen.',
+    'Die Datei geht zurück auf den Stand des letzten Commits. Alles, was du seitdem darin geändert hast, geht verloren, und das lässt sich nicht rückgängig machen.',
   'git.discard.confirm': 'Änderungen verwerfen',
   'git.discard.done': 'Änderungen an {name} verworfen',
   'git.discard.title': 'Änderungen an {name} verwerfen?',
@@ -217,7 +217,7 @@ export const messages = {
   'git.file.moved.why': 'Diese Datei wurde verschoben oder umbenannt',
   'git.file.new': 'Neu',
   'git.file.new.inVersion': 'Neu in dieser Version',
-  'git.file.new.why': 'Diese Datei ist neu – sie ist nicht in der zuletzt gespeicherten Version',
+  'git.file.new.why': 'Diese Datei ist neu – sie ist nicht im letzten Commit',
   'git.file.unknownWhy': 'Git nennt das „{status}“',
   'git.publish.checkingCli': 'GitHub CLI wird geprüft …',
   'git.publish.cliMissing': 'GitHub CLI (gh) ist nicht installiert. Installiere es von cli.github.com und führe dann gh auth login aus.',
@@ -256,6 +256,11 @@ export const messages = {
   'git.pull.unavailable': 'GitHub konnte nicht geprüft werden. Es wird automatisch erneut versucht. {message}',
   'git.pull.upToDate': 'Bereits auf dem Stand von GitHub',
   'git.reminder.chip': 'Seit {duration} ungespeicherte Änderungen',
+  'git.reminder.dot.due': 'Zeit für eine Version: {reason}',
+  'git.reminder.dot.pending': 'Änderungen noch nicht in einer Version gespeichert',
+  'git.reminder.hint.due': 'Farbiger Punkt: Es hat sich viel Arbeit angesammelt. Speichere sie am besten als Version.',
+  'git.reminder.hint.pending':
+    'Grauer Punkt: Du hast Änderungen, die noch nicht in einer Version gespeichert sind. Er ändert nach einer Stunde oder bei {lines} geänderten Zeilen die Farbe.',
   'git.reminder.lines': { one: '{count} geänderte Zeile noch nicht gespeichert', other: '{count} geänderte Zeilen noch nicht gespeichert' },
   'git.restore.fileBodyFinal':
     'Sie geht zurück auf den Stand von „{subject}“. Deine aktuelle Version der Datei wird ersetzt, und das lässt sich nicht rückgängig machen.',

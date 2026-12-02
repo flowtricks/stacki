@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Denetim ekle',
+  'auditsUi.add.title': 'Kendi denetimini ekle: boş başla ya da bir örnekle',
   'auditsUi.after': 'Sonra',
   'auditsUi.again': 'Yeniden denetle',
   'auditsUi.before': 'Önce',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Tümünü AI’a gönder',
   'auditsUi.menu.showIgnored': 'Yok sayılanları göster ({count})',
   'auditsUi.more': 'Daha fazla',
+  'auditsUi.off.builtIn': 'Yerleşik',
+  'auditsUi.off.builtInTitle': 'Yerleşik denetimler Stacki ile birlikte geldiği için silinemez. Kapalı bırakabilir veya anahtarıyla yeniden açabilirsin.',
+  'auditsUi.off.group': 'Kapalı ({count})',
+  'auditsUi.off.groupTitle': 'Kapalı denetimler, yeniden açana kadar hiçbir şeyi denetlemez',
+  'auditsUi.off.toast': 'Denetim kapatıldı',
   'auditsUi.options': 'Denetim seçenekleri',
   'auditsUi.perf.allPages': 'Tüm sayfalar',
   'auditsUi.perf.error.stopped': 'Sayfa yüklenmeyi durdurdu.',

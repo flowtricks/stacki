@@ -1,0 +1,13 @@
+/* A web source's quiet stale tag beside Refresh, the same for a sheet, an API and a feed. A fill, never a border. */
+.cms-web-stale-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: default;
+}

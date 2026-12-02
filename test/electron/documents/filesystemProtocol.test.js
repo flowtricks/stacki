@@ -122,11 +122,25 @@ test('continuous readers see whole versions only, never a torn or empty file', a
     await new Promise((resolve) => reader.stdout.once('data', resolve));
     const documents = realHost();
     let base = sha256(versions[0]);
+    let applied = 0;
     for (const version of versions.slice(1)) {
       const report = documents.writeText(file, version, base);
-      assert.equal(report.tag, 'applied');
-      base = report.checksum;
+      if (report.tag === 'applied') {
+        applied += 1;
+        base = report.checksum;
+        continue;
+      }
+      // Windows refuses to replace a file another process has open. The save retries the
+      // rename while the reader lets go (replaceRetry.ts), but a reader that never stops
+      // can outlast the bound; then the save is refused whole, in plain words, and the
+      // file keeps the version before it.
+      assert.equal(process.platform, 'win32', `only Windows refuses a replace under a reader: ${JSON.stringify(report)}`);
+      assert.equal(report.tag, 'rejected');
+      assert.equal(report.reason, 'write-failed');
+      assert.match(report.message, /Another program is using page\.astro/);
+      assert.equal(sha256(fs.readFileSync(file)), base, 'a refused save leaves the previous version');
     }
+    assert.ok(applied > 0, 'saves apply while the reader reads');
     reader.stdin.end();
     await new Promise((resolve) => reader.on('exit', resolve));
     const known = new Set(versions.map(sha256));

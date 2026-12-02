@@ -1,0 +1,116 @@
+# Packages
+
+Settings > Packages (⌥H), in Desktop. The approved plan is the packages stage of the fonts, site settings and
+packages plan, with the owner's "Project health" addendum (owner approval, 2026-12-01): a designer-friendly view of
+the project's packages and health, and one change at a time, safe by default.
+
+## Layout
+
+| Part | Where |
+|---|---|
+| Contract, parsers, limits, versions, health rows, glossary | `shared/properties/packages/` |
+| Reading package.json, lockfiles and node_modules; uses; registry; plan; runs; undo | `electron/project/packages/` (one `PackagesService`) |
+| The one safe installer (also the sitemap setup's) | `electron/project/packages/packageInstaller.ts`, `packageCommands.ts` |
+| Package manager detection (bounded to the workspace or repository) | `electron/project/packageManager.ts` |
+| Screen, Project health, list, Add a package, Review changes | `src/features/packages/`, behind `PackagesHost` (`src/lib/packagesHost.ts`) |
+| Desktop host | `electron/handlers/packagesHandlers.ts`, `src/ipc/packagesBridge.ts`, `src/app/shell/DesktopPackages.tsx` |
+| Preview restart seam (a no-op until preview auto-restart lands) | `electron/lib/previewRestart.ts` |
+
+## What it reads (offline)
+
+- package.json's `dependencies` and `devDependencies`, as written.
+- The lockfile of the manager the project uses: npm's `package-lock.json` (versions 1 to 3), pnpm's
+  `pnpm-lock.yaml`, Yarn's `yarn.lock` (classic and 2+) and Bun's `bun.lock`; Bun's binary `bun.lockb` gives direct
+  packages only. Read as data, never by running a manager (`lockfiles.ts`).
+- node_modules: each direct package's own description, peers, Node.js range and commands.
+- Where each is used: astro.config's integrations and adapter (the shared config engine), imports of config
+  files, imports in `src/` code and `@import` in styles, and package.json scripts that run a package's command.
+  "No direct use found" is said, never "unused"; a search cut short by its bound says so.
+- Node.js on this computer (as the preview runs it) and the manager's own version.
+
+Groups: **Runs your website** (glossary, or used by the site), **Helps build it** (glossary tools, or a dev
+dependency), **Not recognized**. Descriptions: a translated glossary first, then the package's own text, labelled.
+
+## Project health
+
+Drawn as one status pill and a detail popover (docs/packages-screen.md): problems first, then one line each for
+Astro, package updates and security, each with its own state and time (`healthChecks.ts`). The rows below are
+`projectHealth()`'s, which the detail's problem lines and the summary counts are built from.
+
+One calm line when nothing needs a look: "Everything is up to date" only after an update check, otherwise "Nothing
+needs attention" with the offers to check. Rows, in order: security warnings; Node.js missing or too old for the
+installed Astro (`engines.node`), with how to update it (Stacki never installs Node.js); Astro missing; the package
+manager (not found, conflicting lockfiles, no lockfile, not installed); packages that need a look (peers, Node.js);
+a newer Astro ("Your site runs on Astro 7.4. A newer version, 7.5, is available.", Update); other updates counted;
+then quiet offers (changes are npm-only for this manager, updates not checked, security off). Worked out by the pure
+`projectHealth()` so Studio can show the same rows.
+
+## Online checks
+
+Off until the person allows each one, per project and per computer (kept in the app's data folder, never in the
+project; a project file cannot give consent). A one-time notice says who is asked, that they see the network
+address, and lists what will be sent. The notice is shown once per person (remembered in the app's local storage,
+as the Fonts screen remembers its Fontsource notice; `src/features/packages/registryNotice.ts`); on a later
+project the screen allows the host's per-project record quietly, and only when the person acts (Add, Check for
+updates, Turn on).
+
+| Check | Asks | Sends |
+|---|---|---|
+| Updates, search, a package's details | `registry.npmjs.org` (`/<name>/latest`, `/-/v1/search`), `api.npmjs.org` downloads | Package names, or the typed search |
+| Deprecated flags for search results | `/<name>/latest` for the results on screen (at most 20, four at a time, within 10 s; `packages:flags`) | Those names |
+| First publish date ("Very new") | `/<name>`, the package's full document, for the one package being opened (capped at 4 MiB) | That name |
+| Security | npm's advisory service, `POST /-/npm/v1/security/advisories/bulk` | Names and installed versions of public packages only |
+
+Never `npm audit` (it can send the project's name, its tree, platform and tool versions). Private, local, Git and
+workspace packages are never sent; a package the lockfile cannot place is "Not checked". Everything goes through
+safeFetch (public https only, bounded replies, fixed headers saying only that it is Stacki). A redirect is never
+followed: any 3xx from either host is an error, so a name only ever reaches `registry.npmjs.org` and `api.npmjs.org`.
+
+Why the full document for the first publish date: neither `/<name>/latest` nor a search result has it (a search
+result's `date` is the newest version's). It is read only for the package the person opens; a document over 4 MiB
+means a long history, so the package is not "very new" and nothing more is read. Cautions in Add a package are
+quiet and never block: Very new (first published under 14 days ago), Few downloads (under 500 a week), Deprecated,
+Runs a setup step, and Needs its setup step to work (sharp, esbuild and other known native packages).
+
+## Changes
+
+One package at a time (no Update all), on Desktop only, npm with a lockfile only for now; other managers,
+workspaces and projects without a lockfile are look-only and say why. A change needs package.json and the lockfile
+to have no unsaved changes against History (or no repository at all).
+
+1. **Review changes**: the steps, the exact command, package.json as npm will write it and astro.config when an
+   integration is switched on, a major version flagged ("may change how your site works"), install scripts
+   blocked unless switched on for this install (the tip says why).
+2. **Save point**: other unsaved work is saved first as one commit through the app's own commit path.
+3. **Install** with `--ignore-scripts` (Yarn 2+: `YARN_ENABLE_SCRIPTS=false`), `--no-audit --no-fund`, the version
+   prefix written explicitly. Bounded (10 minutes) and cancellable.
+4. **Integration**: switched on in astro.config through `addIntegration` (the document actors write it). When the
+   config cannot be safely extended the review says "Set in code" and shows the lines to add.
+5. **Test build**: the project's own `astro build` into a temporary folder (the site's `dist` is never touched),
+   bounded and cancellable.
+6. **Kept**, joining the app's undo, and the preview is asked to restart. **Or put back** on any failure, cancel or
+   timeout: astro.config, package.json and lockfiles written back, then the manager's install with scripts blocked,
+   so node_modules matches; after a failed build the site is built once more to say whether it built before. When
+   putting back cannot finish, the files that differ are named and the toast says to run `npm install`.
+
+Undo and redo are runs of their own (put the files back, reinstall). Neither can reverse what an install script
+did. Progress shows as a status toast with Cancel and Show output, and a bar on the screen; the output view keeps
+the run's last 64 KiB.
+
+The sitemap and robots.txt setup installs through the same installer (it used to restore package.json and the
+lockfiles only, with scripts allowed).
+
+## Who may do what
+
+`panel:packages` shows the screen (not in the client defaults). Planning, running and cancelling a change also
+need `code:edit`; without it the screen only looks and says why. Desktop does not enforce roles; the service takes
+the caller's permissions.
+
+## Not built yet
+
+- Studio: no screen yet (status only by design; the shared contract and `projectHealth()` are in its shared
+  sources). Studio never runs a package manager.
+- Changes with pnpm, Yarn and Bun (look only), workspaces, and packages from Git, local folders or aliases.
+- The preview restart: `requestPreviewRestart()` is a no-op until preview auto-restart lands.
+- Not verified against the live services: the registry's search reply's `downloads` field, the advisory service's
+  reply shape (both parsed defensively, tested against stored shapes), and real installs (tests use a stand-in npm).

@@ -10,6 +10,8 @@ export const messages = {
   'dialog.open.cmsFile.title': '파일 선택',
   'dialog.open.cmsImage.filter': '이미지',
   'dialog.open.cmsImage.title': '이미지 선택',
+  'dialog.open.fonts.filter': '글꼴',
+  'dialog.open.fonts.title': '글꼴 파일 선택',
   'dialog.open.mediaUpload.title': '미디어 업로드',
   'dialog.open.project.title': 'Astro 프로젝트 열기',
   'dialog.open.projectFile.title': '이 프로젝트에서 파일 선택',

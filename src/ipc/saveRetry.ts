@@ -1,5 +1,9 @@
-// Windows readers can briefly deny an atomic replacement. Retry only a reply
-// proving this request did not write; uncertain writes and conflicts stay manual.
+// Windows readers can briefly deny a step of a save. The atomic replace's rename
+// is retried in main already (electron/documents/replaceRetry.ts), and a hold that
+// outlasts that bound comes back in plain words, so it is not resent from here; this
+// retries the refusals that still carry a system code (staging the temporary file,
+// taking the lock). Retry only a reply proving this request did not write;
+// uncertain writes and conflicts stay manual.
 import type { EditBatchRequest, EditRequest } from '../../shared/engine/editRequest';
 import type { PageEdited, PageEditError } from '../../shared/ipc/pageSave';
 import type { Result } from '../../shared/core/result';

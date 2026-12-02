@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Audit toevoegen',
+  'auditsUi.add.title': 'Voeg een eigen audit toe: begin leeg of met een voorbeeld',
   'auditsUi.after': 'Na',
   'auditsUi.again': 'Opnieuw auditen',
   'auditsUi.before': 'Voor',
@@ -92,6 +94,12 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Alles naar AI sturen',
   'auditsUi.menu.showIgnored': 'Genegeerde tonen ({count})',
   'auditsUi.more': 'Meer',
+  'auditsUi.off.builtIn': 'Ingebouwd',
+  'auditsUi.off.builtInTitle':
+    'Ingebouwde audits horen bij Stacki en kunnen daarom niet worden verwijderd. Laat hem uit, of zet hem weer aan met de schakelaar.',
+  'auditsUi.off.group': 'Uitgeschakeld ({count})',
+  'auditsUi.off.groupTitle': 'Uitgeschakelde audits controleren niets totdat je ze weer inschakelt',
+  'auditsUi.off.toast': 'Audit uitgeschakeld',
   'auditsUi.options': 'Auditopties',
   'auditsUi.perf.allPages': 'Alle pagina’s',
   'auditsUi.perf.error.stopped': 'De pagina is gestopt met laden.',

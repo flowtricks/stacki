@@ -34,6 +34,7 @@ const noPayload = new Set([
   'git:repositories',
   'project:openSiteDialog',
   'project:takeOpenedFolders',
+  'deepLink:take',
   'project:parentDialog',
   'dev:stop',
   'update:read',
@@ -261,6 +262,98 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'pageTemplate:sample': { projectPath: '/site', request: { kind: 'http-json', url: 'https://api.example.com/items', headers: [] } },
   'project:setEnv': { projectPath: '/site', name: 'API_TOKEN', value: 'value' },
   'emdash:project': { projectPath: '/site' },
+  'seo:read': { projectPath: '/site', request: { target: 'robots' } },
+  'seo:change': { projectPath: '/site', request: { target: 'robots', revision: 'a'.repeat(64), dryRun: false, edit: { op: 'remove-rule', line: 1 } } },
+  'seo:setUp': { projectPath: '/site', request: { target: 'sitemap', setup: 'sitemap-file', revision: 'a'.repeat(64), site: 'https://example.com' } },
+  'seo:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'seo:readSource': { projectPath: '/site', request: { target: 'robots', file: 'public/robots.txt' } },
+  'seo:saveSource': { projectPath: '/site', request: { target: 'robots', file: 'public/robots.txt', revision: 'a'.repeat(64), text: '' } },
+  'fonts:read': { projectPath: '/site' },
+  'fonts:inspect': { projectPath: '/site', request: { paths: ['/Users/me/Inter.woff2'] } },
+  'fonts:choose': { projectPath: '/site' },
+  'fonts:preview': {
+    projectPath: '/site',
+    request: {
+      revision: 'a'.repeat(64),
+      family: 'Inter',
+      cssVariable: '--font-inter',
+      fallback: 'sans-serif',
+      preload: false,
+      source: { kind: 'online', provider: 'google', weights: [400], italic: false, subsets: ['latin'] },
+    },
+  },
+  'fonts:setUp': {
+    projectPath: '/site',
+    request: {
+      revision: 'a'.repeat(64),
+      family: 'Inter',
+      cssVariable: '--font-inter',
+      fallback: 'sans-serif',
+      preload: true,
+      head: 'src/layouts/Base.astro',
+      source: { kind: 'upload', faces: [{ token: 'b'.repeat(64), weight: '400', style: 'normal' }] },
+    },
+  },
+  'fonts:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'fonts:previewChange': { projectPath: '/site', request: { kind: 'remove', revision: 'a'.repeat(64), cssVariable: '--font-inter', deleteFiles: false } },
+  'fonts:change': { projectPath: '/site', request: { kind: 'connect', revision: 'a'.repeat(64), role: '--primary-family', cssVariable: '--font-inter' } },
+  'fonts:recover': { projectPath: '/site', request: { action: 'undo' } },
+  'fonts:catalog': { projectPath: '/site' },
+  'fonts:onlinePreview': { projectPath: '/site', request: { id: 'inter', subset: 'latin', weight: 400, style: 'normal' } },
+  'fonts:sample': { projectPath: '/site', request: { cssVariable: '--font-inter', online: false } },
+  'fonts:fileSample': { projectPath: '/site', request: { file: 'src/assets/fonts/inter-regular.woff2' } },
+  'site:read': { projectPath: '/site' },
+  'site:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ field: 'base', value: '/docs' }] } },
+  'site:change': {
+    projectPath: '/site',
+    request: { revision: 'a'.repeat(64), changes: [{ field: 'site', value: 'https://example.com' }, { field: 'trailingSlash' }] },
+  },
+  'site:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'redo' } },
+  'site:readSource': { projectPath: '/site' },
+  'site:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: 'export default {};\n' } },
+  'redirects:read': { projectPath: '/site' },
+  'redirects:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), edit: { kind: 'add', rule: { from: '/old', to: '/new', status: 301 } } } },
+  'redirects:change': { projectPath: '/site', request: { revision: 'a'.repeat(64), edit: { kind: 'remove', id: 3 } } },
+  'redirects:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'redirects:readSource': { projectPath: '/site' },
+  'redirects:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: '/a /b 301\n' } },
+  // The Config screen (its bad shapes are in test/electron/project/configOptions/configOptionsService.test.ts).
+  'config:read': { projectPath: '/site' },
+  'config:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ id: 'vite.build.cssTarget', value: 'safari15.4' }] } },
+  'config:change': {
+    projectPath: '/site',
+    request: { revision: 'a'.repeat(64), changes: [{ id: 'vite.resolve.alias', value: { '@lib': '/src/lib' } }, { id: 'outDir' }] },
+  },
+  'config:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'config:readSource': { projectPath: '/site' },
+  'config:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: 'export default {};\n' } },
+  'packages:read': { projectPath: '/site' },
+  'packages:consent': { projectPath: '/site', request: { check: 'updates', allow: true } },
+  'packages:check': { projectPath: '/site' },
+  'packages:search': { projectPath: '/site', request: { text: 'astro icon' } },
+  'packages:details': { projectPath: '/site', request: { name: '@astrojs/mdx' } },
+  'packages:flags': { projectPath: '/site', request: { names: ['astro-icon', '@astrojs/mdx'] } },
+  'packages:plan': {
+    projectPath: '/site',
+    request: { revision: 'a'.repeat(64), change: { kind: 'update', name: 'astro', version: '7.5.0' }, scripts: 'blocked' },
+  },
+  'packages:start': {
+    projectPath: '/site',
+    request: {
+      kind: 'change',
+      plan: 'b'.repeat(64),
+      request: {
+        revision: 'a'.repeat(64),
+        change: { kind: 'add', name: '@astrojs/mdx', version: '4.3.0', section: 'dependencies', integration: true },
+        scripts: 'allowed',
+      },
+    },
+  },
+  'packages:job': { projectPath: '/site' },
+  'packages:cancel': { projectPath: '/site' },
+  'seo:generated': { projectPath: '/site', request: { target: 'robots' } },
+  'seo:build': { projectPath: '/site', request: { target: 'sitemap' } },
+  'seo:cancelBuild': { projectPath: '/site' },
   'emdash:installPlan': { projectPath: '/site' },
   'emdash:install': { projectPath: '/site', confirmedCommand: 'npm install emdash' },
   'emdash:installCancel': { projectPath: '/site' },
@@ -285,6 +378,10 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     projectPath: '/site',
     request: { operation: 'documents', collection: 'blog' },
   },
+  'cmsRest:request': {
+    projectPath: '/site',
+    request: { operation: 'refresh', collection: 'products' },
+  },
   'content:remoteEdit': {
     projectPath: '/site',
     request: { operation: 'createCollection', name: 'Blog posts' },
@@ -306,6 +403,9 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     id: 'abc',
     revision: 'tx-123',
   },
+  // A `stacki://` link: Open or Cancel for the offer main made, and the open project's own link (shared/ipc/deepLinkChannel.ts).
+  'deepLink:answer': { id: '0123456789abcdef0123456789abcdef', answer: 'open' },
+  'deepLink:projectLink': { page: '/about' },
   // Stacki Apps: install from a file or a GitHub release, then commit; update and remove by id.
   'apps:list': { projectPath: '/site' },
   'apps:pickFile': { projectPath: '/site' },
@@ -460,6 +560,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'audit:measure': { projectPath: '/site', devUrl: 'http://localhost:4321', route: '/' },
   // The phone preview: the project and the mode its dev server restarts in (shared/ipc/devNetwork.ts).
   'dev:setNetwork': { projectPath: '/site', mode: 'network', access: 'key' },
+  'dev:restartServer': { projectPath: '/site', reason: 'auto', changedAtMs: 1_700_000_000_000 },
   // The Files panel (shared/ipc/fileExplorer.ts; its bad shapes are in fileExplorer.test.ts).
   'files:list': { projectPath: '/site', path: 'src' },
   'codeIntel:request': { projectPath: '/site', path: 'src/pages/index.astro', text: '<p></p>', query: { kind: 'hover', position: 1 } },
@@ -504,6 +605,12 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'component:planRename': { projectPath: '/site', request: { from: 'src/components/Button.astro', to: 'src/components/forms/Button.astro' } },
   'component:rename': { projectPath: '/site', request: { from: 'src/components/Button.astro', to: 'src/components/ContactButton.astro' } },
   'component:revertRename': { token: 'component-rename-1', direction: 'undo' },
+  // A rich text paste's images: bytes or an https address, never a path (their bad shapes are in pasteImages.test.ts).
+  'assets:importPasted': {
+    projectPath: '/site',
+    use: 'optimized',
+    images: [{ token: 'p-1', name: 'chart', source: { kind: 'url', url: 'https://example.com/chart.png' } }],
+  },
   // Page settings: a step planned and applied by its kind, its undo, and a template page's settings read and changed.
   'page:planSettings': { projectPath: '/site', request: { kind: 'home', page: 'about.astro' } },
   'page:applySettings': { projectPath: '/site', request: { kind: 'rename', from: 'about.astro', to: 'company.astro' } },
@@ -516,6 +623,9 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     page: 'blog/[slug].astro',
     source: { kind: 'content-collection', collection: 'posts', origin: 'existing', slug: { kind: 'entry-id' } },
   },
+  'page:setRendering': { projectPath: '/site', page: 'about.astro', mode: 'server' },
+  'page:planAdapter': { projectPath: '/site', page: 'about.astro', adapter: undefined },
+  'page:addAdapter': { projectPath: '/site', page: 'blog/[slug].astro', adapter: 'netlify' },
   'component:previewPropertyRemoval': { projectPath: '/site', file: '/site/src/components/Button.astro', name: 'direction' },
   'component:classUsage': { projectPath: '/site', pagePath: '/site/src/pages/index.astro', classes: ['card', 'card_title'] },
   'styleMove:record': {
@@ -847,4 +957,9 @@ test('page settings payloads refuse paths that leave the pages folder, unknown k
   assert.throws(() =>
     parseIpcPayload('page:retargetTemplate', { projectPath: '/site', page: 'blog/[slug].astro', source: { kind: 'content-collection', collection: 'posts' } }),
   );
+  // A page's rendering: only the two modes, only the known adapters, and only pages inside src/pages.
+  assert.throws(() => parseIpcPayload('page:setRendering', { projectPath: '/site', page: 'about.astro', mode: 'unknown' }));
+  assert.throws(() => parseIpcPayload('page:setRendering', { projectPath: '/site', page: '../astro.config.mjs', mode: 'server' }));
+  assert.throws(() => parseIpcPayload('page:planAdapter', { projectPath: '/site', page: 'about.astro', adapter: 'deno' }));
+  assert.throws(() => parseIpcPayload('page:addAdapter', { projectPath: '/site', page: 'about.astro' }));
 });

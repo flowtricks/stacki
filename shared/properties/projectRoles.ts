@@ -106,6 +106,38 @@ export const ACCESS_FEATURES = [
   'panel:audits',
   /** The Settings panel's Secrets (`.env`) and MCP servers sections, at the rail's foot. Admin only until a role is given it. */
   'panel:projectSettings',
+  /**
+   * The Settings panel's robots.txt and sitemap editors: choosing what search engines and crawlers see, by
+   * structured changes to those files. Their code view, adding the sitemap package and changing astro.config
+   * also need `code:edit`. A role without code permission can reach nothing else through it.
+   */
+  'panel:searchFiles',
+  /**
+   * The Settings panel's Fonts screen: the site's fonts, where they are used and what is wrong with them. Adding a
+   * font also needs `code:edit` and `panel:assets`, since it adds files and changes code; without them the screen
+   * only looks. Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:fonts',
+  /**
+   * The Settings panel's Site and Redirects screens: astro.config's site address, base path, page addresses,
+   * languages and other common settings, and the site's redirects. Any change to astro.config, and the code
+   * view, also need `code:edit`; a role without it may still change a `_redirects` list (a published file, not
+   * code). Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:siteSettings',
+  /**
+   * The Settings panel's Packages screen: the project's packages, its health (Node.js, Astro, the package
+   * manager, updates, security) and one change at a time. Any change also needs `code:edit`, since it rewrites
+   * package.json, the lockfile and sometimes astro.config. Left out of the client defaults, like every new
+   * code-adjacent screen.
+   */
+  'panel:packages',
+  /**
+   * The Settings panel's Config screen: every astro.config option the installed Astro supports, Vite's common
+   * options among them. Any change, and the code view, also need `code:edit`, since each rewrites astro.config.
+   * Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:config',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -285,6 +317,8 @@ export const CLIENT_DEFAULT_ACCESS: readonly StaticAccessFeature[] = [
   'panel:cms',
   'panel:history',
   'panel:settings',
+  // The owner's choice: clients manage what search engines see. A saved roles file keeps the list it states.
+  'panel:searchFiles',
   'page:create',
   'page:delete',
   'page:rename',
@@ -392,6 +426,11 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:instructions', label: 'Instructions (in Settings)', labelRef: messageRef('roles.feature.panelInstructions') },
       { feature: 'panel:audits', label: 'Audits', labelRef: messageRef('roles.feature.panelAudits') },
       { feature: 'panel:projectSettings', label: 'Project settings (secrets, MCP servers)', labelRef: messageRef('roles.feature.panelProjectSettings') },
+      { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
+      { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
+      { feature: 'panel:siteSettings', label: 'Site settings and redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
+      { feature: 'panel:packages', label: 'Packages', labelRef: messageRef('roles.feature.panelPackages') },
+      { feature: 'panel:config', label: 'Config options', labelRef: messageRef('roles.feature.panelConfig') },
     ],
   },
   {
@@ -1180,6 +1219,7 @@ const WITHHELD_WITHOUT_SIDE_PANEL: readonly string[] = [
 
 // A read only role changes nothing in the project, and publishes nothing.
 const WITHHELD_WHEN_READ_ONLY: readonly string[] = [
+  'panel:searchFiles',
   'page:delete',
   'page:rename',
   'publish',

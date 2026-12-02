@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Добавить проверку',
+  'auditsUi.add.title': 'Добавьте свою проверку: начните с нуля или с примера',
   'auditsUi.after': 'После',
   'auditsUi.again': 'Проверить снова',
   'auditsUi.before': 'До',
@@ -117,6 +119,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Отправить всё ИИ',
   'auditsUi.menu.showIgnored': 'Показать игнорируемые ({count})',
   'auditsUi.more': 'Ещё',
+  'auditsUi.off.builtIn': 'Встроенная',
+  'auditsUi.off.builtInTitle': 'Встроенные проверки входят в Stacki, поэтому их нельзя удалить. Оставьте её выключенной или включите снова переключателем.',
+  'auditsUi.off.group': 'Выключены ({count})',
+  'auditsUi.off.groupTitle': 'Выключенные проверки ничего не проверяют, пока вы не включите их снова',
+  'auditsUi.off.toast': 'Проверка выключена',
   'auditsUi.options': 'Параметры проверки',
   'auditsUi.perf.allPages': 'Все страницы',
   'auditsUi.perf.error.stopped': 'Страница перестала загружаться.',

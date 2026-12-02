@@ -50,12 +50,41 @@ const roles = model.parseProjectRoles({
 });
 
 test('the root lists the views a role may open, and the rail button follows', () => {
-  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), ['secrets', 'mcp', 'instructions', 'agents']);
+  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), [
+    'secrets',
+    'mcp',
+    'instructions',
+    'agents',
+    'robots',
+    'sitemap',
+    'fonts',
+    'site',
+    'redirects',
+    'packages',
+    'config',
+  ]);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'ops')), ['secrets', 'mcp']);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'docs')), ['instructions', 'agents']);
-  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), []);
+  // The built-in client manages what search engines see, and nothing else in Settings.
+  // Fonts is not among the client defaults: it is a code-adjacent screen, given only by choice.
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), ['robots', 'sitemap']);
+  const typographer = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:fonts'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(typographer, 'client')), ['fonts']);
+  // Site and Redirects come together with their own permission, also left out of the client defaults.
+  const webmaster = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:siteSettings'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(webmaster, 'client')), ['site', 'redirects']);
+  // Packages has its own permission too, left out of the client defaults; changing packages also needs code:edit.
+  const builder = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:packages'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(builder, 'client')), ['packages']);
+  // Config has its own permission too, also left out of the client defaults.
+  const configurer = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:config'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(configurer, 'client')), ['config']);
   assert.equal(model.canRailTab(model.roleViewOf(roles, 'docs'), 'projectSettings'), true);
-  assert.equal(model.canRailTab(model.roleViewOf(roles, 'client'), 'projectSettings'), false);
+  assert.equal(model.canRailTab(model.roleViewOf(roles, 'client'), 'projectSettings'), true);
+  // A saved roles file keeps what it states: this client's list was written without the editors, so it gains none.
+  const saved = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:pages'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(saved, 'client')), []);
+  assert.equal(model.canRailTab(model.roleViewOf(saved, 'client'), 'projectSettings'), false);
 });
 
 test('folded sections parse like stored input: known ids once each, nothing else', () => {

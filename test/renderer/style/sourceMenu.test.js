@@ -125,7 +125,9 @@ const check = (what, condition, detail) => {
      });
      const { pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 700, height: 500 });
+       // Hidden, so throttling must be off: the popup's open motion runs on animation frames a runner may pause for a
+       // background page, which is what left it mid-motion on Linux CI.
+       const win = new BrowserWindow({ show: false, width: 700, height: 500, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        await pollUntil({ what: 'the source menu trigger drawn', read: () => js("document.querySelector('.u-select-link') !== null"), until: (drawn) => drawn });

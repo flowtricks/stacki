@@ -155,6 +155,35 @@ function thumbnailCache(): ThumbnailCache {
   return sharedCache;
 }
 
+/**
+ * The address to draw for a picture, once it is known: its small copy when one is made, else `source` itself.
+ * For code that draws outside React (a chip's picture); a component reads `useThumbnail`. Both share one
+ * cache, so the decode, queue and entry bounds above hold for both.
+ */
+export function thumbnailAddress(key: string, source: string, options: { readonly wanted: boolean }): Promise<string> {
+  const usable = options.wanted && typeof createImageBitmap === 'function' && typeof OffscreenCanvas === 'function';
+  if (!usable) {
+    return Promise.resolve(source);
+  }
+  const cache = thumbnailCache();
+  return new Promise((resolve) => {
+    let stop: (() => void) | undefined;
+    const settle = (): void => {
+      const state = cache.get(key);
+      if (state?.kind === 'ready') {
+        stop?.();
+        resolve(state.url);
+      } else if (state?.kind === 'direct') {
+        stop?.();
+        resolve(source);
+      }
+    };
+    stop = cache.subscribe(settle);
+    cache.request(key, source);
+    settle();
+  });
+}
+
 const PENDING: ThumbnailState = { kind: 'pending' };
 const DIRECT: ThumbnailState = { kind: 'direct' };
 

@@ -10,6 +10,7 @@
 import { assert } from '../../../shared/core/assert';
 import type { PseudoLayer } from '../../../shared/page/pseudoPath';
 import type { PseudoPick } from '../appTypes';
+import { templateCodeOwnerOf } from '../../editor/templateCodeRow';
 
 /** The ::before or ::after that is the selection, if one is. A pick held for another node is not. */
 export function selectedPseudo(selectionId: string | undefined, pick: PseudoPick | undefined): PseudoLayer | undefined {
@@ -27,6 +28,10 @@ export function structuralSelection(selectionId: string | undefined, pick: Pseud
   }
   // The frontmatter is selectable, but it is the page's code, not one of its nodes.
   if (selectionId === 'frontmatter') {
+    return undefined;
+  }
+  // A loop's Code row is the loop's code: nothing structural takes it, and Delete must not take the loop.
+  if (templateCodeOwnerOf(selectionId) !== undefined) {
     return undefined;
   }
   return selectedPseudo(selectionId, pick) === undefined ? selectionId : undefined;

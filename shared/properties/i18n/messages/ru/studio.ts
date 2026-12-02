@@ -68,6 +68,7 @@ export const messages = {
   'studio.collab.takeOver': 'Взять на себя',
   'studio.component.packageReadOnly': 'Компоненты из пакетов доступны только для чтения. Меняйте свойства экземпляра на странице.',
   'studio.components.createInSource': 'Создавайте шаблоны компонентов в исходном коде проекта.',
+  'studio.dataFile.tooLarge': 'Этот файл слишком большой, чтобы сохранить его из Studio (максимум {size} МБ)',
   'studio.draft.queueFull': 'Очередь сохранения черновика переполнена. Сделайте паузу в наборе и повторите.',
   'studio.gateway.unavailable': 'Studio пока недоступен. Развёртывание ещё настраивается.',
   'studio.header.backToPage': 'Назад к странице',

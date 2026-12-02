@@ -935,15 +935,47 @@ const avbPreviewRoute = {
           done(405, 'POST only');
           return;
         }
-        refreshContent({ context: { source: 'stacki' } }).then(
-          () => done(200, null),
-          (err) => done(200, String((err && err.message) || err))
-        );
+        // An optional body { loaders: ['stacki-rest'] } refreshes only the
+        // collections those loaders build, so refreshing one source does not
+        // fetch every remote source again. No body, or no names: every loader.
+        let body = '';
+        let refused = false;
+        request.on('data', (chunk) => {
+          body += chunk;
+          if (body.length > 4096) {
+            refused = true;
+            request.destroy();
+          }
+        });
+        request.on('end', () => {
+          if (refused) {
+            done(413, 'Body too large');
+            return;
+          }
+          let loaders = [];
+          try {
+            const parsed = body.trim() === '' ? {} : JSON.parse(body);
+            const names = parsed && Array.isArray(parsed.loaders) ? parsed.loaders : [];
+            loaders = names.filter((name) => typeof name === 'string' && name.length > 0 && name.length <= 64).slice(0, 16);
+          } catch {
+            done(400, 'Body is not JSON');
+            return;
+          }
+          const options = loaders.length > 0 ? { loaders, context: { source: 'stacki' } } : { context: { source: 'stacki' } };
+          refreshContent(options).then(
+            () => done(200, null),
+            (err) => done(200, String((err && err.message) || err))
+          );
+        });
       });
     },
     'astro:config:setup': ({ injectRoute }) => {
-      injectRoute({ pattern: '/__avb/preview', entrypoint: `,
-  ` });
+      const avbPreviewRoute = `,
+  `;
+      injectRoute({ pattern: '/__avb/preview', entrypoint: avbPreviewRoute });
+      // Canvas pages render on a route of their own, its page written beside the preview route's
+      // (previewServer/canvasRoute.ts CANVAS_ROUTE_FILE, devServers.ts).
+      injectRoute({ pattern: '/__avb/canvas', entrypoint: avbPreviewRoute.replace(/[^/]+$/, 'stacki-canvas.astro') });
       injectRoute({ pattern: '/__avb/paths', entrypoint: `,
   ` });
       injectRoute({ pattern: '/__avb/data', entrypoint: `,

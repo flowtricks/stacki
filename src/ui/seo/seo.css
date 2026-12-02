@@ -1,0 +1,473 @@
+/* The robots.txt and sitemap editors. Blocks and rows are set apart by background fills, as across the app;
+   none draws a border or a divider. They live in the Settings panel's width (260px and up). */
+.seo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.seo-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seo-head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.seo-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.seo-section-head h4 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.seo-made {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.seo-heading .tip-anchor {
+  display: inline-flex;
+}
+.seo-code-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+}
+.seo-code-toggle:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* On, it wears the same purple a field's `{}` does. */
+.seo-code-toggle.on,
+.seo-code-toggle.on:hover:not(:disabled) {
+  background: rgba(146, 116, 255, 0.2);
+  color: #9274ff;
+}
+.seo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.seo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+}
+.seo-chip-warn {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: var(--text);
+}
+.seo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.seo-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+.seo-section-head h4 {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+.seo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.seo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.seo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  min-width: 0;
+}
+.seo-row-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.seo-row-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-muted {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.seo-empty-line {
+  padding: 2px 0;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.seo-icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.seo-icon-button:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.seo-button {
+  flex: 0 0 auto;
+}
+.seo-add {
+  display: flex;
+  gap: 4px;
+}
+.seo-add input,
+input.seo-commit {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.seo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.seo-actions-start {
+  justify-content: flex-start;
+}
+.seo-wide-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.seo-preview {
+  max-height: 260px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.seo-links {
+  max-height: 220px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.seo-link {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.seo-code {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seo-code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.seo-code-file {
+  flex: 1;
+  min-width: 0;
+}
+.seo-code-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-code-editor {
+  height: clamp(220px, 52vh, 560px);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.seo-code-editor .cm-host,
+.seo-code-editor .cm-editor {
+  height: 100%;
+}
+
+/* What makes the file, as a small mark before the status line. */
+.seo-source-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--text-faint);
+}
+.seo-status-tip {
+  display: inline-flex;
+}
+.seo-status-warn .settings-info {
+  color: #f5a623;
+}
+
+/* The line under the status: the pill saying what is shown, and the one action that fits, at its end. */
+.seo-head-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.seo-pills {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.seo-tag-anchor {
+  min-width: 0;
+  max-width: 100%;
+}
+.seo-pill {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.seo-pill-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seo-pill svg {
+  flex: 0 0 auto;
+}
+.seo-pill[data-seo-tag='built'] svg:first-child {
+  color: var(--green);
+}
+.seo-pill-switch:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.seo-pill-warn {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: var(--text);
+}
+.seo-pill-quiet {
+  background: transparent;
+  color: var(--text-faint);
+}
+.seo-build-anchor {
+  margin-inline-start: auto;
+}
+.seo-build {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding-block: 2px;
+  font-size: 11.5px;
+}
+/* A build on its way: the button itself breathes; no spinner and no words elsewhere. */
+.seo-build-busy {
+  animation: seo-build-pulse 1.4s ease-in-out infinite;
+}
+.seo-build-busy.primary,
+.seo-build-busy.primary:disabled {
+  background: var(--accent);
+  color: #fff;
+}
+@keyframes seo-build-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-build-busy {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+.seo-section-note {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.seo-generated-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.seo-generated-text {
+  max-height: clamp(220px, 52vh, 560px);
+}
+.seo-generated-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seo-nothing-why {
+  display: inline-flex;
+}
+
+/* Fingers and small windows: every control is at least 44px to touch. */
+@media (pointer: coarse), (max-width: 760px) {
+  .seo button:not(.ui-switch):not(.settings-info),
+  .seo input,
+  .seo .dd-trigger {
+    min-height: 44px;
+  }
+  .seo .seo-icon-button,
+  .seo .seo-code-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .seo-row {
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
+  /* The switch keeps its size; the area that takes the touch grows around it. */
+  .seo .ui-switch,
+  .seo .settings-info {
+    position: relative;
+  }
+  .seo .ui-switch::after,
+  .seo .settings-info::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
+  }
+  :root[dir='rtl'] .seo .ui-switch::after,
+  :root[dir='rtl'] .seo .settings-info::after {
+    translate: 50% -50%;
+  }
+  .seo input {
+    /* Smaller text would make a phone zoom the page when the field takes focus. */
+    font-size: 16px;
+  }
+}
+/* The file an editor reads and writes (SeoFileChip.tsx): the path as code on a quiet fill, opened by a click. */
+.seo-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.seo-file-tip {
+  display: inline-flex;
+  min-width: 0;
+}
+.seo-file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+button.seo-file-name:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.seo-file-name .seo-file-path {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  user-select: text;
+}
+.seo-file-copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.seo-file-copy:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

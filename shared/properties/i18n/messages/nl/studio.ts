@@ -69,6 +69,7 @@ export const messages = {
   'studio.collab.takeOver': 'Overnemen',
   'studio.component.packageReadOnly': 'Pakketcomponenten zijn alleen-lezen. Bewerk instantie-eigenschappen op de pagina.',
   'studio.components.createInSource': 'Maak componentsjablonen in de broncode van het project.',
+  'studio.dataFile.tooLarge': 'Dit bestand is te groot om op te slaan vanuit Studio (max. {size} MB)',
   'studio.draft.queueFull': 'De wachtrij voor conceptopslag is vol. Stop met typen en probeer het opnieuw.',
   'studio.gateway.unavailable': 'De studio is nog niet beschikbaar. De deployment wordt nog ingericht.',
   'studio.header.backToPage': 'Terug naar pagina',

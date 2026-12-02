@@ -50,9 +50,11 @@ export const messages = {
   'error.componentRename.same': 'Wybierz inną nazwę lub folder.',
   'error.componentRename.unreadable':
     '{file} wspomina o tym komponencie, ale nie można go bezpiecznie odczytać, więc nic nie zmieniono. Najpierw napraw ten plik.',
+  'error.documents.changedWhileSaving': '{name} zmienił się w innym programie podczas zapisywania, więc Twoja zmiana nie została zapisana.',
   'error.documents.createFailed': 'Nie można utworzyć {file}',
   'error.documents.createRaced': '{file} zmienił się w trakcie tworzenia',
   'error.documents.exists': '{file} już istnieje',
+  'error.documents.fileInUse': 'Inny program używa {name}. Spróbuj ponownie za chwilę.',
   'error.documents.flushFailed': '{file} został zapisany, ale nie udało się opróżnić jego folderu: {reason}',
   'error.documents.lockFailed': 'Nie można zablokować {file}: {reason}',
   'error.documents.lockHeld': '{file} jest właśnie zapisywany przez inny program',

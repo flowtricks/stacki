@@ -34,7 +34,7 @@ buildSync({
       "export { ComponentCanvasPanel } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { noteComponentCanvas } from './src/features/preview/componentCanvas/componentCanvasSession';",
       "export { buildCanvasLayout } from './src/features/preview/componentCanvas/canvasModel';",
-      "export { groupFrames, canvasLevels, layoutTargets } from './src/features/preview/componentCanvas/canvasGroups';",
+      "export { groupFrames, canvasLevels, layoutTargets, rootLayoutTargets } from './src/features/preview/componentCanvas/canvasGroups';",
       "export { sectionScopes } from './src/features/preview/componentCanvas/CanvasScopeControl';",
       "export { resolveFrame, scopeHolds, sharedOverrides } from './shared/properties/componentCanvas';",
       "export { canvasPageSource, canvasTreeOf } from './src/features/preview/componentCanvas/canvasPage';",
@@ -578,6 +578,57 @@ test('a Layout choice is this component’s own, at its level only, whatever the
   const both = canvas.arrangementChange({ ...state, settings: next }, [group], 'column')(next);
   assert.deepEqual(both.components[BUTTON].layouts, { '*canvas': 'row', [group]: 'column' });
   assert.deepEqual(canvas.arrangementChange({ ...state, settings: both }, ['*canvas'], undefined)(both).components[BUTTON].layouts, { [group]: 'column' });
+});
+
+// The owner's report: with the canvas root selected, Layout said Stacked, yet every variant's frames sat side by side,
+// and choosing Stacked changed nothing. The root's Layout arranged its own level alone, whose default on a canvas with
+// groups is already Stacked. It now arranges the whole canvas: it says Mixed while the levels differ, and a choice
+// lays out the canvas and every group of several in it. A canvas with no groups has only its own level.
+test('at the canvas root, Layout arranges the whole canvas and says Mixed while its levels differ', async (context) => {
+  const { state: opened } = openCanvas();
+  const tree = canvas.groupFrames(opened.layout.frames);
+  const every = ['*canvas', 'variant=main', 'variant=play'];
+  assert.deepEqual(canvas.rootLayoutTargets(tree), every, 'the canvas first, then every group of several');
+  const flat = canvas.buildCanvasLayout(component, { split: ['variant'] });
+  assert.deepEqual(canvas.rootLayoutTargets(canvas.groupFrames(flat.frames)), ['*canvas'], 'no groups: the canvas alone');
+  const calls = [];
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  context.after(() => act(async () => root.unmount()));
+  const draw = (settings) =>
+    act(async () =>
+      root.render(
+        React.createElement(canvas.ComponentCanvasPanel, { canvas: { ...control, setArrangement: (...call) => calls.push(call) }, state: atRoot(settings) }),
+      ),
+    );
+  const section = () => host.querySelector('section[aria-label="Layout"]');
+  const checked = () => section().querySelector('[role="radio"][aria-checked="true"]')?.getAttribute('aria-label');
+  // Nobody arranged it: the canvas goes down the page and each group across, so no single choice is true.
+  const empty = { version: 1, components: {} };
+  await draw(empty);
+  assert.equal(checked(), undefined, 'not Stacked: the groups’ frames sit side by side');
+  assert.match(section().querySelector('.prop-label').className, /embed-editor_prop-orange/);
+  const stackedRadio = section().querySelector('[role="radio"][aria-label="Stacked"]');
+  await act(async () => stackedRadio.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  assert.deepEqual(calls, [[every, 'column']], 'Stacked reaches every level, so every frame goes down the page');
+  // Written as the app writes it: every level is then Stacked, and the control says so.
+  const stacked = canvas.arrangementChange(atRoot(empty), every, 'column')(empty);
+  assert.deepEqual(stacked.components[BUTTON].layouts, { 'variant=main': 'column', 'variant=play': 'column' }, 'the canvas’s own default is no entry');
+  const saved = canvas.parseComponentCanvasSource(canvas.serializeComponentCanvas(stacked));
+  assert.equal(saved.ok, true, 'and it survives being saved and read again');
+  await draw(saved.value);
+  assert.equal(checked(), 'Stacked');
+  for (const [name, value] of [
+    ['Side by side', 'row'],
+    ['Wrap', 'wrap'],
+  ]) {
+    await draw(canvas.arrangementChange(atRoot(saved.value), every, value)(saved.value));
+    assert.equal(checked(), name, `${name} at every level is shown as ${name}`);
+  }
+  // A group arranged on its own afterwards makes the whole canvas Mixed again.
+  await draw(canvas.arrangementChange(atRoot(saved.value), ['variant=play'], 'row')(saved.value));
+  assert.equal(checked(), undefined);
 });
 
 // A borrowed background is only the empty field's placeholder: Backspace there must remove it here, never do nothing.

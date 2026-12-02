@@ -117,6 +117,7 @@ export const messages = {
   'audits.detail.alsoOn': '「{value}」は {routes} にもあります',
   'audits.detail.alsoOnMore': '「{value}」は {routes} とほか {more} 件にもあります',
   'audits.detail.ariaHiddenFocusable': 'フォーカス可能な要素に aria-hidden="true" があります',
+  'audits.detail.ariaHiddenFocusableInside': 'aria-hidden="true" の中にフォーカス可能な要素があります',
   'audits.detail.autoplayWithoutOne': '{first} なしで自動再生します',
   'audits.detail.autoplayWithoutTwo': '{first} または {second} なしで自動再生します',
   'audits.detail.canonicalNotURL': 'href="{href}" は URL ではありません',

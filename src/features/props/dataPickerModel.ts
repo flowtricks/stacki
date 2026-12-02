@@ -146,6 +146,9 @@ export function sectionHeading(section: string, origin: DataOrigin | undefined, 
   switch (section) {
     case 'loop':
       return translate('props.dataPicker.section.loopItem');
+    case 'code':
+      // What the code around the markup declares: a loop's callback, a function the template calls (buildCodeNodes).
+      return translate('props.dataPicker.section.code');
     case 'props':
       // A component's props are the component's own, so its name says it all;
       // a page is not one, and says which file's props these are.
@@ -162,6 +165,8 @@ export function sectionHeading(section: string, origin: DataOrigin | undefined, 
       return translate('props.dataPicker.section.projectData');
     case 'loop-page':
       return translate('props.dataPicker.section.onPage');
+    case 'imports':
+      return translate('props.dataPicker.section.imports');
     case 'loop-component':
       return component ?? translate('props.dataPicker.section.onPage');
     default:
@@ -171,6 +176,14 @@ export function sectionHeading(section: string, origin: DataOrigin | undefined, 
 
 /** The Source menu's group of project data lists (loopProjectData.ts), whatever file each is in. */
 export const PROJECT_DATA_SECTION = 'loop-project';
+
+/** Whether a group holds data the file does not read yet: a project data file, or the content collections. */
+export function isSourceSection(section: string | undefined): boolean {
+  if (section === 'collections') {
+    return true;
+  }
+  return dataFileOfSection(section) !== undefined;
+}
 
 /** The section a project data file's exports are listed under: one per file. */
 const DATA_FILE_SECTION = 'data-file:';

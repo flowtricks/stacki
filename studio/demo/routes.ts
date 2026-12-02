@@ -4,6 +4,7 @@
 import type { BakeSnapshot } from '../src/features/bake/bakeSnapshot';
 import { METADATA_FILES, metadataKind, parseMetadataWrite, validateMetadata } from '../vendor/stacki/shared/properties/projectMetadata';
 import { managedAsset } from '../src/features/assets/assetStateTypes';
+import { parsePasteImportRequest, pasteImageNames, pasteImageStem, type PasteImportResult } from '../vendor/stacki/shared/properties/pasteImport';
 import { record, sourcePath, string } from '../src/shared/validation';
 import { UPLOAD_LIMITS, type DemoFiles } from './projectFiles';
 import { DEMO_PUBLISH_SOURCE, type DemoPublish } from './publish';
@@ -155,6 +156,49 @@ async function upload(context: RouteContext, url: URL, init: RequestInit | undef
   return json(201, { file });
 }
 
+// A paste's images in the demo, which has no server: carried images become uploads under public/, the folder its
+// finished site serves; a hosted one cannot be fetched from a page.
+async function pasteImages(context: RouteContext, body: string): Promise<Response> {
+  const input: unknown = JSON.parse(body);
+  const { images } = parsePasteImportRequest(input);
+  const results: PasteImportResult[] = [];
+  for (const image of images) {
+    const bytes = image.source.kind === 'bytes' ? Uint8Array.from(atob(image.source.base64), (character) => character.charCodeAt(0)) : undefined;
+    const extension = bytes === undefined ? undefined : demoImageExtension(bytes);
+    let path: string | undefined;
+    if (bytes !== undefined && extension !== undefined && context.files.uploadCount() < UPLOAD_LIMITS.filesMax) {
+      for (const name of pasteImageNames(pasteImageStem(image.name), extension)) {
+        const file = managedAsset(`public/${name}`);
+        if (!bakedAsset(context, file) && !context.files.hasUpload(file)) {
+          context.files.addUpload(file, new Blob([bytes], { type: extension === 'jpg' ? 'image/jpeg' : `image/${extension}` }));
+          path = file;
+          break;
+        }
+      }
+    }
+    results.push({ token: image.token, path });
+  }
+  return json(200, { results });
+}
+
+// Told from the bytes alone, as the servers tell it; never SVG.
+function demoImageExtension(bytes: Uint8Array): string | undefined {
+  const head = String.fromCharCode(...bytes.subarray(0, 12));
+  if (head.startsWith('\u0089PNG\r\n')) {
+    return 'png';
+  }
+  if (head.startsWith('\u00ff\u00d8\u00ff')) {
+    return 'jpg';
+  }
+  if (head.startsWith('GIF87a') || head.startsWith('GIF89a')) {
+    return 'gif';
+  }
+  if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') {
+    return 'webp';
+  }
+  return head.slice(4, 8) === 'ftyp' && /avi[fs]/.test(head.slice(8)) ? 'avif' : undefined;
+}
+
 function readRoute(context: RouteContext, url: URL): Response | undefined {
   switch (url.pathname) {
     case '/studio/api/session':
@@ -189,6 +233,9 @@ function readRoute(context: RouteContext, url: URL): Response | undefined {
       return styleFiles(context, url.searchParams.has('astro'));
     case '/studio/api/component-usage':
       return usage(context, url);
+    // Robots.txt and Sitemap read the project's files and config, which a finished static site does not carry.
+    case '/studio/api/seo':
+      return json(403, { error: FEATURE_REASON });
     default:
       return undefined;
   }
@@ -229,6 +276,8 @@ async function writeRoute(context: RouteContext, url: URL, init: RequestInit | u
       return json(200, editDemoVariables(variableFiles(context), JSON.parse(bodyText(init))));
     case '/studio/api/upload':
       return upload(context, url, init);
+    case '/studio/api/paste-images':
+      return pasteImages(context, bodyText(init));
     case '/studio/api/publish':
       return json(200, context.publish.start(url.searchParams.get('target') ?? undefined));
     case '/studio/api/publish/discover':

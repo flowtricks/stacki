@@ -50,9 +50,11 @@ export const messages = {
   'error.componentRename.same': 'Выберите другое имя или папку.',
   'error.componentRename.unreadable':
     '{file} упоминает этот компонент, но его нельзя безопасно прочитать, поэтому ничего не изменено. Сначала исправьте этот файл.',
+  'error.documents.changedWhileSaving': 'Пока шло сохранение, {name} изменился в другой программе, поэтому ваше изменение не записано.',
   'error.documents.createFailed': 'Не удалось создать {file}',
   'error.documents.createRaced': '{file} изменился во время создания',
   'error.documents.exists': '{file} уже существует',
+  'error.documents.fileInUse': 'Другая программа использует {name}. Повторите попытку через минуту.',
   'error.documents.flushFailed': '{file} сохранён, но не удалось сбросить на диск его папку: {reason}',
   'error.documents.lockFailed': 'Не удалось заблокировать {file}: {reason}',
   'error.documents.lockHeld': '{file} сохраняется другой программой',

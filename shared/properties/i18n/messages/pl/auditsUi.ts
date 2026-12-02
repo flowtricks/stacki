@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Dodaj audyt',
+  'auditsUi.add.title': 'Dodaj własny audyt: zacznij od pustego lub od przykładu',
   'auditsUi.after': 'Po',
   'auditsUi.again': 'Przeprowadź audyt ponownie',
   'auditsUi.before': 'Przed',
@@ -117,6 +119,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Wyślij wszystko do AI',
   'auditsUi.menu.showIgnored': 'Pokaż zignorowane ({count})',
   'auditsUi.more': 'Więcej',
+  'auditsUi.off.builtIn': 'Wbudowany',
+  'auditsUi.off.builtInTitle': 'Wbudowane audyty są częścią Stacki, więc nie można ich usunąć. Zostaw go wyłączonego albo włącz go ponownie przełącznikiem.',
+  'auditsUi.off.group': 'Wyłączone ({count})',
+  'auditsUi.off.groupTitle': 'Wyłączone audyty niczego nie sprawdzają, dopóki ich nie włączysz ponownie',
+  'auditsUi.off.toast': 'Wyłączono audyt',
   'auditsUi.options': 'Opcje audytu',
   'auditsUi.perf.allPages': 'Wszystkie strony',
   'auditsUi.perf.error.stopped': 'Strona przestała się ładować.',

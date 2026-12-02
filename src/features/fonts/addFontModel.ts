@@ -1,0 +1,199 @@
+// The "Add a font" dialog's draft and the rules that turn it into a setup request. Pure, so each default and
+// each refusal is tested without a screen: a variable file covers its whole weight range; a WOFF2 copy of a
+// face is preferred over a TTF, OTF or WOFF of the same face; the family comes from the files when they agree.
+import { assert } from '../../../shared/core/assert';
+import type { Digest } from '../../../shared/core/brand';
+import type { FontFormat } from '../../../shared/properties/fonts/fontFormat';
+import { cssVariableFor, isCssVariable, isFamilyName, type Fallback } from '../../../shared/properties/fonts/fontNames';
+import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
+import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
+import type { FontFileInspection, FontSetupRequest, FontStyle, FontsState, OnlineProvider } from '../../../shared/properties/fonts/fontsContract';
+import type { AddFontStart, AddMode } from './fontActions';
+
+export const ADD_SOURCES = ['upload', 'online'] as const;
+export type AddSource = (typeof ADD_SOURCES)[number];
+
+export interface DraftFace {
+  readonly token: Digest;
+  readonly name: string;
+  readonly format: FontFormat;
+  readonly bytes: number;
+  /** What the file says; kept to show beside a corrected value. */
+  readonly fileFamily: string | undefined;
+  readonly fileWeight: number | undefined;
+  readonly fileStyle: FontStyle;
+  /** A variable font's weight range, `100 900`. */
+  readonly range: string | undefined;
+  readonly license: string | undefined;
+  readonly existing: string | undefined;
+  readonly weight: string;
+  readonly style: FontStyle;
+  /** Left out of the setup: a WOFF2 copy of the same face was added. */
+  readonly skipped: boolean;
+}
+
+export interface AddDraft {
+  readonly source: AddSource;
+  readonly faces: readonly DraftFace[];
+  readonly provider: OnlineProvider;
+  readonly family: string;
+  /** Undefined while it follows the family name. */
+  readonly cssVariable: string | undefined;
+  readonly fallback: Fallback;
+  readonly weights: readonly number[];
+  readonly italic: boolean;
+  readonly subsets: readonly string[];
+  readonly preload: boolean;
+  /** Undefined: add no `<Font>` tag. */
+  readonly head: string | undefined;
+  /** The catalog family picked from a search, which fixes the name and offers its own weights and character sets. */
+  readonly picked: CatalogFamily | undefined;
+}
+
+export const ONLINE_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
+export const SUBSETS = ['latin', 'latin-ext', 'cyrillic', 'greek', 'vietnamese'] as const;
+
+export function initialDraft(state: FontsState, start: Pick<AddFontStart, 'cssVariable' | 'tag'> & Partial<Pick<AddFontStart, 'mode' | 'search'>>): AddDraft {
+  const mode = start.mode ?? { kind: 'add' };
+  const kept = mode.kind === 'add' ? start.cssVariable : mode.cssVariable;
+  return {
+    source: start.search === undefined ? 'upload' : 'online',
+    faces: [],
+    provider: 'google',
+    family: mode.kind === 'faces' ? mode.family : (start.search ?? ''),
+    cssVariable: kept,
+    picked: undefined,
+    fallback: 'sans-serif',
+    weights: [400, 700],
+    italic: false,
+    subsets: ['latin'],
+    preload: false,
+    head: start.tag === 'exists' ? undefined : state.heads[0]?.file,
+  };
+}
+
+function rangeOf(file: Extract<FontFileInspection, { readonly kind: 'ready' }>): string | undefined {
+  const axis = file.axes.find((each) => each.tag === 'wght');
+  if (axis === undefined) {
+    return undefined;
+  }
+  const low = Math.max(1, Math.round(axis.min));
+  const high = Math.min(1000, Math.round(axis.max));
+  return low < high ? `${low} ${high}` : undefined;
+}
+
+function faceKey(face: Pick<DraftFace, 'weight' | 'style'>): string {
+  return `${face.weight}/${face.style}`;
+}
+
+/** Adds checked files, keeping one entry per file and preferring WOFF2 for a face given twice. */
+export function withFiles(draft: AddDraft, files: readonly FontFileInspection[]): AddDraft {
+  const faces = [...draft.faces];
+  for (const file of files) {
+    if (file.kind !== 'ready' || faces.some((face) => face.token === file.token)) {
+      continue;
+    }
+    const range = rangeOf(file);
+    faces.push({
+      token: file.token,
+      name: file.name,
+      format: file.format,
+      bytes: file.bytes,
+      fileFamily: file.family,
+      fileWeight: file.weight,
+      fileStyle: file.style,
+      range,
+      license: file.license,
+      existing: file.existing,
+      weight: range ?? String(file.weight ?? 400),
+      style: file.style,
+      skipped: false,
+    });
+  }
+  const woff2 = new Set(faces.filter((face) => face.format === 'woff2').map(faceKey));
+  const marked = faces.map((face) => ({ ...face, skipped: face.format !== 'woff2' && woff2.has(faceKey(face)) }));
+  const families = marked.flatMap((face) => (face.fileFamily === undefined ? [] : [face.fileFamily]));
+  const family = draft.family.length > 0 ? draft.family : (families[0] ?? '');
+  return { ...draft, faces: marked, family: isFamilyName(family) ? family : family.replace(/[^\p{L}\p{N} _.&+-]/gu, '').trim() };
+}
+
+export function withoutFace(draft: AddDraft, token: Digest): AddDraft {
+  return withFiles({ ...draft, faces: draft.faces.filter((face) => face.token !== token) }, []);
+}
+
+export function variableOf(draft: AddDraft): string {
+  return draft.cssVariable ?? cssVariableFor(draft.family);
+}
+
+export const DRAFT_PROBLEMS = ['family', 'variable', 'variable-taken', 'no-files', 'same-face', 'no-weights'] as const;
+export type DraftProblem = (typeof DRAFT_PROBLEMS)[number];
+
+/** What stops the draft from being set up, first problem first; undefined when it is ready. */
+export function draftProblem(draft: AddDraft, state: FontsState, mode: AddMode = { kind: 'add' }): DraftProblem | undefined {
+  if (!isFamilyName(draft.family)) {
+    return 'family';
+  }
+  const variable = variableOf(draft);
+  if (!isCssVariable(variable)) {
+    return 'variable';
+  }
+  // Replacing or adding files keeps the font's own variable: it is meant to be taken, by that font.
+  if (mode.kind === 'add' && state.families.some((family) => family.kind === 'family' && family.cssVariable === variable)) {
+    return 'variable-taken';
+  }
+  if (draft.source === 'online') {
+    return draft.weights.length === 0 ? 'no-weights' : undefined;
+  }
+  const used = draft.faces.filter((face) => !face.skipped);
+  if (used.length === 0) {
+    return 'no-files';
+  }
+  return new Set(used.map(faceKey)).size === used.length ? undefined : 'same-face';
+}
+
+export function requestOf(draft: AddDraft, state: FontsState, mode: AddMode = { kind: 'add' }): FontSetupRequest | undefined {
+  if (draftProblem(draft, state, mode) !== undefined) {
+    return undefined;
+  }
+  const shared = {
+    revision: state.revision,
+    family: draft.family,
+    cssVariable: variableOf(draft),
+    fallback: draft.fallback,
+    preload: draft.preload,
+    head: draft.head,
+  };
+  if (draft.source === 'online') {
+    const { provider, weights, italic, subsets } = draft;
+    return { ...shared, source: { kind: 'online', provider, weights: [...weights].sort((first, second) => first - second), italic, subsets } };
+  }
+  const faces = draft.faces.filter((face) => !face.skipped).map((face) => ({ token: face.token, weight: face.weight, style: face.style }));
+  assert(faces.length > 0, 'An upload sets up at least one file');
+  return { ...shared, source: { kind: 'upload', faces } };
+}
+
+/** The weights a file can be set up as: a variable file's range, or one of the nine named weights. */
+export function weightChoices(face: Pick<DraftFace, 'range'>): readonly string[] {
+  return [...(face.range === undefined ? [] : [face.range]), ...ONLINE_WEIGHTS.map(String)];
+}
+
+/** The change a replace or "add files" draft makes; undefined until the draft is ready. */
+export function changeRequestOf(draft: AddDraft, state: FontsState, mode: Exclude<AddMode, { readonly kind: 'add' }>): FontChangeRequest | undefined {
+  const setup = draftProblem(draft, state, mode) === undefined ? requestOf({ ...draft, cssVariable: mode.cssVariable }, state, mode) : undefined;
+  if (setup === undefined) {
+    return undefined;
+  }
+  if (mode.kind === 'faces') {
+    assert(setup.source.kind === 'upload', 'Files are added by upload');
+    return { kind: 'faces', revision: state.revision, cssVariable: mode.cssVariable, add: setup.source.faces, remove: [], deleteFiles: false };
+  }
+  return {
+    kind: 'replace',
+    revision: state.revision,
+    cssVariable: mode.cssVariable,
+    family: setup.family,
+    fallback: setup.fallback,
+    source: setup.source,
+    deleteFiles: false,
+  };
+}

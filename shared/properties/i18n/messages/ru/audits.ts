@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '«{value}» также на {routes}',
   'audits.detail.alsoOnMore': '«{value}» также на {routes} и ещё {more}',
   'audits.detail.ariaHiddenFocusable': 'aria-hidden="true" на элементе, получающем фокус',
+  'audits.detail.ariaHiddenFocusableInside': 'Элемент, получающий фокус, внутри aria-hidden="true"',
   'audits.detail.autoplayWithoutOne': 'Автовоспроизведение без {first}',
   'audits.detail.autoplayWithoutTwo': 'Автовоспроизведение без {first} или {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" не является URL',

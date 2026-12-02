@@ -1,0 +1,352 @@
+/* The Add source dialog and its CSV step: fills, never borders or dividers (the app's rule). Every box that scrolls
+   keeps its scrollbar's room (scrollbar-gutter: stable), so nothing moves sideways when a bar comes or goes. */
+.modal.add-source-dialog {
+  width: 760px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+.add-source-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 12px;
+}
+.add-source-header h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.add-source-header > button {
+  margin-inline-start: auto;
+}
+.add-source-steps {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.add-source-steps li {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-hover);
+}
+.add-source-steps li.is-reached {
+  background: var(--accent);
+}
+.add-source-step-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.add-source-body {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.add-source-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.add-source-kinds .tip-anchor {
+  display: block;
+}
+.add-source-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.add-source-kind:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+.add-source-kind:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.add-source-kind-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.add-source-kind-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+.add-source-kind-description {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.add-source-done {
+  align-items: center;
+  padding: 32px 16px;
+  text-align: center;
+}
+.add-source-done h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.add-source-config-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+
+/* Review changes. */
+.add-source-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.add-source-file {
+  border-radius: 8px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+.add-source-file .tip-anchor {
+  display: block;
+}
+.add-source-file-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.add-source-file-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.add-source-file-action {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.add-source-file.is-create .add-source-file-action {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  color: var(--text);
+}
+.add-source-file.is-remove .add-source-file-action {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--text);
+}
+.add-source-code {
+  margin: 0;
+  max-height: 280px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+}
+.add-source-code code {
+  display: block;
+  min-width: max-content;
+}
+.add-source-line {
+  display: flex;
+  padding-inline-end: 12px;
+}
+.add-source-line.is-new {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.add-source-line-number {
+  flex: none;
+  width: 40px;
+  padding-inline-end: 10px;
+  color: var(--text-faint);
+  text-align: end;
+  user-select: none;
+}
+.add-source-line-text {
+  white-space: pre;
+}
+
+/* The CSV step. */
+.csv-step .ui-tabs {
+  flex: none;
+}
+.csv-options {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+}
+.csv-options .ui-switch-row {
+  flex: 1;
+  min-height: 30px;
+}
+/* Every source step's saved-copy switch (TippedSwitchRow.tsx): the label fills the row, the switch ends it. The
+   dialog's own label rule is beaten in styles.css (`.modal-body label.ui-switch-row`). */
+.source-switch-row {
+  align-self: stretch;
+  width: 100%;
+  min-height: 30px;
+  gap: 12px;
+}
+.source-switch-row .ui-switch-row-label {
+  flex: 1 1 auto;
+}
+.csv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.csv-field-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.csv-field-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.csv-field-control > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.csv-field input.is-invalid {
+  background: color-mix(in srgb, var(--red) 16%, var(--bg-input));
+}
+.csv-address-gaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--orange) 18%, transparent);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.csv-preview {
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 8px;
+  background: var(--bg-panel);
+}
+.csv-preview table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11px;
+}
+.csv-preview th,
+.csv-preview td {
+  max-width: 220px;
+  padding: 5px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+  vertical-align: top;
+}
+.csv-preview th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #202020;
+  font-weight: 500;
+}
+.csv-preview tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.025);
+}
+.csv-preview .is-address {
+  background: var(--accent-soft);
+}
+.csv-preview tbody tr:nth-child(even) td.is-address {
+  background: var(--accent-soft);
+}
+.csv-preview-name {
+  display: block;
+  margin-bottom: 4px;
+}
+.csv-preview-type {
+  min-width: 112px;
+}
+.csv-formula {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--orange);
+}
+.csv-new-table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.csv-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.csv-columns li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+.csv-columns li.is-address {
+  background: var(--accent-soft);
+}
+.csv-address-pick {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.csv-address-pick.is-on {
+  color: var(--text);
+  font-weight: 500;
+}
+.csv-add-column {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: start;
+}
+@media (max-width: 640px) {
+  .csv-options {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .csv-columns li {
+    grid-template-columns: minmax(0, 1fr) 110px auto;
+  }
+}

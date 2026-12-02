@@ -2,13 +2,12 @@
 // layout of what is selected on the canvas or in the Navigator. One "Apply to" at the top says which frames an edit
 // reaches (CanvasScopeControl.tsx), and every one of them then shows it; it starts at this frame. Where the frames in
 // scope differ, the field says so, its label is the Style panel's orange, and Reset gives them all one value. Layout
-// arranges the groups the scope holds, or on the canvas root the page itself. Which props get their own frames and the
+// arranges the groups the scope holds, or on the canvas root the whole canvas. Which props get their own frames and the
 // frames' preview values are the Settings panel's (src/app/shell/canvasFrameSettings.tsx).
 import { useEffect, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import {
   levelArrangement,
-  CANVAS_LEVEL,
   CANVAS_LIMITS,
   canvasRoot,
   type CanvasArrangement,
@@ -30,7 +29,7 @@ import type { Translator } from '../../../lib/i18n/localeContext';
 import ColorSwatch from '../../style/components/ColorSwatch';
 import VariableConnect from '../../style/VariableConnect';
 import { prettyComponentName } from './frameLabel';
-import { canvasLevels, groupFrames, layoutTargets } from './canvasGroups';
+import { canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
 import { CanvasSectionHeading } from './CanvasScopeControl';
 import { COMPONENT_SCOPE, PROJECT_SCOPE, type CanvasOpen, type ComponentCanvasControl } from './componentCanvasSession';
 import './componentCanvas.css';
@@ -104,8 +103,8 @@ function framesInScope(state: CanvasOpen): readonly string[] {
   return state.layout.frames.map((candidate) => candidate.key).filter((key) => scopeHolds(scope, key));
 }
 
-// How the direct children of each level the control arranges are laid out: the canvas's own (while <html> is
-// selected), or every group the scope holds. A level somebody chose is a set value (blue, with Reset back to the
+// How the direct children of each level the control arranges are laid out: the canvas's own and every group's (while
+// <html> is selected), or every group the scope holds. A level somebody chose is a set value (blue, with Reset back to the
 // defaults); one nobody chose is plain; levels arranged differently show no choice, in orange, until one is made.
 function LayoutSection({
   canvas,
@@ -172,8 +171,9 @@ function LayoutSection({
 }
 
 // The canvas itself, while its root (the page's <html>) is selected: its background, the surface every frame sits on,
-// for this component's canvas or every component's, and how its top-level groups are laid out. Its classes are the
-// Settings panel's class field (canvasFrameSettings.tsx), at the same choice.
+// for this component's canvas or every component's, and how the whole canvas is laid out: its top level and every group
+// in it (rootLayoutTargets). Its classes are the Settings panel's class field (canvasFrameSettings.tsx), at the same
+// choice.
 function RootSection({ canvas, state }: { readonly canvas: ComponentCanvasControl; readonly state: CanvasOpen }) {
   const translate = useTranslate();
   const title = translate('componentCanvas.panel.root.title');
@@ -183,7 +183,7 @@ function RootSection({ canvas, state }: { readonly canvas: ComponentCanvasContro
         <SectionTitle title={title} extra={<InfoHint text={translate('componentCanvas.panel.root.about')} />} />
         <BackgroundField canvas={canvas} state={state} />
       </section>
-      <LayoutSection canvas={canvas} state={state} targets={[CANVAS_LEVEL]} />
+      <LayoutSection canvas={canvas} state={state} targets={rootLayoutTargets(groupFrames(state.layout.frames))} />
     </>
   );
 }

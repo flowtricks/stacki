@@ -569,14 +569,14 @@
   }
 }
 
-/* A field whose rule blocks publishing fills its box red (a background, never a border); the words are a toast (NoticeToast.tsx). */
-.remote-cms-field.is-invalid input,
-.remote-cms-field.is-invalid textarea {
-  background: rgba(255, 90, 90, 0.16);
+/* A field whose rule blocks publishing, or that is required and empty, keeps its own fill: the label turns red and a
+   warning mark ends the label row (fieldIssue.css). Beside a slug's sync button, the mark moves in past the button. */
+.remote-cms-slug-sync .field-issue-mark {
+  inset-inline-end: 26px;
 }
 
 /* An Astro entry's Slug field (EntrySlugField.tsx): the folder its id keeps,
-   then the slug. A slug that cannot be saved fills its box red, with no border. */
+   then the slug. A slug that cannot be saved shows the field issue mark (fieldIssue.css), not a red box. */
 .entry-slug-input {
   display: flex;
   align-items: center;
@@ -1428,7 +1428,10 @@
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  padding: 0 10px;
+  /* A locked long text (a feed post's words) keeps its paragraphs and wraps long words. */
+  padding: 7px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border-radius: 6px;
   background: var(--bg-hover);
   color: var(--text-dim);
@@ -1490,4 +1493,7 @@
   margin-inline-start: 20px;
   border-radius: 8px;
   background: var(--bg-panel-2);
+}
+.cms-collection-kind {
+  display: inline-flex;
 }

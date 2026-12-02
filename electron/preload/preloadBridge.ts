@@ -164,6 +164,9 @@ function projectBridge() {
     createAstroCopy: invoke('project:createAstroCopy'),
     inspectFolder: invoke('project:inspectFolder'),
     takeOpenedFolders: invoke('project:takeOpenedFolders'),
+    takeDeepLinks: invoke('deepLink:take'),
+    answerDeepLink: invoke('deepLink:answer'),
+    projectOpenLink: invoke('deepLink:projectLink'),
     designSession: invoke('design:session'), // Design mode (experimental): docs/design-mode/REMOVE.md
     createStarter: invoke('project:createStarter'),
     scanProject: invoke('project:scan'),
@@ -174,6 +177,7 @@ function projectBridge() {
     listAssets: invoke('assets:list'),
     pickUploadAssets: invoke('assets:pickUpload'),
     uploadAssets: invoke('assets:upload'),
+    importPastedImages: invoke('assets:importPasted'),
     moveAsset: invoke('assets:move'),
     convertAsset: invoke('assets:convert'),
     renameAsset: invoke('assets:rename'),
@@ -254,6 +258,7 @@ function dataBridge() {
     renameContentEntry: invoke('content:rename'),
     contentRemoteRead: invoke('content:remoteRead'),
     contentRemoteEdit: invoke('content:remoteEdit'),
+    restSourceRequest: invoke('cmsRest:request'),
     setCmsMeta: invoke('cms:setMeta'),
     onCmsChanged: (callback: () => void) => {
       const listener = () => callback();
@@ -304,6 +309,9 @@ function pageBridge() {
     removePages: invoke('page:removeMany'),
     readPageTemplate: invoke('page:readTemplate'),
     retargetPageTemplate: invoke('page:retargetTemplate'),
+    setPageRendering: invoke('page:setRendering'),
+    planRenderingAdapter: invoke('page:planAdapter'),
+    addRenderingAdapter: invoke('page:addAdapter'),
     createPageFolder: invoke('pagefolder:create'),
     renamePageFolder: invoke('pagefolder:rename'),
     deletePageFolder: invoke('pagefolder:delete'),
@@ -330,6 +338,56 @@ function pageBridge() {
     resolveStyleMove: invoke('styleMove:resolve'),
     dynamicPaths: invoke('page:dynamicPaths'),
     emDashProject: invoke('emdash:project'),
+    readSeo: invoke('seo:read'),
+    changeSeo: invoke('seo:change'),
+    setUpSeo: invoke('seo:setUp'),
+    revertSeo: invoke('seo:revert'),
+    readSeoSource: invoke('seo:readSource'),
+    saveSeoSource: invoke('seo:saveSource'),
+    readFonts: invoke('fonts:read'),
+    inspectFonts: invoke('fonts:inspect'),
+    chooseFonts: invoke('fonts:choose'),
+    previewFontSetup: invoke('fonts:preview'),
+    setUpFont: invoke('fonts:setUp'),
+    revertFonts: invoke('fonts:revert'),
+    previewFontChange: invoke('fonts:previewChange'),
+    changeFont: invoke('fonts:change'),
+    recoverFonts: invoke('fonts:recover'),
+    fontCatalog: invoke('fonts:catalog'),
+    previewOnlineFont: invoke('fonts:onlinePreview'),
+    fontSample: invoke('fonts:sample'),
+    fontFileSample: invoke('fonts:fileSample'),
+    readSiteSettings: invoke('site:read'),
+    previewSiteSettings: invoke('site:preview'),
+    changeSiteSettings: invoke('site:change'),
+    revertSiteSettings: invoke('site:revert'),
+    readSiteSource: invoke('site:readSource'),
+    saveSiteSource: invoke('site:saveSource'),
+    readRedirects: invoke('redirects:read'),
+    previewRedirects: invoke('redirects:preview'),
+    changeRedirects: invoke('redirects:change'),
+    revertRedirects: invoke('redirects:revert'),
+    readRedirectsSource: invoke('redirects:readSource'),
+    saveRedirectsSource: invoke('redirects:saveSource'),
+    readConfigOptions: invoke('config:read'),
+    previewConfigOptions: invoke('config:preview'),
+    changeConfigOptions: invoke('config:change'),
+    revertConfigOptions: invoke('config:revert'),
+    readConfigSource: invoke('config:readSource'),
+    saveConfigSource: invoke('config:saveSource'),
+    readPackages: invoke('packages:read'),
+    consentPackages: invoke('packages:consent'),
+    checkPackages: invoke('packages:check'),
+    searchPackages: invoke('packages:search'),
+    packageDetails: invoke('packages:details'),
+    packageFlags: invoke('packages:flags'),
+    planPackageChange: invoke('packages:plan'),
+    startPackageChange: invoke('packages:start'),
+    packageJob: invoke('packages:job'),
+    cancelPackageChange: invoke('packages:cancel'),
+    readSeoGenerated: invoke('seo:generated'),
+    buildSeo: invoke('seo:build'),
+    cancelSeoBuild: invoke('seo:cancelBuild'),
     emDashInstallPlan: invoke('emdash:installPlan'),
     emDashInstall: invoke('emdash:install'),
     emDashInstallCancel: invoke('emdash:installCancel'),
@@ -348,6 +406,7 @@ function pageBridge() {
     probeDevPage: invoke('dev:probe'),
     devNetwork: invoke('dev:network'),
     setDevNetwork: invoke('dev:setNetwork'),
+    restartDevServer: invoke('dev:restartServer'),
 
     // Style panel targets:
     listStyleFiles: invoke('style:listFiles'),
@@ -554,6 +613,11 @@ function eventBridge() {
       ipcRenderer.on('dev:restart', listener);
       return () => ipcRenderer.removeListener('dev:restart', listener);
     },
+    onDevProjectChange: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('dev:projectChange', listener);
+      return () => ipcRenderer.removeListener('dev:projectChange', listener);
+    },
     onProgress: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('progress', listener);
@@ -570,6 +634,12 @@ function eventBridge() {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('project:folderOpened', listener);
       return () => ipcRenderer.removeListener('project:folderOpened', listener);
+    },
+    // An offer or a notice about a `stacki://` link (electron/project/deepLink/deepLinkService.ts).
+    onDeepLink: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('deepLink:message', listener);
+      return () => ipcRenderer.removeListener('deepLink:message', listener);
     },
     // Live output of the command that adds EmDash to the open project, shown in its dialog.
     onEmDashInstallLog: (callback: (chunk: unknown) => void) => {

@@ -9,7 +9,7 @@ import { assert } from '../../shared/core/assert';
 import type { MessageKey } from '../lib/i18n/localeContext';
 import { SETTINGS_VIEW_TITLE_KEYS, type SettingsViewId } from '../lib/settingsSections';
 import type { RailContainer } from './railOrder';
-import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon } from '../ui/Icons';
+import { SETTINGS_VIEW_ICONS } from '../ui/settingsViewIcons';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { shortcutOf } from './railShortcuts';
 import { centralIcon } from '../ui/central/CentralIcon';
@@ -40,15 +40,20 @@ export const RAIL_PANEL_TABS = [
 export type RailPanelId = (typeof RAIL_PANEL_TABS)[number]['id'];
 
 /** The Settings views that are items of the rail order: Desktop's root rows. Roles is hosted Studio's and never one. */
-export const RAIL_SETTINGS_VIEWS = ['secrets', 'mcp', 'instructions', 'agents'] as const satisfies readonly SettingsViewId[];
+export const RAIL_SETTINGS_VIEWS = [
+  'secrets',
+  'mcp',
+  'instructions',
+  'agents',
+  'robots',
+  'sitemap',
+  'fonts',
+  'site',
+  'redirects',
+  'packages',
+  'config',
+] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
-
-const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconComponent>> = {
-  secrets: LockIcon,
-  mcp: PlugIcon,
-  instructions: InstructionsIcon,
-  agents: AgentIcon,
-};
 
 /** What a drawn item needs, whichever kind it is and wherever it lives. */
 export type RailItemSpec =

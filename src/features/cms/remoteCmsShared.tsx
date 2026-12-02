@@ -3,7 +3,8 @@
 import { ErrorToast } from '../../ui/ErrorToast';
 import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { RemoteCache } from './remoteCmsCache';
-import { AstroIcon, CmsIcon, PayloadIcon, SanityIcon } from '../../ui/Icons';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
+import { CmsIcon, PayloadIcon, SanityIcon } from '../../ui/Icons';
 import type { CmsSource } from '../../../shared/properties/astroContent';
 import type { RemoteResult } from '../../../shared/properties/cmsRemote';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -103,7 +104,7 @@ export function ConnectionLogo(props: { readonly kind: CmsSource['kind']; readon
     case 'custom':
       return <CmsIcon size={size} />;
     case 'astro':
-      return <AstroIcon size={size} />;
+      return <ContentCollectionIcon size={size} />;
     default: {
       const exhaustive: never = props.kind;
       return exhaustive;

@@ -18,7 +18,13 @@ import './infoHint.css';
 
 const InfoIcon = centralIcon(centralInfo, 12);
 
-export default function InfoHint({ text }: { readonly text: string }) {
+export default function InfoHint({
+  text,
+  label,
+}: {
+  readonly text: string;
+  /** The button's own name, when it says what it explains ("More about Tools"); "More information" by default. */ readonly label?: string | undefined;
+}) {
   assert(text.length > 0, 'InfoHint: the explanation is not empty');
   const translate = useTranslate();
   const descriptionId = useId();
@@ -30,7 +36,7 @@ export default function InfoHint({ text }: { readonly text: string }) {
         ref={button}
         type="button"
         className="settings-info"
-        aria-label={translate('settings.info.label')}
+        aria-label={label ?? translate('settings.info.label')}
         aria-describedby={descriptionId}
         // An empty title blanks any `title` an ancestor carries: the browser titles every descendant of a titled element, and its
         // native box would draw over this tip at the same moment. The name and description stay on the aria attributes.

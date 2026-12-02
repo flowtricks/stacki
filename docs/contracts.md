@@ -183,6 +183,22 @@ purpose: `{ kind: 'begun' }` before the old one stops, then `{ kind: 'done', url
 taken. It is never reported as `dev:exit`, which is only a server that ended without being asked to. While a
 restart is announced the preview supervisor (docs/canvas-recovery.md) holds back, and `dev:start` waits for it.
 
+`dev:projectChange` (`onDevProjectChange`) and `dev:restartServer` (`restartDevServer`), both in
+`shared/ipc/devServerControl.ts`, carry the preview's restart after a change a running dev server never loads
+(docs/preview-restart.md). The event is one of three: `{ kind: 'trigger', triggers, atMs }`, where `triggers` names
+one to three distinct kinds (`astro-config`, `typescript-config`, `dependencies`) and `atMs` is main's clock when the
+change was seen (a positive safe integer); `{ kind: 'install', state: 'begun' | 'ended' }` around each package install
+Stacki runs; and `{ kind: 'activity' }`, `node_modules` changing under an install Stacki did not start. The request
+names the project (a non-empty path within the IPC path limit) and a reason: `asked` (the menu, the status dot, the
+"Restart needed" toast), or `auto` with `changedAtMs`, the trigger's `atMs`. The reply is a `Result`: `restarted` with
+the http address the server answers on now (at most 256 characters; another port only when the old one was taken),
+`current` when an `auto` change predates the running server's spawn (nothing was done), or one of four refusals:
+`busy` (a restart or a network-mode change is running; asked again later), `no-server`, `external` (a server the
+user runs, which Stacki never restarts) and `failed` (no server now; main has sent `dev:exit` with the log, which shows
+the stopped screen). A restart that happens still sends `dev:restart` `begun` and `done` as above. The renderer parses
+every event and reply; main parses every request (`ipcPayloads.ts`). The `showServerStatus` preference
+(`shared/ipc/preferences.ts`, off by default) says whether the server status dot is always shown.
+
 Stacki's own dev-server routes (`/__avb/*`, `/studio`, Vite's `/__open-in-editor`) answer only a
 loopback socket with a loopback Host and Origin (`electron/previewServer/loopbackGuard.ts`), in both modes.
 
@@ -356,8 +372,8 @@ no operation replaces a whole file.
   `SubmissionResult` (`accepted` | `backpressured`), the terminal `Outcome`
   (`applied` | `rejected` | `uncertain`) and the nine `REJECTION_REASONS`, each
   with notice text. `parseIntent` checks every anchor/operation pairing,
-  multi-span sites (inside the anchor, ascending, disjoint, at most
-  `splicesPerIntentMax`) and the summed UTF-8 payload.
+  multi-span sites (inside the anchor, ascending, disjoint; the per-intent splice count and payload caps,
+  `splicesPerIntentMax` and `intentPayloadBytesMax`, were removed on 2026-11-16).
 - `capability.ts` — `editable` | `read-only-opaque` | `repeated-source-node` |
   `runtime-aggregate` | `unsupported`; `editable` and (since step 7)
   `repeated-source-node` accept visual intents: a node a loop repeats is one
@@ -536,9 +552,8 @@ holds, as ascending, disjoint hunks `{ span, expected, text }` of those bytes
 against the named bytes — inside them, on code-point boundaries, holding
 `expected` — and submits `apply-code-patch`. The patch may leave the page
 invalid (plan §3.6): the reply is then `editable: false`, and visual edits are
-refused `source-invalid` until a later patch makes it parse. Bytes past
-`intentPayloadBytesMax` are refused `resource-limit` (the renderer's diff
-refuses them first); a stale patch maps through an outside edit with context
+refused `source-invalid` until a later patch makes it parse. (The `intentPayloadBytesMax` refusal was removed with the
+size limits on 2026-11-16.) A stale patch maps through an outside edit with context
 or is refused `merge-conflict`, as is one whose bytes the host no longer holds
 or whose witness does not hold; behind the app's own commits it rebases only
 where no commit touched a hunk (`shared/engine/rebase.ts`, `shiftUntouched`). Code
@@ -612,7 +627,7 @@ the value cache's selection and history invalidation and never becomes editable 
   `<!--avb-d:<sha256>:<project-relative path>-->` and carried on the file's
   root markup as `data-avb-d`; the attribute survives components that render a
   slot to a string and strip comments. The frame collects both forms into a manifest (sorted
-  by path, one entry per file, at most `previewManifestFilesMax`; one file with
+  by path, one entry per file, with no count cap since 2026-11-16; one file with
   two checksums is no manifest) and its token is the SHA-256 of
   `canonicalManifest`. The frame announces `avb:render` `{ token, stamps }`;
   `avb:hover-node`, `avb:click-node` and `avb:open-node` carry `token` (null
@@ -646,6 +661,19 @@ the value cache's selection and history invalidation and never becomes editable 
   never draws a second bar. The scrolling root is the document's scrolling element, or `<body>` when only `<body>`
   scrolls. The canvas draws its own thin bar from it, outside the frame's inline end, and a press or drag on it sends
   `avb:page-scroll-to` `{ topPx }`, which the frame scrolls to at once. The page's inner scroll areas keep their bars.
+- `avb:canvas-context` `{ id, component?, selection? }` (editor → frame, id a safe integer; `component` the
+  project-relative file of the component the canvas shows, `selection` the selected node's path, each a plain path
+  checked by `canvasContextComponent`/`canvasContextSelection`) asks the page's context for a component canvas
+  (`shared/properties/canvasPageContext.ts` and `canvasPageAssets.ts`, frame half `electron/preload/frameCanvasContext.ts`
+  and `frameCanvasPage.ts`). The frame answers `avb:canvas-context-reply`
+  `{ id, context: { html, body, inlineStyles, sheets, definitions, scripts, variables } }`: its `<html>` and `<body>`
+  `class`, `style`, `lang`, `dir` and `data-*` attributes (Stacki's own markers left out); its inline `<style>` blocks
+  (the dev server's and Stacki's left out); every stylesheet it loads in order, as `{ href, source? }` (a dev server
+  style module's address and id, or a link's address); its SVG definitions by id, with anything that runs or loads a
+  page removed; the addresses of the project's own module scripts; and the custom and inherited text properties the
+  elements around the selected instance (else the first) give it. Each is bounded by `CANVAS_CONTEXT_LIMITS` and
+  `CANVAS_ASSET_LIMITS`. The editor parses it with `parseCanvasContextReply` and opens the canvas without it after
+  `answerMsMax` (docs/component-canvas-context.md).
 - `preview:check` `{ projectPath, render }` → `PreviewVerdict`: main re-derives
   the token from the manifest, then reads every stamped file from disk
   (`electron/preview/previewCheck.ts`; a path outside the project is `missing`, a file
@@ -671,12 +699,12 @@ the value cache's selection and history invalidation and never becomes editable 
   Markdown and MDX pages carry no stamp: their markers come from the Markdown
   processor's tree, which never sees the file's bytes (carried at step 10);
   their layouts' stamps are still checked, and every edit is checked by main.
-- The canvas patch (`electron/previewClient/`, the caps in `morphBudget.ts`) is bounded by
-  `previewMarkersMax` markers per rendering and `previewMorphWorkMax`
-  child-list matrix cells per patch; main prepends `AVB_PREVIEW_LIMITS` from
-  `shared/core/limits.ts` to the source it serves. Past either the page reloads and
-  first posts `avb:preview-reload` `{ reason }` (`markers-over-cap`,
-  `diff-over-cap`, `scripts-changed`, `patch-failed`); the app shows the caps.
+- The canvas patch (`electron/previewClient/`) has no size caps since 2026-11-16 (`a805ae62b`,
+  "no size limits": `morphBudget.ts`, `previewMarkersMax` and `previewMorphWorkMax` are gone; work that
+  scales with the page runs in slices that yield). The page reloads instead of patching when its
+  scripts changed or a patch failed, and first posts `avb:preview-reload` `{ reason }`
+  (`scripts-changed`, `patch-failed`). The renderer still accepts the retired `markers-over-cap` and
+  `diff-over-cap` reasons (`src/features/preview/previewMessages.ts`).
 
 ## Document actors (step 5)
 
@@ -698,8 +726,8 @@ leases its files' actors in sorted canonical order and witnesses each by its
 project’s `.stacki/io` directory (dead or old owners broken), the atomic replace, exclusive creation,
 and canonical keys (directory identity plus the name, case-folded where a probe
 shows the directory ignores case). Bounds: `documentActorsMax`,
-`documentBytesRetainedMax`, `intentsPendingMax`, `parseTasksInFlightMax`,
-`watcherFilesPerTickMax`. Telemetry (`documentTelemetry.ts`, plan §9a): one
+`documentBytesRetainedMax`, `intentsPendingMax`, `parseTasksInFlightMax`
+(`watcherFilesPerTickMax` was removed on 2026-11-16). Telemetry (`documentTelemetry.ts`, plan §9a): one
 JSON line per outcome, backpressure, save-guard conflict and leaked lock, with
 a running count, the intent id and a 16-hex-character path hash — never a path
 or source bytes.
@@ -770,6 +798,14 @@ How the scan reads the disk:
   and the baked demo agree. `parseLengthUnit` checks the setting at the scan boundary.
 - `propSchema.ts` validates component field schemas and their nested options, including the
   optional `deprecated` notice and `usage` the prop model adds.
+  A list of a union carries `itemVariants`: two to `PROP_ITEM_VARIANTS_MAX` kinds of item, each
+  plain words or an object `shape` with an optional `tag` (the member typed as one literal word,
+  which must name a member of that shape); a shape member declared with `?` carries `optional`.
+  The model's list control holds the same kinds as `variants` (text or group controls only).
+  A field may carry `forwardedFrom`: the name of the component whose prop it is handed to and
+  whose type, options, literal default and doc it shows (`shared/properties/propForwarding.ts`;
+  a one-line name of at most `LIMITS.tagNameCharsMax` characters). The scan adds it after every
+  component is read; the links themselves stay in the producer and never cross the boundary.
   A field may carry a `computedDefault`: the code of a default the component computes from
   other props (`label ?? named[variant]`, a destructure default reading another prop), the
   prop each destructured local holds and the lookup tables the code reaches, each entry as
@@ -1027,6 +1063,119 @@ removes them, and offers a JSON view of the whole file. It follows the Secrets t
 - A running app that predates the channels shows "restart Stacki" (`McpUnavailableError`), as the Secrets tab does.
 - Studio does not show the panel; `mcp.ts` and `mcpConfig.ts` reach Studio only because the shared IPC types import them.
 
+## Settings panel: Site and Redirects
+
+Settings > Site (⌥W) and Settings > Redirects (⌥L) on Desktop, behind `panel:siteSettings` (not in the client
+defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
+
+- **Contracts.** `shared/properties/siteSettings/siteSettingsContract.ts` (requests, `SITE_FIELDS`, value parsers),
+  `siteSettingsReplies.ts` (reply parsers), `changePreview.ts` (the "Review changes" shape both screens share);
+  `shared/properties/redirects/redirectsContract.ts`, `redirectsReplies.ts`, `redirectValues.ts` (typed addresses),
+  `redirectChecks.ts`, `redirectsFile.ts` (`_redirects` codec), `hostRules.ts` (vercel.json, netlify.toml,
+  .htaccess, read-only). Bounds: `siteSettingsLimits.ts`, `redirectLimits.ts`.
+- **Channels** (`electron/handlers/siteSettingsHandlers.ts`), twelve: `site:read`, `site:preview`, `site:change`,
+  `site:revert`, `site:readSource`, `site:saveSource`, and the same six under `redirects:`. Every payload names the
+  open project (`assertInProject`) and is parsed by the request parsers above; every reply is parsed in the
+  renderer (`src/ipc/siteSettingsBridge.ts`, `src/ipc/redirectsBridge.ts`) before the screens see it.
+- **Requests.** `site:change` carries `{ revision, changes: [{ field, value? }] }` (1 to 8 settings; no value takes
+  the setting out so Astro's default applies). `redirects:change` carries `{ revision, edit }`, one of `add`,
+  `update { id }` or `remove { id }`, where `id` is the rule's place in the list the screen was shown. Neither names
+  a file: the host finds astro.config or the list's file itself. `revision` is the digest of what was read; a file
+  that changed since is refused `changed`.
+- **Writes.** One step through `electron/project/changeSteps/textSteps.ts`: each file only while it holds its
+  "before", read back after, put back in reverse on a part failure; undo and redo run the same step under the same
+  checks (`*:revert { token, direction }`, tokens held by the host, 32 kept). Desktop's port writes and creates text
+  through the document actors; undoing a new `_redirects` removes it only while it holds what the step wrote.
+- **Config edits** go through the shared engine (`electron/project/astroConfig/configPaths.ts`,
+  `configRedirects.ts`): a nested setting is followed only through objects written out in full, and anything
+  decided by code is refused (`set-in-code` / `unusual-config`) with nothing written.
+- **Permissions.** Reading needs `panel:siteSettings`. Site changes and both `{}` views need `code:edit` too; a
+  `_redirects` edit does not (a published file, not code), an astro.config redirect edit does (`needs-code`).
+  Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
+- **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
+
+## Settings panel: Config
+
+Settings > Config (⌥J) on Desktop, behind `panel:config` (not in the client defaults). Feature map:
+`docs/config-options.md`.
+
+- **Contracts.** `shared/properties/configOptions/`: `configCatalog.ts` (every option, by id = dotted path; value
+  parser `parseOptionValue`), `configOptionsContract.ts` (requests, `OptionView`), `configOptionsReplies.ts` (reply
+  parsers), `textFormats.ts` and `optionTypes.ts` (value checks), `configOptionsLimits.ts` (bounds). Astro's options
+  are generated into `shared/properties/generated/astroConfigCatalog.ts` from Studio's installed Astro.
+- **Channels** (`electron/handlers/configOptionsHandlers.ts`), six: `config:read`, `config:preview`, `config:change`,
+  `config:revert`, `config:readSource`, `config:saveSource`. Every payload names the open project and is parsed by
+  the request parsers; every reply is parsed in `src/ipc/configOptionsBridge.ts` before the screen sees it.
+- **Requests.** `config:change` carries `{ revision, changes: [{ id, value? }] }` (1 to 8 options; no value takes the
+  option out). An id outside the catalog, a value its option refuses (a path out of the project, a malformed target,
+  a list past 64 items) or any option shown only as code (`output`, `vite.plugins`, `env.schema`) is refused at the
+  parser. Revert and save take Site settings' shapes and parsers.
+- **Writes** go through Site settings' reader, planner (for its 16 fields), write step and undo store shape; nothing
+  set by code is rewritten (`set-in-code`), and an option newer than the project's Astro is refused (`newer-astro`).
+- **Studio** does not show the screen; the contract files are in `studio/scripts/shared-source.json` because the shared
+  IPC types import them.
+
+## Settings panel: Fonts
+
+Settings > Fonts on Desktop, behind `panel:fonts` (not in the client defaults). Feature map: `docs/fonts.md`.
+
+- **Contracts.** `shared/properties/fonts/fontsContract.ts` (state, setup requests), `fontChanges.ts` (change,
+  recovery and sample requests; sample replies), `fontCatalog.ts` (the Fontsource catalog, its parser and bounds,
+  preview requests), `fontsReplies.ts` (reply parsers), `looseFiles.ts` (font files nothing sets up, grouped by
+  family, and why one cannot be set up). Bounds: `fontLimits.ts`, `CATALOG_LIMITS`, `SAMPLE_LIMITS`, `LOOSE_LIMITS`.
+- **Channels** (`electron/handlers/fontHandlers.ts`), thirteen: `fonts:read`, `:inspect`, `:choose`, `:preview`,
+  `:setUp`, `:revert`, `:previewChange`, `:change`, `:recover`, `:catalog`, `:onlinePreview`, `:sample`,
+  `:fileSample` (a project font file not set up yet, read in the reading process, two at a time, 64 waiting).
+  `fonts:inspect` takes dropped `paths` and `projectFiles` (project-relative, resolved inside the project with no
+  symbolic link on the way; one that cannot be reached is refused as unreadable). Every payload
+  names the open project (`assertInProject`) and is parsed by the request parsers above; every reply is parsed in
+  `src/ipc/fontsBridge.ts` before the screen sees it.
+- **Requests.** A change names a font by its CSS variable and carries the `revision` it was made from; which files
+  it writes follows from the project. A setup names staged uploads by digest. An online preview names a catalog id,
+  character set, weight and style; the host builds the one CDN link from them. Font bytes (samples, previews) arrive
+  as bounded `Uint8Array`s that start like a font, and are drawn with `FontFace` from memory.
+- **Writes.** One step per change: new font files first, text (astro.config, head components, stylesheets) through
+  the document actors next, deletions last, each only while it holds its "before"; put back in reverse on a part
+  failure; noted in the recovery journal (app data, not the project) before the first write. Undo and redo run the
+  same step (`fonts:revert { token, direction }`, 32 kept); `fonts:recover { action }` puts back or forgets a change
+  a crash left half written.
+- **Network.** `fonts:catalog` and `fonts:onlinePreview` reach only `api.fontsource.org` and `cdn.jsdelivr.net`
+  through `safeFetch` (docs/safe-fetch.md); the screen calls them only after the person agreed once.
+- **Permissions.** Reading, search and samples need `panel:fonts`; inspecting files needs `panel:assets` too; every
+  change needs `panel:fonts`, `code:edit` and `panel:assets`. Desktop passes every permission; the screen offers
+  only what a previewed role allows.
+- **Studio** shows no Fonts screen; only the shared contract files are in `studio/scripts/shared-source.json`.
+
+## Settings panel: Packages
+
+Settings > Packages (⌥H) on Desktop, behind `panel:packages` (not in the client defaults). Feature map:
+`docs/packages.md`.
+
+- **Contracts.** `shared/properties/packages/packagesContract.ts` (types and request parsers), `packagesReplies.ts`
+  (reply parsers), `packageNames.ts` (npm names; nothing that reads as an option or a path passes), `semver.ts`,
+  `packageManifest.ts`, `registryReplies.ts` (registry and advisory replies), `projectHealth.ts` (the health rows,
+  pure), `packageGlossary.ts`. Bounds: `packagesLimits.ts`.
+- **Channels** (`electron/handlers/packagesHandlers.ts`), ten: `packages:read`, `packages:consent { check, allow }`,
+  `packages:check`, `packages:search { text }`, `packages:details { name }`, `packages:flags { names }` (1 to 20 search results: deprecated or not), `packages:plan { revision, change,
+  scripts }`, `packages:start` (`{ kind: 'change', request, plan }` or `{ kind: 'revert', token, direction }`),
+  `packages:job` and `packages:cancel`. Every payload names the open project and is parsed by the request parsers
+  above; every reply is parsed in `src/ipc/packagesBridge.ts`.
+- **Parts.** Each `PackageRow` carries `parts`: at most 40 `{ name, kind: subpath | binding | plugin, files (at most
+  8), filesMore, missing }`, read from the uses scan's imports (`electron/project/packages/importParts.ts`); empty
+  unless the code reaches into the package (a subpath or a registered GSAP plugin). `useFiles` holds up to 40 files.
+- **Changes.** `change` is one of `add { name, version, section, integration }`, `update { name, version }`,
+  `remove { name }`; versions are exact. `revision` is a digest of package.json and the lockfile; `plan` is the
+  digest of the plan the person was shown. A start recomputes the plan and runs only when both match, refusing
+  `changed` otherwise. Runs are background jobs, one at a time for the app (`busy`); the screen follows one with
+  `packages:job` and stops it with `packages:cancel`.
+- **Network.** Only after `packages:consent` allowed it for this project on this computer (kept in app data, never
+  in the project): newest versions and search from the public npm registry, security warnings from npm's advisory
+  service (a POST of public package names and versions), all through safeFetch. Never `npm audit`.
+- **Permissions.** Reading, consent, checks and search need `panel:packages`; plan, start and cancel also need
+  `code:edit`. Desktop passes every permission.
+- **Studio** shows no screen yet; the shared contract files are in `studio/scripts/shared-source.json` so a
+  status-only view can use them. Studio never runs a package manager.
+
 ## Required gate
 
 Run `env -u ELECTRON_RUN_AS_NODE npm test` before merging. The gate cleans and
@@ -1123,7 +1272,10 @@ in the same popup when a project is open.
 `codeChips` (Settings > Editor > Code, "Show CSS chips in code"; default on, kept per person in
 `settings.json`) draws CSS values in the code editors as chips: variables as the purple chip, easings,
 clip-paths, shadows and gradients with a small preview that opens the Style panel's editor for that
-value (`src/features/style/codeChips/`). It changes only what is drawn: the text, a copy and every save
+value (`src/features/style/codeChips/`). A stylesheet draws them throughout; markup (an `.astro` or HTML
+file, in the code panel or a file's code window, which opens each file in its own language) in its
+`<style>` blocks and quoted `style` attributes, never its frontmatter, scripts or `{…}` expressions
+(`markupCssRegions.ts`). It changes only what is drawn: the text, a copy and every save
 are the CSS as written. Turned off, each open editor shows plain CSS at once. Studio and the demo have
 no app settings file and keep the default.
 
@@ -1218,6 +1370,23 @@ Finder or Explorer) and no drop target under the pointer has called `preventDefa
 stay with their own targets. The first dropped folder opens; the rest are counted in one toast. With a project
 open, an Astro project opens through `leaveProject` (edits flushed, the window reloads into it), and a plain
 website gets the Astro copy dialog in the project window.
+
+## Open links (`shared/ipc/deepLink.ts`, `shared/ipc/deepLinkChannel.ts`)
+
+A `stacki://open?…` link (docs/deep-links.md) is parsed by `parseStackiLink` into `StackiLink` (`repo` with an optional
+branch, subfolder and page, or `folder` with an optional page) or refused with one of `DEEP_LINK_REJECTIONS`; the
+limits are `DEEP_LINK_LIMITS` (2,048 characters, 8 parameters). `buildStackiLink` writes the canonical link and asserts
+it reads back as its inputs. Main (`electron/project/deepLink/`) holds every link; the renderer sees only:
+
+- `deepLink:message` (push, `onDeepLink`): `{ kind: 'offer', offer }` (`DeepLinkOffer`: `download`, `existing` or
+  `folder`, with an id of 32 hex characters main made) or `{ kind: 'notice', notice }` (a toast).
+- `deepLink:take` (no payload): the offer still up and the newest notice that waited while no page listened (at most
+  two). Main holds messages from the moment the main frame starts a new document, crashes or closes, as for folders.
+- `deepLink:answer` (`{ id, answer: 'open' | 'cancel' }`): `DeepLinkOutcome`. `opened` carries the `FolderOpenChoice`
+  the screen routes as a dropped folder's, and the page to land on; `failed` one of `DEEP_LINK_FAILURES`; `stale`
+  for an id main no longer holds. The payload never names a remote, folder or command.
+- `deepLink:projectLink` (`{ page? }`): `ProjectOpenLink` for the project main has open (never a path the page names),
+  `none` when it has no remote a link can carry.
 
 ## Shared project editor metadata
 
@@ -1508,7 +1677,7 @@ create, delete and `page:dynamicPaths` use `pagesDirectoryOf`). Still assuming `
 rename and move (`pageRename*.ts`, refused with the reason when the folder moved), page templates
 (`pageTemplatePlan.ts`), `.stacki/pages.json` keys, preview markers (`previewMarkers.ts`,
 `markerConfig.ts`'s page glob, `componentPreviewContext.ts`), `defaultsCanvas.ts`, the components
-folder rules, and Studio's paths (`shared/validation.ts` accepts only `src/` and `public/`), its
+folder rules, and Studio's paths (`studio/src/shared/validation.ts` accepts only `src/` and `public/`), its
 page list and route helpers. A project with another `srcDir` is shown and edited in its real pages
 folder, with a `config-folder-custom` warning. Every scanner asks `foldersFor(kind, config)`: Desktop's project scan,
 component creation and undo, the component preview route's globs (written at dev server start),
@@ -1639,7 +1808,7 @@ Docs sections are remembered per project in `src/lib/settingsSections.ts`)
   refuses absolute, `..`, backslash and duplicate entries. Main applies them during the
   walk.
 - **Editing fidelity.** The view edits the body with `MarkdownField` and
-  `extensions: 'gfm'` (`src/ui/markdownBlocks.ts`): GitHub tables and task items are
+  `extensions: 'gfm'` (`shared/page/markdownRead.ts`): GitHub tables and task items are
   shown as tables and boxes, everything else as before; untouched blocks, table rows and
   list items keep their bytes, and a rewritten block keeps the gap and line endings of
   the block it replaces. The CMS still reads CommonMark. Frontmatter is spliced line by
@@ -2250,6 +2419,25 @@ rename rules plus `index` reserved beside the homepage) and the wire parsers of 
   exactly the paths function and the entry type, as an undoable step.
 - The Layout props section draws the layout instance's props with the Properties panel's own editors
   (`InstancePropFields`) and the same handlers, so an edit there is the panel's edit, one undo step.
+- The Rendering section (`src/features/pages/rendering/`, contract `shared/properties/pageRendering.ts`) offers
+  "Build once (SSG)" and "Build on each visit (SSR)". The scan reads each page's `export const prerender` as a syntax
+  tree (`electron/project/rendering/pagePrerender.ts`) and astro.config's `output` and `adapter`
+  (`renderingConfig.ts`): `ScanPage.rendering` is `static`, `server` or `unknown` (an expression, a `let`, a re-export,
+  or a page saying nothing under a computed `output`), `ScanPage.staticPaths` is written only for `[name]` pages, and
+  `ScanResult.rendering` holds the project's `{ output, adapter }`. Both are absent from an older host. An `unknown`
+  page shows "Set in code" and is never edited; Markdown pages take the project's mode, read-only. Building a `[name]`
+  page once needs `getStaticPaths` in its frontmatter, so that option is listed but refused without one.
+  `page:setRendering` writes the one literal, or one `export const prerender` line at the top of the frontmatter (a
+  frontmatter is made when there is none), as one undo token for `page:revertSettings`. Building on each visit in a
+  site with no adapter opens "Add a server adapter": `page:planAdapter` returns the review (`adapterPlan.ts`: the
+  adapter, whether it is the publish host's, its package, and every file's before and after, at most the config and
+  the page) and writes nothing; `page:addAdapter` plans again from disk, installs the package through the safe
+  installer (`electron/project/seo/seoInstall.ts`, which accepts only `@astrojs/sitemap` and the four adapters), then
+  writes the config's import and `adapter:` and the page's line as one undo token. A failed install writes nothing
+  and puts the lockfiles back. Undo restores the files; the package stays installed. The adapter is chosen from
+  `.stacki/publish.json`'s host (Netlify, Vercel, Cloudflare); with none, the dialog offers a Dropdown starting at
+  Node.js (standalone). Studio reads the same scan fields and writes the page's mode as an edit to the open page's
+  shared document (one editor undo step); it installs no packages, so its adapter dialog says that is done in Desktop.
 
 ### Data file variables
 
@@ -2319,6 +2507,150 @@ While Stacki previews a project with a Sanity connection, its dev server gets
 `STACKI_SANITY_PREVIEW=1`, `STACKI_SANITY_PROJECT_ID`, `STACKI_SANITY_DATASET` and
 `STACKI_SANITY_TOKEN` (the connection's key). Nothing else receives them, and a site opts in by
 reading them; production builds never see them.
+
+### CMS sources: a spreadsheet file (CSV/TSV)
+
+A `.csv` or `.tsv` file in the project becomes a content collection read by the loader file Stacki
+writes, `src/loaders/table-file.ts` (marker line `// stacki:source csv-file v1`; text in
+`shared/properties/dataSources/csv/csvLoaderSource.ts`), through `tableFile(file, { delimiter, idColumn,
+header? })`. Its `source` descriptor (`{ stacki: 1, kind: 'csv-file', delimiter, idColumn, header }`) and
+the marker together make the collection a `csv-file` source (`cmsSources/loaderRecognition.ts`). Every
+shape below is in `shared/properties/cmsSources/csvSourceContract.ts`, with its parser and bounds
+(`CSV_SOURCE_LIMITS`), and travels inside the existing `content:remoteRead` / `content:remoteEdit`
+requests (`shared/properties/astroContent.ts`), so Desktop's handlers and Studio's CMS route carry them
+unchanged:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `sourceStart` | `SourceStart`: Astro support, whether row order is page order, the content config's state (`missing`, `ready`, `code`), the project's `.csv`/`.tsv` files (at most 200) |
+| read | `tablePreview` `{ file, delimiter, header }` | `TablePreview`: the first 20 rows, each column's key, guessed type, optional, and page address gaps; or the codec's problem with its line and column; or `missing` |
+| read | `sourcePlan` `{ kind: 'add-csv', spec }` or `{ kind: 'remove', collection }` | `SourcePlan`: every file the change writes (path, action, text, changed line ranges) and a `revision`, or a refusal (`PLAN_REFUSALS`) |
+| edit | `sourceAdd` `{ spec, revision }`, `sourceRemove` `{ collection, revision }` | `SourceStep` `{ undo }`: written exactly as planned; refused when the revision moved |
+| edit | `tableEdit` `{ collection, gesture }` | `SourceStep` `{ undo, row? }`: one gesture (`CsvGesture`: cells, add/remove/move rows, add/rename/remove/move a column) |
+| edit | `sourceRevert` `{ token, direction }` | `SourceStep`: the step undone or redone |
+
+Every change is one step (`electron/content/sources/sourceSteps.ts`): all its files or none, each
+written only while it holds the text the step read, undone only while it holds what the step wrote.
+The panel holds tokens, never texts. Page addresses (the address column's slug) stay non-empty,
+unique and slug-safe; a column change never changes another column's field key; the data file is
+never deleted. Adding and removing a source needs `settings:cms` and `panel:cms`; editing rows needs
+`panel:cms` (`cmsSources/sourcePermissions.ts`). A CSV collection's listing carries
+`addressField`, its page address field's key.
+
+### CMS sources: a Google Sheet or CSV link
+
+A shared or published Google Sheet, or any public `https://` CSV link, becomes a read-only content collection read by
+the loader file Stacki writes, `src/loaders/sheet-link.ts` (marker `// stacki:source sheet-link v1`; text in
+`shared/properties/cmsSources/sheet/sheetLoaderSource.ts`; it imports the CSV codec from `src/loaders/table-file.ts`),
+through `sheetLoader({ url, idColumn, delimiter?, header?, snapshot? })`. Its `source` descriptor (`{ stacki: 1, kind:
+'sheet-link', url, idColumn, delimiter, header, snapshot? }`) and the marker make the collection a `sheet-link` source.
+A pasted link is parsed once by `parseSheetLink` (`sheet/sheetLink.ts`); the descriptor takes only a link it accepts.
+Every shape below is in `shared/properties/cmsSources/sheet/sheetSourceContract.ts` with its parser and bounds
+(`SHEET_SOURCE_LIMITS`), carried inside `content:remoteRead` / `content:remoteEdit`:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `sheetRead` `{ kind: 'preview', preview: { link, fetch: 'kept' \| 'again', delimiter, header } }` | `SheetPreview`: the link as fetched (`kind`, `exportUrl`, `openUrl` (https), `tab`) and a `TablePreview` of its first rows |
+| read | `sheetRead` `{ kind: 'status', collection }` | `SheetStatus`: the link, `fetchedAtMs`, `failedAtMs` (set while the last attempt failed), `refresh` (`here` or `desktop`), `snapshot` |
+| read | `sourcePlan` `{ kind: 'add-sheet', spec }`, `{ kind: 'replace-sheet-link', collection, link }`, `{ kind: 'remove', collection }` | `SourcePlan`, as for the CSV source |
+| edit | `sheetEdit` `{ kind: 'add', spec, revision }`, `{ kind: 'replace-link', collection, link, revision }` | `SourceStep` `{ undo }`: one step, written exactly as planned |
+| edit | `sheetEdit` `{ kind: 'refresh', collection }` | `SheetRefreshed` `{ fetchedAtMs, rowCount }` |
+
+Only the host fetches, and only Desktop's main process (Studio answers `refresh: 'desktop'` and refuses previews and
+refreshes in words): every request through safeFetch, public https only, redirects at most 3 and only to the hosts the
+link allows, 8 MB, 15 s, at most one refresh per source per 30 s. The panel never sends rows or file texts: what a
+preview fetched is kept by the host for 10 minutes for the review and the add. A refresh writes the cache
+(`.stacki/preview/sources/<name>.csv` and `.json`), the saved copy when the source keeps one, and asks the running dev
+server to refresh only `stacki-sheet` (`POST /__avb/refresh` `{ "loaders": ["stacki-sheet"] }`). The table lists the
+cache, else the saved copy, read-only. The saved copy is never deleted. Adding, re-linking and removing need
+`settings:cms` and `panel:cms`; Refresh needs `panel:cms`. "Open in Google Sheets" opens only an `https` link the sheet
+link parser accepts (`src/ipc/sheetSource.ts`). Details: `docs/cms-sources-sheet.md`.
+
+### CMS sources: an API that returns JSON (REST, read-only)
+
+A web address that returns JSON becomes a content collection read by the loader Stacki writes,
+`src/loaders/rest-json.ts` (marker `// stacki:source rest-api v1`; text in
+`shared/properties/cmsSources/rest/restLoaderSource.ts`), through `restLoader({ url, itemsPath, idField,
+headers?, params?, snapshot?, fields })`. Its `source` descriptor (`{ stacki: 1, kind: 'rest-api', url, itemsPath,
+idField, headers, params, snapshot? }`), the loader name `stacki-rest` and the marker make it a `rest-api` source.
+A key is named by its `.env` variable only (`headers[].env`, `params[].env`; never `PUBLIC_`), and the loader reads
+it inside `load()` as `import.meta.env[name]`. Model and limits: `docs/cms-sources-rest.md`.
+
+Planning uses the content calls, so Desktop and Studio plan alike (`sourcePlan` in `content:remoteRead`), with
+the shapes in `shared/properties/cmsSources/rest/restSourceContract.ts`:
+
+| `sourcePlan` request | Answer |
+| --- | --- |
+| `{ kind: 'add-rest', spec, key: 'typed' \| 'saved' }` | `SourcePlan`: the content config, the loader (created once), `.env.example`'s line (when the project keeps one), the snapshot (as its shape) and the key's `.env` line masked (`NAME=••••••••`, never the file) |
+| `{ kind: 'edit-rest', collection, spec, key }` | the config's new declaration (and those lines) |
+| `{ kind: 'remove-rest', collection, snapshot: 'keep' \| 'delete', key: 'keep' \| 'delete' }` | the config, the loader when unused and unedited, the snapshot and the key's line only when asked |
+
+Everything that fetches or touches a key's value uses its own channel, `cmsRest:request` (Desktop only:
+`electron/handlers/restSourceHandlers.ts`; Studio's adapter has none), `{ projectPath, request }`, answered as
+`RemoteResult`:
+
+| Operation | Answer |
+| --- | --- |
+| `start` | `RestStart { envNames }`: the `.env` names in use, never a value |
+| `preview { url, key, itemsPath? }` | `RestPreview`: host (ASCII), lists, chosen list, item count, fields with guessed types, first 20 rows, suggested address field, fields fit for addresses. `key` is `none`, `typed { send, value }` (the value crosses once) or `saved { send, env }` |
+| `connection { collection }` | `RestConnection { spec, keySaved }` read back from the config |
+| `add { spec, revision, keyValue? }`, `edit { collection, spec, revision, keyValue? }` | `RestWritten { step, envIgnore }`: written exactly as planned (refused when the revision moved); the key saved through the Secrets store first (refused when Git tracks `.env`); `envIgnore` says whether Git ignores `.env` |
+| `remove { collection, revision, snapshot, key }` | `SourceStep`: the files as one undo step; the key's `.env` line removed after it, outside the undo step |
+| `refresh { collection }` | `RestRefreshed { fetchedAtMs, rowCount, skipped, capped }`; one per 30 s per source |
+| `ignoreEnv` | the `.env` ignore state after adding it to `.gitignore` (the Secrets tab's flow) |
+
+No answer has a field that could hold a key. Fetches go through safeFetch (`docs/safe-fetch.md`, `reach:
+'public'`), same-host redirects only. The table lists a REST collection's rows from Stacki's cache
+(`.stacki/preview/sources/<collection>.json`), else the snapshot, read-only; its listing's `source` carries
+`web` (see "CMS sources: what every web kind shares" below). The Add source row, Edit connection and Remove source are offered only to a role with
+`settings:cms` (`cmsSources/sourcePermissions.ts`).
+
+### CMS sources: a blog or news feed (RSS or Atom)
+
+An RSS 0.9x/1.0/2.0 or Atom 1.0 feed becomes a read-only content collection read by the loader file Stacki
+writes, `src/loaders/stacki-feed.ts` (marker line `// stacki:source rss-feed v1`), through
+`feedLoader({ url, itemsMax, idFrom, snapshot? })` with a fixed schema written into the config. Its
+`source` descriptor (`{ stacki: 1, kind: 'rss-feed', url, itemsMax, idFrom, snapshot }`, parsed by
+`cmsSources/sourceConfig.ts`) and the marker make the collection an `rss-feed` source. The loader text is
+generated from the feed reader's own files (`shared/properties/dataSources/feed/feed{Limits,Xml,Text,Read}.ts`,
+`scripts/build/feedLoader.mts` → `shared/properties/generated/feedLoaderSource.ts`). Shapes and parsers are
+in `shared/properties/cmsSources/feedSourceContract.ts` (`FEED_SOURCE_LIMITS`) and ride
+`content:remoteRead` / `content:remoteEdit` as `{ operation: 'feed', request }`:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `feed` `{ kind: 'preview', preview: { url, idFrom? } }` | `FeedPreview`: `feed` (the address read after redirects, title, format, post count, suggested and used address source, the first 10 posts as clipped plain text) or `choices` (up to 8 https feeds a web page names) |
+| read | `sourcePlan` `{ kind: 'add-feed', spec }`, `{ kind: 'replace-feed', collection, url }`, `{ kind: 'remove', collection }` | `SourcePlan` as for CSV (a snapshot shows its first 120 lines) |
+| edit | `feed` `{ kind: 'add', spec, revision }`, `{ kind: 'replace', collection, url, revision }` | `SourceStep` `{ undo }`, one step: config, loader, snapshot |
+| edit | `sourceRemove` `{ collection, revision }` | `SourceStep`: config entry, loader (when unused and unedited) and snapshot removed together |
+| edit | `feed` `{ kind: 'refresh', collection }` | `FeedRefreshAnswer` `{ fetchedAtMs, itemCount }`; at most once per 30 s per source |
+
+Every fetch goes through `safeFetch` (`expect: 'feed'`, https and public addresses only, 5 MB, 15 s); a web
+page is read once more as HTML (512 KB prefix) only for `<link rel="alternate">` feeds. Only Desktop's main
+process passes a network (`ContentPreview.feedNetwork`); Studio's server refuses previews, adds, relinks and
+Refresh in words and lists the saved posts. A feed source's listing reads its rows from the committed
+snapshot (`src/data/<collection>.snapshot.json`) or Stacki's preview cache
+(`.stacki/preview/sources/<collection>.json`), parsed back with bounds, read-only; its `CollectionSource`
+carries `web` (below). A read-only source's document opens with every field `readOnly: 'always'`.
+Permissions are the CSV source's. Details: `docs/cms-sources-feed.md`.
+
+### CMS sources: what every web kind shares
+
+A Google Sheet or CSV link, a REST API and a feed refresh, show their state and offer their menu the same way
+(the person-facing rules, the loader names and what each source cannot do: `docs/cms-sources.md`):
+
+- Listing: `CollectionSource.web` (`shared/properties/cmsSources/collectionSource.ts`) is
+  `{ url: string (https), fetchedAtMs: number | undefined, stale: boolean }` for every web kind and absent for the
+  others. The host reads it from each kind's own cache (`electron/content/sources/webRefresh.ts`
+  `webSourceInfoOf`): the sheet's state file, the REST cache's `failedAtMs`, the feed's rows file plus a failure
+  note (`.stacki/preview/sources/<collection>.refresh-failed.json`, removed after a Refresh that works).
+- Limit: one Refresh per source per 30 s (`WEB_REFRESH_LIMITS.refreshIntervalMsMin`, `claimRefreshTurn`), refused
+  with `cmsSources.refresh.tooSoon` whatever the kind; an add or an edit that fetches counts as the latest turn.
+- Panel: one Refresh path (`src/features/cms/sources/sourceRefresh.ts`), one header
+  (`sources/web/WebSourceTools.tsx`: the "Not updated" tag while stale, Refresh with "Last fetched …", the menu) and
+  one menu (`sources/web/WebSourceMenu.tsx`: Open, the kind's change, Remove source…). Where this window cannot
+  fetch (`canFetchWebSources` false in Studio; the REST channel missing) Refresh, the change and Remove are off and
+  the tooltip says `cmsSources.web.desktopOnly`; the Add source row is listed, off, with the same tooltip.
 
 ### EmDash
 
@@ -2461,6 +2793,29 @@ before applying a source-preserving, actor-witnessed write. Studio uses its coor
 transaction and source versions. A stale snapshot fails without replacing a newer field value.
 CMS notifications refresh the catalog, allowing subsequent edits to use the newly saved data.
 
+
+## Rich text paste
+
+Clipboard content is untrusted. Both rich text editors (`shared/page/richPaste.ts`) read it with DOMParser, whose
+documents run and load nothing, into a small tree (`shared/page/paste/pasteModel.ts`) and write HTML from that tree
+only (`pasteWrite.ts`): no source tag, attribute, class or style is copied. A path or `file:` address named by pasted
+content is never read; Word's pictures come from the clipboard's RTF (`wordPictures.ts`).
+
+Images are saved by the host through `assets:importPasted` (Studio: `POST /studio/api/paste-images`, which takes the
+Assets permission). The request (`shared/properties/pasteImport.ts`) holds bytes or an https address, never a path.
+The host (`electron/lib/pasteImages/`) fetches over https on the default port with no credentials, refuses every
+non-public address at each redirect through the connection's own lookup, bounds redirects, bytes and time, keeps only
+real raster images told by their bytes (never SVG), and creates each file in an asset folder without writing over any.
+
+| Text kept as | Images are saved in | Written as | Astro optimizes |
+| --- | --- | --- | --- |
+| A Markdown entry's body | `src/assets/` | a path relative to the entry | yes |
+| A component instance's content | `src/assets/` | an import and `src={name.src}` | no (hashed copy) |
+| HTML in a prop string or a data file | `public/` | a rooted address | no |
+| A connected CMS's rich text blocks | not saved | left out, with one toast | no |
+
+On the canvas the frame cannot write files: it posts `avb:rich-images` and takes one `avb:rich-image` answer per
+image. A placeholder (`data-avb-paste`) stands meanwhile and is never written.
 
 ## AI panel
 
@@ -2999,7 +3354,7 @@ the task, so the prompt goes to the clipboard.
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
 unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
-uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
+highlighting that runs in slices; the old `highlightCharsMax` fallback was removed on 2026-11-16). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
 (shared head and tail are set aside before alignment, so one edit in a long file stays exact) and
 `src/ui/diffWords.ts` (the marked words, drawn by `src/ui/DiffCode.tsx`). `ChangesCard`
 shows "N files changed +A −R" with a row per file; the counts come from `ai:diff` for pending files

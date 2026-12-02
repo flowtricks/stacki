@@ -1,0 +1,45 @@
+// Arabic `cmsSheet` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/cmsSheet';
+
+export const messages = {
+  'cmsSheet.link.credentials': 'أزل اسم المستخدم وكلمة المرور من الرابط. تعمل الروابط العامة فقط هنا.',
+  'cmsSheet.link.empty': 'الصق رابط Google Sheet أو ملف CSV.',
+  'cmsSheet.link.lookalike': 'هذا العنوان يشبه Google Sheets فقط. انسخ الرابط من «مشاركة» في Google Sheets.',
+  'cmsSheet.link.notALink': 'هذا ليس عنوان ويب كاملًا. تحقق من الرابط والصقه مرة أخرى.',
+  'cmsSheet.link.notASheet': 'هذا رابط Google لكنه ليس لجدول. افتح الجدول وانسخ رابطه.',
+  'cmsSheet.link.notHttps': 'تعمل روابط https:// فقط هنا.',
+  'cmsSheet.link.privateAddress': 'يشير هذا الرابط إلى هذا الكمبيوتر أو إلى شبكة خاصة. تعمل الروابط العامة فقط هنا.',
+  'cmsSheet.link.tooLong': 'هذا الرابط طويل جدًا. انسخه مرة أخرى من «مشاركة» في Google Sheets.',
+  'cmsSheet.link.unknownSheetLink': 'لا يتعرّف Stacki على رابط Google Sheets هذا. انسخه من «مشاركة» في Google Sheets.',
+  'cmsSheet.listing.notFetched': 'لم يتم جلب {collection} على هذا الكمبيوتر بعد. استخدم «تحديث».',
+  'cmsSheet.menu.openGoogle': 'فتح في Google Sheets',
+  'cmsSheet.menu.replace': 'استبدال الرابط…',
+  'cmsSheet.notASheet': '{collection} ليس مصدر جدول أضافه Stacki.',
+  'cmsSheet.problem.movedAway': 'يحوّل هذا الرابط Stacki إلى موقع آخر، ولا يتبع Stacki هذا التحويل.',
+  'cmsSheet.problem.notFound': 'لا يجد Google Sheets هذا الجدول. تحقق من الرابط.',
+  'cmsSheet.problem.notShared': 'هذا الجدول غير مشارَك. اضبطه على «أي شخص لديه الرابط» (مشاهد).',
+  'cmsSheet.problem.webPage': 'يفتح هذا الرابط صفحة ويب وليس ملف CSV.',
+  'cmsSheet.refusal.addresses': 'بعض الصفوف في هذا الجدول ليس لها عنوان صفحة، أو تشترك في عنوان واحد. أصلحها في الجدول ثم حمّله مرة أخرى.',
+  'cmsSheet.refusal.columnsChanged': 'أعمدة هذا الجدول غير مطابقة. حمّله مرة أخرى، أو استخدم جدولًا له الأعمدة نفسها.',
+  'cmsSheet.refusal.unreadable': 'تعذّرت قراءة هذا الجدول كجدول بيانات.',
+  'cmsSheet.replace.confirm': 'استبدال الرابط',
+  'cmsSheet.replace.tip': 'يحتاج الرابط الجديد إلى الأعمدة نفسها، حتى تستمر صفحاتك في عرض القيم الصحيحة.',
+  'cmsSheet.replace.title': 'استبدال رابط {collection}',
+  'cmsSheet.settings.columnsInSheet': 'أعمدة هذه المجموعة تأتي من الجدول. غيّرها هناك ثم حدّث.',
+  'cmsSheet.step.csvLink': 'ملف CSV على {host}',
+  'cmsSheet.step.firstTab': 'علامة التبويب الأولى',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
+  'cmsSheet.step.link': 'الرابط',
+  'cmsSheet.step.linkPlaceholder': 'الصق رابط Google Sheets أو CSV',
+  'cmsSheet.step.linkTip':
+    'شارك الجدول على أنه «أي شخص لديه الرابط» (مشاهد)، أو انشره على الويب، ثم الصق رابطه. يعمل أي رابط CSV عام أيضًا. البيانات العامة فقط: بلا تسجيل دخول ولا مفاتيح.',
+  'cmsSheet.step.load': 'تحميل',
+  'cmsSheet.step.loadAgain': 'تحميل مرة أخرى',
+  'cmsSheet.step.publishedSheet': 'Google Sheet منشور',
+  'cmsSheet.step.snapshot': 'حفظ نسخة في المشروع',
+  'cmsSheet.step.snapshotTip': 'يحتفظ بالصفوف في {file}، فيستمر بناء موقعك حتى لو تعذّر الوصول إلى الجدول. يحدّث Stacki النسخة عند كل تحديث.',
+  'cmsSheet.step.tab': 'علامة التبويب {tab}',
+  'cmsSheet.step.tabTip': 'لاستخدام علامة تبويب أخرى، افتحها في Google Sheets وانسخ الرابط مرة أخرى.',
+  'cmsSheet.undo.replace': 'استبدال رابط الجدول',
+} as const satisfies CatalogOf<MessageKey>;

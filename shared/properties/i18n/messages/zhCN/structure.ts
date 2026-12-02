@@ -3,6 +3,13 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': '绘制此页面一部分的代码。请在代码面板中编辑。',
+  'structure.code.functionTip': '在绘制此标记之前运行的代码',
+  'structure.code.functionTipAround': '在绘制此标记时运行、并决定其显示内容的代码',
+  'structure.code.label': '代码',
+  'structure.code.returnedFixed': '此标记由代码返回，因此无法在此处删除、移动或复制。请在代码面板中修改。',
+  'structure.code.tip': '在绘制此循环的项之前运行的代码',
+  'structure.code.tipAround': '在此循环绘制各项时运行、并决定每一项显示内容的代码',
   'structure.collapseAll': '全部折叠',
   'structure.cond.and': '且',
   'structure.cond.if': '如果 {condition}',
@@ -15,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} 位于 {near} 附近',
   'structure.expandAll': '全部展开',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': '代码块',
+  'structure.function.tip': '由代码绘制的标记。请在此编辑标记，在代码面板中编辑代码。',
   'structure.imports': { other: '{count} 个导入' },
   'structure.menu.convertTo': '转换为',
   'structure.menu.copy': '复制',

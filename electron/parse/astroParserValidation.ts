@@ -2,7 +2,7 @@
 // their wire shape once here; keep original nodes so source spelling survives.
 import { toArray, toRecord } from '../../shared/core/record';
 import { LIMITS } from '../../shared/core/limits';
-import { parseMapBodyParts } from '../../shared/page/pageNode';
+import { parseFunctionParts, parseMapBodyParts } from '../../shared/page/pageNode';
 import { parseImportMember, parseImportSlots } from '../../shared/page/frontmatter';
 import type { ImportMember } from '../../shared/page/frontmatter';
 import type { ParserNode, ParserPageModel } from './astroParserTypes';
@@ -16,6 +16,7 @@ const NODE_VARIANT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   comment: ['value', 'jsx'],
   raw: ['name', 'inner'],
   map: ['head', 'children', 'headSource', 'body', 'bodyParts', 'bare'],
+  function: ['parts', 'children'],
   cond: ['op', 'test', 'children'],
   branch: ['name', 'children'],
   'chunk-group': ['name', 'chunkFile', 'children'],
@@ -154,6 +155,10 @@ function parseSerializeNode(input: unknown): Record<string, unknown> {
       }
       parseSerializeChildren(record);
       break;
+    case 'function':
+      parseFunctionParts(record['parts'], record['children']);
+      parseSerializeChildren(record);
+      break;
     case 'cond':
       parseText(record['test'], 'node.test');
       if (record['op'] !== '?' && record['op'] !== '&&') {
@@ -201,6 +206,7 @@ function parseSerializeVariant(record: Record<string, unknown>): void {
     'headSource',
     'body',
     'bodyParts',
+    'parts',
     'bare',
     'op',
     'test',

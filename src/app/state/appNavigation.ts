@@ -21,6 +21,7 @@ import { toEditorPageState, carriedParse, type OpenFile } from '../../editor/pag
 import { addRecentProject, pendingProject, previewProjectCommit, resolveProjectImport, stopProjectCommitPreview, watchProject } from '../../ipc/appBridge';
 import { chooseSiteFolder } from '../../features/welcome/welcomeBridge';
 import { receiveOpenedFolder } from '../../features/welcome/FolderDropHost';
+import { findLandingPage, takeLandingPage } from '../../features/deepLink/landingPage';
 import { componentEntry } from '../model/pageGestures';
 import { offerStyleMoveRecovery } from './styleMoveRecovery';
 import { windowHeld } from '../../ui/busyLock';
@@ -37,6 +38,7 @@ import {
   useFlushing,
   useOpenFile,
 } from './appLifecycle';
+import { usePreviewServer } from './appPreviewServer';
 
 // Notices, the dev server and the project’s lifecycle.
 export function useLifecycle(coreState: ReturnType<typeof useCoreState>) {
@@ -46,6 +48,8 @@ export function useLifecycle(coreState: ReturnType<typeof useCoreState>) {
   const scans = useScans(coreState);
   const previewStart = usePreviewStart(coreState, toasts, assetPickScope);
   const withBranchChange = useBranchPreview(coreState, previewStart.startPreview);
+  // Start, Stop, Restart and the restart after a config or package change (appPreviewServer.ts).
+  usePreviewServer(coreState, toasts, previewStart.startPreview);
   const savers = useSavers(toasts, coreState);
   const flushing = useFlushing(savers, coreState, toasts);
   const openFileScope = useOpenFile(flushing, toasts, coreState, scans);
@@ -114,8 +118,18 @@ export function useSelectPage(lifecycle: ReturnType<typeof useLifecycle>, coreSt
       void offerStyleMoveRecovery(projectPath, { translate, showToast, rescan });
 
       const remembered = options.keepLayout === true ? bootSnapshotFor(projectPath)?.pageName : undefined;
+      // A `stacki://` link may name the page to land on (features/deepLink/landingPage.ts); one it names that is not here is said.
+      const landing = takeLandingPage(projectPath);
+      const linked = landing === undefined ? undefined : findLandingPage(result.pages, landing);
+      if (landing !== undefined && linked === undefined) {
+        showToast(translate('deepLink.page.missing'), 'info');
+      }
       const first =
-        result.pages.find((page) => page.name === remembered) || result.pages.find((page) => page.name === 'index.astro') || result.pages[0] || undefined;
+        linked ||
+        result.pages.find((page) => page.name === remembered) ||
+        result.pages.find((page) => page.name === 'index.astro') ||
+        result.pages[0] ||
+        undefined;
       if (first) {
         // Opening a page reports its own failures as toasts.
         void selectPage(first);

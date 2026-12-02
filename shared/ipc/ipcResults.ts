@@ -1,3 +1,13 @@
+import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
+import type { FontCatalog } from '../properties/fonts/fontCatalog';
+import type { FontSample } from '../properties/fonts/fontChanges';
+import type { SiteChanged, SitePlan, SiteResult, SiteSettingsState, SiteSource } from '../properties/siteSettings/siteSettingsContract';
+import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
+import type { ConfigChanged, ConfigOptionsState, ConfigPlan, ConfigResult, ConfigSource } from '../properties/configOptions/configOptionsContract';
+import type { JobStatus, PackageDetails, PackageFlag, PackagesPlan, PackagesResult, PackagesState, SearchHit } from '../properties/packages/packagesContract';
+import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
+import type { GeneratedReply } from '../properties/seo/seoGenerated';
+import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
 import type { BreakpointSyncApplied, BreakpointSyncScan, BreakpointUsage } from '../properties/breakpointSyncPlan';
 import type { MicrophoneReport } from '../properties/microphone';
@@ -16,8 +26,10 @@ import type { AppNetResponse } from '../properties/appNet';
 import type { AccountState } from './publishAccount';
 import type { PreviewHealth } from './previewHealth';
 import type { DevNetworkReply, DevNetworkState } from './devNetwork';
+import type { DevRestartReply } from './devServerControl';
 import type { AstroCopyCheck, AstroCopyReply, NestedSitesChoice, SiteFolderChoice } from './astroCopy';
 import type { FolderOpenChoice } from './folderOpen';
+import type { DeepLinkMessage, DeepLinkOutcome, ProjectOpenLink } from './deepLinkChannel';
 import type { CmsCheckResult, CmsConnectionList, CmsSaveResult, SanityLoginState } from '../properties/cmsConnections';
 import type { ConstantEditReply, ConstantListingReply } from '../properties/cmsConstants';
 import type {
@@ -50,6 +62,7 @@ import type { CustomPublishResult } from '../properties/publishDeployLink';
 import type { ComponentOpError } from '../properties/componentOps';
 import type { ComponentRenameSummary } from '../properties/componentRename';
 import type { PageSettingsApplied, PageSettingsSummary } from '../properties/pageSettings';
+import type { AdapterPlan } from '../properties/adapterPlan';
 import type { PageBulkRemoveApplied, PageBulkRemoveSummary } from '../properties/pageBulkRemove';
 import type { WireTemplateReading } from '../properties/pageTemplateReading';
 import type { ComponentRemovalPreview } from '../properties/componentRemoval';
@@ -238,6 +251,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'assets:rename': {
     readonly ok: true;
   };
+  readonly 'assets:importPasted': {
+    readonly results: ReadonlyArray<PasteImportResult>;
+  };
   readonly 'assets:upload': {
     readonly added: number;
   };
@@ -355,6 +371,8 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   };
   readonly 'content:remoteEdit': RemoteResult<AstroRemoteEditAnswer>;
   readonly 'content:remoteRead': RemoteResult<AstroRemoteReadAnswer>;
+  /** Parsed per operation by src/features/cms/sources/rest/restBridge.ts; never holds a key's value. */
+  readonly 'cmsRest:request': RemoteResult<unknown>;
   readonly 'content:rename': {
     readonly renamed: boolean;
     readonly pointers: number;
@@ -510,6 +528,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
         readonly external?: never;
       };
   readonly 'dev:setNetwork': DevNetworkReply;
+  readonly 'dev:restartServer': DevRestartReply;
   readonly 'dev:stop': {
     readonly ok: true;
   };
@@ -773,6 +792,56 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'mcp:revealCodex': McpResult<McpServerConfig>;
   readonly 'mcp:applyCodex': McpResult<McpCodexState>;
   readonly 'emdash:project': EmDashProject;
+  readonly 'seo:read': SeoState;
+  readonly 'seo:change': SeoResult<SeoChanged>;
+  readonly 'seo:setUp': SeoResult<SeoChanged>;
+  readonly 'seo:revert': SeoResult<SeoChanged>;
+  readonly 'seo:readSource': SeoResult<SeoSourceText>;
+  readonly 'seo:saveSource': SeoResult<SeoChanged>;
+  readonly 'fonts:read': FontsResult<FontsState>;
+  readonly 'fonts:inspect': FontsResult<FontInspection>;
+  readonly 'fonts:choose': FontsResult<FontInspection>;
+  readonly 'fonts:preview': FontsResult<FontPlan>;
+  readonly 'fonts:setUp': FontsResult<FontsChanged>;
+  readonly 'fonts:revert': FontsResult<FontsChanged>;
+  readonly 'fonts:previewChange': FontsResult<FontPlan>;
+  readonly 'fonts:change': FontsResult<FontsChanged>;
+  readonly 'fonts:recover': FontsResult<FontsChanged>;
+  readonly 'fonts:catalog': FontsResult<FontCatalog>;
+  readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
+  readonly 'fonts:sample': FontsResult<FontSample>;
+  readonly 'fonts:fileSample': FontsResult<FontSample>;
+  readonly 'site:read': SiteResult<SiteSettingsState>;
+  readonly 'site:preview': SiteResult<SitePlan>;
+  readonly 'site:change': SiteResult<SiteChanged>;
+  readonly 'site:revert': SiteResult<SiteChanged>;
+  readonly 'site:readSource': SiteResult<SiteSource>;
+  readonly 'site:saveSource': SiteResult<SiteChanged>;
+  readonly 'redirects:read': RedirectsResult<RedirectsState>;
+  readonly 'redirects:preview': RedirectsResult<RedirectsPlan>;
+  readonly 'redirects:change': RedirectsResult<RedirectsChanged>;
+  readonly 'redirects:revert': RedirectsResult<RedirectsChanged>;
+  readonly 'redirects:readSource': RedirectsResult<RedirectsSource>;
+  readonly 'redirects:saveSource': RedirectsResult<RedirectsChanged>;
+  readonly 'config:read': ConfigResult<ConfigOptionsState>;
+  readonly 'config:preview': ConfigResult<ConfigPlan>;
+  readonly 'config:change': ConfigResult<ConfigChanged>;
+  readonly 'config:revert': ConfigResult<ConfigChanged>;
+  readonly 'config:readSource': ConfigResult<ConfigSource>;
+  readonly 'config:saveSource': ConfigResult<ConfigChanged>;
+  readonly 'packages:read': PackagesResult<PackagesState>;
+  readonly 'packages:consent': PackagesResult<PackagesState>;
+  readonly 'packages:check': PackagesResult<PackagesState>;
+  readonly 'packages:search': PackagesResult<readonly SearchHit[]>;
+  readonly 'packages:details': PackagesResult<PackageDetails>;
+  readonly 'packages:flags': PackagesResult<readonly PackageFlag[]>;
+  readonly 'packages:plan': PackagesResult<PackagesPlan>;
+  readonly 'packages:start': PackagesResult<{ readonly id: string }>;
+  readonly 'packages:job': PackagesResult<JobStatus>;
+  readonly 'packages:cancel': PackagesResult<{ readonly cancelled: true }>;
+  readonly 'seo:generated': GeneratedReply;
+  readonly 'seo:build': GeneratedReply;
+  readonly 'seo:cancelBuild': { readonly ok: true };
   readonly 'emdash:installPlan': EmDashInstallPlan;
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };
@@ -804,6 +873,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'page:removeMany': Result<PageBulkRemoveApplied>;
   readonly 'page:readTemplate': WireTemplateReading;
   readonly 'page:retargetTemplate': Result<PageSettingsApplied>;
+  readonly 'page:setRendering': Result<PageSettingsApplied>;
+  readonly 'page:planAdapter': Result<AdapterPlan>;
+  readonly 'page:addAdapter': Result<PageSettingsApplied>;
   readonly 'page:move': {
     readonly newPath: string;
   };
@@ -857,6 +929,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'project:openSiteDialog': SiteFolderChoice;
   readonly 'project:inspectFolder': FolderOpenChoice;
   readonly 'project:takeOpenedFolders': readonly FolderOpenChoice[];
+  readonly 'deepLink:take': readonly DeepLinkMessage[];
+  readonly 'deepLink:answer': DeepLinkOutcome;
+  readonly 'deepLink:projectLink': ProjectOpenLink;
   readonly 'project:checkAstroCopy': AstroCopyCheck;
   readonly 'project:createAstroCopy': AstroCopyReply;
   readonly 'project:parentDialog':

@@ -9,21 +9,36 @@ import { messages as auditsUi } from './auditsUi';
 import { messages as cms } from './cms';
 import { messages as cmsBackend } from './cmsBackend';
 import { messages as cmsConnections } from './cmsConnections';
+import { messages as cmsFeed } from './cmsFeed';
+import { messages as cmsGrid } from './cmsGrid';
 import { messages as cmsRemote } from './cmsRemote';
+import { messages as cmsRest } from './cmsRest';
+import { messages as cmsSheet } from './cmsSheet';
+import { messages as cmsSources } from './cmsSources';
 import { messages as componentCanvas } from './componentCanvas';
+import { messages as config } from './config';
+import { messages as configContent } from './configContent';
+import { messages as configExperimental } from './configExperimental';
+import { messages as configServer } from './configServer';
+import { messages as configSite } from './configSite';
+import { messages as configVite } from './configVite';
 import { messages as componentProps } from './componentProps';
 import { messages as contentUi } from './contentUi';
 import { messages as customAudits } from './customAudits';
+import { messages as deepLink } from './deepLink';
 import { messages as dialog } from './dialog';
 import { messages as dictation } from './dictation';
 import { messages as editor } from './editor';
 import { messages as elements } from './elements';
 import { messages as emdash } from './emdash';
 import { messages as error } from './error';
+import { messages as fonts } from './fonts';
+import { messages as frontmatter } from './frontmatter';
 import { messages as git } from './git';
 import { messages as history } from './history';
 import { messages as instructionsPanel } from './instructionsPanel';
 import { messages as menu } from './menu';
+import { messages as packages } from './packages';
 import { messages as pages } from './pages';
 import { messages as palette } from './palette';
 import { messages as preview } from './preview';
@@ -32,9 +47,14 @@ import { messages as publish } from './publish';
 import { messages as recovery } from './recovery';
 import { messages as rail } from './rail';
 import { messages as roles } from './roles';
+import { messages as safeFetch } from './safeFetch';
 import { messages as selectors } from './selectors';
+import { messages as seo } from './seo';
+import { messages as redirects } from './redirects';
 import { messages as settings } from './settings';
+import { messages as settingsSource } from './settingsSource';
 import { messages as shell } from './shell';
+import { messages as site } from './site';
 import { messages as structure } from './structure';
 import { messages as studio } from './studio';
 import { messages as studioSetup } from './studioSetup';
@@ -54,21 +74,36 @@ export const messages = {
   ...cms,
   ...cmsBackend,
   ...cmsConnections,
+  ...cmsFeed,
+  ...cmsGrid,
   ...cmsRemote,
+  ...cmsRest,
+  ...cmsSheet,
+  ...cmsSources,
   ...componentCanvas,
+  ...config,
+  ...configContent,
+  ...configExperimental,
+  ...configServer,
+  ...configSite,
+  ...configVite,
   ...componentProps,
   ...contentUi,
   ...customAudits,
+  ...deepLink,
   ...dialog,
   ...dictation,
   ...editor,
   ...elements,
   ...emdash,
   ...error,
+  ...fonts,
+  ...frontmatter,
   ...git,
   ...history,
   ...instructionsPanel,
   ...menu,
+  ...packages,
   ...pages,
   ...palette,
   ...preview,
@@ -77,9 +112,14 @@ export const messages = {
   ...recovery,
   ...rail,
   ...roles,
+  ...safeFetch,
   ...selectors,
+  ...seo,
+  ...redirects,
   ...settings,
+  ...settingsSource,
   ...shell,
+  ...site,
   ...structure,
   ...studio,
   ...studioSetup,

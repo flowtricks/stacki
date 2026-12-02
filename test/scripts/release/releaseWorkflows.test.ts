@@ -138,7 +138,7 @@ test('candidate.yml: the plan gates every build; nothing is published or reteste
   assert.match(linux, /linuxSmoke\.js \/opt\/Stacki\/stacki/, 'the deb install smoke test stays');
   assert.match(linux, /squashfs-root\/AppRun/, 'the AppImage smoke test stays');
   const final = asNode(candidate['candidate'], 'candidate');
-  assert.deepEqual(final['needs'], ['plan', 'build-mac', 'build-windows', 'build-linux', 'test-linux-install', 'build-studio']);
+  assert.deepEqual(final['needs'], ['plan', 'build-mac', 'build-windows', 'build-linux', 'test-linux-install', 'build-studio', 'nightly-suites']);
   assert.equal(final['if'], undefined, 'skipped builds skip the final job, which is what promote.mts reads');
   assert.ok(steps(final).some((step) => String(step['run'] ?? '').includes('candidate.mts --stage=assets')));
 });

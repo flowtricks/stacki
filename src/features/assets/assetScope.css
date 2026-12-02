@@ -1,0 +1,57 @@
+/* The Assets panel's By folder / All assets toggle, the All assets grid's folder line and type filter, and the
+   panel when it fills the editor (AssetScopeControls.tsx, AssetsPanel.tsx). Surfaces are told apart by fills,
+   never borders. */
+
+/* The search row: the search box takes the width, the switch sits at its end like the CMS list/table switch.
+   The box's own 12px end inset is the gap before it, pulled in to 8px; the switch is the header buttons' 24px tall (--panel-header-action-size). */
+.asset-search-row {
+  display: flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+  padding-inline-end: 12px;
+}
+.asset-search-row > .panel-search {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.asset-search-row > .asset-scope.u-segmented {
+  width: auto;
+  flex: none;
+  margin-inline-start: -4px;
+  margin-block-start: 2px;
+  --seg-pad: 2px;
+}
+.asset-scope .u-segmented-button {
+  min-width: 28px;
+  height: 20px;
+  min-height: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asset-scope .u-segmented-indicator {
+    transition: none;
+  }
+}
+
+/* A grid tile's folder, under its name: quiet, centred, cut in the middle so both ends stay readable. */
+.asset-items-grid .asset-path {
+  justify-content: center;
+  height: 12px;
+  margin-top: 2px;
+  line-height: 12px;
+  font-size: 10px;
+}
+
+/* The footer's type filter sits beside the view button; a chosen kind shows its name and the accent's soft fill. */
+.asset-footer .asset-footer-filter {
+  margin-inline-start: auto;
+}
+.asset-footer .asset-footer-filter.is-active {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.asset-footer-filter-label {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

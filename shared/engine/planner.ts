@@ -30,7 +30,7 @@ import { assert } from '../core/assert';
 import { countOccurrences } from './byteSearch';
 import { diffBytes, DIFF_BUDGET } from './diff';
 import { editInlineStyle } from './inlineStyle';
-import type { AttributeValue, Intent, Operation, RejectionReason } from './intent';
+import type { AttributePlacement, AttributeValue, Intent, Operation, RejectionReason } from './intent';
 import { LIMITS } from '../core/limits';
 import { mapSpanThroughOutcome, type SpanMapping } from './mapSpan';
 import {
@@ -248,7 +248,11 @@ function planAttributeOperation(context: PlanContext, anchor: AnchorRef, operati
   const attribute = found.value;
   if (attribute !== undefined) {
     if (!nodeEditable(attributeAsNode(attribute, target.current))) {
-      return err('unsupported-operation'); // A spread: no name of its own to edit.
+      // A `{name}` shorthand cannot be spliced inside, but it can be moved past a spread: that rewrites all of it.
+      const movable = operation.tag === 'set-attribute' && operation.beside !== undefined && attribute.type === 'expr';
+      if (!movable) {
+        return err('unsupported-operation'); // A spread: no name of its own to edit.
+      }
     }
   }
   const splices = attributeSplices(context, target, attribute, operation);
@@ -369,7 +373,9 @@ function attributeSplices(
 ): Result<readonly Splice[], RejectionReason> {
   switch (operation.tag) {
     case 'set-attribute':
-      return ok([setAttributeSplice(context.current.bytes, target.current, attribute, operation)]);
+      return operation.beside === undefined
+        ? ok([setAttributeSplice(context.current.bytes, target.current, attribute, operation)])
+        : besideSplices(context.current.bytes, target, attribute, { ...operation, beside: operation.beside });
     case 'remove-attribute':
       if (attribute === undefined) {
         return err('anchor-moved'); // Nothing named so: the page is not what was authored.
@@ -382,6 +388,48 @@ function attributeSplices(
       return exhaustive;
     }
   }
+}
+
+/** `set-attribute` with a side of a spread to stand on: an attribute already
+ * there is set in place; one on the wrong side is taken out and written on the
+ * right one; an absent one is written there. The spread's bytes are never
+ * touched. */
+function besideSplices(
+  bytes: ByteString,
+  target: Target,
+  attribute: ProjectedAttribute | undefined,
+  operation: Extract<Operation, { tag: 'set-attribute' }> & { readonly beside: AttributePlacement },
+): Result<readonly Splice[], RejectionReason> {
+  const found = soleAttribute(target, operation.beside.attribute);
+  if (!found.ok) {
+    return found;
+  }
+  const spread = found.value;
+  if (spread === undefined) {
+    return err('anchor-moved'); // The spread the page was read with is not there.
+  }
+  const node = target.current;
+  const before = operation.beside.side === 'before';
+  if (attribute !== undefined) {
+    const stands = before ? attribute.span.start < spread.span.start : attribute.span.start > spread.span.start;
+    if (stands) {
+      return nodeEditable(attributeAsNode(attribute, node)) ? ok([setAttributeSplice(bytes, node, attribute, operation)]) : err('unsupported-operation');
+    }
+  }
+  const text = attributeText(operation.name, operation.value);
+  const written = before ? precedingSplice(bytes, node, spread, text) : insertionSplice(bytes, node, text);
+  if (attribute === undefined) {
+    return ok([written]);
+  }
+  const removed = removalSplice(bytes, node, attribute);
+  return ok(before ? [written, removed] : [removed, written]);
+}
+
+/** A new attribute right before `next`, spaced as `next` is from what precedes it. */
+function precedingSplice(bytes: ByteString, node: ProjectedNode, next: ProjectedAttribute, text: string): Splice {
+  const lined = containsNewline(bytes, toByteSpan(tagNameEnd(bytes, node), next.span.start));
+  const separator = lined ? `\n${lineIndent(bytes, next.span.start)}` : ' ';
+  return spliceAt(bytes, toByteSpan(next.span.start, next.span.start), `${text}${separator}`);
 }
 
 /** The one attribute named `name`, or undefined when there is none. Duplicate

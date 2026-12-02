@@ -569,6 +569,7 @@ function menuStyle(position: PopupPosition): CSSProperties {
 
 function DropdownPopup<T>({ control, props, position, onKey }: PopupProps<T>) {
   const translate = useTranslate();
+  const iconSample = control.visible.find((option) => option.icon)?.icon;
   return (
     <Popup
       mode="popover"
@@ -593,7 +594,7 @@ function DropdownPopup<T>({ control, props, position, onKey }: PopupProps<T>) {
           onKeyDown={onKey}
         />
       )}
-      <div className="dd-list" ref={control.listRef} onMouseLeave={control.leave}>
+      <div className="dd-list" role="listbox" ref={control.listRef} onMouseLeave={control.leave}>
         {control.visible.map((option, index) => (
           <Fragment key={`${String(option.value)}-${index}`}>
             {option.group && option.group !== control.visible[index - 1]?.group && (
@@ -602,7 +603,7 @@ function DropdownPopup<T>({ control, props, position, onKey }: PopupProps<T>) {
                 {option.group}
               </div>
             )}
-            <DropdownRow option={option} index={index} control={control} />
+            <DropdownRow option={option} index={index} control={control} iconSample={iconSample} />
           </Fragment>
         ))}
         {control.hiddenCount > 0 && <div className="dd-more">{translate('ui.dropdown.more', { count: control.hiddenCount })}</div>}
@@ -698,12 +699,26 @@ function DropdownCreate<T>({
   );
 }
 
-function DropdownRow<T>({ option, index, control }: { readonly option: DropdownOption<T>; readonly index: number; readonly control: Controller<T> }) {
+// Rows with no icon of their own ("None", "Default") take an invisible copy of a sibling's icon, so their label
+// starts where every other label does; a row's icon is the only thing that moves the label.
+function DropdownRow<T>({
+  option,
+  index,
+  control,
+  iconSample,
+}: {
+  readonly option: DropdownOption<T>;
+  readonly index: number;
+  readonly control: Controller<T>;
+  readonly iconSample: ReactNode;
+}) {
   const highlight = index === control.highlight ? 'highlight' : '';
   const selected = option.value === control.committed.current && control.open ? 'selected' : '';
   return (
     <div
       className={`dd-option ${highlight} ${selected} ${option.dim ? 'dim' : ''} ${option.disabled === true ? 'disabled' : ''} ${option.tone === 'collection' ? 'collection' : ''}`}
+      role="option"
+      aria-selected={option.value === control.committed.current}
       aria-disabled={option.disabled === true ? true : undefined}
       title={option.title}
       onMouseEnter={() => control.hover(index)}
@@ -717,7 +732,15 @@ function DropdownRow<T>({ option, index, control }: { readonly option: DropdownO
       onClick={() => control.pick(option)}
     >
       {/* The check sits at the end, so icons and images line up down the left edge. */}
-      {option.icon && <span className="dd-icon">{option.icon}</span>}
+      {option.icon ? (
+        <span className="dd-icon">{option.icon}</span>
+      ) : (
+        iconSample && (
+          <span className="dd-icon dd-icon-spacer" aria-hidden="true">
+            {iconSample}
+          </span>
+        )
+      )}
       <span className="dd-option-label">{option.label}</span>
       {option.description && <span className="dd-description">{option.description}</span>}
       {option.hint && <span className="dd-hint">{option.hint}</span>}

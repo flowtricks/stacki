@@ -1,6 +1,8 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { settleOpenEditor } from '../../features/files/fileEditorControl';
-import { useErrorToasts } from '../../ui/errorNotices';
+import { dismissToastKey, useErrorToasts, type ToastOptions } from '../../ui/errorNotices';
+import { noteToastEvent } from '../../ui/toastRelevance';
+import { TOAST_KEYS } from '../model/toastKeys';
 import { usePageTitles } from '../../features/pages/usePageTitles';
 import { astroChangeMessages } from '../../../shared/properties/astroFileChanges';
 // The app's lifecycle: picking assets, toasts, dev-server events, project
@@ -69,6 +71,7 @@ export function useCoreState() {
   const sessionRefs = useSessionRefs(projectState);
   const typedCodeRefs = useTypedCodeRefs(sessionRefs, projectState, canvasReportState, panelState);
   usePseudoPickFollowsSelection({ ...projectState, ...canvasReportState });
+  useToastRelevance(projectState.selectedId, projectState.pageState?.save.tag);
   return {
     ...projectState,
     ...canvasReportState,
@@ -167,13 +170,32 @@ export function useAssetPick(coreState: ReturnType<typeof useCoreState>) {
   return { diagnose, endAssetPick };
 }
 
+// What the window tells its toasts (toastRelevance.ts): a new selection ends the toasts about a field, and a page saved
+// cleanly takes down the toast that said its save failed.
+function useToastRelevance(selectedId: string | undefined, saveTag: EditorPageState['save']['tag'] | undefined): void {
+  const firstSelection = useRef(true);
+  useEffect(() => {
+    // The first value is where the window starts, not a change.
+    if (firstSelection.current) {
+      firstSelection.current = false;
+      return;
+    }
+    noteToastEvent('selection');
+  }, [selectedId]);
+  useEffect(() => {
+    if (saveTag === 'clean') {
+      dismissToastKey(TOAST_KEYS.pageSave);
+    }
+  }, [saveTag]);
+}
+
 // Toasts, and failures said the way the app says any failure.
 export function useToasts() {
   const { notices, push, dismiss } = useToastStack<ToastNotice>();
   useErrorToasts(push, dismiss);
   const showToast = useCallback(
-    (message: string, kind: ToastKind = 'info') => {
-      push({ id: crypto.randomUUID(), message, kind });
+    (message: string, kind: ToastKind = 'info', options: ToastOptions = {}) => {
+      push({ id: crypto.randomUUID(), message, kind, ...options });
     },
     [push],
   );
@@ -419,15 +441,17 @@ export function usePreviewStart(
         }
         setDevStatus('on');
         setDevDiag(undefined);
+        // Started: an earlier "failed to start" is no longer true.
+        dismissToastKey(TOAST_KEYS.previewStart);
         if ('external' in started && started.external) {
-          showToast(translate('shell.preview.reusing', { url }), 'info');
+          showToast(translate('shell.preview.reusing', { url }), 'info', { key: TOAST_KEYS.previewStart });
         }
       } catch (error: unknown) {
         setDevStatus('off');
         setDevUrl(undefined);
         setBusy(undefined);
         const message = cleanError(error);
-        showToast(translate('shell.preview.failedToStart', { message }), 'error');
+        showToast(translate('shell.preview.failedToStart', { message }), 'error', { key: TOAST_KEYS.previewStart });
         devLogRef.current = message;
         setDevLog(message);
         diagnose();
@@ -571,6 +595,8 @@ export function useFlushing(savers: ReturnType<typeof useSavers>, coreState: Ret
   // inverses name the checksums they apply to, so after an outside edit they
   // map through it or are refused — they never revert it (step 6).
   const dropPageHistory = useCallback(() => {
+    // Another page, or this one read again: a toast about the page that was open no longer applies.
+    noteToastEvent('document');
     const history = historyRef.current;
     history.past = history.past.filter(keepsAcrossPages);
     history.future = history.future.filter(keepsAcrossPages);

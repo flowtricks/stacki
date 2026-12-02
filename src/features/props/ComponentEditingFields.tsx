@@ -9,6 +9,8 @@ import type { MessageKey } from '../../lib/i18n/localeContext';
 import TipAnchor from '../../ui/TipAnchor';
 import Popup from '../../ui/Popup';
 import HtmlField from '../../ui/HtmlField';
+import InlineHtmlField from '../../ui/InlineHtmlField';
+import { inlineProjection } from '../../ui/inlineHtmlModel';
 import CodeEditor from '../../ui/CodeEditor';
 import { BracesIcon } from '../../ui/Icons';
 import type { InlineNode } from './richContentModel';
@@ -48,12 +50,22 @@ export function RichTextContentField(props: {
   readonly onSetHTML?: ((html: string) => void) | undefined;
   /** Writes code typed in the code view; absent where the host has no source writer, so the code is read only. */
   readonly onSetSource: ((source: string) => void) | undefined;
+  /**
+   * `inline`: HTML a prop holds that the component writes into an <h1> or another inline-only element: edited in place
+   * as one run of marked words (InlineHtmlField) rather than in the dialog's block editor.
+   */
+  readonly htmlHost?: 'inline' | undefined;
 }) {
   const translate = useTranslate();
   const decision = richTextView(props.shown ?? props.source, document);
   const [chosen, setChosen] = useState<'rich' | 'code'>('rich');
   const [open, setOpen] = useState(false);
   const view = decision.view === 'code' ? 'code' : chosen;
+  // Inline content opens in place: what the field holds, when it can hold it and the content has a writer.
+  const inline =
+    props.htmlHost === 'inline' && decision.view === 'rich' && props.onSetHTML !== undefined && inlineProjection(decision.html, document).kind === 'inline'
+      ? decision.html
+      : undefined;
   const tip =
     decision.view === 'code'
       ? translate(CODE_REASON_TIPS[decision.reason])
@@ -95,14 +107,18 @@ export function RichTextContentField(props: {
       </label>
       {view === 'code' ? (
         <RichTextCode source={props.source ?? ''} onSetSource={props.onSetSource} />
+      ) : inline !== undefined ? (
+        <InlineHtmlField value={inline} label={props.label} onChange={(html) => props.onSetHTML?.(html)} />
       ) : (
         <button type="button" className="props-rich-text-edit" onClick={() => setOpen(true)}>
           {translate('props.richText.edit')}
         </button>
       )}
-      {open && decision.view === 'rich' && (
+      {open && decision.view === 'rich' && inline === undefined && (
         <RichTextDialog
           label={props.label}
+          // A prop's HTML is a string in the page, where nothing turns a path into an import.
+          pasteAs={props.onSetNodes === undefined ? 'html' : undefined}
           html={decision.html}
           onWrite={(html) => {
             props.onSetHTML?.(html);
@@ -118,7 +134,13 @@ export function RichTextContentField(props: {
 // The editor in a dialog. It keeps the HTML it emitted: the page writes it back as the printer lays it out, which is the
 // same content in other whitespace, and putting that into the editor would move the caret. Content that changes in
 // any other way (a canvas edit, undo) is someone else's and replaces what the editor shows.
-function RichTextDialog(props: { readonly label: string; readonly html: string; readonly onWrite: (html: string) => void; readonly onClose: () => void }) {
+function RichTextDialog(props: {
+  readonly label: string;
+  readonly pasteAs: 'html' | undefined;
+  readonly html: string;
+  readonly onWrite: (html: string) => void;
+  readonly onClose: () => void;
+}) {
   const translate = useTranslate();
   const [draft, setDraft] = useState(props.html);
   // What was written lately, newest last: the page may answer an earlier write after a later one was made.
@@ -139,6 +161,7 @@ function RichTextDialog(props: { readonly label: string; readonly html: string; 
               value={draft}
               label={props.label}
               blocks="insert"
+              pasteAs={props.pasteAs}
               onChange={(html) => {
                 written.current = [...written.current.slice(1 - RECENT_WRITES_MAX), html];
                 setDraft(html);

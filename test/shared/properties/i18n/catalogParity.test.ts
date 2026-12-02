@@ -235,7 +235,6 @@ test('no message is empty, and a translation differs from English unless it is a
     'settings.secrets.title',
     // Product terms and universal words of the MCP tab.
     'settings.mcp.agent.claude',
-    'settings.mcp.view.json',
     'settings.mcp.edit.url',
   ]);
   const english = await loadIndex('en');

@@ -261,3 +261,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* The copy of a sibling's icon that holds an icon-less row's label in line: it takes the icon's room, never its look. */
+.dd-icon-spacer {
+  visibility: hidden;
+}

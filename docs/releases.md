@@ -18,6 +18,11 @@ Run the fast checks and complete regression suite locally before pushing. Also r
 `npm run verify` and `npm run test:browser` against a disposable fixture workspace before tagging:
 the Desktop regression gate does not run that separate Studio browser scenario.
 
+**Current release flow:** `npm run release:ship` (`docs/release-runbook.md`) makes the bump as a
+GitHub commit and creates the tag only once Check and Candidate are green on that commit, so no local
+push happens. The next paragraph describes the older local path (`releaseGo.mts`, `prepare.mts`),
+which still works.
+
 Pushing a version tag runs the Linux preflight automatically: the `pre-push` hook runs it after the
 full gate has rebuilt `dist/`, and a failure stops the tag reaching GitHub, so no release build
 starts. The release scripts push the bump commit and the tag in one atomic push, so after a failure

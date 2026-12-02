@@ -56,6 +56,18 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   { action: 'mcp', letter: 'm', alt: true, shift: false },
   { action: 'instructions', letter: 'i', alt: true, shift: false },
   { action: 'agents', letter: 'q', alt: true, shift: false },
+  // T for robots.txt, X for the sitemap's XML.
+  { action: 'robots', letter: 't', alt: true, shift: false },
+  { action: 'sitemap', letter: 'x', alt: true, shift: false },
+  // Y for tYpe: F is the Files panel's.
+  { action: 'fonts', letter: 'y', alt: true, shift: false },
+  // W for the Web address the Site screen starts with; L for the old Links Redirects send on.
+  { action: 'site', letter: 'w', alt: true, shift: false },
+  { action: 'redirects', letter: 'l', alt: true, shift: false },
+  // H for project Health, the top of the Packages screen.
+  { action: 'packages', letter: 'h', alt: true, shift: false },
+  // J, the one letter left: Config lists astro.config's options.
+  { action: 'config', letter: 'j', alt: true, shift: false },
 ];
 
 /** The interactive preview's toggle: not a rail action, but written here so the table's test holds it apart. */

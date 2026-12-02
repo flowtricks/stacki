@@ -12,3 +12,8 @@ File lists draw each file's type from one table (`src/ui/ElementIcons.tsx`, `fil
 tool marks come from the file's "Social Media & Brands" section: each is one filled component, exported
 unchanged and coloured by a `--file-*` theme token. A type with no Central mark keeps the plain code icon
 with no colour; never fill the gap from another icon set.
+
+Brand marks are the one exception, approved by the owner on 2026-12-02: where a row names a company (the
+robots.txt editor's crawlers), it may show that company's mark from simple-icons, vendored in
+`resources/brandLogos/` and drawn by `src/ui/brandLogos/BrandLogo.tsx` (see `resources/brandLogos/NOTICE.md`).
+A company with no mark there keeps a Central icon in the same tile. Every other icon is Central's.
