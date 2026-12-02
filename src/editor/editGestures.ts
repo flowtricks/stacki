@@ -6,6 +6,7 @@
 // readonly, src/editor/pageView.ts). When specialized syntax has no request,
 // the sender derives a minimal node rewrite from the effect instead
 // (src/editor/pageEdits.ts).
+import { templateCodeNames } from './templateCodeRow';
 import { assert } from '../../shared/core/assert';
 import type { EditorModel, EditorNode } from './pageView';
 import type { Edit, NodeRef } from '../../shared/engine/editRequest';
@@ -291,8 +292,8 @@ function moveRequest(
 
 /** The loop variables the node reads at its old place and not at its new one. */
 function lostVariables(before: EditorModel, after: EditorModel, nodeId: string): readonly string[] {
-  const now = loopVarsAt(after.nodes, nodeId);
-  return loopVarsAt(before.nodes, nodeId).filter((name) => !now.includes(name));
+  const now = loopVarsAt(after.nodes, nodeId, templateCodeNames);
+  return loopVarsAt(before.nodes, nodeId, templateCodeNames).filter((name) => !now.includes(name));
 }
 
 // The legacy moveNode's placement: the drop index counts the list as it was,

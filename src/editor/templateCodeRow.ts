@@ -52,6 +52,11 @@ export function templateCodeOf(node: EditorNode): TemplateCode | undefined {
   return code === undefined ? undefined : { ...code, from: -1, to: -1 };
 }
 
+/** The names a loop's code declares before its markup, for loopVarsAt; none for any other node. */
+export function templateCodeNames(node: EditorNode): readonly string[] {
+  return templateCodeOf(node)?.names.map((entry) => entry.name) ?? [];
+}
+
 /** The Code row a selection names: its loop, the code, and where the code is in the file when that is known. */
 export interface TemplateCodeSelection {
   readonly ownerId: string;

@@ -15,7 +15,6 @@ import { LIMITS } from '../../shared/core/limits';
 import { assert } from '../../shared/core/assert';
 import type { EditorNode } from './pageView';
 import type { Attr } from '../../shared/page/pageNode';
-import { templateCodeOf } from './templateCodeRow';
 
 const MAP_HEAD_RE = /^([\s\S]+?)\.map\(\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)\s*=>\s*\($/;
 
@@ -228,14 +227,17 @@ function findPath(nodes: readonly EditorNode[], id: string, trail: readonly Edit
 }
 
 // The loop variables in scope at a node: every enclosing map's item/index, and
-// the names its callback's code declares before the markup (`const label = …`).
-// A node moved or pasted out of the loop loses its bindings to all of them: a
-// `{label}` left behind is the same ReferenceError a `{item.title}` would be.
-export function loopVarsAt(nodes: readonly EditorNode[], id: string): string[] {
+// the names `declaredIn` says its callback's code declares before the markup
+// (`const label = …`; templateCodeNames in templateCodeRow.ts). A node moved or
+// pasted out of the loop loses its bindings to all of them: a `{label}` left
+// behind is the same ReferenceError a `{item.title}` would be. The reader is
+// passed in so this module, which the renderer loads at startup, never loads the
+// parser that reads the code.
+export function loopVarsAt(nodes: readonly EditorNode[], id: string, declaredIn: (node: EditorNode) => readonly string[] = () => []): string[] {
   const path = findPath(nodes, id, [], 0) ?? [];
   const vars = path.slice(0, -1).flatMap((node) => {
     const head = node.kind === 'map' ? parseLoopHead(node.head) : undefined;
-    const declared = templateCodeOf(node)?.names.map((entry) => entry.name) ?? [];
+    const declared = node.kind === 'map' ? declaredIn(node) : [];
     return [head?.item, head?.index, ...declared].filter((name): name is string => Boolean(name));
   });
   return [...new Set(vars)];
