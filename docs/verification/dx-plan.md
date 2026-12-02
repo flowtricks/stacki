@@ -94,7 +94,7 @@ M1 exists because V1 cannot take `--feature=<id>` without it, and because "the t
 | F5 | **Drop macOS from Studio's verify; keep Linux and Windows** (`dx-decisions.md` D3). | One matrix entry gone; Windows keeps the 18 CRLF/`win32` suites covered. |
 | F2 | **Linux + Windows on a PR, macOS on `main` and nightly** (D4), after F1. | A macOS regression is caught before a release, not on every pull request. |
 
-F5 and F2 change what a pull request must prove, so they need the owner's written decision and an entry in `decisions.md`.
+F5 and F2 change what a pull request must prove, so they need the owner's written decision and an entry in `dx-decisions.md`.
 
 ### Wave 6 — intake and shape (E1, B5)
 

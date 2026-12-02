@@ -14,6 +14,25 @@ The static gate is strong. The weak spot is the real app: the Style-panel soak i
 the Design-mode soaks skip on a clean CI runner (the fixture's `node_modules` is not installed), and a
 passing run leaves no record of what was exercised.
 
+## Further documents
+
+The lean plan is the scope. These pages hold the evidence, the order and the ledger for the work it keeps.
+
+| Document | Question it answers |
+|---|---|
+| [dx-review.md](./dx-review.md) | What does the loop cost today, which measured items come first, and what would make the plan wrong? |
+| [dx-plan.md](./dx-plan.md) | In what order do we build it, what ships together, and what measurement closes each wave? |
+| [dx-decisions.md](./dx-decisions.md) | Which option wins for each open call, on what criteria, and what would reverse it? |
+| [corrections.md](./corrections.md) | Which repeating mistake now has a mechanism, and what copies are left to delete? |
+
+`dx-plan.md` governs the execution order. It puts A0 first because the claim in Removed that
+`AGENTS.md` already protects the gate files does not hold for whole-tree commands (`dx-review.md`, M6);
+the guard is fixed before anything that removes a check.
+
+The tables above keep one amendment. The timer row's own condition — reopen one if a specific bug class
+keeps escaping — is met: `corrections.md` C-03 reopens the timer **freeze**, an expiring allowlist of the
+565 existing sites with no new ones in `src/features/**` and `src/app/**`. The scheduler port stays declined.
+
 ## Kept (each one saves time or is free)
 
 | Idea | Why it stays | Cost to contributors |

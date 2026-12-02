@@ -104,7 +104,7 @@ Six mechanisms, all measurable, all fixable without adding a check:
 
 **M3. The same question is asked at four points.** Post-tool (prettier + scan + ESLint on the file), stop (prettier + scan + ESLint on changed files + 7 × tsc), `pre-commit` (prettier check + scan + ESLint on staged files), `pre-push` (all of it again, whole tree). Only the last two earn their cost: they are the boundaries where a decision becomes durable.
 
-**M4. Expiries that never expire.** 295 of 299 `test-timing` entries expire on the same day eighteen months out. An expiry that far away is a permanent allowance with a date-shaped ceremony. The ratchet metaphor in `strategy.md` §8 is right; the implementation is not a ratchet, because nothing requires the total to fall.
+**M4. Expiries that never expire.** 295 of 299 `test-timing` entries expire on the same day eighteen months out. An expiry that far away is a permanent allowance with a date-shaped ceremony. The ratchet idea in [`README.md`](./README.md) is right; the implementation is not a ratchet, because nothing requires the total to fall.
 
 **M5. No impact selection, so agents run either everything or nothing.** The failure mode is not laziness, it is arithmetic: 46.6 minutes of serial suite time against a median of 0.64 s per suite means the distribution is what makes "run it all" unusable, not the individual test.
 
@@ -220,7 +220,7 @@ This is the section that answers the wait the owner reports. F0, F3, F4, F6 and 
 | F6 | **Cache both installs.** `setup-node` keys `npm ci` on the root lockfile only; add `cache-dependency-path` for `studio/package-lock.json`. | A warm job's install is cache-served on every platform. | `.github/workflows/check.yml` **gate** |
 | F7 | **A classify job so a docs-only PR runs one job.** Keep the required `test (<os>)` checks present and green by short-circuiting them, not by `paths-ignore`, which leaves a required check pending. | A README PR completes in ~1 minute with all required checks satisfied. | `.github/workflows/check.yml` **gate** |
 
-F0, F3, F4 and F6 are mechanical and verifiable from a job log. **F2 and F5 change the release contract** — today every pull request proves three platforms and three Studio verifies, and `assessShards` enforces it. Moving that proof to `main` trades a later discovery of a platform-specific regression for a PR loop that people will actually wait for. That is the owner's call, not a mechanical change, and it belongs in `decisions.md` as a one-way door.
+F0, F3, F4 and F6 are mechanical and verifiable from a job log. **F2 and F5 change the release contract** — today every pull request proves three platforms and three Studio verifies, and `assessShards` enforces it. Moving that proof to `main` trades a later discovery of a platform-specific regression for a PR loop that people will actually wait for. That is the owner's call, not a mechanical change, and it belongs in `dx-decisions.md` as a one-way door.
 
 **Before reordering any of F, read one run's job timings.** The diagnosis above is from code, not from logs, and the items are not equally likely:
 
