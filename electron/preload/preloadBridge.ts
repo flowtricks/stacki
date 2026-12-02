@@ -164,6 +164,9 @@ function projectBridge() {
     createAstroCopy: invoke('project:createAstroCopy'),
     inspectFolder: invoke('project:inspectFolder'),
     takeOpenedFolders: invoke('project:takeOpenedFolders'),
+    takeDeepLinks: invoke('deepLink:take'),
+    answerDeepLink: invoke('deepLink:answer'),
+    projectOpenLink: invoke('deepLink:projectLink'),
     designSession: invoke('design:session'), // Design mode (experimental): docs/design-mode/REMOVE.md
     createStarter: invoke('project:createStarter'),
     scanProject: invoke('project:scan'),
@@ -577,6 +580,12 @@ function eventBridge() {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('project:folderOpened', listener);
       return () => ipcRenderer.removeListener('project:folderOpened', listener);
+    },
+    // An offer or a notice about a `stacki://` link (electron/project/deepLink/deepLinkService.ts).
+    onDeepLink: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('deepLink:message', listener);
+      return () => ipcRenderer.removeListener('deepLink:message', listener);
     },
     // Live output of the command that adds EmDash to the open project, shown in its dialog.
     onEmDashInstallLog: (callback: (chunk: unknown) => void) => {

@@ -32,6 +32,9 @@ interface InvokeChannels {
   readonly createAstroCopy: 'project:createAstroCopy';
   readonly inspectFolder: 'project:inspectFolder';
   readonly takeOpenedFolders: 'project:takeOpenedFolders';
+  readonly takeDeepLinks: 'deepLink:take';
+  readonly answerDeepLink: 'deepLink:answer';
+  readonly projectOpenLink: 'deepLink:projectLink';
   readonly designSession: 'design:session'; // Design mode (experimental): docs/design-mode/REMOVE.md
   readonly createStarter: 'project:createStarter';
   readonly scanProject: 'project:scan';
@@ -414,6 +417,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onCreateLog: (callback: (data: unknown) => void) => () => void;
   /** A folder the app's icon or a second launch handed over while the window listens (shared/ipc/folderOpen.ts FolderOpenChoice). */
   readonly onFolderOpened: (callback: (data: unknown) => void) => () => void;
+  /** An offer or a notice about a `stacki://` link, while the window listens (shared/ipc/deepLinkChannel.ts DeepLinkMessage). */
+  readonly onDeepLink: (callback: (data: unknown) => void) => () => void;
   readonly onEmDashInstallLog: (callback: (data: unknown) => void) => () => void;
   readonly onFsChanged: (callback: (data: unknown) => void) => () => void;
   /** A Markdown file the Instructions panel lists changed outside the app, or the hidden paths did: `{ files }`, project-relative. */

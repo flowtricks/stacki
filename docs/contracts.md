@@ -1218,6 +1218,23 @@ stay with their own targets. The first dropped folder opens; the rest are counte
 open, an Astro project opens through `leaveProject` (edits flushed, the window reloads into it), and a plain
 website gets the Astro copy dialog in the project window.
 
+## Open links (`shared/ipc/deepLink.ts`, `shared/ipc/deepLinkChannel.ts`)
+
+A `stacki://open?…` link (docs/deep-links.md) is parsed by `parseStackiLink` into `StackiLink` (`repo` with an optional
+branch, subfolder and page, or `folder` with an optional page) or refused with one of `DEEP_LINK_REJECTIONS`; the
+limits are `DEEP_LINK_LIMITS` (2,048 characters, 8 parameters). `buildStackiLink` writes the canonical link and asserts
+it reads back as its inputs. Main (`electron/project/deepLink/`) holds every link; the renderer sees only:
+
+- `deepLink:message` (push, `onDeepLink`): `{ kind: 'offer', offer }` (`DeepLinkOffer`: `download`, `existing` or
+  `folder`, with an id of 32 hex characters main made) or `{ kind: 'notice', notice }` (a toast).
+- `deepLink:take` (no payload): the offer still up and the newest notice that waited while no page listened (at most
+  two). Main holds messages from the moment the main frame starts a new document, crashes or closes, as for folders.
+- `deepLink:answer` (`{ id, answer: 'open' | 'cancel' }`): `DeepLinkOutcome`. `opened` carries the `FolderOpenChoice`
+  the screen routes as a dropped folder's, and the page to land on; `failed` one of `DEEP_LINK_FAILURES`; `stale`
+  for an id main no longer holds. The payload never names a remote, folder or command.
+- `deepLink:projectLink` (`{ page? }`): `ProjectOpenLink` for the project main has open (never a path the page names),
+  `none` when it has no remote a link can carry.
+
 ## Shared project editor metadata
 
 `.stacki/components.json` (version 1) stores insertion recipes keyed by project-relative

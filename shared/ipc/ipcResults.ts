@@ -20,6 +20,7 @@ import type { PreviewHealth } from './previewHealth';
 import type { DevNetworkReply, DevNetworkState } from './devNetwork';
 import type { AstroCopyCheck, AstroCopyReply, NestedSitesChoice, SiteFolderChoice } from './astroCopy';
 import type { FolderOpenChoice } from './folderOpen';
+import type { DeepLinkMessage, DeepLinkOutcome, ProjectOpenLink } from './deepLinkChannel';
 import type { CmsCheckResult, CmsConnectionList, CmsSaveResult, SanityLoginState } from '../properties/cmsConnections';
 import type { ConstantEditReply, ConstantListingReply } from '../properties/cmsConstants';
 import type {
@@ -868,6 +869,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'project:openSiteDialog': SiteFolderChoice;
   readonly 'project:inspectFolder': FolderOpenChoice;
   readonly 'project:takeOpenedFolders': readonly FolderOpenChoice[];
+  readonly 'deepLink:take': readonly DeepLinkMessage[];
+  readonly 'deepLink:answer': DeepLinkOutcome;
+  readonly 'deepLink:projectLink': ProjectOpenLink;
   readonly 'project:checkAstroCopy': AstroCopyCheck;
   readonly 'project:createAstroCopy': AstroCopyReply;
   readonly 'project:parentDialog':

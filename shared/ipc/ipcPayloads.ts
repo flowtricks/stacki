@@ -7,6 +7,7 @@ import {
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
 import { parseCodeIntelRequest } from './codeIntel';
+import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
@@ -802,6 +803,10 @@ export const IPC_PAYLOADS = {
   // A folder dropped on the window, and the folders the app's icon or the command line handed over (shared/ipc/folderOpen.ts).
   'project:inspectFolder': pathText,
   'project:takeOpenedFolders': nothing,
+  // A `stacki://` link (shared/ipc/deepLinkChannel.ts): the waiting messages, Open or Cancel for an offer main made, and the open project's own link.
+  'deepLink:take': nothing,
+  'deepLink:answer': parseDeepLinkAnswerRequest,
+  'deepLink:projectLink': parseProjectOpenLinkRequest,
   'project:parentDialog': nothing,
   'project:pending': nothing,
   'project:resolveImport': object({ ...source }),
