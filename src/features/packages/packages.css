@@ -1,4 +1,7 @@
-/* The Packages screen (docs/packages-screen.md): a top row with the status pill, the manager's name and Add, then
+/* Colour rule (owner, 2026-12-02): headings, chips, cautions and fills are neutral; only small marks carry colour,
+   the warning token (--amber) for a real problem (a package warning, Node.js too old), red for security, the accent
+   for updates. packagesScreen.test.js checks that every section heading draws in the same neutral colour.
+   The Packages screen (docs/packages-screen.md): a top row with the status pill, the manager's name and Add, then
    one-line package rows in collapsible sections. Rows and blocks are set apart by background fills and spacing, as
    across the app; nothing draws a border or a divider. It lives in the Settings panel (260px and up) and in wide
    layouts alike: rows never wrap, names cut with an ellipsis, versions keep the end. Logical properties only (RTL).
@@ -48,9 +51,6 @@
 .packages-pill[data-tone='update'] > svg:first-child {
   color: var(--accent);
 }
-.packages-pill[data-tone='problem'] {
-  background: color-mix(in srgb, var(--amber) 18%, var(--bg-hover));
-}
 .packages-pill[data-tone='problem'] > svg:first-child {
   color: var(--amber);
 }
@@ -76,8 +76,8 @@
   overflow: hidden;
   padding: 2px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--amber) 16%, transparent);
-  color: var(--text);
+  background: var(--bg-hover);
+  color: var(--text-dim);
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -150,8 +150,9 @@
   border-radius: var(--radius);
   font-size: 12px;
 }
-.packages-line[data-tone='problem'] {
-  background: color-mix(in srgb, var(--amber) 12%, transparent);
+.packages-line[data-tone='problem'],
+.packages-line[data-tone='danger'] {
+  background: var(--bg-hover);
 }
 .packages-line[data-tone='update'] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -167,6 +168,9 @@
 }
 .packages-line[data-tone='problem'] .packages-line-icon {
   color: var(--amber);
+}
+.packages-line[data-tone='danger'] .packages-line-icon {
+  color: var(--red);
 }
 .packages-line[data-tone='update'] .packages-line-icon {
   color: var(--accent);
@@ -291,9 +295,6 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-.packages-section[data-section='attention'] .packages-section-label {
-  color: var(--amber);
 }
 .packages-section-count {
   font-size: 10.5px;
@@ -460,12 +461,9 @@
   gap: 4px;
   padding: 4px 6px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  background: var(--bg-input);
   font-size: 11px;
   overflow-wrap: anywhere;
-}
-.packages-flag[data-advisory] {
-  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .packages-actions {
   display: flex;

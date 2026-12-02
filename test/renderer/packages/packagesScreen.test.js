@@ -352,7 +352,7 @@ app.whenReady().then(async () => { try {
     await until('!document.querySelector(".packages-health-popover")');
     return lines;
   };
-  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
+  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
   for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
     await panelShot(name);
   }
@@ -507,6 +507,15 @@ app.whenReady().then(async () => { try {
         seen.health.pills[0] === 'attention|problem|6 to look at',
         JSON.stringify(seen.health.pills),
       );
+      check(
+        'every section heading, "Needs attention" included, draws in the one neutral heading colour and weight',
+        seen.health.headings.sections.includes('attention') &&
+          seen.health.headings.colors.length === 1 &&
+          seen.health.headings.colors[0] === seen.health.headings.neutral &&
+          seen.health.headings.weights.length === 1,
+        JSON.stringify(seen.health.headings),
+      );
+      check('a problem pill keeps the neutral fill; only its icon is coloured', seen.health.pillFill.length === 1, JSON.stringify(seen.health.pillFill));
       check('the breakdown names every count', seen.health.breakdown === '1 security issue · 2 problems · 3 updates', String(seen.health.breakdown));
       check('no pill is cut off at the narrow width', seen.health.pillFits === true, String(seen.health.pillFits));
       check('all well and both checked: "All good"', seen.health.pills[1] === 'calm|calm|All good', JSON.stringify(seen.health.pills));
@@ -538,7 +547,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'security has its own line and time',
-        lines('attention').some((line) => /^security\|problem\|Security1 security issue · Checked 3 hours agoShow$/.test(line)),
+        lines('attention').some((line) => /^security\|danger\|Security1 security issue · Checked 3 hours agoShow$/.test(line)),
         JSON.stringify(lines('attention')),
       );
       check(

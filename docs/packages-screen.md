@@ -32,6 +32,9 @@ own (i) mark, so nothing guided the eye.
   sentence wins when Stacki knows the package.
 - **No (i) marks.** The screen's one help is the tooltip on the manager name; statuses explain themselves through
   their own tooltips; group headings explain themselves through a tooltip on the label.
+- **Colour only on marks.** Section headings ("Needs attention" included), chips, cautions and the pill's fill
+  are neutral; "Needs attention" says what it is by coming first and open. Only small marks carry colour: red for
+  security, the app's warning token for a real problem (a package warning, Node.js too old), the accent for updates.
 - **Fills, not lines.** Rows sit on the panel; hover and open rows get the hover fill; the open row's details sit
   on a second fill level. Nothing draws a border.
 
