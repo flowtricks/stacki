@@ -205,10 +205,19 @@ app.whenReady().then(async () => {
   const host = (code) => win.webContents.executeJavaScript(code);
   const shoot = async (name, rect) => {
     if (SHOTS === '') { return; }
-    // An offscreen window paints on demand: ask for a frame and let it land before the capture.
-    win.webContents.invalidate();
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const image = await win.webContents.capturePage(rect);
+    // An offscreen window paints on demand, and a popup's opening plays out in the frames it paints. Ask for a frame,
+    // capture it, and repeat until six painted frames in a row are pixel-identical (at most 120 frames): the picture
+    // is of the popup at rest, waited on in the pixels themselves rather than a guessed pause.
+    let image;
+    let previous;
+    let same = 0;
+    for (let frame = 0; frame < 120 && same < 6; frame += 1) {
+      await new Promise((resolve) => { win.webContents.once('paint', () => resolve()); win.webContents.invalidate(); });
+      image = await win.webContents.capturePage(rect);
+      const bitmap = image.toBitmap();
+      same = previous !== undefined && bitmap.equals(previous) ? same + 1 : 0;
+      previous = bitmap;
+    }
     fs.writeFileSync(path.join(SHOTS, name), image.toPNG());
   };
   const output = { chips: undefined, events: undefined, menu: undefined, keyboard: undefined, fit: undefined, overflow: undefined, error: undefined };

@@ -18,6 +18,7 @@ const path = require('node:path');
 const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { measureSpeedFactor } = require('../../helpers/rendererModule')('test/helpers/scaleFixtures.ts');
 
 const directory = repoPath('node_modules/.stacki-test/data-picker-reveal');
 fs.mkdirSync(directory, { recursive: true });
@@ -283,8 +284,10 @@ test('a large frontmatter opens on its last value quickly', async () => {
   const { container, root } = await open(`value${COUNT - 1}.nested.b`, context);
   const elapsedMs = performance.now() - started;
   assert.equal(keyOf(selected(container)[0]), 'b');
-  // Generous for a shared machine: the point is that nothing here grows worse than linearly.
-  assert.ok(elapsedMs < 4000, `opened in ${Math.round(elapsedMs)}ms`);
+  // Generous: 4 s on the reference machine, scaled by how much slower this runner measured the same fixed workload in
+  // this run. The point is that nothing here grows worse than linearly.
+  const elapsedMsMax = 4000 * measureSpeedFactor();
+  assert.ok(elapsedMs < elapsedMsMax, `opened in ${Math.round(elapsedMs)}ms (bound ${Math.round(elapsedMsMax)} ms)`);
   assert.equal([...container.querySelectorAll('.dp-section-heading')].filter((node) => node.textContent === 'Imports').length, 1);
   assert.ok(container.querySelectorAll('.dp-row').length < COUNT + 20, 'the folded imports draw no rows');
   await act(async () => root.unmount());

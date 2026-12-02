@@ -270,8 +270,12 @@ app.whenReady().then(async () => {
     // Enter does nothing; ⇧Enter breaks the line.
     await host('window.steps.caretAtEnd("title")');
     const beforeEnter = await host('window.steps.value("title")');
+    // "Nothing happens" is read once the page has heard the whole key press (its keyup, after the keydown the field
+    // acts on) and drawn two frames since, so any change Enter made would be in the value: no guessed pause.
+    await host('window.enterKeyups = 0; document.addEventListener("keyup", (event) => { if (event.key === "Enter") { window.enterKeyups += 1; } }, true); true');
     key('Enter');
-    await host('new Promise((resolve) => setTimeout(resolve, 120))');
+    await waitFor({ what: 'the page to hear the Enter key go up', read: () => host('window.enterKeyups'), until: (count) => count >= 1 });
+    await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     output.enterChanged = (await host('window.steps.value("title")')) !== beforeEnter;
     key('Enter', ['shift']);
     key('W');

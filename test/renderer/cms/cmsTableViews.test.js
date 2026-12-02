@@ -16,6 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildSync } = require('esbuild');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { measureSpeedFactor } = require('../../helpers/rendererModule')('test/helpers/scaleFixtures.ts');
 
 const output = repoPath('node_modules/.stacki-test/cms-table-views.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -447,6 +448,8 @@ test('5,000 rows sort, filter, search and group inside a frame budget', () => {
   assert.ok(result.order.length > 1_000, `${result.order.length} rows kept`);
   assert.equal(result.groups.length, 5);
   assert.ok(layout.order.length < result.order.length);
-  // Generous for a shared CI machine; locally this runs in a few tens of milliseconds.
-  assert.ok(elapsed < 400, `5,000 rows took ${elapsed.toFixed(1)} ms`);
+  // 400 ms on the reference machine (locally a few tens of milliseconds), scaled by how much slower this runner
+  // measured the same fixed workload in this run, so a loaded runner is held to the same standard.
+  const elapsedMsMax = 400 * measureSpeedFactor();
+  assert.ok(elapsed < elapsedMsMax, `5,000 rows took ${elapsed.toFixed(1)} ms (bound ${Math.round(elapsedMsMax)} ms)`);
 });

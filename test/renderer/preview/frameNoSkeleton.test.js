@@ -37,7 +37,9 @@ esbuild.buildSync({
   logLevel: 'silent',
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+// One drawn frame, then one task: whatever the pane schedules for its next frame (a reveal, a cover) has run before
+// the test looks. It waits on the frame itself (pretendToBeVisual runs requestAnimationFrame), not on a duration.
+const settle = () => new Promise((resolve) => window.requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 /** Anything that would stand in for the page: a skeleton shape, a spinner, a cover or a loading status. */
 const PLACEHOLDER = [

@@ -15,6 +15,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const WORDS = {
   'props.bindingRemoved.notice': 'Binding removed',
@@ -23,7 +24,6 @@ const WORDS = {
   'props.codeCleared.restore': 'Restore code',
 };
 const translate = (key) => WORDS[key] ?? key;
-const EXIT_MS = 180 + 60;
 
 async function load() {
   const directory = repoPath('node_modules/.stacki-test/stale-toasts');
@@ -169,7 +169,15 @@ test('the Binding removed toast leaves on undo by any route, never comes back, a
     await act(() => desktop.pushCommand(command('Binding again')));
     await act(() => reportBindingRemoved(translate, ticket, () => (restored += 1)));
     await act(() => document.querySelector('.toast-recovery').click());
-    await act(() => new Promise((resolve) => setTimeout(resolve, EXIT_MS)));
+    // The toast plays its exit before it leaves the DOM: wait on it leaving (hidden slots included), not on that duration.
+    await waitFor({
+      what: 'the closed binding toast to leave the stack',
+      read: async () => {
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        return [...document.querySelectorAll('.toast-message')].map((node) => node.textContent);
+      },
+      until: (all) => !all.includes('Binding removed'),
+    });
     assert.equal(restored, 1, 'The Undo button ran once');
     assert.deepEqual(messages(), ['Copied'], 'The Undo button closed it');
 
