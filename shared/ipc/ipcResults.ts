@@ -1,4 +1,6 @@
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
+import type { FontCatalog } from '../properties/fonts/fontCatalog';
+import type { FontSample } from '../properties/fonts/fontChanges';
 import type { SiteChanged, SitePlan, SiteResult, SiteSettingsState, SiteSource } from '../properties/siteSettings/siteSettingsContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
 import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
@@ -793,6 +795,12 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'fonts:preview': FontsResult<FontPlan>;
   readonly 'fonts:setUp': FontsResult<FontsChanged>;
   readonly 'fonts:revert': FontsResult<FontsChanged>;
+  readonly 'fonts:previewChange': FontsResult<FontPlan>;
+  readonly 'fonts:change': FontsResult<FontsChanged>;
+  readonly 'fonts:recover': FontsResult<FontsChanged>;
+  readonly 'fonts:catalog': FontsResult<FontCatalog>;
+  readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
+  readonly 'fonts:sample': FontsResult<FontSample>;
   readonly 'site:read': SiteResult<SiteSettingsState>;
   readonly 'site:preview': SiteResult<SitePlan>;
   readonly 'site:change': SiteResult<SiteChanged>;

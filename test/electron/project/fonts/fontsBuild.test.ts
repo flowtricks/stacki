@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { fontTagCode } from '#dist/electron/project/fonts/fontHead.js';
-import { FontService } from '#dist/electron/project/fonts/fontService.js';
+import { testFontService } from '../../../helpers/fontServiceHost.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 const INTER = path.resolve('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
@@ -38,7 +38,7 @@ function build(project: string): { readonly status: number | undefined; readonly
   return { status: run.status ?? undefined, output: `${run.stdout}\n${run.stderr}` };
 }
 
-test('FontFamilyNotFound is found, repaired by an upload, and the repaired site builds with the font', (context) => {
+test('FontFamilyNotFound is found, repaired by an upload, and the repaired site builds with the font', async (context) => {
   if (!fs.existsSync(ASTRO_BIN)) {
     context.skip('Astro is not installed in studio/node_modules');
     return;
@@ -56,7 +56,7 @@ test('FontFamilyNotFound is found, repaired by an upload, and the repaired site 
   assert.notEqual(broken.status, 0, 'the unconfigured font fails the build');
   assert.match(broken.output, /FontFamilyNotFound|--font-clash/);
 
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const described = service.read(project, ALL);
   assert.ok(described.ok);
   assert.deepEqual(
@@ -65,7 +65,7 @@ test('FontFamilyNotFound is found, repaired by an upload, and the repaired site 
   );
   const chosen = path.join(parent, 'Clash-Regular.woff2');
   fs.copyFileSync(INTER, chosen);
-  const inspected = service.inspect(project, { paths: [chosen] }, ALL);
+  const inspected = await service.inspect(project, { paths: [chosen] }, ALL);
   assert.ok(inspected.ok);
   const file = inspected.value.files[0];
   assert.ok(file?.kind === 'ready');
@@ -119,7 +119,7 @@ test('an online entry Stacki writes passes Astro’s own font schema', async (co
     fs.writeFileSync(path.join(project, file), text);
   }
   fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const described = service.read(project, ALL);
   assert.ok(described.ok);
   for (const [provider, cssVariable] of [

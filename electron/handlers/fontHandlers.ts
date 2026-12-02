@@ -10,7 +10,7 @@ import { err, ok } from '../../shared/core/result';
 import { digestOf } from '../documents/atomicWrite';
 import type { DocumentActors } from '../documents/documentActors';
 import { createProjectFile, readProjectText, removeProjectFile, writeExclusive } from '../project/fonts/fontFiles';
-import { FontService } from '../project/fonts/fontService';
+import { FontService, type FontServices } from '../project/fonts/fontService';
 import type { FontFilePort } from '../project/fonts/fontStore';
 import { projectPath } from '../project/seo/seoFiles';
 import { translateMain } from '../lib/mainLocale';
@@ -53,8 +53,8 @@ export function desktopFontPort(root: string, host: Pick<Host, 'documents' | 'no
   };
 }
 
-export function registerFontHandlers(host: Host): void {
-  const service = new FontService({ port: (root) => desktopFontPort(root, host) });
+export function registerFontHandlers(host: Host, services: FontServices): void {
+  const service = new FontService({ ...services, port: (root) => desktopFontPort(root, host) });
   // The canonical project, checked to be the one the app has open.
   const root = (projectPath: string): string => {
     const canonical = fs.realpathSync(projectPath);
@@ -80,4 +80,17 @@ export function registerFontHandlers(host: Host): void {
   host.ipcMain.handle('fonts:preview', (_event, input) => service.preview(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:setUp', (_event, input) => service.setUp(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:revert', (_event, input) => service.revert(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('fonts:previewChange', (_event, input) => service.previewChange(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('fonts:change', (_event, input) => service.change(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('fonts:recover', (_event, input) => service.recover(root(input.projectPath), input.request, DESKTOP_CALLER));
+  // Online search and previews contact Fontsource only; the project path only checks the call comes from the open project.
+  host.ipcMain.handle('fonts:catalog', (_event, input) => {
+    root(input.projectPath);
+    return service.catalog(DESKTOP_CALLER);
+  });
+  host.ipcMain.handle('fonts:onlinePreview', (_event, input) => {
+    root(input.projectPath);
+    return service.onlinePreview(input.request, DESKTOP_CALLER);
+  });
+  host.ipcMain.handle('fonts:sample', (_event, input) => service.sample(root(input.projectPath), input.request, DESKTOP_CALLER));
 }

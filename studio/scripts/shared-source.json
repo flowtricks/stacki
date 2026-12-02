@@ -534,6 +534,8 @@
     "shared/properties/entryTitle.ts",
     "shared/properties/envFile.ts",
     "shared/properties/fieldChecks.ts",
+    "shared/properties/fonts/fontCatalog.ts",
+    "shared/properties/fonts/fontChanges.ts",
     "shared/properties/fonts/fontFormat.ts",
     "shared/properties/fonts/fontLimits.ts",
     "shared/properties/fonts/fontNames.ts",

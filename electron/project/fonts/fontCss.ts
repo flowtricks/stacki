@@ -19,9 +19,20 @@ export interface CssFacts {
   readonly definitions: ReadonlyMap<string, string>;
   /** The first family a `font-family` names, when it names one rather than a variable. */
   readonly families: readonly (CssPlace & { readonly family: string })[];
-  readonly fontFaces: readonly (CssPlace & { readonly family: string; readonly sources: readonly string[] })[];
+  readonly fontFaces: readonly (CssPlace & {
+    readonly family: string;
+    readonly sources: readonly string[];
+    readonly weight: string | undefined;
+    readonly style: string | undefined;
+  })[];
   /** `@import` of a Google Fonts stylesheet or a Fontsource package. */
   readonly imports: readonly (CssPlace & { readonly url: string })[];
+  /** Every declaration of a custom property named for fonts, where it is and what it holds (fontRoles.ts). */
+  readonly fontDeclarations: readonly (CssPlace & { readonly variable: string; readonly value: string; readonly plain: boolean })[];
+  /** How many declarations ask for each weight (`font-weight: 700`, `bold`). */
+  readonly weights: ReadonlyMap<number, number>;
+  /** Declarations asking for italic. */
+  readonly italic: number;
 }
 
 export interface CssSource {
@@ -29,6 +40,27 @@ export interface CssSource {
   readonly css: string;
   /** The line the CSS starts on in its file, for a `<style>` block inside a `.astro` file. */
   readonly lineOffset: number;
+  /** Where the CSS starts in its file, in characters. */
+  readonly offset: number;
+}
+
+/** CSS-wide keywords: they name no font, so a value made of one is never a missing font. */
+const CSS_WIDE_KEYWORDS = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
+
+const WEIGHT_KEYWORDS: ReadonlyMap<string, number> = new Map([
+  ['normal', 400],
+  ['bold', 700],
+]);
+
+/** A `font-weight` value as a number; undefined for relative or computed ones (`bolder`, `var(--w)`). */
+export function weightOf(value: string): number | undefined {
+  const trimmed = value.trim().toLowerCase();
+  const keyword = WEIGHT_KEYWORDS.get(trimmed);
+  if (keyword !== undefined) {
+    return keyword;
+  }
+  const number = /^\d{1,4}$/.test(trimmed) ? Number(trimmed) : undefined;
+  return number !== undefined && number >= 1 && number <= 1000 ? number : undefined;
 }
 
 const VARIABLE = /var\(\s*(--[A-Za-z0-9_-]+)\s*(,)?/g;
@@ -38,9 +70,13 @@ function unquoted(value: string): string {
   return value.trim().replace(/^['"]|['"]$/g, '');
 }
 
-function firstFamily(value: string): string | undefined {
+/** The first family a `font-family` value names; undefined for a keyword, an expression or nothing. */
+export function firstFamily(value: string): string | undefined {
   const first = unquoted(value.split(',')[0] ?? '');
-  return first.length === 0 || first.length > FONT_LIMITS.nameCharsMax || /[()]/.test(first) ? undefined : first;
+  if (first.length === 0 || first.length > FONT_LIMITS.nameCharsMax || /[()]/.test(first)) {
+    return undefined;
+  }
+  return CSS_WIDE_KEYWORDS.has(first.toLowerCase()) ? undefined : first;
 }
 
 /** The `<style>` blocks of a `.astro` file, each with the line it starts on. */
@@ -49,7 +85,7 @@ export function styleBlocks(file: string, text: string): readonly CssSource[] {
   const pattern = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
   for (let match = pattern.exec(text); match !== null && blocks.length < 64; match = pattern.exec(text)) {
     const start = match.index + match[0].indexOf('>') + 1;
-    blocks.push({ file, css: match[1] ?? '', lineOffset: text.slice(0, start).split('\n').length - 1 });
+    blocks.push({ file, css: match[1] ?? '', lineOffset: text.slice(0, start).split('\n').length - 1, offset: start });
   }
   return blocks;
 }
@@ -58,8 +94,11 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
   const fontVariables: (CssPlace & { variable: string; fallback: boolean; from: string | undefined })[] = [];
   const definitions = new Map<string, string>();
   const families: (CssPlace & { family: string })[] = [];
-  const fontFaces: (CssPlace & { family: string; sources: readonly string[] })[] = [];
+  const fontFaces: (CssPlace & { family: string; sources: readonly string[]; weight: string | undefined; style: string | undefined })[] = [];
   const imports: (CssPlace & { url: string })[] = [];
+  const fontDeclarations: (CssPlace & { variable: string; value: string; plain: boolean })[] = [];
+  const weights = new Map<number, number>();
+  let italic = 0;
   const full = (): boolean => fontVariables.length + families.length + fontFaces.length >= FONT_LIMITS.usesMax;
   for (const source of sources) {
     let root: postcss.Root;
@@ -78,10 +117,16 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
         return;
       }
       let family: string | undefined;
+      let weight: string | undefined;
+      let style: string | undefined;
       const urls: string[] = [];
       rule.walkDecls((declaration) => {
         const property = declaration.prop.toLowerCase();
-        if (property === 'font-family') {
+        if (property === 'font-weight') {
+          weight = declaration.value.trim().toLowerCase();
+        } else if (property === 'font-style') {
+          style = declaration.value.trim().toLowerCase();
+        } else if (property === 'font-family') {
           family = firstFamily(declaration.value);
         } else if (property === 'src') {
           for (const url of declaration.value.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
@@ -90,7 +135,7 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
         }
       });
       if (family !== undefined) {
-        fontFaces.push({ ...place(rule), family, sources: urls.slice(0, FONT_LIMITS.facesMax) });
+        fontFaces.push({ ...place(rule), family, sources: urls.slice(0, FONT_LIMITS.facesMax), weight, style });
       }
     });
     root.walkDecls((declaration) => {
@@ -105,7 +150,21 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
       if (custom && !definitions.has(property)) {
         definitions.set(property, declaration.value.trim());
       }
-      const forFont = property.toLowerCase() === 'font-family' || (custom && FONT_NAMED.test(property));
+      const lower = property.toLowerCase();
+      if (lower === 'font-weight') {
+        const weight = weightOf(declaration.value);
+        if (weight !== undefined) {
+          weights.set(weight, (weights.get(weight) ?? 0) + 1);
+        }
+      } else if (lower === 'font-style' && /^(italic|oblique)\b/i.test(declaration.value.trim())) {
+        italic += 1;
+      }
+      if (custom && FONT_NAMED.test(property) && fontDeclarations.length < FONT_LIMITS.usesMax) {
+        // Plain: written as it reads, with no comment, `!important` or hack inside the value the editor would lose.
+        const plain = !declaration.important && declaration.raws.value === undefined && declaration.parent?.type === 'rule';
+        fontDeclarations.push({ ...place(declaration), variable: property, value: declaration.value.trim(), plain });
+      }
+      const forFont = lower === 'font-family' || (custom && FONT_NAMED.test(property));
       if (!forFont) {
         return;
       }
@@ -124,7 +183,7 @@ export function readCssFacts(sources: readonly CssSource[]): CssFacts {
     fontVariables.every((each) => each.variable.startsWith('--')),
     'A read variable is a custom property',
   );
-  return { fontVariables, definitions, families, fontFaces, imports };
+  return { fontVariables, definitions, families, fontFaces, imports, fontDeclarations, weights, italic };
 }
 
 /**

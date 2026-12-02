@@ -39,7 +39,7 @@ export type ConfigFonts =
   | { readonly kind: 'list'; readonly where: 'fonts' | 'experimental'; readonly entries: readonly ConfigFont[] };
 
 /** The name the config uses for `fontProviders` from `astro/config`; undefined when it does not import it. */
-function providersName(tree: ConfigTree): string | undefined {
+export function providersName(tree: ConfigTree): string | undefined {
   for (const statement of tree.source.statements) {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== 'astro/config') {
       continue;
@@ -156,7 +156,7 @@ function fontOf(element: ts.Expression, providers: string | undefined): ConfigFo
   };
 }
 
-function arrayOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, key: string): ts.ArrayLiteralExpression | 'unset' | 'code' {
+export function arrayOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, key: string): ts.ArrayLiteralExpression | 'unset' | 'code' {
   const found = effectiveProperty(tree, object, key);
   if (found.kind !== 'property') {
     return found.kind;
@@ -248,7 +248,7 @@ export type AppendFont =
   { readonly kind: 'written'; readonly text: string; readonly added: string } | { readonly kind: 'refused'; readonly reason: 'unusual' | 'taken' };
 
 // The import of `fontProviders`: the name already imported, or an edit adding it to `astro/config`'s import.
-function providersImport(tree: ConfigTree, text: string, style: TextStyle): { readonly name: string; readonly edit: TextEdit | undefined } | undefined {
+export function providersImport(tree: ConfigTree, text: string, style: TextStyle): { readonly name: string; readonly edit: TextEdit | undefined } | undefined {
   const existing = providersName(tree);
   if (existing !== undefined) {
     return { name: existing, edit: undefined };

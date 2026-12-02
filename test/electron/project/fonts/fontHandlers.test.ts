@@ -1,4 +1,4 @@
-// Goal: Desktop's six Fonts channels reach the service for the open project only, accept only payloads the
+// Goal: Desktop's twelve Fonts channels reach the service for the open project only, accept only payloads the
 // channel parsers accept, write text through the document actors (never straight to disk) with the bytes they
 // read as the witness, create font files only where nothing is, and tell the app about each write. Method:
 // register the real handlers on a stand-in registrar that parses each payload as the app's registrar does,
@@ -11,6 +11,9 @@ import test from 'node:test';
 import { digestOf } from '#dist/electron/documents/atomicWrite.js';
 import { registerFontHandlers } from '#dist/electron/handlers/fontHandlers.js';
 import { createIpcRegistrar } from '#dist/electron/lib/ipcRegistrar.js';
+import { NO_JOURNAL } from '#dist/electron/project/fonts/fontJournal.js';
+import { inProcessFontReader } from '#dist/electron/project/fonts/fontReader.js';
+import { OFFLINE } from '../../../helpers/fontServiceHost.ts';
 import { parseFontInspection, parseFontsChanged, parseFontsResult, parseFontsState } from '#dist/shared/properties/fonts/fontsReplies.js';
 import { woff2 } from '../../../helpers/fontFiles.ts';
 
@@ -33,32 +36,35 @@ function desktop(openRoot: string) {
   const handlers = new Map<string, (...args: never[]) => unknown>();
   const noted: (string | undefined)[] = [];
   const actorWrites: string[] = [];
-  registerFontHandlers({
-    ipcMain: {
-      handle: createIpcRegistrar({
-        handle: (channel, listener) => {
-          handlers.set(channel, listener);
+  registerFontHandlers(
+    {
+      ipcMain: {
+        handle: createIpcRegistrar({
+          handle: (channel, listener) => {
+            handlers.set(channel, listener);
+          },
+        }),
+      },
+      assertInProject: (file: string) => {
+        assert.ok(file.startsWith(openRoot + path.sep), 'outside the open project');
+        return file;
+      },
+      noteAppWrite: (file?: string) => noted.push(file),
+      showOpenDialog: () => Promise.resolve({ canceled: true, filePaths: [] }),
+      // The actors' contract as the port relies on it: written only while the file holds the witnessed bytes.
+      documents: {
+        writeText: (file: string, text: string, base: ReturnType<typeof digestOf>) => {
+          actorWrites.push(file);
+          if (digestOf(fs.readFileSync(file, 'utf8')) !== base) {
+            return { tag: 'rejected', reason: 'region-externally-modified', message: 'changed', diskChecksum: undefined };
+          }
+          fs.writeFileSync(file, text);
+          return { tag: 'applied', checksum: digestOf(text), inverse: [] };
         },
-      }),
-    },
-    assertInProject: (file: string) => {
-      assert.ok(file.startsWith(openRoot + path.sep), 'outside the open project');
-      return file;
-    },
-    noteAppWrite: (file?: string) => noted.push(file),
-    showOpenDialog: () => Promise.resolve({ canceled: true, filePaths: [] }),
-    // The actors' contract as the port relies on it: written only while the file holds the witnessed bytes.
-    documents: {
-      writeText: (file: string, text: string, base: ReturnType<typeof digestOf>) => {
-        actorWrites.push(file);
-        if (digestOf(fs.readFileSync(file, 'utf8')) !== base) {
-          return { tag: 'rejected', reason: 'region-externally-modified', message: 'changed', diskChecksum: undefined };
-        }
-        fs.writeFileSync(file, text);
-        return { tag: 'applied', checksum: digestOf(text), inverse: [] };
       },
     },
-  });
+    { reader: inProcessFontReader, journal: NO_JOURNAL, online: OFFLINE },
+  );
   const call = async (channel: string, payload: unknown): Promise<unknown> => {
     const handler = handlers.get(channel);
     assert.ok(handler !== undefined, channel);
@@ -70,7 +76,20 @@ function desktop(openRoot: string) {
 test('the channels describe, check, set up and undo the open project through the actors', async () => {
   const root = project();
   const app = desktop(root);
-  assert.deepEqual(app.channels.sort(), ['fonts:choose', 'fonts:inspect', 'fonts:preview', 'fonts:read', 'fonts:revert', 'fonts:setUp']);
+  assert.deepEqual(app.channels.sort(), [
+    'fonts:catalog',
+    'fonts:change',
+    'fonts:choose',
+    'fonts:inspect',
+    'fonts:onlinePreview',
+    'fonts:preview',
+    'fonts:previewChange',
+    'fonts:read',
+    'fonts:recover',
+    'fonts:revert',
+    'fonts:sample',
+    'fonts:setUp',
+  ]);
   const state = parseFontsResult(await app.call('fonts:read', { projectPath: root }), parseFontsState);
   assert.ok(state.ok);
   const dropped = path.join(path.dirname(root), `${path.basename(root)}-Brand.woff2`);

@@ -4,11 +4,13 @@
 // stand behind: once a list or a tag is built by code, the checks that depend on it are skipped, not guessed.
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
-import { closestName, isBuiltInFamily } from '../../../shared/properties/fonts/fontNames';
+import { closestName, isBuiltInFamily, isFamilyName } from '../../../shared/properties/fonts/fontNames';
+import { googleFamilies } from './fontScan';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
-import type { FontFamilyView, FontProblem, FontsBlock, FontsState, FontUse, OtherSetup } from '../../../shared/properties/fonts/fontsContract';
+import type { FontFamilyView, FontProblem, FontsBlock, FontsState, FontUse, OtherSetup, WeightUse } from '../../../shared/properties/fonts/fontsContract';
 import type { ConfigFont } from '../astroConfig/configFonts';
 import { rolesOf } from './fontCss';
+import { describeRoles } from './fontRoles';
 import type { FontScan } from './fontScan';
 
 type PlainFont = Extract<ConfigFont, { readonly kind: 'plain' }>;
@@ -135,7 +137,7 @@ function cssProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
   const configured = new Set(plain.map((font) => font.cssVariable));
   const reported = new Set<string>();
   for (const use of scan.css.fontVariables) {
-    const defined = scan.css.definitions.has(use.variable) || configured.has(use.variable);
+    const defined = scan.css.definitions.has(use.variable) || configured.has(use.variable) || scan.inlineVariables.has(use.variable);
     if (!defined && !use.fallback && complete && !reported.has(use.variable)) {
       reported.add(use.variable);
       problems.push(problem('variable-undefined', use.variable, use));
@@ -165,14 +167,25 @@ function cssProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
 
 function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly OtherSetup[] {
   const other: OtherSetup[] = [];
+  const configured = new Set(plain.map((font) => font.name.toLowerCase()));
+  // Movable when "Move to Astro fonts" can read everything it needs and the family is not already set up there.
+  const movable = (family: string | undefined): boolean => family !== undefined && isFamilyName(family) && !configured.has(family.toLowerCase());
   for (const face of scan.css.fontFaces) {
-    other.push({ kind: 'font-face', family: face.family, file: face.file });
+    const local = face.sources.length > 0 && face.sources.every((source) => /^[^:?#]+\.(woff2?|ttf|otf)([?#].*)?$/i.test(source) && !source.startsWith('//'));
+    other.push({ kind: 'font-face', family: face.family, file: face.file, movable: local && movable(face.family) });
   }
   for (const each of scan.linked) {
-    other.push({ kind: each.kind, family: each.family, file: each.file });
+    other.push({ kind: each.kind, family: each.family, file: each.file, movable: movable(each.family) });
   }
   for (const each of scan.css.imports) {
-    other.push({ kind: /googleapis/.test(each.url) ? 'google-link' : 'fontsource-package', family: undefined, file: each.file });
+    const google = /googleapis/.test(each.url);
+    const families = google ? googleFamilies(each.url) : [fontsourceFamily(each.url)].flatMap((family) => (family === undefined ? [] : [family]));
+    for (const family of families.length === 0 ? [undefined] : families) {
+      other.push({ kind: google ? 'google-link' : 'fontsource-package', family, file: each.file, movable: movable(family) });
+    }
+  }
+  for (const each of scan.tailwind) {
+    other.push({ kind: 'tailwind-theme', family: each.family, file: each.file, movable: false });
   }
   // A font file nothing names: by its file name, since `@font-face` URLs are written relative to many places.
   const named = new Set([
@@ -181,7 +194,7 @@ function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly Othe
   ]);
   for (const file of scan.fontFiles) {
     if (!named.has(path.posix.basename(file.file))) {
-      other.push({ kind: 'loose-file', family: undefined, file: file.file });
+      other.push({ kind: 'loose-file', family: undefined, file: file.file, movable: false });
     }
   }
   const unique = new Map(other.map((each) => [`${each.kind}\0${each.family ?? ''}\0${each.file}`, each]));
@@ -221,7 +234,26 @@ function blockOf(scan: FontScan): FontsBlock | undefined {
   }
 }
 
-export function describeFonts(scan: FontScan): FontsState {
+/** The weights the site's styles and templates ask for, most used first. */
+function weightUsesOf(scan: FontScan): readonly WeightUse[] {
+  const all = new Map(scan.css.weights);
+  for (const [weight, uses] of scan.templateWeights) {
+    all.set(weight, (all.get(weight) ?? 0) + uses);
+  }
+  return [...all]
+    .filter(([, uses]) => uses > 0)
+    .map(([weight, uses]) => ({ weight, uses }))
+    .sort((first, second) => second.uses - first.uses || first.weight - second.weight)
+    .slice(0, FONT_LIMITS.valuesMax);
+}
+
+/** A Fontsource package's family from its import: `@fontsource/dm-sans/400.css` → DM Sans is not knowable, `Dm Sans` is shown. */
+export function fontsourceFamily(specifier: string): string | undefined {
+  const slug = /@fontsource(?:-variable)?\/([a-z0-9-]+)/.exec(specifier)?.[1];
+  return slug === undefined ? undefined : slug.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export function describeFonts(scan: FontScan, unfinished: readonly string[] | undefined = undefined): FontsState {
   const entries = scan.fonts.kind === 'list' ? scan.fonts.entries : [];
   const plain = entries.filter((entry): entry is PlainFont => entry.kind === 'plain');
   const complete = (scan.fonts.kind === 'list' || scan.fonts.kind === 'none') && plain.length === entries.length;
@@ -238,6 +270,10 @@ export function describeFonts(scan: FontScan): FontsState {
     problems: problems.slice(0, FONT_LIMITS.problemsMax),
     folder: folderOf(scan, plain),
     block: blockOf(scan),
+    roles: describeRoles(scan.css, new Set(plain.map((font) => font.cssVariable))),
+    weightUses: weightUsesOf(scan),
+    italicUses: scan.css.italic + scan.templateItalic,
+    unfinished,
   };
   assert(state.support.kind === 'supported' || state.block !== undefined, 'An untested Astro is look-only');
   return state;

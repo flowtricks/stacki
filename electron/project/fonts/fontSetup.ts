@@ -38,9 +38,9 @@ function weightLabel(weight: string): string {
 
 // Each face's file: reused when the project already holds its bytes, else a new name in the fonts folder
 // that nothing uses yet.
-function uploadFiles(
+export function uploadFiles(
   context: SetupContext,
-  request: FontSetupRequest,
+  request: Pick<FontSetupRequest, 'family'>,
   faces: readonly UploadFace[],
 ): Result<{ readonly variants: FontEntryVariant[]; readonly added: FontFileChange[] }, FontError> {
   const keys = new Set(faces.map((face) => `${face.weight}/${face.style}`));
@@ -79,7 +79,7 @@ function uploadFiles(
   return ok({ variants, added });
 }
 
-function entryOf(request: FontSetupRequest, variants: readonly FontEntryVariant[]): FontEntry {
+export function entryOf(request: Pick<FontSetupRequest, 'family' | 'cssVariable' | 'fallback' | 'source'>, variants: readonly FontEntryVariant[]): FontEntry {
   const shared = { name: request.family, cssVariable: request.cssVariable, fallbacks: [request.fallback] };
   if (request.source.kind === 'upload') {
     return { ...shared, provider: 'local', weights: [], styles: [], subsets: [], variants };
@@ -118,8 +118,8 @@ export function planFontSetup(context: SetupContext, request: FontSetupRequest):
   }
   const changes: FontFileChange[] = [...files.value.added, { kind: 'text', file: configFile, before: configText, after: appended.text }];
   const views: FontChangeView[] = [
-    ...files.value.added.map((change): FontChangeView => ({ kind: 'add-file', file: change.file, added: undefined })),
-    { kind: 'edit-config', file: configFile, added: appended.added },
+    ...files.value.added.map((change): FontChangeView => ({ kind: 'add-file', file: change.file, added: undefined, removed: undefined })),
+    { kind: 'edit-config', file: configFile, added: appended.added, removed: undefined },
   ];
   if (request.head !== undefined) {
     const headText = context.readText(request.head);
@@ -129,7 +129,7 @@ export function planFontSetup(context: SetupContext, request: FontSetupRequest):
       return refuse('unusual-head');
     }
     changes.push({ kind: 'text', file: request.head, before: headText, after: edited.text });
-    views.push({ kind: 'edit-head', file: request.head, added: edited.added });
+    views.push({ kind: 'edit-head', file: request.head, added: edited.added, removed: undefined });
   }
   assert(views.length === changes.length, 'Every change is shown');
   assert(changes.filter((change) => change.kind === 'text').length <= 2, 'A setup edits the config and at most one head');
