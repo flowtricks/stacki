@@ -5,6 +5,9 @@ import type { MessageKey } from '../en/workspace';
 export const messages = {
   'workspace.code.addToChat': 'Sohbete ekle',
   'workspace.code.close': 'Kapat (düzenlemeler anında kaydedilir)',
+  'workspace.code.placeNext': 'Bu dosyadaki sonraki yer',
+  'workspace.code.placePosition': '{index} / {count}',
+  'workspace.code.placePrevious': 'Bu dosyadaki önceki yer',
   'workspace.code.title': 'Kod',
   'workspace.files.cancel': 'İptal',
   'workspace.files.changes.close': 'Kapat',

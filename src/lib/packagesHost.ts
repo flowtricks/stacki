@@ -14,6 +14,7 @@ import type {
   PackagesState,
   SearchHit,
 } from '../../shared/properties/packages/packagesContract';
+import type { CodeOpenAt } from './codeSpot';
 
 export interface PackagesUndo {
   /** The step's name, as the app's undo shows it. */
@@ -44,8 +45,11 @@ export interface PackagesHost {
   readonly record: (step: PackagesUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */
   readonly watch: (changed: () => void) => () => void;
-  /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
-  readonly openFile: ((file: string) => void) | undefined;
+  /**
+   * Opens a project file as code in the app, at a place when given (the window centres and bands its line, and steps
+   * through the file's other places); undefined where the host has no editor or the role no code.
+   */
+  readonly openFile: ((file: string, at?: CodeOpenAt) => void) | undefined;
   /** Opens the Fonts screen, which adds fonts better than a bare install; undefined where the host has none. */
   readonly openFonts: (() => void) | undefined;
 }

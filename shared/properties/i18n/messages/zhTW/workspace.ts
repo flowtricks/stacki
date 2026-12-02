@@ -5,6 +5,9 @@ import type { MessageKey } from '../en/workspace';
 export const messages = {
   'workspace.code.addToChat': '加入聊天',
   'workspace.code.close': '關閉（編輯會即時儲存）',
+  'workspace.code.placeNext': '此檔案中的下一處',
+  'workspace.code.placePosition': '第 {index} 處，共 {count} 處',
+  'workspace.code.placePrevious': '此檔案中的上一處',
   'workspace.code.title': '程式碼',
   'workspace.files.cancel': '取消',
   'workspace.files.changes.close': '關閉',

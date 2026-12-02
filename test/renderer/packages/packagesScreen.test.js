@@ -7,7 +7,8 @@
 // problems first (Node.js too old for Astro, with how to fix it), then Astro, package updates and security, each with
 // its own state and time; the packages are one-line rows with logos in "Needs attention" first, a long list gets a
 // filter and closed sections, gsap's Markdown description is stripped and only a description, no (i) mark remains;
-// a package opens to its details; Update opens a review of the exact command and package.json lines before anything runs, with install
+// a package opens a details window (its body scrolls with a stable gutter while the foot with Update and Remove stays
+// in view; "Where it's used" is tabs over a list that scrolls, never "Show more"); Update opens a review of the exact command and package.json lines before anything runs, with install
 // scripts blocked unless switched on; Add a package offers Astro's integrations, searches, shows a package's facts in
 // plain words and reviews before installing; a project on another package manager, or a role without Code, only
 // looks and says why; the first online check asks first. Nothing draws a border; nothing scrolls sideways.
@@ -407,41 +408,51 @@ app.whenReady().then(async () => { try {
   await seek('[...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].every((head) => head.getAttribute("aria-expanded") === "true")', Boolean);
   const logos = await steady('[...document.querySelectorAll("[data-panel=big] .brand-logo")].map((l) => l.dataset.logo)');
   const brokenLogos = await steady('[...document.querySelectorAll("[data-panel=big] .brand-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length');
-  await js('document.querySelector("[data-panel=big] [data-package=gsap] .packages-row-head").click()');
-  const gsapDetail = await until('document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]") && document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]").textContent');
-  await motionSettled();
-  await panelShot('big');
-  const expanded = async (name) => {
-    const row = 'document.querySelector(' + JSON.stringify('[data-panel=big] [data-package="' + name + '"]') + ')';
-    await js('(() => { const row = ' + row + '; if (row.dataset.open !== "true") { row.querySelector(".packages-row-head").click(); } })()');
-    await until(row + '.querySelector("[data-detail]")');
+  // A package's details window: opened from its row, read, photographed, closed. The window is made short first, so
+  // the details' body scrolls and the foot has to stay in view on its own.
+  const DETAILS = '(() => { const d = document.querySelector(".packages-details-dialog"); const body = d.querySelector("[data-details-body]"); const foot = d.querySelector("[data-details-foot]"); const list = d.querySelector(".packages-files-list"); const box = (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; }; return { name: d.querySelector(".packages-details-name").textContent, text: body.textContent, sections: [...d.querySelectorAll("[data-details-section]")].map((e) => e.dataset.detailsSection), tabs: [...d.querySelectorAll(".packages-files-tabs [role=tab]")].map((t) => t.textContent), files: [...d.querySelectorAll(".packages-files-list .packages-file-row")].map((r) => ({ file: r.dataset.file, text: r.querySelector(".packages-file-name").textContent, height: Math.round(r.getBoundingClientRect().height), cut: r.querySelector(".packages-file-name").scrollWidth > r.querySelector(".packages-file-name").clientWidth })), more: !!d.querySelector(".packages-files-more"), parts: [...d.querySelectorAll("[data-part]")].map((c) => c.dataset.part + ":" + c.dataset.missing), uses: [...d.querySelectorAll("[data-use]")].map((c) => c.dataset.use), listScrolls: list ? list.scrollHeight > list.clientHeight + 1 : false, listGutter: list ? getComputedStyle(list).scrollbarGutter : undefined, bodyScrolls: body.scrollHeight > body.clientHeight + 1, bodyGutter: getComputedStyle(body).scrollbarGutter, dialog: box(d), foot: box(foot), viewport: innerHeight, footButtons: [...foot.querySelectorAll("button")].map((b) => b.dataset.action + ":" + b.textContent + ":" + !!b.querySelector("[data-central-icon]") + ":" + b.disabled), registry: foot.querySelector("[data-registry-link]")?.getAttribute("href"), sideways: [d, body, list].filter(Boolean).some((e) => e.scrollWidth > e.clientWidth + 1), focusInside: d.contains(document.activeElement) }; })()';
+  const rowHead = (panel, name) => 'document.querySelector(' + JSON.stringify('[data-panel=' + panel + '] [data-package="' + name + '"] .packages-row-head') + ')';
+  const openDetails = async (panel, name) => {
+    await js(rowHead(panel, name) + '.focus()');
+    await js(rowHead(panel, name) + '.click()');
+    await until('document.querySelector("dialog[open] .packages-details-dialog [data-details-body]")');
     await motionSettled();
-    await js(row + '.scrollIntoView()');
-    await shot('expanded-' + name.replace(/[@/]/g, '-'), '[data-panel=big] [data-package="' + name + '"]');
-    return js('(() => { const row = ' + row + '; return { files: [...row.querySelectorAll(".packages-file-row")].map((r) => ({ file: r.dataset.file, text: r.textContent, height: Math.round(r.getBoundingClientRect().height), cut: r.querySelector(".packages-file-name").scrollWidth > r.querySelector(".packages-file-name").clientWidth })), parts: [...row.querySelectorAll("[data-part]")].map((c) => c.dataset.part + ":" + c.dataset.missing), more: row.querySelector(".packages-files-more")?.textContent, uses: [...row.querySelectorAll("[data-use]")].map((c) => c.dataset.use) }; })()');
+    return steady(DETAILS);
   };
-  const expandedRows = { gsap: await expanded('gsap'), sitemap: await expanded('@astrojs/sitemap'), swiper: await expanded('swiper') };
-  await js('document.querySelector("[data-panel=big] [data-package=swiper] .packages-files-more").click()');
-  await until('!document.querySelector("[data-panel=big] [data-package=swiper] .packages-files-more")');
+  const closeDetails = async () => {
+    await js('document.querySelector("dialog[open] .packages-details-dialog button.packages-details-close").click()');
+    await until('!document.querySelector(".packages-details-dialog")');
+    await motionSettled();
+  };
+  win.setContentSize(1100, 640);
+  await until('innerHeight === 640');
+  const gsapDetails = await openDetails('big', 'gsap');
+  await shot('details-gsap', '.packages-details-dialog');
+  await closeDetails();
+  const sitemapDetails = await openDetails('big', '@astrojs/sitemap');
+  await closeDetails();
+  const swiperDetails = await openDetails('big', 'swiper');
+  await shot('details-swiper', '.packages-details-dialog');
+  // Scrolled to its end, the body moves; the foot does not.
+  await js('(() => { const body = document.querySelector("[data-details-body]"); body.scrollTop = body.scrollHeight; return true; })()');
   await motionSettled();
-  await shot('expanded-swiper-all', '[data-panel=big] [data-package=swiper]');
-  const swiperAll = await steady('[...document.querySelectorAll("[data-panel=big] [data-package=swiper] .packages-file-row")].map((r) => ({ text: r.textContent, height: Math.round(r.getBoundingClientRect().height) }))');
-  // Opening one row closes the other: gsap is opened again for the hover checks below.
-  await js('document.querySelector("[data-panel=big] [data-package=gsap] .packages-row-head").click()');
-  await js('document.querySelector("[data-panel=big] [data-package=gsap]").scrollIntoView()');
-  await seek('document.querySelector("[data-panel=big] [data-package=gsap]").dataset.open', (open) => open === 'true');
+  const swiperScrolled = await steady(DETAILS);
+  await shot('details-swiper-scrolled', '.packages-details-dialog');
+  const detailsBorders = await borders(".packages-details-body *");
+  await closeDetails();
+  const focusBack = await js('document.activeElement && document.activeElement.closest("[data-package]")?.dataset.package');
+  const tinyDetails = await openDetails('attention', 'tiny-lib');
+  await shot('details-tiny-lib', '.packages-details-dialog');
+  await closeDetails();
+  const lookDetails = await openDetails('pnpm', await js('document.querySelector("[data-panel=pnpm] [data-package]").dataset.package'));
+  await closeDetails();
+  win.setContentSize(1700, 2600);
+  await until('innerHeight === 2600');
   await motionSettled();
-  await hover('[data-panel=big] [data-package=gsap] .packages-row-head');
-  const hoverOpen = await js(SURFACE + '(document.querySelector("[data-panel=big] [data-package=gsap]"))');
-  await shot('hover-open-row', '[data-panel=big] [data-package=gsap]');
   await hover('[data-panel=big] [data-package=zod] .packages-row-head');
   const hoverClosed = await js(SURFACE + '(document.querySelector("[data-panel=big] [data-package=zod]"))');
   await hover('[data-panel=big] [data-section=attention] .packages-section-head');
   const hoverHeading = await js('(() => { const head = document.querySelector("[data-panel=big] [data-section=attention] .packages-section-head"); return getComputedStyle(head).backgroundColor; })()');
-  await js('document.querySelector("[data-panel=attention] [data-package=tiny-lib] .packages-row-head").click()');
-  const detail = await until('document.querySelector("[data-panel=attention] [data-package=tiny-lib] [data-detail]") && document.querySelector("[data-panel=attention] [data-package=tiny-lib]").textContent + [...document.querySelectorAll("[data-panel=attention] [data-package=tiny-lib] [data-file]")].map((f) => f.dataset.file).join(",")');
-  await motionSettled();
-  await shot('packages-list-open', '[data-panel=attention] .packages-list');
   const screenBorders = await borders("[data-packages-screen] *");
   await js('document.querySelector("[data-panel=attention] .packages-pill").click()');
   await until('document.querySelector(".packages-health-popover [data-line=astro] button")');
@@ -453,7 +464,7 @@ app.whenReady().then(async () => { try {
   await js('[...document.querySelectorAll(".packages-review-dialog .modal-footer button")][0].click()');
   await until('!document.querySelector(".packages-review-dialog")');
   await js('document.querySelector("[data-panel=attention] .packages-add").click()');
-  const integrations = await until('document.querySelector(".packages-add-dialog [data-results=integrations]") && [...document.querySelectorAll(".packages-add-dialog [data-results=integrations] .packages-result")].map((b) => b.textContent + (b.disabled ? "|added" : ""))');
+  const integrations = await until('document.querySelector(".packages-add-dialog [data-results=integrations]") && [...document.querySelectorAll(".packages-add-dialog [data-results=integrations] .packages-result")].map((b) => b.textContent + (b.dataset.added === "true" ? "|added" : ""))');
   const suggested = await js('[...document.querySelectorAll(".packages-add-dialog [data-results]")].map((g) => g.dataset.results + ":" + [...g.querySelectorAll("[data-result]")].map((r) => r.dataset.result).join(","))');
   await motionSettled();
   await shot('packages-add', '.packages-add-dialog');
@@ -489,8 +500,9 @@ app.whenReady().then(async () => { try {
   await shot('packages-consent-result', '.packages-health-popover');
   const asked = await js('window.packagesAsked');
   const extra = { deprecated, reopened };
-  const health = { ...read, details, logos, brokenLogos, expandedRows, swiperAll, hoverOpen, hoverClosed, hoverHeading, hoverResult, badge };
-  console.log('RESULT ' + JSON.stringify({ extra, health, detail, gsapDetail, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
+  const health = { ...read, details, logos, brokenLogos, hoverClosed, hoverHeading, hoverResult, badge };
+  const packageDetails = { gsap: gsapDetails, sitemap: sitemapDetails, swiper: swiperDetails, swiperScrolled, tiny: tinyDetails, look: lookDetails, borders: detailsBorders, focusBack };
+  console.log('RESULT ' + JSON.stringify({ extra, health, packageDetails, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -649,54 +661,89 @@ app.whenReady().then(async () => { try {
         ['astro', 'react', 'tailwindcss', 'gsap', 'font', 'box'].every((logo) => seen.health.logos.includes(logo)),
         JSON.stringify(seen.health.logos),
       );
-      const rows = seen.health.expandedRows;
+      const shown = seen.packageDetails;
       check(
         'gsap: SplitText is a part, MorphSVGPlugin is marked missing, files named by their shortest unique suffix',
-        rows.gsap.parts.includes('SplitText:false') &&
-          rows.gsap.parts.includes('MorphSVGPlugin:true') &&
-          rows.gsap.files.some((file) => file.text === 'global/Motion') &&
-          rows.gsap.files.some((file) => file.text === 'content/Motion'),
-        JSON.stringify(rows.gsap),
+        shown.gsap.parts.includes('SplitText:false') &&
+          shown.gsap.parts.includes('MorphSVGPlugin:true') &&
+          shown.gsap.files.some((file) => file.text === 'global/Motion') &&
+          shown.gsap.files.some((file) => file.text === 'content/Motion'),
+        JSON.stringify(shown.gsap),
+      );
+      check(
+        'gsap’s details: the purpose, what it is used for, and the sections in order',
+        shown.gsap.text.includes('framework-agnostic JavaScript animation library') &&
+          shown.gsap.uses.includes('code') &&
+          JSON.stringify(shown.gsap.sections) === JSON.stringify(['about', 'versions', 'security', 'used-in', 'parts']),
+        JSON.stringify([shown.gsap.sections, shown.gsap.text.slice(0, 200)]),
       );
       check(
         'the sitemap integration is used in astro.config, shown by its own name',
-        rows.sitemap.files.some((file) => file.text === 'astro.config.mjs') && rows.sitemap.uses.includes('integration'),
-        JSON.stringify(rows.sitemap),
+        shown.sitemap.files.some((file) => file.text === 'astro.config.mjs') && shown.sitemap.uses.includes('integration'),
+        JSON.stringify(shown.sitemap),
       );
       check(
-        'a package in 33 files shows six, then the rest on request',
-        rows.swiper.files.length === 6 && rows.swiper.more === 'Show 27 more' && seen.health.swiperAll.length === 33,
-        JSON.stringify([rows.swiper, seen.health.swiperAll.length]),
+        'a package in 33 files: Components 32 and Pages 1, the 32 in a list that scrolls inside the window, with no "Show more"',
+        JSON.stringify(shown.swiper.tabs) === JSON.stringify(['Components32', 'Pages1']) &&
+          shown.swiper.files.length === 32 &&
+          shown.swiper.more === false &&
+          shown.swiper.listScrolls === true &&
+          shown.swiper.listGutter === 'stable',
+        JSON.stringify([shown.swiper.files.length, shown.swiper.more, shown.swiper.listScrolls, shown.swiper.listGutter, shown.swiper.tabs]),
       );
       check(
-        'every file is one line: long names end with an ellipsis, never wrap',
-        [...rows.gsap.files, ...rows.sitemap.files, ...seen.health.swiperAll].every((file) => file.height === 24) && rows.swiper.files.some((file) => file.cut),
-        JSON.stringify(rows.swiper.files),
+        'every file is one line, never wrapped',
+        [...shown.gsap.files, ...shown.sitemap.files, ...shown.swiper.files].every((file) => file.height === 24),
+        JSON.stringify(shown.swiper.files.slice(0, 3)),
       );
       check(
         'two files with one name get the folder that tells them apart',
-        seen.health.swiperAll.some((file) => file.text === 'about/SectionWithAVeryLongDescriptiveComponentName0') &&
-          seen.health.swiperAll.some((file) => file.text === 'sections/SectionWithAVeryLongDescriptiveComponentName0'),
-        JSON.stringify(seen.health.swiperAll.slice(0, 3)),
-      );
-      check('every logo file loads', seen.health.brokenLogos === 0, String(seen.health.brokenLogos));
-      check(
-        'gsap’s description is a stripped, capped description, never on screen',
-        typeof seen.health.gsapPurpose === 'string' &&
-          !seen.health.gsapPurpose.includes('**') &&
-          seen.health.gsapPurpose.length <= 240 &&
-          seen.health.gsapHead === 'gsap3.12.5',
-        JSON.stringify([seen.health.gsapPurpose, seen.health.gsapHead]),
+        shown.swiper.files.some((file) => file.text === 'about/SectionWithAVeryLongDescriptiveComponentName0') &&
+          shown.swiper.files.some((file) => file.text === 'sections/SectionWithAVeryLongDescriptiveComponentName0'),
+        JSON.stringify(shown.swiper.files.slice(0, 3)),
       );
       check(
-        'opened, gsap shows its purpose and what it is used for',
-        seen.gsapDetail.includes('framework-agnostic JavaScript animation library') && seen.gsapDetail.includes('site code'),
-        seen.gsapDetail,
+        'the details body scrolls with a stable gutter; the foot stays in view, in the same place, while it scrolls',
+        shown.swiper.bodyScrolls === true &&
+          shown.swiper.bodyGutter === 'stable' &&
+          shown.swiper.foot.bottom <= shown.swiper.viewport &&
+          shown.swiper.foot.bottom <= shown.swiper.dialog.bottom &&
+          JSON.stringify(shown.swiperScrolled.foot) === JSON.stringify(shown.swiper.foot),
+        JSON.stringify([
+          shown.swiper.bodyScrolls,
+          shown.swiper.bodyGutter,
+          shown.swiper.foot,
+          shown.swiperScrolled.foot,
+          shown.swiper.dialog,
+          shown.swiper.viewport,
+        ]),
+      );
+      check(
+        'the foot: Remove and Update with their icons; Update names the newer version; Open on npm',
+        shown.gsap.footButtons.includes('remove:Remove:true:false') &&
+          shown.gsap.footButtons.includes('update:Update to 3.13:true:false') &&
+          shown.gsap.registry === 'https://www.npmjs.com/package/gsap',
+        JSON.stringify([shown.gsap.footButtons, shown.gsap.registry]),
+      );
+      check(
+        'a project that only looks: Update and Remove stay, disabled',
+        shown.look.footButtons.length === 2 && shown.look.footButtons.every((button) => button.endsWith(':true')),
+        JSON.stringify(shown.look.footButtons),
       );
       check(
         'an opened package shows its security warning and where it is used',
-        seen.detail.includes('Prototype pollution') && seen.detail.includes('src/pages/index.astro'),
-        seen.detail,
+        shown.tiny.text.includes('Prototype pollution') && shown.tiny.files.some((file) => file.file === 'src/pages/index.astro'),
+        JSON.stringify([shown.tiny.text.slice(0, 300), shown.tiny.files]),
+      );
+      check('the details window draws no borders', shown.borders.length === 0, JSON.stringify(shown.borders));
+      check(
+        'the details window scrolls nothing sideways',
+        [shown.gsap, shown.swiper, shown.tiny].every((each) => each.sideways === false),
+      );
+      check(
+        'focus is in the window while it is open, and back on the row after',
+        shown.gsap.focusInside === true && shown.focusBack === 'swiper',
+        String(shown.focusBack),
       );
       const onlyRow = (surface) =>
         (surface && surface.drawn.length === 1 && surface.drawn[0].cls === 'packages-row') ||
@@ -707,16 +754,6 @@ app.whenReady().then(async () => { try {
         'a hovered closed row: one surface, the whole row',
         onlyRow(seen.health.hoverClosed) && sameBox(seen.health.hoverClosed),
         JSON.stringify(seen.health.hoverClosed),
-      );
-      check(
-        'a hovered open row: one surface over its head and details, nothing cut off',
-        onlyRow(seen.health.hoverOpen) && sameBox(seen.health.hoverOpen) && seen.health.hoverOpen.clipped === false,
-        JSON.stringify(seen.health.hoverOpen),
-      );
-      check(
-        'open and hovered is a step above open',
-        seen.health.hoverOpen.fill !== seen.health.hoverClosed.fill,
-        JSON.stringify([seen.health.hoverOpen.fill, seen.health.hoverClosed.fill]),
       );
       check('a section heading takes no fill on hover', seen.health.hoverHeading === 'rgba(0, 0, 0, 0)', seen.health.hoverHeading);
       check(

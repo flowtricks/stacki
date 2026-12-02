@@ -14,7 +14,7 @@ import {
   parsePackagesSearchRequest,
   parsePackagesStartRequest,
 } from '#dist/shared/properties/packages/packagesContract.js';
-import { parseJobStatus, parsePackagesPlan, parsePackagesResult, parseSearchHits } from '#dist/shared/properties/packages/packagesReplies.js';
+import { parseJobStatus, parsePackagesPlan, parsePackagesResult, parseSearchHits, parseUseFile } from '#dist/shared/properties/packages/packagesReplies.js';
 import { parseAdvisories, parseLatestManifest, parseSearchPage, parseWeeklyDownloads } from '#dist/shared/properties/packages/registryReplies.js';
 
 const REVISION = 'a'.repeat(64);
@@ -144,6 +144,47 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
   );
   assert.throws(() => parsePackagesResult({ ok: false, error: { code: 'meltdown' } }, () => 1));
   assert.throws(() => parsePackagesResult({}, () => 1));
+});
+
+test('a file a package is used in: its path and its places, 1-based, in reading order, bounded', () => {
+  const good = {
+    path: 'src/components/global/Motion.astro',
+    spots: [
+      { line: 13, column: 19 },
+      { line: 13, column: 40 },
+      { line: 20, column: 1 },
+    ],
+  };
+  assert.deepEqual(parseUseFile(good), good);
+  assert.deepEqual(parseUseFile({ path: 'astro.config.mjs', spots: [] }), { path: 'astro.config.mjs', spots: [] }, 'a file with no place opens at its top');
+  for (const bad of [
+    { ...good, path: '../etc/passwd' },
+    { ...good, path: '/abs/file.astro' },
+    { ...good, spots: [{ line: 0, column: 1 }] },
+    { ...good, spots: [{ line: 1, column: 0 }] },
+    { ...good, spots: [{ line: 1.5, column: 1 }] },
+    { ...good, spots: [{ line: 512 * 1024 + 1, column: 1 }] },
+    {
+      ...good,
+      spots: [
+        { line: 3, column: 1 },
+        { line: 2, column: 1 },
+      ],
+    },
+    {
+      ...good,
+      spots: [
+        { line: 2, column: 4 },
+        { line: 2, column: 4 },
+      ],
+    },
+    { ...good, spots: Array.from({ length: 21 }, (_, index) => ({ line: index + 1, column: 1 })) },
+    { ...good, spots: 'line 13' },
+    { path: good.path },
+    'src/pages/index.astro',
+  ]) {
+    assert.throws(() => parseUseFile(bad), JSON.stringify(bad).slice(0, 80));
+  }
 });
 
 test('package.json and installed manifests are read as data with bounds', () => {

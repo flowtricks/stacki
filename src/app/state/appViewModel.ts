@@ -15,6 +15,8 @@ import { cleanError } from '../../lib/cleanError';
 import { findImportOf } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataScope';
 import type { EditorNode } from '../../editor/pageView';
+import type { CodeOpenAt } from '../../lib/codeSpot';
+import { assert } from '../../../shared/core/assert';
 import { templateCodeNamesIn } from '../../editor/templateCodeRow';
 import type { TagOption } from '../../features/props/propNodeEditors';
 // A file window opens in its file's own grammar, the Files editor's table: an `.astro` file is markup, so its
@@ -389,7 +391,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
   // opens astro.config and the content config this way.
   // With a line (an audit finding in a stylesheet), the window opens scrolled to it with it selected.
   const openProjectFile = useCallback(
-    async (rel: string, at?: { readonly line: number }) => {
+    async (rel: string, at?: CodeOpenAt) => {
       const projectPath = projectRef.current?.path;
       if (!projectPath) {
         return;
@@ -403,7 +405,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           title: rel,
           language: editorLanguageFor(rel),
           ...fileWindowIndentation(rel),
-          ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now() }),
+          ...(at === undefined ? {} : revealAt(at)),
         });
       } catch (error: unknown) {
         showToast(cleanError(error), 'error');
@@ -412,4 +414,21 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
     [showToast, projectRef, setCodeWin, setFileText],
   );
   return { openSymbolFile, openProjectFile };
+}
+
+/** The code window's go-to for a place: its line, its column and the file's other places, under a fresh serial. */
+function revealAt(at: CodeOpenAt): Pick<CodeWindowState, 'revealLine' | 'revealColumn' | 'revealSpots' | 'revealSerial'> {
+  assert(Number.isSafeInteger(at.line), 'revealAt: a line is a whole number');
+  assert(at.line >= 1, 'revealAt: a line is 1-based');
+  const spots = at.spots ?? [];
+  assert(
+    spots.every((spot) => spot.line >= 1 && spot.column >= 1),
+    'revealAt: every place is 1-based',
+  );
+  return {
+    revealLine: at.line,
+    ...(at.column === undefined ? {} : { revealColumn: at.column }),
+    ...(spots.length > 1 ? { revealSpots: spots } : {}),
+    revealSerial: Date.now(),
+  };
 }

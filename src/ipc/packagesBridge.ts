@@ -17,7 +17,7 @@ export function desktopPackagesHost(options: {
   readonly projectPath: string;
   readonly access: PackagesAccess;
   readonly record: (step: PackagesUndo) => void;
-  readonly openFile: ((file: string) => void) | undefined;
+  readonly openFile: PackagesHost['openFile'];
   readonly openFonts: (() => void) | undefined;
 }): PackagesHost {
   const { projectPath } = options;

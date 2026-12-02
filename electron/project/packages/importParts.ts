@@ -12,6 +12,8 @@ export interface FoundPart {
   readonly packageName: string;
   readonly name: string;
   readonly kind: PartKind;
+  /** Where in the text the part is named, in reading order: the subpath's specifier or the name itself (bounded). */
+  readonly offsets: readonly number[];
 }
 
 /** A static import or re-export with its clause, a dynamic import or a require with a string literal, a side-effect import. */
@@ -56,22 +58,52 @@ export function clauseNames(clause: string): readonly string[] {
 /** The plugins a file registers with `gsap.registerPlugin(...)`: identifiers only; a spread is skipped. */
 export function registeredPlugins(text: string): readonly string[] {
   const plugins: string[] = [];
-  for (const match of text.matchAll(REGISTER)) {
-    for (const argument of (match[1] ?? '').split(',')) {
-      const name = argument.trim();
-      if (IDENTIFIER.test(name) && !plugins.includes(name)) {
-        plugins.push(name);
-      }
+  for (const each of registeredPluginNames(text)) {
+    if (!plugins.includes(each.name)) {
+      plugins.push(each.name);
     }
   }
   return plugins;
 }
 
-function part(packageName: string, name: string, kind: PartKind): FoundPart | undefined {
+/** Each plugin name registered, with where it is written, in reading order (a name registered twice is listed twice). */
+function registeredPluginNames(text: string): readonly { readonly name: string; readonly offset: number }[] {
+  const found: { readonly name: string; readonly offset: number }[] = [];
+  for (const match of text.matchAll(REGISTER)) {
+    const list = match[1] ?? '';
+    // The arguments start right after the call's opening parenthesis, the last character before them.
+    const listOffset = match.index + match[0].length - list.length - 1;
+    let start = 0;
+    for (const argument of list.split(',')) {
+      const name = argument.trim();
+      if (IDENTIFIER.test(name)) {
+        found.push({ name, offset: listOffset + start + argument.indexOf(name) });
+      }
+      start += argument.length + 1;
+    }
+  }
+  return found;
+}
+
+/** Where `word` is first written in `chunk` as a whole identifier, or -1. */
+export function wordOffset(chunk: string, word: string): number {
+  assert(word.length > 0, 'wordOffset: a word has characters');
+  for (let index = chunk.indexOf(word); index >= 0; index = chunk.indexOf(word, index + 1)) {
+    const before = chunk[index - 1] ?? ' ';
+    const after = chunk[index + word.length] ?? ' ';
+    if (!/[\w$]/.test(before) && !/[\w$]/.test(after)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function part(packageName: string, name: string, kind: PartKind, offset: number): FoundPart | undefined {
   if (name.length === 0 || name.length > PACKAGES_LIMITS.partCharsMax || /[\s'"`]/.test(name)) {
     return undefined;
   }
-  return { packageName, name, kind };
+  assert(offset >= 0, 'part: a part is named somewhere in its file');
+  return { packageName, name, kind, offsets: [offset] };
 }
 
 /** The parts one file uses, of any package, each once (a subpath wins over a binding of the same name). */
@@ -82,8 +114,12 @@ export function importParts(text: string): readonly FoundPart[] {
       return;
     }
     const key = `${candidate.packageName}\u0000${candidate.name}`;
-    if (!found.has(key)) {
+    const known = found.get(key);
+    if (known === undefined) {
       found.set(key, candidate);
+    } else if (known.offsets.length < PACKAGES_LIMITS.spotsPerFileMax) {
+      // The same part named again in the file: one more place to step to, kept in reading order.
+      found.set(key, { ...known, offsets: [...known.offsets, ...candidate.offsets].sort((left, right) => left - right) });
     }
   };
   let gsapImported = false;
@@ -99,17 +135,19 @@ export function importParts(text: string): readonly FoundPart[] {
       continue;
     }
     gsapImported ||= packageName === 'gsap';
+    const statement = match[0];
     if (specifier.length > packageName.length) {
-      add(part(packageName, specifier.slice(packageName.length + 1), 'subpath'));
+      add(part(packageName, specifier.slice(packageName.length + 1), 'subpath', match.index + statement.lastIndexOf(specifier)));
     }
     const clause = match[1] ?? match[3] ?? '';
     for (const name of clause.startsWith('*') ? [] : clauseNames(clause)) {
-      add(part(packageName, name, 'binding'));
+      const at = wordOffset(statement, name);
+      add(part(packageName, name, 'binding', match.index + Math.max(0, at)));
     }
   }
   if (gsapImported) {
-    for (const plugin of registeredPlugins(text)) {
-      add(part('gsap', plugin, 'plugin'));
+    for (const plugin of registeredPluginNames(text)) {
+      add(part('gsap', plugin.name, 'plugin', plugin.offset));
     }
   }
   return [...found.values()];

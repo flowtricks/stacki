@@ -1,7 +1,8 @@
 // The project's packages as one-line rows in collapsible sections: "Needs attention" first and open, then "Runs your
 // website", "Helps build it" and "Not recognized" (packageSections.ts). A filter field shows only for a long list.
-// Arrow keys move between section headings and rows, Home and End jump, Enter or Space opens; which sections are
-// open is remembered per project in this browser (sectionMemory.ts), as a convenience.
+// Arrow keys move between section headings and rows, Home and End jump, Enter or Space opens a package's details
+// window (the screen holds it: PackagesScreen.tsx); which sections are open is remembered per project in this browser
+// (sectionMemory.ts), as a convenience.
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import type { PackageRow as Row, PackagesState } from '../../../shared/properties/packages/packagesContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -9,11 +10,9 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { chevronDown as centralChevronDown, chevronRight as centralChevronRight } from '../../ui/central/centralGeometry';
 import { SearchField } from '../../ui/SearchField';
 import { LIST_LIMITS, packageSections, sectionOpenByDefault, stopIndex, type Section, type SectionId } from './packageSections';
-import { PackageRow, purposeOf, type RowActions } from './PackageRow';
+import { PackageRow, purposeOf } from './PackageRow';
 import { readSectionChoices, writeSectionChoices, type SectionChoices } from './sectionMemory';
 import { HoverTip } from './StatusMark';
-
-export type { RowActions } from './PackageRow';
 
 const OpenIcon = centralIcon(centralChevronDown, 12);
 const ClosedIcon = centralIcon(centralChevronRight, 12);
@@ -47,21 +46,19 @@ export function PackageList({
   state,
   project,
   reveal,
-  actions,
-  look,
+  onOpen,
 }: {
   readonly state: PackagesState;
   /** Names the project, for the remembered open sections. */
   readonly project: string;
   /** Bumped to open and show "Needs attention" (the health detail's Show). */
   readonly reveal: number;
-  readonly actions: RowActions;
-  readonly look: boolean;
+  /** Opens a package's details window. */
+  readonly onOpen: (name: string) => void;
 }) {
   const translate = useTranslate();
   const [query, setQuery] = useState('');
   const [choices, setChoices] = useState<SectionChoices>(() => readSectionChoices(project));
-  const [openRow, setOpenRow] = useState<string | undefined>(undefined);
   const advisories = state.online.advisories;
   const words = useCallback((row: Row): string => purposeOf(translate, row)?.text ?? '', [translate]);
   const sections = packageSections(state.packages, advisories, query, words);
@@ -109,19 +106,7 @@ export function PackageList({
               </HoverTip>
               <span className="packages-section-count">{section.rows.length}</span>
             </button>
-            {open &&
-              section.rows.map(({ row, marks }) => (
-                <PackageRow
-                  key={row.name}
-                  row={row}
-                  marks={marks}
-                  advisories={advisories}
-                  open={openRow === row.name}
-                  onToggle={() => setOpenRow(openRow === row.name ? undefined : row.name)}
-                  actions={actions}
-                  look={look}
-                />
-              ))}
+            {open && section.rows.map(({ row, marks }) => <PackageRow key={row.name} row={row} marks={marks} onOpen={() => onOpen(row.name)} />)}
           </section>
         );
       })}

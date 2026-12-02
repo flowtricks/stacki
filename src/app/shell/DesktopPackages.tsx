@@ -5,6 +5,7 @@ import PackagesScreen from '../../features/packages/PackagesScreen';
 import { desktopPackagesHost } from '../../ipc/packagesBridge';
 import { packagesAccessOf, type PackagesUndo } from '../../lib/packagesHost';
 import { requestSettingsSection } from '../../lib/settingsSections';
+import type { CodeOpenAt } from '../../lib/codeSpot';
 
 export function DesktopPackages({
   projectPath,
@@ -16,7 +17,7 @@ export function DesktopPackages({
   readonly code: boolean;
   readonly record: (step: PackagesUndo) => void;
   /** Opens a project file in the code window; undefined where the role has no code. */
-  readonly openFile: ((file: string) => void) | undefined;
+  readonly openFile: ((file: string, at?: CodeOpenAt) => void) | undefined;
 }) {
   // The app's undo and file opener are read when used, so the host is not rebuilt on every render.
   const recordRef = useRef(record);
@@ -30,7 +31,7 @@ export function DesktopPackages({
         projectPath,
         access: packagesAccessOf({ code }),
         record: (step) => recordRef.current(step),
-        openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+        openFile: canOpen ? (file, at) => openRef.current?.(file, at) : undefined,
         openFonts: () => requestSettingsSection('fonts'),
       }),
     [projectPath, code, canOpen],

@@ -2630,6 +2630,19 @@ html[data-platform='win32'] .titlebar {
   font-weight: 600;
   color: var(--text);
 }
+/* "2 of 3" and previous/next, when the window was opened at one of several places in its file (CodeSpotStepper.tsx). */
+.code-window-spots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: default;
+}
+.code-window-spots-position {
+  padding-inline-end: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
 .code-window-body {
   flex: 1;
   min-height: 0;

@@ -18,6 +18,7 @@ import { codeSourceOffset, codeViewOffset, editCodeView, openCodeView, sourceCod
 import { codeLineClassifier } from './codeLineRoles';
 import { CODE_TOKEN_RULES } from './codeHighlight';
 import { codeStickyScroll } from './codeStickyScroll';
+import { codeLineReveal, revealCodeLine } from './codeLineReveal';
 import { tomlLanguage } from './tomlSyntax';
 import { robotsLanguage } from './robotsSyntax';
 
@@ -127,6 +128,8 @@ export interface CodeEditorProps {
   readonly stickyHeaders?: boolean | undefined;
   readonly onChange?: ((text: string, position: number) => void) | undefined;
   readonly revealLine?: number | undefined;
+  /** The 1-based column on `revealLine` the cursor goes to (an import's specifier); its text's start when absent. */
+  readonly revealColumn?: number | undefined;
   /** A new value reveals `revealLine` again, even when the line is unchanged: a second go-to to the same declaration. */
   readonly revealSerial?: number | undefined;
   readonly activeRange?: CodeEditorRange | undefined;
@@ -183,7 +186,7 @@ export default function CodeEditor(props: CodeEditorProps) {
   return useCodeAccess() ? <EditableCodeEditor {...props} /> : <ManagedValue />;
 }
 function EditableCodeEditor(props: CodeEditorProps) {
-  const { value, language, indentation, revealLine, revealSerial } = props;
+  const { value, language, indentation, revealLine, revealColumn, revealSerial } = props;
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | undefined>(undefined);
   // These values change without replacing the editor, preserving history and selection.
@@ -234,20 +237,13 @@ function EditableCodeEditor(props: CodeEditorProps) {
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !revealLine) {
-      return;
+      return undefined;
     }
     assert(Number.isSafeInteger(revealLine), 'CodeEditor: reveal line is a safe integer');
-    const shownLine = revealLine - (codeViewRef.current?.headLineCount ?? 0);
-    const line = view.state.doc.line(Math.max(1, Math.min(shownLine, view.state.doc.lines)));
-    // The line's text is selected, its indent left out: the selection is the highlight, and the cursor sits on the declaration.
-    const indent = /^\s*/.exec(line.text)?.[0].length ?? 0;
-    assert(indent <= line.length, 'CodeEditor: the indent is inside its line');
-    view.dispatch({
-      selection: { anchor: line.from + indent, head: line.to },
-      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
-    });
-    view.focus();
-  }, [revealLine, revealSerial, language]);
+    assert(revealColumn === undefined || Number.isSafeInteger(revealColumn), 'CodeEditor: reveal column is a safe integer');
+    // The line is centred, the cursor put on the token and the whole line banded briefly (codeLineReveal.ts).
+    return revealCodeLine(view, { line: revealLine - (codeViewRef.current?.headLineCount ?? 0), column: revealColumn });
+  }, [revealLine, revealColumn, revealSerial, language]);
   return <div ref={hostRef} className="cm-host" />;
 }
 
@@ -377,6 +373,7 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
         appTheme,
         language === 'astro' ? astroHighlight : appHighlight,
         codeDecorationField,
+        codeLineReveal(),
         latest.current.stickyHeaders === true ? codeStickyScroll() : [],
         codeEditorInteractions(refs),
         latest.current.extensions ?? [],

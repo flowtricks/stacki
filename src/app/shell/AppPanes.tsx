@@ -1048,6 +1048,8 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
       value={codeWinValue}
       editorKey={isFileWin ? `file:${codeWin.rel}` : targetId}
       revealLine={codeWin.revealLine}
+      revealColumn={codeWin.revealColumn}
+      revealSpots={codeWin.revealSpots}
       revealSerial={codeWin.revealSerial}
       extensions={wholeFile === undefined ? codeChips.extension : [codeChips.extension ?? [], intelligence]}
       overlay={codeChips.overlay}

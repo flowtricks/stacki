@@ -1165,6 +1165,11 @@ Settings > Packages (⌥H) on Desktop, behind `panel:packages` (not in the clien
 - **Parts.** Each `PackageRow` carries `parts`: at most 40 `{ name, kind: subpath | binding | plugin, files (at most
   8), filesMore, missing }`, read from the uses scan's imports (`electron/project/packages/importParts.ts`); empty
   unless the code reaches into the package (a subpath or a registered GSAP plugin). `useFiles` holds up to 40 files.
+  Every listed file, in `useFiles` and in a part's `files`, is a `UseFile { path, spots }`: `spots` are the 1-based
+  `{ line, column }` places the file names the package or part (the import's specifier, the imported name, the
+  `registerPlugin` argument, the script's command word), at most 20, in reading order, each once
+  (`parseUseFile`); empty when the file names it somewhere Stacki does not point at. The details window opens a file at
+  its first place and the code window steps through the rest (`CodeOpenAt`, `src/lib/codeSpot.ts`).
 - **Changes.** `change` is one of `add { name, version, section, integration }`, `update { name, version }`,
   `remove { name }`; versions are exact. `revision` is a digest of package.json and the lockfile; `plan` is the
   digest of the plan the person was shown. A start recomputes the plan and runs only when both match, refusing

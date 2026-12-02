@@ -5,6 +5,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 export const messages = {
   'workspace.code.addToChat': 'Add to chat',
   'workspace.code.close': 'Close (edits are saved live)',
+  'workspace.code.placeNext': 'Next place in this file',
+  'workspace.code.placePosition': '{index} of {count}',
+  'workspace.code.placePrevious': 'Previous place in this file',
   'workspace.code.title': 'Code',
   'workspace.files.cancel': 'Cancel',
   'workspace.files.changes.close': 'Close',

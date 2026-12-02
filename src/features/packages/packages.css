@@ -303,7 +303,7 @@
 /* One surface per row (owner, 2026-12-02): the whole row, its head and its opened details together, takes the
    hover, pressed and open fills, at the row's own radius. The head inside never draws a fill of its own, so no
    narrower strip appears inside the row. States, once each, as fill levels only:
-   rest none · hover --bg-hover · open --bg-hover · open and hovered --bg-active · pressed --bg-pressed;
+   rest none · hover --bg-hover · pressed --bg-pressed (a row opens a details window; it never grows);
    keyboard focus is the app's 1px accent ring (as the insert tabs draw it), on the whole row too. */
 .packages-row {
   display: flex;
@@ -311,12 +311,8 @@
   min-width: 0;
   border-radius: var(--radius);
 }
-.packages-row:hover,
-.packages-row[data-open='true'] {
+.packages-row:hover {
   background: var(--bg-hover);
-}
-.packages-row[data-open='true']:hover {
-  background: var(--bg-active);
 }
 .packages-row:has(> .packages-row-head:active) {
   background: var(--bg-pressed);
@@ -382,18 +378,14 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.packages-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.packages-uses,
+.packages-meta {
   min-width: 0;
-  padding: 2px 8px 10px 32px;
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
-/* The description: two lines at most in the card; the whole text is the tooltip. */
-.packages-purpose-wrap {
-  display: block;
-  min-width: 0;
-}
+/* A package's description in Add: two lines at most; the whole text is the tooltip. */
 .packages-purpose {
   display: -webkit-box;
   overflow: hidden;
@@ -402,17 +394,6 @@
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-.packages-uses,
-.packages-meta {
-  min-width: 0;
-  color: var(--text-dim);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-.packages-detail-label {
-  color: var(--text-faint);
-  font-size: 11px;
 }
 /* Facts: a tidy key/value list, quiet keys, versions in the app's mono. */
 .packages-facts {
@@ -501,26 +482,54 @@ button.packages-use-chip:focus-visible {
 .packages-use-chip .packages-mark svg {
   color: var(--amber);
 }
-/* Used in: a compact list, one line per file, one whole-row fill on hover. */
-.packages-files {
+/* Used in and Parts you use: tabs and a filter above a compact list, one line per file or part, one whole-row fill on
+   hover. The list scrolls inside the window's body, so a package used in 40 files never makes the window a wall. */
+.packages-files,
+.packages-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.packages-files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.packages-files-filter {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.packages-files-list,
+.packages-parts-list {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+  max-height: 232px;
+  overflow: auto;
+  scrollbar-gutter: stable;
 }
-.packages-files > .packages-detail-label {
-  margin-bottom: 3px;
-}
-.packages-file-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.packages-file-group-title {
-  padding: 4px 6px 2px;
+.packages-file-places {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.packages-part-wrap {
+  display: block;
+  min-width: 0;
+}
+.packages-part-name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .packages-file-row {
   display: flex;
@@ -559,11 +568,6 @@ button.packages-file-row:focus-visible {
 .packages-file-folders {
   color: var(--text-faint);
 }
-.packages-files-more {
-  align-self: flex-start;
-  margin: 2px 6px 0;
-  font-size: 11.5px;
-}
 .packages-flag {
   display: inline-flex;
   flex-wrap: wrap;
@@ -574,19 +578,6 @@ button.packages-file-row:focus-visible {
   background: var(--bg-input);
   font-size: 11px;
   overflow-wrap: anywhere;
-}
-.packages-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.packages-actions button {
-  padding: 3px 10px;
-  font-size: 11px;
-}
-.packages-remove {
-  background: var(--bg-input);
-  color: var(--text);
 }
 .packages-tag {
   display: inline-flex;
@@ -769,4 +760,140 @@ button.packages-file-row:focus-visible {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+
+/* A package's details window (PackageDetailsDialog.tsx): a head, a body that scrolls, and a foot that is always in view
+   with the actions. Sections sit on a second fill level; nothing draws a line (the app frame's own outline aside). */
+.packages-details-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, calc(100vw - 32px));
+  max-height: min(82vh, 760px);
+}
+.packages-details-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 10px 10px 16px;
+}
+.packages-details-name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-details-version {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.packages-details-close {
+  margin-inline-start: auto;
+}
+.packages-details-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 2px 12px 14px 16px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.packages-details-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+.packages-details-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+.packages-details-heading-icon {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+.packages-details-purpose-wrap,
+.packages-details-status-wrap {
+  display: block;
+  min-width: 0;
+}
+.packages-details-purpose {
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.packages-details-verdict,
+.packages-details-status {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.packages-details-verdict[data-verdict='small'],
+.packages-details-verdict[data-verdict='major'] {
+  color: var(--text);
+}
+.packages-details-section .packages-use-chip,
+.packages-details-section .packages-flag {
+  background: var(--bg-active);
+}
+.packages-details-section button.packages-file-row:hover {
+  background: var(--bg-active);
+}
+/* The foot never scrolls away: it sits outside the body, on its own fill, with the actions at the end. */
+.modal-footer.packages-details-foot {
+  flex: 0 0 auto;
+  align-items: center;
+  border-top: 0;
+  background: var(--bg-hover);
+}
+.packages-details-foot-gap {
+  flex: 1 1 auto;
+}
+.packages-details-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.packages-details-remove {
+  background: var(--bg-input);
+  color: var(--text);
+}
+.packages-details-remove:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+.packages-details-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-decoration: none;
+}
+.packages-details-link:hover {
+  color: var(--text);
+}
+.packages-details-link:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--accent);
 }

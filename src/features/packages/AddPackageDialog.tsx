@@ -51,7 +51,7 @@ function ResultLine({
 }) {
   const translate = useTranslate();
   return (
-    <button type="button" className="packages-result" data-result={name} disabled={added} onClick={onOpen}>
+    <button type="button" className="packages-result" data-result={name} data-added={added ? 'true' : 'false'} onClick={onOpen}>
       <PackageLogo name={name} />
       <span className="packages-result-words">
         <span className="packages-result-head">
@@ -146,6 +146,7 @@ export function AddPackageDialog({
   openFonts,
   installed,
   onReview,
+  onShowInstalled,
   onClose,
 }: {
   readonly host: PackagesHost;
@@ -154,6 +155,8 @@ export function AddPackageDialog({
   /** Names already in package.json: shown as added, not offered again. */
   readonly installed: ReadonlySet<string>;
   readonly onReview: (change: PackageChange, scripts: ScriptsChoice) => void;
+  /** Opens the details window of a package already in the project, which a result for it leads to. */
+  readonly onShowInstalled: (name: string) => void;
   readonly onClose: () => void;
 }) {
   const translate = useTranslate();
@@ -241,171 +244,184 @@ export function AddPackageDialog({
   const title = translate('packages.add.title');
   return (
     <Popup className="modal packages-add-dialog" role="dialog" label={title} onClose={onClose}>
-      {({ close }) => (
-        <>
-          <div className="modal-header">{title}</div>
-          <div className="modal-body packages-add-body" data-add-step={step.kind}>
-            {step.kind === 'search' && (
-              <>
-                <SearchField label={translate('packages.add.search')} value={query} clearLabel={translate('packages.add.clear')} onChange={setQuery} />
-                {hits === undefined && (
-                  <Suggestions
-                    installed={installed}
-                    openFonts={
-                      openFonts === undefined
-                        ? undefined
-                        : () => {
-                            close();
-                            openFonts();
-                          }
-                    }
-                    onOpen={open}
-                  />
-                )}
-                {hits === 'searching' && (
-                  <div aria-busy="true">
-                    <SkeletonRows count={5} row={(width) => <Skeleton width={`${width}%`} height="34px" />} />
-                  </div>
-                )}
-                {hits !== undefined && hits !== 'searching' && hits.length === 0 && (
-                  <span className="packages-empty">{translate('packages.add.noResults')}</span>
-                )}
-                {hits !== undefined && hits !== 'searching' && hits.length > 0 && (
-                  <div className="packages-results" data-results="search">
-                    {hits.map((hit) => (
-                      <ResultLine
-                        key={hit.name}
-                        name={hit.name}
-                        purpose={plainDescription(hit.description)}
-                        added={installed.has(hit.name)}
-                        onOpen={() => open(hit.name)}
-                        after={
-                          <>
-                            {hit.integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
-                            <Meta hit={hit} />
-                            {flags.get(hit.name) === true && (
-                              <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />
-                            )}
-                            {hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
-                              <Caution
-                                label={translate('packages.add.fewDownloads')}
-                                help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
-                              />
-                            )}
-                          </>
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-            {step.kind === 'loading' && (
-              <div aria-busy="true">
-                <SkeletonRows count={5} row={(width) => <Skeleton width={`${width}%`} height="18px" />} />
-              </div>
-            )}
-            {step.kind === 'details' && (
-              <div className="packages-add-details" data-details={step.details.name}>
-                <span className="packages-name packages-add-name">{step.details.name}</span>
-                {plainDescription(step.details.description) !== undefined && (
-                  <TipAnchor text={translate('packages.ownDescription')}>
-                    <span className="packages-purpose">{plainDescription(step.details.description)}</span>
-                  </TipAnchor>
-                )}
-                <div className="packages-cautions">
-                  {step.details.deprecated && <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />}
-                  {NEEDS_SETUP.has(step.details.name) ? (
-                    <Caution label={translate('packages.add.needsSetup')} help={translate('packages.add.needsSetupHelp')} />
-                  ) : (
-                    step.details.installScripts && (
-                      <Caution label={translate('packages.add.installScripts')} help={translate('packages.add.installScriptsHelp')} />
-                    )
-                  )}
-                  {step.details.downloadsWeekly !== undefined && step.details.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
-                    <Caution
-                      label={translate('packages.add.fewDownloads')}
-                      help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
+      {({ close, finish }) => {
+        // A package already in the project opens its own details window, after this one has left.
+        const pick = (name: string): void => {
+          if (installed.has(name)) {
+            finish(() => {
+              onClose();
+              onShowInstalled(name);
+            });
+          } else {
+            open(name);
+          }
+        };
+        return (
+          <>
+            <div className="modal-header">{title}</div>
+            <div className="modal-body packages-add-body" data-add-step={step.kind}>
+              {step.kind === 'search' && (
+                <>
+                  <SearchField label={translate('packages.add.search')} value={query} clearLabel={translate('packages.add.clear')} onChange={setQuery} />
+                  {hits === undefined && (
+                    <Suggestions
+                      installed={installed}
+                      openFonts={
+                        openFonts === undefined
+                          ? undefined
+                          : () => {
+                              close();
+                              openFonts();
+                            }
+                      }
+                      onOpen={pick}
                     />
                   )}
-                  {isVeryNew(step.details.firstPublished, Date.now()) && (
-                    <Caution label={translate('packages.add.veryNew')} help={translate('packages.add.veryNewHelp', { count: VERY_NEW_DAYS })} />
+                  {hits === 'searching' && (
+                    <div aria-busy="true">
+                      <SkeletonRows count={5} row={(width) => <Skeleton width={`${width}%`} height="34px" />} />
+                    </div>
                   )}
+                  {hits !== undefined && hits !== 'searching' && hits.length === 0 && (
+                    <span className="packages-empty">{translate('packages.add.noResults')}</span>
+                  )}
+                  {hits !== undefined && hits !== 'searching' && hits.length > 0 && (
+                    <div className="packages-results" data-results="search">
+                      {hits.map((hit) => (
+                        <ResultLine
+                          key={hit.name}
+                          name={hit.name}
+                          purpose={plainDescription(hit.description)}
+                          added={installed.has(hit.name)}
+                          onOpen={() => pick(hit.name)}
+                          after={
+                            <>
+                              {hit.integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
+                              <Meta hit={hit} />
+                              {flags.get(hit.name) === true && (
+                                <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />
+                              )}
+                              {hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
+                                <Caution
+                                  label={translate('packages.add.fewDownloads')}
+                                  help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
+                                />
+                              )}
+                            </>
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {step.kind === 'loading' && (
+                <div aria-busy="true">
+                  <SkeletonRows count={5} row={(width) => <Skeleton width={`${width}%`} height="18px" />} />
                 </div>
-                <Facts details={step.details} />
-                <div className="packages-choice">
-                  <span className="packages-scripts-label">
-                    {translate('packages.add.neededBy')}
-                    <InfoHint text={translate('packages.add.neededByHelp')} />
-                  </span>
-                  <Dropdown<PackageSection>
-                    ariaLabel={translate('packages.add.neededBy')}
-                    className="site-dropdown"
-                    value={step.section}
-                    options={[
-                      { value: 'dependencies', label: translate('packages.section.dependencies') },
-                      { value: 'devDependencies', label: translate('packages.section.devDependencies') },
-                    ]}
-                    onChange={(section) => setStep({ ...step, section })}
-                  />
-                </div>
-                {(step.details.integration || knownIntegration(step.details.name) !== undefined) && (
-                  <label className="packages-scripts">
-                    <span className="packages-scripts-label">
-                      {translate('packages.add.switchOn')}
-                      <InfoHint
-                        text={translate(knownIntegration(step.details.name) === undefined ? 'packages.add.switchOnCodeHelp' : 'packages.add.switchOnHelp')}
+              )}
+              {step.kind === 'details' && (
+                <div className="packages-add-details" data-details={step.details.name}>
+                  <span className="packages-name packages-add-name">{step.details.name}</span>
+                  {plainDescription(step.details.description) !== undefined && (
+                    <TipAnchor text={translate('packages.ownDescription')}>
+                      <span className="packages-purpose">{plainDescription(step.details.description)}</span>
+                    </TipAnchor>
+                  )}
+                  <div className="packages-cautions">
+                    {step.details.deprecated && <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />}
+                    {NEEDS_SETUP.has(step.details.name) ? (
+                      <Caution label={translate('packages.add.needsSetup')} help={translate('packages.add.needsSetupHelp')} />
+                    ) : (
+                      step.details.installScripts && (
+                        <Caution label={translate('packages.add.installScripts')} help={translate('packages.add.installScriptsHelp')} />
+                      )
+                    )}
+                    {step.details.downloadsWeekly !== undefined && step.details.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
+                      <Caution
+                        label={translate('packages.add.fewDownloads')}
+                        help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
                       />
+                    )}
+                    {isVeryNew(step.details.firstPublished, Date.now()) && (
+                      <Caution label={translate('packages.add.veryNew')} help={translate('packages.add.veryNewHelp', { count: VERY_NEW_DAYS })} />
+                    )}
+                  </div>
+                  <Facts details={step.details} />
+                  <div className="packages-choice">
+                    <span className="packages-scripts-label">
+                      {translate('packages.add.neededBy')}
+                      <InfoHint text={translate('packages.add.neededByHelp')} />
+                    </span>
+                    <Dropdown<PackageSection>
+                      ariaLabel={translate('packages.add.neededBy')}
+                      className="site-dropdown"
+                      value={step.section}
+                      options={[
+                        { value: 'dependencies', label: translate('packages.section.dependencies') },
+                        { value: 'devDependencies', label: translate('packages.section.devDependencies') },
+                      ]}
+                      onChange={(section) => setStep({ ...step, section })}
+                    />
+                  </div>
+                  {(step.details.integration || knownIntegration(step.details.name) !== undefined) && (
+                    <label className="packages-scripts">
+                      <span className="packages-scripts-label">
+                        {translate('packages.add.switchOn')}
+                        <InfoHint
+                          text={translate(knownIntegration(step.details.name) === undefined ? 'packages.add.switchOnCodeHelp' : 'packages.add.switchOnHelp')}
+                        />
+                      </span>
+                      <Switch
+                        label={translate('packages.add.switchOn')}
+                        checked={step.integration}
+                        onToggle={() => setStep({ ...step, integration: !step.integration })}
+                      />
+                    </label>
+                  )}
+                  <label className="packages-scripts" data-scripts={step.scripts}>
+                    <span className="packages-scripts-label">
+                      {translate('packages.review.scripts')}
+                      <InfoHint text={translate('packages.review.scriptsHelp')} />
                     </span>
                     <Switch
-                      label={translate('packages.add.switchOn')}
-                      checked={step.integration}
-                      onToggle={() => setStep({ ...step, integration: !step.integration })}
+                      label={translate('packages.review.scripts')}
+                      checked={step.scripts === 'allowed'}
+                      onToggle={() => setStep({ ...step, scripts: step.scripts === 'allowed' ? 'blocked' : 'allowed' })}
                     />
                   </label>
-                )}
-                <label className="packages-scripts" data-scripts={step.scripts}>
-                  <span className="packages-scripts-label">
-                    {translate('packages.review.scripts')}
-                    <InfoHint text={translate('packages.review.scriptsHelp')} />
-                  </span>
-                  <Switch
-                    label={translate('packages.review.scripts')}
-                    checked={step.scripts === 'allowed'}
-                    onToggle={() => setStep({ ...step, scripts: step.scripts === 'allowed' ? 'blocked' : 'allowed' })}
-                  />
-                </label>
-              </div>
-            )}
-          </div>
-          <div className="modal-footer">
-            {step.kind !== 'search' ? (
-              <button type="button" onClick={back}>
-                {translate('packages.back')}
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              {step.kind !== 'search' ? (
+                <button type="button" onClick={back}>
+                  {translate('packages.back')}
+                </button>
+              ) : (
+                <button type="button" onClick={close}>
+                  {translate('packages.cancelButton')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="primary"
+                disabled={step.kind !== 'details'}
+                onClick={() => {
+                  if (step.kind === 'details') {
+                    onReview(
+                      { kind: 'add', name: step.details.name, version: step.details.version, section: step.section, integration: step.integration },
+                      step.scripts,
+                    );
+                  }
+                }}
+              >
+                {translate('packages.review.open')}
               </button>
-            ) : (
-              <button type="button" onClick={close}>
-                {translate('packages.cancelButton')}
-              </button>
-            )}
-            <button
-              type="button"
-              className="primary"
-              disabled={step.kind !== 'details'}
-              onClick={() => {
-                if (step.kind === 'details') {
-                  onReview(
-                    { kind: 'add', name: step.details.name, version: step.details.version, section: step.section, integration: step.integration },
-                    step.scripts,
-                  );
-                }
-              }}
-            >
-              {translate('packages.review.open')}
-            </button>
-          </div>
-        </>
-      )}
+            </div>
+          </>
+        );
+      }}
     </Popup>
   );
 }

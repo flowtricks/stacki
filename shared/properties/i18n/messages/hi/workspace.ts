@@ -5,6 +5,9 @@ import type { MessageKey } from '../en/workspace';
 export const messages = {
   'workspace.code.addToChat': 'चैट में जोड़ें',
   'workspace.code.close': 'बंद करें (बदलाव तुरंत सहेजे जाते हैं)',
+  'workspace.code.placeNext': 'इस फ़ाइल में अगली जगह',
+  'workspace.code.placePosition': '{index} / {count}',
+  'workspace.code.placePrevious': 'इस फ़ाइल में पिछली जगह',
   'workspace.code.title': 'कोड',
   'workspace.files.cancel': 'रद्द करें',
   'workspace.files.changes.close': 'बंद करें',

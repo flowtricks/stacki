@@ -5,6 +5,9 @@ import type { MessageKey } from '../en/workspace';
 export const messages = {
   'workspace.code.addToChat': 'Aggiungi alla chat',
   'workspace.code.close': 'Chiudi (le modifiche vengono salvate in tempo reale)',
+  'workspace.code.placeNext': 'Punto successivo in questo file',
+  'workspace.code.placePosition': '{index} di {count}',
+  'workspace.code.placePrevious': 'Punto precedente in questo file',
   'workspace.code.title': 'Codice',
   'workspace.files.cancel': 'Annulla',
   'workspace.files.changes.close': 'Chiudi',

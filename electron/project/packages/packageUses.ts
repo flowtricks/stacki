@@ -6,25 +6,26 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
-import type { PackageUse, PartKind } from '../../../shared/properties/packages/packagesContract';
+import type { PackageUse, PartKind, UseFile, UseSpot } from '../../../shared/properties/packages/packagesContract';
 import { packageOfSpecifier } from '../../../shared/properties/packages/packageNames';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { integrationCalls, type ConfigTree } from '../astroConfig/configAst';
 import { projectPath, walkProject } from '../seo/seoFiles';
 import { adapterOf } from '../siteSettings/siteSettingsState';
-import { importParts, type FoundPart } from './importParts';
+import { importParts, wordOffset, type FoundPart } from './importParts';
+import { lineStarts, spotAt } from './textSpots';
 
-/** One part of a package as found: how, in which files (bounded), and in how many in all. */
+/** One part of a package as found: how, in which files and where in them (bounded), and in how many files in all. */
 export interface PartUse {
   readonly kind: PartKind;
-  readonly files: readonly string[];
+  readonly files: readonly UseFile[];
   readonly fileCount: number;
 }
 
 export interface PackageUses {
   readonly uses: ReadonlyMap<string, ReadonlySet<PackageUse>>;
-  /** Project-relative files a package is found in, in the order found (at most useFilesMax). */
-  readonly files: ReadonlyMap<string, readonly string[]>;
+  /** Project-relative files a package is found in, in the order found (at most useFilesMax), each with its places. */
+  readonly files: ReadonlyMap<string, readonly UseFile[]>;
   /** How many files each package is found in, all told. */
   readonly fileCounts: ReadonlyMap<string, number>;
   /** The parts of each package the site's code imports, by part name (importParts.ts). */
@@ -66,11 +67,32 @@ const STYLE_IMPORTS = /@(?:import|plugin|reference|use|forward)\s+(?:url\()?\s*[
 // A config that names plugins as text: Prettier's `"plugins": ["prettier-plugin-astro"]`, tsconfig's `"types"`.
 const QUOTED_NAMES = /['"](@?[a-z0-9][a-z0-9._~/-]{0,213})['"]/g;
 
+/** A file's places, gathered while it is read: by path, in reading order, each list bounded. */
+type SpotsByFile = Map<string, UseSpot[]>;
+
+/** Adds `spot` to `file`'s places once, in reading order, within the per-file bound. */
+function addSpot(files: SpotsByFile, file: string, spot: UseSpot | undefined): void {
+  const spots = files.get(file) ?? [];
+  files.set(file, spots);
+  if (spot === undefined || spots.length >= PACKAGES_LIMITS.spotsPerFileMax) {
+    return;
+  }
+  if (spots.some((each) => each.line === spot.line && each.column === spot.column)) {
+    return;
+  }
+  spots.push(spot);
+  spots.sort((left, right) => left.line - right.line || left.column - right.column);
+}
+
+function useFilesOf(files: SpotsByFile): readonly UseFile[] {
+  return [...files].map(([path, spots]) => ({ path, spots: [...spots] }));
+}
+
 class Found {
   readonly uses = new Map<string, Set<PackageUse>>();
-  readonly files = new Map<string, string[]>();
+  private readonly fileSpots = new Map<string, SpotsByFile>();
   readonly fileCounts = new Map<string, number>();
-  readonly parts = new Map<string, Map<string, { kind: PartKind; files: string[]; fileCount: number }>>();
+  private readonly partSpots = new Map<string, Map<string, { kind: PartKind; files: SpotsByFile; fileCount: number }>>();
   private readonly lastFile = new Map<string, string>();
   private whole = true;
 
@@ -85,46 +107,70 @@ class Found {
     return this.whole;
   }
 
-  note(name: string | undefined, use: PackageUse, file: string | undefined): void {
+  get files(): ReadonlyMap<string, readonly UseFile[]> {
+    return new Map([...this.fileSpots].map(([name, files]) => [name, useFilesOf(files)]));
+  }
+
+  get parts(): ReadonlyMap<string, ReadonlyMap<string, PartUse>> {
+    return new Map(
+      [...this.partSpots].map(([name, parts]) => [
+        name,
+        new Map([...parts].map(([part, use]) => [part, { kind: use.kind, files: useFilesOf(use.files), fileCount: use.fileCount }])),
+      ]),
+    );
+  }
+
+  note(name: string | undefined, use: PackageUse, file: string | undefined, spot?: UseSpot): void {
     if (name === undefined || !this.names.has(name)) {
       return;
     }
     const uses = this.uses.get(name) ?? new Set<PackageUse>();
     uses.add(use);
     this.uses.set(name, uses);
-    if (file !== undefined) {
-      const files = this.files.get(name) ?? [];
-      if (!files.includes(file) && files.length < PACKAGES_LIMITS.useFilesMax) {
-        files.push(file);
-      }
-      this.files.set(name, files);
-      // Files are read one after another, so a repeat of the last file is the same file: counted once.
-      if (this.lastFile.get(name) !== file) {
-        this.lastFile.set(name, file);
-        this.fileCounts.set(name, (this.fileCounts.get(name) ?? 0) + 1);
-      }
+    if (file === undefined) {
+      return;
+    }
+    const files = this.fileSpots.get(name) ?? new Map<string, UseSpot[]>();
+    this.fileSpots.set(name, files);
+    if (files.has(file)) {
+      addSpot(files, file, spot);
+      return;
+    }
+    // A file is counted once however many times it names the package. Files are read one after another, so past the
+    // list's bound (where a file is counted, not listed) a repeat of the last file is the same file.
+    if (this.lastFile.get(name) !== file) {
+      this.lastFile.set(name, file);
+      this.fileCounts.set(name, (this.fileCounts.get(name) ?? 0) + 1);
+    }
+    if (files.size < PACKAGES_LIMITS.useFilesMax) {
+      addSpot(files, file, spot);
     }
   }
 
   /** A part of a package one file uses; bounded per package and per part. */
-  notePart(found: FoundPart, file: string): void {
+  notePart(found: FoundPart, file: string, starts: readonly number[]): void {
     if (!this.names.has(found.packageName)) {
       return;
     }
-    const parts = this.parts.get(found.packageName) ?? new Map<string, { kind: PartKind; files: string[]; fileCount: number }>();
-    const known = parts.get(found.name);
+    const parts = this.partSpots.get(found.packageName) ?? new Map<string, { kind: PartKind; files: SpotsByFile; fileCount: number }>();
+    this.partSpots.set(found.packageName, parts);
+    let known = parts.get(found.name);
     if (known === undefined) {
       if (parts.size >= PACKAGES_LIMITS.partsMax) {
         return;
       }
-      parts.set(found.name, { kind: found.kind, files: [file], fileCount: 1 });
-    } else if (!known.files.includes(file)) {
-      known.fileCount += 1;
-      if (known.files.length < PACKAGES_LIMITS.partFilesMax) {
-        known.files.push(file);
+      known = { kind: found.kind, files: new Map(), fileCount: 0 };
+      parts.set(found.name, known);
+    }
+    if (known.files.has(file)) {
+      return; // importParts reports each part of a file once, with all its places.
+    }
+    known.fileCount += 1;
+    if (known.files.size < PACKAGES_LIMITS.partFilesMax) {
+      for (const offset of found.offsets) {
+        addSpot(known.files, file, spotAt(starts, offset));
       }
     }
-    this.parts.set(found.packageName, parts);
   }
 }
 
@@ -144,31 +190,49 @@ function readSource(root: string, file: string): string | undefined {
   }
 }
 
-function specifiers(text: string, pattern: RegExp): readonly string[] {
-  const found: string[] = [];
+/** Each quoted specifier `pattern` finds, with the offset of its first character (every pattern ends at its closing quote). */
+function specifiers(text: string, pattern: RegExp): readonly { readonly specifier: string; readonly offset: number }[] {
+  const found: { readonly specifier: string; readonly offset: number }[] = [];
   for (const match of text.matchAll(pattern)) {
     const specifier = match[1];
     if (specifier !== undefined) {
-      found.push(specifier);
+      const offset = match.index + match[0].length - specifier.length - 1;
+      assert(text.startsWith(specifier, offset), 'specifiers: the offset is where the specifier is written');
+      found.push({ specifier, offset });
     }
   }
   return found;
 }
 
-function scanConfig(found: Found, tree: ConfigTree | undefined, configFile: string | undefined): void {
+/** Where `module` is written as a quoted string in `text`, in reading order (bounded). */
+function quotedOffsets(text: string, module: string): readonly number[] {
+  const offsets: number[] = [];
+  for (const quote of ["'", '"']) {
+    const needle = `${quote}${module}${quote}`;
+    for (let index = text.indexOf(needle); index >= 0 && offsets.length < PACKAGES_LIMITS.spotsPerFileMax; index = text.indexOf(needle, index + 1)) {
+      offsets.push(index + 1);
+    }
+  }
+  return offsets.sort((left, right) => left - right);
+}
+
+function scanConfig(found: Found, root: string, tree: ConfigTree | undefined, configFile: string | undefined): void {
   if (tree === undefined) {
     return;
   }
+  // The tree names modules, not places: the places are where the config's text quotes each module.
+  const text = configFile === undefined ? undefined : readSource(root, configFile);
+  const starts = text === undefined ? undefined : lineStarts(text);
   const integrations = new Set(integrationCalls(tree).map((call) => call.module));
   const adapter = adapterOf(tree);
   for (const imported of tree.imports) {
     const name = packageOfSpecifier(imported.module);
-    if (adapter.kind === 'value' && adapter.value === imported.module) {
-      found.note(name, 'adapter', configFile);
-    } else if (integrations.has(imported.module)) {
-      found.note(name, 'integration', configFile);
-    } else {
-      found.note(name, 'config', configFile);
+    const use: PackageUse =
+      adapter.kind === 'value' && adapter.value === imported.module ? 'adapter' : integrations.has(imported.module) ? 'integration' : 'config';
+    const offsets = text === undefined || starts === undefined ? [] : quotedOffsets(text, imported.module);
+    found.note(name, use, configFile);
+    for (const offset of offsets) {
+      found.note(name, use, configFile, starts === undefined ? undefined : spotAt(starts, offset));
     }
   }
 }
@@ -191,21 +255,22 @@ function scanFiles(found: Found, root: string): void {
       found.cutShort();
       continue;
     }
+    const starts = lineStarts(text);
     if (code) {
-      for (const specifier of specifiers(text, CODE_IMPORTS)) {
-        found.note(packageOfSpecifier(specifier), 'code', file);
+      for (const each of specifiers(text, CODE_IMPORTS)) {
+        found.note(packageOfSpecifier(each.specifier), 'code', file, spotAt(starts, each.offset));
       }
       // Parts come from the same text, for the first files only: enough for any real site's components.
       if (partsRead < PACKAGES_LIMITS.partsFilesScannedMax) {
         partsRead += 1;
         for (const each of importParts(text)) {
-          found.notePart(each, file);
+          found.notePart(each, file, starts);
         }
       }
     }
     // An .astro or .vue file's <style> imports styles too; a stylesheet imports only styles.
-    for (const specifier of specifiers(text, STYLE_IMPORTS)) {
-      found.note(packageOfSpecifier(specifier), 'styles', file);
+    for (const each of specifiers(text, STYLE_IMPORTS)) {
+      found.note(packageOfSpecifier(each.specifier), 'styles', file, spotAt(starts, each.offset));
     }
   }
   for (const file of CONFIG_FILES) {
@@ -213,24 +278,40 @@ function scanFiles(found: Found, root: string): void {
     if (text === undefined) {
       continue;
     }
-    for (const specifier of [...specifiers(text, CODE_IMPORTS), ...specifiers(text, QUOTED_NAMES)]) {
-      found.note(packageOfSpecifier(specifier), 'config', file);
+    const starts = lineStarts(text);
+    for (const each of [...specifiers(text, CODE_IMPORTS), ...specifiers(text, QUOTED_NAMES)]) {
+      found.note(packageOfSpecifier(each.specifier), 'config', file, spotAt(starts, each.offset));
     }
   }
 }
 
-function scanScripts(found: Found, scripts: ReadonlyMap<string, string>, bins: ReadonlyMap<string, readonly string[]>): void {
+function scanScripts(found: Found, root: string, scripts: ReadonlyMap<string, string>, bins: ReadonlyMap<string, readonly string[]>): void {
   const owners = new Map<string, string>();
   for (const [name, commands] of bins) {
     for (const command of commands) {
       owners.set(command, name);
     }
   }
+  // The place is the command word inside package.json's "scripts", where the person would change it.
+  const text = readSource(root, 'package.json');
+  const scriptsAt = text === undefined ? -1 : text.indexOf('"scripts"');
+  const starts = text === undefined ? undefined : lineStarts(text);
   for (const command of scripts.values()) {
     for (const word of command.split(/[\s;&|()]+/)) {
-      found.note(owners.get(word), 'scripts', 'package.json');
+      const owner = owners.get(word);
+      if (owner === undefined) {
+        continue;
+      }
+      const offset = text === undefined || scriptsAt < 0 ? -1 : wordAfter(text, word, scriptsAt);
+      found.note(owner, 'scripts', 'package.json', starts === undefined || offset < 0 ? undefined : spotAt(starts, offset));
     }
   }
+}
+
+/** Where `word` is first written as a whole word at or after `from`, or -1. */
+function wordAfter(text: string, word: string, from: number): number {
+  const at = wordOffset(text.slice(from), word);
+  return at < 0 ? -1 : from + at;
 }
 
 /**
@@ -247,8 +328,8 @@ export function packageUses(input: {
   assert(path.isAbsolute(input.root), 'Uses are read from an absolute project folder');
   const found = new Found(input.names);
   found.note('astro', 'astro', input.config.file);
-  scanConfig(found, input.config.tree, input.config.file);
+  scanConfig(found, input.root, input.config.tree, input.config.file);
   scanFiles(found, input.root);
-  scanScripts(found, input.scripts, input.bins);
+  scanScripts(found, input.root, input.scripts, input.bins);
   return { uses: found.uses, files: found.files, fileCounts: found.fileCounts, parts: found.parts, complete: found.complete };
 }

@@ -126,7 +126,7 @@ function partsOf(folders: readonly string[], name: string, found: ReadonlyMap<st
     .map(([part, use]): PackagePart => ({
       name: part,
       kind: use.kind,
-      files: use.files.slice(0, PACKAGES_LIMITS.partFilesMax),
+      files: use.files.slice(0, PACKAGES_LIMITS.partFilesMax).map((file) => ({ path: file.path, spots: file.spots.slice(0, PACKAGES_LIMITS.spotsPerFileMax) })),
       filesMore: Math.max(0, use.fileCount - Math.min(use.files.length, PACKAGES_LIMITS.partFilesMax)),
       // Only a subpath can be missing, and only when the package is installed to look at.
       missing: use.kind === 'subpath' && manifest !== undefined && !shipsSubpath(manifest, part, exists),

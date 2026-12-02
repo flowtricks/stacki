@@ -17,6 +17,7 @@ import { shortcutOf } from '../railShortcuts';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import InstructionsSections from '../../features/instructions/InstructionsSections';
 import ProjectSettingsPanel from '../../features/projectSettings/ProjectSettingsPanel';
+import type { CodeOpenAt } from '../../lib/codeSpot';
 import { AgentsSettings } from '../settings/AgentsSettings';
 import { SettingsRailRows } from '../SettingsRailRows';
 import type { RailPanelId } from '../railItems';
@@ -35,7 +36,7 @@ export default function DesktopSettings({
   /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
   readonly pages: SitemapPagesLink;
   /** Opens a project file in the code window (the Site and Redirects screens' "Open as code", the MCP header's file). */
-  readonly openFile?: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile?: ((file: string, at?: CodeOpenAt) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
   readonly previewKey: string;
   /** Opens a project file (project-relative) in the Files panel. */

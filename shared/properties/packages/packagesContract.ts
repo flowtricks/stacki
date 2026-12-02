@@ -67,12 +67,29 @@ export const PART_KINDS = ['subpath', 'binding', 'plugin'] as const;
  */
 export type PartKind = (typeof PART_KINDS)[number];
 
+/**
+ * Where in a file a package (or one of its parts) is named: the 1-based line and column of the import's specifier, the
+ * imported name, or the script's command word. Opening a "Used in" row reveals it and puts the cursor there.
+ */
+export interface UseSpot {
+  readonly line: number;
+  readonly column: number;
+}
+
+/** One project file a package or a part is found in, with the places in it, in order (the first few: spotsPerFileMax). */
+export interface UseFile {
+  /** Project-relative, with `/` separators. */
+  readonly path: string;
+  /** Empty when the file says the name somewhere Stacki does not point at (a config read as a tree). */
+  readonly spots: readonly UseSpot[];
+}
+
 /** One part of a package the project's code imports, read from the files and never by running them. */
 export interface PackagePart {
   readonly name: string;
   readonly kind: PartKind;
-  /** Project-relative files that use it, in the order found. */
-  readonly files: readonly string[];
+  /** Project files that use it, in the order found. */
+  readonly files: readonly UseFile[];
   readonly filesMore: number;
   /** A subpath the installed version does not ship (its `exports` or its files say so); never a licence claim. */
   readonly missing: boolean;
@@ -91,7 +108,7 @@ export interface PackageRow {
   /** The package's own description (installed files, or the registry once checked), untranslated. */
   readonly description: string | undefined;
   readonly uses: readonly PackageUse[];
-  readonly useFiles: readonly string[];
+  readonly useFiles: readonly UseFile[];
   readonly useFilesMore: number;
   /** What of the package the project imports, most used first; empty when only the package itself is imported. */
   readonly parts: readonly PackagePart[];

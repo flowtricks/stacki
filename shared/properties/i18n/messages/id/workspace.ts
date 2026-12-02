@@ -5,6 +5,9 @@ import type { MessageKey } from '../en/workspace';
 export const messages = {
   'workspace.code.addToChat': 'Tambahkan ke chat',
   'workspace.code.close': 'Tutup (suntingan disimpan langsung)',
+  'workspace.code.placeNext': 'Tempat berikutnya di file ini',
+  'workspace.code.placePosition': '{index} dari {count}',
+  'workspace.code.placePrevious': 'Tempat sebelumnya di file ini',
   'workspace.code.title': 'Kode',
   'workspace.files.cancel': 'Batal',
   'workspace.files.changes.close': 'Tutup',
