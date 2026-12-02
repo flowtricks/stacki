@@ -1,0 +1,62 @@
+# Packages screen: layout
+
+Settings > Packages (⌥H), Desktop only. The behaviour (what is read, online checks, safe changes, undo) is in
+`docs/packages.md`; this page is how the screen is laid out and why. Redesigned 2026-12-02 because the first
+version stacked a manager line, three permanent health rows, a heading per group and tall cards, each with its
+own (i) mark, so nothing guided the eye.
+
+## Layout, top to bottom
+
+| Part | Shows by default | Hidden until asked |
+|---|---|---|
+| Top row | One status pill ("All good", "1 security issue · 2 updates"), the manager name (`npm`), Add | Pill opens the health detail |
+| Health detail (popover from the pill) | Problems first, then one line per check: Astro, package updates, security, each with its own state, its own action and its own "checked 2 minutes ago" | Each line's reason is a tooltip on the line |
+| Job bar | Only while a change runs or just ended | Output |
+| Search | Only with more than 8 packages | |
+| Groups | Quiet small-caps label and count; "Needs attention" first and open | Collapsed groups; open state kept per project in browser storage (a convenience: blocked storage just forgets) |
+| Package row | One line: logo, name, status marks (only when something needs a look), version at the end | Click or Enter opens it: purpose, used for, files, warnings, Update and Remove |
+
+## Why
+
+- **One summary, details on demand.** Most visits need one fact: is anything wrong. The pill says it in two to
+  five words; the detail is one click away and never pushes the list down.
+- **Each check says what was checked.** "Last checked" alone did not say whether security was on. The detail
+  lists Astro, updates and security separately: off ("Security check is off", Turn on), running (that line
+  becomes a skeleton), done ("No known security issues", tick; or "2 security issues", Show), or not done
+  ("Security not checked", Try again; the error itself is a toast). Never an inline paragraph.
+- **One line per package.** Name and version are what people scan. Marks appear only for something to act on:
+  security (red), needs a look (amber), update (blue, small or major), no direct use found (faint). Each mark has
+  an accessible name and its explanation as a tooltip, so colour is never the only signal.
+- **Descriptions only on demand.** npm descriptions are marketing text with Markdown; they are stripped to plain
+  text, capped with an ellipsis, and shown only in the opened row and the row's tooltip. The translated glossary
+  sentence wins when Stacki knows the package.
+- **No (i) marks.** The screen's one help is the tooltip on the manager name; statuses explain themselves through
+  their own tooltips; group headings explain themselves through a tooltip on the label.
+- **Fills, not lines.** Rows sit on the panel; hover and open rows get the hover fill; the open row's details sit
+  on a second fill level. Nothing draws a border.
+
+## Logos (owner-requested exception to "Central icons only")
+
+Each row starts with a 20px tile. Common packages show their brand mark: simple-icons 16.37.0 (CC0), vendored as
+individual SVG files in `resources/packageLogos/` (outside the source tree, which holds code only) with the licence, the trademark disclaimer and a provenance
+note; their path data is copied byte for byte into `src/features/packages/packageLogoPaths.ts` and drawn as an
+`<img>` of a data URL (never injected as markup, never fetched). Vendored, not a dependency: 44 files, about
+65 KB, against a package of thousands. The mapping is an explicit table (exact names, then a few scopes such as
+`@astrojs/*` and `@tailwindcss/*`); `@fontsource/*` gets Central's font icon and everything else Central's box, in
+the same tile, so rows align. Each mark sits on a light or a dark tile chosen from its brand colour so it reads at
+3:1 or better whatever the panel behind it (the app's UI is dark only today; the tile, not the theme, carries the
+contrast, so a light theme would need nothing new). Brand marks belong to their owners and only identify the package.
+
+## Add a package
+
+Before anything is typed: a short curated list by what designers add (Animation, UI and CSS, Icons and fonts,
+Forms and data, Images; `addSuggestions.ts`), then Astro's integrations. Fonts open the Fonts screen instead of a
+bare install. Typing searches the public registry (only what is typed is sent, after the one-time notice). Rows are
+one line with a logo and a one-line purpose; quiet cautions (Few downloads, Deprecated, Runs a setup step, Needs its
+setup step to work for packages such as sharp and esbuild) explain themselves in tooltips and never block.
+
+## Width and input
+
+Works from the 260px Settings panel to a wide window: rows never wrap, names truncate with an ellipsis (full name
+in the row's accessible name), versions keep their column. Logical CSS only (RTL). Arrow keys move between group
+headings and rows, Home and End jump, Enter or Space opens.

@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import PackagesScreen from '../../features/packages/PackagesScreen';
 import { desktopPackagesHost } from '../../ipc/packagesBridge';
 import { packagesAccessOf, type PackagesUndo } from '../../lib/packagesHost';
+import { requestSettingsSection } from '../../lib/settingsSections';
 
 export function DesktopPackages({
   projectPath,
@@ -30,6 +31,7 @@ export function DesktopPackages({
         access: packagesAccessOf({ code }),
         record: (step) => recordRef.current(step),
         openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+        openFonts: () => requestSettingsSection('fonts'),
       }),
     [projectPath, code, canOpen],
   );
