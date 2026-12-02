@@ -23,6 +23,7 @@ import type { AssetDimensions } from '../../ui/AssetThumb';
 import type { AssetReference, PickedAsset } from '../../ui/AssetField';
 import React from 'react';
 import LinkField from './LinkField';
+import type { FrontmatterManagerHost } from './frontmatter/managerHost';
 
 export interface ContentValue {
   readonly nodes: readonly InlineCandidate[];
@@ -121,6 +122,8 @@ export interface PropsPanelProps {
   readonly onOpenSymbol?: (name: string) => void;
   /** Where a bound value is kept and how to open it there; absent, a picker's Edit row opens the code. */
   readonly dataHomes?: DataHomeHost | undefined;
+  /** The Frontmatter manager's host: what the frontmatter's sections read and write through. Absent: Edit code alone. */
+  readonly frontmatterManager?: FrontmatterManagerHost | undefined;
   readonly onToggleElse?: (value: boolean) => void;
   readonly projectPath?: string | undefined;
   readonly filePath?: string | undefined;

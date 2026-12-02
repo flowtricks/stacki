@@ -25,6 +25,7 @@ import { described } from '../../../vendor/stacki/shared/properties/i18n/message
 import { loopSourceEdit } from './loopSourceEdit';
 import { commentEdits, commentFieldValue } from './commentEdit';
 import { useStructureSettings } from './useStructureSettings';
+import { useStudioFrontmatterHost } from './frontmatterManagerHost';
 import { useCodeChips } from '../../../vendor/stacki/src/features/style/codeChips/CodeChips';
 import { installCssFieldChips } from '../../../vendor/stacki/src/ui/cssFieldChips';
 import type { DataHomeHost } from '../../../vendor/stacki/src/features/props/dataHome/dataHomeHost';
@@ -78,6 +79,15 @@ export function Settings(props: Props) {
     newProp: structure.newProp,
   };
   const handlers = settingsHandlers(props, change);
+  // The frontmatter's sections, read and written only while the frontmatter row is selected; a client edits content only.
+  const frontmatterManager = useStudioFrontmatterHost({
+    source,
+    file: document.file,
+    components: project.components,
+    enabled: !client && current?.kind === 'frontmatter',
+    change,
+    openCode: props.openCode,
+  });
   const notice = document.selectionNotice;
   if (notice) {
     return <LockedSettings notice={notice} report={props.error} />;
@@ -153,6 +163,7 @@ export function Settings(props: Props) {
             ? {}
             : {
                 onSetFrontmatter: (value: string) => change((source) => applyEdits(source, [frontmatterEdit(source, value)])),
+                frontmatterManager,
                 onSetLoopSource: loopSourceHandler(props, change),
               })}
           {...handlers}

@@ -1,4 +1,5 @@
 import { projectRelativePath } from '../../lib/projectPath';
+import { frontmatterManagerHost } from './frontmatterManagerHost';
 import type { PropPlacements } from '../../editor/editGestures';
 import { DEFAULT_SLOT_FIELD } from '../../../shared/properties/componentDefaults';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
@@ -903,6 +904,8 @@ export function settingsValues(app: ShellView) {
     tagOptions: app.tagOptions,
     frontmatterSource: app.frontmatterCode,
     frontmatterImports: app.model?.imports,
+    // Read only while the frontmatter is what is selected: the manager's host holds the page's origin.
+    frontmatterManager: selectedNode?.kind === 'frontmatter' ? frontmatterManagerHost(app) : undefined,
     projectPath: app.project.path,
     filePath: app.editStack[app.editStack.length - 1]?.path || app.currentPage?.path || undefined,
   };
