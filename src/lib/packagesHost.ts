@@ -43,6 +43,8 @@ export interface PackagesHost {
   readonly watch: (changed: () => void) => () => void;
   /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
   readonly openFile: ((file: string) => void) | undefined;
+  /** Opens the Fonts screen, which adds fonts better than a bare install; undefined where the host has none. */
+  readonly openFonts: (() => void) | undefined;
 }
 
 export function packagesAccessOf(permissions: { readonly code: boolean }): PackagesAccess {

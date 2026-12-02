@@ -1,65 +1,199 @@
-/* The Packages screen, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css) and the Site screen's
-   controls (src/features/siteSettings/siteSettings.css). Rows and blocks are set apart by background fills, as
-   across the app; nothing draws a border or a divider. It lives in the Settings panel's width (260px and up), so
-   every row wraps rather than scrolls sideways; the windows scroll inside themselves with a stable gutter. */
+/* The Packages screen (docs/packages-screen.md): a top row with the status pill, the manager's name and Add, then
+   one-line package rows in collapsible sections. Rows and blocks are set apart by background fills and spacing, as
+   across the app; nothing draws a border or a divider. It lives in the Settings panel (260px and up) and in wide
+   layouts alike: rows never wrap, names cut with an ellipsis, versions keep the end. Logical properties only (RTL).
+   Windows scroll inside themselves with a stable gutter. */
+.packages-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.packages-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.packages-pill {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 8px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+.packages-pill:hover,
+.packages-pill[aria-expanded='true'] {
+  background: var(--bg-active);
+}
+.packages-pill[data-tone='calm'] > svg:first-child {
+  color: var(--green);
+}
+.packages-pill[data-tone='update'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-hover));
+}
+.packages-pill[data-tone='update'] > svg:first-child {
+  color: var(--accent);
+}
+.packages-pill[data-tone='problem'] {
+  background: color-mix(in srgb, var(--amber) 18%, var(--bg-hover));
+}
+.packages-pill[data-tone='problem'] > svg:first-child {
+  color: var(--amber);
+}
+.packages-pill-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-pill-more {
+  color: var(--text-faint);
+}
+.packages-manager {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+.packages-chip,
+.packages-caution {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--text);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-add {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-inline-start: auto;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.packages-add:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* The health detail, in its popover. */
+.packages-health-popover,
+.packages-steps {
+  z-index: 400;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+}
+.packages-health-popover {
+  box-sizing: border-box;
+  padding: 6px;
+}
 .packages-health {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.packages-calm,
-.packages-health-row {
+.packages-health-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 6px;
+}
+.packages-health-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.packages-health-made {
   min-width: 0;
-  padding: 7px 8px;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
   border-radius: var(--radius);
-  background: var(--bg-hover);
-  color: var(--text);
   font-size: 12px;
 }
-.packages-calm {
-  color: var(--text-dim);
+.packages-line[data-tone='problem'] {
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
 }
-.packages-health-row[data-tone='problem'] {
-  background: color-mix(in srgb, #f5a623 14%, var(--bg-hover));
+.packages-line[data-tone='update'] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.packages-health-row[data-tone='update'] {
-  background: color-mix(in srgb, var(--accent, #3b82f6) 12%, var(--bg-hover));
-}
-.packages-health-row[data-tone='offer'] {
-  color: var(--text-dim);
-}
-.packages-health-icon {
-  flex: 0 0 auto;
-}
-.packages-health-text {
+.packages-line-icon {
   display: inline-flex;
-  flex: 1 1 140px;
-  align-items: center;
-  gap: 4px;
+  flex: 0 0 auto;
+  padding-top: 2px;
+  color: var(--text-faint);
+}
+.packages-line[data-tone='calm'] .packages-line-icon {
+  color: var(--green);
+}
+.packages-line[data-tone='problem'] .packages-line-icon {
+  color: var(--amber);
+}
+.packages-line[data-tone='update'] .packages-line-icon {
+  color: var(--accent);
+}
+.packages-line-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+.packages-line-title {
+  color: var(--text);
   overflow-wrap: anywhere;
 }
-.packages-health-action {
-  flex: 0 0 auto;
-  padding: 3px 10px;
+.packages-line-status {
+  color: var(--text-dim);
   font-size: 11px;
+  overflow-wrap: anywhere;
 }
-.packages-checked {
+.packages-line-action {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+}
+.packages-health-foot {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  color: var(--text-faint);
-  font-size: 11px;
+  justify-content: flex-end;
+  padding: 4px 6px 2px;
+  font-size: 11.5px;
 }
 .packages-steps {
-  max-width: 280px;
+  box-sizing: border-box;
   padding: 10px 12px;
 }
 .packages-steps-list {
@@ -70,6 +204,16 @@
   padding-inline-start: 18px;
   font-size: 12px;
 }
+.packages-tip-title {
+  display: block;
+  font-weight: 600;
+}
+.packages-tip-help {
+  display: block;
+  margin-top: 2px;
+}
+
+/* The run in progress. */
 .packages-job {
   display: flex;
   flex-direction: column;
@@ -92,105 +236,188 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* The list. */
 .packages-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
-.packages-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-dim);
+.packages-search {
+  margin: 0;
+}
+.packages-empty,
+.packages-more {
+  padding: 2px 6px;
+  color: var(--text-faint);
   font-size: 11.5px;
 }
-.packages-group {
+.packages-section {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
-.packages-group-title {
+.packages-section-head {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 4px;
-  padding: 2px 0 4px;
-  color: var(--text-dim);
-  font-size: 11px;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 2px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-faint);
+  text-align: start;
 }
+.packages-section > .packages-section-head:is(:hover, :active):not(:disabled) {
+  background: transparent;
+  color: var(--text-dim);
+}
+.packages-section-head:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.packages-section-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.packages-section[data-section='attention'] .packages-section-label {
+  color: var(--amber);
+}
+.packages-section-count {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* One surface per row (owner, 2026-12-02): the whole row, its head and its opened details together, takes the
+   hover, pressed and open fills, at the row's own radius. The head inside never draws a fill of its own, so no
+   narrower strip appears inside the row. States, once each, as fill levels only:
+   rest none · hover --bg-hover · open --bg-hover · open and hovered --bg-active · pressed --bg-pressed;
+   keyboard focus is the app's 1px accent ring (as the insert tabs draw it), on the whole row too. */
 .packages-row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
-  padding: 6px 8px;
   border-radius: var(--radius);
+}
+.packages-row:hover,
+.packages-row[data-open='true'] {
   background: var(--bg-hover);
+}
+.packages-row[data-open='true']:hover {
+  background: var(--bg-active);
+}
+.packages-row:has(> .packages-row-head:active) {
+  background: var(--bg-pressed);
+}
+.packages-row:has(> .packages-row-head:focus-visible) {
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .packages-row-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
+  gap: 8px;
   width: 100%;
-  gap: 4px 6px;
   min-width: 0;
-  padding: 0;
+  height: 30px;
+  padding-inline: 4px 8px;
   border: 0;
-  background: none;
+  border-radius: inherit;
+  background: transparent;
   color: var(--text);
   text-align: start;
 }
-.packages-name {
-  min-width: 0;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11.5px;
-  overflow-wrap: anywhere;
+.packages-row > .packages-row-head:is(:hover, :active, :focus-visible):not(:disabled) {
+  outline: none;
+  background: transparent;
 }
-.packages-version {
-  color: var(--text-dim);
-  font-size: 11px;
-}
-.packages-warn-icon {
-  color: #f5a623;
-}
-.packages-tag {
+.packages-logo {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 3px;
-  padding: 1px 4px 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent, #3b82f6) 18%, transparent);
-  color: var(--text);
-  font-size: 10px;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-dim);
 }
-.packages-tag-major {
-  background: color-mix(in srgb, #f5a623 22%, transparent);
+/* A mark keeps one tile in both themes, chosen from its brand colour for 3:1 or better (packageLogoTable.ts). */
+.packages-logo[data-tile='light'] {
+  background: #f4f4f5;
 }
-.packages-description,
-.packages-uses,
-.packages-meta {
+.packages-logo[data-tile='dark'] {
+  background: #1f1f23;
+}
+.packages-logo img {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+.packages-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-marks {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  min-width: 0;
-  color: var(--text-dim);
-  font-size: 11px;
-  overflow-wrap: anywhere;
 }
-.packages-uses,
-.packages-meta {
+.packages-mark-wrap {
+  display: inline-flex;
+}
+.packages-mark {
+  display: inline-flex;
   color: var(--text-faint);
+}
+.packages-mark[data-tone='danger'] {
+  color: var(--red);
+}
+.packages-mark[data-tone='warn'] {
+  color: var(--amber);
+}
+.packages-mark[data-tone='update'] {
+  color: var(--accent);
+}
+.packages-version {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .packages-detail {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding-top: 4px;
+  padding: 4px 8px 10px 32px;
+}
+.packages-purpose {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.packages-uses,
+.packages-meta {
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 .packages-facts {
   display: grid;
@@ -221,16 +448,19 @@
 .packages-file:hover {
   background: var(--bg-active);
 }
-.packages-warning {
+.packages-flag {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px 6px;
   border-radius: 5px;
-  background: color-mix(in srgb, #f5a623 14%, transparent);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
   font-size: 11px;
   overflow-wrap: anywhere;
+}
+.packages-flag[data-advisory] {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .packages-actions {
   display: flex;
@@ -244,6 +474,16 @@
 .packages-remove {
   background: var(--bg-input);
   color: var(--text);
+}
+.packages-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-size: 10px;
 }
 .packages-review-dialog,
 .packages-add-dialog {
@@ -309,30 +549,74 @@
   flex-direction: column;
   gap: 2px;
 }
+.packages-results-title {
+  padding: 4px 4px 2px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .packages-result {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
   min-width: 0;
-  padding: 7px 8px;
+  padding: 6px 8px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--bg-hover);
+  background: transparent;
   color: var(--text);
   text-align: start;
 }
 .packages-result:hover:not(:disabled) {
-  background: var(--bg-active);
+  background: var(--bg-hover);
+}
+.packages-result:active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+.packages-result:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .packages-result:disabled {
   opacity: 0.6;
 }
+.packages-result-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .packages-result-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.packages-result-head .packages-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-result-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+.packages-result-purpose {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-cautions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .packages-add-details {
   display: flex;
@@ -363,4 +647,13 @@
 /* The switch ends the row, wherever its label wraps. */
 .packages-scripts .ui-switch {
   margin-inline-start: auto;
+}
+/* A row's purpose, read by a screen reader as the row button's description: in the page, never on screen. */
+.packages-described {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }

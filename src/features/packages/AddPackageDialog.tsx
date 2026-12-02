@@ -1,9 +1,10 @@
-// "Add a package": Astro's own integrations first, then a search of the public registry (only what is typed is
-// sent). Each result says, in plain words, how widely it is used, who looks after it, its license and when it was
+// "Add a package": before anything is typed, a short list of what designers add, grouped by what it is for, then
+// Astro's own integrations (addSuggestions.ts); typing searches the whole public registry (only what is typed is
+// sent). Rows are one line: logo, name, a one-line purpose (its full text in the tooltip) and quiet cautions. Each result says, in plain words, how widely it is used, who looks after it, its license and when it was
 // last published. Opening one shows its size and whether it runs a setup step when installed; the person picks
 // whether the site needs it or only building does, and, for an integration, whether to switch it on in
 // astro.config. Then "Review changes" shows exactly what will happen before anything runs.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { knownIntegration, knownIntegrations } from '../../../shared/properties/packages/packageGlossary';
 import type { PackageChange, PackageDetails, PackageSection, ScriptsChoice, SearchHit } from '../../../shared/properties/packages/packagesContract';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
@@ -15,9 +16,58 @@ import Popup from '../../ui/Popup';
 import { SearchField } from '../../ui/SearchField';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { Switch } from '../../ui/Switch';
-import { SeoChip } from '../../ui/seo/SeoFrame';
-import { GLOSSARY_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
+import TipAnchor from '../../ui/TipAnchor';
 import { glossaryOf } from '../../../shared/properties/packages/packageGlossary';
+import { FEW_DOWNLOADS_WEEKLY_MAX, GROUP_KEYS, NEEDS_SETUP, suggestionsByGroup, type Suggestion } from './addSuggestions';
+import { PackageLogo } from './PackageLogo';
+import { GLOSSARY_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
+import { plainDescription } from './plainDescription';
+import { HoverTip } from './StatusMark';
+
+/** A quiet chip whose reason is its tooltip. */
+function Caution({ label, help }: { readonly label: string; readonly help: string }) {
+  return (
+    <TipAnchor text={help}>
+      <span className="packages-caution" tabIndex={0}>
+        {label}
+      </span>
+    </TipAnchor>
+  );
+}
+
+/** One line of a list: logo, name, purpose (cut with an ellipsis, whole in the tooltip), and what is after it. */
+function ResultLine({
+  name,
+  purpose,
+  added,
+  after,
+  onOpen,
+}: {
+  readonly name: string;
+  readonly purpose: string | undefined;
+  readonly added: boolean;
+  readonly after: ReactNode;
+  readonly onOpen: () => void;
+}) {
+  const translate = useTranslate();
+  return (
+    <button type="button" className="packages-result" data-result={name} disabled={added} onClick={onOpen}>
+      <PackageLogo name={name} />
+      <span className="packages-result-words">
+        <span className="packages-result-head">
+          <span className="packages-name">{name}</span>
+          {after}
+        </span>
+        {purpose !== undefined && (
+          <HoverTip title={purpose} className="packages-result-purpose">
+            {purpose}
+          </HoverTip>
+        )}
+      </span>
+      {added && <span className="packages-meta">{translate('packages.add.alreadyAdded')}</span>}
+    </button>
+  );
+}
 
 /** Waits this long after typing stops before asking the registry. */
 const SEARCH_PAUSE_MS = 400;
@@ -93,11 +143,14 @@ function Facts({ details }: { readonly details: PackageDetails }) {
 
 export function AddPackageDialog({
   host,
+  openFonts,
   installed,
   onReview,
   onClose,
 }: {
   readonly host: PackagesHost;
+  /** Opens the Fonts screen (the Fonts suggestion); undefined hides that suggestion. */
+  readonly openFonts: (() => void) | undefined;
   /** Names already in package.json: shown as added, not offered again. */
   readonly installed: ReadonlySet<string>;
   readonly onReview: (change: PackageChange, scripts: ScriptsChoice) => void;
@@ -172,41 +225,50 @@ export function AddPackageDialog({
               <>
                 <SearchField label={translate('packages.add.search')} value={query} clearLabel={translate('packages.add.clear')} onChange={setQuery} />
                 {hits === undefined && (
-                  <div className="packages-results" data-results="integrations">
-                    <span className="packages-group-title">
-                      {translate('packages.add.integrations')}
-                      <InfoHint text={translate('packages.add.integrationsHelp')} />
-                    </span>
-                    {knownIntegrations().map((integration) => {
-                      const glossary = glossaryOf(integration.name)?.id;
-                      const added = installed.has(integration.name);
-                      return (
-                        <button key={integration.name} type="button" className="packages-result" disabled={added} onClick={() => open(integration.name)}>
-                          <span className="packages-name">{integration.name}</span>
-                          {glossary !== undefined && <span className="packages-description">{translate(GLOSSARY_KEYS[glossary])}</span>}
-                          {added && <span className="packages-meta">{translate('packages.add.alreadyAdded')}</span>}
-                        </button>
-                      );
-                    })}
+                  <Suggestions
+                    installed={installed}
+                    openFonts={
+                      openFonts === undefined
+                        ? undefined
+                        : () => {
+                            close();
+                            openFonts();
+                          }
+                    }
+                    onOpen={open}
+                  />
+                )}
+                {hits === 'searching' && (
+                  <div aria-busy="true">
+                    <SkeletonRows count={5} row={(width) => <Skeleton width={`${width}%`} height="34px" />} />
                   </div>
                 )}
-                {hits === 'searching' && <SkeletonRows count={4} row={(width) => <Skeleton width={`${width}%`} height="34px" />} />}
-                {hits !== undefined && hits !== 'searching' && hits.length === 0 && <span className="seo-muted">{translate('packages.add.noResults')}</span>}
+                {hits !== undefined && hits !== 'searching' && hits.length === 0 && (
+                  <span className="packages-empty">{translate('packages.add.noResults')}</span>
+                )}
                 {hits !== undefined && hits !== 'searching' && hits.length > 0 && (
                   <div className="packages-results" data-results="search">
-                    {hits.map((hit) => {
-                      const added = installed.has(hit.name);
-                      return (
-                        <button key={hit.name} type="button" className="packages-result" data-result={hit.name} disabled={added} onClick={() => open(hit.name)}>
-                          <span className="packages-result-head">
-                            <span className="packages-name">{hit.name}</span>
+                    {hits.map((hit) => (
+                      <ResultLine
+                        key={hit.name}
+                        name={hit.name}
+                        purpose={plainDescription(hit.description)}
+                        added={installed.has(hit.name)}
+                        onOpen={() => open(hit.name)}
+                        after={
+                          <>
                             {hit.integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
-                          </span>
-                          {hit.description !== undefined && <span className="packages-description">{hit.description}</span>}
-                          {added ? <span className="packages-meta">{translate('packages.add.alreadyAdded')}</span> : <Meta hit={hit} />}
-                        </button>
-                      );
-                    })}
+                            <Meta hit={hit} />
+                            {hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
+                              <Caution
+                                label={translate('packages.add.fewDownloads')}
+                                help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
+                              />
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
                   </div>
                 )}
               </>
@@ -219,18 +281,25 @@ export function AddPackageDialog({
             {step.kind === 'details' && (
               <div className="packages-add-details" data-details={step.details.name}>
                 <span className="packages-name packages-add-name">{step.details.name}</span>
-                {step.details.description !== undefined && (
-                  <span className="packages-description">
-                    {step.details.description}
-                    <InfoHint text={translate('packages.ownDescription')} />
-                  </span>
+                {plainDescription(step.details.description) !== undefined && (
+                  <TipAnchor text={translate('packages.ownDescription')}>
+                    <span className="packages-purpose">{plainDescription(step.details.description)}</span>
+                  </TipAnchor>
                 )}
-                <div className="seo-chips">
-                  {step.details.deprecated && (
-                    <SeoChip tone="warn" label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />
+                <div className="packages-cautions">
+                  {step.details.deprecated && <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />}
+                  {NEEDS_SETUP.has(step.details.name) ? (
+                    <Caution label={translate('packages.add.needsSetup')} help={translate('packages.add.needsSetupHelp')} />
+                  ) : (
+                    step.details.installScripts && (
+                      <Caution label={translate('packages.add.installScripts')} help={translate('packages.add.installScriptsHelp')} />
+                    )
                   )}
-                  {step.details.installScripts && (
-                    <SeoChip tone="warn" label={translate('packages.add.installScripts')} help={translate('packages.add.installScriptsHelp')} />
+                  {step.details.downloadsWeekly !== undefined && step.details.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
+                    <Caution
+                      label={translate('packages.add.fewDownloads')}
+                      help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
+                    />
                   )}
                 </div>
                 <Facts details={step.details} />
@@ -308,5 +377,71 @@ export function AddPackageDialog({
         </>
       )}
     </Popup>
+  );
+}
+
+/** What to add before anything is typed: the curated groups, then Astro's own integrations. */
+function Suggestions({
+  installed,
+  openFonts,
+  onOpen,
+}: {
+  readonly installed: ReadonlySet<string>;
+  readonly openFonts: (() => void) | undefined;
+  readonly onOpen: (name: string) => void;
+}) {
+  const translate = useTranslate();
+  const line = (item: Suggestion) => {
+    if (item.kind === 'fonts') {
+      return openFonts === undefined ? undefined : (
+        <button key="fonts" type="button" className="packages-result" data-result="fonts" onClick={openFonts}>
+          <PackageLogo name="@fontsource/fonts" />
+          <span className="packages-result-words">
+            <span className="packages-result-head">
+              <span className="packages-result-label">{translate('packages.suggest.fontsName')}</span>
+            </span>
+            <span className="packages-result-purpose">{translate(item.purpose)}</span>
+          </span>
+        </button>
+      );
+    }
+    return (
+      <ResultLine
+        key={item.name}
+        name={item.name}
+        purpose={translate(item.purpose)}
+        added={installed.has(item.name)}
+        after={undefined}
+        onOpen={() => onOpen(item.name)}
+      />
+    );
+  };
+  return (
+    <>
+      {suggestionsByGroup().map(({ group, items }) => (
+        <div key={group} className="packages-results" data-results={group}>
+          <span className="packages-results-title">{translate(GROUP_KEYS[group])}</span>
+          {items.map(line)}
+        </div>
+      ))}
+      <div className="packages-results" data-results="integrations">
+        <HoverTip title={translate('packages.add.integrationsHelp')} className="packages-results-title">
+          {translate('packages.add.integrations')}
+        </HoverTip>
+        {knownIntegrations().map((integration) => {
+          const glossary = glossaryOf(integration.name)?.id;
+          return (
+            <ResultLine
+              key={integration.name}
+              name={integration.name}
+              purpose={glossary === undefined ? undefined : translate(GLOSSARY_KEYS[glossary])}
+              added={installed.has(integration.name)}
+              after={undefined}
+              onOpen={() => onOpen(integration.name)}
+            />
+          );
+        })}
+      </div>
+    </>
   );
 }

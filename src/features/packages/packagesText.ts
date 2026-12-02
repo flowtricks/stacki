@@ -113,12 +113,6 @@ export const SEVERITY_KEYS: Readonly<Record<AdvisorySeverity, MessageKey>> = {
   critical: 'packages.severity.critical',
 };
 
-export const FILTER_KEYS: Readonly<Record<'updates' | 'warnings' | 'security', MessageKey>> = {
-  updates: 'packages.filter.updates',
-  warnings: 'packages.filter.warnings',
-  security: 'packages.filter.security',
-};
-
 export function warningText(translate: Translator, warning: PackageWarning): string {
   switch (warning.kind) {
     case 'not-installed':

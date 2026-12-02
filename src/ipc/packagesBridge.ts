@@ -17,6 +17,7 @@ export function desktopPackagesHost(options: {
   readonly access: PackagesAccess;
   readonly record: (step: PackagesUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
+  readonly openFonts: (() => void) | undefined;
 }): PackagesHost {
   const { projectPath } = options;
   return {
@@ -24,6 +25,7 @@ export function desktopPackagesHost(options: {
     access: options.access,
     record: options.record,
     openFile: options.openFile,
+    openFonts: options.openFonts,
     read: async () => parsePackagesResult(await window.avb.readPackages(parseIpcPayload('packages:read', { projectPath })), parsePackagesState),
     consent: async (request) =>
       parsePackagesResult(await window.avb.consentPackages(parseIpcPayload('packages:consent', { projectPath, request })), parsePackagesState),

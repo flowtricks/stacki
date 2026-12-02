@@ -1,5 +1,6 @@
-// The Packages screen (Settings > Packages): "Project health" at the top, then the project's packages in plain
-// words, with Add, Update and Remove one at a time. Everything shown is read from the project's files; asking the
+// The Packages screen (Settings > Packages), laid out as docs/packages-screen.md says: one status pill (its detail
+// is a popover), the manager's name, Add; then the packages as one-line rows in collapsible sections, with Add,
+// Update and Remove one at a time. Everything shown is read from the project's files; asking the
 // public registry (updates, search) and npm's advisory service (security) happens only after a one-time plain notice
 // per project on this computer. A change is reviewed first and then runs in the background — a save point, the
 // package manager with install scripts blocked, a test build, and everything put back if it fails — with its
@@ -15,15 +16,16 @@ import { box as centralBox, add as centralAdd } from '../../ui/central/centralGe
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import InfoHint from '../../ui/InfoHint';
 import { LogBlock } from '../../ui/LogBlock';
-import { Skeleton } from '../../ui/Skeleton';
-import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
+import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
+import TipAnchor from '../../ui/TipAnchor';
+import { healthChecks } from '../../../shared/properties/packages/healthChecks';
 import { AddPackageDialog } from './AddPackageDialog';
 import { ChangeReviewDialog } from './ChangeReview';
-import { PackageList, type ListFilter } from './PackageList';
+import { HealthSummary } from './HealthSummary';
+import { PackageList } from './PackageList';
 import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';
-import { ProjectHealth } from './ProjectHealth';
+import { HoverTip } from './StatusMark';
 import { usePackages, type PackagesScreen as Screen } from './usePackages';
 import './packages.css';
 
@@ -40,6 +42,36 @@ function madeLine(translate: Translator, state: PackagesState): string {
   return state.manager.lockfile === undefined
     ? translate('packages.made.noLock', { manager })
     : translate('packages.made', { manager, file: state.manager.lockfile });
+}
+
+/** The one quiet chip that says why the screen only looks, when it does; the reason is its tooltip. */
+function statusChip(
+  translate: Translator,
+  state: PackagesState,
+  access: PackagesHost['access'],
+): { readonly label: string; readonly help: string } | undefined {
+  if (state.block !== undefined) {
+    return { label: translate(BLOCK_KEYS[state.block].label), help: translate(BLOCK_KEYS[state.block].help) };
+  }
+  if (state.packageFiles === 'changed') {
+    return { label: translate('packages.unsavedFiles'), help: translate('packages.unsavedFilesHelp') };
+  }
+  if (access.kind === 'look') {
+    return { label: translate('packages.lookOnly'), help: translate('packages.lookOnlyHelp') };
+  }
+  return state.canRun ? undefined : { label: translate('packages.statusOnly'), help: translate('packages.statusOnlyHelp') };
+}
+
+/** The first frame while the project is read: the real layout's shape, never a spinner or words. */
+function PackagesSkeleton() {
+  return (
+    <div className="packages-screen" aria-busy="true">
+      <div className="packages-top">
+        <Skeleton width="120px" height="24px" radius="999px" />
+      </div>
+      <SkeletonRows count={8} row={(width) => <Skeleton width={`${width}%`} height="28px" />} />
+    </div>
+  );
 }
 
 /** The one-time plain notice before the first online check of a kind, with what will be sent. */
@@ -97,7 +129,7 @@ function JobBar({ screen }: { readonly screen: Screen }) {
 export default function PackagesScreen({ host }: { readonly host: PackagesHost }) {
   const translate = useTranslate();
   const screen = usePackages(host);
-  const [filter, setFilter] = useState<ListFilter>('all');
+  const [reveal, setReveal] = useState(0);
   const [review, setReview] = useState<Review>({ kind: 'none' });
   const state = screen.load.kind === 'ready' ? screen.load.state : undefined;
   const reviewChange = review.kind === 'review' ? review.change : undefined;
@@ -132,7 +164,7 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
   }, [host, reviewChange, reviewScripts, revision, translate]);
 
   if (screen.load.kind === 'loading') {
-    return <SeoSkeleton />;
+    return <PackagesSkeleton />;
   }
   if (screen.load.kind === 'failed' || state === undefined) {
     return (
@@ -174,67 +206,62 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
     setReview({ kind: 'add' });
   };
   const astro = state.packages.find((row) => row.name === 'astro');
+  const checks = healthChecks(state);
+  const anyAllowed = state.online.updates === 'allowed' || state.online.security === 'allowed';
+  const chip = statusChip(translate, state, host.access);
   return (
-    <div className="seo packages-screen" data-packages-screen="">
-      <div className="seo-head">
-        <div className="seo-head-row">
-          <div className="seo-heading">
-            <span className="seo-made">{madeLine(translate, state)}</span>
-            <InfoHint text={translate('packages.madeHelp')} />
-          </div>
-        </div>
-        <div className="seo-chips">
-          {state.block !== undefined && <SeoChip tone="warn" label={translate(BLOCK_KEYS[state.block].label)} help={translate(BLOCK_KEYS[state.block].help)} />}
-          {state.block === undefined && state.packageFiles === 'changed' && (
-            <SeoChip tone="warn" label={translate('packages.unsavedFiles')} help={translate('packages.unsavedFilesHelp')} />
-          )}
-          {host.access.kind === 'look' && <SeoChip tone="warn" label={translate('packages.lookOnly')} help={translate('packages.lookOnlyHelp')} />}
-          {!state.canRun && <SeoChip label={translate('packages.statusOnly')} help={translate('packages.statusOnlyHelp')} />}
-        </div>
-      </div>
-      <JobBar screen={screen} />
-      <SeoSection title={translate('packages.health.title')} help={translate('packages.health.help')}>
-        <ProjectHealth
-          state={state}
+    <div className="packages-screen" data-packages-screen="">
+      <div className="packages-top">
+        <HealthSummary
+          checks={checks}
           checking={screen.checking}
+          made={madeLine(translate, state)}
           actions={{
             updateAstro:
               canChange && !running && astro !== undefined ? (version) => openReview({ kind: 'update', name: 'astro', version }, 'blocked') : undefined,
             checkUpdates: () => void online('updates'),
             turnOnSecurity: () => void online('security'),
-            showUpdates: () => setFilter('updates'),
-            showWarnings: () => setFilter('warnings'),
-            showSecurity: () => setFilter('security'),
+            reveal: () => setReveal((count) => count + 1),
+            checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
           }}
         />
-      </SeoSection>
-      <SeoSection
-        title={translate('packages.list.title')}
-        help={translate(state.usesComplete ? 'packages.list.help' : 'packages.list.helpPartial')}
-        action={
-          canChange ? (
-            <button type="button" className="site-link" disabled={running} onClick={() => void addPackage()}>
-              <AddIcon size={12} />
-              {translate('packages.add')}
-            </button>
-          ) : undefined
-        }
-      >
-        <PackageList
-          state={state}
-          filter={filter}
-          onFilter={setFilter}
-          look={!canChange || running}
-          actions={{
-            update: (row: PackageRow, version: string) => openReview({ kind: 'update', name: row.name, version }, 'blocked'),
-            remove: (row: PackageRow) => openReview({ kind: 'remove', name: row.name }, 'blocked'),
-            openFile: host.openFile,
-          }}
-        />
-      </SeoSection>
+        <HoverTip
+          title={madeLine(translate, state)}
+          help={`${translate('packages.madeHelp')} ${translate(state.usesComplete ? 'packages.list.help' : 'packages.list.helpPartial')}`}
+          className="packages-manager"
+        >
+          {packageManagerLabel(state.manager.manager)}
+        </HoverTip>
+        {chip !== undefined && (
+          <TipAnchor text={chip.help}>
+            <span className="packages-chip" tabIndex={0} data-chip="">
+              {chip.label}
+            </span>
+          </TipAnchor>
+        )}
+        {canChange && (
+          <button type="button" className="packages-add" disabled={running} onClick={() => void addPackage()}>
+            <AddIcon size={12} />
+            {translate('packages.add')}
+          </button>
+        )}
+      </div>
+      <JobBar screen={screen} />
+      <PackageList
+        state={state}
+        project={host.project}
+        reveal={reveal}
+        look={!canChange || running}
+        actions={{
+          update: (row: PackageRow, version: string) => openReview({ kind: 'update', name: row.name, version }, 'blocked'),
+          remove: (row: PackageRow) => openReview({ kind: 'remove', name: row.name }, 'blocked'),
+          openFile: host.openFile,
+        }}
+      />
       {review.kind === 'add' && (
         <AddPackageDialog
           host={host}
+          openFonts={host.openFonts}
           installed={new Set(state.packages.map((row) => row.name))}
           onReview={openReview}
           onClose={() => setReview({ kind: 'none' })}

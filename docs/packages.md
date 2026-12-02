@@ -33,6 +33,10 @@ dependency), **Not recognized**. Descriptions: a translated glossary first, then
 
 ## Project health
 
+Drawn as one status pill and a detail popover (docs/packages-screen.md): problems first, then one line each for
+Astro, package updates and security, each with its own state and time (`healthChecks.ts`). The rows below are
+`projectHealth()`'s, which the detail's problem lines and the summary counts are built from.
+
 One calm line when nothing needs a look: "Everything is up to date" only after an update check, otherwise "Nothing
 needs attention" with the offers to check. Rows, in order: security warnings; Node.js missing or too old for the
 installed Astro (`engines.node`), with how to update it (Stacki never installs Node.js); Astro missing; the package

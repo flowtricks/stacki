@@ -51,16 +51,21 @@ function host(state: unknown, options: { readonly look: boolean }): PackagesHost
     record: () => undefined,
     watch: () => () => undefined,
     openFile: options.look ? undefined : (file) => asked.push(`open:${file}`),
+    openFonts: () => asked.push('open:fonts'),
   };
 }
 
 function Panels() {
   return (
-    <div style={{ display: 'flex', gap: 24, padding: 16, alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, padding: 16, alignItems: 'flex-start' }}>
       {panelList.map((entry, index) => {
         const panel = new Map(Object.entries(typeof entry === 'object' && entry !== null ? entry : {}));
         return (
-          <div key={index} data-panel={String(panel.get('name'))} style={{ width: 300, padding: 12, background: 'var(--bg-panel, #1b1b1b)', borderRadius: 8 }}>
+          <div
+            key={index}
+            data-panel={String(panel.get('name'))}
+            style={{ width: Number(panel.get('width') ?? 300), boxSizing: 'border-box', padding: 12, background: 'var(--bg-panel, #1b1b1b)', borderRadius: 8 }}
+          >
             <PackagesScreen host={host(panel.get('state'), { look: panel.get('look') === true })} />
           </div>
         );

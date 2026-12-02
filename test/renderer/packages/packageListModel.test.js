@@ -1,0 +1,166 @@
+// Goal: the Packages list's pure rules hold, including at their edges. Descriptions lose Markdown and HTML and are
+// capped with an ellipsis (never a marketing paragraph); a row gets a mark only for something to look at, and every
+// row with a security issue, a warning, an update or no install lands in "Needs attention", once; sections come in a
+// fixed order, empty ones are left out, a search narrows by name and words, and short sections start open while long
+// ones start closed; stored open states are parsed key by key; the add suggestions are bounded and grouped; the
+// arrow keys move within bounds. Method: the real modules bundled as the app bundles them, fed hand-built rows
+// (valid, invalid, and valid becoming invalid), and their results read back.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const loadRenderer = require('../../helpers/rendererModule.js');
+
+const { plainDescription, DESCRIPTION_LIMITS } = loadRenderer('src/features/packages/plainDescription.ts');
+const { rowMarks, needsAttention } = loadRenderer('src/features/packages/packageMarks.ts');
+const sections = loadRenderer('src/features/packages/packageSections.ts');
+const { parseSectionChoices } = loadRenderer('src/features/packages/sectionMemory.ts');
+const suggestions = loadRenderer('src/features/packages/addSuggestions.ts');
+
+const row = (name, fields = {}) => ({
+  name,
+  section: 'dependencies',
+  wanted: '^1.0.0',
+  installed: '1.0.0',
+  source: 'registry',
+  group: 'site',
+  glossary: undefined,
+  description: undefined,
+  uses: ['code'],
+  useFiles: [],
+  useFilesMore: 0,
+  warnings: [],
+  latest: { kind: 'not-checked' },
+  integration: false,
+  ...fields,
+});
+const advisory = (name, severity) => ({ id: 1, package: name, version: '1.0.0', title: 'x', severity, range: '<2', direct: true, fixKnown: true });
+
+const GSAP =
+  "GSAP is a **framework-agnostic** JavaScript animation library that turns developers into animation superheroes. Build high-performance animations that work in **every** major browser. Animate CSS, SVG, canvas, React, Vue, WebGL, colors, strings, motion paths, generic objects...anything JavaScript can touch! The ScrollTrigger plugin lets you create jaw-dropping scroll-based animations with minimal code. No other library delivers such advanced sequencing, reliability, and tight control while solving real-world problems on over 12 million sites. GSAP works around countless browser inconsistencies; your animations **just work**. At its core, GSAP is a high-speed property manipulator, updating values over time with extreme accuracy. It's up to 20x faster than jQuery! See https://gsap.com/why-gsap/";
+
+test('descriptions: Markdown and HTML are stripped, long text is capped at a word with an ellipsis', () => {
+  assert.equal(plainDescription('A **bold** and _soft_ [link](https://x.y) with `code` <b>here</b>'), 'A bold and soft link with code here');
+  assert.equal(plainDescription('![badge](https://img) Real words'), 'Real words');
+  assert.equal(plainDescription('# Heading\nline'), 'Heading line');
+  assert.equal(plainDescription('keeps snake_case_names and 2*3*4'), 'keeps snake_case_names and 2*3*4');
+  const long = plainDescription(GSAP);
+  assert.ok(long.length <= DESCRIPTION_LIMITS.outputCharsMax, String(long.length));
+  assert.ok(long.endsWith('…'));
+  assert.ok(!long.includes('**'));
+  assert.ok(!/\s…$/.test(long), 'no space before the ellipsis');
+  assert.equal(plainDescription(GSAP, 40).length <= 40, true);
+});
+
+test('descriptions: nothing left, nothing given, and huge or hostile input stay bounded', () => {
+  assert.equal(plainDescription(undefined), undefined);
+  assert.equal(plainDescription('   '), undefined);
+  assert.equal(plainDescription('<p></p>'), undefined);
+  assert.equal(plainDescription('a\u0000b\u0007c'), 'a b c');
+  const huge = plainDescription('word '.repeat(200_000));
+  assert.ok(huge.length <= DESCRIPTION_LIMITS.outputCharsMax);
+  const nested = plainDescription('*'.repeat(50_000) + 'x' + '_'.repeat(50_000));
+  assert.ok(nested === undefined || nested.length <= DESCRIPTION_LIMITS.outputCharsMax);
+  assert.throws(() => plainDescription('x', 3), /leaves room for a word/);
+});
+
+test('marks: only for something to look at, the worst severity named, and no-use never in "Not recognized"', () => {
+  assert.deepEqual(rowMarks(row('fine'), []), []);
+  const many = rowMarks(
+    row('tiny', {
+      installed: undefined,
+      uses: [],
+      warnings: [{ kind: 'peer-missing', peer: 'react', range: '^18' }, { kind: 'not-installed' }],
+      latest: { kind: 'checked', version: '2.0.0', update: 'major', deprecated: false },
+    }),
+    [advisory('tiny', 'low'), advisory('tiny', 'critical'), advisory('other', 'high')],
+  );
+  assert.deepEqual(
+    many.map((mark) => mark.kind),
+    ['security', 'warning', 'update', 'not-installed', 'no-use'],
+  );
+  assert.equal(many[0].severity, 'critical');
+  assert.equal(many[0].count, 2, 'only its own advisories');
+  assert.equal(many[1].count, 1, 'not-installed is its own mark, not a warning');
+  assert.deepEqual(rowMarks(row('x', { uses: [], group: 'unknown' }), []), []);
+  assert.equal(needsAttention([{ kind: 'no-use' }]), false);
+  assert.equal(needsAttention([{ kind: 'update', update: 'small', version: '1.1.0' }]), true);
+  assert.deepEqual(rowMarks(row('same', { latest: { kind: 'checked', version: '1.0.0', update: 'none', deprecated: false } }), []), []);
+});
+
+test('sections: attention first and once, fixed order, empty ones left out, search narrows by name and words', () => {
+  const rows = [
+    row('astro', { group: 'site' }),
+    row('prettier', { group: 'build' }),
+    row('mystery', { group: 'unknown', uses: [] }),
+    row('tiny', { group: 'site', latest: { kind: 'checked', version: '1.1.0', update: 'small', deprecated: false } }),
+  ];
+  const words = (each) => (each.name === 'prettier' ? 'Keeps code neatly formatted.' : '');
+  const all = sections.packageSections(rows, [], '', words);
+  assert.deepEqual(
+    all.map((section) => `${section.id}:${section.rows.map((each) => each.row.name).join(',')}`),
+    ['attention:tiny', 'site:astro', 'build:prettier', 'unknown:mystery'],
+  );
+  assert.deepEqual(
+    sections.packageSections(rows, [], 'NEATLY format', words).map((section) => section.id),
+    ['build'],
+  );
+  assert.deepEqual(sections.packageSections(rows, [], 'nothing-like-this', words), []);
+  assert.deepEqual(sections.packageSections([], [], '', words), []);
+});
+
+test('sections: short ones start open, long ones closed, "Needs attention" always open', () => {
+  const short = { id: 'site', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
+  const long = { id: 'site', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax + 1 }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
+  assert.equal(sections.sectionOpenByDefault(short), true);
+  assert.equal(sections.sectionOpenByDefault(long), false);
+  assert.equal(sections.sectionOpenByDefault({ ...long, id: 'attention' }), true);
+  assert.throws(() => sections.sectionOpenByDefault({ id: 'site', rows: [] }), /only non-empty sections/);
+});
+
+test('sections: a 400-row list is sorted into sections in bounded time, each row once', () => {
+  const rows = Array.from({ length: 400 }, (_, index) => row(`package-${index}`, { group: ['site', 'build', 'unknown'][index % 3] }));
+  const started = performance.now();
+  const listed = sections.packageSections(rows, [], '', () => '');
+  assert.equal(
+    listed.reduce((total, section) => total + section.rows.length, 0),
+    400,
+  );
+  assert.ok(performance.now() - started < 500);
+});
+
+test('stored open states are parsed key by key; anything else is dropped', () => {
+  assert.deepEqual(parseSectionChoices({ attention: false, site: true, build: 'yes', other: true }), { attention: false, site: true });
+  assert.deepEqual(parseSectionChoices(JSON.parse('null')), {});
+  assert.deepEqual(parseSectionChoices('site'), {});
+  assert.deepEqual(parseSectionChoices([true, false]), {});
+});
+
+test('the arrow keys move within the stops and nowhere else', () => {
+  assert.equal(sections.stopIndex('ArrowDown', 0, 3), 1);
+  assert.equal(sections.stopIndex('ArrowDown', 2, 3), 2);
+  assert.equal(sections.stopIndex('ArrowUp', 0, 3), 0);
+  assert.equal(sections.stopIndex('Home', 2, 3), 0);
+  assert.equal(sections.stopIndex('End', 0, 3), 2);
+  assert.equal(sections.stopIndex('a', 0, 3), -1);
+  assert.throws(() => sections.stopIndex('ArrowDown', 3, 3), /among the stops/);
+});
+
+test('add suggestions: bounded, unique, every group has words, Fonts opens a screen', () => {
+  const list = suggestions.SUGGESTIONS;
+  assert.ok(list.length <= suggestions.SUGGESTIONS_MAX);
+  const names = list.filter((each) => each.kind === 'package').map((each) => each.name);
+  assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(names.slice(0, 3), ['gsap', 'motion', 'lenis']);
+  assert.ok(list.some((each) => each.kind === 'fonts'));
+  const grouped = suggestions.suggestionsByGroup();
+  assert.deepEqual(
+    grouped.map((each) => each.group),
+    ['animation', 'ui', 'icons', 'forms', 'images'],
+  );
+  for (const each of suggestions.SUGGESTION_GROUPS) {
+    assert.ok(suggestions.GROUP_KEYS[each].startsWith('packages.suggest.group.'));
+  }
+  assert.throws(() => suggestions.suggestionsByGroup(Array.from({ length: suggestions.SUGGESTIONS_MAX + 1 }, () => list[0])), /bounded/);
+  assert.ok(suggestions.NEEDS_SETUP.has('sharp'));
+  assert.ok(suggestions.NEEDS_SETUP.has('esbuild'));
+  assert.ok(!suggestions.NEEDS_SETUP.has('gsap'));
+});
