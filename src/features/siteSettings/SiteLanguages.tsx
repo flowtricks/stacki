@@ -1,5 +1,5 @@
 // Site languages: which languages the site has, the default one, and whether the default's addresses carry its
-// code, as rows of the Site languages group. Astro takes a language setup only whole (a default among the
+// code, as plain rows of the Basics group. Astro takes a language setup only whole (a default among the
 // languages), so the controls change them together: listing languages for the first time also names the first as
 // the default, and turning languages off takes the setup out. Pages are never created, moved or translated here.
 // Custom routing and per-domain setups stay in code (one read-only row).
@@ -9,10 +9,9 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
-import { SettingsAction } from '../../ui/settingsList/SettingsRowParts';
-import { CodeStateControl, WrittenValue } from './SiteCodeState';
+import { SettingsAction, SettingsChangedDot } from '../../ui/settingsList/SettingsRowParts';
+import { codeStateHelp, CodeStateValue } from './SiteCodeState';
 import { SiteField } from './SiteField';
-import { SITE_FIELD_ICONS } from './siteIcons';
 import { SITE_FIELD_KEYS } from './siteSettingsText';
 
 function localesOf(view: SiteFieldView | undefined): readonly string[] | undefined {
@@ -64,7 +63,7 @@ function LocalesInput({
   return (
     <input
       type="text"
-      className="site-input settings-input"
+      className="settings-input"
       value={draft}
       disabled={!editable}
       aria-invalid={invalid}
@@ -91,11 +90,14 @@ export function SiteLanguages({
   editable,
   propose,
   openCode,
+  shown,
 }: {
   readonly fields: readonly SiteFieldView[];
   readonly editable: boolean;
   readonly propose: (changes: readonly SiteChange[]) => void;
   readonly openCode: (() => void) | undefined;
+  /** Whether a language row stays under the screen's search and "Changed" filter. */
+  readonly shown: (view: SiteFieldView) => boolean;
 }) {
   const translate = useTranslate();
   const fallbackView = fields.find((view) => view.field === 'i18nDefaultLocale');
@@ -103,64 +105,53 @@ export function SiteLanguages({
   const prefixView = fields.find((view) => view.field === 'i18nPrefixDefault');
   const locales = localesOf(localesView);
   const fallback = fallbackView?.state === 'value' && typeof fallbackView.value === 'string' ? fallbackView.value : undefined;
-  const LocalesIcon = SITE_FIELD_ICONS.i18nLocales;
-  const DefaultIcon = SITE_FIELD_ICONS.i18nDefaultLocale;
-  const localesRow = {
-    icon: <LocalesIcon size={16} />,
-    label: translate(SITE_FIELD_KEYS.i18nLocales.label),
-    help: translate(SITE_FIELD_KEYS.i18nLocales.help),
-  };
-  const byCode = [fallbackView, localesView].some((view) => view?.state === 'code' || view?.state === 'unsupported');
-  if (byCode) {
-    const written = [fallbackView, localesView].find((view) => view?.state === 'unsupported');
-    return written?.state === 'unsupported' ? (
+  const label = translate(SITE_FIELD_KEYS.i18nLocales.label);
+  const help = translate(SITE_FIELD_KEYS.i18nLocales.help);
+  const byCode = [fallbackView, localesView].find((view) => view?.state === 'code' || view?.state === 'unsupported');
+  if (byCode !== undefined) {
+    // Languages worked out by code, or written as objects: one read-only row for the whole setup.
+    return shown(byCode) ? (
       <SettingsRow
-        {...localesRow}
-        attributes={{ 'data-field': 'i18nLocales', 'data-state': 'unsupported' }}
-        control={<CodeStateControl written="other" openCode={openCode} />}
-        below={<WrittenValue text={written.written} />}
+        label={label}
+        help={codeStateHelp(translate, byCode, help)}
+        attributes={{ 'data-field': 'i18nLocales', 'data-state': byCode.state }}
+        control={<CodeStateValue written={byCode.state === 'unsupported' ? byCode.written : undefined} openCode={openCode} />}
       />
-    ) : (
-      <SettingsRow
-        {...localesRow}
-        attributes={{ 'data-field': 'i18nLocales', 'data-state': 'code' }}
-        control={<CodeStateControl written="code" openCode={openCode} />}
-      />
-    );
+    ) : undefined;
   }
   const off = locales === undefined && fallback === undefined;
+  const turnOff = (
+    <SettingsAction
+      label={translate('site.languages.off')}
+      onClick={() =>
+        propose([
+          { field: 'i18nDefaultLocale', value: undefined },
+          { field: 'i18nLocales', value: undefined },
+        ])
+      }
+    />
+  );
   return (
     <>
-      <SettingsRow
-        {...localesRow}
-        attributes={{ 'data-field': 'i18nLocales', 'data-state': off ? 'unset' : 'value' }}
-        {...(!off && editable
-          ? {
-              control: (
-                <SettingsAction
-                  label={translate('site.languages.off')}
-                  onClick={() =>
-                    propose([
-                      { field: 'i18nDefaultLocale', value: undefined },
-                      { field: 'i18nLocales', value: undefined },
-                    ])
-                  }
-                />
-              ),
-            }
-          : {})}
-        wide={<LocalesInput current={locales} fallback={fallback} editable={editable} propose={propose} />}
-      />
-      {!off && locales !== undefined && (
+      {localesView !== undefined && shown(localesView) && (
         <SettingsRow
-          icon={<DefaultIcon size={16} />}
+          label={label}
+          help={help}
+          attributes={{ 'data-field': 'i18nLocales', 'data-state': off ? 'unset' : 'value' }}
+          cues={off ? undefined : <SettingsChangedDot label={translate('site.changedCue')} />}
+          actions={!off && editable ? turnOff : undefined}
+          control={<LocalesInput current={locales} fallback={fallback} editable={editable} propose={propose} />}
+        />
+      )}
+      {!off && locales !== undefined && fallbackView !== undefined && shown(fallbackView) && (
+        <SettingsRow
           label={translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
           help={translate(SITE_FIELD_KEYS.i18nDefaultLocale.help)}
           attributes={{ 'data-field': 'i18nDefaultLocale', 'data-state': 'value' }}
           control={
             <Dropdown<string>
               ariaLabel={translate(SITE_FIELD_KEYS.i18nDefaultLocale.label)}
-              className="site-dropdown settings-dropdown"
+              className="settings-dropdown"
               value={fallback ?? locales[0] ?? ''}
               disabled={!editable}
               options={locales.map((locale) => ({ value: locale, label: locale }))}
@@ -173,7 +164,7 @@ export function SiteLanguages({
           }
         />
       )}
-      {!off && prefixView !== undefined && <SiteField view={prefixView} editable={editable} propose={propose} openCode={openCode} />}
+      {!off && prefixView !== undefined && shown(prefixView) && <SiteField view={prefixView} editable={editable} propose={propose} openCode={openCode} />}
     </>
   );
 }

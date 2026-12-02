@@ -5,9 +5,46 @@ import type { ReactNode } from 'react';
 import TipAnchor from '../TipAnchor';
 import './settingsList.css';
 
-/** A read-only value at the row's end, or the one quiet line an empty row shows. */
+/** A quiet inline value, such as the one line an empty list shows. */
 export function SettingsValue({ children }: { readonly children: ReactNode }) {
   return <span className="settings-value">{children}</span>;
+}
+
+/**
+ * A value shown but not changed here, in the control's place and size: plain text, or code (monospace) for what
+ * astro.config writes. `lead` is a small mark before it (a host's logo); `end` is the one way on (`{}` to the file).
+ */
+export function SettingsReadOnly({
+  children,
+  tone,
+  lead,
+  end,
+}: {
+  readonly children: ReactNode;
+  readonly tone?: 'text' | 'code' | 'quiet';
+  readonly lead?: ReactNode;
+  readonly end?: ReactNode;
+}) {
+  return (
+    <span className="settings-read-only" data-tone={tone ?? 'text'}>
+      {lead !== undefined && (
+        <span className="settings-read-only-lead" aria-hidden="true">
+          {lead}
+        </span>
+      )}
+      <span className="settings-read-only-text">{children}</span>
+      {end}
+    </span>
+  );
+}
+
+/** The small dot after a label that says the setting differs from its default; its words are its tip and its name. */
+export function SettingsChangedDot({ label }: { readonly label: string }) {
+  return (
+    <TipAnchor text={label}>
+      <span className="settings-changed-dot" role="img" aria-label={label} tabIndex={-1} />
+    </TipAnchor>
+  );
 }
 
 /** A quiet chip. With a tip it is a tab stop, so the explanation is reachable from the keyboard. */

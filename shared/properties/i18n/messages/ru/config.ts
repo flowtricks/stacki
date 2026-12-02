@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'Вкл.',
   'config.code.hide': 'Скрыть код',
   'config.code.show': 'Показать как код',
-  'config.default': 'По умолчанию: {value}',
   'config.defaultUnknown': 'Решает Astro',
   'config.empty.changed': 'Ваш astro.config не задаёт ни одного из этих параметров.',
   'config.empty.search': 'Нет параметров, подходящих под «{query}».',

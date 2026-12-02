@@ -1,19 +1,60 @@
-/* Settings as calm lists (SettingsGroup, SettingsRow): a quiet heading with an icon, then rows that share one subtle
-   fill per group. Rows are set apart by spacing and a hover fill, never by a border, a divider or a card each. All
+/* Settings as calm, plain lists (SettingsGroup, SettingsRow). Groups are set apart by whitespace and a quiet
+   small-caps heading with one icon; rows are plain text, set apart by spacing and a hover fill. Never a card, a
+   border or a divider. One layout: in a narrow group the label sits over a full-width control (a switch sits beside
+   its label); from 560px the label and the control are two aligned columns, the control column a fixed width. All
    sides are logical (inline-start/end), so the lists mirror in right-to-left languages. */
 
 .settings-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
 }
 .settings-group-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 20px;
+  min-height: 24px;
+}
+.settings-group-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+.settings-group-heading,
+.settings-group-fold {
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.settings-group-fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 24px;
+  padding-block: 2px;
   padding-inline: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: start;
+}
+.settings-group-fold:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.settings-group-fold:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.settings-group-heading > .settings-group-icon {
+  margin-inline-start: 4px;
 }
 .settings-group-icon {
   display: flex;
@@ -21,134 +62,217 @@
   color: var(--text-faint);
 }
 .settings-group-title {
-  flex: 1;
   min-width: 0;
-  margin: 0;
-  color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.settings-group-count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.settings-group-chevron {
+  display: flex;
+  margin-inline-start: auto;
+  color: var(--text-faint);
 }
 .settings-group-body {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--bg-hover);
   container: settings-group / inline-size;
 }
-
-.settings-row {
+.settings-subgroup {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  min-height: 34px;
-  padding-block: 4px;
-  padding-inline: 8px 6px;
+  padding-block-start: 8px;
+}
+.settings-subgroup-title {
+  padding-inline: 8px;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* The row: label over control in a narrow group; a switch beside its label. */
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  padding: 6px 8px;
   border-radius: 6px;
 }
 .settings-row:hover,
 .settings-row:focus-within {
   background: var(--bg-hover);
 }
-/* A setting that applies only once the row above is on sits a step in, under that row's label. */
-.settings-row[data-tone='follow'] {
-  padding-inline-start: 32px;
-}
-.settings-row-icon {
+/* The head wraps: in a narrow panel the cues and actions move to their own line rather than squeeze the label. */
+.settings-row-head {
   display: flex;
-  flex: 0 0 auto;
-  color: var(--text-faint);
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
 }
 .settings-row-label {
-  flex: 1 1 0;
-  min-width: 88px;
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--text);
   font-size: 12px;
   line-height: 16px;
-  overflow-wrap: anywhere;
+  /* Not `anywhere`: that lets a squeezed label break between every letter; this breaks a word only when it alone
+     is wider than the line. */
+  overflow-wrap: break-word;
+}
+.settings-row-cues {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.settings-row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.settings-row-control {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-width: 0;
+}
+.settings-row-below {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.settings-row[data-control='switch'] .settings-row-head {
+  grid-column: 1;
+}
+.settings-row[data-control='switch'] .settings-row-control {
+  grid-row: 1;
+  grid-column: 2;
+}
+/* Wide: two aligned columns, the control column one fixed width for every row. */
+@container settings-group (min-width: 560px) {
+  /* The label line starts level with the control's top, so a tall control (a list, a pair of menus) keeps its label
+     beside its first line instead of centring it; the line is the field's height, so a one-line control is level. */
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+  }
+  .settings-row .settings-row-head {
+    min-height: 28px;
+  }
+  .settings-row[data-control='switch'] {
+    align-items: center;
+  }
+  .settings-row .settings-row-head,
+  .settings-row[data-control='switch'] .settings-row-head {
+    grid-column: 1;
+  }
+  .settings-row .settings-row-control,
+  .settings-row[data-control='switch'] .settings-row-control {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .settings-row .settings-row-below {
+    grid-column: 2;
+  }
 }
 /* The label holds its explanation: a resting pointer shows it (useHelpTip). */
 .settings-help-anchor[data-help] {
   cursor: help;
 }
-.settings-row-control {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  margin-inline-start: auto;
-}
-/* A control that needs width drops under the label (aligned with its text) in a narrow group ... */
-.settings-row-wide {
-  display: flex;
-  flex: 1 1 100%;
-  min-width: 0;
-  padding-inline-start: 24px;
-}
-/* ... and sits beside it when the group has room. */
-@container settings-group (min-width: 480px) {
-  .settings-row-wide {
-    flex: 0 1 280px;
-    padding-inline-start: 0;
-  }
-}
-.settings-row-below {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding-inline-start: 24px;
+.settings-match {
+  border-radius: 2px;
+  background: color-mix(in srgb, #f5a623 35%, transparent);
+  color: inherit;
 }
 
-/* The app's dropdown, compact at a row's end: as wide as its value, up to a limit, with the value cut short. */
-.settings-row .dd-trigger.settings-dropdown {
-  width: auto;
-  max-width: 180px;
+/* Every field control fills its place at one height, so the left and right edges line up row after row. */
+.settings-row[data-control='field'] .settings-row-control > * {
+  flex: 1 1 auto;
   min-width: 0;
+}
+.settings-row .dd-trigger.settings-dropdown {
+  width: 100%;
+  min-height: 28px;
   padding-block: 4px;
   padding-inline: 8px 6px;
-}
-@container settings-group (min-width: 480px) {
-  .settings-row .dd-trigger.settings-dropdown {
-    max-width: 240px;
-  }
-}
-.settings-row-wide .dd-trigger.settings-dropdown {
-  max-width: 100%;
 }
 .settings-row input.settings-input {
   width: 100%;
   min-width: 0;
+  min-height: 28px;
   padding-block: 4px;
-}
-.settings-row input.settings-input-small {
-  width: 96px;
-  padding-block: 4px;
-  text-align: start;
+  /* Addresses and codes read left to right even in a right-to-left screen. */
+  unicode-bidi: plaintext;
 }
 .settings-row input:disabled {
   opacity: 0.7;
 }
+.settings-read-only {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding-block: 3px;
+  padding-inline: 8px 3px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.settings-read-only[data-tone='code'] .settings-read-only-text {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.settings-read-only[data-tone='quiet'] .settings-read-only-text {
+  color: var(--text-faint);
+}
+.settings-read-only-lead {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.settings-read-only-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+  /* A value takes its direction from its own text, so a package name reads right in a right-to-left screen. */
+  unicode-bidi: plaintext;
+}
 
-/* A value takes its direction from its own text, so a package name or a count reads right inside a right-to-left
-   screen. */
 .settings-value {
   unicode-bidi: plaintext;
   min-width: 0;
-  color: var(--text-dim);
+  color: var(--text-faint);
   font-size: 11.5px;
-  text-align: end;
   overflow-wrap: anywhere;
+}
+.settings-changed-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
 }
 .settings-chip {
   display: inline-flex;

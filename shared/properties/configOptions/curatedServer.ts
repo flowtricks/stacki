@@ -4,11 +4,10 @@
 import type { CuratedOption } from './curatedOption';
 
 export const CURATED_SERVER: readonly CuratedOption[] = [
-  { path: 'server.port', group: 'server', icon: 'server', label: 'site.field.serverPort', help: 'site.field.serverPortHelp', siteField: 'serverPort' },
+  { path: 'server.port', group: 'server', label: 'site.field.serverPort', help: 'site.field.serverPortHelp', siteField: 'serverPort' },
   {
     path: 'server.host',
     group: 'server',
-    icon: 'devices',
     label: 'site.field.serverHost',
     help: 'site.field.serverHostHelp',
     siteField: 'serverHost',
@@ -18,7 +17,6 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'server.allowedHosts',
     group: 'server',
-    icon: 'shieldSearch',
     label: 'configServer.allowedHosts',
     help: 'configServer.allowedHostsHelp',
     type: { kind: 'list' },
@@ -28,18 +26,16 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'server.open',
     group: 'server',
-    icon: 'eye',
     label: 'configServer.open',
     help: 'configServer.openHelp',
     type: { kind: 'boolean' },
     synonyms: ['browser'],
   },
-  { path: 'server.headers', group: 'server', icon: 'code', label: 'configServer.headers', help: 'configServer.headersHelp' },
-  { path: 'devToolbar.enabled', group: 'server', icon: 'terminal', label: 'site.field.devToolbar', help: 'site.field.devToolbarHelp', siteField: 'devToolbar' },
+  { path: 'server.headers', group: 'server', label: 'configServer.headers', help: 'configServer.headersHelp' },
+  { path: 'devToolbar.enabled', group: 'server', label: 'site.field.devToolbar', help: 'site.field.devToolbarHelp', siteField: 'devToolbar' },
   {
     path: 'devToolbar.placement',
     group: 'server',
-    icon: 'terminal',
     label: 'configServer.toolbarPlacement',
     help: 'configServer.toolbarPlacementHelp',
     choiceLabels: {
@@ -51,7 +47,6 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'security.checkOrigin',
     group: 'security',
-    icon: 'shieldSearch',
     label: 'site.field.checkOrigin',
     help: 'site.field.checkOriginHelp',
     siteField: 'checkOrigin',
@@ -60,7 +55,6 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'security.csp',
     group: 'security',
-    icon: 'lock',
     label: 'configServer.csp',
     help: 'configServer.cspHelp',
     type: { kind: 'boolean' },
@@ -69,7 +63,6 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'security.actionBodySizeLimit',
     group: 'security',
-    icon: 'scale',
     label: 'configServer.actionBodySize',
     help: 'configServer.actionBodySizeHelp',
     type: { kind: 'number', min: 1, max: 1_073_741_824, integer: true },
@@ -78,17 +71,15 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'security.serverIslandBodySizeLimit',
     group: 'security',
-    icon: 'scale',
     label: 'configServer.islandBodySize',
     help: 'configServer.islandBodySizeHelp',
     type: { kind: 'number', min: 1, max: 1_073_741_824, integer: true },
     synonyms: ['bytes'],
   },
-  { path: 'security.allowedDomains', group: 'security', icon: 'globe', label: 'configServer.allowedDomains', help: 'configServer.allowedDomainsHelp' },
+  { path: 'security.allowedDomains', group: 'security', label: 'configServer.allowedDomains', help: 'configServer.allowedDomainsHelp' },
   {
     path: 'prefetch',
     group: 'prefetch',
-    icon: 'gauge',
     label: 'site.field.prefetch',
     help: 'site.field.prefetchHelp',
     siteField: 'prefetch',
@@ -97,11 +88,10 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   {
     path: 'env.schema',
     group: 'env',
-    icon: 'variables',
     label: 'site.facts.env',
     help: 'configServer.envSchemaHelp',
     readOnly: 'secrets',
     synonyms: ['secrets', 'api key'],
   },
-  { path: 'env.validateSecrets', group: 'env', icon: 'lock', label: 'configServer.validateSecrets', help: 'configServer.validateSecretsHelp' },
+  { path: 'env.validateSecrets', group: 'env', label: 'configServer.validateSecrets', help: 'configServer.validateSecretsHelp' },
 ];

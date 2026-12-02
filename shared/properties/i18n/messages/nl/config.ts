@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'Aan',
   'config.code.hide': 'Code verbergen',
   'config.code.show': 'Als code tonen',
-  'config.default': 'Standaard: {value}',
   'config.defaultUnknown': 'Astro bepaalt',
   'config.empty.changed': 'Jouw astro.config stelt geen van deze opties in.',
   'config.empty.search': 'Geen opties gevonden voor “{query}”.',

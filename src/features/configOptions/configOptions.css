@@ -1,7 +1,8 @@
-/* The Config screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css), on
-   the settings editors' frame (src/ui/seo/seo.css); what is here is only what the screen adds. Nothing draws a
-   border, a divider or a card per option: fills and spacing set things apart. Every side is logical, so the screen
-   mirrors in right-to-left languages, and every row wraps rather than scrolls sideways in the panel's width. */
+/* The Config screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css), in
+   the same design as Site settings (docs/site-settings-screen.md), on the settings editors' frame
+   (src/ui/seo/seo.css); what is here is only what the screen adds. Nothing draws a border, a divider or a card:
+   whitespace and fills set things apart. Every side is logical, so the screen mirrors in right-to-left languages,
+   and every row wraps rather than scrolls sideways in the panel's width. */
 .config-screen {
   gap: 18px;
 }
@@ -20,59 +21,47 @@
   min-width: 0;
 }
 .config-filter {
-  flex: 0 0 auto;
-  padding-block: 4px;
-  padding-inline: 10px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 11px;
-}
-.config-filter:hover {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.config-filter[aria-pressed='true'],
-.config-filter[aria-pressed='true']:hover {
-  background: var(--accent);
-  color: #fff;
-}
-.config-filter:focus-visible,
-.config-fold:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* A folded group shows only its heading: the shared body draws its fill only around rows. */
-.config-screen .settings-group-body:empty {
-  display: none;
-}
-.config-group-tools {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 2px;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
 }
-.config-fold {
+.config-filter:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.config-filter[aria-pressed='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.config-filter:disabled {
+  opacity: 0.5;
+}
+.config-filter:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.config-filter-count {
   color: var(--text-faint);
+  font-size: 10px;
+}
+.config-no-match {
+  padding: 8px;
 }
 
-/* Compact controls at a row's end. */
-.config-dropdown {
-  min-width: 0;
-}
+/* The prefetch pair: two dropdowns, one under the other, each the control's full width. */
 .config-pair {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-.config-written {
-  max-width: 100%;
-  font-size: 10.5px;
-  overflow-wrap: anywhere;
 }
 .config-chip-code {
   max-width: 100%;

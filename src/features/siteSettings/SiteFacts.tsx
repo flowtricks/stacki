@@ -1,17 +1,28 @@
-// The Hosting and add-ons group: what the screen shows but does not change, in the same rows as every other
-// setting. How pages are built (each page picks its own in Page settings; the site's default is shown here with the
-// same words), the hosting adapter with the host's mark, the add-ons as quiet chips with the way to Packages, the
-// environment variables astro.config declares, and how many redirects it lists with the way to Redirects. An empty
-// row says so in one quiet value, never a paragraph.
+// The rows of the Hosting and add-ons group: what the screen shows but does not change, in the same plain rows as
+// every setting, each value read-only in the control's place. How pages are built (each page picks its own in Page
+// settings; the site's default is shown with the same words), the hosting adapter with the host's mark, the add-ons
+// with the way to Packages, the environment variables astro.config declares, and how many redirects it lists with
+// the way to Redirects. Ways on are small text actions at the end of the label's line; `{}` to the file sits at the
+// value's end. An empty row is one quiet value, never a paragraph.
+import type { ReactNode } from 'react';
 import type { ReadOnlySetting, SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import type { Translator } from '../../lib/i18n/localeContext';
-import { CodeInline } from '../../ui/CodeBlock';
+import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { BracesIcon } from '../../ui/Icons';
-import { SettingsGroup } from '../../ui/settingsList/SettingsGroup';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
-import { SettingsAction, SettingsChip, SettingsIconAction, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
-import { adapterIcon, SITE_HOSTING_ICONS } from './siteIcons';
+import { SettingsAction, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import { adapterIcon } from './siteIcons';
+
+export type SiteFact = 'output' | 'adapter' | 'integrations' | 'env' | 'redirects';
+
+export const SITE_FACT_KEYS: Readonly<Record<SiteFact, { readonly label: MessageKey; readonly help: MessageKey }>> = {
+  output: { label: 'site.facts.output', help: 'site.facts.outputHelp' },
+  adapter: { label: 'site.facts.adapter', help: 'site.facts.adapterHelp' },
+  integrations: { label: 'site.facts.integrations', help: 'site.facts.integrationsHelp' },
+  env: { label: 'site.facts.env', help: 'site.facts.envHelp' },
+  redirects: { label: 'site.facts.redirects', help: 'site.facts.redirectsHelp' },
+};
+export const SITE_FACTS: readonly SiteFact[] = ['output', 'adapter', 'integrations', 'env', 'redirects'];
 
 /** The site's build mode in the words Page settings uses for a page's own mode. */
 function hostingText(translate: Translator, output: ReadOnlySetting): string {
@@ -51,114 +62,99 @@ function envText(translate: Translator, env: SiteSettingsState['envNames']): str
   }
 }
 
+function adapterValue(translate: Translator, adapter: ReadOnlySetting): ReactNode {
+  switch (adapter.kind) {
+    case 'value': {
+      const Mark = adapterIcon(adapter.value);
+      return (
+        <SettingsReadOnly tone="code" lead={<Mark size={14} />}>
+          {adapter.value}
+        </SettingsReadOnly>
+      );
+    }
+    case 'code':
+      return <SettingsReadOnly tone="quiet">{translate('site.setInCode')}</SettingsReadOnly>;
+    case 'unset':
+      return <SettingsReadOnly tone="quiet">{translate('site.facts.noAdapter')}</SettingsReadOnly>;
+    default: {
+      const exhaustive: never = adapter;
+      return exhaustive;
+    }
+  }
+}
+
 export function SiteFacts({
   state,
   openCode,
+  shown,
   onRedirects,
   onPackages,
 }: {
   readonly state: SiteSettingsState;
   readonly openCode: (() => void) | undefined;
+  /** Whether a row stays under the screen's search and filter. */
+  readonly shown: (fact: SiteFact) => boolean;
   readonly onRedirects: () => void;
   readonly onPackages: () => void;
 }) {
   const translate = useTranslate();
-  const SectionIcon = SITE_HOSTING_ICONS.section;
-  const OutputIcon = SITE_HOSTING_ICONS.output;
-  const AdapterIcon = adapterIcon(state.adapter.kind === 'value' ? state.adapter.value : undefined);
-  const IntegrationsIcon = SITE_HOSTING_ICONS.integrations;
-  const EnvIcon = SITE_HOSTING_ICONS.env;
-  const RedirectsIcon = SITE_HOSTING_ICONS.redirects;
+  const row = (fact: SiteFact) => ({
+    label: translate(SITE_FACT_KEYS[fact].label),
+    help: translate(SITE_FACT_KEYS[fact].help),
+    attributes: { 'data-fact': fact },
+  });
   const env = state.envNames;
+  const openFile =
+    openCode === undefined ? undefined : (
+      <SettingsIconAction label={translate('site.openCode')} icon={<BracesIcon size={12} />} presence="always" onClick={openCode} />
+    );
   return (
-    <SettingsGroup id="hosting" icon={<SectionIcon size={14} />} title={translate('site.section.hosting')} help={translate('site.section.hostingHelp')}>
-      <SettingsRow
-        icon={<OutputIcon size={16} />}
-        label={translate('site.facts.output')}
-        help={translate('site.facts.outputHelp')}
-        attributes={{ 'data-fact': 'output' }}
-        control={<SettingsValue>{hostingText(translate, state.output)}</SettingsValue>}
-      />
-      <SettingsRow
-        icon={<AdapterIcon size={16} />}
-        label={translate('site.facts.adapter')}
-        help={translate('site.facts.adapterHelp')}
-        attributes={{ 'data-fact': 'adapter' }}
-        control={
-          <SettingsValue>
-            {state.adapter.kind === 'value'
-              ? state.adapter.value
-              : state.adapter.kind === 'code'
-                ? translate('site.setInCode')
-                : translate('site.facts.noAdapter')}
-          </SettingsValue>
-        }
-      />
-      <SettingsRow
-        icon={<IntegrationsIcon size={16} />}
-        label={translate('site.facts.integrations')}
-        help={translate('site.facts.integrationsHelp')}
-        attributes={{ 'data-fact': 'integrations' }}
-        control={
-          <>
-            {state.integrations.length === 0 && <SettingsValue>{translate('site.facts.noIntegrations')}</SettingsValue>}
-            <SettingsAction label={translate('site.facts.openPackages')} attributes={{ 'data-open': 'packages' }} onClick={onPackages} />
-          </>
-        }
-        {...(state.integrations.length === 0 && !state.integrationsByCode
-          ? {}
-          : {
-              below: (
-                <>
-                  {state.integrations.map((integration, index) => (
-                    <SettingsChip key={`${integration.name}:${index}`}>
-                      <CodeInline text={integration.name} className="site-chip-code" />
-                    </SettingsChip>
-                  ))}
-                  {state.integrationsByCode && (
-                    <SettingsChip tone="warn" tip={translate('site.facts.someByCodeHelp')}>
-                      {translate('site.facts.someByCode')}
-                    </SettingsChip>
-                  )}
-                </>
-              ),
-            })}
-      />
-      <SettingsRow
-        icon={<EnvIcon size={16} />}
-        label={translate('site.facts.env')}
-        help={translate('site.facts.envHelp')}
-        attributes={{ 'data-fact': 'env' }}
-        control={
-          <>
-            <SettingsValue>{envText(translate, env)}</SettingsValue>
-            {env.kind !== 'none' && openCode !== undefined && (
-              <SettingsIconAction label={translate('site.openCode')} icon={<BracesIcon size={12} />} presence="always" onClick={openCode} />
-            )}
-          </>
-        }
-        {...(env.kind === 'names' && env.names.length > 0
-          ? {
-              below: env.names.map((name) => (
-                <SettingsChip key={name}>
-                  <CodeInline text={name} className="site-chip-code" />
-                </SettingsChip>
-              )),
-            }
-          : {})}
-      />
-      <SettingsRow
-        icon={<RedirectsIcon size={16} />}
-        label={translate('site.facts.redirects')}
-        help={translate('site.facts.redirectsHelp')}
-        attributes={{ 'data-fact': 'redirects' }}
-        control={
-          <>
-            <SettingsValue>{redirectsText(translate, state.redirectsCount)}</SettingsValue>
-            <SettingsAction label={translate('site.facts.openRedirects')} attributes={{ 'data-open': 'redirects' }} onClick={onRedirects} />
-          </>
-        }
-      />
-    </SettingsGroup>
+    <>
+      {shown('output') && (
+        <SettingsRow
+          {...row('output')}
+          control={<SettingsReadOnly tone={state.output.kind === 'code' ? 'quiet' : 'text'}>{hostingText(translate, state.output)}</SettingsReadOnly>}
+        />
+      )}
+      {shown('adapter') && <SettingsRow {...row('adapter')} control={adapterValue(translate, state.adapter)} />}
+      {shown('integrations') && (
+        <SettingsRow
+          {...row('integrations')}
+          actions={<SettingsAction label={translate('site.facts.openPackages')} attributes={{ 'data-open': 'packages' }} onClick={onPackages} />}
+          control={
+            <SettingsReadOnly tone={state.integrations.length === 0 ? 'quiet' : 'code'}>
+              {state.integrations.length === 0 ? translate('site.facts.noIntegrations') : state.integrations.map((integration) => integration.name).join(', ')}
+            </SettingsReadOnly>
+          }
+          below={
+            state.integrationsByCode ? (
+              <SettingsChip tone="warn" tip={translate('site.facts.someByCodeHelp')}>
+                {translate('site.facts.someByCode')}
+              </SettingsChip>
+            ) : undefined
+          }
+        />
+      )}
+      {shown('env') && (
+        <SettingsRow
+          {...row('env')}
+          control={
+            <SettingsReadOnly tone={env.kind === 'names' && env.names.length > 0 ? 'code' : 'quiet'} end={env.kind === 'none' ? undefined : openFile}>
+              {env.kind === 'names' && env.names.length > 0 ? env.names.join(', ') : envText(translate, env)}
+            </SettingsReadOnly>
+          }
+          below={env.kind === 'names' && env.names.length > 0 ? <SettingsValue>{envText(translate, env)}</SettingsValue> : undefined}
+        />
+      )}
+      {shown('redirects') && (
+        <SettingsRow
+          {...row('redirects')}
+          actions={<SettingsAction label={translate('site.facts.openRedirects')} attributes={{ 'data-open': 'redirects' }} onClick={onRedirects} />}
+          control={
+            <SettingsReadOnly tone={state.redirectsCount === undefined ? 'quiet' : 'text'}>{redirectsText(translate, state.redirectsCount)}</SettingsReadOnly>
+          }
+        />
+      )}
+    </>
   );
 }

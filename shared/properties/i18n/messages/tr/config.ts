@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'Açık',
   'config.code.hide': 'Kodu gizle',
   'config.code.show': 'Kod olarak göster',
-  'config.default': 'Varsayılan: {value}',
   'config.defaultUnknown': 'Astro karar verir',
   'config.empty.changed': 'astro.config dosyanız bu seçeneklerin hiçbirini ayarlamıyor.',
   'config.empty.search': '“{query}” ile eşleşen seçenek yok.',

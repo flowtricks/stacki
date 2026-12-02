@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': '開啟',
   'config.code.hide': '隱藏程式碼',
   'config.code.show': '以程式碼顯示',
-  'config.default': '預設：{value}',
   'config.defaultUnknown': '由 Astro 決定',
   'config.empty.changed': '你的 astro.config 沒有設定這些選項中的任何一個。',
   'config.empty.search': '沒有與「{query}」相符的選項。',

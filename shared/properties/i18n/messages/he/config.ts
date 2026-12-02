@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'פעיל',
   'config.code.hide': 'הסתרת הקוד',
   'config.code.show': 'הצגה כקוד',
-  'config.default': 'ברירת מחדל: {value}',
   'config.defaultUnknown': 'Astro מחליט',
   'config.empty.changed': 'ה-astro.config שלכם לא מגדיר אף אחת מהאפשרויות האלה.',
   'config.empty.search': 'אין אפשרויות שמתאימות ל-“{query}”.',

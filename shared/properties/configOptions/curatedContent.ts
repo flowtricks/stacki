@@ -7,7 +7,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.domains',
     group: 'images',
-    icon: 'globe',
     label: 'site.field.imageDomains',
     help: 'site.field.imageDomainsHelp',
     siteField: 'imageDomains',
@@ -17,7 +16,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.layout',
     group: 'images',
-    icon: 'image',
     label: 'site.field.imageLayout',
     help: 'site.field.imageLayoutHelp',
     siteField: 'imageLayout',
@@ -31,7 +29,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.responsiveStyles',
     group: 'images',
-    icon: 'devices',
     label: 'site.field.imageResponsiveStyles',
     help: 'site.field.imageResponsiveStylesHelp',
     siteField: 'imageResponsiveStyles',
@@ -39,7 +36,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.objectFit',
     group: 'images',
-    icon: 'image',
     label: 'configContent.objectFit',
     help: 'configContent.objectFitHelp',
     type: { kind: 'choice', choices: ['cover', 'contain', 'fill', 'none', 'scale-down'] },
@@ -48,7 +44,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.objectPosition',
     group: 'images',
-    icon: 'image',
     label: 'configContent.objectPosition',
     help: 'configContent.objectPositionHelp',
     format: 'cssValue',
@@ -58,7 +53,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.dangerouslyProcessSVG',
     group: 'images',
-    icon: 'shieldSearch',
     label: 'configContent.processSvg',
     help: 'configContent.processSvgHelp',
     synonyms: ['svg'],
@@ -66,17 +60,15 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'image.breakpoints',
     group: 'images',
-    icon: 'devices',
     label: 'configContent.breakpoints',
     help: 'configContent.breakpointsHelp',
     synonyms: ['srcset', 'widths'],
   },
-  { path: 'image.remotePatterns', group: 'images', icon: 'globe', label: 'configContent.remotePatterns', help: 'configContent.remotePatternsHelp' },
-  { path: 'image.service', group: 'images', icon: 'plug', label: 'configContent.imageService', help: 'configContent.imageServiceHelp', synonyms: ['sharp'] },
+  { path: 'image.remotePatterns', group: 'images', label: 'configContent.remotePatterns', help: 'configContent.remotePatternsHelp' },
+  { path: 'image.service', group: 'images', label: 'configContent.imageService', help: 'configContent.imageServiceHelp', synonyms: ['sharp'] },
   {
     path: 'markdown.gfm',
     group: 'markdown',
-    icon: 'markdown',
     label: 'configContent.gfm',
     help: 'configContent.gfmHelp',
     fallback: true,
@@ -85,7 +77,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'markdown.smartypants',
     group: 'markdown',
-    icon: 'textSize',
     label: 'configContent.smartypants',
     help: 'configContent.smartypantsHelp',
     type: { kind: 'boolean' },
@@ -95,7 +86,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'markdown.shikiConfig.theme',
     group: 'markdown',
-    icon: 'code',
     label: 'configContent.codeTheme',
     help: 'configContent.codeThemeHelp',
     // A few of Shiki's bundled themes (Astro's schema lists them all); another bundled theme reads as written.
@@ -124,7 +114,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'markdown.shikiConfig.wrap',
     group: 'markdown',
-    icon: 'code',
     label: 'configContent.codeWrap',
     help: 'configContent.codeWrapHelp',
     synonyms: ['shiki'],
@@ -132,17 +121,15 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'markdown.syntaxHighlight',
     group: 'markdown',
-    icon: 'code',
     label: 'configContent.syntaxHighlight',
     help: 'configContent.syntaxHighlightHelp',
     synonyms: ['shiki', 'prism'],
   },
-  { path: 'markdown.remarkPlugins', group: 'markdown', icon: 'plug', label: 'configContent.remarkPlugins', help: 'configContent.remarkPluginsHelp' },
-  { path: 'markdown.rehypePlugins', group: 'markdown', icon: 'plug', label: 'configContent.rehypePlugins', help: 'configContent.rehypePluginsHelp' },
+  { path: 'markdown.remarkPlugins', group: 'markdown', label: 'configContent.remarkPlugins', help: 'configContent.remarkPluginsHelp' },
+  { path: 'markdown.rehypePlugins', group: 'markdown', label: 'configContent.rehypePlugins', help: 'configContent.rehypePluginsHelp' },
   {
     path: 'i18n.locales',
     group: 'i18n',
-    icon: 'bubbleText',
     label: 'site.field.i18nLocales',
     help: 'site.field.i18nLocalesHelp',
     siteField: 'i18nLocales',
@@ -153,7 +140,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.defaultLocale',
     group: 'i18n',
-    icon: 'bubbleText',
     label: 'site.field.i18nDefaultLocale',
     help: 'site.field.i18nDefaultLocaleHelp',
     siteField: 'i18nDefaultLocale',
@@ -163,7 +149,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.routing.prefixDefaultLocale',
     group: 'i18n',
-    icon: 'link',
     label: 'site.field.i18nPrefixDefault',
     help: 'site.field.i18nPrefixDefaultHelp',
     siteField: 'i18nPrefixDefault',
@@ -173,7 +158,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.routing.redirectToDefaultLocale',
     group: 'i18n',
-    icon: 'arrowRight',
     label: 'configContent.redirectToDefault',
     help: 'configContent.redirectToDefaultHelp',
     type: { kind: 'boolean' },
@@ -182,7 +166,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.routing.fallbackType',
     group: 'i18n',
-    icon: 'arrowRight',
     label: 'configContent.fallbackType',
     help: 'configContent.fallbackTypeHelp',
     type: { kind: 'choice', choices: ['redirect', 'rewrite'] },
@@ -192,7 +175,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.fallback',
     group: 'i18n',
-    icon: 'bubbleText',
     label: 'configContent.fallback',
     help: 'configContent.fallbackHelp',
     keyFormat: 'locale',
@@ -202,7 +184,6 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   {
     path: 'i18n.domains',
     group: 'i18n',
-    icon: 'globe',
     label: 'configContent.domains',
     help: 'configContent.domainsHelp',
     keyFormat: 'locale',

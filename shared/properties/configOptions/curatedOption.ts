@@ -1,11 +1,11 @@
-// What a person sees for an option beyond what Astro's schema says: plain words, an icon, the words it may be
-// searched by, and the narrower shape the screen offers when Astro accepts more (`security.csp` as on or off; a
+// What a person sees for an option beyond what Astro's schema says: plain words, the words it may be searched
+// by, and the narrower shape the screen offers when Astro accepts more (`security.csp` as on or off; a
 // detailed policy stays code). A curated type must be one the schema accepts: the catalog test holds every entry
 // to the installed Astro's schema. An option Site settings also shows names its field there (`siteField`), and
 // then takes that screen's words, value rules and planner, so the two screens agree on every shared option.
 import type { MessageKey } from '../i18n/messageRef';
 import type { SiteFieldId } from '../siteSettings/siteSettingsContract';
-import type { ConfigGroupId, ConfigIcon } from './configGroups';
+import type { ConfigGroupId } from './configGroups';
 import type { ConfigLiteral, OptionType } from './optionTypes';
 import type { TextFormat } from './textFormats';
 
@@ -16,8 +16,6 @@ export type ReadOnlyReason = (typeof READ_ONLY_REASONS)[number];
 export interface CuratedOption {
   readonly path: string;
   readonly group: ConfigGroupId;
-  /** Dense groups (Vite, Experimental) draw rows without icons. */
-  readonly icon?: ConfigIcon;
   readonly label: MessageKey;
   readonly help: MessageKey;
   /** English words the search also finds it by; the label and the key are always searched. */

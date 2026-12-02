@@ -1,13 +1,14 @@
-// One group of the Config screen: the shared settings list's quiet heading (icon, title with its one tip) with two
-// small tools at its end, `{}` (the group's options as written in astro.config) and a fold toggle, over its rows.
-// Experimental and More options start folded; a search opens every group with a match, so a result is never
-// hidden inside a closed one.
+// One group of the Config screen: the shared settings list's quiet heading (one distinct icon, the title in small
+// capitals with its one tip, the count of options the config decides, the fold) with `{}` at its end (the group's
+// options as written in astro.config), over its rows. Groups are set apart by whitespace only. While a search or the
+// "Changed" filter is on, every group with a match is open and does not fold, so a result is never hidden inside a
+// folded group.
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
 import { CONFIG_GROUP_WORDS } from '../../../shared/properties/configOptions/configGroups';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import { CodeBlock } from '../../ui/CodeBlock';
-import { BracesIcon, ChevronDownIcon, ChevronRightIcon } from '../../ui/Icons';
+import { BracesIcon } from '../../ui/Icons';
 import { SettingsGroup } from '../../ui/settingsList/SettingsGroup';
 import { SettingsIconAction } from '../../ui/settingsList/SettingsRowParts';
 import type { ControlProps } from './ConfigControls';
@@ -18,13 +19,13 @@ import { ConfigRow } from './ConfigRow';
 export interface ConfigGroupBlockProps {
   readonly model: ConfigGroupModel;
   readonly state: ConfigOptionsState;
-  readonly open: boolean;
+  /** The fold, or undefined while filtering (the group is then open). */
+  readonly fold: { readonly open: boolean; readonly onToggle: () => void } | undefined;
   readonly codeOn: boolean;
   readonly editable: boolean;
   readonly propose: ControlProps['propose'];
   readonly openCode: (() => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
-  readonly onToggleOpen: () => void;
   readonly onToggleCode: () => void;
 }
 
@@ -33,6 +34,7 @@ export function ConfigGroupBlock(props: ConfigGroupBlockProps) {
   const words = CONFIG_GROUP_WORDS[props.model.group];
   const GroupIcon = CONFIG_ICON_COMPONENTS[words.icon];
   const title = translate(words.label);
+  const open = props.fold === undefined || props.fold.open;
   const code = groupCode(props.model.rows) ?? translate('config.groupCode.empty');
   return (
     <SettingsGroup
@@ -40,38 +42,34 @@ export function ConfigGroupBlock(props: ConfigGroupBlockProps) {
       icon={<GroupIcon size={14} />}
       title={title}
       help={translate(words.help)}
+      count={props.model.changed}
+      {...(props.fold === undefined ? {} : { fold: props.fold })}
       action={
-        <span className="config-group-tools">
-          {props.open && (
-            <SettingsIconAction
-              label={translate(props.codeOn ? 'config.code.hide' : 'config.code.show')}
-              icon={<BracesIcon size={12} />}
-              presence="always"
-              onClick={props.onToggleCode}
-            />
-          )}
-          <button type="button" className="settings-icon-action config-fold" aria-expanded={props.open} aria-label={title} onClick={props.onToggleOpen}>
-            {props.open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
-          </button>
-        </span>
+        open ? (
+          <SettingsIconAction
+            label={translate(props.codeOn ? 'config.code.hide' : 'config.code.show')}
+            icon={<BracesIcon size={12} />}
+            presence="always"
+            onClick={props.onToggleCode}
+          />
+        ) : undefined
       }
     >
-      {props.open &&
-        (props.codeOn ? (
-          <CodeBlock text={code} language="typescript" className="config-code config-group-code" label={title} />
-        ) : (
-          props.model.rows.map((row) => (
-            <ConfigRow
-              key={row.option.id}
-              row={row}
-              state={props.state}
-              editable={props.editable}
-              propose={props.propose}
-              openCode={props.openCode}
-              openView={props.openView}
-            />
-          ))
-        ))}
+      {props.codeOn ? (
+        <CodeBlock text={code} language="typescript" className="config-code config-group-code" label={title} />
+      ) : (
+        props.model.rows.map((row) => (
+          <ConfigRow
+            key={row.option.id}
+            row={row}
+            state={props.state}
+            editable={props.editable}
+            propose={props.propose}
+            openCode={props.openCode}
+            openView={props.openView}
+          />
+        ))
+      )}
     </SettingsGroup>
   );
 }

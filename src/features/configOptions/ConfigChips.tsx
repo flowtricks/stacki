@@ -109,7 +109,7 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
             className="config-chip-input"
             value={draft}
             aria-label={translate('config.chip.addLabel', { option: label })}
-            placeholder={items.length === 0 ? translate('config.default', { value: fallbackText(translate, option) }) : translate('config.chip.add')}
+            placeholder={items.length === 0 ? fallbackText(translate, option) : translate('config.chip.add')}
             spellCheck={false}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => add(draft)}
@@ -127,12 +127,12 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
         ) : (
           <Dropdown<string>
             ariaLabel={translate('config.chip.addLabel', { option: label })}
-            className="settings-dropdown config-dropdown config-chip-add"
+            className="settings-dropdown config-chip-add"
             value={ADD}
             options={[
               {
                 value: ADD,
-                label: items.length === 0 ? translate('config.default', { value: fallbackText(translate, option) }) : translate('config.chip.add'),
+                label: items.length === 0 ? fallbackText(translate, option) : translate('config.chip.add'),
               },
               ...remaining.map((each) => ({ value: each, label: each })),
             ]}

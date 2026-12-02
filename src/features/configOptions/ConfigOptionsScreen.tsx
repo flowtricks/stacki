@@ -1,13 +1,16 @@
 // The Config screen (Settings > Config): every astro.config option the project's Astro supports, grouped as Astro's
 // configuration reference groups them, Vite's common options among them, so what used to be reachable only in code
-// (`vite: { build: { cssTarget: 'safari15.4' } }`) is a row with a control. Each option is not set (Astro's default
-// shows quietly), set plainly (editable), or set by code (shown as written, never rewritten). Search finds options
-// by name, key or synonym; "Changed" shows only what the config sets. A change is reviewed before it is saved, and
-// one undo reverses it. The `{}` switch at the top shows astro.config itself; each group and row has its own.
+// (`vite: { build: { cssTarget: 'safari15.4' } }`) is a row with a control. It is drawn like Site settings
+// (docs/config-options.md): groups as small-caps headings set apart by whitespace, one distinct icon per heading and
+// none on rows, one row layout. Site and URLs and Build and output start open, the rest folded, and the folds are
+// remembered per project (configFolds.ts). Each option is not set (Astro's default in effect), set plainly
+// (editable, marked changed), or set by code (shown as written, never rewritten). The search is the settings lists'
+// one search (settingsQuery.tsx): it finds options by name, key or synonym, marks the match and opens every group
+// with one; "Changed" shows only what the config sets. A change is reviewed before it is saved, and one undo
+// reverses it. The `{}` switch at the top shows astro.config itself; each group and row has its own.
 import { useEffect, useRef, useState } from 'react';
-import { FOLDED_GROUPS, type ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
+import type { ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { takeConfigGroup } from '../../lib/configFocus';
 import type { ConfigOptionsHost } from '../../lib/configOptionsHost';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -17,13 +20,15 @@ import { toggle as centralToggle } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { BracesIcon } from '../../ui/Icons';
-import { SearchField } from '../../ui/SearchField';
 import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
-import { SettingsChip } from '../../ui/settingsList/SettingsRowParts';
+import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import { settingsQueryOf, SettingsQueryProvider } from '../../ui/settingsList/settingsQuery';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import { ConfigFilters } from './ConfigFilters';
+import { useConfigFolds } from './configFolds';
 import { ConfigGroupBlock } from './ConfigGroupBlock';
-import { visibleGroups } from './configModel';
+import { changedTotal, isFiltering, visibleGroups } from './configModel';
 import { ConfigReviewDialog } from './ConfigReview';
 import { CONFIG_ERROR_KEYS } from './configText';
 import { useConfigOptions } from './useConfigOptions';
@@ -67,10 +72,10 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const translate = useTranslate();
   const screen = useConfigOptions(host);
   const code = useCodeToggle();
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
   const [changedOnly, setChangedOnly] = useState(false);
   const [focused] = useState(takeConfigGroup);
-  const [folded, setFolded] = useState<ReadonlySet<ConfigGroupId>>(() => new Set(FOLDED_GROUPS.filter((group) => group !== focused)));
+  const folds = useConfigFolds(host.project, focused);
   const [groupCode, setGroupCode] = useState<ReadonlySet<ConfigGroupId>>(new Set());
   const root = useRef<HTMLDivElement>(null);
   const ready = screen.load.kind === 'ready';
@@ -101,8 +106,10 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const configFile = state.configFile;
   const openCode = host.openFile === undefined || configFile === undefined || host.access.kind === 'look' ? undefined : () => host.openFile?.(configFile);
   const showCode = code.on && host.access.kind === 'change' && configFile !== undefined;
-  const searching = query.trim() !== '';
-  const groups = visibleGroups(translate, state, { query, changedOnly });
+  const changed = changedTotal(state);
+  const filter = { query: settingsQueryOf(search), changedOnly: changedOnly && changed > 0 };
+  const filtering = isFiltering(filter);
+  const groups = visibleGroups(translate, state, filter);
   return (
     <div ref={root} className="seo config-screen" data-config-screen="">
       <div className="seo-head">
@@ -134,24 +141,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
           )}
         </div>
         {!showCode && (
-          <div className="config-filters">
-            <SearchField
-              className="config-search"
-              label={translate('config.search')}
-              value={query}
-              clearLabel={translate('config.search')}
-              onChange={(next) => setQuery(next.slice(0, CONFIG_OPTIONS_LIMITS.searchCharsMax))}
-            />
-            <button
-              type="button"
-              className="config-filter"
-              aria-pressed={changedOnly}
-              aria-label={`${translate('config.changed')}: ${translate('config.changedHelp')}`}
-              onClick={() => setChangedOnly(!changedOnly)}
-            >
-              {translate('config.changed')}
-            </button>
-          </div>
+          <ConfigFilters search={search} changedOnly={filter.changedOnly} changedTotal={changed} onSearch={setSearch} onChangedOnly={setChangedOnly} />
         )}
       </div>
       {showCode ? (
@@ -169,26 +159,28 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
           save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
       ) : groups.length === 0 ? (
-        <EmptyState
-          icon={<ConfigIcon size={18} />}
-          title={searching ? translate('config.empty.search', { query: query.trim() }) : translate('config.empty.changed')}
-        />
+        <div className="config-no-match" role="status">
+          <SettingsValue>
+            {filter.query.length > 0 ? translate('config.empty.search', { query: search.trim() }) : translate('config.empty.changed')}
+          </SettingsValue>
+        </div>
       ) : (
-        groups.map((model) => (
-          <ConfigGroupBlock
-            key={model.group}
-            model={model}
-            state={state}
-            open={searching || changedOnly || !folded.has(model.group)}
-            codeOn={groupCode.has(model.group)}
-            editable={editable}
-            propose={screen.propose}
-            openCode={openCode}
-            openView={host.openView}
-            onToggleOpen={() => setFolded(toggled(folded, model.group))}
-            onToggleCode={() => setGroupCode(toggled(groupCode, model.group))}
-          />
-        ))
+        <SettingsQueryProvider query={filter.query}>
+          {groups.map((model) => (
+            <ConfigGroupBlock
+              key={model.group}
+              model={model}
+              state={state}
+              fold={filtering ? undefined : { open: folds.open.includes(model.group), onToggle: () => folds.toggle(model.group) }}
+              codeOn={groupCode.has(model.group)}
+              editable={editable}
+              propose={screen.propose}
+              openCode={openCode}
+              openView={host.openView}
+              onToggleCode={() => setGroupCode(toggled(groupCode, model.group))}
+            />
+          ))}
+        </SettingsQueryProvider>
       )}
       <ConfigReviewDialog
         review={screen.review}
