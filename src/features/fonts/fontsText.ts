@@ -10,6 +10,7 @@ import type {
   OtherSetupKind,
 } from '../../../shared/properties/fonts/fontsContract';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
+import type { SampleMissing } from '../../../shared/properties/fonts/fontChanges';
 import type { DraftProblem } from './addFontModel';
 import type { FontsAccess } from '../../lib/fontsHost';
 
@@ -27,7 +28,30 @@ export const FONT_ERROR_KEYS: Readonly<Record<FontErrorCode, MessageKey>> = {
   unreadable: 'fonts.error.unreadable',
   'undo-gone': 'fonts.error.undoGone',
   filesystem: 'fonts.error.filesystem',
+  'set-in-code': 'fonts.error.setInCode',
+  'last-weight': 'fonts.error.lastWeight',
+  'online-unreachable': 'fonts.error.onlineUnreachable',
+  'online-unexpected': 'fonts.error.onlineUnexpected',
+  'nothing-to-recover': 'fonts.error.nothingToRecover',
 };
+
+export const SAMPLE_MISSING_KEYS: Readonly<Record<SampleMissing, MessageKey>> = {
+  'no-file': 'fonts.sample.noFile',
+  'not-downloaded': 'fonts.sample.notDownloaded',
+  'too-large': 'fonts.sample.tooLarge',
+  unreadable: 'fonts.sample.unreadable',
+  'online-off': 'fonts.sample.onlineOff',
+};
+
+/** The problems worth a person's attention: each is real and has a fix. The rest are what the finder could not check. */
+export const ACTIONABLE_PROBLEMS: ReadonlySet<FontProblemCode> = new Set([
+  'tag-not-configured',
+  'no-tag',
+  'duplicate-variable',
+  'file-missing',
+  'variable-undefined',
+  'name-not-loaded',
+]);
 
 const PROBLEM_KEYS: Readonly<Record<FontProblemCode, { readonly label: MessageKey; readonly help: MessageKey }>> = {
   'tag-not-configured': { label: 'fonts.problem.tagNotConfigured', help: 'fonts.problem.tagNotConfiguredHelp' },
@@ -74,6 +98,7 @@ export const OTHER_KEYS: Readonly<Record<OtherSetupKind, MessageKey>> = {
   'google-link': 'fonts.other.googleLink',
   'fontsource-package': 'fonts.other.fontsource',
   'loose-file': 'fonts.other.looseFile',
+  'tailwind-theme': 'fonts.other.tailwind',
 };
 
 const BLOCK_KEYS: Readonly<Record<FontsBlock, { readonly label: MessageKey; readonly help: MessageKey }>> = {

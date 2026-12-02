@@ -1,6 +1,8 @@
 // The narrow door between the Fonts screen and whoever holds the project: Electron on Desktop
 // (src/ipc/fontsBridge.ts). The screen knows nothing else about its host. What the person may do arrives here
 // too, from their role; the host's own checks are what hold.
+import type { FontCatalog, OnlinePreviewRequest } from '../../shared/properties/fonts/fontCatalog';
+import type { FontChangeRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../shared/properties/fonts/fontChanges';
 import type {
   FontInspection,
   FontInspectRequest,
@@ -35,6 +37,17 @@ export interface FontsHost {
   readonly preview: (request: FontSetupRequest) => Promise<FontsResult<FontPlan>>;
   readonly setUp: (request: FontSetupRequest) => Promise<FontsResult<FontsChanged>>;
   readonly revert: (request: FontRevertRequest) => Promise<FontsResult<FontsChanged>>;
+  /** A change to a font already set up, previewed as Review changes, then made. */
+  readonly previewChange: (request: FontChangeRequest) => Promise<FontsResult<FontPlan>>;
+  readonly change: (request: FontChangeRequest) => Promise<FontsResult<FontsChanged>>;
+  /** Puts back, or forgets, a change a crash left half written. */
+  readonly recover: (request: FontRecoverRequest) => Promise<FontsResult<FontsChanged>>;
+  /** Fontsource's list of families, downloaded by the host once the person agreed to contact Fontsource. */
+  readonly catalog: () => Promise<FontsResult<FontCatalog>>;
+  /** One face of a catalog family, as checked bytes. */
+  readonly onlinePreview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
+  /** A configured font's own files, to draw it in itself. */
+  readonly sample: (request: FontSampleRequest) => Promise<FontsResult<FontSample>>;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: FontsUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

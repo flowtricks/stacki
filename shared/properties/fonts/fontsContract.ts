@@ -73,7 +73,7 @@ export const FONTS_CONFIG = ['plain', 'none', 'code', 'missing', 'unreadable'] a
 /** `plain`: a written-out `fonts` list. `none`: the config lists no fonts. `code`: built by code. */
 export type FontsConfigKind = (typeof FONTS_CONFIG)[number];
 
-export const OTHER_SETUP_KINDS = ['font-face', 'google-link', 'fontsource-package', 'loose-file'] as const;
+export const OTHER_SETUP_KINDS = ['font-face', 'google-link', 'fontsource-package', 'loose-file', 'tailwind-theme'] as const;
 /** Fonts found outside Astro's font system, shown as they are and never rewritten unless asked. */
 export type OtherSetupKind = (typeof OTHER_SETUP_KINDS)[number];
 
@@ -82,6 +82,31 @@ export interface OtherSetup {
   /** The family, when the setup names one. */
   readonly family: string | undefined;
   readonly file: string;
+  /** Whether "Move to Astro fonts" can set this one up (fontMigrate.ts); the rest stay look-only. */
+  readonly movable: boolean;
+}
+
+export const ROLE_PURPOSES = ['heading', 'body', 'code', 'display', 'other'] as const;
+/** What a role variable is for, read from its name (`--heading-family` → heading), for plain words on the cards. */
+export type RolePurpose = (typeof ROLE_PURPOSES)[number];
+
+/** A CSS variable that names a font for a part of the site (`--primary-family`), as the editor can see it. */
+export interface FontRoleView {
+  readonly variable: string;
+  readonly purpose: RolePurpose;
+  /** Where it is declared; undefined when nothing declares it. */
+  readonly file: string | undefined;
+  readonly line: number | undefined;
+  /** The configured font's variable it points at, directly or through other roles. */
+  readonly target: string | undefined;
+  /** Whether "Use this font for…" can rewrite it (one plain declaration, fontRoles.ts); else "Set in code". */
+  readonly editable: boolean;
+}
+
+/** How often the site's styles ask for a weight (`font-weight: 700`, `bold`, Tailwind's `font-bold`). */
+export interface WeightUse {
+  readonly weight: number;
+  readonly uses: number;
 }
 
 /** A component or layout that writes the pages' `<head>`, where `<Font>` tags go. */
@@ -132,6 +157,12 @@ export interface FontsState {
   readonly folder: string;
   /** Undefined when a setup may be made. */
   readonly block: FontsBlock | undefined;
+  readonly roles: readonly FontRoleView[];
+  readonly weightUses: readonly WeightUse[];
+  /** Places asking for italic (`font-style: italic`, `<em>` excluded). */
+  readonly italicUses: number;
+  /** Files an earlier change left half written (a crash midway); undefined when there is none. */
+  readonly unfinished: readonly string[] | undefined;
 }
 
 export const FONT_REFUSALS = ['not-font', 'collection', 'too-large', 'mismatch', 'damaged', 'unreadable', 'batch-full'] as const;
@@ -196,7 +227,7 @@ export interface FontSetupRequest {
   readonly source: FontSource;
 }
 
-export const FONT_CHANGE_KINDS = ['add-file', 'edit-config', 'edit-head'] as const;
+export const FONT_CHANGE_KINDS = ['add-file', 'remove-file', 'edit-config', 'edit-head', 'edit-css'] as const;
 export type FontChangeKind = (typeof FONT_CHANGE_KINDS)[number];
 
 /** One file a setup writes, shown before it is made. */
@@ -205,10 +236,27 @@ export interface FontChangeView {
   readonly file: string;
   /** What is added, as code, for the code-highlighted preview; undefined for a font file. */
   readonly added: string | undefined;
+  /** What is taken out, as code; undefined when nothing is. */
+  readonly removed: string | undefined;
+}
+
+export const FONT_NOTE_KINDS = ['css-use', 'weight-in-use', 'italic-in-use', 'old-setup-stays', 'file-kept'] as const;
+/** Something a change does not touch but the person should know: styles that still name the font, weights in use. */
+export type FontNoteKind = (typeof FONT_NOTE_KINDS)[number];
+
+export interface FontNote {
+  readonly kind: FontNoteKind;
+  /** A file, a weight or a family, by kind. */
+  readonly subject: string;
+  readonly file: string | undefined;
+  readonly line: number | undefined;
+  /** How many places, for the weight notes. */
+  readonly count: number;
 }
 
 export interface FontPlan {
   readonly changes: readonly FontChangeView[];
+  readonly notes: readonly FontNote[];
 }
 
 export const FONT_ERROR_CODES = [
@@ -225,6 +273,11 @@ export const FONT_ERROR_CODES = [
   'unreadable',
   'undo-gone',
   'filesystem',
+  'set-in-code',
+  'last-weight',
+  'online-unreachable',
+  'online-unexpected',
+  'nothing-to-recover',
 ] as const;
 export type FontErrorCode = (typeof FONT_ERROR_CODES)[number];
 
@@ -274,7 +327,7 @@ export function bounded<T>(max: number, parse: (input: unknown) => T): (input: u
   };
 }
 
-function familyName(input: unknown): string {
+export function familyName(input: unknown): string {
   const value = text(input);
   if (!isFamilyName(value)) {
     throw new Error('A family name is short plain text');
@@ -282,7 +335,7 @@ function familyName(input: unknown): string {
   return value;
 }
 
-function cssVariable(input: unknown): string {
+export function cssVariable(input: unknown): string {
   const value = text(input);
   if (!isCssVariable(value)) {
     throw new Error('A CSS variable starts with -- and holds letters, digits and dashes');
@@ -316,7 +369,7 @@ function weightText(input: unknown): string {
   return value;
 }
 
-function onlineWeight(input: unknown): number {
+export function onlineWeight(input: unknown): number {
   const value = count(input);
   if (value < 100 || value > 900 || value % 100 !== 0) {
     throw new Error('An online weight is a hundred from 100 to 900');
@@ -332,16 +385,16 @@ function subset(input: unknown): string {
   return value;
 }
 
-const parseFace = (input: unknown): UploadFace => {
+export const parseUploadFace = (input: unknown): UploadFace => {
   const value = record(input);
   return { token: digest(value['token']), weight: weightText(value['weight']), style: oneOf(FONT_STYLES)(value['style']) };
 };
 
-function parseSource(input: unknown): FontSource {
+export function parseFontSource(input: unknown): FontSource {
   const value = record(input);
   const kind = oneOf(['upload', 'online'])(value['kind']);
   if (kind === 'upload') {
-    const faces = bounded(FONT_LIMITS.batchFilesMax, parseFace)(value['faces']);
+    const faces = bounded(FONT_LIMITS.batchFilesMax, parseUploadFace)(value['faces']);
     if (faces.length === 0) {
       throw new Error('An upload has at least one file');
     }
@@ -364,7 +417,7 @@ export function parseFontSetupRequest(input: unknown): FontSetupRequest {
     fallback: oneOf(FALLBACKS)(value['fallback']),
     preload: boolean(value['preload']),
     head: optional(projectFile)(value['head']),
-    source: parseSource(value['source']),
+    source: parseFontSource(value['source']),
   };
 }
 

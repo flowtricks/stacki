@@ -15,7 +15,18 @@ type Update = (change: (current: AddDraft) => AddDraft) => void;
 
 const NO_TAG = '';
 
-export function SetupFields({ state, draft, update }: { readonly state: FontsState; readonly draft: AddDraft; readonly update: Update }) {
+/** `replace` keeps the font's own variable and `<Font>` tags, so only its name and backup are asked. */
+export function SetupFields({
+  state,
+  draft,
+  update,
+  mode,
+}: {
+  readonly state: FontsState;
+  readonly draft: AddDraft;
+  readonly update: Update;
+  readonly mode: 'add' | 'replace';
+}) {
   const translate = useTranslate();
   const [advanced, setAdvanced] = useState(draft.cssVariable !== undefined);
   const fallbacks = FALLBACKS.map((value) => ({
@@ -62,35 +73,41 @@ export function SetupFields({ state, draft, update }: { readonly state: FontsSta
           onChange={(fallback) => update((current) => ({ ...current, fallback }))}
         />
       </div>
-      <div className="fonts-field">
-        <span className="fonts-label">
-          {translate('fonts.setup.head')}
-          <InfoHint text={translate('fonts.setup.headHelp')} />
-        </span>
-        <Dropdown<string>
-          ariaLabel={translate('fonts.setup.head')}
-          value={draft.head ?? NO_TAG}
-          options={heads}
-          optionLayout="stacked"
-          onChange={(head) => update((current) => ({ ...current, head: head === NO_TAG ? undefined : head }))}
-        />
-      </div>
-      <div className="fonts-switch">
-        <span className="fonts-label">
-          {translate('fonts.setup.preload')}
-          <InfoHint text={translate('fonts.setup.preloadHelp')} />
-        </span>
-        <Switch
-          label={translate('fonts.setup.preload')}
-          checked={draft.preload}
-          onToggle={() => update((current) => ({ ...current, preload: !current.preload }))}
-        />
-      </div>
-      <button type="button" className="fonts-advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
-        <Chevron size={12} />
-        {translate('fonts.setup.advanced')}
-      </button>
-      {advanced && (
+      {mode === 'add' && (
+        <>
+          <div className="fonts-field">
+            <span className="fonts-label">
+              {translate('fonts.setup.head')}
+              <InfoHint text={translate('fonts.setup.headHelp')} />
+            </span>
+            <Dropdown<string>
+              ariaLabel={translate('fonts.setup.head')}
+              value={draft.head ?? NO_TAG}
+              options={heads}
+              optionLayout="stacked"
+              onChange={(head) => update((current) => ({ ...current, head: head === NO_TAG ? undefined : head }))}
+            />
+          </div>
+          <div className="fonts-switch">
+            <span className="fonts-label">
+              {translate('fonts.setup.preload')}
+              <InfoHint text={translate('fonts.setup.preloadHelp')} />
+            </span>
+            <Switch
+              label={translate('fonts.setup.preload')}
+              checked={draft.preload}
+              onToggle={() => update((current) => ({ ...current, preload: !current.preload }))}
+            />
+          </div>
+        </>
+      )}
+      {mode === 'add' && (
+        <button type="button" className="fonts-advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+          <Chevron size={12} />
+          {translate('fonts.setup.advanced')}
+        </button>
+      )}
+      {mode === 'add' && advanced && (
         <label className="fonts-field">
           <span className="fonts-label">
             {translate('fonts.setup.variable')}

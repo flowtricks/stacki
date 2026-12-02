@@ -4,7 +4,7 @@
 import { assert } from '../../core/assert';
 import type { ReceivedContent } from './fetchProblem';
 
-export const CONTENT_KINDS = ['csv', 'feed', 'html', 'image', 'json', 'text'] as const;
+export const CONTENT_KINDS = ['csv', 'feed', 'font', 'html', 'image', 'json', 'text'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 /** How many leading bytes the sniff reads. */
@@ -34,6 +34,14 @@ const RULES = {
     types: ['application/rss+xml', 'application/atom+xml', 'application/rdf+xml', 'application/xml', 'text/xml'],
     suffixes: ['+xml'],
     untypedAllowed: true,
+  },
+  // Web fonts: CDNs label WOFF2 `font/woff2`, older ones the `application/` forms or plain octet-stream; the bytes
+  // must start with the format's own tag either way.
+  font: {
+    accept: 'font/woff2, font/woff;q=0.9',
+    types: ['font/woff2', 'font/woff', 'application/font-woff2', 'application/font-woff', 'application/octet-stream'],
+    suffixes: [],
+    untypedAllowed: false,
   },
   html: { accept: 'text/html', types: ['text/html', 'application/xhtml+xml'], suffixes: [], untypedAllowed: false },
   image: {
@@ -100,6 +108,10 @@ function sniffAgrees(kind: ContentKind, mediaType: string | undefined, head: Uin
     }
     case 'image':
       return mediaType !== undefined && imageMagicMatches(mediaType, head);
+    case 'font': {
+      const tag = String.fromCharCode(...head.subarray(0, 4));
+      return tag === 'wOF2' || tag === 'wOFF';
+    }
     default: {
       const exhaustive: never = kind;
       return exhaustive;

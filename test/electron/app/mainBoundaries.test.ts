@@ -154,7 +154,9 @@ test('the complete channel inventory matches real main and terminal registration
   // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 365 in all.
   // The Site settings and Redirects screens add twelve (site: and redirects: read, preview, change, revert,
   // readSource and saveSource; electron/handlers/siteSettingsHandlers.ts), 377 in all.
-  assert.equal(harness.handlers.size, 377); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // Changing fonts already set up, recovery, online search and previews add six (fonts:previewChange, :change,
+  // :recover, :catalog, :onlinePreview and :sample; electron/handlers/fontHandlers.ts), 383 in all.
+  assert.equal(harness.handlers.size, 383); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

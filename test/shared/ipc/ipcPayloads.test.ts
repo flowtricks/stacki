@@ -295,6 +295,12 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     },
   },
   'fonts:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'fonts:previewChange': { projectPath: '/site', request: { kind: 'remove', revision: 'a'.repeat(64), cssVariable: '--font-inter', deleteFiles: false } },
+  'fonts:change': { projectPath: '/site', request: { kind: 'connect', revision: 'a'.repeat(64), role: '--primary-family', cssVariable: '--font-inter' } },
+  'fonts:recover': { projectPath: '/site', request: { action: 'undo' } },
+  'fonts:catalog': { projectPath: '/site' },
+  'fonts:onlinePreview': { projectPath: '/site', request: { id: 'inter', subset: 'latin', weight: 400, style: 'normal' } },
+  'fonts:sample': { projectPath: '/site', request: { cssVariable: '--font-inter', online: false } },
   'site:read': { projectPath: '/site' },
   'site:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ field: 'base', value: '/docs' }] } },
   'site:change': {

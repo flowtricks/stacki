@@ -1,7 +1,8 @@
 // Font files a person dropped or chose, checked and held until they confirm a setup. Nothing enters the
 // project here: each file is read once, within the approved limits (20 MB a file, 20 files and 100 MB a
 // batch), its contents checked to be the font its name says, and its bytes kept under their digest. A setup
-// names files by that digest only, so it can never write bytes the person was not shown.
+// names files by that digest only, so it can never write bytes the person was not shown. The tables are read in a
+// separate process with a time limit (fontReader.ts), so a hostile file cannot stall or crash the app.
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -10,7 +11,7 @@ import { toDigest, type Digest } from '../../../shared/core/brand';
 import { formatOfName, formatsAgree, type FontFormat } from '../../../shared/properties/fonts/fontFormat';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontFileInspection, FontInspection, FontRefusal } from '../../../shared/properties/fonts/fontsContract';
-import { readFontMetadata } from './fontMetadata';
+import type { FontReader } from './fontReader';
 
 export interface StagedFont {
   readonly digest: Digest;
@@ -60,7 +61,10 @@ export type ExistingFonts = readonly { readonly file: string; readonly bytes: nu
 export class FontStaging {
   private readonly staged = new Map<Digest, StagedFont>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly reader: FontReader,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   private forgetOld(): void {
     const cutoff = this.now() - FONT_LIMITS.stagedMsMax;
@@ -76,7 +80,7 @@ export class FontStaging {
     return this.staged.get(digest);
   }
 
-  inspect(paths: readonly string[], existing: ExistingFonts): FontInspection {
+  async inspect(paths: readonly string[], existing: ExistingFonts): Promise<FontInspection> {
     this.forgetOld();
     let remaining: number = FONT_LIMITS.batchBytesMax;
     const files: FontFileInspection[] = [];
@@ -86,7 +90,7 @@ export class FontStaging {
         files.push({ kind: 'refused', name, reason: 'batch-full' });
         continue;
       }
-      const inspected = this.inspectOne(file, name, remaining, existing);
+      const inspected = await this.inspectOne(file, name, remaining, existing);
       remaining -= inspected.kind === 'ready' ? inspected.bytes : 0;
       files.push(inspected);
     }
@@ -94,7 +98,7 @@ export class FontStaging {
     return { files };
   }
 
-  private inspectOne(file: string, name: string, remaining: number, existing: ExistingFonts): FontFileInspection {
+  private async inspectOne(file: string, name: string, remaining: number, existing: ExistingFonts): Promise<FontFileInspection> {
     const named = formatOfName(name);
     if (named === 'collection') {
       return { kind: 'refused', name, reason: 'collection' };
@@ -106,9 +110,9 @@ export class FontStaging {
     if (read.kind === 'refused') {
       return { kind: 'refused', name, reason: read.reason };
     }
-    const metadata = readFontMetadata(read.bytes);
+    const metadata = await this.reader(read.bytes);
     if (metadata.kind !== 'font') {
-      return { kind: 'refused', name, reason: metadata.kind === 'collection' ? 'collection' : metadata.kind === 'damaged' ? 'damaged' : 'not-font' };
+      return { kind: 'refused', name, reason: refusalOf(metadata.kind) };
     }
     if (!formatsAgree(named, metadata.metadata.format)) {
       return { kind: 'refused', name, reason: 'mismatch' };
@@ -117,5 +121,21 @@ export class FontStaging {
     this.staged.set(digest, { digest, name, format: metadata.metadata.format, bytes: read.bytes, stagedMs: this.now() });
     const same = existing.find((each) => each.bytes === read.bytes.length && each.digest() === digest);
     return { kind: 'ready', token: digest, name, bytes: read.bytes.length, ...metadata.metadata, existing: same?.file };
+  }
+}
+
+function refusalOf(kind: 'collection' | 'not-font' | 'damaged' | 'timeout'): FontRefusal {
+  switch (kind) {
+    case 'collection':
+      return 'collection';
+    case 'not-font':
+      return 'not-font';
+    case 'damaged':
+    case 'timeout':
+      return 'damaged';
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
   }
 }

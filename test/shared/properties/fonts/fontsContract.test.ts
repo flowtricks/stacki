@@ -92,11 +92,15 @@ const STATE = {
     },
     { kind: 'code', position: 1 },
   ],
-  other: [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff' }],
+  other: [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false }],
   heads: [{ file: 'src/layouts/Base.astro', pages: 3, hasFontTag: true }],
   problems: [{ code: 'tag-not-configured', subject: '--font-clash', file: 'src/layouts/Base.astro', line: 9, suggestion: undefined }],
   folder: 'src/assets/fonts',
   block: undefined,
+  roles: [{ variable: '--primary-family', purpose: 'body', file: 'src/styles/global.css', line: 1, target: '--font-inter', editable: true }],
+  weightUses: [{ weight: 700, uses: 12 }],
+  italicUses: 0,
+  unfinished: undefined,
 };
 
 test('a good state parses, and each bad shape of it is refused', () => {
@@ -114,6 +118,11 @@ test('a good state parses, and each bad shape of it is refused', () => {
     { ...STATE, heads: [{ file: '/abs.astro', pages: 1, hasFontTag: false }] },
     { ...STATE, folder: '' },
     { ...STATE, block: 'because' },
+    { ...STATE, other: [{ kind: 'loose-file', family: undefined, file: 'a.woff' }] },
+    { ...STATE, roles: [{ variable: '--x', purpose: 'everything', editable: true }] },
+    { ...STATE, weightUses: [{ weight: 1001, uses: 1 }] },
+    { ...STATE, italicUses: -1 },
+    { ...STATE, unfinished: ['../outside.css'] },
   ];
   for (const input of bad) {
     assert.throws(() => parseFontsState(input), JSON.stringify(input).slice(0, 120));
@@ -139,8 +148,12 @@ test('inspection, plan and result replies are parsed and bounded', () => {
   assert.throws(() => parseFontInspection({ files: [{ ...ready, format: 'eot' }] }));
   assert.throws(() => parseFontInspection({ files: [{ ...ready, axes: [{ tag: 'wght', min: 'a', max: 1 }] }] }));
   assert.throws(() => parseFontInspection({ files: [{ kind: 'refused', name: 'b', reason: 'cursed' }] }));
-  assert.deepEqual(parseFontPlan({ changes: [{ kind: 'edit-config', file: 'astro.config.mjs', added: '{}' }] }).changes.length, 1);
-  assert.throws(() => parseFontPlan({ changes: [{ kind: 'delete-everything', file: 'x' }] }));
+  assert.deepEqual(parseFontPlan({ changes: [{ kind: 'edit-config', file: 'astro.config.mjs', added: '{}' }], notes: [] }).changes.length, 1);
+  const note = { kind: 'weight-in-use', subject: '700', file: undefined, line: undefined, count: 12 };
+  assert.equal(parseFontPlan({ changes: [{ kind: 'remove-file', file: 'src/a.woff2' }], notes: [note] }).notes.length, 1);
+  assert.throws(() => parseFontPlan({ changes: [{ kind: 'delete-everything', file: 'x' }], notes: [] }));
+  assert.throws(() => parseFontPlan({ changes: [], notes: [{ ...note, kind: 'gossip' }] }));
+  assert.throws(() => parseFontPlan({ changes: [], notes: Array.from({ length: 201 }, () => note) }));
   assert.deepEqual(
     parseFontsResult({ ok: false, error: { code: 'changed' } }, () => 1),
     { ok: false, error: { code: 'changed' } },

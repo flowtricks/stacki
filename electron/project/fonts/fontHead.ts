@@ -92,3 +92,42 @@ export function addFontTag(text: string, tag: HeadTag): HeadEdit {
   const after = fontTagsOf({ file: 'head.astro', text: written }).filter((each) => each.cssVariable === tag.cssVariable).length;
   return after === before + 1 ? { kind: 'written', text: written, added } : { kind: 'refused' };
 }
+
+/**
+ * Takes out the `<Font>` tags that load one variable, each with its own line when it stands alone. Astro's import
+ * stays: other tags or code may use it, and an unused import builds fine. Refused when a tag for the variable is
+ * written in a way the reader does not recognise (it would be left behind).
+ */
+export function removeFontTags(text: string, cssVariable: string): HeadEdit {
+  assert(isCssVariable(cssVariable), 'Tags are removed by CSS variable');
+  const names = fontComponentNames(text);
+  const front = frontmatterOf(text);
+  const cuts: { start: number; end: number }[] = [];
+  const removed: string[] = [];
+  for (const name of names) {
+    const pattern = new RegExp(`<${name.replace(/\$/g, '\\$')}\\b([^>]*?)/?>`, 'g');
+    pattern.lastIndex = front.end;
+    for (let match = pattern.exec(text); match !== null && cuts.length < 64; match = pattern.exec(text)) {
+      const literal = /\bcssVariable\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/.exec(match[1] ?? '');
+      if ((literal?.[1] ?? literal?.[2] ?? literal?.[3]) !== cssVariable) {
+        continue;
+      }
+      let start = match.index;
+      let end = match.index + match[0].length;
+      const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+      const after = /^[ \t]*\r?\n/.exec(text.slice(end))?.[0];
+      if (/^[ \t]*$/.test(text.slice(lineStart, start)) && after !== undefined) {
+        start = lineStart;
+        end += after.length;
+      }
+      cuts.push({ start, end });
+      removed.push(match[0]);
+    }
+  }
+  if (cuts.length === 0) {
+    return { kind: 'refused' };
+  }
+  const written = cuts.sort((first, second) => second.start - first.start).reduce((out, cut) => out.slice(0, cut.start) + out.slice(cut.end), text);
+  const left = fontTagsOf({ file: 'head.astro', text: written }).filter((tag) => tag.cssVariable === cssVariable).length;
+  return left === 0 ? { kind: 'written', text: written, added: removed.join('\n') } : { kind: 'refused' };
+}

@@ -7,6 +7,7 @@ import {
   bounded,
   FONT_CHANGE_KINDS,
   FONT_ERROR_CODES,
+  FONT_NOTE_KINDS,
   FONT_PROBLEM_CODES,
   FONT_PROVIDERS,
   FONT_REFUSALS,
@@ -17,6 +18,7 @@ import {
   FONTS_SUPPORT,
   oneOf,
   OTHER_SETUP_KINDS,
+  ROLE_PURPOSES,
   parseFontFormat,
   projectFile,
   type FontAxis,
@@ -25,6 +27,9 @@ import {
   type FontFamilyView,
   type FontFileInspection,
   type FontInspection,
+  type FontNote,
+  type FontRoleView,
+  type WeightUse,
   type FontPlan,
   type FontProblem,
   type FontsChanged,
@@ -72,7 +77,12 @@ function parseFamily(input: unknown): FontFamilyView {
 
 function parseOther(input: unknown): OtherSetup {
   const value = record(input);
-  return { kind: oneOf(OTHER_SETUP_KINDS)(value['kind']), family: maybeText(value['family']), file: projectFile(value['file']) };
+  return {
+    kind: oneOf(OTHER_SETUP_KINDS)(value['kind']),
+    family: maybeText(value['family']),
+    file: projectFile(value['file']),
+    movable: boolean(value['movable']),
+  };
 }
 
 function parseHead(input: unknown): HeadView {
@@ -91,6 +101,27 @@ function parseProblem(input: unknown): FontProblem {
   };
 }
 
+function parseRole(input: unknown): FontRoleView {
+  const value = record(input);
+  return {
+    variable: text(value['variable']),
+    purpose: oneOf(ROLE_PURPOSES)(value['purpose']),
+    file: optional(projectFile)(value['file']),
+    line: maybeCount(value['line']),
+    target: maybeText(value['target']),
+    editable: boolean(value['editable']),
+  };
+}
+
+function parseWeightUse(input: unknown): WeightUse {
+  const value = record(input);
+  const weight = count(value['weight']);
+  if (weight < 1 || weight > 1000) {
+    throw new Error('A used weight is 1 to 1000');
+  }
+  return { weight, uses: count(value['uses']) };
+}
+
 export function parseFontsState(input: unknown): FontsState {
   const value = record(input);
   const support = record(value['support']);
@@ -105,6 +136,10 @@ export function parseFontsState(input: unknown): FontsState {
     problems: bounded(FONT_LIMITS.problemsMax, parseProblem)(value['problems']),
     folder: projectFile(value['folder']),
     block: optional(oneOf(FONTS_BLOCKS))(value['block']),
+    roles: bounded(FONT_LIMITS.rolesMax, parseRole)(value['roles']),
+    weightUses: bounded(FONT_LIMITS.valuesMax, parseWeightUse)(value['weightUses']),
+    italicUses: count(value['italicUses']),
+    unfinished: optional(bounded(FONT_LIMITS.batchFilesMax + 8, projectFile))(value['unfinished']),
   };
   assert(state.support.kind === 'supported' || state.block !== undefined, 'An Astro Stacki has not tested is look-only');
   return state;
@@ -151,11 +186,31 @@ export function parseFontInspection(input: unknown): FontInspection {
 
 function parseChange(input: unknown): FontChangeView {
   const value = record(input);
-  return { kind: oneOf(FONT_CHANGE_KINDS)(value['kind']), file: projectFile(value['file']), added: maybeText(value['added']) };
+  return {
+    kind: oneOf(FONT_CHANGE_KINDS)(value['kind']),
+    file: projectFile(value['file']),
+    added: maybeText(value['added']),
+    removed: maybeText(value['removed']),
+  };
+}
+
+function parseNote(input: unknown): FontNote {
+  const value = record(input);
+  return {
+    kind: oneOf(FONT_NOTE_KINDS)(value['kind']),
+    subject: text(value['subject']),
+    file: optional(projectFile)(value['file']),
+    line: maybeCount(value['line']),
+    count: count(value['count']),
+  };
 }
 
 export function parseFontPlan(input: unknown): FontPlan {
-  return { changes: bounded(FONT_LIMITS.batchFilesMax + 4, parseChange)(record(input)['changes']) };
+  const value = record(input);
+  return {
+    changes: bounded(FONT_LIMITS.changesMax, parseChange)(value['changes']),
+    notes: bounded(FONT_LIMITS.notesMax, parseNote)(value['notes']),
+  };
 }
 
 export function parseFontsChanged(input: unknown): FontsChanged {

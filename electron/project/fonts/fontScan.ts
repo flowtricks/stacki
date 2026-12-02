@@ -34,6 +34,13 @@ export interface FontScan {
   /** Google Fonts links and Fontsource imports outside CSS: in `.astro`, script and HTML files. */
   readonly linked: readonly { readonly file: string; readonly kind: 'google-link' | 'fontsource-package'; readonly family: string | undefined }[];
   readonly fontFiles: readonly FontFileOnDisk[];
+  /** Custom properties set outside stylesheets (`style="--x: …"` in templates): defined, though CSS does not show it. */
+  readonly inlineVariables: ReadonlySet<string>;
+  /** Weights and italic asked for in templates: Tailwind's `font-bold`, `<strong>` and `<b>`, `italic`. */
+  readonly templateWeights: ReadonlyMap<number, number>;
+  readonly templateItalic: number;
+  /** A Tailwind JavaScript config that sets `fontFamily`: shown, never rewritten. */
+  readonly tailwind: readonly { readonly file: string; readonly family: string | undefined }[];
   readonly support: FontsSupport;
   readonly revision: Digest;
 }
@@ -65,10 +72,29 @@ export function installedAstro(root: string): string | undefined {
   }
 }
 
+/** The families one Google Fonts link asks for: every `family=` of it, without the weights after `:`. */
+export function googleFamilies(url: string): readonly string[] {
+  const families: string[] = [];
+  for (const match of url.matchAll(/[?&]family=([^&:"'\s)]+)/g)) {
+    let name: string;
+    try {
+      name = decodeURIComponent((match[1] ?? '').replace(/\+/g, ' '));
+    } catch {
+      continue;
+    }
+    if (name.length > 0 && name.length <= FONT_LIMITS.nameCharsMax && families.length < 16) {
+      families.push(name);
+    }
+  }
+  return families;
+}
+
 function linkedFonts(file: string, text: string): FontScan['linked'] {
   const found: { file: string; kind: 'google-link' | 'fontsource-package'; family: string | undefined }[] = [];
-  for (const match of text.matchAll(/fonts\.googleapis\.com\/css2?\?family=([^"'&:;)\s]+)/g)) {
-    found.push({ file, kind: 'google-link', family: decodeURIComponent((match[1] ?? '').replace(/\+/g, ' ')).slice(0, FONT_LIMITS.nameCharsMax) });
+  for (const match of text.matchAll(/fonts\.googleapis\.com\/css2?\?[^"'`)\s]+/g)) {
+    for (const family of googleFamilies(match[0].replaceAll('&amp;', '&'))) {
+      found.push({ file, kind: 'google-link', family });
+    }
   }
   for (const match of text.matchAll(/['"]@fontsource(?:-variable)?\/([a-z0-9-]+)/g)) {
     const slug = match[1] ?? '';
@@ -101,6 +127,9 @@ export function scanFonts(root: string): FontScan {
   const cssSources: CssSource[] = [];
   const linked: FontScan['linked'][number][] = [];
   const fontFiles: FontFileOnDisk[] = [];
+  const inlineVariables = new Set<string>();
+  const templateWeights = new Map<number, number>();
+  let templateItalic = 0;
   for (const file of walked) {
     const format = formatOfName(file);
     if (format !== undefined && format !== 'collection') {
@@ -120,11 +149,14 @@ export function scanFonts(root: string): FontScan {
     }
     hash.update(`\0${file}\0${read.text}`);
     linked.push(...linkedFonts(file, read.text));
+    if (!file.endsWith('.css')) {
+      templateItalic += readTemplate(read.text, inlineVariables, templateWeights);
+    }
     if (file.endsWith('.astro')) {
       astroFiles.push({ file, text: read.text });
       cssSources.push(...styleBlocks(file, read.text));
     } else if (file.endsWith('.css')) {
-      cssSources.push({ file, css: read.text, lineOffset: 0 });
+      cssSources.push({ file, css: read.text, lineOffset: 0, offset: 0 });
     }
   }
   const tags = astroFiles.flatMap(fontTagsOf).slice(0, FONT_LIMITS.usesMax);
@@ -144,7 +176,68 @@ export function scanFonts(root: string): FontScan {
     );
   const support = supportOf(installedAstro(root));
   hash.update(`\0astro\0${support.version ?? ''}`);
-  return { root, ...config, tags, heads, css: readCssFacts(cssSources), linked, fontFiles, support, revision: toDigest(hash.digest('hex')) };
+  const tailwind = tailwindFonts(root);
+  for (const each of tailwind) {
+    hash.update(`\0${each.file}\0${each.family ?? ''}`);
+  }
+  return {
+    root,
+    ...config,
+    tags,
+    heads,
+    css: readCssFacts(cssSources),
+    linked,
+    fontFiles,
+    inlineVariables,
+    templateWeights,
+    templateItalic,
+    tailwind,
+    support,
+    revision: toDigest(hash.digest('hex')),
+  };
+}
+
+const TAILWIND_WEIGHTS: ReadonlyMap<string, number> = new Map([
+  ['thin', 100],
+  ['extralight', 200],
+  ['light', 300],
+  ['normal', 400],
+  ['medium', 500],
+  ['semibold', 600],
+  ['bold', 700],
+  ['extrabold', 800],
+  ['black', 900],
+]);
+
+/** What a template says about fonts outside CSS; returns how often it asks for italic. */
+function readTemplate(text: string, inline: Set<string>, weights: Map<number, number>): number {
+  for (const match of text.matchAll(/(--[A-Za-z][A-Za-z0-9_-]*)\s*:/g)) {
+    if (inline.size < FONT_LIMITS.usesMax) {
+      inline.add(match[1] ?? '');
+    }
+  }
+  const add = (weight: number, count: number): void => {
+    weights.set(weight, (weights.get(weight) ?? 0) + count);
+  };
+  for (const match of text.matchAll(/\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/g)) {
+    add(TAILWIND_WEIGHTS.get(match[1] ?? '') ?? 400, 1);
+  }
+  add(700, [...text.matchAll(/<(?:strong|b)[\s>]/g)].length);
+  return [...text.matchAll(/\bclass(?:Name)?=["'][^"']*\bitalic\b/g)].length;
+}
+
+const TAILWIND_CONFIGS = ['tailwind.config.js', 'tailwind.config.cjs', 'tailwind.config.mjs', 'tailwind.config.ts'] as const;
+
+/** A Tailwind JavaScript config's `fontFamily`, read as text: code that is shown, never run or rewritten. */
+function tailwindFonts(root: string): FontScan['tailwind'] {
+  for (const file of TAILWIND_CONFIGS) {
+    const read = readProjectFile(root, file);
+    if (read.kind === 'text' && /\bfontFamily\s*:/.test(read.text)) {
+      const family = /\bfontFamily\s*:\s*\{[^}]*?:\s*\[\s*['"]([^'"]{1,100})['"]/.exec(read.text)?.[1];
+      return [{ file, family }];
+    }
+  }
+  return [];
 }
 
 // `"@/*": ["./src/*"]` in tsconfig.json's paths: the prefixes Astro projects commonly import through.

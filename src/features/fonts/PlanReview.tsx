@@ -1,27 +1,70 @@
-// Every change a setup makes, before it is made: the font files it adds, the entry it appends to astro.config
-// and the tag it adds to the head component, the code shown highlighted. "Added" here is what will be
-// written; whether the site then builds is only known once a build has run, and the screen says so.
-import type { FontChangeView, FontPlan } from '../../../shared/properties/fonts/fontsContract';
+// Every change, before it is made: the font files it adds or deletes, the code it adds to or takes out of
+// astro.config, a head component or a stylesheet, highlighted; then what it leaves alone but the person should
+// know (styles that still name a removed font, weights the site uses that a change takes away, an older setup
+// that still loads). "Added" is what will be written; whether the site then builds is only known once a build
+// has run, and the tip says so.
+import type { FontChangeView, FontNote, FontPlan } from '../../../shared/properties/fonts/fontsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { MessageKey } from '../../lib/i18n/localeContext';
 import { CodeBlock } from '../../ui/CodeBlock';
 import InfoHint from '../../ui/InfoHint';
+import { WarningTriangleIcon } from '../../ui/Icons';
+import { weightWord } from './fontWords';
+
+const TITLE_KEYS: Readonly<Record<FontChangeView['kind'], MessageKey>> = {
+  'add-file': 'fonts.review.addFile',
+  'remove-file': 'fonts.review.removeFile',
+  'edit-config': 'fonts.review.editConfig',
+  'edit-head': 'fonts.review.editHead',
+  'edit-css': 'fonts.review.editCss',
+};
+
+function languageOf(change: FontChangeView): 'astro' | 'css' | 'javascript' {
+  return change.kind === 'edit-head' ? 'astro' : change.kind === 'edit-css' ? 'css' : 'javascript';
+}
 
 function ChangeRow({ change }: { readonly change: FontChangeView }) {
   const translate = useTranslate();
-  const title =
-    change.kind === 'add-file'
-      ? translate('fonts.review.addFile', { file: change.file })
-      : change.kind === 'edit-config'
-        ? translate('fonts.review.editConfig', { file: change.file })
-        : translate('fonts.review.editHead', { file: change.file });
+  // An edit that also takes code out is a change, not an addition.
+  const key = change.kind === 'edit-config' && change.removed !== undefined ? 'fonts.review.editCss' : TITLE_KEYS[change.kind];
+  const title = translate(key, { file: change.file });
   return (
     <div className="fonts-change" data-change={change.kind}>
       <span className="fonts-change-title">{title}</span>
+      {change.removed !== undefined && (
+        <div className="fonts-change-code" data-code="removed">
+          <span className="fonts-change-tag">{translate('fonts.review.takesOut')}</span>
+          <CodeBlock text={change.removed} language={languageOf(change)} className="seo-preview" label={title} />
+        </div>
+      )}
       {change.added !== undefined && (
-        <CodeBlock text={change.added} language={change.kind === 'edit-head' ? 'astro' : 'javascript'} className="seo-preview" label={title} />
+        <div className="fonts-change-code" data-code="added">
+          {change.removed !== undefined && <span className="fonts-change-tag">{translate('fonts.review.puts')}</span>}
+          <CodeBlock text={change.added} language={languageOf(change)} className="seo-preview" label={title} />
+        </div>
       )}
     </div>
   );
+}
+
+function noteText(translate: ReturnType<typeof useTranslate>, note: FontNote): string {
+  const where = note.file === undefined ? '' : `${note.file.split('/').at(-1) ?? note.file}${note.line === undefined ? '' : `:${note.line}`}`;
+  switch (note.kind) {
+    case 'css-use':
+      return translate('fonts.note.cssUse', { subject: note.subject, where });
+    case 'weight-in-use':
+      return translate('fonts.note.weightInUse', { weight: weightWord(translate, Number(note.subject)), count: note.count });
+    case 'italic-in-use':
+      return translate('fonts.note.italicInUse', { count: note.count });
+    case 'old-setup-stays':
+      return translate('fonts.note.oldSetupStays', { family: note.subject, where });
+    case 'file-kept':
+      return translate('fonts.note.fileKept', { where });
+    default: {
+      const exhaustive: never = note.kind;
+      return exhaustive;
+    }
+  }
 }
 
 export function PlanReview({ plan }: { readonly plan: FontPlan }) {
@@ -34,6 +77,12 @@ export function PlanReview({ plan }: { readonly plan: FontPlan }) {
       </span>
       {plan.changes.map((change) => (
         <ChangeRow key={`${change.kind}:${change.file}`} change={change} />
+      ))}
+      {plan.notes.map((note, index) => (
+        <div key={`${note.kind}:${note.subject}:${note.file ?? ''}:${note.line ?? index}`} className="fonts-note" data-note={note.kind}>
+          <WarningTriangleIcon size={12} />
+          <span>{noteText(translate, note)}</span>
+        </div>
       ))}
     </div>
   );

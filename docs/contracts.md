@@ -1071,6 +1071,33 @@ defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
   Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
 - **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
 
+## Settings panel: Fonts
+
+Settings > Fonts on Desktop, behind `panel:fonts` (not in the client defaults). Feature map: `docs/fonts.md`.
+
+- **Contracts.** `shared/properties/fonts/fontsContract.ts` (state, setup requests), `fontChanges.ts` (change,
+  recovery and sample requests; sample replies), `fontCatalog.ts` (the Fontsource catalog, its parser and bounds,
+  preview requests), `fontsReplies.ts` (reply parsers). Bounds: `fontLimits.ts`, `CATALOG_LIMITS`, `SAMPLE_LIMITS`.
+- **Channels** (`electron/handlers/fontHandlers.ts`), twelve: `fonts:read`, `:inspect`, `:choose`, `:preview`,
+  `:setUp`, `:revert`, `:previewChange`, `:change`, `:recover`, `:catalog`, `:onlinePreview`, `:sample`. Every payload
+  names the open project (`assertInProject`) and is parsed by the request parsers above; every reply is parsed in
+  `src/ipc/fontsBridge.ts` before the screen sees it.
+- **Requests.** A change names a font by its CSS variable and carries the `revision` it was made from; which files
+  it writes follows from the project. A setup names staged uploads by digest. An online preview names a catalog id,
+  character set, weight and style; the host builds the one CDN link from them. Font bytes (samples, previews) arrive
+  as bounded `Uint8Array`s that start like a font, and are drawn with `FontFace` from memory.
+- **Writes.** One step per change: new font files first, text (astro.config, head components, stylesheets) through
+  the document actors next, deletions last, each only while it holds its "before"; put back in reverse on a part
+  failure; noted in the recovery journal (app data, not the project) before the first write. Undo and redo run the
+  same step (`fonts:revert { token, direction }`, 32 kept); `fonts:recover { action }` puts back or forgets a change
+  a crash left half written.
+- **Network.** `fonts:catalog` and `fonts:onlinePreview` reach only `api.fontsource.org` and `cdn.jsdelivr.net`
+  through `safeFetch` (docs/safe-fetch.md); the screen calls them only after the person agreed once.
+- **Permissions.** Reading, search and samples need `panel:fonts`; inspecting files needs `panel:assets` too; every
+  change needs `panel:fonts`, `code:edit` and `panel:assets`. Desktop passes every permission; the screen offers
+  only what a previewed role allows.
+- **Studio** shows no Fonts screen; only the shared contract files are in `studio/scripts/shared-source.json`.
+
 ## Required gate
 
 Run `env -u ELECTRON_RUN_AS_NODE npm test` before merging. The gate cleans and

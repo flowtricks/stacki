@@ -165,6 +165,12 @@ interface InvokeChannels {
   readonly previewFontSetup: 'fonts:preview';
   readonly setUpFont: 'fonts:setUp';
   readonly revertFonts: 'fonts:revert';
+  readonly previewFontChange: 'fonts:previewChange';
+  readonly changeFont: 'fonts:change';
+  readonly recoverFonts: 'fonts:recover';
+  readonly fontCatalog: 'fonts:catalog';
+  readonly previewOnlineFont: 'fonts:onlinePreview';
+  readonly fontSample: 'fonts:sample';
   readonly readSiteSettings: 'site:read';
   readonly previewSiteSettings: 'site:preview';
   readonly changeSiteSettings: 'site:change';

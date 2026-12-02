@@ -11,7 +11,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import test from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
-import { FontService } from '#dist/electron/project/fonts/fontService.js';
+import type { FontService } from '#dist/electron/project/fonts/fontService.js';
+import { testFontService } from '../../../helpers/fontServiceHost.ts';
 import type { FontFilePort } from '#dist/electron/project/fonts/fontStore.js';
 import { parseFontInspection, parseFontsChanged, parseFontsState } from '#dist/shared/properties/fonts/fontsReplies.js';
 import type { FontSetupRequest, FontsResult, FontsState } from '#dist/shared/properties/fonts/fontsContract.js';
@@ -105,7 +106,7 @@ function chosen(root: string, name: string, bytes: Buffer): string {
 
 test('the finder explains FontFamilyNotFound and the other mismatches, and says only what it can stand behind', () => {
   const root = project();
-  const state = read(new FontService({ port: plainFontPort }), root);
+  const state = read(testFontService({ port: plainFontPort }), root);
   assert.equal(state.block, undefined);
   assert.deepEqual(state.support, { kind: 'supported', version: '7.4.13' });
   const problems = state.problems.map((problem) => [problem.code, problem.subject, problem.file, problem.line]);
@@ -122,7 +123,7 @@ test('the finder explains FontFamilyNotFound and the other mismatches, and says 
     ['tag:src/layouts/Base.astro:8', 'css:src/styles/global.css:1', 'css:src/styles/global.css:2'],
   );
   assert.deepEqual(state.heads, [{ file: 'src/layouts/Base.astro', pages: 1, hasFontTag: true }]);
-  assert.deepEqual(state.other, [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff' }]);
+  assert.deepEqual(state.other, [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false }]);
   assert.equal(state.folder, 'src/assets/fonts');
 });
 
@@ -131,7 +132,7 @@ test('a close name is suggested, a missing file is found, and code stops the che
     'src/layouts/Base.astro': LAYOUT.replace('--font-clash', '--font-intr').replace('<Font cssVariable="--font-inter" />', '<Font cssVariable={name} />'),
   });
   fs.rmSync(path.join(root, 'src/assets/fonts/inter.woff2'));
-  const state = read(new FontService({ port: plainFontPort }), root);
+  const state = read(testFontService({ port: plainFontPort }), root);
   const byCode = new Map(state.problems.map((problem) => [problem.code, problem]));
   assert.equal(byCode.get('tag-not-configured')?.suggestion, '--font-inter');
   assert.ok(byCode.has('tag-computed'));
@@ -139,7 +140,7 @@ test('a close name is suggested, a missing file is found, and code stops the che
   // With a tag built by code, no font can be called "not loaded on any page".
   assert.equal(byCode.has('no-tag'), false);
   const coded = read(
-    new FontService({ port: plainFontPort }),
+    testFontService({ port: plainFontPort }),
     project({ 'astro.config.mjs': "import { defineConfig } from 'astro/config';\nexport default defineConfig({ fonts: brand });\n" }),
   );
   assert.equal(coded.block, 'config-code');
@@ -151,7 +152,7 @@ test('a close name is suggested, a missing file is found, and code stops the che
 
 test('an Astro that was not tested, or none, is look-only', () => {
   const old = project({ 'node_modules/astro/package.json': '{ "version": "5.12.0" }' });
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   assert.equal(read(service, old).block, 'untested-astro');
   const none = project();
   fs.rmSync(path.join(none, 'node_modules'), { recursive: true });
@@ -171,15 +172,15 @@ test('an Astro that was not tested, or none, is look-only', () => {
   assert.deepEqual(contents(none), before);
 });
 
-test('an upload repairs FontFamilyNotFound: files, config and tag written, then one undo takes them all back', () => {
+test('an upload repairs FontFamilyNotFound: files, config and tag written, then one undo takes them all back', async () => {
   const root = project({ 'src/layouts/Base.astro': LAYOUT.replace('    <Font cssVariable="--font-clash" />\n', '') });
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const before = contents(root);
   const inspection = parseFontInspection(
     JSON.parse(
       JSON.stringify(
         value(
-          service.inspect(
+          await service.inspect(
             root,
             {
               paths: [
@@ -250,9 +251,9 @@ test('an upload repairs FontFamilyNotFound: files, config and tag written, then 
   assert.equal(fs.readFileSync(path.join(root, 'src/layouts/Base.astro'), 'utf8').includes('--font-clash" preload'), true);
 });
 
-test('an online font writes its entry and tag, and an identical upload reuses the file already there', () => {
+test('an online font writes its entry and tag, and an identical upload reuses the file already there', async () => {
   const root = project();
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   let state = read(service, root);
   const online: FontSetupRequest = {
     revision: state.revision,
@@ -271,8 +272,9 @@ test('an online font writes its entry and tag, and an identical upload reuses th
   );
   const family = state.families.find((each) => each.kind === 'family' && each.cssVariable === '--font-roboto-slab');
   assert.ok(family?.kind === 'family' && family.provider === 'fontsource');
-  const copy = value(service.inspect(root, { paths: [chosen(root, 'again.woff2', fs.readFileSync(path.join(root, 'src/assets/fonts/inter.woff2')))] }, ALL))
-    .files[0];
+  const copy = value(
+    await service.inspect(root, { paths: [chosen(root, 'again.woff2', fs.readFileSync(path.join(root, 'src/assets/fonts/inter.woff2')))] }, ALL),
+  ).files[0];
   assert.ok(copy?.kind === 'ready');
   const plan = value(
     service.preview(
@@ -297,7 +299,7 @@ test('an online font writes its entry and tag, and an identical upload reuses th
 
 test('a stale revision, a taken variable, an unknown head or expired files are refused with nothing written', () => {
   const root = project();
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const state = read(service, root);
   const before = contents(root);
   const base: FontSetupRequest = {
@@ -327,7 +329,7 @@ test('a head the tag has no safe place in is refused, and the config is left as 
     'src/components/Head.astro': '<title>Hi</title>\n<meta charset="utf-8">\n',
     'src/layouts/Base.astro': '<html><body><slot /></body></html>\n',
   });
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const state = read(service, root);
   assert.deepEqual(
     state.heads.map((head) => head.file),
@@ -351,7 +353,7 @@ test('a head the tag has no safe place in is refused, and the config is left as 
   assert.deepEqual(contents(shadowed), before);
 });
 
-test('a step that fails part way puts back what it wrote, and an undo over an edited file is refused', () => {
+test('a step that fails part way puts back what it wrote, and an undo over an edited file is refused', async () => {
   const root = project();
   const before = contents(root);
   // The port fails the second text write (the head), after the font file and config are written.
@@ -367,9 +369,9 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
       },
     };
   };
-  const service = new FontService({ port: failing });
+  const service = testFontService({ port: failing });
   const state = read(service, root);
-  const upload = value(service.inspect(root, { paths: [chosen(root, 'a.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
+  const upload = value(await service.inspect(root, { paths: [chosen(root, 'a.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
   assert.ok(upload?.kind === 'ready');
   const request: FontSetupRequest = {
     revision: state.revision,
@@ -383,8 +385,8 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
   assert.equal(code(service.setUp(root, request, ALL)), 'filesystem');
   assert.deepEqual(contents(root), before, 'the font file and the config edit were put back');
 
-  const working = new FontService({ port: plainFontPort });
-  const again = value(working.inspect(root, { paths: [chosen(root, 'b.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
+  const working = testFontService({ port: plainFontPort });
+  const again = value(await working.inspect(root, { paths: [chosen(root, 'b.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
   assert.ok(again?.kind === 'ready');
   const done = value(
     working.setUp(
@@ -401,9 +403,9 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
   assert.equal(code(working.revert(root, { token: 'not-a-step', direction: 'undo' }, ALL)), 'undo-gone');
 });
 
-test('files over the limits, collections and renamed files are refused one by one', () => {
+test('files over the limits, collections and renamed files are refused one by one', async () => {
   const root = project();
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const large = chosen(root, 'huge.woff2', Buffer.alloc(0));
   fs.truncateSync(large, 20 * 1024 * 1024 + 1);
   const paths = [
@@ -413,13 +415,13 @@ test('files over the limits, collections and renamed files are refused one by on
     chosen(root, 'fine.otf', sfnt({ family: 'Fine', outlines: 'otf' })),
     chosen(root, 'fine-tt.otf', sfnt({ family: 'Fine' })),
   ];
-  const files = value(service.inspect(root, { paths }, ALL)).files;
+  const files = value(await service.inspect(root, { paths }, ALL)).files;
   assert.deepEqual(
     files.map((file) => (file.kind === 'refused' ? file.reason : file.format)),
     ['too-large', 'collection', 'mismatch', 'otf', 'ttf'],
   );
   const many = Array.from({ length: 22 }, (_, index) => chosen(root, `f${index}.ttf`, sfnt({ family: `F${index}` })));
-  const batch = value(service.inspect(root, { paths: many }, ALL)).files;
+  const batch = value(await service.inspect(root, { paths: many }, ALL)).files;
   assert.equal(batch.filter((file) => file.kind === 'ready').length, 20);
   assert.deepEqual(
     batch.slice(20).map((file) => (file.kind === 'refused' ? file.reason : 'ready')),
@@ -427,13 +429,13 @@ test('files over the limits, collections and renamed files are refused one by on
   );
 });
 
-test('without Fonts, Code and Assets permission the service looks but changes nothing', () => {
+test('without Fonts, Code and Assets permission the service looks but changes nothing', async () => {
   const root = project();
-  const service = new FontService({ port: plainFontPort });
+  const service = testFontService({ port: plainFontPort });
   const state = read(service, root);
   const before = contents(root);
   assert.equal(code(service.read(root, { fonts: false, code: true, assets: true })), 'needs-permission');
-  assert.equal(code(service.inspect(root, { paths: [] }, { fonts: true, code: true, assets: false })), 'needs-permission');
+  assert.equal(code(await service.inspect(root, { paths: [] }, { fonts: true, code: true, assets: false })), 'needs-permission');
   const request: FontSetupRequest = {
     revision: state.revision,
     family: 'Roboto',

@@ -41,4 +41,17 @@ export const FONT_LIMITS = {
   /** Uploaded files waiting to be confirmed, and how long they wait. */
   stagedFilesMax: 40,
   stagedMsMax: 30 * 60 * 1000,
+  /** Files one change writes: a setup's uploads plus the config, a head, stylesheets and files taken out. */
+  changesMax: 64,
+  /** Notes one review lists (styles that still name a font, weights in use). */
+  notesMax: 200,
+  /** Font files one change deletes; their bytes are kept for undo and for the recovery journal. */
+  deletedFilesMax: 64,
+  deletedBytesMax: 100 * 1024 * 1024,
+  /** Role variables described. */
+  rolesMax: 200,
+  /** How long a font file may take to read in the separate reading process before it is stopped. */
+  parseMsMax: 4_000,
+  /** The reading process's heap. */
+  parseHeapMegabytesMax: 256,
 } as const satisfies Record<string, number>;

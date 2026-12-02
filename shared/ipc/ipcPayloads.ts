@@ -7,6 +7,8 @@ import {
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
+import { parseFontChangeRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
+import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
 import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseCodeIntelRequest } from './codeIntel';
@@ -743,6 +745,14 @@ export const IPC_PAYLOADS = {
   'fonts:preview': object({ ...project, request: parseFontSetupRequest }),
   'fonts:setUp': object({ ...project, request: parseFontSetupRequest }),
   'fonts:revert': object({ ...project, request: parseFontRevertRequest }),
+  // Changes to a font already set up (rename, weights, files, replace, remove, tag, role, move), previewed then
+  // made; recovery of a change a crash left half written; the online catalog, a preview face, a font's own files.
+  'fonts:previewChange': object({ ...project, request: parseFontChangeRequest }),
+  'fonts:change': object({ ...project, request: parseFontChangeRequest }),
+  'fonts:recover': object({ ...project, request: parseFontRecoverRequest }),
+  'fonts:catalog': object({ ...project }),
+  'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
+  'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
   // The Site settings screen (Settings > Site): describe astro.config's settings, preview and make a change, undo
   // it, and the {} view's source.
   'site:read': object({ ...project }),
