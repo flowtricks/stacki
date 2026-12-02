@@ -5,17 +5,23 @@
 // exactly the intended entry changed and every other entry reads as before.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
+import { ADVANCED_LIMITS, type AdvancedEdit } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
-import { propertyName, readConfigTree, type ConfigTree } from './configAst';
+import { propertyName, readConfigTree, syntaxErrorsIn, type ConfigTree } from './configAst';
 import { applied, lineIndent, quoted, styleOf, type TextEdit, type TextStyle } from './configEdit';
-import { arrayOf, fontEntryCode, providersImport, readConfigFonts, type ConfigFont, type FontEntry, type FontEntryVariant } from './configFonts';
+import { advancedEdit, expectedSetting } from './configFontAdvanced';
+import { arrayOf, entryCode, fontEntryCode, providersImport, readConfigFonts, type ConfigFont, type FontEntry, type FontEntryVariant } from './configFonts';
 
 export type EntryEdit =
   | { readonly kind: 'rename'; readonly name: string }
   | { readonly kind: 'styles'; readonly weights: readonly number[]; readonly styles: readonly string[] }
   | { readonly kind: 'variants'; readonly variants: readonly FontEntryVariant[] }
   | { readonly kind: 'replace'; readonly entry: FontEntry }
-  | { readonly kind: 'remove' };
+  | { readonly kind: 'remove' }
+  /** One advanced setting set or removed (fontAdvanced.ts); refused while the setting is code. */
+  | { readonly kind: 'advanced'; readonly edit: AdvancedEdit }
+  /** The whole entry as the person edited it in the code view, without the indentation of the line it starts on. */
+  | { readonly kind: 'entry-code'; readonly code: string };
 
 export type EntryEditResult =
   { readonly kind: 'written'; readonly text: string; readonly added: string; readonly removed: string } | { readonly kind: 'refused' };
@@ -151,6 +157,25 @@ function editsFor(text: string, located: Located, edit: EntryEdit, style: TextSt
     }
     case 'remove':
       return [elementRemoval(text, located)];
+    case 'advanced': {
+      const current = located.entries[located.index];
+      if (current?.kind !== 'plain' || current.advanced[edit.edit.key].kind === 'code') {
+        return undefined;
+      }
+      const splice = advancedEdit(text, located.tree, located.element, edit.edit, style);
+      return splice === undefined ? undefined : [splice];
+    }
+    case 'entry-code': {
+      if (!isOneObject(edit.code)) {
+        return undefined;
+      }
+      const base = lineIndent(text, located.element.getStart(located.tree.source));
+      const code = edit.code
+        .split(/\r?\n/)
+        .map((line, index) => (index === 0 || line.length === 0 ? line : `${base}${line}`))
+        .join(style.eol);
+      return [{ start: located.element.getStart(located.tree.source), end: located.element.end, text: code }];
+    }
     default: {
       const exhaustive: never = edit;
       return exhaustive;
@@ -177,8 +202,25 @@ function confirmed(before: Located, written: string, edit: EntryEdit, cssVariabl
   return edited.length === 1 && entry?.kind === 'plain' && after.entries.length === before.entries.length && matches(entry, edit);
 }
 
+/** Code that is one object literal by itself, so a splice of it cannot reach past the entry it replaces. */
+function isOneObject(code: string): boolean {
+  if (code.length > ADVANCED_LIMITS.entryCodeCharsMax || syntaxErrorsIn(`(${code}\n);`, 'entry.ts')) {
+    return false;
+  }
+  const source = ts.createSourceFile('entry.ts', `(${code}\n);`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const statement = source.statements[0];
+  const only = source.statements.length === 1 && statement !== undefined && ts.isExpressionStatement(statement);
+  const expression = only && ts.isParenthesizedExpression(statement.expression) ? statement.expression.expression : undefined;
+  return expression !== undefined && ts.isObjectLiteralExpression(expression);
+}
+
 function matches(entry: Extract<ConfigFont, { readonly kind: 'plain' }>, edit: Exclude<EntryEdit, { readonly kind: 'remove' }>): boolean {
   switch (edit.kind) {
+    case 'advanced':
+      return JSON.stringify(entry.advanced[edit.edit.key]) === JSON.stringify(expectedSetting(edit.edit));
+    case 'entry-code':
+      // The same font, still plain: what else the person changed in it is theirs, read back like any entry.
+      return true;
     case 'rename':
       return entry.name === edit.name;
     case 'styles':
@@ -198,13 +240,8 @@ function matches(entry: Extract<ConfigFont, { readonly kind: 'plain' }>, edit: E
 }
 
 /** An entry's code as the review shows it: its later lines without the indentation of the line it starts on. */
-function shown(text: string, located: Located): string {
-  const base = lineIndent(text, located.element.getStart(located.tree.source));
-  return located.element
-    .getText(located.tree.source)
-    .split(/\r?\n/)
-    .map((line, index) => (index > 0 && line.startsWith(base) ? line.slice(base.length) : line))
-    .join('\n');
+function shown(located: Located): string {
+  return entryCode(located.tree.source, located.element);
 }
 
 /** The config with one family changed; refused when the list or the entry is not plain data or the result does not read back. */
@@ -222,7 +259,7 @@ export function editFontEntry(text: string, cssVariable: string, edit: EntryEdit
   if (written === text || !confirmed(located, written, edit, cssVariable)) {
     return REFUSED;
   }
-  const removed = shown(text, located);
+  const removed = shown(located);
   const after = edit.kind === 'remove' ? undefined : locate(written, cssVariable);
-  return { kind: 'written', text: written, added: after === undefined ? '' : shown(written, after), removed };
+  return { kind: 'written', text: written, added: after === undefined ? '' : shown(after), removed };
 }

@@ -2,7 +2,6 @@
 // their files, uses and roles; fonts set up some other way; where `<Font>` tags can go; and the mismatch
 // finder's problems. Pure, so each problem can be recreated from fixtures. The finder says only what it can
 // stand behind: once a list or a tag is built by code, the checks that depend on it are skipped, not guessed.
-import type { FontAdvancedView } from '../../../shared/properties/fonts/fontAdvanced';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { closestName, isBuiltInFamily, isFamilyName } from '../../../shared/properties/fonts/fontNames';
@@ -75,9 +74,8 @@ function familyView(scan: FontScan, font: ConfigFont, position: number): FontFam
     faces: faces.slice(0, FONT_LIMITS.facesMax),
     uses: usesOf(scan, font.cssVariable, roles),
     roles: roles.slice(0, FONT_LIMITS.usesMax),
-    // Placeholder until the reader fills them (fontAdvanced.ts).
-    advanced: UNREAD_ADVANCED,
-    code: undefined,
+    advanced: font.advanced,
+    code: font.code,
   };
 }
 
@@ -168,19 +166,6 @@ function cssProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
   }
   return problems;
 }
-
-const UNREAD_ADVANCED: FontAdvancedView = {
-  fallbacks: { kind: 'unset' },
-  optimizedFallbacks: { kind: 'unset' },
-  display: { kind: 'unset' },
-  subsets: { kind: 'unset' },
-  formats: { kind: 'unset' },
-  unicodeRange: { kind: 'unset' },
-  featureSettings: { kind: 'unset' },
-  variationSettings: { kind: 'unset' },
-  stretch: { kind: 'unset' },
-  variableAxis: { kind: 'unset' },
-};
 
 function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly OtherSetup[] {
   const other: OtherSetup[] = [];

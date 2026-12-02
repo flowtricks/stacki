@@ -126,6 +126,10 @@ export function advancedKeysFor(provider: string): readonly AdvancedKey[] {
   if (provider === 'google') {
     return ADVANCED_KEYS;
   }
+  // A provider Stacki cannot name may read its entries any way it likes: nothing is offered.
+  if (provider === 'other') {
+    return [];
+  }
   // Local fonts are the project's own files: subsets and formats are what a remote provider is asked for.
   const remoteOnly: readonly AdvancedKey[] = provider === 'local' ? ['subsets', 'formats', 'variableAxis'] : ['variableAxis'];
   return ADVANCED_KEYS.filter((key) => !remoteOnly.includes(key));
@@ -201,7 +205,7 @@ export function parseTagSettings(value: string): readonly TagSetting[] | undefin
   }
   const settings: TagSetting[] = [];
   for (const part of parts) {
-    const match = /^\s*(["'])([\x20-\x7e]{4})\1(?:\s+(-?\d+(?:\.\d+)?|on|off))?\s*$/.exec(part);
+    const match = /^\s*(["'])([A-Za-z0-9 ]{4})\1(?:\s+(-?\d+(?:\.\d+)?|on|off))?\s*$/.exec(part);
     if (match === null) {
       return undefined;
     }
@@ -240,8 +244,8 @@ export function isStretch(value: string): boolean {
 // Parsers: the reply's view and the request's edit
 // ---------------------------------------------------------------------------
 
-function uniqueList<T>(input: unknown, max: number, parse: (item: unknown) => T, minimum: number): readonly T[] {
-  if (!Array.isArray(input) || input.length > max || input.length < minimum) {
+function uniqueList<T>(input: unknown, bounds: { readonly minimum: number; readonly max: number }, parse: (item: unknown) => T): readonly T[] {
+  if (!Array.isArray(input) || input.length > bounds.max || input.length < bounds.minimum) {
     throw new Error('Expected a bounded list');
   }
   const values = input.map(parse);
@@ -329,16 +333,16 @@ function axisRange(input: unknown): AxisRange {
 }
 
 function axisRanges(input: unknown): readonly AxisRange[] {
-  return uniqueList(input, ADVANCED_LIMITS.axisRangesMax, axisRange, 1);
+  return uniqueList(input, { minimum: 1, max: ADVANCED_LIMITS.axisRangesMax }, axisRange);
 }
 
 const VALUE_PARSERS = {
-  fallbacks: (input: unknown) => uniqueList(input, FONT_LIMITS.valuesMax, fallbackName, 0),
+  fallbacks: (input: unknown) => uniqueList(input, { minimum: 0, max: FONT_LIMITS.valuesMax }, fallbackName),
   optimizedFallbacks: boolValue,
   display: displayValue,
-  subsets: (input: unknown) => uniqueList(input, FONT_LIMITS.valuesMax, subsetName, 1),
-  formats: (input: unknown) => uniqueList(input, FONT_FILE_FORMATS.length, formatValue, 1),
-  unicodeRange: (input: unknown) => uniqueList(input, ADVANCED_LIMITS.unicodeRangesMax, unicodeRangeValue, 1),
+  subsets: (input: unknown) => uniqueList(input, { minimum: 1, max: FONT_LIMITS.valuesMax }, subsetName),
+  formats: (input: unknown) => uniqueList(input, { minimum: 1, max: FONT_FILE_FORMATS.length }, formatValue),
+  unicodeRange: (input: unknown) => uniqueList(input, { minimum: 1, max: ADVANCED_LIMITS.unicodeRangesMax }, unicodeRangeValue),
   featureSettings: settingsValue,
   variationSettings: settingsValue,
   stretch: stretchValue,

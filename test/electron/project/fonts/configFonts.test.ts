@@ -79,6 +79,19 @@ test('a config with no fonts gains a list, an import of fontProviders and nothin
     subsets: ['latin'],
     fallbacks: ['sans-serif'],
     variants: [],
+    advanced: {
+      fallbacks: { kind: 'value', value: ['sans-serif'] },
+      optimizedFallbacks: { kind: 'unset' },
+      display: { kind: 'value', value: 'swap' },
+      subsets: { kind: 'value', value: ['latin'] },
+      formats: { kind: 'unset' },
+      unicodeRange: { kind: 'unset' },
+      featureSettings: { kind: 'unset' },
+      variationSettings: { kind: 'unset' },
+      stretch: { kind: 'unset' },
+      variableAxis: { kind: 'unset' },
+    },
+    code: "{\n  name: 'Roboto',\n  cssVariable: '--font-roboto',\n  provider: fontProviders.google(),\n  weights: [400, 700],\n  styles: ['normal'],\n  subsets: ['latin'],\n  fallbacks: ['sans-serif'],\n  display: 'swap',\n}",
   });
 });
 

@@ -189,6 +189,7 @@ test('an upload repairs FontFamilyNotFound: files, config and tag written, then 
                 chosen(root, 'notes.woff2', Buffer.from('these are not the fonts you are looking for')),
                 chosen(root, 'Inter-copy.woff2', fs.readFileSync(path.join(root, 'src/assets/fonts/inter.woff2'))),
               ],
+              projectFiles: [],
             },
             ALL,
           ),
@@ -273,7 +274,11 @@ test('an online font writes its entry and tag, and an identical upload reuses th
   const family = state.families.find((each) => each.kind === 'family' && each.cssVariable === '--font-roboto-slab');
   assert.ok(family?.kind === 'family' && family.provider === 'fontsource');
   const copy = value(
-    await service.inspect(root, { paths: [chosen(root, 'again.woff2', fs.readFileSync(path.join(root, 'src/assets/fonts/inter.woff2')))] }, ALL),
+    await service.inspect(
+      root,
+      { paths: [chosen(root, 'again.woff2', fs.readFileSync(path.join(root, 'src/assets/fonts/inter.woff2')))], projectFiles: [] },
+      ALL,
+    ),
   ).files[0];
   assert.ok(copy?.kind === 'ready');
   const plan = value(
@@ -371,7 +376,7 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
   };
   const service = testFontService({ port: failing });
   const state = read(service, root);
-  const upload = value(await service.inspect(root, { paths: [chosen(root, 'a.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
+  const upload = value(await service.inspect(root, { paths: [chosen(root, 'a.woff2', woff2({ family: 'A' }))], projectFiles: [] }, ALL)).files[0];
   assert.ok(upload?.kind === 'ready');
   const request: FontSetupRequest = {
     revision: state.revision,
@@ -386,7 +391,7 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
   assert.deepEqual(contents(root), before, 'the font file and the config edit were put back');
 
   const working = testFontService({ port: plainFontPort });
-  const again = value(await working.inspect(root, { paths: [chosen(root, 'b.woff2', woff2({ family: 'A' }))] }, ALL)).files[0];
+  const again = value(await working.inspect(root, { paths: [chosen(root, 'b.woff2', woff2({ family: 'A' }))], projectFiles: [] }, ALL)).files[0];
   assert.ok(again?.kind === 'ready');
   const done = value(
     working.setUp(
@@ -415,13 +420,13 @@ test('files over the limits, collections and renamed files are refused one by on
     chosen(root, 'fine.otf', sfnt({ family: 'Fine', outlines: 'otf' })),
     chosen(root, 'fine-tt.otf', sfnt({ family: 'Fine' })),
   ];
-  const files = value(await service.inspect(root, { paths }, ALL)).files;
+  const files = value(await service.inspect(root, { paths, projectFiles: [] }, ALL)).files;
   assert.deepEqual(
     files.map((file) => (file.kind === 'refused' ? file.reason : file.format)),
     ['too-large', 'collection', 'mismatch', 'otf', 'ttf'],
   );
   const many = Array.from({ length: 22 }, (_, index) => chosen(root, `f${index}.ttf`, sfnt({ family: `F${index}` })));
-  const batch = value(await service.inspect(root, { paths: many }, ALL)).files;
+  const batch = value(await service.inspect(root, { paths: many, projectFiles: [] }, ALL)).files;
   assert.equal(batch.filter((file) => file.kind === 'ready').length, 20);
   assert.deepEqual(
     batch.slice(20).map((file) => (file.kind === 'refused' ? file.reason : 'ready')),
@@ -435,7 +440,7 @@ test('without Fonts, Code and Assets permission the service looks but changes no
   const state = read(service, root);
   const before = contents(root);
   assert.equal(code(service.read(root, { fonts: false, code: true, assets: true })), 'needs-permission');
-  assert.equal(code(await service.inspect(root, { paths: [] }, { fonts: true, code: true, assets: false })), 'needs-permission');
+  assert.equal(code(await service.inspect(root, { paths: [], projectFiles: [] }, { fonts: true, code: true, assets: false })), 'needs-permission');
   const request: FontSetupRequest = {
     revision: state.revision,
     family: 'Roboto',
