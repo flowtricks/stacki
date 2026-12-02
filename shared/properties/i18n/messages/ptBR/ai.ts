@@ -735,9 +735,11 @@ export const messages = {
   'ai.setupError.notFoundYet': 'O {agent} foi instalado, mas o Stacki ainda não o encontra. Reinicie o Stacki e tente de novo.',
   'ai.setupError.signInStart': 'Não foi possível iniciar o login.',
   'ai.setupError.signInStartDetail': 'Não foi possível iniciar o login. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Não foi possível ler o link de login de {agent}. Tente de novo ou use o terminal.',
   'ai.setupError.signInTimeout': {
-    one: 'O login não terminou em {count} minuto. Tente de novo.',
-    other: 'O login não terminou em {count} minutos. Tente de novo.',
+    one: 'O login não terminou em {count} minuto. Tente de novo e abra o link recebido por e-mail no navegador em que a página de login foi aberta, ou copie o link de login para o navegador em que você já está conectado. Continuar com Google também funciona.',
+    other:
+      'O login não terminou em {count} minutos. Tente de novo e abra o link recebido por e-mail no navegador em que a página de login foi aberta, ou copie o link de login para o navegador em que você já está conectado. Continuar com Google também funciona.',
   },
   'ai.setupError.signInUnfinished': 'O login não terminou. Tente de novo.',
   'ai.setupError.signOut': 'Não foi possível sair.',
@@ -747,6 +749,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Código do navegador',
   'ai.signIn.codePlaceholder': 'Cole o código do seu navegador',
   'ai.signIn.copyLink': 'Copiar link de login',
+  'ai.signIn.copyLink.hint':
+    'Cole no navegador em que você já está conectado. Um link de login recebido por e-mail só funciona no navegador em que a página de login foi aberta.',
   'ai.signIn.done': 'Conectado',
   'ai.signIn.expired': 'Sua sessão expirou. Entre de novo para continuar conversando.',
   'ai.signIn.reopen': 'Não abriu? Abra a página de novo',

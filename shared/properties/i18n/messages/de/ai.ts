@@ -739,9 +739,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} wurde installiert, aber Stacki findet es noch nicht. Starte Stacki neu und versuche es erneut.',
   'ai.setupError.signInStart': 'Die Anmeldung konnte nicht gestartet werden.',
   'ai.setupError.signInStartDetail': 'Die Anmeldung konnte nicht gestartet werden. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Der Anmeldelink von {agent} konnte nicht gelesen werden. Versuche es erneut oder nutze stattdessen das Terminal.',
   'ai.setupError.signInTimeout': {
-    one: 'Die Anmeldung wurde nicht innerhalb von {count} Minute abgeschlossen. Versuche es erneut.',
-    other: 'Die Anmeldung wurde nicht innerhalb von {count} Minuten abgeschlossen. Versuche es erneut.',
+    one: 'Die Anmeldung wurde nicht innerhalb von {count} Minute abgeschlossen. Versuche es erneut und öffne den Link aus der E-Mail in dem Browser, in dem sich die Anmeldeseite geöffnet hat, oder kopiere den Anmeldelink in den Browser, in dem du angemeldet bist. Auch die Fortsetzung mit Google funktioniert.',
+    other:
+      'Die Anmeldung wurde nicht innerhalb von {count} Minuten abgeschlossen. Versuche es erneut und öffne den Link aus der E-Mail in dem Browser, in dem sich die Anmeldeseite geöffnet hat, oder kopiere den Anmeldelink in den Browser, in dem du angemeldet bist. Auch die Fortsetzung mit Google funktioniert.',
   },
   'ai.setupError.signInUnfinished': 'Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut.',
   'ai.setupError.signOut': 'Das Abmelden hat nicht funktioniert.',
@@ -751,6 +753,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Code aus dem Browser',
   'ai.signIn.codePlaceholder': 'Füge den Code aus deinem Browser ein',
   'ai.signIn.copyLink': 'Anmeldelink kopieren',
+  'ai.signIn.copyLink.hint':
+    'Füge ihn in den Browser ein, in dem du angemeldet bist. Ein Anmeldelink aus der E-Mail funktioniert nur in dem Browser, in dem sich die Anmeldeseite geöffnet hat.',
   'ai.signIn.done': 'Angemeldet',
   'ai.signIn.expired': 'Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzuchatten.',
   'ai.signIn.reopen': 'Nicht geöffnet? Seite erneut öffnen',

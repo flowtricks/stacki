@@ -167,6 +167,8 @@ test('the Git panel commits as typed by default, and with the picked type once c
           info,
           project,
           busy: undefined,
+          // The host makes the reminder to commit (useCommitReminder); a quiet one is all the commit type needs.
+          reminder: { state: { kind: 'quiet', dueAtMs: undefined }, nowMs: 0 },
           incoming: { kind: 'checking' },
           flushSave: async () => {},
           refresh: async () => {},

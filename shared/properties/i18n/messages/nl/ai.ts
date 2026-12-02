@@ -737,9 +737,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} is geïnstalleerd, maar Stacki kan het nog niet vinden. Herstart Stacki en probeer het opnieuw.',
   'ai.setupError.signInStart': 'Het aanmelden kon niet starten.',
   'ai.setupError.signInStartDetail': 'Het aanmelden kon niet starten. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'De aanmeldlink van {agent} kon niet worden gelezen. Probeer het opnieuw of gebruik in plaats daarvan de terminal.',
   'ai.setupError.signInTimeout': {
-    one: 'Aanmelden was niet binnen {count} minuut klaar. Probeer het opnieuw.',
-    other: 'Aanmelden was niet binnen {count} minuten klaar. Probeer het opnieuw.',
+    one: 'Aanmelden was niet binnen {count} minuut klaar. Probeer het opnieuw en open de link uit de e-mail in de browser waarin de aanmeldpagina is geopend, of kopieer de aanmeldlink naar de browser waarin je bent aangemeld. Doorgaan met Google werkt ook.',
+    other:
+      'Aanmelden was niet binnen {count} minuten klaar. Probeer het opnieuw en open de link uit de e-mail in de browser waarin de aanmeldpagina is geopend, of kopieer de aanmeldlink naar de browser waarin je bent aangemeld. Doorgaan met Google werkt ook.',
   },
   'ai.setupError.signInUnfinished': 'Aanmelden is niet afgerond. Probeer het opnieuw.',
   'ai.setupError.signOut': 'Afmelden is niet gelukt.',
@@ -749,6 +751,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Code uit de browser',
   'ai.signIn.codePlaceholder': 'Plak de code uit je browser',
   'ai.signIn.copyLink': 'Aanmeldlink kopiëren',
+  'ai.signIn.copyLink.hint':
+    'Plak hem in de browser waarin je bent aangemeld. Een aanmeldlink uit de e-mail werkt alleen in de browser waarin de aanmeldpagina is geopend.',
   'ai.signIn.done': 'Aangemeld',
   'ai.signIn.expired': 'Je sessie is verlopen. Meld je opnieuw aan om te blijven chatten.',
   'ai.signIn.reopen': 'Niet geopend? Open de pagina opnieuw',

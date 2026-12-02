@@ -45,6 +45,11 @@ export interface GitHost {
   readonly onPulled?: (() => void) | undefined;
   /** `blocked` while the editor shows a state that reloading the files would break; a pull is refused then. */
   readonly pullAccess?: 'allowed' | 'blocked';
+  /**
+   * The reminder to commit (useCommitReminder), made by the host where its git status lives, so the one clock also
+   * drives the rail's Git tab and the title bar while the panel is closed.
+   */
+  readonly reminder: CommitReminder;
 }
 
 /** The pull in progress. `commits` is the count it set out to bring in, when that was known. */
@@ -64,8 +69,6 @@ export interface GitSession {
   readonly conflict: PendingConflict | undefined;
   readonly setConflict: React.Dispatch<React.SetStateAction<PendingConflict | undefined>>;
   readonly pull: (commits: number | undefined) => void;
-  /** The reminder to commit, shared by the panel's note, the title bar's branch chip and the rail's Git tab. */
-  readonly reminder: CommitReminder;
 }
 
 export function useGitSession(host: GitHost): GitSession {
@@ -74,7 +77,6 @@ export function useGitSession(host: GitHost): GitSession {
   const [conflict, setConflict] = useState<PendingConflict | undefined>(undefined);
   const settled = useCallback(() => setPulling(undefined), []);
   const action = useActionRunner(host, translate, settled);
-  const reminder = useCommitReminder(host.info, host.project);
   const busy = action.busy ?? host.busy;
   const pull = (commits: number | undefined): void => {
     const info = host.info;
@@ -105,7 +107,6 @@ export function useGitSession(host: GitHost): GitSession {
     conflict,
     setConflict,
     pull,
-    reminder,
   };
 }
 
@@ -173,7 +174,9 @@ function useActionRunner({ flushSave, refresh, onWorktreeChanged, showToast, bus
 
 /*
  * The reminder to commit: once a project's uncommitted work has grown long or large enough to matter, the Git panel, the
- * branch chip and the rail's Git tab say so (GitChipView.tsx, BranchIndicator.tsx, DesktopGitPull.tsx).
+ * branch chip and the rail's Git tab say so (GitChipView.tsx, BranchIndicator.tsx, DesktopGitPull.tsx). Each host makes the
+ * reminder where its git status lives and hands it to the session: Desktop's window (DesktopGitPull.tsx), Studio's
+ * editor (studio/src/features/history/GitPanel.tsx), so the clock runs and the Git tab shows its dot with the panel closed.
  *
  * Why a reminder and not automatic backups: a commit is the step people come back to, share and publish. A safety net
  * that saves work on its own teaches people new to Git that committing is optional; a reminder teaches the habit.

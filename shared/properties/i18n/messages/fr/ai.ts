@@ -738,9 +738,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} a été installé, mais Stacki ne le trouve pas encore. Redémarrez Stacki, puis réessayez.',
   'ai.setupError.signInStart': 'La connexion n’a pas pu démarrer.',
   'ai.setupError.signInStartDetail': 'La connexion n’a pas pu démarrer. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Impossible de lire le lien de connexion de {agent}. Réessayez ou utilisez le terminal à la place.',
   'ai.setupError.signInTimeout': {
-    one: 'La connexion n’a pas abouti en {count} minute. Réessayez.',
-    other: 'La connexion n’a pas abouti en {count} minutes. Réessayez.',
+    one: 'La connexion n’a pas abouti en {count} minute. Réessayez et ouvrez le lien reçu par e-mail dans le navigateur où la page de connexion s’est ouverte, ou copiez le lien de connexion dans le navigateur où vous êtes connecté. Continuer avec Google fonctionne aussi.',
+    other:
+      'La connexion n’a pas abouti en {count} minutes. Réessayez et ouvrez le lien reçu par e-mail dans le navigateur où la page de connexion s’est ouverte, ou copiez le lien de connexion dans le navigateur où vous êtes connecté. Continuer avec Google fonctionne aussi.',
   },
   'ai.setupError.signInUnfinished': 'La connexion n’a pas abouti. Réessayez.',
   'ai.setupError.signOut': 'La déconnexion n’a pas fonctionné.',
@@ -750,6 +752,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Code du navigateur',
   'ai.signIn.codePlaceholder': 'Collez le code de votre navigateur',
   'ai.signIn.copyLink': 'Copier le lien de connexion',
+  'ai.signIn.copyLink.hint':
+    'Collez-le dans le navigateur où vous êtes connecté. Un lien de connexion reçu par e-mail ne fonctionne que dans le navigateur où la page de connexion s’est ouverte.',
   'ai.signIn.done': 'Connecté',
   'ai.signIn.expired': 'Votre session a expiré. Reconnectez-vous pour continuer à discuter.',
   'ai.signIn.reopen': 'Rien ne s’est ouvert ? Rouvrir la page',

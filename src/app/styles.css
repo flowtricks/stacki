@@ -2720,7 +2720,8 @@ html[data-platform='win32'] .titlebar {
   border-radius: 8px;
   color: var(--text-dim);
 }
-/* A tab with something waiting (an app update, a reminder to commit): a small accent dot in its corner, never a number. */
+/* A tab with something waiting (an app update, a reminder to commit): a small accent dot in its corner. A count is the
+   Apps tab's own pill (.apps-rail-count, apps.css), which the dot then sits below. */
 .rail-badge {
   position: absolute;
   top: 5px;

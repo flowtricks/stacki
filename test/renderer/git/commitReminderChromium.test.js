@@ -176,8 +176,11 @@ app.whenReady().then(async () => {
       }
     }
   } catch (error) { output.error = String((error && error.stack) || error); }
-  console.log('RESULT ' + JSON.stringify(output));
-  win.destroy(); server.close(); app.quit();
+  // The result is one line of about 130 KB, and a pipe write is asynchronous: quitting before it drains cuts the line
+  // short under load. The app quits once the write is done, as pageFrameChromium.test.js does.
+  process.stdout.write('RESULT ' + JSON.stringify(output) + '\\n', () => {
+    win.destroy(); server.close(); app.quit();
+  });
 });
 `;
 

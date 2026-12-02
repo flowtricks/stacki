@@ -705,8 +705,10 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} はインストールされましたが、Stacki はまだ見つけられません。Stacki を再起動してから、もう一度お試しください。',
   'ai.setupError.signInStart': 'サインインを開始できませんでした。',
   'ai.setupError.signInStartDetail': 'サインインを開始できませんでした。{detail}',
+  'ai.setupError.signInLinkUnreadable': '{agent} からサインインリンクを読み取れませんでした。もう一度お試しいただくか、代わりにターミナルを使用してください。',
   'ai.setupError.signInTimeout': {
-    other: '{count} 分以内にサインインが完了しませんでした。もう一度お試しください。',
+    other:
+      '{count} 分以内にサインインが完了しませんでした。もう一度お試しください。メールで届いたリンクは、サインインページが開いたブラウザーで開くか、サインインリンクをサインイン済みのブラウザーにコピーしてください。Google で続行することもできます。',
   },
   'ai.setupError.signInUnfinished': 'サインインが完了しませんでした。もう一度お試しください。',
   'ai.setupError.signOut': 'サインアウトできませんでした。',
@@ -716,6 +718,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'ブラウザに表示されたコード',
   'ai.signIn.codePlaceholder': 'ブラウザに表示されたコードを貼り付け',
   'ai.signIn.copyLink': 'サインインリンクをコピー',
+  'ai.signIn.copyLink.hint':
+    'サインイン済みのブラウザーに貼り付けてください。メールで届いたサインインリンクは、サインインページが開いたブラウザーでのみ動作します。',
   'ai.signIn.done': 'サインインしました',
   'ai.signIn.expired': 'セッションの有効期限が切れました。チャットを続けるにはもう一度サインインしてください。',
   'ai.signIn.reopen': '開きませんでしたか？ページをもう一度開く',

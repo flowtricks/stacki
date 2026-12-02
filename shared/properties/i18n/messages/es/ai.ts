@@ -734,9 +734,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} se instaló, pero Stacki aún no lo encuentra. Reinicia Stacki e inténtalo de nuevo.',
   'ai.setupError.signInStart': 'No se pudo iniciar el inicio de sesión.',
   'ai.setupError.signInStartDetail': 'No se pudo iniciar el inicio de sesión. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'No se pudo leer el enlace de inicio de sesión de {agent}. Inténtalo de nuevo o usa el terminal en su lugar.',
   'ai.setupError.signInTimeout': {
-    one: 'El inicio de sesión no terminó en {count} minuto. Inténtalo de nuevo.',
-    other: 'El inicio de sesión no terminó en {count} minutos. Inténtalo de nuevo.',
+    one: 'El inicio de sesión no terminó en {count} minuto. Inténtalo de nuevo y abre el enlace del correo en el navegador donde se abrió la página de inicio de sesión, o copia el enlace de inicio de sesión en el navegador en el que tienes la sesión iniciada. Continuar con Google también funciona.',
+    other:
+      'El inicio de sesión no terminó en {count} minutos. Inténtalo de nuevo y abre el enlace del correo en el navegador donde se abrió la página de inicio de sesión, o copia el enlace de inicio de sesión en el navegador en el que tienes la sesión iniciada. Continuar con Google también funciona.',
   },
   'ai.setupError.signInUnfinished': 'El inicio de sesión no terminó. Inténtalo de nuevo.',
   'ai.setupError.signOut': 'No se pudo cerrar la sesión.',
@@ -746,6 +748,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Código del navegador',
   'ai.signIn.codePlaceholder': 'Pega el código de tu navegador',
   'ai.signIn.copyLink': 'Copiar enlace de inicio de sesión',
+  'ai.signIn.copyLink.hint':
+    'Pégalo en el navegador en el que tienes la sesión iniciada. Un enlace de inicio de sesión enviado por correo solo funciona en el navegador donde se abrió la página de inicio de sesión.',
   'ai.signIn.done': 'Sesión iniciada',
   'ai.signIn.expired': 'Tu sesión caducó. Inicia sesión de nuevo para seguir chateando.',
   'ai.signIn.reopen': '¿No se abrió? Abre la página de nuevo',

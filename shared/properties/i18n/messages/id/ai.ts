@@ -706,8 +706,10 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} sudah diinstal, tetapi Stacki belum dapat menemukannya. Mulai ulang Stacki, lalu coba lagi.',
   'ai.setupError.signInStart': 'Proses masuk tidak dapat dimulai.',
   'ai.setupError.signInStartDetail': 'Proses masuk tidak dapat dimulai. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Tidak bisa membaca tautan masuk dari {agent}. Coba lagi, atau gunakan terminal.',
   'ai.setupError.signInTimeout': {
-    other: 'Proses masuk tidak selesai dalam {count} menit. Coba lagi.',
+    other:
+      'Proses masuk tidak selesai dalam {count} menit. Coba lagi, lalu buka tautan dari email di browser tempat halaman masuk terbuka, atau salin tautan masuk ke browser tempat Anda sudah masuk. Melanjutkan dengan Google juga bisa.',
   },
   'ai.setupError.signInUnfinished': 'Proses masuk tidak selesai. Coba lagi.',
   'ai.setupError.signOut': 'Proses keluar tidak berhasil.',
@@ -717,6 +719,7 @@ export const messages = {
   'ai.signIn.codeLabel': 'Kode dari browser',
   'ai.signIn.codePlaceholder': 'Tempel kode dari browser Anda',
   'ai.signIn.copyLink': 'Salin tautan masuk',
+  'ai.signIn.copyLink.hint': 'Tempel di browser tempat Anda sudah masuk. Tautan masuk dari email hanya berfungsi di browser tempat halaman masuk terbuka.',
   'ai.signIn.done': 'Sudah masuk',
   'ai.signIn.expired': 'Sesi Anda berakhir. Masuk lagi untuk melanjutkan obrolan.',
   'ai.signIn.reopen': 'Tidak terbuka? Buka halamannya lagi',

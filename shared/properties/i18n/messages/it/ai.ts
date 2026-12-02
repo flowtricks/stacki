@@ -735,9 +735,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} è stato installato, ma Stacki non riesce ancora a trovarlo. Riavvia Stacki, poi riprova.',
   'ai.setupError.signInStart': 'Impossibile avviare l’accesso.',
   'ai.setupError.signInStartDetail': 'Impossibile avviare l’accesso. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Impossibile leggere il link di accesso da {agent}. Riprova o usa invece il terminale.',
   'ai.setupError.signInTimeout': {
-    one: 'L’accesso non è stato completato in {count} minuto. Riprova.',
-    other: 'L’accesso non è stato completato in {count} minuti. Riprova.',
+    one: 'L’accesso non è stato completato in {count} minuto. Riprova e apri il link ricevuto via email nel browser in cui si è aperta la pagina di accesso, oppure copia il link di accesso nel browser in cui hai già effettuato l’accesso. Va bene anche continuare con Google.',
+    other:
+      'L’accesso non è stato completato in {count} minuti. Riprova e apri il link ricevuto via email nel browser in cui si è aperta la pagina di accesso, oppure copia il link di accesso nel browser in cui hai già effettuato l’accesso. Va bene anche continuare con Google.',
   },
   'ai.setupError.signInUnfinished': 'L’accesso non è stato completato. Riprova.',
   'ai.setupError.signOut': 'L’uscita non ha funzionato.',
@@ -747,6 +749,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Codice dal browser',
   'ai.signIn.codePlaceholder': 'Incolla il codice dal browser',
   'ai.signIn.copyLink': 'Copia link di accesso',
+  'ai.signIn.copyLink.hint':
+    'Incollalo nel browser in cui hai già effettuato l’accesso. Un link di accesso ricevuto via email funziona solo nel browser in cui si è aperta la pagina di accesso.',
   'ai.signIn.done': 'Accesso effettuato',
   'ai.signIn.expired': 'La sessione è scaduta. Accedi di nuovo per continuare a chattare.',
   'ai.signIn.reopen': 'Non si è aperta? Riapri la pagina',

@@ -5,12 +5,13 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { PullButton } from '../../features/git/PullButton';
 import { readIncomingGitCommits } from '../../features/git/gitChipBridge';
-import { useGitSession, type GitSession } from '../../features/git/useGitSession';
+import { useCommitReminder, useGitSession, type GitSession } from '../../features/git/useGitSession';
 import type { ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import { commitReminderDot, commitReminderHint, commitReminderText } from '../../features/git/useGitSession';
+import { commitReminderHint, commitReminderText } from '../../features/git/useGitSession';
+import { CommitReminderRailDot } from '../../features/git/GitChipView';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -54,7 +55,10 @@ export const DesktopGitContext = createContext<DesktopGit | undefined>(undefined
 
 export function useDesktopGit(app: DesktopGitSource, componentCanvas: ComponentCanvasControl): DesktopGit {
   const access = canRailTab(useCurrentRole(), 'history') ? 'allowed' : 'denied';
+  // The window keeps git status current with the panel closed, so the reminder's clock lives here too.
+  const reminder = useCommitReminder(app.gitInfo, app.project);
   const session = useGitSession({
+    reminder,
     info: app.gitInfo,
     refresh: app.refreshGit,
     busy: app.busy,
@@ -176,32 +180,10 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
 }
 
-/**
- * The rail's Git tab dot (commitReminderDot): grey and small while changes wait, the accent colour at the usual size once
- * the reminder to commit is due. The size and the name a screen reader hears change with it, so the state never rests on
- * colour alone; the due name carries the branch chip's sentence, which says why.
- */
+/** The rail's Git tab once the reminder to commit is due, for a role with the Git panel. */
 export function CommitReminderRailBadge() {
   const git = useContext(DesktopGitContext);
-  const translate = useTranslate();
-  const text = useCommitReminderText();
-  if (git === undefined || git.access === 'denied') {
-    return undefined;
-  }
-  const dot = commitReminderDot(git.session.reminder.state);
-  switch (dot) {
-    case 'none':
-      return undefined;
-    case 'pending':
-      return <span className="rail-badge is-pending" data-state="pending" role="status" aria-label={translate('git.reminder.dot.pending')} />;
-    case 'due':
-      assert(text !== undefined, 'Commit reminder: a due dot has a sentence to say');
-      return <span className="rail-badge" data-state="due" role="status" aria-label={translate('git.reminder.dot.due', { reason: text })} />;
-    default: {
-      const exhaustive: never = dot;
-      return exhaustive;
-    }
-  }
+  return <CommitReminderRailDot reminder={git?.access === 'allowed' ? git.session.host.reminder : undefined} />;
 }
 
 /**
@@ -215,7 +197,7 @@ export function useCommitReminderText(): string | undefined {
   if (git === undefined || git.access === 'denied') {
     return undefined;
   }
-  return commitReminderText(git.session.reminder, translate, format);
+  return commitReminderText(git.session.host.reminder, translate, format);
 }
 
 /** The Git tab tooltip's second sentence, saying what its dot means while one shows, or undefined (see commitReminderHint). */
@@ -225,7 +207,7 @@ export function useCommitReminderHint(): string | undefined {
   if (git === undefined || git.access === 'denied') {
     return undefined;
   }
-  return commitReminderHint(git.session.reminder, translate);
+  return commitReminderHint(git.session.host.reminder, translate);
 }
 
 /** The title bar's button: absent without something to pull, or where pulling is refused. */
