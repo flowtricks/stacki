@@ -3,8 +3,9 @@
 A shared Google Sheet, a sheet published to the web, or any public `https://` CSV file becomes a **read-only** content
 collection. Clients edit the rows in Google Sheets; Stacki shows them, binds them, and fetches them again on Refresh.
 The built site fetches the sheet itself at build time, through a loader file Stacki writes into the project, and needs
-no Stacki. Owner decisions this follows (plan `cms-new-sources-plan.md`): read-only with "Open in Google Sheets"
-(3), keep last good data (5), `http:` and local addresses blocked (6), Refresh in Desktop only (7).
+no Stacki. Owner decisions this follows (numbers as the plan gave them; the plan is not in the repository): read-only
+with "Open in Google Sheets" (3), keep last good data (5), `http:` and local addresses blocked (6), Refresh in Desktop
+only (7). Index, shared Refresh rules and the other sources: `docs/cms-sources.md`.
 
 ## What the person sees
 
@@ -15,7 +16,7 @@ no Stacki. Owner decisions this follows (plan `cms-new-sources-plan.md`): read-o
 | Save a copy in the project | On by default. Tooltip: the rows are kept in `src/data/<name>.snapshot.csv` so a build works when the sheet can't be reached; Stacki updates it on each refresh. |
 | Review changes | Every file as highlighted code: the content config, `src/loaders/table-file.ts`, `src/loaders/sheet-link.ts`, the saved copy (its first 21 lines). Add writes exactly that, as one undo step. |
 | Table header | Read-only marker, **Refresh** (tooltip: "Last fetched 5 minutes ago"), a quiet **Not updated** tag after a failed attempt (tooltip: "Couldn't update. Showing data from 2 h ago."), and a **…** menu: Open in Google Sheets (Open link for a CSV link), Replace link…, Remove source…, the same for every web kind. |
-| Studio | The same table from the saved copy; Refresh is off with the tooltip "Refresh this sheet in Stacki Desktop." Adding a sheet says the same as a toast. |
+| Studio | The same table from the saved copy; Refresh, Replace link and Remove are off with the tooltip "Works in Stacki Desktop" (`cmsSources.web.desktopOnly`). Adding a sheet says the same as a toast. |
 
 Every refusal is a toast with one plain sentence (`cmsSheet.*`, `safeFetch.*`, 18 languages). Nothing is appended
 under a control.
@@ -39,6 +40,9 @@ the spreadsheet id and the tab survive a Google link; tracking parameters are dr
 use another tab, the person copies that tab's link (tab names are not scraped from Google's pages).
 
 ## Fetching in Stacki
+
+The Refresh limit, the stale state and the saved-copy fallback below are the rules every web source shares
+(`docs/cms-sources.md`); this section is the sheet's detail.
 
 `electron/content/sources/sheet/sheetFetch.ts`, Desktop main only, every hop through **safeFetch** (`docs/safe-fetch.md`:
 public https only, every resolved address checked and pinned, no cookies or credentials, 8 MB decoded, 15 s for
@@ -130,7 +134,7 @@ Adding, replacing the link and removing need `settings:cms` and `panel:cms` (the
 | `test/shared/properties/cmsSources/sheet/sheetLoaderSource.test.ts` | The generated loader run with a scripted fetch: guard, redirects, not shared, size cap (declared and streamed), deadline, keep last good, 304, snapshot fallback, no cache and no copy, schema mismatch, descriptor; strict TypeScript against the real Astro types |
 | `test/electron/content/sources/sheetSourceService.test.ts` | The service over a local HTTPS stand-in for Google (safeFetch seams): preview, plan, add, listing, refresh, rate limit, stale, undo, replace, remove, every refusal, Studio |
 | `test/electron/content/sources/sheetSourceBuild.test.ts` | Real `astro build` on 7 (and 5, 6 through `STACKI_ASTRO_NODE_MODULES`) with the test CA (`NODE_EXTRA_CA_CERTS`) and a preload that sends Google's names to the stand-in and refuses every other connection |
-| `test/renderer/cms/sheetSourceStep.test.ts` | The step, the table header and Studio in jsdom against the real service |
+| `test/renderer/cms/sheetSourceStep.test.js` | The step, the table header and Studio in jsdom against the real service |
 | `test/renderer/cms/sheetSourceChromium.test.ts` | Real Chromium look (fills, gutters, no paragraphs) and screenshots (`STACKI_SHEET_SOURCE_SHOTS`) |
 
 The test certificates (`test/fixtures/cmsSources/sheetCertificates.json`) are from a throwaway CA whose key was not kept.

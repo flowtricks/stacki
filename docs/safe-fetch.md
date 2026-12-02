@@ -2,8 +2,9 @@
 
 The one guarded fetch for links Stacki opens itself, in Node: Desktop's main process and the Studio server.
 Callers today: the page-template JSON/Sanity sampler (`electron/content/dataSample.ts`) and video link previews
-(`electron/content/linkPreview.ts`), and the RSS/Atom feed source (`electron/content/sources/feed/feedFetch.ts`,
-docs/cms-sources-feed.md). The other CMS data sources (Google Sheet or CSV link, REST API) use it too.
+(`electron/content/linkPreview.ts`), and the three web CMS sources (docs/cms-sources.md): the RSS/Atom feed
+(`electron/content/sources/feed/feedFetch.ts`), the Google Sheet or CSV link (`sheet/sheetFetch.ts`) and the REST API
+(`rest/restFetch.ts`). Their generated loaders run in the site, not through safeFetch (see the end of this page).
 
 A link someone pasted is hostile until proven otherwise: in hosted Studio the server shares a machine and network
 with other services, and on Desktop a link can point at a router, a cloud metadata service or a developer's own

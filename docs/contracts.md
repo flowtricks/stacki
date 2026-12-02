@@ -2447,7 +2447,8 @@ Permissions are the CSV source's. Details: `docs/cms-sources-feed.md`.
 
 ### CMS sources: what every web kind shares
 
-A Google Sheet or CSV link, a REST API and a feed refresh, show their state and offer their menu the same way:
+A Google Sheet or CSV link, a REST API and a feed refresh, show their state and offer their menu the same way
+(the person-facing rules, the loader names and what each source cannot do: `docs/cms-sources.md`):
 
 - Listing: `CollectionSource.web` (`shared/properties/cmsSources/collectionSource.ts`) is
   `{ url: string (https), fetchedAtMs: number | undefined, stale: boolean }` for every web kind and absent for the

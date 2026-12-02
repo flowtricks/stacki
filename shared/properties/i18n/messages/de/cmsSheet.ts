@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
   'cmsSheet.link.credentials': 'Entferne Benutzername und Passwort aus dem Link. Hier funktionieren nur öffentliche Links.',
-  'cmsSheet.link.empty': 'Füge einen Link zu einer Google-Tabelle oder einer CSV-Datei ein.',
+  'cmsSheet.link.empty': 'Füge einen Link zu einem Google Sheet oder einer CSV-Datei ein.',
   'cmsSheet.link.lookalike': 'Diese Adresse sieht nur aus wie Google Sheets. Kopiere den Link über „Freigeben“ in Google Sheets.',
   'cmsSheet.link.notALink': 'Das ist keine vollständige Webadresse. Prüfe den Link und füge ihn erneut ein.',
   'cmsSheet.link.notASheet': 'Das ist ein Google-Link, aber nicht zu einer Tabelle. Öffne die Tabelle und kopiere ihren Link.',
@@ -30,14 +30,14 @@ export const messages = {
   'cmsSheet.settings.columnsInSheet': 'Die Spalten dieser Sammlung kommen aus der Tabelle. Ändere sie dort und aktualisiere dann.',
   'cmsSheet.step.csvLink': 'CSV-Datei auf {host}',
   'cmsSheet.step.firstTab': 'Erstes Tabellenblatt',
-  'cmsSheet.step.googleSheet': 'Google-Tabelle',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
   'cmsSheet.step.link': 'Link', // same
-  'cmsSheet.step.linkPlaceholder': 'Google-Sheets- oder CSV-Link einfügen',
+  'cmsSheet.step.linkPlaceholder': 'Link zu Google Sheets oder CSV einfügen',
   'cmsSheet.step.linkTip':
     'Gib die Tabelle für „Jeder, der den Link hat“ (Betrachter) frei oder veröffentliche sie im Web und füge dann ihren Link ein. Jeder öffentliche CSV-Link funktioniert ebenfalls. Nur öffentliche Daten: keine Anmeldung, keine Schlüssel.',
   'cmsSheet.step.load': 'Laden',
   'cmsSheet.step.loadAgain': 'Erneut laden',
-  'cmsSheet.step.publishedSheet': 'Veröffentlichte Google-Tabelle',
+  'cmsSheet.step.publishedSheet': 'Veröffentlichtes Google Sheet',
   'cmsSheet.step.snapshot': 'Kopie im Projekt speichern',
   'cmsSheet.step.snapshotTip':
     'Behält die Zeilen in {file}, damit deine Website auch dann gebaut wird, wenn die Tabelle nicht erreichbar ist. Stacki aktualisiert die Kopie bei jeder Aktualisierung.',

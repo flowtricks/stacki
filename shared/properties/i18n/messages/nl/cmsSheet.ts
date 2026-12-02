@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
   'cmsSheet.link.credentials': 'Haal de gebruikersnaam en het wachtwoord uit de link. Hier werken alleen openbare links.',
-  'cmsSheet.link.empty': 'Plak een link naar een Google-spreadsheet of een CSV-bestand.',
+  'cmsSheet.link.empty': 'Plak een link naar een Google Sheet of een CSV-bestand.',
   'cmsSheet.link.lookalike': 'Dat adres lijkt alleen maar op Google Sheets. Kopieer de link via Delen in Google Sheets.',
   'cmsSheet.link.notALink': 'Dat is geen volledig webadres. Controleer de link en plak hem opnieuw.',
   'cmsSheet.link.notASheet': 'Dat is een Google-link, maar niet naar een spreadsheet. Open de spreadsheet en kopieer de link.',
@@ -30,14 +30,14 @@ export const messages = {
   'cmsSheet.settings.columnsInSheet': 'De kolommen van deze collectie komen uit de spreadsheet. Wijzig ze daar en vernieuw daarna.',
   'cmsSheet.step.csvLink': 'CSV-bestand op {host}',
   'cmsSheet.step.firstTab': 'Eerste tabblad',
-  'cmsSheet.step.googleSheet': 'Google-spreadsheet',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
   'cmsSheet.step.link': 'Link', // same
   'cmsSheet.step.linkPlaceholder': 'Plak een Google Sheets- of CSV-link',
   'cmsSheet.step.linkTip':
     'Deel de spreadsheet met “Iedereen met de link” (lezer), of publiceer hem op het web, en plak dan de link. Elke openbare CSV-link werkt ook. Alleen openbare gegevens: geen inlog, geen sleutels.',
   'cmsSheet.step.load': 'Laden',
   'cmsSheet.step.loadAgain': 'Opnieuw laden',
-  'cmsSheet.step.publishedSheet': 'Gepubliceerde Google-spreadsheet',
+  'cmsSheet.step.publishedSheet': 'Gepubliceerde Google Sheet',
   'cmsSheet.step.snapshot': 'Een kopie in het project bewaren',
   'cmsSheet.step.snapshotTip':
     'Bewaart de rijen in {file}, zodat je site nog steeds wordt gebouwd als de spreadsheet niet bereikbaar is. Stacki werkt de kopie bij bij elke keer vernieuwen.',
