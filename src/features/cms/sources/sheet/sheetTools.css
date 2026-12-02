@@ -1,0 +1,13 @@
+/* A sheet source's header controls beside Refresh: the quiet stale tag. A fill, never a border (the app's rule). */
+.sheet-stale-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: default;
+}

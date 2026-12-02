@@ -4,6 +4,7 @@
 // showing the rows it has.
 import { assert } from '../../../../shared/core/assert';
 import type { CmsSourceKind } from '../../../../shared/properties/cmsSources/sourceKinds';
+import { refreshSheet } from '../../../ipc/sheetSource';
 
 export interface RefreshTarget {
   readonly projectPath: string;
@@ -30,6 +31,10 @@ export const refreshSource: SourceRefresher = (target) => {
     case 'connected-cms':
       return Promise.resolve({ kind: 'nothing-to-refresh' });
     case 'sheet-link':
+      // A sheet's table draws its own controls (sheet/SheetSourceTools.tsx); this path answers any other caller.
+      return refreshSheet(target.projectPath, target.collection).then((result) =>
+        result.ok ? { kind: 'refreshed', fetchedAtMs: result.value.fetchedAtMs } : { kind: 'failed', problem: 'unreachable' },
+      );
     case 'rest-api':
     case 'rss-feed':
       return Promise.resolve({ kind: 'failed', problem: 'not-ready' });

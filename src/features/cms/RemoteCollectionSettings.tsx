@@ -54,6 +54,8 @@ export function RemoteCollectionSettings(props: {
   const translate = useTranslate();
   const editing = useSettingsDraft(props);
   const csv = props.sourceKind === 'csv-file';
+  // A sheet's columns are the sheet's: they change in Google Sheets (or the CSV file), and the source is removed, not deleted.
+  const sheet = props.sourceKind === 'sheet-link';
   const [removing, setRemoving] = useState(false);
   const { draft, error } = editing;
   return (
@@ -93,16 +95,16 @@ export function RemoteCollectionSettings(props: {
           ) : (
             <>
               <CollectionName settings={draft} name={editing.name} onName={editing.setName} />
-              {csv ? (
+              {csv || sheet ? (
                 // A CSV source's columns are its file's: they change in the table's column menu, file and schema together.
                 <div className="remote-cms-settings-note">
-                  <TableViewIcon size={13} /> {translate('cmsSources.settings.columnsInTable')}
+                  <TableViewIcon size={13} /> {translate(sheet ? 'cmsSheet.settings.columnsInSheet' : 'cmsSources.settings.columnsInTable')}
                 </div>
               ) : (
                 <FieldList key={editing.formRound} settings={draft} collections={editing.collections} onChange={editing.stage} onForm={editing.reportForm} />
               )}
               <div className="remote-cms-settings-danger">
-                {csv ? (
+                {csv || sheet ? (
                   <button className="danger" disabled={editing.saving} onClick={() => setRemoving(true)}>
                     <TrashIcon size={12} /> {translate('cmsSources.remove.action')}
                   </button>
