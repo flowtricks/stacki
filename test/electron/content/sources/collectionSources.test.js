@@ -210,7 +210,7 @@ test('every loader shape is recognised, with the access its listing gets', realO
   assert.deepEqual(scan.products.source.access, { kind: 'read', reason: 'web-source' });
   assert.equal(scan.events.source.kind, 'code-loader');
   assert.deepEqual(scan.events.source.access, { kind: 'read', reason: 'built-by-code' });
-  // A Stacki descriptor without the marked loader file (src/loaders/feed.ts is absent) is the project's own code.
+  // A Stacki descriptor without the marked loader file (src/loaders/stacki-feed.ts is absent) is the project's own code.
   assert.deepEqual(scan.news.recognized, { kind: 'code-loader', name: 'stacki-feed', note: 'no-marker' });
   // A `source` getter is never run: the descriptor is simply absent.
   assert.deepEqual(scan.tricky.recognized, { kind: 'code-loader', name: 'stacki-rest', note: 'bad-descriptor' });

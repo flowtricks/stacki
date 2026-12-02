@@ -7,10 +7,11 @@
 //   tableFile(file, opts) → file()'s loader spread, plus the same `source` (the wrapper's own parser hides the first)
 //   sheetLoader(options)  → a loader named 'stacki-sheet' with `source = { stacki: 1, kind: 'sheet-link', url, idColumn }`
 //   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers }`
-//   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url }`
+//   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url, itemsMax, idFrom, snapshot }`
 // Secrets appear only as `.env` names; a value never reaches a descriptor (facts §2).
 import { assert } from '../../core/assert';
 import { err, ok, type Result } from '../../core/result';
+import { FEED_ID_SOURCES, type FeedIdSource } from '../dataSources/feed/feedRead';
 import type { GeneratedSourceKind } from './sourceKinds';
 
 export const SOURCE_CONFIG_LIMITS = {
@@ -21,6 +22,10 @@ export const SOURCE_CONFIG_LIMITS = {
   headerNameCharsMax: 128,
   envNameCharsMax: 128,
   descriptorKeysMax: 16,
+  /** A feed source's posts: 50 unless the person chose otherwise, never more than 200. */
+  feedItemsDefault: 50,
+  feedItemsMax: 200,
+  snapshotPathCharsMax: 256,
 } as const satisfies Record<string, number>;
 
 /** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
@@ -50,7 +55,14 @@ export type SourceConfig =
       readonly idField: string;
       readonly headers: readonly SourceHeaderSecret[];
     }
-  | { readonly kind: 'rss-feed'; readonly url: string };
+  | {
+      readonly kind: 'rss-feed';
+      readonly url: string;
+      readonly itemsMax: number;
+      readonly idFrom: FeedIdSource;
+      /** The committed snapshot the loader falls back to (`src/data/<name>.snapshot.json`); undefined for none. */
+      readonly snapshot: string | undefined;
+    };
 
 /** Why a descriptor was not accepted; the scan then treats the loader as somebody's own code. */
 export type SourceConfigProblem = 'not-stacki' | 'newer-version' | 'unknown-kind' | 'bad-field';
@@ -75,10 +87,8 @@ export function parseSourceConfig(input: unknown): Result<SourceConfig, SourceCo
       return sheetConfig(value);
     case 'rest-api':
       return restConfig(value);
-    case 'rss-feed': {
-      const url = httpsURL(value['url']);
-      return url === undefined ? err('bad-field') : ok({ kind, url });
-    }
+    case 'rss-feed':
+      return feedConfig(value);
     default:
       return err('unknown-kind');
   }
@@ -120,6 +130,31 @@ function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConf
     return err('bad-field');
   }
   return ok({ kind: 'rest-api', url, itemsPath, idField, headers });
+}
+
+function feedConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
+  const url = httpsURL(value['url']);
+  const itemsMax = value['itemsMax'] ?? SOURCE_CONFIG_LIMITS.feedItemsDefault;
+  const idFrom = FEED_ID_SOURCES.find((source) => source === (value['idFrom'] ?? 'link'));
+  const snapshot = value['snapshot'];
+  if (url === undefined || idFrom === undefined) {
+    return err('bad-field');
+  }
+  if (typeof itemsMax !== 'number' || !Number.isSafeInteger(itemsMax) || itemsMax < 1 || itemsMax > SOURCE_CONFIG_LIMITS.feedItemsMax) {
+    return err('bad-field');
+  }
+  if (snapshot !== undefined && !isSnapshotPath(snapshot)) {
+    return err('bad-field');
+  }
+  return ok({ kind: 'rss-feed', url, itemsMax, idFrom, snapshot });
+}
+
+/** A snapshot file's project-relative path: inside src/, a .json file, no way out of the project. */
+export function isSnapshotPath(input: unknown): input is string {
+  if (typeof input !== 'string' || input.length > SOURCE_CONFIG_LIMITS.snapshotPathCharsMax) {
+    return false;
+  }
+  return /^src\/(?:[\w.-]+\/)*[\w-][\w.-]*\.json$/.test(input) && !input.split('/').some((part) => part === '..' || part === '.');
 }
 
 function headerList(input: unknown): readonly SourceHeaderSecret[] | undefined {
