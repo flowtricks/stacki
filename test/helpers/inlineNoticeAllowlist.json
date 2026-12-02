@@ -1,11 +1,6 @@
 {
   "exceptions": [
     {
-      "file": "src/app/LeftRail.tsx",
-      "pattern": "className=\"rail-tooltip-note\"",
-      "reason": "A second sentence inside the Git tab's tooltip: tooltip text, never drawn in the panel."
-    },
-    {
       "file": "src/app/settings/AgentFormField.tsx",
       "pattern": "className=\"info-hint-text\"",
       "reason": "The visually hidden description a screen reader reads for the field (aria-describedby); never drawn."
@@ -19,6 +14,11 @@
       "file": "src/features/fonts/PlanReview.tsx",
       "pattern": "className=\"fonts-note\"",
       "reason": "The Fonts review dialog's own body: what the planned change will do and what to watch for, read before confirming it, as a confirm dialog states its consequences."
+    },
+    {
+      "file": "src/features/git/GitChipView.tsx",
+      "pattern": "className=\"rail-tooltip-note\"",
+      "reason": "A second sentence inside the Git tab's tooltip (CommitReminderRailTip, shared by Desktop and Studio): tooltip text, never drawn in the panel."
     },
     {
       "file": "src/features/palette/InsertAppRows.tsx",
