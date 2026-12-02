@@ -183,6 +183,22 @@ purpose: `{ kind: 'begun' }` before the old one stops, then `{ kind: 'done', url
 taken. It is never reported as `dev:exit`, which is only a server that ended without being asked to. While a
 restart is announced the preview supervisor (docs/canvas-recovery.md) holds back, and `dev:start` waits for it.
 
+`dev:projectChange` (`onDevProjectChange`) and `dev:restartServer` (`restartDevServer`), both in
+`shared/ipc/devServerControl.ts`, carry the preview's restart after a change a running dev server never loads
+(docs/preview-restart.md). The event is one of three: `{ kind: 'trigger', triggers, atMs }`, where `triggers` names
+one to three distinct kinds (`astro-config`, `typescript-config`, `dependencies`) and `atMs` is main's clock when the
+change was seen (a positive safe integer); `{ kind: 'install', state: 'begun' | 'ended' }` around each package install
+Stacki runs; and `{ kind: 'activity' }`, `node_modules` changing under an install Stacki did not start. The request
+names the project (a non-empty path within the IPC path limit) and a reason: `asked` (the menu, the status dot, the
+"Restart needed" toast), or `auto` with `changedAtMs`, the trigger's `atMs`. The reply is a `Result`: `restarted` with
+the http address the server answers on now (at most 256 characters; another port only when the old one was taken),
+`current` when an `auto` change predates the running server's spawn (nothing was done), or one of four refusals:
+`busy` (a restart or a network-mode change is running; asked again later), `no-server`, `external` (a server the
+user runs, which Stacki never restarts) and `failed` (no server now; main has sent `dev:exit` with the log, which shows
+the stopped screen). A restart that happens still sends `dev:restart` `begun` and `done` as above. The renderer parses
+every event and reply; main parses every request (`ipcPayloads.ts`). The `showServerStatus` preference
+(`shared/ipc/preferences.ts`, off by default) says whether the server status dot is always shown.
+
 Stacki's own dev-server routes (`/__avb/*`, `/studio`, Vite's `/__open-in-editor`) answer only a
 loopback socket with a loopback Host and Origin (`electron/previewServer/loopbackGuard.ts`), in both modes.
 

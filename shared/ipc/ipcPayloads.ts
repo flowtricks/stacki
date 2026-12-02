@@ -71,6 +71,7 @@ import { parseAstroRemoteEdit, parseAstroRemoteRead } from '../properties/astroC
 import { parseStudioAuth } from './studioAuth';
 import { parseRepositoryRequest } from '../ipc/publishRepository';
 import { parseDevNetworkRequest } from './devNetwork';
+import { parseDevRestartRequest } from './devServerControl';
 import { parseAstroCopyRequest } from './astroCopy';
 import { parseCanvasCreate, defaultsCanvasFile } from '../properties/defaultsCanvas';
 import { parseDiscoveryRequest } from '../properties/publishDiscovery';
@@ -488,6 +489,7 @@ export const IPC_PAYLOADS = {
   'dev:inspect': pathText,
   'dev:network': pathText,
   'dev:probe': pathText,
+  'dev:restartServer': parseDevRestartRequest,
   'dev:setNetwork': parseDevNetworkRequest,
   'dev:start': pathText,
   'dev:stop': nothing,

@@ -18,6 +18,7 @@ import type { AppNetResponse } from '../properties/appNet';
 import type { AccountState } from './publishAccount';
 import type { PreviewHealth } from './previewHealth';
 import type { DevNetworkReply, DevNetworkState } from './devNetwork';
+import type { DevRestartReply } from './devServerControl';
 import type { AstroCopyCheck, AstroCopyReply, NestedSitesChoice, SiteFolderChoice } from './astroCopy';
 import type { FolderOpenChoice } from './folderOpen';
 import type { CmsCheckResult, CmsConnectionList, CmsSaveResult, SanityLoginState } from '../properties/cmsConnections';
@@ -515,6 +516,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
         readonly external?: never;
       };
   readonly 'dev:setNetwork': DevNetworkReply;
+  readonly 'dev:restartServer': DevRestartReply;
   readonly 'dev:stop': {
     readonly ok: true;
   };
