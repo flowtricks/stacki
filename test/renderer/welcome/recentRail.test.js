@@ -155,6 +155,9 @@ const railRules = (css) => {
   dom.window.avb = {
     platform: 'linux',
     // The window drop's inbox (src/features/welcome/FolderDropHost.tsx): nothing handed over.
+    // The `stacki://` inbox (src/features/deepLink/DeepLinkHost.tsx): nothing handed over.
+    takeDeepLinks: async () => [],
+    onDeepLink: () => () => {},
     takeOpenedFolders: async () => [],
     onFolderOpened: () => () => {},
     listRecents: async () => [

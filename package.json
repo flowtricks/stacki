@@ -146,6 +146,14 @@
   "build": {
     "appId": "com.stacki.editor",
     "productName": "Stacki",
+    "protocols": [
+      {
+        "name": "Stacki project link",
+        "schemes": [
+          "stacki"
+        ]
+      }
+    ],
     "afterPack": "./dist/scripts/release/afterPack.js",
     "files": [
       "dist/**/*",

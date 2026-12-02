@@ -9,10 +9,14 @@ import { FolderDropHost, useFolderChoiceRoute } from '../../features/welcome/Fol
 import { windowHeld } from '../../ui/busyLock';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { cleanError } from '../../lib/cleanError';
+import { DeepLinkHost } from '../../features/deepLink/DeepLinkHost';
+import { AddPublishAccount } from '../../features/publishing/PublishAccount';
 
 export function ProjectFolderDrop({ app }: { readonly app: ShellView }) {
   const translate = useTranslate();
   const [copySource, setCopySource] = useState<AstroCopySource | undefined>(undefined);
+  // A `stacki://` download refused for want of a sign-in offers the app's own GitHub sign-in (publishing's), here where a project is open.
+  const [signingIn, setSigningIn] = useState(false);
   const switchTo = (projectPath: string): void => {
     // A cover holds the window: the work under it belongs to this project, as for the menu's Open Project.
     if (windowHeld()) {
@@ -30,6 +34,19 @@ export function ProjectFolderDrop({ app }: { readonly app: ShellView }) {
   return (
     <>
       <FolderDropHost onChoice={route} showToast={app.showToast} />
+      <DeepLinkHost route={route} showToast={app.showToast} signIn={() => setSigningIn(true)} />
+      {signingIn && (
+        <AddPublishAccount
+          projectPath={app.project.path}
+          provider="github"
+          purpose="sign-in"
+          close={() => setSigningIn(false)}
+          connected={() => {
+            setSigningIn(false);
+            app.showToast(translate('deepLink.failure.signedIn'), 'success');
+          }}
+        />
+      )}
       {copySource && (
         <AstroCopyDialog
           source={copySource}

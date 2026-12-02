@@ -34,6 +34,7 @@ const noPayload = new Set([
   'git:repositories',
   'project:openSiteDialog',
   'project:takeOpenedFolders',
+  'deepLink:take',
   'project:parentDialog',
   'dev:stop',
   'update:read',
@@ -339,6 +340,9 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     id: 'abc',
     revision: 'tx-123',
   },
+  // A `stacki://` link: Open or Cancel for the offer main made, and the open project's own link (shared/ipc/deepLinkChannel.ts).
+  'deepLink:answer': { id: '0123456789abcdef0123456789abcdef', answer: 'open' },
+  'deepLink:projectLink': { page: '/about' },
   // Stacki Apps: install from a file or a GitHub release, then commit; update and remove by id.
   'apps:list': { projectPath: '/site' },
   'apps:pickFile': { projectPath: '/site' },

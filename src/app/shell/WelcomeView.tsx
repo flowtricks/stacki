@@ -4,6 +4,8 @@
 import type { AppView } from '../App';
 import { ToastStack } from '../../features/notifications/ToastStack';
 import WelcomeScreen from '../../features/welcome/WelcomeScreen';
+import { receiveOpenedFolder } from '../../features/welcome/FolderDropHost';
+import { DeepLinkHost } from '../../features/deepLink/DeepLinkHost';
 import { ConfirmHost } from '../../ui/ConfirmDialog';
 import { UpdatePopupHost } from '../../features/update/UpdatePopup';
 import { GearIcon } from '../../ui/Icons';
@@ -22,6 +24,8 @@ export function WelcomeView({ app }: { readonly app: AppView }) {
         <SettingsButton />
       </div>
       <WelcomeScreen onOpen={app.onOpenProject} showToast={app.showToast} />
+      {/* A `stacki://` link: its confirmation, then the folder's answer, which the start screen routes as a dropped folder's. */}
+      <DeepLinkHost route={receiveOpenedFolder} showToast={app.showToast} />
       {app.busy && <BusyOverlay message={app.busy} />}
       <ToastStack notices={app.notices} dismiss={app.dismissToast} />
       <ConfirmHost />

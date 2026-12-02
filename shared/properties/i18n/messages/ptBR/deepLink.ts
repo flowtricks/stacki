@@ -1,0 +1,51 @@
+// Brazilian Portuguese `deepLink` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/deepLink';
+
+export const messages = {
+  'deepLink.copy.done': 'Link de abertura copiado',
+  'deepLink.copy.failed': 'O Stacki não conseguiu copiar o link de abertura.',
+  'deepLink.copy.menu': 'Copiar link de abertura',
+  'deepLink.copy.none': 'Este projeto não está conectado ao GitHub nem a outro host, então ainda não tem link de abertura.',
+  'deepLink.dialog.branch': 'Branch', // same
+  'deepLink.dialog.destination': 'Salvo em',
+  'deepLink.dialog.download.body': 'O Stacki vai baixar este projeto em {destination} e abri-lo.',
+  'deepLink.dialog.download.title': 'Abrir {project} de {source}?',
+  'deepLink.dialog.downloading': 'Baixando…',
+  'deepLink.dialog.existing.body': 'Você já tem este projeto em {path}. Nada será baixado.',
+  'deepLink.dialog.existing.confirm': 'Abrir o projeto que você já tem',
+  'deepLink.dialog.existing.title': 'Abrir {project} de {source}?',
+  'deepLink.dialog.folder.body': 'O Stacki vai abrir o projeto em {path}.',
+  'deepLink.dialog.folder.title': 'Abrir {project}?',
+  'deepLink.dialog.open': 'Abrir',
+  'deepLink.dialog.subfolder': 'Pasta do site',
+  'deepLink.dialog.trust':
+    'Um link pediu ao Stacki para abrir este projeto. Abrir um projeto inicia o site dele neste computador, o que executa o código do próprio projeto, então abra apenas projetos em que você confia.',
+  'deepLink.failure.accessDenied': 'O Stacki não conseguiu baixar este projeto. Confirme que você tem acesso a ele e abra o link novamente.',
+  'deepLink.failure.branchMissing': 'Este projeto não tem nenhum branch com o nome do link.',
+  'deepLink.failure.destinationTaken': 'Uma pasta com o nome deste projeto apareceu enquanto o Stacki se preparava. Abra o link novamente.',
+  'deepLink.failure.downloadFailed': 'O Stacki não conseguiu baixar este projeto.',
+  'deepLink.failure.gitMissing': 'O Stacki precisa do Git para baixar projetos. Instale o Git e abra o link novamente.',
+  'deepLink.failure.notProject': 'A pasta deste link não é um projeto que o Stacki possa abrir.',
+  'deepLink.failure.offline': 'O Stacki não conseguiu acessar o lugar onde este projeto está. Verifique sua conexão e abra o link novamente.',
+  'deepLink.failure.signIn': 'Entrar no GitHub',
+  'deepLink.failure.signInNeeded': 'O Stacki não conseguiu baixar este projeto. Se ele for privado, entre no GitHub e abra o link novamente.',
+  'deepLink.failure.signedIn': 'Você entrou no GitHub. Abra o link novamente para baixar o projeto.',
+  'deepLink.failure.subfolderMissing': 'O projeto foi baixado, mas a pasta indicada no link não está nele.',
+  'deepLink.failure.timedOut': 'O download demorou demais e foi interrompido. Abra o link novamente para tentar outra vez.',
+  'deepLink.menu.title': 'Opções do projeto',
+  'deepLink.notice.cooldown': 'Você acabou de cancelar este link. Tente novamente em instantes.',
+  'deepLink.notice.credentials': 'Este link tem uma senha ou um token, então o Stacki não vai usá-lo.',
+  'deepLink.notice.invalid': 'O Stacki não consegue abrir este link. Ele não é um link de abertura do Stacki.',
+  'deepLink.notice.newerVersion': 'Este link foi criado para uma versão mais nova do Stacki. Atualize o Stacki e abra o link novamente.',
+  'deepLink.notice.noRoom': 'O Stacki não encontrou um nome de pasta livre para baixar este projeto.',
+  'deepLink.notice.notProject': 'Não há nenhum projeto Astro na pasta deste link.',
+  'deepLink.notice.queued': 'Outro link está esperando. O Stacki vai perguntar sobre ele em seguida.',
+  'deepLink.notice.remote': 'O Stacki não consegue baixar do endereço deste link. Os links só podem usar endereços https ou ssh.',
+  'deepLink.notice.replaced': 'Um link mais novo substituiu o que estava esperando.',
+  'deepLink.notice.tooLong': 'Este link é longo demais para o Stacki abrir.',
+  'deepLink.notice.unknownHost':
+    'O Stacki não abre projetos de {host}. Os links podem abrir projetos do GitHub, GitLab, Bitbucket e dos lugares de onde seus projetos já vêm.',
+  'deepLink.notice.unknownPart': 'Este link pede algo que esta versão do Stacki não conhece, então ele não foi aberto.',
+  'deepLink.page.missing': 'A página do link não está neste projeto, então o Stacki abriu a página inicial.',
+} as const satisfies CatalogOf<MessageKey>;

@@ -1,0 +1,51 @@
+// Indonesian `deepLink` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/deepLink';
+
+export const messages = {
+  'deepLink.copy.done': 'Tautan buka disalin',
+  'deepLink.copy.failed': 'Stacki tidak dapat menyalin tautan buka.',
+  'deepLink.copy.menu': 'Salin tautan buka',
+  'deepLink.copy.none': 'Proyek ini belum terhubung ke GitHub atau host lain, jadi belum punya tautan buka.',
+  'deepLink.dialog.branch': 'Branch', // same
+  'deepLink.dialog.destination': 'Disimpan di',
+  'deepLink.dialog.download.body': 'Stacki akan mengunduh proyek ini ke {destination} dan membukanya.',
+  'deepLink.dialog.download.title': 'Buka {project} dari {source}?',
+  'deepLink.dialog.downloading': 'Mengunduh…',
+  'deepLink.dialog.existing.body': 'Kamu sudah punya proyek ini di {path}. Tidak ada yang akan diunduh.',
+  'deepLink.dialog.existing.confirm': 'Buka proyek yang sudah kamu miliki',
+  'deepLink.dialog.existing.title': 'Buka {project} dari {source}?',
+  'deepLink.dialog.folder.body': 'Stacki akan membuka proyek di {path}.',
+  'deepLink.dialog.folder.title': 'Buka {project}?',
+  'deepLink.dialog.open': 'Buka',
+  'deepLink.dialog.subfolder': 'Folder situs',
+  'deepLink.dialog.trust':
+    'Sebuah tautan meminta Stacki membuka proyek ini. Membuka proyek akan menjalankan situsnya di komputer ini, yang menjalankan kode proyek itu sendiri, jadi buka hanya proyek yang kamu percaya.',
+  'deepLink.failure.accessDenied': 'Stacki tidak dapat mengunduh proyek ini. Pastikan kamu punya akses, lalu buka tautan lagi.',
+  'deepLink.failure.branchMissing': 'Proyek ini tidak punya branch dengan nama di tautan.',
+  'deepLink.failure.destinationTaken': 'Folder dengan nama proyek ini muncul saat Stacki bersiap. Buka tautan lagi.',
+  'deepLink.failure.downloadFailed': 'Stacki tidak dapat mengunduh proyek ini.',
+  'deepLink.failure.gitMissing': 'Stacki memerlukan Git untuk mengunduh proyek. Instal Git, lalu buka tautan lagi.',
+  'deepLink.failure.notProject': 'Folder di tautan ini bukan proyek yang dapat dibuka Stacki.',
+  'deepLink.failure.offline': 'Stacki tidak dapat menjangkau tempat proyek ini disimpan. Periksa koneksimu, lalu buka tautan lagi.',
+  'deepLink.failure.signIn': 'Masuk ke GitHub',
+  'deepLink.failure.signInNeeded': 'Stacki tidak dapat mengunduh proyek ini. Jika bersifat privat, masuk ke GitHub, lalu buka tautan lagi.',
+  'deepLink.failure.signedIn': 'Sudah masuk ke GitHub. Buka tautan lagi untuk mengunduh proyek.',
+  'deepLink.failure.subfolderMissing': 'Proyek berhasil diunduh, tetapi folder yang disebut di tautan tidak ada di dalamnya.',
+  'deepLink.failure.timedOut': 'Pengunduhan terlalu lama dan dihentikan. Buka tautan lagi untuk mencoba sekali lagi.',
+  'deepLink.menu.title': 'Opsi proyek',
+  'deepLink.notice.cooldown': 'Kamu baru saja membatalkan tautan ini. Coba lagi sebentar lagi.',
+  'deepLink.notice.credentials': 'Tautan ini berisi kata sandi atau token, jadi Stacki tidak akan menggunakannya.',
+  'deepLink.notice.invalid': 'Stacki tidak dapat membuka tautan ini. Ini bukan tautan buka Stacki.',
+  'deepLink.notice.newerVersion': 'Tautan ini dibuat untuk Stacki versi lebih baru. Perbarui Stacki, lalu buka lagi.',
+  'deepLink.notice.noRoom': 'Stacki tidak menemukan nama folder kosong untuk mengunduh proyek ini.',
+  'deepLink.notice.notProject': 'Tidak ada proyek Astro di folder pada tautan ini.',
+  'deepLink.notice.queued': 'Ada tautan lain yang menunggu. Stacki akan menanyakannya berikutnya.',
+  'deepLink.notice.remote': 'Stacki tidak dapat mengunduh dari alamat di tautan ini. Tautan hanya boleh memakai alamat https atau ssh.',
+  'deepLink.notice.replaced': 'Tautan yang lebih baru menggantikan tautan yang sedang menunggu.',
+  'deepLink.notice.tooLong': 'Tautan ini terlalu panjang untuk dibuka Stacki.',
+  'deepLink.notice.unknownHost':
+    'Stacki tidak membuka proyek dari {host}. Tautan dapat membuka proyek dari GitHub, GitLab, Bitbucket, dan tempat asal proyekmu selama ini.',
+  'deepLink.notice.unknownPart': 'Tautan ini meminta sesuatu yang tidak dikenal Stacki versi ini, jadi tidak dibuka.',
+  'deepLink.page.missing': 'Halaman di tautan tidak ada di proyek ini, jadi Stacki membuka beranda.',
+} as const satisfies CatalogOf<MessageKey>;

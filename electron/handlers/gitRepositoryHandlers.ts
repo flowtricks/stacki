@@ -1,4 +1,3 @@
-import { mkdirSync, readdirSync, rmdirSync } from 'node:fs';
 import { readPublishConfig } from '../project/publishConfig';
 import { publishingGitEnvironment } from '../project/publishGitHub';
 import { homedir } from 'node:os';
@@ -8,6 +7,7 @@ import { list, record } from '../../shared/core/boundary';
 import { parseGitHubRepository, parseGitHubRepositories } from '../../shared/ipc/githubRepository';
 import { run } from '../lib/nodeTools';
 import { siteFolderChoice } from '../project/folderOpen';
+import { cloneIntoNewFolder } from '../project/cloneFolder';
 import { connectRepository } from '../git/githubRepository';
 import { git } from '../lib/nodeTools';
 import type { MainHost } from './mainHost';
@@ -15,22 +15,8 @@ import { translateMain } from '../lib/mainLocale';
 import { described } from '../../shared/properties/i18n/messageRef';
 import { referencingIpc } from '../lib/referencingIpc';
 
-/**
- * Makes `projectPath` and runs `clone` in it. A clone that wrote nothing (offline, signed out, no access) leaves no folder behind, so
- * trying again can reuse the name; anything it did write stays for the person to inspect, and nothing is deleted recursively.
- */
-export async function cloneIntoNewFolder(projectPath: string, clone: () => Promise<unknown>): Promise<void> {
-  // Exclusive creation protects existing projects, including empty directories.
-  mkdirSync(projectPath);
-  try {
-    await clone();
-  } catch (error: unknown) {
-    if (readdirSync(projectPath).length === 0) {
-      rmdirSync(projectPath);
-    }
-    throw error;
-  }
-}
+// Kept where the clone handlers and their test have always found it; it lives with the project code that also uses it.
+export { cloneIntoNewFolder } from '../project/cloneFolder';
 
 export function registerGitRepositoryHandlers({ ipcMain: plainIpcMain, showOpenDialog }: Pick<MainHost, 'ipcMain' | 'showOpenDialog'>): void {
   const ipcMain = referencingIpc(plainIpcMain);

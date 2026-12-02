@@ -37,6 +37,7 @@ import { useComponentRoleRules } from '../roles/componentRoleRules';
 import StructurePanel from '../../features/structure/StructurePanel';
 import PanelBoundary from '../../ui/PanelBoundary';
 import GitChip from '../../features/git/GitChip';
+import { CopyOpenLinkMenu } from '../../features/deepLink/CopyOpenLinkMenu';
 import { GitSessionDialogs } from '../../features/git/GitSessionDialogs';
 import { DesktopGitContext, TitleBarPull, useDesktopGit, useDesktopGitControls, useCommitReminderText } from './DesktopGitPull';
 import HistoryPanel from '../../features/history/HistoryPanel';
@@ -1058,6 +1059,8 @@ export function HistoryTab({ app }: { readonly app: ShellView }) {
       project={app.project}
       gitInfo={app.gitInfo}
       controls={<HistoryGitControls app={app} />}
+      // A link that opens this project in Stacki, only once there is a remote for it to name (features/deepLink/CopyOpenLinkMenu.tsx).
+      headerActions={app.gitInfo?.isRepo === true && app.gitInfo.remote ? <CopyOpenLinkMenu page={app.currentScanPage} showToast={app.showToast} /> : undefined}
       previewRef={app.previewRef}
       onPreviewCommit={app.onPreviewCommit}
       onExitPreview={app.onExitCommitPreview}

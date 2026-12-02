@@ -1,0 +1,48 @@
+/* The `stacki://` confirmation (DeepLinkDialog.tsx): the app's confirm dialog, with the title's tip beside it and
+   the branch and site folder as filled rows (fills, never borders). */
+.deep-link-dialog .deep-link-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deep-link-dialog .deep-link-title > span {
+  overflow-wrap: anywhere;
+}
+
+.deep-link-dialog .confirm-body > div:first-child {
+  overflow-wrap: anywhere;
+}
+
+.deep-link-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 0;
+}
+
+.deep-link-facts > div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+
+.deep-link-facts dt {
+  color: var(--text-dim);
+  min-width: 84px;
+}
+
+.deep-link-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.deep-link-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--text-dim);
+}
