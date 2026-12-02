@@ -2,7 +2,8 @@
 
 The one guarded fetch for links Stacki opens itself, in Node: Desktop's main process and the Studio server.
 Callers today: the page-template JSON/Sanity sampler (`electron/content/dataSample.ts`) and video link previews
-(`electron/content/linkPreview.ts`). The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too.
+(`electron/content/linkPreview.ts`). The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too, and
+so does the Packages screen's registry client (`electron/project/packages/registryClient.ts`, docs/packages.md).
 
 A link someone pasted is hostile until proven otherwise: in hosted Studio the server shares a machine and network
 with other services, and on Desktop a link can point at a router, a cloud metadata service or a developer's own
@@ -119,9 +120,10 @@ The production entry point (`safeFetch.ts`) takes no options at all. The test CA
 
 ## Deliberately not supported (v1)
 
-- **Methods other than GET.** POST (for GraphQL or search APIs) is a planned extension: it would add a `method` and a
-  bounded `body` to the request type, a content-type allowlist for what is sent, and would keep "never across
-  origins" for both credentials and the body. Until then the request type cannot express it.
+- **Methods other than GET, except a JSON POST.** `postJson` (bytes, at most `postBodyBytesMax`, 1 MB) sends one
+  `application/json` body with POST, for npm's advisory service. It must use `redirects: 'report'` (asserted): a
+  redirect comes back unfollowed, so the body never reaches a second site. Other methods and body types (forms,
+  GraphQL with credentials) are still not expressible.
 - **Cookies, sessions, HTTP auth challenges, client certificates, proxies.** Corporate proxies and `HTTP(S)_PROXY`
   are not used (Node's `fetch` in the main process never used them either).
 - **The operating system's certificate store.** Node's bundled roots are used, as before. A network that intercepts

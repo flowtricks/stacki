@@ -40,6 +40,11 @@ export interface SafeFetchRequestInput {
   /** `public-or-loopback` lets a developer's local API through, on Desktop only (docs/safe-fetch.md). */
   readonly reach: FetchReach;
   readonly timeoutMs: number;
+  /**
+   * A JSON body to send with POST instead of a GET (the package advisory service takes its question that way).
+   * Sent to the first site only: a POST must use `redirects: 'report'`, so a redirect never carries the body on.
+   */
+  readonly postJson?: Uint8Array | undefined;
 }
 
 export interface SafeResponse {
@@ -153,6 +158,10 @@ function assertRequestBounds(request: SafeFetchRequestInput): void {
   assert(request.body.bytesMax <= SAFE_FETCH_LIMITS.bodyBytesMax, 'safeFetch: body.bytesMax is within the module limit');
   assert(request.timeoutMs >= SAFE_FETCH_LIMITS.totalTimeoutMsMin, 'safeFetch: timeoutMs is at least the minimum');
   assert(request.timeoutMs <= SAFE_FETCH_LIMITS.totalTimeoutMs, 'safeFetch: timeoutMs is within the module limit');
+  if (request.postJson !== undefined) {
+    assert(request.redirects === 'report', 'safeFetch: a POST never follows a redirect');
+    assert(request.postJson.byteLength <= SAFE_FETCH_LIMITS.postBodyBytesMax, 'safeFetch: a POST body is within the module limit');
+  }
 }
 
 async function followHops(
@@ -166,7 +175,8 @@ async function followHops(
   // One request plus at most `redirectsMax` redirects: the hop count bounds the loop.
   for (let hop = 0; hop <= SAFE_FETCH_LIMITS.redirectsMax; hop += 1) {
     assert(hop === 0 || secrets.length === 0 || isSameOrigin(target, first), 'followHops: secrets stay on their own site');
-    const sent = await openHop(target, secrets, request.expect, seams, deadline);
+    assert(hop === 0 || request.postJson === undefined, 'followHops: a POST body goes to the first site only');
+    const sent = await openHop(target, secrets, request, seams, deadline);
     if (!sent.ok) {
       return sent;
     }
@@ -197,7 +207,7 @@ async function followHops(
 async function openHop(
   target: FetchTarget,
   secrets: readonly SecretHeader[],
-  expect: ContentKind,
+  request: Pick<SafeFetchRequestInput, 'expect' | 'postJson'>,
   seams: SafeFetchSeams,
   deadline: AbortSignal,
 ): Promise<Result<http.IncomingMessage, FetchProblem>> {
@@ -217,7 +227,7 @@ async function openHop(
   };
   deadline.addEventListener('abort', onDeadline, { once: true });
   socket.value.once('close', () => deadline.removeEventListener('abort', onDeadline));
-  return sendHop(socket.value, target, hopHeaders(target, expect, secrets), deadline);
+  return sendHop(socket.value, target, hopHeaders(target, request.expect, secrets, request.postJson), request.postJson, deadline);
 }
 
 // Where a redirect may lead: a fully checked https target on the public internet. Credentials never go to another
