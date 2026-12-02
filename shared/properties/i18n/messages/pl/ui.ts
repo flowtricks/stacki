@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': 'Szablon: {name}',
   'ui.panelBoundary.retry': 'Spróbuj ponownie',
   'ui.panelBoundary.title': '{name}: wystąpił błąd',
+  'ui.panelExpansion.collapse': 'Wróć do panelu bocznego',
+  'ui.panelExpansion.expand': 'Rozwiń na cały edytor',
   'ui.panelStatus.loading': 'Wczytywanie: {label}…',
   'ui.remove': 'Usuń',
   'ui.repositoryPicker.choose': 'Wybierz repozytorium…',

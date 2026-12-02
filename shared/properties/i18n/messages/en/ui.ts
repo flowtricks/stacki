@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': '{name} Template',
   'ui.panelBoundary.retry': 'Try again',
   'ui.panelBoundary.title': '{name} hit an error',
+  'ui.panelExpansion.collapse': 'Return to the side panel',
+  'ui.panelExpansion.expand': 'Expand to fill the editor',
   'ui.panelStatus.loading': 'Loading {label}…',
   'ui.remove': 'Remove',
   'ui.repositoryPicker.choose': 'Choose a repository…',

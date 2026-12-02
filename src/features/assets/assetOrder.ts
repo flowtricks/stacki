@@ -7,11 +7,24 @@
 // Newest and Oldest read the file's modified time (`stat.mtimeMs`), never its birth time: every host
 // can report a modified time (a copy, a git checkout and Studio's server all set it), while a birth
 // time is missing on many Linux file systems and would make the order depend on the machine.
+//
+// Type and Folder sort the All assets grid, where files from every folder meet: Type groups them by the kinds the
+// type filter knows (assetKinds.ts), Folder by the folder they live in. In one folder every file shares its folder,
+// so the folder view's menu leaves Folder out (FOLDER_VIEW_SORTS) and reads a remembered Folder sort as A to Z.
 import { assert } from '../../../shared/core/assert';
+import { assetFileKind, assetKindRank } from './assetKinds';
 
-export const ASSET_SORTS = ['newest', 'oldest', 'nameAscending', 'nameDescending', 'largest', 'smallest'] as const;
+export const ASSET_SORTS = ['newest', 'oldest', 'nameAscending', 'nameDescending', 'largest', 'smallest', 'type', 'folder'] as const;
 export type AssetSort = (typeof ASSET_SORTS)[number];
 export const ASSET_SORT_DEFAULT: AssetSort = 'newest';
+
+/** The sorts the folder view offers: Folder would order files that all share one. */
+export const FOLDER_VIEW_SORTS: readonly AssetSort[] = ASSET_SORTS.filter((sort) => sort !== 'folder');
+
+/** The sort a view applies: the folder view reads Folder as A to Z, since its files share one folder. */
+export function effectiveSort(sort: AssetSort, scope: 'folders' | 'all'): AssetSort {
+  return scope === 'folders' && sort === 'folder' ? 'nameAscending' : sort;
+}
 
 export const ASSET_VIEWS = ['grid', 'list', 'compact'] as const;
 export type AssetView = (typeof ASSET_VIEWS)[number];
@@ -76,6 +89,10 @@ function compareAssets(left: SortableAsset, right: SortableAsset, sort: AssetSor
       return right.size - left.size || byName(left, right, collator);
     case 'smallest':
       return left.size - right.size || byName(left, right, collator);
+    case 'type':
+      return byKind(left, right) || byName(left, right, collator);
+    case 'folder':
+      return collator.compare(folderOf(left.rel), folderOf(right.rel)) || byName(left, right, collator);
     default: {
       const exhaustive: never = sort;
       return exhaustive;
@@ -92,6 +109,22 @@ function compareTimes(left: SortableAsset, right: SortableAsset, direction: 1 | 
     return -1;
   }
   return direction * (left.modifiedMs - right.modifiedMs);
+}
+
+// The Type sort's groups, then the extension inside a group (all PNGs together, then the JPEGs).
+function byKind(left: SortableAsset, right: SortableAsset): number {
+  const rank = assetKindRank(assetFileKind(left.name)) - assetKindRank(assetFileKind(right.name));
+  return rank || ordinal(extensionOf(left.name), extensionOf(right.name));
+}
+
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+
+function folderOf(rel: string): string {
+  const slash = rel.lastIndexOf('/');
+  return slash < 0 ? '' : rel.slice(0, slash);
 }
 
 function byName(left: SortableAsset, right: SortableAsset, collator: Intl.Collator): number {

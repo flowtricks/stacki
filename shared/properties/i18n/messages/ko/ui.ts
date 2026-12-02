@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': '{name} 템플릿',
   'ui.panelBoundary.retry': '다시 시도',
   'ui.panelBoundary.title': '{name}에서 오류가 발생했습니다',
+  'ui.panelExpansion.collapse': '사이드 패널로 되돌리기',
+  'ui.panelExpansion.expand': '편집기 전체로 확장',
   'ui.panelStatus.loading': '{label} 불러오는 중…',
   'ui.remove': '제거',
   'ui.repositoryPicker.choose': '저장소 선택…',

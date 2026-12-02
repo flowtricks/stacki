@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': '{name} 模板',
   'ui.panelBoundary.retry': '重试',
   'ui.panelBoundary.title': '{name}出错了',
+  'ui.panelExpansion.collapse': '返回侧边面板',
+  'ui.panelExpansion.expand': '展开以填满编辑器',
   'ui.panelStatus.loading': '正在加载{label}…',
   'ui.remove': '移除',
   'ui.repositoryPicker.choose': '选择仓库…',

@@ -29,6 +29,7 @@ import { registerAgentTaskHandler } from '../../lib/agentTasks';
 import { canPanel } from '../../lib/roleAccess';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { useAiPanelWidth } from './aiPanelWidth';
+import { shouldEscapeExpanded } from '../../lib/panelExpansion';
 import { useAiScreenshotSource } from './aiScreenshotSource';
 import DockableWindow, { type WindowMode } from '../../ui/DockableWindow';
 import { readWindowMode, storeWindowMode } from '../../ui/windowPreferences';
@@ -162,19 +163,9 @@ export function AiCover({ app }: { readonly app: ShellView }) {
   );
 }
 
-/**
- * Escape leaves the expanded chat only when nothing nearer used it: a menu, a dialog or the composer (which stops a
- * running turn with it) prevents the default, and a text field keeps the key for its own editing.
- */
-export function shouldEscapeExpanded(event: { readonly key: string; readonly defaultPrevented: boolean; readonly target: unknown }): boolean {
-  if (event.key !== 'Escape' || event.defaultPrevented) {
-    return false;
-  }
-  if (!(event.target instanceof HTMLElement)) {
-    return true;
-  }
-  return !event.target.matches('input, textarea, [contenteditable], [contenteditable] *');
-}
+// Escape leaves the expanded chat only when nothing nearer used it; the rule is shared with every panel that can
+// fill the editor (src/lib/panelExpansion.ts).
+export { shouldEscapeExpanded };
 
 /** Shows the panel where it lives: already over the canvas, in its window, or in the left panel. */
 function openAiPanel(setLeftTab: ShellView['setLeftTab']): void {

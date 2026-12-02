@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': '{name} şablonu',
   'ui.panelBoundary.retry': 'Yeniden dene',
   'ui.panelBoundary.title': '{name} bir hatayla karşılaştı',
+  'ui.panelExpansion.collapse': 'Yan panele dön',
+  'ui.panelExpansion.expand': 'Düzenleyiciyi dolduracak şekilde genişlet',
   'ui.panelStatus.loading': '{label} yükleniyor…',
   'ui.remove': 'Kaldır',
   'ui.repositoryPicker.choose': 'Bir depo seçin…',

@@ -111,6 +111,8 @@ export const messages = {
   'ui.page.template': 'Modelo de {name}',
   'ui.panelBoundary.retry': 'Tentar novamente',
   'ui.panelBoundary.title': '{name} encontrou um erro',
+  'ui.panelExpansion.collapse': 'Voltar ao painel lateral',
+  'ui.panelExpansion.expand': 'Expandir para preencher o editor',
   'ui.panelStatus.loading': 'Carregando {label}…',
   'ui.remove': 'Remover',
   'ui.repositoryPicker.choose': 'Escolha um repositório…',

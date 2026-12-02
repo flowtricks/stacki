@@ -1,0 +1,49 @@
+/* The Assets panel's By folder / All assets toggle, the All assets grid's folder line and type filter, and the
+   panel when it fills the editor (AssetScopeControls.tsx, AssetsPanel.tsx). Surfaces are told apart by fills,
+   never borders. */
+
+/* Under the heading, on the panel's 12px left edge like the search field below it. */
+.asset-scope {
+  flex-shrink: 0;
+  padding-block: 0 6px;
+  padding-inline: 12px;
+}
+.asset-scope .u-segmented-button {
+  min-height: 28px;
+}
+.asset-scope-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asset-scope .u-segmented-indicator {
+    transition: none;
+  }
+}
+
+/* A grid tile's folder, under its name: quiet, centred, cut in the middle so both ends stay readable. */
+.asset-items-grid .asset-path {
+  justify-content: center;
+  height: 12px;
+  margin-top: 2px;
+  line-height: 12px;
+  font-size: 10px;
+}
+
+/* The footer's type filter sits beside the view button; a chosen kind shows its name and the accent's soft fill. */
+.asset-footer .asset-footer-filter {
+  margin-inline-start: auto;
+}
+.asset-footer .asset-footer-filter.is-active {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.asset-footer-filter-label {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
