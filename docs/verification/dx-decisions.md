@@ -8,13 +8,20 @@
 
 | # | Decision | Recommendation | Confidence | Cost |
 |---|---|---|---|---|
+| — | Required `CODEOWNERS` review | **No** | high | 0 |
+| — | Blocking test-integrity and a required `Check-change:` trailer | **No** | high | 0 |
+| — | `Verified:` stamps | **No** | high | 0 |
+| — | Feature map | **Yes as the verify driver's index; no as a folder-coverage test** | high | S |
+| — | Ambient timers | **Freeze and allowlist; no `Scheduler` port** | high | S vs L |
 | D1 | What the tool-call guard refuses, and what it asks | Snapshot the guarded files, **ask** on any out-of-band change, deny nothing | high | S |
 | D2 | Approval grants: scope, or grants at all | **Not yet.** Batch the prompt per tool call and show the guarded diff; intent grants only if policy-heavy weeks repeat | medium | S vs M |
 | D3 | Which platforms run Studio's verify | **Drop macOS.** Keep Linux and Windows | high | S |
 | D4 | Which platforms run Desktop's suites per PR | **Linux + Windows on PR; macOS on `main` and nightly**, after F1 balances the remaining shards | medium | M |
-| D5 | Who fixes the p99 > 40 s suites | A nightly report files at most five issues, area-assigned, closed when the suite drops under budget | high | S |
+| D5 | Who fixes the p99 > 40 s suites, and who reads a red nightly | One bounded issue queue for both: at most five a week, area-assigned, closed under budget | high | S |
 
-## 2. Evidence that bears on all five
+The rows marked `—` came out of investigating the lean plan's claims and the talk behind it (`dx-review.md` §2 and §3); the D-rows are the calls the plan needs. Each is compared below.
+
+## 2. Evidence that bears on all of them
 
 Measured on this tree today, or read from the files named. These are the facts the comparisons use; anything not in this table is judgment and is labelled as such.
 
@@ -37,6 +44,18 @@ Three of these change the shape of the answers:
 1. **Guarded edits are rare and broad.** 1% of commits, five files at a time. So the prompt is not a daily tax — it is a burst during policy work. That moves D2 from "make it once" to "make the burst cheap", and it lowers A4's priority relative to where the plan first put it.
 2. **Every recorded platform-specific *product* failure is on Windows; macOS's recorded failures are timing and focus.** That is what separates D3 and D4 from a blanket "Linux only".
 3. **Studio's verify runs no browser suite.** Its platform-sensitive work is CRLF and path handling in 18 suites. macOS is the slowest (600 s measured) and the least informative for it.
+
+### Three decisions the evidence settles
+
+These were open in the first draft and are not any more. Each one is a control the lean plan removed for a stated reason; the investigation supplies either a stronger reason or a correction to the evidence.
+
+| Decision | Outcome | Evidence |
+|---|---|---|
+| Required `CODEOWNERS` review | **No** | `.github/CODEOWNERS` names one owner, and GitHub does not let an author approve their own pull request, so a solo maintainer's pull requests could never merge without a second reviewer or a bypass list. The maintainer's reason ("adds approvals") is the weaker one. |
+| Blocking test-integrity and a required `Check-change:` trailer | **No** | `docs/regression-audit.md` maps all 86 removed test titles to commits that changed the contract on purpose, and 1% of commits touch a guarded file. There is no evidence of silent weakening to catch — the audit's real finding was 13 sweeping commits, which is a different defect and is addressed by A0. |
+| `Verified:` stamps | **No** | Agreed with the maintainer: the report (C1) holds what they would index. |
+| Feature map | **Yes as the verify driver's index; no as a folder-coverage test** | `npm run verify -- --feature=<id>` (kept by the lean plan) cannot take an id without a registry, and "the thing in the left sidebar" is not a specification. The talk's map is of behaviour — how a person reaches it and what proves it — not of files, so the policy test over `src/features/*` stays rejected while five journey entries arrive with V1. |
+| Ambient timers | **Freeze and allowlist; no `Scheduler` port** | 565 ambient timers (361 `src/`, 183 `electron/`, 21 `shared/`), 40 of them with a comment directly above explaining why that one is justified. The test-timing allowlist shows the shape that works: a count that may only fall, an expiry the scanner enforces, and a window it caps. Converting 565 sites is a large refactor with no measured payoff yet; stopping the copies costs one lint and a list. |
 
 ## 3. D1 — what the tool-call guard does
 
@@ -122,20 +141,22 @@ D is the conservative fallback if the owner will not move macOS off PRs: it keep
 
 **Cost:** M. `assessShards` keys on `CHECK_OPERATING_SYSTEMS` per event; `.github/workflows/check.yml` gains an event condition; `releaseStatus.mts` must keep requiring all three on `main` for the tag proof. **Release contract.**
 
-## 7. D5 — who fixes the p99 > 40 s suites
+## 7. D5 — who fixes the p99 > 40 s suites, and who reads a red nightly
 
-**The question.** The tail is about a hundred suites (p99 43 s against a median of 0.64 s), and it decides which shard is last. Nobody owns it.
+**The question.** Two unowned queues: the tail (about a hundred suites, p99 43 s against a median of 0.64 s, which decides which shard is last) and the nightly run the lean plan wants to add. Both fail the same way — a report nobody reads.
 
 | Option | Forcing function | Cost | Failure mode |
 |---|---|---|---|
-| **A.** The gate owner (one person) owns it | A name in a doc | S | No cadence; it competes with feature work forever |
-| **B.** Each area owner owns its slow suites | None | S | Silent drift; nobody notices a suite crossing 40 s |
-| **C.** A nightly report files ≤ 5 issues, one per suite over budget, area-labelled, closed when the suite is under budget twice | The issue exists and is assigned | S | Issue noise if the bound is not enforced |
+| **A.** The gate owner owns both | A name in a doc | S | No cadence; it competes with feature work forever |
+| **B.** Area owners own their slow suites and their nightly failures | None | S | Silent drift; nobody notices a suite crossing 40 s |
+| **C.** One bounded queue files ≤ 5 issues a week from the gate report and the nightly, area-labelled, closed when green twice | The issue exists and is assigned | S | Issue noise if the bound is not enforced |
 | **D.** Defer with a calendar reminder | None | 0 | The same, later |
 
-**Recommendation: C, bounded at five issues a week and deduplicated by suite.** The repo already has the ingredients: `C1` produces per-suite durations and `test-timing` already knows about budgets. Two rules keep it from becoming noise: never file more than five in a week (the tail is ranked, not swept), and close the issue automatically after two consecutive runs under budget, so the ledger only shrinks. B is C without the forcing function; A is C without a cadence.
+**Recommendation: C, one queue for both signals, bounded at five issues a week and deduplicated by suite.** The ingredients already exist or arrive with C1: per-suite durations, and a nightly that can open an issue. Two rules keep it quiet: never file more than five in a week (the tail is ranked, not swept), and close automatically after two consecutive green runs, so the ledger only shrinks. B is C without the forcing function; A is C without a cadence.
 
-**Reversal condition:** the issue queue grows past the bound for two weeks, which means the tail is a design problem, not a queue (that is F1's shard balance plus a decision about whether those suites belong on PRs at all).
+**Why one queue and not two.** The nightly's red run is exactly the signal the tail audit needs (the soaks are the p99 suites), and two queues would compete for the same attention. The lean plan says "a red run opens an issue"; this is the owner that sentence is missing.
+
+**Reversal condition:** the queue grows past the bound for two weeks, which means the tail is a design problem, not a queue (F1's shard balance plus a decision about whether those suites belong on pull requests at all).
 
 ## 8. What would flip each of these
 
@@ -151,10 +172,17 @@ D is the conservative fallback if the owner will not move macOS off PRs: it keep
 
 | Item | Before | After |
 |---|---|---|
+| The unit of progress | waves completed | **a `corrections.md` entry closed**: the class stops recurring and its copies are gone |
+| T0 | ambient timers deferred as "no clear payoff" | **freeze new ones in `src/features/**` and `src/app/**`**, seed the allowlist from 565 sites; the port stays declined |
+| M1 | feature map declined outright | **restored as the verify driver's index** (five journeys, behaviour-level, no folder test) |
+| Q1 | loop latency only | **revert rate and one named user-visible behaviour**, printed beside the volume |
 | A0 | ask, deny `reset --hard` and `read-tree` | **ask only**; the ask already blocks, and a deny dead-ends legitimate merges on Codex |
-| A4 | one scoped grant in wave 5 | **split**: the batched prompt that shows the diff moves to wave 1 as D2-D; intent grants wait in wave 7 for evidence |
+| A4 | one scoped grant in wave 5 | **split**: the batched prompt that shows the diff moves to wave 1 as D2-D; intent grants are not in the plan at all until a policy-heavy week repeats |
+| A5 | "the allowlist becomes a ratchet" | **two holes closed in a ratchet that already exists** — expiry is enforced and capped at 190 days; what is missing is that a new entry can be added freely and a below-count is only reported |
+| C3, C4, D1, D2-the-review-setting, D3-enforce, E2, E3 | waves 3–7 | **declined** (`dx-plan.md` §6); the maintainer's reasons hold, and two of them turned out to be stronger than the ones given |
+| P1, N1, V1 | absent from this plan | **adopted from the lean plan** — the clean-checkout preflight, the non-blocking nightly and `npm run verify` all cost the pull-request loop nothing |
 | F5 | Studio's verify on Linux only | **drop macOS, keep Windows**; one matrix entry, no event logic |
 | F2 | three platforms on PR → affected set on PR | **Linux + Windows on PR, macOS on `main` and nightly**, after F1 |
-| D5 | an open ownership question | a bounded nightly job, owned by whoever owns the gate |
+| D5 | an open ownership question | one bounded issue queue for the p99 tail and the nightly's red runs |
 
-The plan's ordering survives: A0 is still first (it is now simpler), waves 1–3 still spend no oversight, and the two release-contract changes still sit last and still need a written decision — this page is that decision's input, not the decision.
+The ordering survives: A0 is still first (it is what makes the lean plan's central premise true), waves 1–4 only remove time, and the two release-contract changes sit last and need a written decision — this page is that decision's input, not the decision.
