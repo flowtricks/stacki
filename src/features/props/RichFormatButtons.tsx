@@ -137,28 +137,4 @@ const richButton = (label: React.ReactNode, title: string, { active }: { readonl
   </button>
 );
 
-/** Where a selection is, in window pixels: its horizontal middle, top and bottom. */
-export interface Bubble {
-  readonly x: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-export interface BubblePosition {
-  readonly left: number;
-  readonly top: number;
-  readonly below: boolean;
-}
-
-const clamp = (value: number, minimum: number, maximum: number): number => Math.min(Math.max(value, minimum), maximum);
-
-// Measure the rendered bubble and keep it inside the window: clamp
-// horizontally, and flip below the selection when it would hit the titlebar.
-export function richBubblePlace(bubble: Bubble, element: HTMLElement): BubblePosition {
-  const width = element.offsetWidth;
-  const height = element.offsetHeight;
-  const margin = 8;
-  const left = clamp(bubble.x, margin + width / 2, window.innerWidth - margin - width / 2);
-  const below = bubble.top - height - 10 < 48;
-  const top = below ? bubble.bottom + 10 : bubble.top - 10;
-  return { left, top, below };
-}
+export { richBubblePlace, type Bubble, type BubblePosition } from '../../ui/bubblePlace';

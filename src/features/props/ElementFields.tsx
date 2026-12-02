@@ -188,7 +188,15 @@ export function RichTextPropField({ state, prop }: { readonly state: ElementStat
     );
   }
   const write = (html: string) => state.onSetProp(prop, { type: 'string', value: html });
-  return <RichTextContentField label={prop} source={source} onSetHTML={literal ? write : undefined} onSetSource={literal ? write : undefined} />;
+  return (
+    <RichTextContentField
+      label={prop}
+      source={source}
+      htmlHost={state.inlineHtmlProps?.includes(prop) === true ? 'inline' : undefined}
+      onSetHTML={literal ? write : undefined}
+      onSetSource={literal ? write : undefined}
+    />
+  );
 }
 
 export function ElementLooseText({ state }: { readonly state: ElementState }) {
@@ -266,6 +274,7 @@ export function ElementSchemaFields({ state }: { readonly state: ElementState })
               branchDefault={branchDefault(field.name)}
               value={value}
               {...spreadOf(state, field.name)}
+              htmlHost={state.inlineHtmlProps?.includes(field.name) === true ? 'inline' : undefined}
               slotOptions={slotOptions}
               projectClasses={projectClasses}
               assetContext={assetContext}

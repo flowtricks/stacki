@@ -11,6 +11,7 @@ import { parsePropSchemaAndForwards } from '../parse/astroPropSchema';
 import type { PropForwardsRead } from '../parse/propModel/propForwards';
 import type { PropForwards } from '../../shared/properties/propForwarding';
 import { forwardsRest, htmlPropsOf, rendersHtml } from '../parse/astroComponentApi';
+import { inlineHtmlPropsOf } from '../parse/htmlPropHosts';
 import { frontmatterOf } from '../parse/astroFence';
 import { capture } from '../lib/mainHelpers';
 import { resolveImportPath } from './importPaths';
@@ -149,6 +150,8 @@ export function safeSchema(filePath: string, projectPath: string) {
       // A `set:html` from a prop: its instances take HTML children through it (rich text editing).
       setHtml: rendersHtml(source),
       htmlProps: htmlPropsOf(source),
+      // Those whose HTML lands where only inline content is valid (an <h1>): edited as one run of marked words.
+      inlineHtmlProps: inlineHtmlPropsOf(source),
     };
   } catch {
     return {
@@ -162,6 +165,7 @@ export function safeSchema(filePath: string, projectPath: string) {
       hasRest: false,
       setHtml: false,
       htmlProps: [],
+      inlineHtmlProps: [],
     };
   }
 }

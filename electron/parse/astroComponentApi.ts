@@ -229,13 +229,10 @@ export function rendersHtml(source: string): boolean {
 export function htmlPropsOf(source: string): string[] {
   const fm = frontmatterOf(source);
   const body = withoutComments(source).slice(fm ? fm.length : 0);
-  const destructured = /const\s*\{([^}]*)\}\s*=\s*Astro\.props/.exec(fm ? fm.code : '')?.[1] ?? '';
+  const destructured = propsDestructureOf(source);
   const names = new Set<string>();
   for (const match of body.matchAll(/\sset:html\s*=\s*\{\s*([A-Za-z_$][\w$]*)\s*\}/g)) {
-    const name = match[1] ?? '';
-    // `body`, `body = ""` or `html: body` in the destructure: the prop is the name before a colon, if any.
-    const entry = destructured.split(',').find((part) => new RegExp(`(?:^|:)\\s*${name}\\s*(?:=|$)`).test(part.trim()));
-    const prop = entry?.split(':')[0]?.split('=')[0]?.trim();
+    const prop = destructuredProp(destructured, match[1] ?? '');
     if (prop) {
       names.add(prop);
     }
@@ -244,6 +241,22 @@ export function htmlPropsOf(source: string): string[] {
     }
   }
   return [...names];
+}
+
+/** The destructure of Astro.props in a component's frontmatter (`title, body = "", html: content`), or ''. */
+export function propsDestructureOf(source: string): string {
+  const fm = frontmatterOf(source);
+  return /const\s*\{([^}]*)\}\s*=\s*Astro\.props/.exec(fm ? fm.code : '')?.[1] ?? '';
+}
+
+/** The prop a template name reads through the destructure: `body`, `body = ""` or `html: body` all read a prop. */
+export function destructuredProp(destructured: string, name: string): string | undefined {
+  if (!/^[A-Za-z_$][\w$]*$/.test(name)) {
+    return undefined;
+  }
+  const entry = destructured.split(',').find((part) => new RegExp(`(?:^|:)\\s*${identifierMentionSource(name)}\\s*(?:=|$)`).test(part.trim()));
+  const prop = entry?.split(':')[0]?.split('=')[0]?.trim();
+  return prop === undefined || prop === '' ? undefined : prop;
 }
 
 export function forwardsRest(source: string): boolean {

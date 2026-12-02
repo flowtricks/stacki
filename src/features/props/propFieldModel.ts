@@ -80,6 +80,11 @@ export interface PropFieldProps {
   readonly dataContext?: SourceContext | undefined;
   /** The element's class field offers "New Class list property" in its picker (classListProp.ts). */
   readonly classList?: ClassListOffer | undefined;
+  /**
+   * `inline`: the component writes this prop's HTML where only inline content is valid (an <h1>, a <p>, a <button>;
+   * shared/page/htmlContentModel.ts), so its text field is one run of words with inline marks (InlineHtmlField).
+   */
+  readonly htmlHost?: 'inline' | undefined;
   readonly onChange: ValueChange;
 }
 export function attrText(value: Attr | undefined): string | undefined {

@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Couldn’t hand this off: {reason}',
   'ui.handoff.sent': 'Sent to {where}.',
   'ui.htmlField.characters': { one: '{count} character', other: '{count} characters' },
-  'ui.htmlField.hint': '## heading · - list · > quote · **bold** · `code` · {shortcut} link',
   'ui.htmlField.image': 'Image',
   'ui.htmlField.insertBlock': 'Choose the block',
   'ui.htmlField.label': 'Rich text',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Underline',
   'ui.htmlToolbar.undo': 'Undo',
   'ui.infoLabel.about': 'About {label}',
+  'ui.inlineHtml.reshaped':
+    'This text held paragraphs, a list or other blocks that cannot go inside this element. It is shown as lines of words, and saved that way once you edit it.',
   'ui.loading': 'Loading',
   'ui.multiSelect.closeOptions': 'Close options',
   'ui.multiSelect.openOptions': 'Open options',

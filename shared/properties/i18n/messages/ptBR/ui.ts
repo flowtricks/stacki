@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Não foi possível repassar isto: {reason}',
   'ui.handoff.sent': 'Enviado para {where}.',
   'ui.htmlField.characters': { one: '{count} caractere', other: '{count} caracteres' },
-  'ui.htmlField.hint': '## título · - lista · > citação · **negrito** · `código` · {shortcut} link',
   'ui.htmlField.image': 'Imagem',
   'ui.htmlField.insertBlock': 'Escolher o bloco',
   'ui.htmlField.label': 'Texto formatado',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Sublinhado',
   'ui.htmlToolbar.undo': 'Desfazer',
   'ui.infoLabel.about': 'Sobre {label}',
+  'ui.inlineHtml.reshaped':
+    'Este texto tinha parágrafos, uma lista ou outros blocos que não cabem dentro deste elemento. Ele é mostrado como linhas de palavras e será salvo assim quando você o editar.',
   'ui.loading': 'Carregando',
   'ui.multiSelect.closeOptions': 'Fechar opções',
   'ui.multiSelect.openOptions': 'Abrir opções',

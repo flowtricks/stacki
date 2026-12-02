@@ -12,6 +12,7 @@ import { record, string } from '../../shared/validation';
 import { componentFile } from '../../../vendor/stacki/shared/properties/componentDefaults';
 import { parseComponentOrigin, type ComponentOrigin } from '../../../vendor/stacki/shared/properties/componentSources';
 import { parseLengthUnit, type LengthUnit } from '../../../vendor/stacki/shared/properties/lengthUnit';
+import { INLINE_HTML_PROPS_MAX } from '../../../vendor/stacki/shared/page/htmlContentModel';
 
 export interface Component {
   readonly origin?: ComponentOrigin;
@@ -31,6 +32,8 @@ export interface Component {
   readonly hasRest?: boolean;
   readonly setHtml?: boolean;
   readonly htmlProps?: readonly string[];
+  /** The `htmlProps` written where only inline content is valid (shared ScanComponent.inlineHtmlProps). */
+  readonly inlineHtmlProps?: readonly string[];
   /** The tag its Props takes attributes from (`extends HTMLAttributes<"img">`): its instances' attribute names are checked against it. */
   readonly extendsTag?: string;
 }
@@ -127,6 +130,13 @@ export function parseProject(input: unknown): Project {
     if (htmlProps !== undefined && (!Array.isArray(htmlProps) || htmlProps.length > 8 || !htmlProps.every((name) => typeof name === 'string'))) {
       throw new Error('Invalid set:html props');
     }
+    const inlineHtmlProps = item['inlineHtmlProps'];
+    if (
+      inlineHtmlProps !== undefined &&
+      (!Array.isArray(inlineHtmlProps) || inlineHtmlProps.length > INLINE_HTML_PROPS_MAX || !inlineHtmlProps.every((name) => typeof name === 'string'))
+    ) {
+      throw new Error('Invalid inline set:html props');
+    }
     if (item['setHtml'] !== undefined && typeof item['setHtml'] !== 'boolean') {
       throw new Error('Invalid set:html flag');
     }
@@ -151,6 +161,7 @@ export function parseProject(input: unknown): Project {
       hasRest: item['hasRest'] === true,
       setHtml: item['setHtml'] === true,
       ...(Array.isArray(htmlProps) ? { htmlProps: htmlProps.filter((name): name is string => typeof name === 'string') } : {}),
+      ...(Array.isArray(inlineHtmlProps) ? { inlineHtmlProps: inlineHtmlProps.filter((name): name is string => typeof name === 'string') } : {}),
       ...(extendsTag === undefined ? {} : { extendsTag }),
       ...parseRenderTag(item['renderTag']),
     };

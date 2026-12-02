@@ -122,6 +122,8 @@ export function Settings(props: Props) {
           slotOptions={slotOptions(project, document.file, source, selected)}
           allowAttrs={takesAttributes(current, component)}
           attributesTag={current?.kind === 'component' ? component?.extendsTag : undefined}
+          // A prop the component writes into an <h1> or another inline-only element: one run of marked words, as on Desktop.
+          inlineHtmlProps={current?.kind === 'component' ? component?.inlineHtmlProps : undefined}
           projectClasses={project.classes}
           bindContext={bindContext}
           loopContext={{ ...bindContext, frontmatter: page.frontmatter }}

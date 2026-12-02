@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'इसे सौंपा नहीं जा सका: {reason}',
   'ui.handoff.sent': '{where} को भेज दिया गया।',
   'ui.htmlField.characters': { one: '{count} वर्ण', other: '{count} वर्ण' },
-  'ui.htmlField.hint': '## heading · - list · > quote · **bold** · `code` · {shortcut} link', // same
   'ui.htmlField.image': 'इमेज',
   'ui.htmlField.insertBlock': 'ब्लॉक चुनें',
   'ui.htmlField.label': 'रिच टेक्स्ट',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'रेखांकित',
   'ui.htmlToolbar.undo': 'पूर्ववत करें',
   'ui.infoLabel.about': '{label} के बारे में',
+  'ui.inlineHtml.reshaped':
+    'इस टेक्स्ट में अनुच्छेद, सूची या अन्य ब्लॉक थे जो इस एलिमेंट के अंदर नहीं रखे जा सकते। यह शब्दों की पंक्तियों के रूप में दिखता है, और संपादित करने पर इसी रूप में सहेजा जाएगा।',
   'ui.loading': 'लोड हो रहा है',
   'ui.multiSelect.closeOptions': 'विकल्प बंद करें',
   'ui.multiSelect.openOptions': 'विकल्प खोलें',

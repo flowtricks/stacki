@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Overdragen is niet gelukt: {reason}',
   'ui.handoff.sent': 'Verstuurd naar {where}.',
   'ui.htmlField.characters': { one: '{count} teken', other: '{count} tekens' },
-  'ui.htmlField.hint': '## kop · - lijst · > citaat · **vet** · `code` · {shortcut} link',
   'ui.htmlField.image': 'Afbeelding',
   'ui.htmlField.insertBlock': 'Kies het blok',
   'ui.htmlField.label': 'Opgemaakte tekst',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Onderstrepen',
   'ui.htmlToolbar.undo': 'Ongedaan maken',
   'ui.infoLabel.about': 'Over {label}',
+  'ui.inlineHtml.reshaped':
+    "Deze tekst bevatte alinea's, een lijst of andere blokken die niet in dit element passen. Hij wordt getoond als regels met woorden en zo opgeslagen zodra je hem bewerkt.",
   'ui.loading': 'Laden',
   'ui.multiSelect.closeOptions': 'Opties sluiten',
   'ui.multiSelect.openOptions': 'Opties openen',
