@@ -177,6 +177,12 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
           props.onToggle(at);
           return;
         }
+        // The chevron opens the same picker as the cell does, in one click.
+        if (event.target instanceof Element && event.target.closest('.cms-table-choice-chevron') !== null) {
+          tapToEdit.current = false;
+          props.onCellOpen(at);
+          return;
+        }
         if (tapToEdit.current) {
           tapToEdit.current = false;
           props.onCellOpen(at);
@@ -188,9 +194,17 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
       ) : state.loading ? (
         <Skeleton width="70%" height="10px" />
       ) : (
-        <span className="cms-table-preview">
-          <CellPreview adapter={adapter} row={row.index} column={column} />
-        </span>
+        <>
+          <span className="cms-table-preview">
+            <CellPreview adapter={adapter} row={row.index} column={column} />
+          </span>
+          {/* A choice cell shows a chevron before it is clicked, so it reads as a dropdown; a read-only table has none to open. */}
+          {state.edit === 'choice' && adapter.access.kind === 'edit' && (
+            <span className="cms-table-choice-chevron" aria-hidden="true">
+              <ChevronDownIcon size={11} />
+            </span>
+          )}
+        </>
       )}
       {/* A read-only source opens no item (its editor would offer edits the source refuses), unless it opens to be read. */}
       {title && (adapter.access.kind === 'edit' || adapter.access.items === 'view') && (

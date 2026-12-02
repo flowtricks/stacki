@@ -366,6 +366,21 @@
   background: var(--bg-active);
 }
 
+/* A choice cell's chevron: its space is always reserved at the end, so the text never shifts and truncates before it.
+   Quiet until the cell is hovered, chosen or being edited. */
+.cms-table-choice-chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.cms-table-cell:hover .cms-table-choice-chevron,
+.cms-table-cell.is-active .cms-table-choice-chevron,
+.cms-table-cell.is-edited .cms-table-choice-chevron {
+  color: var(--text);
+}
+
 .cms-table-open {
   display: grid;
   place-items: center;
