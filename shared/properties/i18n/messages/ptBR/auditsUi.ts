@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Adicionar auditoria',
+  'auditsUi.add.title': 'Adicione uma auditoria sua: comece em branco ou a partir de um exemplo',
   'auditsUi.after': 'Depois',
   'auditsUi.again': 'Auditar novamente',
   'auditsUi.before': 'Antes',
@@ -92,6 +94,12 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Enviar tudo para a IA',
   'auditsUi.menu.showIgnored': 'Mostrar ignorados ({count})',
   'auditsUi.more': 'Mais',
+  'auditsUi.off.builtIn': 'Integrada',
+  'auditsUi.off.builtInTitle':
+    'As auditorias integradas já vêm com o Stacki, por isso não podem ser excluídas. Deixe-a desativada ou ative-a de novo pelo interruptor.',
+  'auditsUi.off.group': 'Desativadas ({count})',
+  'auditsUi.off.groupTitle': 'Auditorias desativadas não verificam nada até você ativá-las de novo',
+  'auditsUi.off.toast': 'Auditoria desativada',
   'auditsUi.options': 'Opções de auditoria',
   'auditsUi.perf.allPages': 'Todas as páginas',
   'auditsUi.perf.error.stopped': 'A página parou de carregar.',

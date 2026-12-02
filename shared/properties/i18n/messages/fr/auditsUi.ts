@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'Ajouter un audit',
+  'auditsUi.add.title': 'Ajoutez un audit à vous : partez de zéro ou d’un exemple',
   'auditsUi.after': 'Après',
   'auditsUi.again': 'Relancer l’audit',
   'auditsUi.before': 'Avant',
@@ -92,6 +94,12 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Tout envoyer à l’IA',
   'auditsUi.menu.showIgnored': 'Afficher les ignorés ({count})',
   'auditsUi.more': 'Plus',
+  'auditsUi.off.builtIn': 'Intégré',
+  'auditsUi.off.builtInTitle':
+    'Les audits intégrés sont fournis avec Stacki, ils ne peuvent donc pas être supprimés. Laissez-le désactivé, ou réactivez-le avec son interrupteur.',
+  'auditsUi.off.group': 'Désactivés ({count})',
+  'auditsUi.off.groupTitle': 'Les audits désactivés ne vérifient rien tant que vous ne les réactivez pas',
+  'auditsUi.off.toast': 'Audit désactivé',
   'auditsUi.options': 'Options d’audit',
   'auditsUi.perf.allPages': 'Toutes les pages',
   'auditsUi.perf.error.stopped': 'La page a cessé de se charger.',

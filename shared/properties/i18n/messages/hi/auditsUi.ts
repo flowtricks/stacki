@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'ऑडिट जोड़ें',
+  'auditsUi.add.title': 'अपना खुद का ऑडिट जोड़ें: खाली से शुरू करें या किसी उदाहरण से',
   'auditsUi.after': 'बाद',
   'auditsUi.again': 'फिर से ऑडिट करें',
   'auditsUi.before': 'पहले',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'सभी AI को भेजें',
   'auditsUi.menu.showIgnored': 'अनदेखे दिखाएँ ({count})',
   'auditsUi.more': 'और',
+  'auditsUi.off.builtIn': 'बिल्ट-इन',
+  'auditsUi.off.builtInTitle': 'बिल्ट-इन ऑडिट Stacki के साथ आते हैं, इसलिए उन्हें हटाया नहीं जा सकता। इसे बंद रहने दें, या इसके स्विच से वापस चालू करें।',
+  'auditsUi.off.group': 'बंद ({count})',
+  'auditsUi.off.groupTitle': 'बंद ऑडिट तब तक कुछ नहीं जाँचते जब तक आप उन्हें वापस चालू नहीं करते',
+  'auditsUi.off.toast': 'ऑडिट बंद किया गया',
   'auditsUi.options': 'ऑडिट विकल्प',
   'auditsUi.perf.allPages': 'सभी पेज',
   'auditsUi.perf.error.stopped': 'पेज लोड होना बंद हो गया।',

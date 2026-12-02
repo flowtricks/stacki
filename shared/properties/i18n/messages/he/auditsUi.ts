@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': 'הוספת ביקורת',
+  'auditsUi.add.title': 'הוספת ביקורת משלך: להתחיל מאפס או מדוגמה',
   'auditsUi.after': 'אחרי',
   'auditsUi.again': 'ביקורת חוזרת',
   'auditsUi.before': 'לפני',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'שליחת הכול ל־AI',
   'auditsUi.menu.showIgnored': 'הצגת מה שהתעלמו ממנו ({count})',
   'auditsUi.more': 'עוד',
+  'auditsUi.off.builtIn': 'מובנית',
+  'auditsUi.off.builtInTitle': 'ביקורות מובנות מגיעות עם Stacki, ולכן אי אפשר למחוק אותן. אפשר להשאיר אותה כבויה, או להפעיל אותה שוב עם המתג שלה.',
+  'auditsUi.off.group': 'כבויות ({count})',
+  'auditsUi.off.groupTitle': 'ביקורות כבויות לא בודקות דבר עד שמפעילים אותן מחדש',
+  'auditsUi.off.toast': 'הביקורת כובתה',
   'auditsUi.options': 'אפשרויות ביקורת',
   'auditsUi.perf.allPages': 'כל הדפים',
   'auditsUi.perf.error.stopped': 'טעינת הדף הופסקה.',

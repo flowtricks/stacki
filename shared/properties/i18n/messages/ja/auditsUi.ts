@@ -3,6 +3,8 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
+  'auditsUi.add.button': '監査を追加',
+  'auditsUi.add.title': '自分だけの監査を追加します。空の状態または例から始められます',
   'auditsUi.after': '変更後',
   'auditsUi.again': '再監査',
   'auditsUi.before': '変更前',
@@ -92,6 +94,11 @@ export const messages = {
   'auditsUi.menu.sendAll': 'すべてを AI に送信',
   'auditsUi.menu.showIgnored': '無視した項目を表示（{count}）',
   'auditsUi.more': 'その他',
+  'auditsUi.off.builtIn': '組み込み',
+  'auditsUi.off.builtInTitle': '組み込みの監査は Stacki に付属しているため、削除できません。オフのままにするか、スイッチでオンに戻してください。',
+  'auditsUi.off.group': 'オフ（{count}）',
+  'auditsUi.off.groupTitle': 'オフの監査は、オンに戻すまで何もチェックしません',
+  'auditsUi.off.toast': '監査をオフにしました',
   'auditsUi.options': '監査のオプション',
   'auditsUi.perf.allPages': 'すべてのページ',
   'auditsUi.perf.error.stopped': 'ページの読み込みが停止しました。',
