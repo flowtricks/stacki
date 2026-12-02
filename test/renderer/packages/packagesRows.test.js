@@ -48,6 +48,7 @@ const row = (name, fields = {}) => ({
   uses: ['code'],
   useFiles: [],
   useFilesMore: 0,
+  parts: [],
   warnings: [],
   latest: { kind: 'not-checked' },
   integration: false,
@@ -276,7 +277,7 @@ test('a row opens to its purpose, use and actions; another closes it', async (co
   await mount(context, busyState());
   await click(one('[data-package=gsap] .packages-row-head'));
   const detail = one('[data-package=gsap] [data-detail]');
-  assert.ok(detail.textContent.includes('Used for: site code'));
+  assert.equal(detail.querySelector('[data-use=code]')?.textContent, 'site code');
   assert.ok(detail.textContent.includes('Remove'));
   assert.equal(one('[data-package=gsap] .packages-row-head').getAttribute('aria-expanded'), 'true');
   await click(one('[data-package=astro] .packages-row-head'));
@@ -500,4 +501,82 @@ test('turning the security check on from the detail shows its result there after
   const line = one('.packages-health-popover [data-line=security]');
   assert.ok(line, 'the detail is open again');
   assert.match(line.textContent, /^SecurityNo known security issues · Checked /);
+});
+
+// An opened package: its files with icons and short names, its parts, its facts, as the owner's screenshots asked.
+function gsapState(fileCount) {
+  const useFiles = [
+    'src/components/global/Motion.astro',
+    'src/components/content/Motion.astro',
+    'src/pages/index.astro',
+    'astro.config.mjs',
+    'src/scripts/scroll.ts',
+    'src/styles/motion.css',
+    ...Array.from({ length: Math.max(0, fileCount - 6) }, (_, index) => `src/components/home/Section${index}.astro`),
+  ].slice(0, Math.min(fileCount, 40));
+  return state({
+    packages: [
+      row('gsap', {
+        installed: '3.12.5',
+        description: GSAP_DESCRIPTION,
+        uses: ['code', 'scripts'],
+        useFiles,
+        useFilesMore: Math.max(0, fileCount - 40),
+        latest: { kind: 'checked', version: '3.13.0', update: 'small', deprecated: false },
+        parts: [
+          { name: 'gsap', kind: 'binding', files: ['src/components/global/Motion.astro', 'src/components/content/Motion.astro'], filesMore: 0, missing: false },
+          { name: 'SplitText', kind: 'subpath', files: ['src/components/global/Motion.astro'], filesMore: 0, missing: false },
+          { name: 'MorphSVGPlugin', kind: 'subpath', files: ['src/components/global/Motion.astro'], filesMore: 0, missing: true },
+        ],
+      }),
+    ],
+  });
+}
+
+test('an opened package: files with their icons and short names, a click opens one, six then the rest', async (context) => {
+  const opened = [];
+  await mount(context, gsapState(32), undefined, { openFile: (file) => opened.push(file) });
+  await click(one('[data-package=gsap] .packages-row-head'));
+  const rows = () => all('[data-package=gsap] .packages-file-row');
+  assert.equal(rows().length, 6, 'six at first');
+  assert.ok(one('[data-files] [data-kind=component]'), 'many kinds: grouped');
+  const byPath = (path) => one(`[data-package=gsap] .packages-file-row[data-file="${path}"]`);
+  assert.equal(byPath('src/components/global/Motion.astro').textContent, 'global/Motion');
+  assert.equal(byPath('src/components/content/Motion.astro').textContent, 'content/Motion');
+  assert.equal(byPath('astro.config.mjs').textContent, 'astro.config.mjs');
+  assert.ok(byPath('src/components/global/Motion.astro').querySelector('[data-central-icon=cube]'), 'a component wears the cube');
+  assert.ok(byPath('src/pages/index.astro').querySelector('[data-central-icon=file]'), 'a page wears the page icon');
+  assert.ok(byPath('src/scripts/scroll.ts').querySelector('[data-file-type]'), 'code wears the Files panel icon');
+  assert.equal(byPath('src/pages/index.astro').getAttribute('aria-label'), 'Open src/pages/index.astro');
+  await click(byPath('src/scripts/scroll.ts'));
+  assert.deepEqual(opened, ['src/scripts/scroll.ts']);
+  await click(one('[data-package=gsap] .packages-files-more'));
+  assert.equal(rows().length, 32);
+  assert.equal(one('[data-package=gsap] [data-files] > .packages-more'), undefined, 'nothing beyond the list');
+});
+
+test('an opened package: the full path is the tooltip; parts, facts and chips', async (context) => {
+  const opened = [];
+  await mount(context, gsapState(3), undefined, { openFile: (file) => opened.push(file) });
+  await click(one('[data-package=gsap] .packages-row-head'));
+  assert.equal(one('[data-files] [data-kind]'), undefined, 'a short list is not grouped');
+  const name = one('.packages-file-row[data-file="src/components/global/Motion.astro"] .packages-file-name');
+  await act(async () => name.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
+  await later(700);
+  const tip = one('.rail-tooltip');
+  assert.ok(tip && tip.textContent.startsWith('src/components/global/Motion.astro'), tip?.textContent);
+  assert.deepEqual(
+    all('[data-part]').map((chip) => `${chip.dataset.part}:${chip.dataset.missing}`),
+    ['gsap:false', 'SplitText:false', 'MorphSVGPlugin:true'],
+  );
+  assert.equal(one('[data-part=MorphSVGPlugin] .packages-mark').getAttribute('aria-label'), 'Not found in the installed version');
+  await click(one('[data-part=SplitText]'));
+  assert.deepEqual(opened, ['src/components/global/Motion.astro']);
+  assert.deepEqual(
+    all('[data-uses] [data-use]').map((chip) => chip.textContent),
+    ['site code', 'project scripts'],
+  );
+  assert.equal(one('[data-newer]').dataset.newer, 'true');
+  assert.equal(one('[data-needed]').textContent, 'The site');
+  assert.equal(one('.packages-detail .packages-purpose').textContent.startsWith('GSAP is a framework-agnostic'), true);
 });

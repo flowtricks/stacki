@@ -37,7 +37,7 @@ export interface HealthActions {
   readonly reveal: () => void;
 }
 
-type LineTone = 'calm' | 'problem' | 'update' | 'off';
+type LineTone = 'calm' | 'problem' | 'danger' | 'update' | 'off';
 
 interface Action {
   readonly label: string;
@@ -109,6 +109,7 @@ function LineIcon({ tone }: { readonly tone: LineTone }) {
     case 'calm':
       return <CalmIcon size={12} />;
     case 'problem':
+    case 'danger':
       return <ProblemIcon size={12} />;
     case 'update':
       return <UpdateIcon size={12} />;
@@ -277,7 +278,7 @@ function CheckLines({ checks, checking, actions }: { readonly checks: HealthChec
         return security.count === 0
           ? { tone: 'calm', status: translate('packages.check.securityNone'), help: undefined, action: undefined }
           : {
-              tone: 'problem',
+              tone: 'danger',
               status: translate('packages.summary.security', { count: security.count }),
               help: translate('packages.health.securityHelp'),
               action: { label: translate('packages.health.show'), run: actions.reveal },

@@ -6,17 +6,29 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
-import type { PackageUse } from '../../../shared/properties/packages/packagesContract';
+import type { PackageUse, PartKind } from '../../../shared/properties/packages/packagesContract';
 import { packageOfSpecifier } from '../../../shared/properties/packages/packageNames';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { integrationCalls, type ConfigTree } from '../astroConfig/configAst';
 import { projectPath, walkProject } from '../seo/seoFiles';
 import { adapterOf } from '../siteSettings/siteSettingsState';
+import { importParts, type FoundPart } from './importParts';
+
+/** One part of a package as found: how, in which files (bounded), and in how many in all. */
+export interface PartUse {
+  readonly kind: PartKind;
+  readonly files: readonly string[];
+  readonly fileCount: number;
+}
 
 export interface PackageUses {
   readonly uses: ReadonlyMap<string, ReadonlySet<PackageUse>>;
-  /** Project-relative files a package is found in, in the order found. */
+  /** Project-relative files a package is found in, in the order found (at most useFilesMax). */
   readonly files: ReadonlyMap<string, readonly string[]>;
+  /** How many files each package is found in, all told. */
+  readonly fileCounts: ReadonlyMap<string, number>;
+  /** The parts of each package the site's code imports, by part name (importParts.ts). */
+  readonly parts: ReadonlyMap<string, ReadonlyMap<string, PartUse>>;
   /** False when the walk or a read stopped at its bound. */
   readonly complete: boolean;
 }
@@ -57,6 +69,9 @@ const QUOTED_NAMES = /['"](@?[a-z0-9][a-z0-9._~/-]{0,213})['"]/g;
 class Found {
   readonly uses = new Map<string, Set<PackageUse>>();
   readonly files = new Map<string, string[]>();
+  readonly fileCounts = new Map<string, number>();
+  readonly parts = new Map<string, Map<string, { kind: PartKind; files: string[]; fileCount: number }>>();
+  private readonly lastFile = new Map<string, string>();
   private whole = true;
 
   constructor(private readonly names: ReadonlySet<string>) {}
@@ -79,11 +94,37 @@ class Found {
     this.uses.set(name, uses);
     if (file !== undefined) {
       const files = this.files.get(name) ?? [];
-      if (!files.includes(file) && files.length <= PACKAGES_LIMITS.useFilesMax) {
+      if (!files.includes(file) && files.length < PACKAGES_LIMITS.useFilesMax) {
         files.push(file);
       }
       this.files.set(name, files);
+      // Files are read one after another, so a repeat of the last file is the same file: counted once.
+      if (this.lastFile.get(name) !== file) {
+        this.lastFile.set(name, file);
+        this.fileCounts.set(name, (this.fileCounts.get(name) ?? 0) + 1);
+      }
     }
+  }
+
+  /** A part of a package one file uses; bounded per package and per part. */
+  notePart(found: FoundPart, file: string): void {
+    if (!this.names.has(found.packageName)) {
+      return;
+    }
+    const parts = this.parts.get(found.packageName) ?? new Map<string, { kind: PartKind; files: string[]; fileCount: number }>();
+    const known = parts.get(found.name);
+    if (known === undefined) {
+      if (parts.size >= PACKAGES_LIMITS.partsMax) {
+        return;
+      }
+      parts.set(found.name, { kind: found.kind, files: [file], fileCount: 1 });
+    } else if (!known.files.includes(file)) {
+      known.fileCount += 1;
+      if (known.files.length < PACKAGES_LIMITS.partFilesMax) {
+        known.files.push(file);
+      }
+    }
+    this.parts.set(found.packageName, parts);
   }
 }
 
@@ -137,6 +178,7 @@ function scanFiles(found: Found, root: string): void {
   if (walk.truncated || walk.files.length > PACKAGES_LIMITS.sourceFilesScannedMax) {
     found.cutShort();
   }
+  let partsRead = 0;
   for (const file of walk.files.slice(0, PACKAGES_LIMITS.sourceFilesScannedMax)) {
     const extension = path.extname(file).toLowerCase();
     const code = CODE_EXTENSIONS.has(extension);
@@ -152,6 +194,13 @@ function scanFiles(found: Found, root: string): void {
     if (code) {
       for (const specifier of specifiers(text, CODE_IMPORTS)) {
         found.note(packageOfSpecifier(specifier), 'code', file);
+      }
+      // Parts come from the same text, for the first files only: enough for any real site's components.
+      if (partsRead < PACKAGES_LIMITS.partsFilesScannedMax) {
+        partsRead += 1;
+        for (const each of importParts(text)) {
+          found.notePart(each, file);
+        }
       }
     }
     // An .astro or .vue file's <style> imports styles too; a stylesheet imports only styles.
@@ -201,5 +250,5 @@ export function packageUses(input: {
   scanConfig(found, input.config.tree, input.config.file);
   scanFiles(found, input.root);
   scanScripts(found, input.scripts, input.bins);
-  return { uses: found.uses, files: found.files, complete: found.complete };
+  return { uses: found.uses, files: found.files, fileCounts: found.fileCounts, parts: found.parts, complete: found.complete };
 }

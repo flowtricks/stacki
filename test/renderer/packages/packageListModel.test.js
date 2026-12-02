@@ -27,6 +27,7 @@ const row = (name, fields = {}) => ({
   uses: ['code'],
   useFiles: [],
   useFilesMore: 0,
+  parts: [],
   warnings: [],
   latest: { kind: 'not-checked' },
   integration: false,
@@ -178,4 +179,63 @@ test('very new: under 14 days since first publish; unknown, unreadable or future
   assert.equal(suggestions.isVeryNew('soon', now), false);
   assert.equal(suggestions.isVeryNew(iso(now + day), now), false, 'a date after now is not trusted');
   assert.throws(() => suggestions.isVeryNew(iso(now), Number.NaN), /now is a time/);
+});
+
+const files = loadRenderer('src/features/packages/fileNames.ts');
+const label = (each) => (each.folders === undefined ? each.name : `${each.folders}/${each.name}`);
+
+test('short file names: unique names alone, components without folders or extension, others keep the extension', () => {
+  const names = files.shortNames([
+    'src/components/content/AboutTimeline.astro',
+    'src/components/home/HeroHome.astro',
+    'astro.config.mjs',
+    'src/content.config.ts',
+    'src/lib/content.ts',
+    'src/pages/index.astro',
+    'src/styles/global.css',
+  ]);
+  assert.deepEqual(names.map(label), ['AboutTimeline', 'HeroHome', 'astro.config.mjs', 'content.config.ts', 'content.ts', 'index', 'global.css']);
+  assert.deepEqual(
+    names.map((each) => each.kind),
+    ['component', 'component', 'config', 'config', 'code', 'page', 'style'],
+  );
+});
+
+test('short file names: duplicates get the fewest trailing folders, three-way with shared parents, Windows paths, repeats', () => {
+  assert.deepEqual(files.shortNames(['src/components/global/Motion.astro', 'src/components/content/Motion.astro', 'src/components/Hero.astro']).map(label), [
+    'global/Motion',
+    'content/Motion',
+    'Hero',
+  ]);
+  assert.deepEqual(
+    files.shortNames(['src/a/global/Motion.astro', 'src/b/global/Motion.astro', 'src/content/Motion.astro']).map(label),
+    ['a/global/Motion', 'b/global/Motion', 'content/Motion'],
+    'only the names still shared grow',
+  );
+  assert.deepEqual(files.shortNames(['src\\components\\global\\Motion.astro', 'src/components/content/Motion.astro']).map(label), [
+    'global/Motion',
+    'content/Motion',
+  ]);
+  assert.deepEqual(files.shortNames(['src/x/A.astro', 'src/x/A.astro', './src/x/A.astro']).map(label), ['A'], 'the same file listed twice is one row');
+  assert.deepEqual(
+    files.shortNames(['src/x/Card.astro', 'src/x/Card.tsx']).map(label),
+    ['Card.astro', 'Card.tsx'],
+    'same folder, two kinds: the extension tells them apart',
+  );
+  assert.deepEqual(files.shortNames([]), []);
+});
+
+test('file kinds: config files, pages, components, styles, content, code', () => {
+  const kind = files.fileKindOf;
+  assert.equal(kind('astro.config.mjs'), 'config');
+  assert.equal(kind('tailwind.config.ts'), 'config');
+  assert.equal(kind('package.json'), 'config');
+  assert.equal(kind('src/pages/blog/[slug].astro'), 'page');
+  assert.equal(kind('src/pages/rss.xml.ts'), 'code');
+  assert.equal(kind('src/layouts/Base.astro'), 'component');
+  assert.equal(kind('src/components/Island.tsx'), 'component');
+  assert.equal(kind('src/styles/x.scss'), 'style');
+  assert.equal(kind('src/content/blog/post.md'), 'content');
+  assert.equal(kind('src/scripts/motion.ts'), 'code');
+  assert.throws(() => kind(''), /has a path/);
 });

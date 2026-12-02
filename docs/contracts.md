@@ -1160,6 +1160,9 @@ Settings > Packages (⌥H) on Desktop, behind `panel:packages` (not in the clien
   scripts }`, `packages:start` (`{ kind: 'change', request, plan }` or `{ kind: 'revert', token, direction }`),
   `packages:job` and `packages:cancel`. Every payload names the open project and is parsed by the request parsers
   above; every reply is parsed in `src/ipc/packagesBridge.ts`.
+- **Parts.** Each `PackageRow` carries `parts`: at most 40 `{ name, kind: subpath | binding | plugin, files (at most
+  8), filesMore, missing }`, read from the uses scan's imports (`electron/project/packages/importParts.ts`); empty
+  unless the code reaches into the package (a subpath or a registered GSAP plugin). `useFiles` holds up to 40 files.
 - **Changes.** `change` is one of `add { name, version, section, integration }`, `update { name, version }`,
   `remove { name }`; versions are exact. `revision` is a digest of package.json and the lockfile; `plan` is the
   digest of the plan the person was shown. A start recomputes the plan and runs only when both match, refusing

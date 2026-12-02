@@ -18,14 +18,23 @@ import {
   type ProjectManifest,
 } from '../../../shared/properties/packages/packageManifest';
 import { sourceOfSpec } from '../../../shared/properties/packages/packageNames';
-import type { ChangeBlock, LockRead, ManagerFacts, PackageRow, PackageSection, PackageWarning } from '../../../shared/properties/packages/packagesContract';
+import type {
+  ChangeBlock,
+  LockRead,
+  ManagerFacts,
+  PackagePart,
+  PackageRow,
+  PackageSection,
+  PackageWarning,
+} from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { versionMeets } from '../../../shared/properties/packages/semver';
 import { installFolders } from '../../lib/installFolders';
 import { packageManagerOf } from '../packageManager';
 import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import { readLockfile, LOCKFILE_NAMES, type LockfileName, type LockfileRead } from './lockfiles';
-import { packageUses } from './packageUses';
+import { shipsSubpath } from './importParts';
+import { packageUses, type PartUse } from './packageUses';
 
 const MANAGER_LOCKFILES: Readonly<Record<PackageManager, readonly LockfileName[]>> = {
   npm: ['package-lock.json', 'npm-shrinkwrap.json'],
@@ -79,6 +88,51 @@ function installedManifest(folders: readonly string[], name: string): InstalledM
     }
   }
   return undefined;
+}
+
+/**
+ * A package's parts as the row shows them: shown only when the code reaches into the package (a subpath or a
+ * registered plugin), most used first, bounded; a subpath the installed copy does not ship is marked `missing`.
+ */
+function partsOf(folders: readonly string[], name: string, found: ReadonlyMap<string, PartUse> | undefined): readonly PackagePart[] {
+  if (found === undefined || ![...found.values()].some((each) => each.kind !== 'binding')) {
+    return [];
+  }
+  const folder = folders.map((each) => path.join(each, 'node_modules', ...name.split('/'))).find((each) => fs.existsSync(path.join(each, 'package.json')));
+  const manifest = ((): unknown => {
+    if (folder === undefined) {
+      return undefined;
+    }
+    const read = readBounded(path.join(folder, 'package.json'), PACKAGES_LIMITS.manifestBytesMax);
+    if (read.kind !== 'text') {
+      return undefined;
+    }
+    try {
+      const parsed: unknown = JSON.parse(read.text);
+      return parsed;
+    } catch {
+      return undefined;
+    }
+  })();
+  const exists = (relative: string): boolean => {
+    if (folder === undefined || relative.split('/').includes('..')) {
+      return false;
+    }
+    return fs.existsSync(path.join(folder, ...relative.split('/')));
+  };
+  const parts = [...found]
+    .sort(([, left], [, right]) => right.fileCount - left.fileCount)
+    .slice(0, PACKAGES_LIMITS.partsMax)
+    .map(([part, use]): PackagePart => ({
+      name: part,
+      kind: use.kind,
+      files: use.files.slice(0, PACKAGES_LIMITS.partFilesMax),
+      filesMore: Math.max(0, use.fileCount - Math.min(use.files.length, PACKAGES_LIMITS.partFilesMax)),
+      // Only a subpath can be missing, and only when the package is installed to look at.
+      missing: use.kind === 'subpath' && manifest !== undefined && !shipsSubpath(manifest, part, exists),
+    }));
+  assert(parts.length <= PACKAGES_LIMITS.partsMax, 'partsOf: bounded');
+  return parts;
 }
 
 /** A digest of package.json and the lockfile together: what a change was planned against. */
@@ -263,7 +317,8 @@ export function readProjectPackages(root: string, options: { readonly nodeVersio
       description: own?.description,
       uses: [...found],
       useFiles: files.slice(0, PACKAGES_LIMITS.useFilesMax),
-      useFilesMore: Math.max(0, files.length - PACKAGES_LIMITS.useFilesMax),
+      useFilesMore: Math.max(0, (uses.fileCounts.get(entry.name) ?? files.length) - Math.min(files.length, PACKAGES_LIMITS.useFilesMax)),
+      parts: partsOf(folders, entry.name, uses.parts.get(entry.name)),
       warnings: warningsOf({
         wanted: entry.wanted,
         installed: own,

@@ -226,6 +226,34 @@ async function states() {
       .map((name, index) => `import x${index} from '${name}';`)
       .join('\n')}\n---\n<h1>{hello()}</h1>\n`,
   );
+  // The expanded rows the owner looked at: gsap with SplitText (shipped) and MorphSVGPlugin (not in this copy), the
+  // sitemap integration in astro.config, and swiper used in 32 section components (two of them sharing a name).
+  fs.writeFileSync(path.join(big, 'node_modules/gsap/SplitText.js'), 'export const SplitText = {};\n');
+  fs.mkdirSync(path.join(big, 'node_modules/@astrojs/sitemap'), { recursive: true });
+  fs.writeFileSync(
+    path.join(big, 'node_modules/@astrojs/sitemap/package.json'),
+    JSON.stringify({ name: '@astrojs/sitemap', version: '3.7.6', keywords: ['astro-integration'] }),
+  );
+  bigManifest.dependencies['@astrojs/sitemap'] = '^3.7.6';
+  bigLock.packages['node_modules/@astrojs/sitemap'] = { version: '3.7.6', resolved: 'https://registry.npmjs.org/@astrojs/sitemap/-/x-3.7.6.tgz' };
+  fs.writeFileSync(path.join(big, 'package.json'), JSON.stringify(bigManifest, null, 2));
+  fs.writeFileSync(path.join(big, 'package-lock.json'), JSON.stringify(bigLock));
+  fs.writeFileSync(
+    path.join(big, 'astro.config.mjs'),
+    "import { defineConfig } from 'astro/config';\nimport mdx from '@astrojs/mdx';\nimport sitemap from '@astrojs/sitemap';\n\nexport default defineConfig({\n  site: 'https://example.com',\n  integrations: [mdx(), sitemap()],\n});\n",
+  );
+  const motion =
+    "---\nimport { gsap } from 'gsap';\nimport { SplitText } from 'gsap/SplitText';\nimport { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';\ngsap.registerPlugin(SplitText, MorphSVGPlugin);\n---\n<div />\n";
+  for (const folder of ['global', 'content']) {
+    fs.mkdirSync(path.join(big, 'src/components', folder), { recursive: true });
+    fs.writeFileSync(path.join(big, 'src/components', folder, 'Motion.astro'), motion);
+  }
+  fs.mkdirSync(path.join(big, 'src/components/sections/about'), { recursive: true });
+  for (let index = 0; index < 32; index++) {
+    const folder = index === 31 ? 'src/components/sections/about' : 'src/components/sections';
+    const name = index === 31 ? 'SectionWithAVeryLongDescriptiveComponentName0' : `SectionWithAVeryLongDescriptiveComponentName${index}`;
+    fs.writeFileSync(path.join(big, folder, `${name}.astro`), "---\nimport { Swiper } from 'swiper';\nimport 'swiper/css';\n---\n<div />\n");
+  }
   const bigMemory = memoryOnly();
   bigMemory.write(
     big,
@@ -352,7 +380,7 @@ app.whenReady().then(async () => { try {
     await until('!document.querySelector(".packages-health-popover")');
     return lines;
   };
-  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
+  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
   for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
     await panelShot(name);
   }
@@ -363,7 +391,7 @@ app.whenReady().then(async () => { try {
     await wait(150);
   };
   // What fills a row on hover, which element draws it, and whether anything inside is cut off.
-  const SURFACE = '((row) => { const fill = (e) => getComputedStyle(e).backgroundColor; const clear = (c) => c === "rgba(0, 0, 0, 0)" || c === "transparent"; const drawn = [row, ...row.querySelectorAll("*")].filter((e) => !clear(fill(e)) && !e.closest(".packages-logo, .packages-tag, .packages-flag, .packages-file, .packages-actions, .site-tag, .code-inline, code")).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }); const r = row.getBoundingClientRect(); const last = row.lastElementChild.getBoundingClientRect(); return { row: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }, fill: fill(row), drawn, clipped: row.scrollHeight > row.clientHeight + 1 || last.bottom > r.bottom + 0.5 }; })';
+  const SURFACE = '((row) => { const fill = (e) => getComputedStyle(e).backgroundColor; const clear = (c) => c === "rgba(0, 0, 0, 0)" || c === "transparent"; const drawn = [row, ...row.querySelectorAll("*")].filter((e) => !clear(fill(e)) && !e.closest(".packages-logo, .packages-tag, .packages-use-chip, .packages-flag, .packages-file, .packages-actions, .site-tag, .code-inline, code")).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }); const r = row.getBoundingClientRect(); const last = row.lastElementChild.getBoundingClientRect(); return { row: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }, fill: fill(row), drawn, clipped: row.scrollHeight > row.clientHeight + 1 || last.bottom > r.bottom + 0.5 }; })';
   const details = { attention: await detailOf('attention'), calm: await detailOf('calm'), pnpm: await detailOf('pnpm'), big: await detailOf('big') };
   await detailOf('attention-wide');
   await js('document.querySelector("[data-panel=big] [data-section=site] .packages-section-head") && [...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].forEach((head) => { if (head.getAttribute("aria-expanded") === "false") { head.click(); } })');
@@ -374,6 +402,24 @@ app.whenReady().then(async () => { try {
   const gsapDetail = await until('document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]") && document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]").textContent');
   await wait(200);
   await panelShot('big');
+  const expanded = async (name) => {
+    const row = 'document.querySelector(' + JSON.stringify('[data-panel=big] [data-package="' + name + '"]') + ')';
+    await js('(() => { const row = ' + row + '; if (row.dataset.open !== "true") { row.querySelector(".packages-row-head").click(); } })()');
+    await until(row + '.querySelector("[data-detail]")');
+    await wait(200);
+    await js(row + '.scrollIntoView()');
+    await shot('expanded-' + name.replace(/[@/]/g, '-'), '[data-panel=big] [data-package="' + name + '"]');
+    return js('(() => { const row = ' + row + '; return { files: [...row.querySelectorAll(".packages-file-row")].map((r) => ({ file: r.dataset.file, text: r.textContent, height: Math.round(r.getBoundingClientRect().height), cut: r.querySelector(".packages-file-name").scrollWidth > r.querySelector(".packages-file-name").clientWidth })), parts: [...row.querySelectorAll("[data-part]")].map((c) => c.dataset.part + ":" + c.dataset.missing), more: row.querySelector(".packages-files-more")?.textContent, uses: [...row.querySelectorAll("[data-use]")].map((c) => c.dataset.use) }; })()');
+  };
+  const expandedRows = { gsap: await expanded('gsap'), sitemap: await expanded('@astrojs/sitemap'), swiper: await expanded('swiper') };
+  await js('document.querySelector("[data-panel=big] [data-package=swiper] .packages-files-more").click()');
+  await wait(200);
+  await shot('expanded-swiper-all', '[data-panel=big] [data-package=swiper]');
+  const swiperAll = await js('[...document.querySelectorAll("[data-panel=big] [data-package=swiper] .packages-file-row")].map((r) => ({ text: r.textContent, height: Math.round(r.getBoundingClientRect().height) }))');
+  // Opening one row closes the other: gsap is opened again for the hover checks below.
+  await js('document.querySelector("[data-panel=big] [data-package=gsap] .packages-row-head").click()');
+  await js('document.querySelector("[data-panel=big] [data-package=gsap]").scrollIntoView()');
+  await wait(100);
   await hover('[data-panel=big] [data-package=gsap] .packages-row-head');
   const hoverOpen = await js(SURFACE + '(document.querySelector("[data-panel=big] [data-package=gsap]"))');
   await shot('hover-open-row', '[data-panel=big] [data-package=gsap]');
@@ -382,7 +428,7 @@ app.whenReady().then(async () => { try {
   await hover('[data-panel=big] [data-section=attention] .packages-section-head');
   const hoverHeading = await js('(() => { const head = document.querySelector("[data-panel=big] [data-section=attention] .packages-section-head"); return getComputedStyle(head).backgroundColor; })()');
   await js('document.querySelector("[data-panel=attention] [data-package=tiny-lib] .packages-row-head").click()');
-  const detail = await until('document.querySelector("[data-panel=attention] [data-package=tiny-lib] [data-detail]") && document.querySelector("[data-panel=attention] [data-package=tiny-lib]").textContent');
+  const detail = await until('document.querySelector("[data-panel=attention] [data-package=tiny-lib] [data-detail]") && document.querySelector("[data-panel=attention] [data-package=tiny-lib]").textContent + [...document.querySelectorAll("[data-panel=attention] [data-package=tiny-lib] [data-file]")].map((f) => f.dataset.file).join(",")');
   await wait(200);
   await shot('packages-list-open', '[data-panel=attention] .packages-list');
   const screenBorders = await borders("[data-packages-screen] *");
@@ -432,7 +478,7 @@ app.whenReady().then(async () => { try {
   await shot('packages-consent-result', '.packages-health-popover');
   const asked = await js('window.packagesAsked');
   const extra = { deprecated, reopened };
-  const health = { ...read, details, logos, brokenLogos, hoverOpen, hoverClosed, hoverHeading, hoverResult, badge };
+  const health = { ...read, details, logos, brokenLogos, expandedRows, swiperAll, hoverOpen, hoverClosed, hoverHeading, hoverResult, badge };
   console.log('RESULT ' + JSON.stringify({ extra, health, detail, gsapDetail, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
   win.destroy();
   app.exit(0);
@@ -507,6 +553,15 @@ app.whenReady().then(async () => { try {
         seen.health.pills[0] === 'attention|problem|6 to look at',
         JSON.stringify(seen.health.pills),
       );
+      check(
+        'every section heading, "Needs attention" included, draws in the one neutral heading colour and weight',
+        seen.health.headings.sections.includes('attention') &&
+          seen.health.headings.colors.length === 1 &&
+          seen.health.headings.colors[0] === seen.health.headings.neutral &&
+          seen.health.headings.weights.length === 1,
+        JSON.stringify(seen.health.headings),
+      );
+      check('a problem pill keeps the neutral fill; only its icon is coloured', seen.health.pillFill.length === 1, JSON.stringify(seen.health.pillFill));
       check('the breakdown names every count', seen.health.breakdown === '1 security issue · 2 problems · 3 updates', String(seen.health.breakdown));
       check('no pill is cut off at the narrow width', seen.health.pillFits === true, String(seen.health.pillFits));
       check('all well and both checked: "All good"', seen.health.pills[1] === 'calm|calm|All good', JSON.stringify(seen.health.pills));
@@ -538,7 +593,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'security has its own line and time',
-        lines('attention').some((line) => /^security\|problem\|Security1 security issue · Checked 3 hours agoShow$/.test(line)),
+        lines('attention').some((line) => /^security\|danger\|Security1 security issue · Checked 3 hours agoShow$/.test(line)),
         JSON.stringify(lines('attention')),
       );
       check(
@@ -583,6 +638,36 @@ app.whenReady().then(async () => { try {
         ['astro', 'react', 'tailwindcss', 'gsap', 'font', 'box'].every((logo) => seen.health.logos.includes(logo)),
         JSON.stringify(seen.health.logos),
       );
+      const rows = seen.health.expandedRows;
+      check(
+        'gsap: SplitText is a part, MorphSVGPlugin is marked missing, files named by their shortest unique suffix',
+        rows.gsap.parts.includes('SplitText:false') &&
+          rows.gsap.parts.includes('MorphSVGPlugin:true') &&
+          rows.gsap.files.some((file) => file.text === 'global/Motion') &&
+          rows.gsap.files.some((file) => file.text === 'content/Motion'),
+        JSON.stringify(rows.gsap),
+      );
+      check(
+        'the sitemap integration is used in astro.config, shown by its own name',
+        rows.sitemap.files.some((file) => file.text === 'astro.config.mjs') && rows.sitemap.uses.includes('integration'),
+        JSON.stringify(rows.sitemap),
+      );
+      check(
+        'a package in 33 files shows six, then the rest on request',
+        rows.swiper.files.length === 6 && rows.swiper.more === 'Show 27 more' && seen.health.swiperAll.length === 33,
+        JSON.stringify([rows.swiper, seen.health.swiperAll.length]),
+      );
+      check(
+        'every file is one line: long names end with an ellipsis, never wrap',
+        [...rows.gsap.files, ...rows.sitemap.files, ...seen.health.swiperAll].every((file) => file.height === 24) && rows.swiper.files.some((file) => file.cut),
+        JSON.stringify(rows.swiper.files),
+      );
+      check(
+        'two files with one name get the folder that tells them apart',
+        seen.health.swiperAll.some((file) => file.text === 'about/SectionWithAVeryLongDescriptiveComponentName0') &&
+          seen.health.swiperAll.some((file) => file.text === 'sections/SectionWithAVeryLongDescriptiveComponentName0'),
+        JSON.stringify(seen.health.swiperAll.slice(0, 3)),
+      );
       check('every logo file loads', seen.health.brokenLogos === 0, String(seen.health.brokenLogos));
       check(
         'gsap’s description is a stripped, capped description, never on screen',
@@ -594,7 +679,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'opened, gsap shows its purpose and what it is used for',
-        seen.gsapDetail.includes('framework-agnostic JavaScript animation library') && seen.gsapDetail.includes('Used for: site code'),
+        seen.gsapDetail.includes('framework-agnostic JavaScript animation library') && seen.gsapDetail.includes('site code'),
         seen.gsapDetail,
       );
       check(

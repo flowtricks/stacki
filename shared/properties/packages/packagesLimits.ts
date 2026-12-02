@@ -16,8 +16,16 @@ export const PACKAGES_LIMITS = {
   lockfileBytesMax: 48 * 1024 * 1024,
   /** A plain description, from the installed package or the registry, shown in one line or two. */
   descriptionCharsMax: 300,
-  /** Places a package is found in use, by file, before "and more". */
-  useFilesMax: 8,
+  /** Places a package is found in use, by file, before "and more": the opened row shows six, then the rest on request. */
+  useFilesMax: 40,
+  /** The parts of one package a project imports ("SplitText", "ScrollTrigger"), before the rest are left out. */
+  partsMax: 40,
+  /** Files named for one part, before "and more". */
+  partFilesMax: 8,
+  /** A part's name as written in an import: a subpath or a binding. */
+  partCharsMax: 120,
+  /** Source files whose imports are read for parts, from the same pass as uses: the first this many. */
+  partsFilesScannedMax: 500,
   /** Source files read while looking for imports. */
   sourceFilesScannedMax: 3000,
   /** One source file read while looking for imports. */

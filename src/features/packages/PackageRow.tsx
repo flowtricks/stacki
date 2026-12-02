@@ -1,14 +1,18 @@
 // One package in one line: its logo, its name, a mark for each thing that needs a look, and its version at the end
 // (docs/packages-screen.md). Its purpose is the button's description and its name's tooltip, never a paragraph under
 // it. Opened (click, Enter or Space), it shows the purpose, what it is used for, what package.json asks for, where it
-// is used, its warnings and, when the person may change packages, Update and Remove. "No direct use found" is never
+// is used (file icons and short names), the parts it imports, its warnings and, when the person may change packages,
+// Update and Remove. "No direct use found" is never
 // "unused".
 import { useId } from 'react';
-import type { Advisory, PackageRow as Row } from '../../../shared/properties/packages/packagesContract';
+import type { Advisory, PackageRow as Row, PackageUse } from '../../../shared/properties/packages/packagesContract';
 import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import { CodeInline } from '../../ui/CodeBlock';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import { centralIcon } from '../../ui/central/CentralIcon';
+import { globe as centralGlobe, server as centralServer, wand as centralWand } from '../../ui/central/centralGeometry';
+import { FileTypeIcon } from '../../ui/ElementIcons';
+import { PlugIcon, TerminalIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import type { RowMark } from './packageMarks';
 import { PackageLogo } from './PackageLogo';
@@ -16,6 +20,12 @@ import { GLOSSARY_KEYS, SEVERITY_KEYS, USE_KEYS, warningText } from './packagesT
 import { plainDescription } from './plainDescription';
 import { RowMarks } from './RowMarks';
 import { HoverTip } from './StatusMark';
+import { PackageParts, partsSummary } from './PackageParts';
+import { UsedInFiles } from './UsedInFiles';
+
+const SiteIcon = centralIcon(centralGlobe, 12);
+const BuildIcon = centralIcon(centralWand, 12);
+const ServerIcon = centralIcon(centralServer, 12);
 
 export interface RowActions {
   readonly update: ((row: Row, version: string) => void) | undefined;
@@ -51,6 +61,7 @@ export function PackageRow({
 }) {
   const translate = useTranslate();
   const purpose = purposeOf(translate, row);
+  const parts = partsSummary(row.parts);
   const purposeId = useId();
   const detailId = useId();
   return (
@@ -65,7 +76,11 @@ export function PackageRow({
         onClick={onToggle}
       >
         <PackageLogo name={row.name} />
-        <HoverTip title={purpose?.text} className="packages-name">
+        <HoverTip
+          title={purpose?.text ?? (parts === undefined ? undefined : row.name)}
+          help={parts === undefined ? undefined : translate('packages.parts.summary', { parts })}
+          className="packages-name"
+        >
           {row.name}
         </HoverTip>
         <RowMarks marks={marks} />
@@ -97,57 +112,51 @@ function RowDetail({
   readonly look: boolean;
 }) {
   const translate = useTranslate();
-  const format = useFormat();
-  const uses = row.uses.map((use) => translate(USE_KEYS[use]));
   const latest = row.latest.kind === 'checked' && (row.latest.update === 'small' || row.latest.update === 'major') ? row.latest.version : undefined;
   const newest = row.latest.kind === 'checked' ? row.latest.version : undefined;
   const own = advisories.filter((advisory) => advisory.package === row.name);
   return (
     <div className="packages-detail" id={id} data-detail="">
       {purpose !== undefined && (
-        <TipAnchor text={purpose.own ? translate('packages.ownDescription') : undefined}>
+        // At most two lines in the card; the whole text, and whose words they are, in the tooltip.
+        <HoverTip title={purpose.text} help={purpose.own ? translate('packages.ownDescription') : undefined} className="packages-purpose-wrap">
           <span className="packages-purpose" data-own={purpose.own ? 'true' : 'false'}>
             {purpose.text}
           </span>
-        </TipAnchor>
+        </HoverTip>
       )}
-      <span className="packages-uses">
-        {uses.length > 0 ? translate('packages.usedFor', { uses: format.formatList(uses, 'and') }) : translate('packages.noUse')}
-      </span>
-      <div className="packages-facts">
-        <span className="packages-fact-name">{translate('packages.fact.wanted')}</span>
-        <CodeInline text={row.wanted} />
-        <span className="packages-fact-name">{translate('packages.fact.kept')}</span>
-        <span>{translate(row.section === 'dependencies' ? 'packages.section.dependencies' : 'packages.section.devDependencies')}</span>
+      <UseChips uses={row.uses} />
+      <dl className="packages-facts">
+        <dt className="packages-fact-name">{translate('packages.fact.wanted')}</dt>
+        <dd className="packages-fact-value">
+          <span className="packages-mono">{row.wanted}</span>
+        </dd>
+        <dt className="packages-fact-name">{translate('packages.fact.kept')}</dt>
+        <dd className="packages-fact-value" data-needed={row.section}>
+          {row.section === 'dependencies' ? <SiteIcon size={12} /> : <BuildIcon size={12} />}
+          <span>{translate(row.section === 'dependencies' ? 'packages.section.dependencies' : 'packages.section.devDependencies')}</span>
+        </dd>
         {newest !== undefined && (
           <>
-            <span className="packages-fact-name">{translate('packages.fact.newest')}</span>
-            <span>{newest}</span>
+            <dt className="packages-fact-name">{translate('packages.fact.newest')}</dt>
+            <dd className="packages-fact-value" data-newer={latest === undefined ? 'false' : 'true'}>
+              <span className="packages-mono">{newest}</span>
+            </dd>
           </>
         )}
         {row.source !== 'registry' && (
           <>
-            <span className="packages-fact-name">{translate('packages.fact.source')}</span>
-            <TipAnchor text={translate('packages.source.privateHelp')}>
-              <span>{translate('packages.source.private')}</span>
-            </TipAnchor>
+            <dt className="packages-fact-name">{translate('packages.fact.source')}</dt>
+            <dd className="packages-fact-value">
+              <TipAnchor text={translate('packages.source.privateHelp')}>
+                <span>{translate('packages.source.private')}</span>
+              </TipAnchor>
+            </dd>
           </>
         )}
-      </div>
-      {row.useFiles.length > 0 && (
-        <div className="packages-files">
-          {row.useFiles.map((file) =>
-            actions.openFile === undefined ? (
-              <CodeInline key={file} text={file} className="site-tag" />
-            ) : (
-              <button key={file} type="button" className="packages-file" onClick={() => actions.openFile?.(file)}>
-                <CodeInline text={file} />
-              </button>
-            ),
-          )}
-          {row.useFilesMore > 0 && <span className="packages-more">{translate('packages.moreFiles', { count: row.useFilesMore })}</span>}
-        </div>
-      )}
+      </dl>
+      <PackageParts parts={row.parts} open={actions.openFile} />
+      <UsedInFiles files={row.useFiles} more={row.useFilesMore} open={actions.openFile} />
       {row.warnings.map((warning) => (
         <span key={warningText(translate, warning)} className="packages-flag" data-warning={warning.kind}>
           {warningText(translate, warning)}
@@ -176,4 +185,45 @@ function RowDetail({
       )}
     </div>
   );
+}
+
+/** What the package is found doing, as small chips with the matching icon; "No direct use found" when nothing. */
+function UseChips({ uses }: { readonly uses: Row['uses'] }) {
+  const translate = useTranslate();
+  if (uses.length === 0) {
+    return <span className="packages-uses">{translate('packages.noUse')}</span>;
+  }
+  return (
+    <div className="packages-chips" data-uses="">
+      {uses.map((use) => (
+        <span key={use} className="packages-use-chip" data-use={use}>
+          <UseIcon use={use} />
+          <span className="packages-chip-name">{translate(USE_KEYS[use])}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function UseIcon({ use }: { readonly use: PackageUse }) {
+  switch (use) {
+    case 'astro':
+      return <FileTypeIcon name="page.astro" size={12} />;
+    case 'integration':
+      return <PlugIcon size={12} />;
+    case 'adapter':
+      return <ServerIcon size={12} />;
+    case 'config':
+      return <FileTypeIcon name="astro.config.mjs" size={12} />;
+    case 'code':
+      return <FileTypeIcon name="code.ts" size={12} />;
+    case 'styles':
+      return <FileTypeIcon name="styles.css" size={12} />;
+    case 'scripts':
+      return <TerminalIcon size={12} />;
+    default: {
+      const exhaustive: never = use;
+      return exhaustive;
+    }
+  }
 }
