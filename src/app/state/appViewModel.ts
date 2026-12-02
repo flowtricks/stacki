@@ -15,6 +15,7 @@ import { cleanError } from '../../lib/cleanError';
 import { findImportOf } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataScope';
 import type { EditorNode } from '../../editor/pageView';
+import { assert } from '../../../shared/core/assert';
 import { templateCodeNamesIn } from '../../editor/templateCodeRow';
 import type { TagOption } from '../../features/props/propNodeEditors';
 // A file window opens in its file's own grammar, the Files editor's table: an `.astro` file is markup, so its
@@ -388,7 +389,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
   );
   // Opens one project file, named project-relative, in the code panel: Settings → Folders
   // opens astro.config and the content config this way.
-  // With a line (an audit finding in a stylesheet), the window opens scrolled to it with it selected.
+  // With a place (an audit finding, a setting's lines, a package's import), the window opens centred on it, banded.
   const openProjectFile = useCallback(
     async (rel: string, at?: CodeReveal) => {
       const projectPath = projectRef.current?.path;
@@ -404,7 +405,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           title: rel,
           language: editorLanguageFor(rel),
           ...fileWindowIndentation(rel),
-          ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now(), ...(at.lineLast === undefined ? {} : { revealLineLast: at.lineLast }) }),
+          ...(at === undefined ? {} : revealAt(at)),
         });
       } catch (error: unknown) {
         showToast(cleanError(error), 'error');
@@ -413,4 +414,26 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
     [showToast, projectRef, setCodeWin, setFileText],
   );
   return { openSymbolFile, openProjectFile };
+}
+
+/**
+ * The code window's go-to for a place: its line (through `lineLast` for a range), its column and the file's other
+ * places, under a fresh serial, so a go-to into a file already open retargets it.
+ */
+function revealAt(at: CodeReveal): Pick<CodeWindowState, 'revealLine' | 'revealLineLast' | 'revealColumn' | 'revealSpots' | 'revealSerial'> {
+  assert(Number.isSafeInteger(at.line), 'revealAt: a line is a whole number');
+  assert(at.line >= 1, 'revealAt: a line is 1-based');
+  assert(at.lineLast === undefined || at.lineLast >= at.line, 'revealAt: a range ends on or after its first line');
+  const spots = at.spots ?? [];
+  assert(
+    spots.every((spot) => spot.line >= 1 && spot.column >= 1),
+    'revealAt: every place is 1-based',
+  );
+  return {
+    revealLine: at.line,
+    ...(at.lineLast === undefined ? {} : { revealLineLast: at.lineLast }),
+    ...(at.column === undefined ? {} : { revealColumn: at.column }),
+    ...(spots.length > 1 ? { revealSpots: spots } : {}),
+    revealSerial: Date.now(),
+  };
 }

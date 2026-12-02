@@ -1,5 +1,6 @@
 import { assert } from '../../../shared/core/assert';
 import type { EditorNode } from '../../editor/pageView';
+import type { CodeSpot } from '../../lib/codeReveal';
 import type { CodeEditorIndentation } from '../../ui/CodeEditor';
 import { codeIndentStyleFor } from '../../ui/codeIndentStyle';
 
@@ -16,6 +17,10 @@ export interface CodeWindowState {
   readonly revealLine?: number;
   /** The last line of a revealed range (a setting over several lines); absent for one line. */
   readonly revealLineLast?: number;
+  /** The 1-based column on `revealLine` the cursor goes to: a package's import, not just its line. */
+  readonly revealColumn?: number;
+  /** Every place the file names what was looked for, in reading order: the window steps between them. */
+  readonly revealSpots?: readonly CodeSpot[];
   /** Bumped by each go-to, so asking for the line the window already shows scrolls and selects it again. */
   readonly revealSerial?: number;
 }

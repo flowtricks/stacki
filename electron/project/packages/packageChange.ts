@@ -169,7 +169,7 @@ export async function planChange(
     snippet: integration.snippet,
     savePoint: context.unsaved === undefined ? ('no-history' as const) : context.unsaved ? ('will-save' as const) : ('clean' as const),
     uses: change.kind === 'remove' && row !== undefined ? row.uses : [],
-    useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles : [],
+    useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles.map((file) => file.path) : [],
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
   return ok({ plan, action, config: integration.config, scripts: request.scripts });

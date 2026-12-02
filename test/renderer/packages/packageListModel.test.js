@@ -243,3 +243,72 @@ test('file kinds: config files, pages, components, styles, content, code', () =>
   assert.equal(kind('src/scripts/motion.ts'), 'code');
   assert.throws(() => kind(''), /has a path/);
 });
+
+// The details window's "Where it's used" tabs and its verdicts: every file in exactly one tab, the tabs in a fixed
+// order with only those that have files, a layout told from a component, a filter that narrows every tab while the
+// counts stay, and the update verdict and Update's reason for each state of the update check.
+const usedIn = loadRenderer('src/features/packages/usedInGroups.ts');
+const at = (path, ...lines) => ({ path, spots: lines.map((line) => ({ line, column: 1 })) });
+
+test('used in: tabs by kind in a fixed order, a layout apart from components, places kept, a filter keeps counts', () => {
+  const files = [
+    at('src/components/global/Motion.astro', 13, 40),
+    at('src/layouts/Base.astro', 4),
+    at('src/pages/index.astro', 2),
+    at('astro.config.mjs'),
+    at('package.json', 9),
+    at('src/scripts/scroll.ts', 1),
+    at('src/styles/motion.css', 1),
+    at('src/content/posts/a.md', 1),
+  ];
+  const groups = usedIn.usedInGroups(files, '');
+  assert.deepEqual(
+    groups.map((group) => `${group.tab}:${group.count}`),
+    ['components:1', 'pages:1', 'layouts:1', 'config:2', 'scripts:1', 'other:2'],
+  );
+  assert.deepEqual(groups[0].files[0].spots, [
+    { line: 13, column: 1 },
+    { line: 40, column: 1 },
+  ]);
+  const filtered = usedIn.usedInGroups(files, 'MOTION');
+  assert.deepEqual(
+    filtered.map((group) => `${group.tab}:${group.count}:${group.files.length}`),
+    ['components:1:1', 'pages:1:0', 'layouts:1:0', 'config:2:0', 'scripts:1:0', 'other:2:1'],
+    'a filter narrows the files, never the counts or the tabs',
+  );
+  assert.deepEqual(usedIn.usedInGroups([], ''), [], 'no files: no tabs');
+  assert.equal(usedIn.shownTab(groups, 'layouts'), 'layouts');
+  assert.equal(usedIn.shownTab(usedIn.usedInGroups([at('src/pages/a.astro')], ''), 'layouts'), 'pages', 'a tab that is gone falls back to the first');
+  assert.equal(usedIn.shownTab([], undefined), undefined);
+  assert.equal(usedIn.usedInTabOf({ path: 'src/layouts/deep/Shell.astro', kind: 'component' }), 'layouts');
+  assert.equal(
+    usedIn.usedInTabOf({ path: 'src/components/layoutsGrid.astro', kind: 'component' }),
+    'components',
+    'a name that contains "layouts" is not a layout',
+  );
+});
+
+const sectionsView = loadRenderer('src/features/packages/PackageDetailsSections.tsx');
+const dialogView = loadRenderer('src/features/packages/PackageDetailsDialog.tsx');
+
+test('the verdict under the versions and why Update is off, for every state of the update check', () => {
+  const checked = (update) => ({ kind: 'checked', version: '2.0.0', update, deprecated: false });
+  assert.equal(sectionsView.versionVerdict(row('a', { installed: undefined })), 'not-installed');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: checked('small') })), 'small');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: checked('major') })), 'major');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: checked('none') })), 'up-to-date');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: checked('unknown') })), 'up-to-date');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: { kind: 'failed' } })), 'failed');
+  assert.equal(sectionsView.versionVerdict(row('a', { latest: { kind: 'private' } })), 'private');
+  assert.equal(sectionsView.versionVerdict(row('a')), 'not-checked');
+  const translate = (key) => key;
+  assert.equal(dialogView.updateBlock(translate, row('a', { latest: checked('small') }), undefined), undefined);
+  assert.equal(dialogView.updateBlock(translate, row('a', { latest: checked('small') }), 'Only looking'), 'Only looking', 'a blocked screen wins');
+  assert.equal(dialogView.updateBlock(translate, row('a', { latest: checked('none') }), undefined), 'packages.details.updateNone');
+  assert.equal(dialogView.updateBlock(translate, row('a'), undefined), 'packages.details.updateUnchecked');
+  assert.equal(dialogView.updateBlock(translate, row('a', { latest: { kind: 'private' } }), undefined), 'packages.details.updatePrivate');
+  assert.equal(dialogView.updateTarget(row('a', { latest: checked('major') })), '2.0.0');
+  assert.equal(dialogView.updateTarget(row('a', { latest: checked('none') })), undefined);
+  assert.equal(dialogView.registryPage({ name: '@astrojs/mdx', source: 'registry' }), 'https://www.npmjs.com/package/@astrojs/mdx');
+  assert.equal(dialogView.registryPage({ name: 'ui', source: 'local' }), undefined, 'a local package has no registry page');
+});

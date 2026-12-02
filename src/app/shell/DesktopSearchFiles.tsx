@@ -7,6 +7,7 @@ import SitemapEditor, { type SitemapPagesLink } from '../../features/sitemap/Sit
 import { desktopSeoHost } from '../../ipc/seoBridge';
 import { restartPreview } from '../../features/preview/previewSupervisorBus';
 import type { SeoUndo } from '../../lib/seoHost';
+import type { CodeReveal } from '../../lib/codeReveal';
 
 export function DesktopSearchFiles({
   view,
@@ -22,7 +23,7 @@ export function DesktopSearchFiles({
   /** The Pages panel's pages and how to show one there, for the sitemap's titles, marks and Open page. */
   readonly pages: SitemapPagesLink;
   /** Opens a project file in the code window at a line; undefined without code permission. */
-  readonly onOpenCode: ((file: string, at: { readonly line: number } | undefined) => void) | undefined;
+  readonly onOpenCode: ((file: string, at: CodeReveal | undefined) => void) | undefined;
   readonly previewKey: string;
   readonly onOpenFile: ((file: string) => void) | undefined;
   readonly view: 'robots' | 'sitemap';

@@ -1,37 +1,55 @@
-// The files an opened package is used in, as a compact list: each file's icon (the Navigator's component cube, a
-// page, or the Files panel's own file-type icon through FileTypeIcon, so no icon table is repeated here) and its
-// short name (fileNames.ts), one line with an ellipsis, the full path in the tooltip. A row opens the file in the
-// code window; a right-click copies its path. Six show at first, the rest on request; many kinds are grouped.
+// "Where it's used" in a package's details window (owner, 2026-12-02): tabs by kind of file (Components, Pages,
+// Layouts, Config, Scripts, Other; usedInGroups.ts) with their counts, then the tab's files as one-line rows in a box
+// that scrolls inside the window (no "Show 34 more"). Each row has the file's icon (the Navigator's component cube, a
+// page, the Files panel's own file-type icon through FileTypeIcon, as the Frontmatter manager lists files), its
+// shortest unique name (fileNames.ts) and, when the file names the package more than once, how many places. A click
+// opens the file in the code window at the first place, centred and banded, with previous and next for the rest
+// (src/ui/codeRevealFlash.ts, CodeSpotStepper.tsx); a right-click copies the path. A filter shows for a long list.
 import { useState } from 'react';
-import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { UseFile } from '../../../shared/properties/packages/packagesContract';
+import type { CodeReveal } from '../../lib/codeReveal';
 import type { MessageKey } from '../../lib/i18n/localeContext';
+import { useTranslate } from '../../lib/i18n/useTranslate';
 import { centralIcon } from '../../ui/central/CentralIcon';
-import { file as centralFile } from '../../ui/central/centralGeometry';
+import { file as centralFile, layout as centralLayout } from '../../ui/central/centralGeometry';
 import { copyText } from '../../ui/copyText';
 import { FileTypeIcon } from '../../ui/ElementIcons';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { ComponentIcon } from '../../ui/Icons';
-import { FILE_KINDS, shortNames, type FileKind, type ShortName } from './fileNames';
+import { SearchField } from '../../ui/SearchField';
+import { SegmentedTabs } from '../../ui/SegmentedTabs';
+import type { FileKind } from './fileNames';
 import { HoverTip } from './StatusMark';
+import { shownTab, usedInGroups, usedInTabOf, type UsedInFile, type UsedInTab } from './usedInGroups';
 
 const PageIcon = centralIcon(centralFile, 12);
+const LayoutIcon = centralIcon(centralLayout, 12);
 
-/** Rows shown before "Show N more". */
-export const FILES_SHOWN = 6;
+/** Files listed before a filter field is offered. */
+export const FILES_FILTER_FROM = 8;
+/** What a person types to filter files or parts. */
+export const FILTER_CHARS_MAX = 120;
 
-const KIND_KEYS: Readonly<Record<FileKind, MessageKey>> = {
-  component: 'packages.files.components',
-  page: 'packages.files.pages',
-  code: 'packages.files.code',
-  style: 'packages.files.styles',
-  content: 'packages.files.content',
-  config: 'packages.files.config',
+const TAB_KEYS: Readonly<Record<UsedInTab, MessageKey>> = {
+  components: 'packages.details.tab.components',
+  pages: 'packages.details.tab.pages',
+  layouts: 'packages.details.tab.layouts',
+  config: 'packages.details.tab.config',
+  scripts: 'packages.details.tab.scripts',
+  other: 'packages.details.tab.other',
 };
 
-export function FileIcon({ kind, name }: { readonly kind: FileKind; readonly name: string }) {
+/** Where a file opens: its first place, with the others to step through; its top when it names none. */
+export function openAtOf(file: Pick<UseFile, 'spots'>): CodeReveal | undefined {
+  const first = file.spots[0];
+  return first === undefined ? undefined : { line: first.line, column: first.column, spots: file.spots };
+}
+
+export function FileIcon({ kind, path }: { readonly kind: FileKind; readonly path: string }) {
+  const name = path.split('/').pop() ?? path;
   switch (kind) {
     case 'component':
-      return <ComponentIcon size={12} />;
+      return usedInTabOf({ kind, path }) === 'layouts' ? <LayoutIcon size={12} /> : <ComponentIcon size={12} />;
     case 'page':
       return <PageIcon size={12} />;
     case 'code':
@@ -46,34 +64,37 @@ export function FileIcon({ kind, name }: { readonly kind: FileKind; readonly nam
   }
 }
 
-/** One file, one line: icon, the folders that tell it apart (quiet), its name. */
-export function FileLine({ file, open }: { readonly file: ShortName; readonly open: ((path: string) => void) | undefined }) {
+/** One file, one line: icon, the folders that tell it apart (quiet), its name, and its places when several. */
+function FileLine({ file, open }: { readonly file: UsedInFile; readonly open: ((path: string, at: CodeReveal | undefined) => void) | undefined }) {
   const translate = useTranslate();
   const copy = (): void => {
     void copyText(file.path).then((result) =>
       result === 'copied' ? reportActionToast(translate('packages.files.copied'), 'success', []) : reportErrorToast(translate('packages.files.copyFailed')),
     );
   };
+  const first = file.spots[0];
   const words = (
     <>
       <span className="packages-file-icon">
-        <FileIcon kind={file.kind} name={file.path.split('/').pop() ?? file.name} />
+        <FileIcon kind={file.kind} path={file.path} />
       </span>
       <HoverTip title={file.path} help={translate('packages.files.copyHint')} className="packages-file-name">
         {file.folders !== undefined && <span className="packages-file-folders">{file.folders}/</span>}
         {file.name}
       </HoverTip>
+      {file.spots.length > 1 ? (
+        <span className="packages-file-places">{translate('packages.details.places', { count: file.spots.length })}</span>
+      ) : first !== undefined ? (
+        <span className="packages-file-places">{translate('packages.details.line', { line: first.line })}</span>
+      ) : undefined}
     </>
   );
+  const onContextMenu = (event: { preventDefault: () => void }): void => {
+    event.preventDefault();
+    copy();
+  };
   return open === undefined ? (
-    <span
-      className="packages-file-row"
-      data-file={file.path}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        copy();
-      }}
-    >
+    <span className="packages-file-row" data-file={file.path} role="listitem" onContextMenu={onContextMenu}>
       {words}
     </span>
   ) : (
@@ -81,12 +102,14 @@ export function FileLine({ file, open }: { readonly file: ShortName; readonly op
       type="button"
       className="packages-file-row"
       data-file={file.path}
-      aria-label={translate('packages.files.open', { file: file.path })}
-      onClick={() => open(file.path)}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        copy();
-      }}
+      data-line={first?.line}
+      aria-label={
+        first === undefined
+          ? translate('packages.files.open', { file: file.path })
+          : translate('packages.details.openAt', { file: file.path, line: first.line })
+      }
+      onClick={() => open(file.path, openAtOf(file))}
+      onContextMenu={onContextMenu}
     >
       {words}
     </button>
@@ -98,42 +121,50 @@ export function UsedInFiles({
   more,
   open,
 }: {
-  readonly files: readonly string[];
+  readonly files: readonly UseFile[];
   /** Files beyond the list the host sent. */
   readonly more: number;
-  readonly open: ((path: string) => void) | undefined;
+  readonly open: ((path: string, at: CodeReveal | undefined) => void) | undefined;
 }) {
   const translate = useTranslate();
-  const [all, setAll] = useState(false);
-  const names = shortNames(files);
-  if (names.length === 0) {
-    return undefined;
+  const [asked, setAsked] = useState<UsedInTab | undefined>(undefined);
+  const [query, setQuery] = useState('');
+  const groups = usedInGroups(files, query);
+  const tab = shownTab(groups, asked);
+  if (tab === undefined) {
+    return <span className="packages-uses">{translate('packages.noUse')}</span>;
   }
-  const shown = all ? names : names.slice(0, FILES_SHOWN);
-  const hidden = names.length - shown.length;
-  const kinds = FILE_KINDS.filter((kind) => shown.some((file) => file.kind === kind));
-  const grouped = names.length > FILES_SHOWN && kinds.length > 1;
+  const group = groups.find((each) => each.tab === tab);
   return (
     <div className="packages-files" data-files="">
-      <span className="packages-detail-label">{translate('packages.files.title')}</span>
-      {grouped
-        ? kinds.map((kind) => (
-            <div key={kind} className="packages-file-group" data-kind={kind}>
-              <span className="packages-file-group-title">{translate(KIND_KEYS[kind])}</span>
-              {shown
-                .filter((file) => file.kind === kind)
-                .map((file) => (
-                  <FileLine key={file.path} file={file} open={open} />
-                ))}
-            </div>
-          ))
-        : shown.map((file) => <FileLine key={file.path} file={file} open={open} />)}
-      {hidden > 0 && (
-        <button type="button" className="site-link packages-files-more" onClick={() => setAll(true)}>
-          {translate('packages.files.showMore', { count: hidden })}
-        </button>
-      )}
-      {(all || hidden === 0) && more > 0 && <span className="packages-more">{translate('packages.moreFiles', { count: more })}</span>}
+      <div className="packages-files-bar">
+        {groups.length > 1 && (
+          <SegmentedTabs
+            label={translate('packages.details.tabsLabel')}
+            value={tab}
+            tabs={groups.map((each) => ({ value: each.tab, label: translate(TAB_KEYS[each.tab]), badge: String(each.count), dim: each.files.length === 0 }))}
+            className={{ track: 'packages-files-tabs' }}
+            onPick={setAsked}
+          />
+        )}
+        {files.length > FILES_FILTER_FROM && (
+          <SearchField
+            label={translate('packages.details.filterFiles')}
+            value={query}
+            clearLabel={translate('packages.add.clear')}
+            className="packages-files-filter"
+            onChange={(text) => setQuery(text.slice(0, FILTER_CHARS_MAX))}
+          />
+        )}
+      </div>
+      <div className="packages-files-list" role={open === undefined ? 'list' : undefined} aria-label={translate(TAB_KEYS[tab])} data-tab={tab}>
+        {group === undefined || group.files.length === 0 ? (
+          <span className="packages-empty">{translate('packages.details.noMatch')}</span>
+        ) : (
+          group.files.map((file) => <FileLine key={file.path} file={file} open={open} />)
+        )}
+      </div>
+      {more > 0 && <span className="packages-more">{translate('packages.moreFiles', { count: more })}</span>}
     </div>
   );
 }

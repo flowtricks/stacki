@@ -13,6 +13,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { siteAccessOf, type SiteSettingsHost, type SiteUndo } from '../../lib/siteSettingsHost';
 import { desktopSiteHostingHost } from './siteHostingDesktop';
 import { desktopSiteIntegrationsHost } from './siteIntegrationsDesktop';
+import type { CodeReveal } from '../../lib/codeReveal';
 
 export function DesktopSiteSettings({
   view,
@@ -29,7 +30,7 @@ export function DesktopSiteSettings({
   readonly record: (step: SiteUndo) => void;
   readonly notify: (message: string) => void;
   /** Opens a project file in the code window; undefined where the role has no code. */
-  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile: ((file: string, at?: CodeReveal) => void) | undefined;
   /** Whether the role may open Settings > Config, which Site settings links to. */
   readonly config: boolean;
 }) {

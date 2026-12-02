@@ -18,6 +18,10 @@ export const PACKAGES_LIMITS = {
   descriptionCharsMax: 300,
   /** Places a package is found in use, by file, before "and more": the opened row shows six, then the rest on request. */
   useFilesMax: 40,
+  /** Places named in one file for one package or part ("line 13, line 40"): enough to step through a real file's uses. */
+  spotsPerFileMax: 20,
+  /** A line or a column a place names: a source file is at most sourceFileBytesMax long. */
+  spotPositionMax: 512 * 1024,
   /** The parts of one package a project imports ("SplitText", "ScrollTrigger"), before the rest are left out. */
   partsMax: 40,
   /** Files named for one part, before "and more". */

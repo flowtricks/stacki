@@ -13,6 +13,7 @@ import type {
   ConfigSource,
 } from '../../shared/properties/configOptions/configOptionsContract';
 import type { SiteAccess, SiteUndo } from './siteSettingsHost';
+import type { CodeReveal } from './codeReveal';
 
 export type { SiteAccess as ConfigAccess, SiteUndo as ConfigUndo } from './siteSettingsHost';
 export { siteAccessOf as configAccessOf } from './siteSettingsHost';
@@ -38,6 +39,6 @@ export interface ConfigOptionsHost {
    * Opens a project file as code in the app, at `at.line` (1-based, selected) when given; undefined where the host
    * has no editor or the role no code.
    */
-  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile: ((file: string, at?: CodeReveal) => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
 }

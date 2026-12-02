@@ -9,12 +9,13 @@ import {
 } from '../../shared/properties/configOptions/configOptionsReplies';
 import type { ConfigAccess, ConfigOptionsHost, ConfigOtherView, ConfigUndo } from '../lib/configOptionsHost';
 import { onWindowReturn } from '../lib/windowReturn';
+import type { CodeReveal } from '../lib/codeReveal';
 
 export function desktopConfigOptionsHost(options: {
   readonly projectPath: string;
   readonly access: ConfigAccess;
   readonly record: (step: ConfigUndo) => void;
-  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile: ((file: string, at?: CodeReveal) => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
 }): ConfigOptionsHost {
   const { projectPath } = options;

@@ -14,7 +14,7 @@ own (i) mark, so nothing guided the eye.
 | Job bar | Only while a change runs or just ended | Output |
 | Search | Only with more than 8 packages | |
 | Groups | Quiet small-caps label and count; "Needs attention" first and open | Collapsed groups; open state kept per project in browser storage (a convenience: blocked storage just forgets) |
-| Package row | One line: logo, name, status marks (only when something needs a look), version at the end | Click or Enter opens it: purpose, used for, files, warnings, Update and Remove |
+| Package row | One line: logo, name, status marks (only when something needs a look), version at the end | Click, Enter or Space opens its details window; the row never grows |
 
 ## Why
 
@@ -28,15 +28,15 @@ own (i) mark, so nothing guided the eye.
   security (red), needs a look (amber), update (blue, small or major), no direct use found (faint). Each mark has
   an accessible name and its explanation as a tooltip, so colour is never the only signal.
 - **Descriptions only on demand.** npm descriptions are marketing text with Markdown; they are stripped to plain
-  text, capped with an ellipsis, and shown only in the opened row and the row's tooltip. The translated glossary
+  text, capped with an ellipsis, and shown only in the details window and the row's tooltip. The translated glossary
   sentence wins when Stacki knows the package.
 - **No (i) marks.** The screen's one help is the tooltip on the manager name; statuses explain themselves through
   their own tooltips; group headings explain themselves through a tooltip on the label.
 - **Colour only on marks.** Section headings ("Needs attention" included), chips, cautions and the pill's fill
   are neutral; "Needs attention" says what it is by coming first and open. Only small marks carry colour: red for
   security, the app's warning token for a real problem (a package warning, Node.js too old), the accent for updates.
-- **Fills, not lines.** Rows sit on the panel; hover and open rows get the hover fill; the open row's details sit
-  on a second fill level. Nothing draws a border.
+- **Fills, not lines.** Rows sit on the panel; a hovered row gets the hover fill; the details window's sections
+  sit on a second fill level. Nothing draws a border.
 
 ## Logos (owner-requested exception to "Central icons only")
 
@@ -54,20 +54,32 @@ darker brand colour just enough (ESLint stays purple), and draws a black or grey
 neutral. Lenis's mark was supplied by the owner (its own 38 x 38 box, noted in NOTICE.md) and follows the same rule.
 Brand marks belong to their owners and only identify the package.
 
-## An opened package
+## A package's details window
 
-- **Description**: two lines at most, the whole text in the tooltip.
-- **Used for**: small chips with the matching icon (integration plug, site code, styles, config, project scripts).
-- **Facts**: a key/value list; versions in mono; "Newest" in the accent only when newer; "Needed by" with an icon.
-- **Parts you use** (only when the code reaches into the package: a subpath or a GSAP plugin): one chip per part
-  with its file count; the tooltip names the files; a click opens the first. A subpath the installed copy does not
-  ship (its `exports`, else its files) carries a quiet warning mark, "Not found in the installed version"; nothing
-  about licences is claimed. Read from the uses scan's own pass (`importParts.ts`), first 500 files, 40 parts.
-- **Used in**: one line per file, its icon (the Navigator's cube for a component, a page icon, else the Files
-  panel's `FileTypeIcon`) and its shortest unique name (`fileNames.ts`: "AboutTimeline", "global/Motion",
-  "astro.config.mjs"); the full path in the tooltip, a click opens it, a right-click copies the path. Six, then
-  "Show N more"; grouped by kind (Components, Pages, Code, Styles, Content, Config) when long and mixed. Opening a
-  file at the import's line is not done: the host opens files, not lines.
+Owner, 2026-12-02: the inline detail (description, chips, facts, parts, a 40-file list with "Show 34 more", then
+Update and Remove at the very bottom) was a wall, and the actions scrolled away. The details now open in a window of
+their own (`PackageDetailsDialog.tsx`, the app's `Popup` modal: focus stays inside, Escape and the close icon close
+it, focus goes back to the row). Also reached from Add: a result for a package already in the project opens it.
+
+- **Head**: the logo tile, the name, the installed version, the row's own status marks, close.
+- **Body** (scrolls, stable gutter; sections on a second fill level, no lines), with a small Central icon per section:
+  - **About**: the plain-words purpose (the package's own words say so in a tooltip) and "used for" chips.
+  - **Versions**: installed, what package.json asks for, the newest (accent when newer), needed by; one plain verdict
+    ("Version 3.13 is a small update, usually safe to take."); the package's own warnings.
+  - **Security**: the check's state (off, no known issues, not checked) or each finding.
+  - **Where it's used**: tabs by kind with counts (Components, Pages, Layouts, Config, Scripts, Other;
+    `usedInGroups.ts`), over a list that scrolls inside the window, and a filter for more than 8 files. A row: the
+    file's icon, its shortest unique name, "line 13" or "3 places"; full path in the tooltip; right-click copies it.
+  - **Parts you use**: a compact list, most used first, filtered when long; a missing subpath keeps its quiet mark.
+- **Foot** (never scrolls): Open on npm, then Remove and Update to X, each with its Central icon. Both close the
+  window and open "Review changes" exactly as before (one undo step each). When nothing can change (only looking,
+  another change running, another package manager) they stay, disabled, with the reason as their tooltip; Update is
+  disabled with "Check for updates first" or "You already have the newest version" when there is nothing to take.
+
+Opening a file (a "Used in" row or a part) closes the window, then opens the file in the code window at its first
+place: the line is centred, the cursor sits on the token, and the whole line takes a fill that fades after 1.6 s
+(still with reduced motion; `src/ui/codeRevealFlash.ts`, the same reveal setting traces use). With several places,
+the code window's header says "1 of 3" with previous and next (`CodeSpotStepper.tsx`). The places come from the uses scan (`textSpots.ts`).
 
 ## Add a package
 
@@ -81,4 +93,4 @@ setup step to work for packages such as sharp and esbuild) explain themselves in
 
 Works from the 260px Settings panel to a wide window: rows never wrap, names truncate with an ellipsis (full name
 in the row's accessible name), versions keep their column. Logical CSS only (RTL). Arrow keys move between group
-headings and rows, Home and End jump, Enter or Space opens.
+headings and rows, Home and End jump, Enter or Space opens a package's details window.

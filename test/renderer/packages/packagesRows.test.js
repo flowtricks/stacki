@@ -5,6 +5,11 @@
 // have accessible names; "Needs attention" comes first and open; sections collapse and the choice is remembered per
 // project; the filter field appears only for a long list and narrows it; the arrow keys move between rows; an empty
 // project, a project without a lockfile and a 400-package project all draw within bounds; no (i) marks remain.
+// A row opens a details window (a native modal dialog: focus inside, Escape and the close icon close it, focus back on
+// the row) whose foot keeps Update and Remove, with icons, outside the scrolling body; both still go through "Review
+// changes"; when nothing can change they stay, disabled, with the reason as a tooltip. "Where it's used" is tabs by
+// kind with counts over a list that scrolls, a filter for a long one, and a click that hands the host the file and its
+// places; "Parts you use" is a filtered list that does the same; Add leads a result already in the project to it.
 // Method: the real PackagesScreen bundled for Node as the app bundles it, rendered with React in jsdom over a
 // stand-in host that hands back hand-built states; each step awaits React's act, never a timer.
 const test = require('node:test');
@@ -273,15 +278,116 @@ test('marks have accessible names, and colour is never the only signal', async (
   assert.equal(all('.packages-mark[role=img]').length, all('.packages-mark').length);
 });
 
-test('a row opens to its purpose, use and actions; another closes it', async (context) => {
+const dialog = () => one('dialog[data-popup=modal][open] .packages-details-dialog');
+const escape = () =>
+  act(async () => {
+    one('dialog[data-popup=modal][open]').dispatchEvent(new dom.window.Event('cancel', { cancelable: true }));
+  });
+
+test('a row opens a details window; the row stays one line; Escape and the close icon close it and focus goes back', async (context) => {
+  await mount(context, busyState());
+  const head = one('[data-package=gsap] .packages-row-head');
+  assert.equal(head.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(head.hasAttribute('aria-expanded'), false, 'no expand state: the row never grows');
+  head.focus();
+  await click(head);
+  await settle();
+  const window = dialog();
+  assert.ok(window, 'the details window opened');
+  assert.equal(one('dialog[data-popup=modal][open]').getAttribute('role'), 'dialog');
+  const labelled = one('dialog[data-popup=modal][open]').getAttribute('aria-labelledby');
+  assert.equal(document.getElementById(labelled)?.textContent, 'gsap', 'named by its heading');
+  assert.equal(all('[data-package=gsap] .packages-row-head ~ *:not(.packages-described)').length, 0, 'nothing opens under the row');
+  assert.ok(window.contains(document.activeElement), 'focus moved into the window');
+  assert.equal(window.querySelector('[data-use=code]')?.textContent, 'site code');
+  assert.deepEqual(
+    all('.packages-details-section').map((section) => section.dataset.detailsSection),
+    ['about', 'versions', 'security', 'used-in'],
+  );
+  await escape();
+  await settle();
+  assert.equal(dialog(), undefined, 'Escape closed it');
+  assert.equal(document.activeElement, head, 'focus is back on the row');
+  // Enter on the focused row opens it again (a button's own key); the close icon closes it.
+  await act(async () => head.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await click(head);
+  await settle();
+  await click(one('button.packages-details-close'));
+  await settle();
+  assert.equal(dialog(), undefined, 'the close icon closed it');
+});
+
+test('the details window: the foot holds Update and Remove with their icons outside the scrolling body', async (context) => {
+  const planned = [];
+  await mount(context, busyState(), undefined, {
+    plan: (request) => {
+      planned.push(request.change);
+      return new Promise(() => undefined);
+    },
+  });
+  await click(one('[data-package=tiny-lib] .packages-row-head'));
+  await settle();
+  const body = one('[data-details-body]');
+  const foot = one('[data-details-foot]');
+  assert.ok(body && foot);
+  assert.equal(body.contains(foot), false, 'the foot is not inside what scrolls');
+  assert.equal(foot.previousElementSibling, body, 'the foot follows the body, always in view');
+  const update = foot.querySelector('[data-action=update]');
+  const remove = foot.querySelector('[data-action=remove]');
+  assert.equal(update.textContent, 'Update to 1.2');
+  assert.ok(update.classList.contains('primary'));
+  assert.ok(update.querySelector('[data-central-icon]'), 'Update wears its icon');
+  assert.ok(remove.querySelector('[data-central-icon]'), 'Remove wears its icon');
+  assert.equal(foot.querySelector('[data-registry-link]').getAttribute('href'), 'https://www.npmjs.com/package/tiny-lib');
+  await click(update);
+  await settle();
+  assert.equal(dialog(), undefined, 'the details window left for the review');
+  assert.ok(one('.packages-review-dialog'), '"Review changes" opened, as before');
+  assert.deepEqual(planned, [{ kind: 'update', name: 'tiny-lib', version: '1.2.0' }]);
+  await click(all('.packages-review-dialog .modal-footer button')[0]);
+  await settle();
+  await click(one('[data-package=tiny-lib] .packages-row-head'));
+  await settle();
+  await click(one('[data-details-foot] [data-action=remove]'));
+  await settle();
+  assert.deepEqual(planned.at(-1), { kind: 'remove', name: 'tiny-lib' });
+  assert.ok(one('.packages-review-dialog'), 'Remove asks through the same review, its button the destructive one');
+});
+
+test('the details window: Update and Remove stay, disabled, and say why when nothing can change', async (context) => {
+  await mount(context, busyState(), undefined, { access: { kind: 'look', missing: 'code' } });
+  await click(one('[data-package=tiny-lib] .packages-row-head'));
+  await settle();
+  const update = one('[data-details-foot] [data-action=update]');
+  const remove = one('[data-details-foot] [data-action=remove]');
+  assert.equal(update.disabled, true);
+  assert.equal(remove.disabled, true);
+  assert.ok(remove.closest('.tip-anchor').getAttribute('aria-describedby'), 'the reason is the tooltip');
+  await escape();
   await mount(context, busyState());
   await click(one('[data-package=gsap] .packages-row-head'));
-  const detail = one('[data-package=gsap] [data-detail]');
-  assert.equal(detail.querySelector('[data-use=code]')?.textContent, 'site code');
-  assert.ok(detail.textContent.includes('Remove'));
-  assert.equal(one('[data-package=gsap] .packages-row-head').getAttribute('aria-expanded'), 'true');
-  await click(one('[data-package=astro] .packages-row-head'));
-  assert.equal(one('[data-package=gsap] [data-detail]'), undefined);
+  await settle();
+  const off = one('[data-details-foot] [data-action=update]');
+  assert.equal(off.disabled, true, 'no newer version checked: Update is off');
+  assert.equal(off.textContent, 'Update');
+  assert.equal(one('[data-details-foot] [data-action=remove]').disabled, false);
+  assert.equal(one('[data-verdict]').dataset.verdict, 'not-checked');
+});
+
+test('Add: a result for a package already in the project opens its details window', async (context) => {
+  await mount(
+    context,
+    state({ packages: [row('astro', { installed: '7.4.13', uses: ['astro'] }), row('gsap')] }, { updates: 'allowed', updatesCheckedAt: NOW }),
+  );
+  await click(one('.packages-add'));
+  await settle();
+  const added = one('.packages-add-dialog [data-result=gsap]');
+  assert.equal(added.dataset.added, 'true');
+  assert.equal(added.disabled, false);
+  await click(added);
+  await settle();
+  assert.equal(one('.packages-add-dialog'), undefined, 'Add left first');
+  assert.equal(one('.packages-details-name')?.textContent, 'gsap');
 });
 
 test('sections collapse, and the choice is remembered for the project', async (context) => {
@@ -518,14 +624,16 @@ test('turning the security check on from the detail shows its result there after
 
 // An opened package: its files with icons and short names, its parts, its facts, as the owner's screenshots asked.
 function gsapState(fileCount) {
+  const at = (path, ...lines) => ({ path, spots: lines.map((line) => ({ line, column: 19 })) });
   const useFiles = [
-    'src/components/global/Motion.astro',
-    'src/components/content/Motion.astro',
-    'src/pages/index.astro',
-    'astro.config.mjs',
-    'src/scripts/scroll.ts',
-    'src/styles/motion.css',
-    ...Array.from({ length: Math.max(0, fileCount - 6) }, (_, index) => `src/components/home/Section${index}.astro`),
+    at('src/components/global/Motion.astro', 13, 40, 52),
+    at('src/components/content/Motion.astro', 2),
+    at('src/pages/index.astro', 3),
+    at('astro.config.mjs'),
+    at('src/scripts/scroll.ts', 1),
+    at('src/styles/motion.css', 1),
+    at('src/layouts/Base.astro', 4),
+    ...Array.from({ length: Math.max(0, fileCount - 7) }, (_, index) => at(`src/components/home/Section${index}.astro`, 5)),
   ].slice(0, Math.min(fileCount, 40));
   return state({
     packages: [
@@ -537,42 +645,90 @@ function gsapState(fileCount) {
         useFilesMore: Math.max(0, fileCount - 40),
         latest: { kind: 'checked', version: '3.13.0', update: 'small', deprecated: false },
         parts: [
-          { name: 'gsap', kind: 'binding', files: ['src/components/global/Motion.astro', 'src/components/content/Motion.astro'], filesMore: 0, missing: false },
-          { name: 'SplitText', kind: 'subpath', files: ['src/components/global/Motion.astro'], filesMore: 0, missing: false },
-          { name: 'MorphSVGPlugin', kind: 'subpath', files: ['src/components/global/Motion.astro'], filesMore: 0, missing: true },
+          {
+            name: 'gsap',
+            kind: 'binding',
+            files: [at('src/components/global/Motion.astro', 2), at('src/components/content/Motion.astro', 2)],
+            filesMore: 0,
+            missing: false,
+          },
+          { name: 'SplitText', kind: 'subpath', files: [at('src/components/global/Motion.astro', 3, 5)], filesMore: 0, missing: false },
+          { name: 'MorphSVGPlugin', kind: 'subpath', files: [at('src/components/global/Motion.astro', 4)], filesMore: 0, missing: true },
         ],
       }),
     ],
   });
 }
 
-test('an opened package: files with their icons and short names, a click opens one, six then the rest', async (context) => {
+test('where it is used: tabs by kind with counts, icons and short names, a scrolling list, a click opens at the place', async (context) => {
   const opened = [];
-  await mount(context, gsapState(32), undefined, { openFile: (file) => opened.push(file) });
+  await mount(context, gsapState(32), undefined, { openFile: (file, at) => opened.push({ file, at }) });
   await click(one('[data-package=gsap] .packages-row-head'));
-  const rows = () => all('[data-package=gsap] .packages-file-row');
-  assert.equal(rows().length, 6, 'six at first');
-  assert.ok(one('[data-files] [data-kind=component]'), 'many kinds: grouped');
-  const byPath = (path) => one(`[data-package=gsap] .packages-file-row[data-file="${path}"]`);
-  assert.equal(byPath('src/components/global/Motion.astro').textContent, 'global/Motion');
-  assert.equal(byPath('src/components/content/Motion.astro').textContent, 'content/Motion');
-  assert.equal(byPath('astro.config.mjs').textContent, 'astro.config.mjs');
+  await settle();
+  const tabs = () => all('.packages-files-tabs [role=tab]').map((tab) => tab.textContent);
+  assert.deepEqual(tabs(), ['Components27', 'Pages1', 'Layouts1', 'Config1', 'Scripts1', 'Other1']);
+  assert.equal(one('[data-details-section=used-in] h3').textContent, 'Where it’s used · 32 files');
+  const rows = () => all('.packages-files-list .packages-file-row');
+  assert.equal(rows().length, 27, 'every component, in a list that scrolls inside the window: no "Show more"');
+  assert.equal(one('.packages-files-more'), undefined);
+  const byPath = (path) => one(`.packages-file-row[data-file="${path}"]`);
+  assert.equal(byPath('src/components/global/Motion.astro').textContent, 'global/Motion3 places');
+  assert.equal(byPath('src/components/content/Motion.astro').textContent, 'content/Motionline 2');
   assert.ok(byPath('src/components/global/Motion.astro').querySelector('[data-central-icon=cube]'), 'a component wears the cube');
+  assert.equal(byPath('src/components/content/Motion.astro').getAttribute('aria-label'), 'Open src/components/content/Motion.astro at line 2');
+  // Filter narrows every tab at once.
+  await typeInto(one('.packages-files-filter input'), 'section1');
+  assert.ok(rows().every((each) => each.dataset.file.toLowerCase().includes('section1')));
+  await typeInto(one('.packages-files-filter input'), '');
+  await click(all('.packages-files-tabs [role=tab]').find((tab) => tab.textContent.startsWith('Layouts')));
+  assert.ok(byPath('src/layouts/Base.astro').querySelector('[data-central-icon=layout]'), 'a layout wears the layout icon');
+  await click(all('.packages-files-tabs [role=tab]').find((tab) => tab.textContent.startsWith('Pages')));
   assert.ok(byPath('src/pages/index.astro').querySelector('[data-central-icon=file]'), 'a page wears the page icon');
+  await click(all('.packages-files-tabs [role=tab]').find((tab) => tab.textContent.startsWith('Scripts')));
   assert.ok(byPath('src/scripts/scroll.ts').querySelector('[data-file-type]'), 'code wears the Files panel icon');
-  assert.equal(byPath('src/pages/index.astro').getAttribute('aria-label'), 'Open src/pages/index.astro');
-  await click(byPath('src/scripts/scroll.ts'));
-  assert.deepEqual(opened, ['src/scripts/scroll.ts']);
-  await click(one('[data-package=gsap] .packages-files-more'));
-  assert.equal(rows().length, 32);
-  assert.equal(one('[data-package=gsap] [data-files] > .packages-more'), undefined, 'nothing beyond the list');
+  await click(all('.packages-files-tabs [role=tab]').find((tab) => tab.textContent.startsWith('Components')));
+  await click(byPath('src/components/global/Motion.astro'));
+  await settle();
+  assert.equal(dialog(), undefined, 'the window left so the code window is not under it');
+  assert.deepEqual(opened, [
+    {
+      file: 'src/components/global/Motion.astro',
+      at: {
+        line: 13,
+        column: 19,
+        spots: [
+          { line: 13, column: 19 },
+          { line: 40, column: 19 },
+          { line: 52, column: 19 },
+        ],
+      },
+    },
+  ]);
 });
 
-test('an opened package: the full path is the tooltip; parts, facts and chips', async (context) => {
+test('where it is used: a file with no place opens at its top; more than the host listed is said', async (context) => {
   const opened = [];
-  await mount(context, gsapState(3), undefined, { openFile: (file) => opened.push(file) });
+  await mount(context, gsapState(45), undefined, { openFile: (file, at) => opened.push({ file, at }) });
   await click(one('[data-package=gsap] .packages-row-head'));
-  assert.equal(one('[data-files] [data-kind]'), undefined, 'a short list is not grouped');
+  await settle();
+  assert.equal(one('[data-files] > .packages-more').textContent, 'and 5 more files');
+  await click(all('.packages-files-tabs [role=tab]').find((tab) => tab.textContent.startsWith('Config')));
+  await click(one('.packages-file-row[data-file="astro.config.mjs"]'));
+  await settle();
+  assert.deepEqual(opened, [{ file: 'astro.config.mjs', at: undefined }]);
+});
+
+test('the details window: the full path is the tooltip; parts, facts and chips', async (context) => {
+  const opened = [];
+  await mount(context, gsapState(3), undefined, { openFile: (file, at) => opened.push({ file, at }) });
+  await click(one('[data-package=gsap] .packages-row-head'));
+  await settle();
+  assert.deepEqual(
+    all('.packages-files-tabs [role=tab]').map((tab) => tab.textContent),
+    ['Components2', 'Pages1'],
+    'only the kinds with files',
+  );
+  assert.equal(one('.packages-files-filter'), undefined, 'a short list has no filter');
   const name = one('.packages-file-row[data-file="src/components/global/Motion.astro"] .packages-file-name');
   await act(async () => name.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
   const tip = await settleUntil('the path tooltip shown after its delay', () => one('.rail-tooltip'));
@@ -583,12 +739,49 @@ test('an opened package: the full path is the tooltip; parts, facts and chips', 
   );
   assert.equal(one('[data-part=MorphSVGPlugin] .packages-mark').getAttribute('aria-label'), 'Not found in the installed version');
   await click(one('[data-part=SplitText]'));
-  assert.deepEqual(opened, ['src/components/global/Motion.astro']);
+  await settle();
+  assert.deepEqual(opened, [
+    {
+      file: 'src/components/global/Motion.astro',
+      at: {
+        line: 3,
+        column: 19,
+        spots: [
+          { line: 3, column: 19 },
+          { line: 5, column: 19 },
+        ],
+      },
+    },
+  ]);
+  await click(one('[data-package=gsap] .packages-row-head'));
+  await settle();
   assert.deepEqual(
     all('[data-uses] [data-use]').map((chip) => chip.textContent),
     ['site code', 'project scripts'],
   );
   assert.equal(one('[data-newer]').dataset.newer, 'true');
   assert.equal(one('[data-needed]').textContent, 'The site');
-  assert.equal(one('.packages-detail .packages-purpose').textContent.startsWith('GSAP is a framework-agnostic'), true);
+  assert.equal(one('[data-verdict]').dataset.verdict, 'small');
+  assert.equal(one('.packages-details-purpose').textContent.startsWith('GSAP is a framework-agnostic'), true);
+});
+
+test('parts you use: a long list gets a filter that narrows it', async (context) => {
+  const parts = Array.from({ length: 12 }, (_, index) => ({
+    name: `Plugin${index}`,
+    kind: 'plugin',
+    files: [{ path: 'src/scripts/a.ts', spots: [{ line: index + 1, column: 1 }] }],
+    filesMore: 0,
+    missing: false,
+  }));
+  await mount(context, state({ packages: [row('gsap', { parts, useFiles: [{ path: 'src/scripts/a.ts', spots: [] }] })] }));
+  await click(one('[data-package=gsap] .packages-row-head'));
+  await settle();
+  assert.equal(all('[data-part]').length, 12);
+  await typeInto(one('[data-parts] .packages-files-filter input'), 'plugin1');
+  assert.deepEqual(
+    all('[data-part]').map((each) => each.dataset.part),
+    ['Plugin1', 'Plugin10', 'Plugin11'],
+  );
+  await typeInto(one('[data-parts] .packages-files-filter input'), 'nothing');
+  assert.equal(one('[data-parts] .packages-empty')?.textContent, 'Nothing matches');
 });

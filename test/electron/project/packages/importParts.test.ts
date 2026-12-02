@@ -4,11 +4,13 @@
 // string literal, scoped packages, GSAP's registered plugins (several, a spread skipped, only when GSAP is imported),
 // `astro:*` belonging to no package; an exports map's exact keys and one-star patterns, a conditions-only map and a
 // package without one; and the scan's results on a stand-in site, bounded, with a package that has no subpath
-// showing no parts. Method: the pure functions on hand-written sources, then the real service on a stand-in site whose
+// showing no parts; where each part is named (its offsets, so a "Used in" row opens at the token), and the line
+// and column the scan reports for each file. Method: the pure functions on hand-written sources, then the real service on a stand-in site whose
 // node_modules holds small fixture packages. Nothing runs and nothing reaches the network.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clauseNames, importParts, registeredPlugins, shipsSubpath } from '#dist/electron/project/packages/importParts.js';
+import { clauseNames, importParts, registeredPlugins, shipsSubpath, wordOffset } from '#dist/electron/project/packages/importParts.js';
+import { lineStarts, spotAt } from '#dist/electron/project/packages/textSpots.js';
 import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { memoryOnly } from '#dist/electron/project/packages/packagesMemory.js';
 import { PackagesService } from '#dist/electron/project/packages/packagesService.js';
@@ -146,4 +148,51 @@ test('on a stand-in site: parts per package, the missing one marked, none for a 
   assert.deepEqual(state.packages.find((row) => row.name === 'lenis')?.parts, [], 'used whole: no parts block');
   assert.equal(gsap.useFiles.length, 3);
   assert.equal(gsap.useFilesMore, 0);
+  // Where: the specifier's own line and column, so the code window opens on the token.
+  const motion = gsap.useFiles.find((file) => file.path === 'src/components/global/Motion.astro');
+  assert.deepEqual(motion?.spots, [
+    { line: 2, column: 23 },
+    { line: 3, column: 28 },
+    { line: 4, column: 33 },
+  ]);
+  const lenis = state.packages.find((row) => row.name === 'lenis');
+  assert.deepEqual(lenis?.useFiles, [{ path: 'src/pages/index.astro', spots: [{ line: 2, column: 20 }] }]);
+  // A part is placed where it is named, in reading order: the imported name, the subpath, and registerPlugin.
+  assert.deepEqual(parts.get('SplitText')?.files[0]?.spots, [
+    { line: 3, column: 10 },
+    { line: 3, column: 28 },
+    { line: 5, column: 21 },
+  ]);
+  assert.deepEqual(parts.get('MorphSVGPlugin')?.files[0]?.spots, [
+    { line: 4, column: 10 },
+    { line: 4, column: 33 },
+    { line: 5, column: 32 },
+  ]);
+});
+
+test('offsets: where each part is named, in reading order and bounded', () => {
+  const text = `import { gsap } from 'gsap';\nimport { SplitText } from "gsap/SplitText";\ngsap.registerPlugin(SplitText, Flip);`;
+  const found = new Map(importParts(text).map((part) => [part.name, part.offsets]));
+  assert.deepEqual(found.get('gsap'), [text.indexOf('gsap }')]);
+  assert.deepEqual(found.get('SplitText'), [text.indexOf('SplitText'), text.indexOf('gsap/SplitText'), text.lastIndexOf('SplitText')]);
+  assert.deepEqual(found.get('Flip'), [text.indexOf('Flip')]);
+  const many = Array.from({ length: 50 }, () => `import { a } from 'pkg';`).join('\n');
+  assert.equal(importParts(many).find((part) => part.name === 'a')?.offsets.length, 20, 'spotsPerFileMax places per part and file');
+  assert.equal(wordOffset('xgsap gsap', 'gsap'), 6, 'a whole word, not a piece of another');
+  assert.equal(wordOffset('gsapx', 'gsap'), -1);
+  assert.throws(() => wordOffset('a', ''), /a word has characters/);
+});
+
+test('line and column of an offset: first line, a later line, CRLF, the last character', () => {
+  const text = 'ab\ncd\r\nef';
+  const starts = lineStarts(text);
+  assert.deepEqual(starts, [0, 3, 7]);
+  assert.deepEqual(spotAt(starts, 0), { line: 1, column: 1 });
+  assert.deepEqual(spotAt(starts, 4), { line: 2, column: 2 });
+  assert.deepEqual(spotAt(starts, 7), { line: 3, column: 1 });
+  assert.deepEqual(spotAt(starts, text.length - 1), { line: 3, column: 2 });
+  assert.deepEqual(lineStarts(''), [0]);
+  assert.throws(() => spotAt(starts, -1), /not negative/);
+  assert.throws(() => spotAt(starts, 1.5), /whole number/);
+  assert.throws(() => spotAt([1], 0), /first line starts at 0/);
 });

@@ -5,6 +5,8 @@
 // per project on this computer. A change is reviewed first and then runs in the background — a save point, the
 // package manager with install scripts blocked, a test build, and everything put back if it fails — with its
 // progress in a status toast and its output here. Only one change runs at a time; Studio shows status only.
+// A package's details (where it is used, its versions, Update and Remove) open in a window of their own from its row,
+// or from a result in Add for a package already in the project (PackageDetailsDialog.tsx).
 import { useEffect, useState } from 'react';
 import type { OnlineCheck, PackageChange, PackageRow, PackagesPlan, PackagesState, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
 import { packageManagerLabel } from '../../../shared/properties/packageManager';
@@ -23,7 +25,9 @@ import { healthChecks } from '../../../shared/properties/packages/healthChecks';
 import { AddPackageDialog } from './AddPackageDialog';
 import { ChangeReviewDialog } from './PackageChangeReview';
 import { HealthSummary } from './HealthSummary';
+import { PackageDetailsDialog } from './PackageDetailsDialog';
 import { PackageList } from './PackageList';
+import { rowMarks } from './packageMarks';
 import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';
 import { hasSeenRegistryNotice, rememberRegistryNotice } from './registryNotice';
 import { HoverTip } from './StatusMark';
@@ -142,6 +146,8 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
   const screen = usePackages(host);
   const [reveal, setReveal] = useState(0);
   const [review, setReview] = useState<Review>({ kind: 'none' });
+  /** The package whose details window is open, by name: it follows the row through reloads and closes if it goes. */
+  const [details, setDetails] = useState<string | undefined>(undefined);
   const state = screen.load.kind === 'ready' ? screen.load.state : undefined;
   const reviewChange = review.kind === 'review' ? review.change : undefined;
   const reviewScripts = review.kind === 'review' ? review.scripts : 'blocked';
@@ -220,6 +226,9 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
   const checks = healthChecks(state);
   const anyAllowed = state.online.updates === 'allowed' || state.online.security === 'allowed';
   const chip = statusChip(translate, state, host.access);
+  const detailsRow = details === undefined ? undefined : state.packages.find((row) => row.name === details);
+  // Why the details window's Update and Remove are off, as their tooltip; undefined when they can run.
+  const changeBlocked = chip?.help ?? (running ? translate('packages.details.busy') : canChange ? undefined : translate('packages.statusOnlyHelp'));
   return (
     <div className="packages-screen" data-packages-screen="">
       <div className="packages-top">
@@ -258,23 +267,28 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
         )}
       </div>
       <JobBar screen={screen} />
-      <PackageList
-        state={state}
-        project={host.project}
-        reveal={reveal}
-        look={!canChange || running}
-        actions={{
-          update: (row: PackageRow, version: string) => openReview({ kind: 'update', name: row.name, version }, 'blocked'),
-          remove: (row: PackageRow) => openReview({ kind: 'remove', name: row.name }, 'blocked'),
-          openFile: host.openFile,
-        }}
-      />
+      <PackageList state={state} project={host.project} reveal={reveal} onOpen={setDetails} />
+      {detailsRow !== undefined && (
+        <PackageDetailsDialog
+          row={detailsRow}
+          marks={rowMarks(detailsRow, state.online.advisories)}
+          online={state.online}
+          actions={{
+            update: (row: PackageRow, version: string) => openReview({ kind: 'update', name: row.name, version }, 'blocked'),
+            remove: (row: PackageRow) => openReview({ kind: 'remove', name: row.name }, 'blocked'),
+            openFile: host.openFile,
+            blocked: changeBlocked,
+          }}
+          onClose={() => setDetails(undefined)}
+        />
+      )}
       {review.kind === 'add' && (
         <AddPackageDialog
           host={host}
           openFonts={host.openFonts}
           installed={new Set(state.packages.map((row) => row.name))}
           onReview={openReview}
+          onShowInstalled={setDetails}
           onClose={() => setReview({ kind: 'none' })}
         />
       )}

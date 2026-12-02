@@ -125,7 +125,7 @@ test('the project is described from its files: groups, uses, warnings and why ch
   const row = (name: string) => value.packages.find((each) => each.name === name);
   assert.equal(row('astro')?.glossary, 'astro');
   assert.deepEqual(row('tiny-lib')?.uses, ['code']);
-  assert.deepEqual(row('tiny-lib')?.useFiles, ['src/pages/index.astro']);
+  assert.deepEqual(row('tiny-lib')?.useFiles, [{ path: 'src/pages/index.astro', spots: [{ line: 2, column: 24 }] }]);
   assert.equal(row('tiny-lib')?.group, 'site');
   assert.deepEqual(row('needs-react')?.warnings, [{ kind: 'peer-missing', peer: 'react', range: '^18' }]);
   assert.equal(row('needs-react')?.group, 'unknown', 'nothing found using it: not recognized, never "unused"');

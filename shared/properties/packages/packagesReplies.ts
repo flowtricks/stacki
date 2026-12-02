@@ -35,6 +35,8 @@ import {
   type PackagesState,
   type PackageWarning,
   type SearchHit,
+  type UseFile,
+  type UseSpot,
 } from './packagesContract';
 import { PACKAGES_LIMITS } from './packagesLimits';
 
@@ -112,6 +114,44 @@ function parseLatest(input: unknown): LatestState {
   };
 }
 
+/** A 1-based line or column, inside a source file's bounds. */
+function position(input: unknown): number {
+  const value = count(input);
+  if (value < 1 || value > PACKAGES_LIMITS.spotPositionMax) {
+    throw new Error('A line or column is 1-based and inside a source file');
+  }
+  return value;
+}
+
+function parseSpot(input: unknown): UseSpot {
+  const value = record(input);
+  return { line: position(value['line']), column: position(value['column']) };
+}
+
+/** A file a package or part is used in, with its places in reading order. */
+export function parseUseFile(input: unknown): UseFile {
+  const value = record(input);
+  const spots = bounded(value['spots'], PACKAGES_LIMITS.spotsPerFileMax, parseSpot);
+  for (let index = 1; index < spots.length; index += 1) {
+    const before = spots[index - 1];
+    const after = spots[index];
+    assert(before !== undefined, 'parseUseFile: the previous index names a place');
+    assert(after !== undefined, 'parseUseFile: the index names a place');
+    if (after.line < before.line || (after.line === before.line && after.column <= before.column)) {
+      throw new Error('A file names its places once each, in reading order');
+    }
+  }
+  return { path: projectFile(value['path']), spots };
+}
+
+function parseUseFiles(input: unknown, max: number): readonly UseFile[] {
+  const files = bounded(input, max, parseUseFile);
+  if (new Set(files.map((file) => file.path)).size !== files.length) {
+    throw new Error('A file is listed once');
+  }
+  return files;
+}
+
 function parsePart(input: unknown): PackagePart {
   const value = record(input);
   const name = text(value['name']);
@@ -121,7 +161,7 @@ function parsePart(input: unknown): PackagePart {
   return {
     name,
     kind: oneOf(PART_KINDS, value['kind']),
-    files: bounded(value['files'], PACKAGES_LIMITS.partFilesMax, projectFile),
+    files: parseUseFiles(value['files'], PACKAGES_LIMITS.partFilesMax),
     filesMore: count(value['filesMore']),
     missing: boolean(value['missing']),
   };
@@ -139,7 +179,7 @@ function parseRow(input: unknown): PackageRow {
     glossary: value['glossary'] === undefined ? undefined : oneOf(GLOSSARY_IDS, value['glossary']),
     description: optional(description)(value['description']),
     uses: bounded(value['uses'], PACKAGE_USES.length, (use) => oneOf(PACKAGE_USES, use)),
-    useFiles: bounded(value['useFiles'], PACKAGES_LIMITS.useFilesMax, projectFile),
+    useFiles: parseUseFiles(value['useFiles'], PACKAGES_LIMITS.useFilesMax),
     useFilesMore: count(value['useFilesMore']),
     parts: bounded(value['parts'], PACKAGES_LIMITS.partsMax, parsePart),
     warnings: bounded(value['warnings'], PACKAGES_LIMITS.warningsMax, parseWarning),

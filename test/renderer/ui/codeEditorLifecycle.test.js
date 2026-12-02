@@ -1,4 +1,4 @@
-// Goal: the shared CodeEditor reveals the requested line (a cursor and a fading band), marks component
+// Goal: the shared CodeEditor reveals the requested line (cursor on it, the line banded, nothing selected), marks component
 // links, positions selected code on opening, reports clicks, and emits each
 // user edit exactly once — never echoing an external reload or an app undo.
 // Method: the component is bundled with esbuild, mounted into jsdom through
@@ -98,7 +98,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
     assert.equal(view.state.selection.main.anchor, 4, 'initial reveal starts at the requested line');
     assert.equal(view.state.selection.main.head, 4, 'and leaves a cursor there, not a selection (the band is the highlight, and it fades)');
     assert.deepEqual(
-      [...document.querySelectorAll('.cm-line.cm-reveal-flash')].map((line) => line.textContent),
+      [...document.querySelectorAll('.cm-line.cm-reveal-flash, .cm-line.cm-reveal-still')].map((line) => line.textContent),
       ['two'],
       'the revealed line is banded',
     );
@@ -134,7 +134,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
     await render('external\nupdated\nsource');
     await render('external\nupdated\nsource', { revealLine: 3 });
     assert.equal(view.state.selection.main.anchor, view.state.doc.line(3).from, 'a new reveal request still moves the cursor');
-    assert.equal(view.state.selection.main.empty, true, 'to the new line, selecting nothing');
+    assert.equal(view.state.selection.main.head, view.state.doc.line(3).from, 'to the new line, nothing selected');
     const astroSource = '<Heading tag="h1" maxWidth={17}>Find hope.</Heading>';
     const astroOptions = { revealLine: undefined, ranges: false, language: 'astro' };
     // Highlighting runs in the background and is bounded per line (Shiki's

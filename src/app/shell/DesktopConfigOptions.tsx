@@ -5,6 +5,7 @@ import ConfigOptionsScreen from '../../features/configOptions/ConfigOptionsScree
 import { desktopConfigOptionsHost } from '../../ipc/configOptionsBridge';
 import { configAccessOf, type ConfigUndo } from '../../lib/configOptionsHost';
 import { requestSettingsSection } from '../../lib/settingsSections';
+import type { CodeReveal } from '../../lib/codeReveal';
 
 export function DesktopConfigOptions({
   projectPath,
@@ -18,7 +19,7 @@ export function DesktopConfigOptions({
   readonly record: (step: ConfigUndo) => void;
   readonly notify: (message: string) => void;
   /** Opens a project file in the code window, at a line when given; undefined where the role has no code. */
-  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile: ((file: string, at?: CodeReveal) => void) | undefined;
 }) {
   // The app's undo and file opener are read when used, so the host is not rebuilt on every render.
   const recordRef = useRef(record);

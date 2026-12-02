@@ -5,8 +5,8 @@
 // and redo reach the host. Negative space: a value that cannot be known says why in a tip and still opens the
 // line; an environment variable that looks secret shows "Hidden", never a value; a refused change is a toast, not a
 // paragraph; without a trace host (Studio, a role without Code) the row opens the file the old way, with no chips.
-// The code window's band (codeRevealFlash.ts) covers exactly the revealed lines, clamped to the document, and the
-// shared CodeEditor bands a revealed range and leaves the cursor, not a selection, at the setting.
+// The code window's band (codeRevealFlash.ts) covers exactly the revealed lines, clamped to the document (still under
+// reduced motion), a column puts the cursor on its token, and the shared CodeEditor bands a revealed range and leaves the cursor, not a selection, at the setting.
 // Method: bundle the real SettingCodeValue (with the toast capture) and CodeEditor, mount them in jsdom over a
 // stand-in host that records every call, and read the DOM and the calls after each step.
 const test = require('node:test');
@@ -25,7 +25,7 @@ const bundled = esbuild.build({
     contents: [
       "export { SettingCodeValue } from './src/ui/settingTrace/SettingCodeValue.tsx';",
       "export { SettingTraceContext } from './src/lib/settingTraceHost.ts';",
-      "export { revealFlashLines, REVEAL_FLASH_MS } from './src/ui/codeRevealFlash.ts';",
+      "export { revealFlashLines, revealOffset, REVEAL_FLASH_MS } from './src/ui/codeRevealFlash.ts';",
       "export { default as CodeEditor } from './src/ui/CodeEditor.tsx';",
       "export { EditorState } from '@codemirror/state';",
       "export { EditorView } from '@codemirror/view';",
@@ -288,6 +288,20 @@ test('the band covers exactly the revealed lines, clamped; the editor bands a ra
   assert.deepEqual(lines(lib.revealFlashLines(state, 3, 99)), [3, 4], 'clamped to the document');
   assert.throws(() => lib.revealFlashLines(state, 0, 1), /1-based/);
   assert.throws(() => lib.revealFlashLines(state, 3, 2), /ends on or after/);
+  const classes = (set) => {
+    const found = [];
+    set.between(0, state.doc.length, (from, to, decoration) => {
+      found.push(decoration.spec.class);
+    });
+    return found;
+  };
+  assert.deepEqual(classes(lib.revealFlashLines(state, 1, 2, 'still')), ['cm-reveal-still', 'cm-reveal-still'], 'reduced motion bands without the fade');
+  const imports = lib.EditorState.create({ doc: 'one\n  import Lenis from "lenis";' });
+  const indented = imports.doc.line(2);
+  assert.equal(lib.revealOffset(imports, { line: 2, column: 21 }), indented.from + 20, 'a column puts the cursor on the token');
+  assert.equal(lib.revealOffset(imports, { line: 2, column: undefined }), indented.from + 2, "no column: where the line's text starts");
+  assert.equal(lib.revealOffset(imports, { line: 2, column: 999 }), indented.to, 'a column past the line is clamped to its end');
+  assert.equal(lib.revealOffset(imports, { line: 9, column: 1 }), indented.from, 'a line past the document is clamped to its last');
 
   root = createRoot(document.getElementById('root'));
   const source = "export default {\n  i18n: {\n    locales: ['en'],\n  },\n};\n";
