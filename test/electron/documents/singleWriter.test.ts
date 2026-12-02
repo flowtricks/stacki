@@ -49,9 +49,11 @@ interface Allowed {
 const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   'electron/documents/atomicWrite.ts': {
     writeFileSync: { count: 2, reason: 'the staged temporary file and an exclusive creation' },
-    renameSync: { count: 1, reason: 'the atomic replace itself' },
     replaceFileAtomic: { count: 1, reason: 'its definition' },
     createFileExclusive: { count: 1, reason: 'its definition' },
+  },
+  'electron/documents/replaceRetry.ts': {
+    renameSync: { count: 1, reason: 'the atomic replace itself, retried a bounded number of times when Windows holds the target' },
   },
   'electron/documents/documentDisk.ts': {
     replaceFileAtomic: { count: 1, reason: 'the actor disk: §5.2 step 8' },
@@ -80,7 +82,30 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     renameSync: { count: 1, reason: 'puts that connection file in place whole (atomic save)' },
   },
   'electron/content/contentConfig.ts': {
-    writeFileSync: { count: 2, reason: 'runner scripts in the app work directory' },
+    writeFileSync: { count: 3, reason: 'runner scripts and the generated entry in the app work directory' },
+  },
+  'electron/content/sources/feed/feedSourceService.ts': {
+    writeFileSync: { count: 1, reason: 'the feed source\'s saved copy of its posts (a data file in the project, never a page), staged beside the target' },
+    renameSync: { count: 1, reason: 'puts that saved copy in place whole, so a reader never sees half a file' },
+  },
+  'electron/content/sources/rest/restSourceService.ts': {
+    writeFileSync: { count: 1, reason: 'the REST source\'s cache in Stacki\'s own ignored folder; its failure only loses a faster first frame' },
+  },
+  'electron/content/sources/sheet/sheetState.ts': {
+    writeFileSync: { count: 1, reason: 'the sheet source\'s refresh note in Stacki\'s own ignored folder, staged beside the target' },
+    renameSync: { count: 1, reason: 'puts that note in place whole' },
+  },
+  'electron/content/sources/webRefresh.ts': {
+    writeFileSync: { count: 1, reason: 'the web sources\' shared cache files (refresh time and rows) in Stacki\'s own ignored folder, staged beside the target' },
+    renameSync: { count: 1, reason: 'puts that cache file in place whole' },
+  },
+  'electron/project/fonts/fontOnline.ts': {
+    writeFileSync: { count: 1, reason: 'the online font catalog cache in Stacki\'s own folder, never project text' },
+    renameSync: { count: 1, reason: 'puts that cache in place whole' },
+  },
+  'electron/project/seo/seoBuild.ts': {
+    cpSync: { count: 1, reason: 'copies the site into a temporary build folder to run its build; the project itself is not written' },
+    symlinkSync: { count: 1, reason: 'links node_modules into that temporary copy' },
   },
   'electron/content/contentRefs.ts': {
     renameSync: { count: 1, reason: 'moves a content entry; a move writes no bytes' },
@@ -450,11 +475,28 @@ test('the write primitives, the actor disk and the host each have one owner', ()
   assert.deepEqual(users(/\bwriteFileAtomic\b/), []);
 });
 
+// The three generated-loader templates are the text of files Stacki writes into a person's own site (src/loaders/).
+// They run in that site's build, not in the app, and read the saved copy with one read function. Each entry names
+// the only function it may import from node:fs, so a write API can never slip in behind the exemption.
+const LOADER_TEMPLATES: Readonly<Record<string, string>> = {
+  'shared/properties/cmsSources/rest/restLoaderSource.ts': 'readFile',
+  'shared/properties/cmsSources/sheet/sheetLoaderSource.ts': 'readFileSync',
+  'shared/properties/generated/feedLoaderSource.ts': 'readFile',
+};
+
 test('the renderer and the shared contracts hold no file-writing API', () => {
+  const NODE_FS = /import\s*\{([^}]*)\}\s*from\s*['"](?:node:)?fs(?:\/promises)?['"]/g;
   for (const directory of ['src', 'shared']) {
     for (const file of sources(path.resolve(directory))) {
       const text = fs.readFileSync(file, 'utf8');
-      assert.equal(/from ['"](node:)?fs(\/promises)?['"]/.test(text), false, `${file} imports node:fs`);
+      const template = LOADER_TEMPLATES[repositoryPath(file)];
+      if (template === undefined) {
+        assert.equal(/from ['"](node:)?fs(\/promises)?['"]/.test(text), false, `${file} imports node:fs`);
+      } else {
+        const imported = [...text.matchAll(NODE_FS)].flatMap((match) => (match[1] ?? '').split(',').map((name) => name.trim()));
+        assert.deepEqual(imported, [template], `${file} may import only ${template} from node:fs`);
+        assert.equal(/\b(writeFile|writeFileSync|appendFile|rename|copyFile|createWriteStream)\b/.test(text.replace(/\/\/.*$/gm, '')), false, `${file} holds a write API`);
+      }
     }
   }
 });
