@@ -733,9 +733,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} yüklendi ancak Stacki onu henüz bulamıyor. Stacki’yi yeniden başlatın, ardından yeniden deneyin.',
   'ai.setupError.signInStart': 'Oturum açma başlatılamadı.',
   'ai.setupError.signInStartDetail': 'Oturum açma başlatılamadı. {detail}',
+  'ai.setupError.signInLinkUnreadable': '{agent} içinden oturum açma bağlantısı okunamadı. Yeniden deneyin veya bunun yerine terminali kullanın.',
   'ai.setupError.signInTimeout': {
-    one: 'Oturum açma {count} dakikada tamamlanmadı. Yeniden deneyin.',
-    other: 'Oturum açma {count} dakikada tamamlanmadı. Yeniden deneyin.',
+    one: 'Oturum açma {count} dakikada tamamlanmadı. Yeniden deneyin ve e-postadaki bağlantıyı oturum açma sayfasının açıldığı tarayıcıda açın ya da oturum açma bağlantısını oturum açtığınız tarayıcıya kopyalayın. Google ile devam etmek de işe yarar.',
+    other:
+      'Oturum açma {count} dakikada tamamlanmadı. Yeniden deneyin ve e-postadaki bağlantıyı oturum açma sayfasının açıldığı tarayıcıda açın ya da oturum açma bağlantısını oturum açtığınız tarayıcıya kopyalayın. Google ile devam etmek de işe yarar.',
   },
   'ai.setupError.signInUnfinished': 'Oturum açma tamamlanmadı. Yeniden deneyin.',
   'ai.setupError.signOut': 'Oturum kapatma çalışmadı.',
@@ -745,6 +747,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Tarayıcıdaki kod',
   'ai.signIn.codePlaceholder': 'Tarayıcınızdaki kodu yapıştırın',
   'ai.signIn.copyLink': 'Oturum açma bağlantısını kopyala',
+  'ai.signIn.copyLink.hint':
+    'Oturum açtığınız tarayıcıya yapıştırın. E-postayla gelen oturum açma bağlantısı yalnızca oturum açma sayfasının açıldığı tarayıcıda çalışır.',
   'ai.signIn.done': 'Oturum açıldı',
   'ai.signIn.expired': 'Oturumunuzun süresi doldu. Sohbete devam etmek için yeniden oturum açın.',
   'ai.signIn.reopen': 'Açılmadı mı? Sayfayı yeniden aç',

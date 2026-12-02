@@ -702,8 +702,10 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent}이(가) 설치되었지만 Stacki가 아직 찾을 수 없습니다. Stacki를 다시 시작한 다음 다시 시도하세요.',
   'ai.setupError.signInStart': '로그인을 시작할 수 없습니다.',
   'ai.setupError.signInStartDetail': '로그인을 시작할 수 없습니다. {detail}',
+  'ai.setupError.signInLinkUnreadable': '{agent}에서 로그인 링크를 읽지 못했습니다. 다시 시도하거나 대신 터미널을 사용하세요.',
   'ai.setupError.signInTimeout': {
-    other: '{count}분 안에 로그인이 완료되지 않았습니다. 다시 시도하세요.',
+    other:
+      '{count}분 안에 로그인이 완료되지 않았습니다. 다시 시도하고, 이메일로 받은 링크는 로그인 페이지가 열린 브라우저에서 여세요. 또는 로그인 링크를 로그인되어 있는 브라우저에 복사하세요. Google로 계속하는 방법도 됩니다.',
   },
   'ai.setupError.signInUnfinished': '로그인이 완료되지 않았습니다. 다시 시도하세요.',
   'ai.setupError.signOut': '로그아웃하지 못했습니다.',
@@ -713,6 +715,7 @@ export const messages = {
   'ai.signIn.codeLabel': '브라우저의 코드',
   'ai.signIn.codePlaceholder': '브라우저에 표시된 코드를 붙여넣으세요',
   'ai.signIn.copyLink': '로그인 링크 복사',
+  'ai.signIn.copyLink.hint': '로그인되어 있는 브라우저에 붙여넣으세요. 이메일로 받은 로그인 링크는 로그인 페이지가 열린 브라우저에서만 작동합니다.',
   'ai.signIn.done': '로그인됨',
   'ai.signIn.expired': '세션이 만료되었습니다. 채팅을 계속하려면 다시 로그인하세요.',
   'ai.signIn.reopen': '열리지 않았나요? 페이지 다시 열기',

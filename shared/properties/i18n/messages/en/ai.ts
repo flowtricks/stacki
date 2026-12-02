@@ -733,9 +733,11 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} was installed, but Stacki cannot find it yet. Restart Stacki, then try again.',
   'ai.setupError.signInStart': 'The sign-in could not start.',
   'ai.setupError.signInStartDetail': 'The sign-in could not start. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Couldn’t read the sign-in link from {agent}. Try again, or use the terminal instead.',
   'ai.setupError.signInTimeout': {
-    one: 'Sign-in didn’t finish in {count} minute. Try again.',
-    other: 'Sign-in didn’t finish in {count} minutes. Try again.',
+    one: 'Sign-in didn’t finish in {count} minute. Try again, and open the emailed link in the browser the sign-in page opened in, or copy the sign-in link into the browser you’re signed in to. Continuing with Google also works.',
+    other:
+      'Sign-in didn’t finish in {count} minutes. Try again, and open the emailed link in the browser the sign-in page opened in, or copy the sign-in link into the browser you’re signed in to. Continuing with Google also works.',
   },
   'ai.setupError.signInUnfinished': 'Sign-in did not finish. Try again.',
   'ai.setupError.signOut': 'Signing out did not work.',
@@ -745,6 +747,7 @@ export const messages = {
   'ai.signIn.codeLabel': 'Code from the browser',
   'ai.signIn.codePlaceholder': 'Paste the code from your browser',
   'ai.signIn.copyLink': 'Copy sign-in link',
+  'ai.signIn.copyLink.hint': 'Paste it into the browser you’re signed in to. An emailed sign-in link only works in the browser the sign-in page opened in.',
   'ai.signIn.done': 'Signed in',
   'ai.signIn.expired': 'Your session expired. Sign in again to keep chatting.',
   'ai.signIn.reopen': 'Didn’t open? Open the page again',

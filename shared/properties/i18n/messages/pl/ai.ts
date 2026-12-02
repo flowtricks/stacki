@@ -794,11 +794,13 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} został zainstalowany, ale Stacki nie może go jeszcze znaleźć. Uruchom Stacki ponownie i spróbuj jeszcze raz.',
   'ai.setupError.signInStart': 'Nie udało się rozpocząć logowania.',
   'ai.setupError.signInStartDetail': 'Nie udało się rozpocząć logowania. {detail}',
+  'ai.setupError.signInLinkUnreadable': 'Nie udało się odczytać linku do logowania z {agent}. Spróbuj ponownie lub użyj zamiast tego terminala.',
   'ai.setupError.signInTimeout': {
-    one: 'Logowanie nie zakończyło się w ciągu {count} minuty. Spróbuj ponownie.',
-    few: 'Logowanie nie zakończyło się w ciągu {count} minut. Spróbuj ponownie.',
-    many: 'Logowanie nie zakończyło się w ciągu {count} minut. Spróbuj ponownie.',
-    other: 'Logowanie nie zakończyło się w ciągu {count} minuty. Spróbuj ponownie.',
+    one: 'Logowanie nie zakończyło się w ciągu {count} minuty. Spróbuj ponownie i otwórz link z e-maila w przeglądarce, w której otworzyła się strona logowania, albo skopiuj link do logowania do przeglądarki, w której jesteś zalogowany. Kontynuowanie z Google też działa.',
+    few: 'Logowanie nie zakończyło się w ciągu {count} minut. Spróbuj ponownie i otwórz link z e-maila w przeglądarce, w której otworzyła się strona logowania, albo skopiuj link do logowania do przeglądarki, w której jesteś zalogowany. Kontynuowanie z Google też działa.',
+    many: 'Logowanie nie zakończyło się w ciągu {count} minut. Spróbuj ponownie i otwórz link z e-maila w przeglądarce, w której otworzyła się strona logowania, albo skopiuj link do logowania do przeglądarki, w której jesteś zalogowany. Kontynuowanie z Google też działa.',
+    other:
+      'Logowanie nie zakończyło się w ciągu {count} minuty. Spróbuj ponownie i otwórz link z e-maila w przeglądarce, w której otworzyła się strona logowania, albo skopiuj link do logowania do przeglądarki, w której jesteś zalogowany. Kontynuowanie z Google też działa.',
   },
   'ai.setupError.signInUnfinished': 'Logowanie nie zostało dokończone. Spróbuj ponownie.',
   'ai.setupError.signOut': 'Wylogowanie nie powiodło się.',
@@ -808,6 +810,8 @@ export const messages = {
   'ai.signIn.codeLabel': 'Kod z przeglądarki',
   'ai.signIn.codePlaceholder': 'Wklej kod z przeglądarki',
   'ai.signIn.copyLink': 'Kopiuj link do logowania',
+  'ai.signIn.copyLink.hint':
+    'Wklej go w przeglądarce, w której jesteś zalogowany. Link do logowania z e-maila działa tylko w przeglądarce, w której otworzyła się strona logowania.',
   'ai.signIn.done': 'Zalogowano',
   'ai.signIn.expired': 'Twoja sesja wygasła. Zaloguj się ponownie, aby dalej czatować.',
   'ai.signIn.reopen': 'Nie otworzyło się? Otwórz stronę ponownie',

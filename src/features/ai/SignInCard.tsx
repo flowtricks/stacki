@@ -6,6 +6,7 @@
 // Stacki never sees credentials: the agent's own CLI signs in, in the browser
 // (electron/handlers/ai/agentSetup.ts).
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { assert } from '../../../shared/core/assert';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
@@ -14,6 +15,9 @@ import { SETUP_CODE_CHARS_MAX, type SetupState, type SignedOutReason } from '../
 import { AGENTS, agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { lock as centralLock } from '../../ui/central/centralGeometry';
+import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
+import { reportErrorToast } from '../../ui/errorNotices';
+import FittedTooltip from '../../ui/FittedTooltip';
 import { CheckIcon, CopyIcon, ExternalIcon, TerminalIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { runSetup } from './aiStore';
 
@@ -254,10 +258,16 @@ function Spinner() {
   );
 }
 
-/** The sign-in link on the clipboard, for a browser the page will not open in (any browser takes it pasted). */
+/**
+ * The sign-in link on the clipboard, for a browser the page will not open in (any browser takes it pasted). The link is
+ * the whole one the CLI printed (electron/handlers/ai/signInLink.ts), held only in memory. Its tooltip says when to use
+ * it: an emailed sign-in link works only in the browser the page opened in, so the page goes to that browser instead.
+ */
 function CopyLinkButton({ url }: { readonly url: string }) {
   const translate = useTranslate();
+  const tip = useDelayedTooltip();
   const [copied, setCopied] = useState(false);
+  assert(url.startsWith('https://'), 'CopyLinkButton: a sign-in page');
   useEffect(() => {
     if (!copied) {
       return undefined;
@@ -265,17 +275,33 @@ function CopyLinkButton({ url }: { readonly url: string }) {
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
+  const hint = translate('ai.signIn.copyLink.hint');
   return (
-    <button
-      onClick={() => {
-        navigator.clipboard.writeText(url).then(
-          () => setCopied(true),
-          () => setCopied(false),
-        );
-      }}
-    >
-      {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />} {copied ? translate('ai.common.copied') : translate('ai.signIn.copyLink')}
-    </button>
+    <>
+      <button
+        aria-description={hint}
+        onMouseEnter={tip.show}
+        onMouseLeave={tip.hide}
+        onClick={() => {
+          navigator.clipboard.writeText(url).then(
+            () => setCopied(true),
+            () => {
+              setCopied(false);
+              reportErrorToast(translate('ai.common.copyFailed'));
+            },
+          );
+        }}
+      >
+        {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />} {copied ? translate('ai.common.copied') : translate('ai.signIn.copyLink')}
+      </button>
+      {tip.value !== undefined &&
+        createPortal(
+          <FittedTooltip role="tooltip" anchor={tip.value}>
+            {hint}
+          </FittedTooltip>,
+          tooltipHost(undefined),
+        )}
+    </>
   );
 }
 

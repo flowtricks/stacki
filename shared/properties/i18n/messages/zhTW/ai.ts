@@ -697,8 +697,10 @@ export const messages = {
   'ai.setupError.notFoundYet': '{agent} 已安裝，但 Stacki 尚找不到它。請重新啟動 Stacki 後再試一次。',
   'ai.setupError.signInStart': '無法開始登入。',
   'ai.setupError.signInStartDetail': '無法開始登入。{detail}',
+  'ai.setupError.signInLinkUnreadable': '無法從 {agent} 讀取登入連結。請再試一次，或改用終端機。',
   'ai.setupError.signInTimeout': {
-    other: '登入未在 {count} 分鐘內完成。請再試一次。',
+    other:
+      '登入未在 {count} 分鐘內完成。請再試一次，並在開啟登入頁面的瀏覽器中開啟郵件裡的連結，或將登入連結複製到你已登入的瀏覽器中。使用 Google 繼續也可以。',
   },
   'ai.setupError.signInUnfinished': '登入未完成。請再試一次。',
   'ai.setupError.signOut': '登出失敗。',
@@ -708,6 +710,7 @@ export const messages = {
   'ai.signIn.codeLabel': '瀏覽器中的代碼',
   'ai.signIn.codePlaceholder': '貼上瀏覽器中的代碼',
   'ai.signIn.copyLink': '複製登入連結',
+  'ai.signIn.copyLink.hint': '貼到你已登入的瀏覽器中。郵件中的登入連結只能在開啟登入頁面的瀏覽器中使用。',
   'ai.signIn.done': '已登入',
   'ai.signIn.expired': '工作階段已過期。請重新登入以繼續對話。',
   'ai.signIn.reopen': '沒有開啟？再次開啟頁面',
