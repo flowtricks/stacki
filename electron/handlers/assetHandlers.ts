@@ -13,7 +13,7 @@ import { describeReplacementRefusal } from '../../shared/properties/mediaHosting
 import { relinkMovedDefaultAssets } from '../project/componentDefaultRelink';
 import { rootOfRel, assetAbs, assetWriteRefusal, uniqueTarget, imageSizeOf, listAssetEntriesSliced } from '../project/assetFiles';
 import { importPasteImages } from '../lib/pasteImages/importImages';
-import { httpsTransport } from '../lib/pasteImages/remoteImage';
+import { safeFetch } from '../lib/safeFetch/safeFetch';
 import { projectPasteImageStore } from '../project/pasteImageStore';
 
 export function registerAssetHandlers(host: Pick<MainHost, 'assertInProject' | 'ipcMain' | 'noteAppWrite' | 'send' | 'shell' | 'showOpenDialog'>): void {
@@ -47,12 +47,12 @@ function registerAssetsListHandlers({
     return copyAssetsIn({ noteAppWrite, send }, projectPath, targetRel, result.filePaths);
   });
 
-  // Saves a paste's images among the project's assets: carried bytes, or https addresses fetched under
-  // remoteImage.ts's rules. Each is checked to be a raster image, and no file is ever written over.
+  // Saves a paste's images among the project's assets: carried bytes, or https addresses fetched through safeFetch
+  // (remoteImage.ts). Each is checked to be a raster image, and no file is ever written over.
   ipcMain.handle('assets:importPasted', async (_event, { projectPath, use, images }) => {
     const results = await importPasteImages(images, {
       store: projectPasteImageStore(projectPath, use, noteAppWrite),
-      transport: httpsTransport(),
+      fetch: safeFetch,
       report: (problem) => console.warn(`Pasted image not saved: ${problem}`),
     });
     if (results.some((result) => result.path !== undefined)) {

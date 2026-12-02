@@ -1,25 +1,23 @@
 // Goal: the images of a paste are saved into the project only when they are what they claim: real raster images, fetched
 // over https from the public internet within bounds, under names that take no other file's place. Pasted content is
-// hostile: no address of this computer or its network is ever connected to, at the first address or after a redirect.
-// Method: the address and lookup rules are called directly with made-up resolvers; fetches run against a stand-in
-// transport (no network); saving runs in a temporary project folder through Desktop's own store.
+// hostile: no address of this computer or its network is ever connected to, at the first address or after a redirect;
+// links with credentials, wrong content types, oversized or slow replies bring nothing; a paste's fetches are bounded.
+// Method: hosted images go through safeFetch built with its test seams (test/helpers/safeFetchServer.ts): names resolve
+// from a table, and every checked public address is dialled to one local HTTPS server whose request log is the hit
+// counter, so "never requested" is asserted, not assumed. No network. Saving runs in a temporary project folder through
+// Desktop's own store. The address rules themselves are safeFetch's and are tested exhaustively in its own suite.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { test } from 'node:test';
+import type * as http from 'node:http';
+import { test, type TestContext } from 'node:test';
 import * as zlib from 'node:zlib';
-import { importPasteImages, pasteImageFolder } from '#dist/electron/lib/pasteImages/importImages.js';
+import { importPasteImages, PASTE_STORE_LIMITS, pasteImageFolder } from '#dist/electron/lib/pasteImages/importImages.js';
 import { rasterKind } from '#dist/electron/lib/pasteImages/rasterImage.js';
-import {
-  fetchRemoteImage,
-  httpsTransport,
-  isPublicAddress,
-  publicLookup,
-  remoteImageURL,
-  type RemoteResponse,
-  type Transport,
-} from '#dist/electron/lib/pasteImages/remoteImage.js';
+import { fetchRemoteImage } from '#dist/electron/lib/pasteImages/remoteImage.js';
+import { SAFE_FETCH_LIMITS } from '#dist/electron/lib/safeFetch/safeFetchLimits.js';
+import type { SafeFetch } from '#dist/electron/lib/safeFetch/safeFetcher.js';
 import { projectPasteImageStore } from '#dist/electron/project/pasteImageStore.js';
 import {
   PASTE_IMPORT_LIMITS,
@@ -27,8 +25,10 @@ import {
   parsePasteImportRequest,
   parsePasteImportResults,
   pasteImageStem,
+  type PasteImportImage,
 } from '#dist/shared/properties/pasteImport.js';
 import { parseCanvasTextEvent, parseRichImageReply } from '#dist/shared/properties/canvasText.js';
+import { PUBLIC_IPV4, startTestServer, testFetch } from '../../helpers/safeFetchServer.ts';
 
 function png(shade: number): Buffer {
   const chunk = (type: string, data: Buffer) => {
@@ -64,149 +64,243 @@ test('an image is told by its bytes: rasters only, whole ones only, never SVG', 
   assert.equal(rasterKind(jpeg), 'jpg');
 });
 
-test('only public addresses are connected to', () => {
-  for (const address of [
-    '127.0.0.1',
-    '127.9.9.9',
-    '0.0.0.0',
-    '10.1.2.3',
-    '100.64.0.1',
-    '169.254.169.254',
-    '172.16.0.1',
-    '172.31.255.255',
-    '192.168.1.1',
-    '192.0.2.1',
-    '198.18.0.1',
-    '224.0.0.1',
-    '255.255.255.255',
-    '::1',
-    '::',
-    'fe80::1',
-    'fe80::1%en0',
-    'fc00::1',
-    'fd12::1',
-    'ff02::1',
-    '::ffff:127.0.0.1',
-    '::ffff:8.8.8.8',
-    '64:ff9b::7f00:1',
-    '2002:7f00:1::1',
-    '2001:0:4136:e378:8000:63bf:3fff:fdd2',
-    '2001:db8::1',
-    'not an address',
-  ]) {
-    assert.equal(isPublicAddress(address), false, address);
-  }
-  for (const address of ['8.8.8.8', '93.184.216.34', '172.32.0.1', '2606:4700:4700::1111']) {
-    assert.equal(isPublicAddress(address), true, address);
+// The local stand-in for the internet: every public name below is dialled to one HTTPS server on 127.0.0.1, whose
+// request log is the hit counter. Private names resolve to private addresses and must never be dialled.
+const NAMES: Readonly<Record<string, readonly string[]>> = {
+  'img.example.com': [PUBLIC_IPV4],
+  'cdn.example.net': [PUBLIC_IPV4],
+  'private.example.com': ['10.0.0.5'],
+  'rebind.example.com': [PUBLIC_IPV4, '127.0.0.1'],
+  'metadata.example.com': ['169.254.169.254'],
+};
+
+type Route = (response: http.ServerResponse) => void;
+
+const serve =
+  (type: string | undefined, body: Buffer): Route =>
+  (response) => {
+    response.writeHead(200, type === undefined ? {} : { 'content-type': type });
+    response.end(body);
+  };
+
+const redirect =
+  (location: string): Route =>
+  (response) => {
+    response.writeHead(302, { location });
+    response.end();
+  };
+
+async function imageServer(context: TestContext, routes: Readonly<Record<string, Route>>) {
+  const server = await startTestServer(context, (request, response) => {
+    const route = routes[request.url ?? ''];
+    if (route === undefined) {
+      response.writeHead(404);
+      response.end();
+    } else {
+      route(response);
+    }
+  });
+  return { server, ...testFetch(server.port, { names: NAMES }) };
+}
+
+const fetchWith = (fetch: SafeFetch, address: string, bytesMax = 10_000, timeoutMs: number = SAFE_FETCH_LIMITS.totalTimeoutMs) =>
+  fetchRemoteImage(address, { fetch, bytesMax, timeoutMs });
+
+test('a public https image is fetched through safeFetch, with no credentials, cookies or referrer', async (context) => {
+  const { server, fetcher } = await imageServer(context, { '/a.png': serve('image/png', PNG) });
+  assert.deepEqual(await fetchWith(fetcher, 'https://img.example.com/a.png'), PNG);
+  assert.equal(server.requests.length, 1);
+  const headers = server.requests[0]?.headers ?? {};
+  assert.match(String(headers['accept']), /^image\//);
+  for (const name of ['cookie', 'authorization', 'referer', 'origin']) {
+    assert.equal(headers[name], undefined, name);
   }
 });
 
-test('only plain https addresses of public hosts are fetched', () => {
+test('private, metadata and local image addresses in a paste are never requested', async (context) => {
+  const { server, fetcher, dialled } = await imageServer(context, { '/a.png': serve('image/png', PNG) });
   for (const address of [
-    'http://example.com/a.png',
-    'file:///etc/passwd',
-    'ftp://example.com/a.png',
-    'data:image/png;base64,AA',
-    'https://user:secret@example.com/a.png',
-    'https://example.com:8080/a.png',
-    'https://localhost/a.png',
-    'https://localhost./a.png',
-    'https://app.localhost/a.png',
-    'https://printer.local/a.png',
-    'https://metadata.google.internal/a.png',
-    'https://intranet/a.png',
     'https://127.0.0.1/a.png',
     'https://2130706433/a.png',
     'https://0x7f.1/a.png',
     'https://[::1]/a.png',
     'https://[::ffff:10.0.0.1]/a.png',
+    'https://localhost/a.png',
+    'https://app.localhost/a.png',
+    'https://printer.local/a.png',
+    'https://intranet/a.png',
     'https://169.254.169.254/latest/meta-data',
+    'https://metadata.google.internal/computeMetadata/v1',
+    'https://metadata.example.com/a.png',
+    'https://private.example.com/a.png',
+    'https://rebind.example.com/a.png',
+    'https://img.example.com:22/a.png',
+    'http://img.example.com/a.png',
+    'file:///etc/passwd',
+    'data:image/png;base64,AA',
     '/etc/passwd',
-    '../secret.png',
   ]) {
-    assert.equal(remoteImageURL(address), undefined, address);
+    assert.equal(await fetchWith(fetcher, address), undefined, address);
   }
-  assert.equal(remoteImageURL('https://example.com/a.png')?.hostname, 'example.com');
-  assert.equal(remoteImageURL('https://example.com:443/a.png')?.port, '');
+  assert.equal(server.requests.length, 0, 'the server was never reached');
+  assert.deepEqual(dialled, [], 'no address was ever connected to');
 });
 
-function lookupResult(addresses: readonly string[], options: { readonly all: boolean }): Promise<string> {
-  return new Promise((resolve) => {
-    const lookup = publicLookup(async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })));
-    lookup('host.example', options, (error, address) => resolve(error ? 'refused' : JSON.stringify(address)));
+test('an image address with credentials is refused before any lookup or request', async (context) => {
+  const { server, fetcher, lookups } = await imageServer(context, { '/a.png': serve('image/png', PNG) });
+  for (const address of [
+    'https://user:secret@img.example.com/a.png',
+    'https://user@img.example.com/a.png',
+    'https://img.example.com@private.example.com/a.png',
+  ]) {
+    assert.equal(await fetchWith(fetcher, address), undefined, address);
+  }
+  assert.deepEqual(lookups, []);
+  assert.equal(server.requests.length, 0);
+});
+
+test('every redirect is checked again: to a private address, http or a file, nothing more is requested', async (context) => {
+  const { server, fetcher } = await imageServer(context, {
+    '/moved': redirect('https://cdn.example.net/b.png'),
+    '/b.png': serve('image/png', PNG),
+    '/to-private': redirect('https://private.example.com/a.png'),
+    '/to-metadata': redirect('https://169.254.169.254/latest/meta-data'),
+    '/to-loopback': redirect('https://127.0.0.1/a.png'),
+    '/to-http': redirect('http://cdn.example.net/b.png'),
+    '/to-file': redirect('file:///etc/passwd'),
+    '/loop': redirect('/loop'),
   });
-}
-
-test('a name is refused when any address it resolves to is not public', async () => {
-  assert.equal(await lookupResult(['93.184.216.34'], { all: false }), '"93.184.216.34"');
-  assert.equal(await lookupResult(['93.184.216.34'], { all: true }), '[{"address":"93.184.216.34","family":4}]');
-  assert.equal(await lookupResult(['127.0.0.1'], { all: false }), 'refused');
-  assert.equal(await lookupResult(['93.184.216.34', '10.0.0.5'], { all: true }), 'refused');
-  assert.equal(await lookupResult([], { all: false }), 'refused');
+  assert.deepEqual(await fetchWith(fetcher, 'https://img.example.com/moved'), PNG, 'a public redirect is followed');
+  for (const name of ['to-private', 'to-metadata', 'to-loopback', 'to-http', 'to-file']) {
+    server.requests.length = 0;
+    assert.equal(await fetchWith(fetcher, `https://img.example.com/${name}`), undefined, name);
+    assert.deepEqual(
+      server.requests.map((request) => request.url),
+      [`/${name}`],
+      `${name} is never followed`,
+    );
+  }
+  server.requests.length = 0;
+  assert.equal(await fetchWith(fetcher, 'https://img.example.com/loop'), undefined);
+  assert.equal(server.requests.length, SAFE_FETCH_LIMITS.redirectsMax + 1, 'redirects are bounded');
 });
 
-test('the real transport refuses a name that resolves to this computer before connecting', async () => {
-  const transport = httpsTransport(async () => [{ address: '127.0.0.1', family: 4 }]);
-  await assert.rejects(transport(new URL('https://rebinding.example.com/a.png'), AbortSignal.timeout(5_000)), /public internet/);
+test('only an image of the type it claims is taken: wrong, missing or HTML types bring nothing', async (context) => {
+  const page = Buffer.from('<!doctype html><title>Sign in</title>'.padEnd(200));
+  const { fetcher } = await imageServer(context, {
+    '/png': serve('image/png', PNG),
+    '/html': serve('text/html', PNG),
+    '/octet': serve('application/octet-stream', PNG),
+    '/untyped': serve(undefined, PNG),
+    '/page': serve('image/png', page),
+    '/jpeg-claim': serve('image/jpeg', PNG),
+  });
+  assert.deepEqual(await fetchWith(fetcher, 'https://img.example.com/png'), PNG);
+  for (const name of ['html', 'octet', 'untyped', 'page', 'jpeg-claim']) {
+    assert.equal(await fetchWith(fetcher, `https://img.example.com/${name}`), undefined, name);
+  }
 });
 
-type Answer = Partial<Pick<RemoteResponse, 'status' | 'headers'>> & { readonly chunks?: readonly Buffer[] };
-
-function standIn(answers: Readonly<Record<string, Answer>>, asked: string[] = []): Transport {
-  return async (url) => {
-    asked.push(url.href);
-    const answer = answers[url.href] ?? { status: 404 };
-    return {
-      status: answer.status ?? 200,
-      headers: answer.headers ?? {},
-      body: (async function* () {
-        yield* answer.chunks ?? [];
-      })(),
-      close: () => undefined,
-    };
-  };
-}
-
-const fetchWith = (transport: Transport, address: string, bytesMax = 10_000) =>
-  fetchRemoteImage(address, { transport, bytesMax, signal: new AbortController().signal });
-
-test('every redirect is checked, and they are bounded', async () => {
-  const asked: string[] = [];
-  const to = (location: string): Answer => ({ status: 302, headers: { location } });
-  const transport = standIn(
-    {
-      'https://a.example.com/1': to('https://b.example.com/2'),
-      'https://b.example.com/2': { chunks: [PNG] },
-      'https://a.example.com/inside': to('https://127.0.0.1/admin'),
-      'https://a.example.com/plain': to('http://b.example.com/2'),
-      'https://a.example.com/local': to('file:///etc/passwd'),
-      'https://a.example.com/loop': to('/loop'),
-    },
-    asked,
+test('an SVG with script is never saved, whatever type it is served as', async (context) => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script></svg>');
+  const { fetcher } = await imageServer(context, { '/a.svg': serve('image/svg+xml', svg), '/b.png': serve('image/png', svg) });
+  const root = project();
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const results = await importPasteImages(
+    [
+      { token: 'a', name: 'a', source: { kind: 'url', url: 'https://img.example.com/a.svg' } },
+      { token: 'b', name: 'b', source: { kind: 'url', url: 'https://img.example.com/b.png' } },
+      { token: 'c', name: 'c', source: bytes(svg) },
+    ],
+    { store: projectPasteImageStore(root, 'optimized', () => undefined), fetch: fetcher, report: () => undefined },
   );
-  assert.deepEqual(await fetchWith(transport, 'https://a.example.com/1'), PNG);
-  for (const name of ['inside', 'plain', 'local']) {
-    asked.length = 0;
-    assert.equal(await fetchWith(transport, `https://a.example.com/${name}`), undefined);
-    assert.equal(asked.length, 1, `${name} is never followed`);
-  }
-  asked.length = 0;
-  assert.equal(await fetchWith(transport, 'https://a.example.com/loop'), undefined);
-  assert.equal(asked.length, 4);
+  assert.deepEqual(
+    results.map((result) => result.path),
+    [undefined, undefined, undefined],
+  );
+  assert.deepEqual(fs.readdirSync(path.join(root, 'src/assets')), []);
 });
 
-test('size, compression, truncation, failures and cancellation each bring nothing', async () => {
-  const transport = standIn({
-    'https://x.example.com/big': { chunks: [Buffer.alloc(600), Buffer.alloc(600)] },
-    'https://x.example.com/claims-big': { headers: { 'content-length': '999999' }, chunks: [] },
-    'https://x.example.com/zip': { headers: { 'content-encoding': 'gzip' }, chunks: [PNG] },
-    'https://x.example.com/short': { headers: { 'content-length': '500' }, chunks: [Buffer.alloc(10)] },
+test('size: a declared or streamed body past the bound brings nothing, and a paste never asks past safeFetch’s', async (context) => {
+  const large = Buffer.concat([PNG, Buffer.alloc(SAFE_FETCH_LIMITS.bodyBytesMax)]);
+  const { fetcher } = await imageServer(context, {
+    '/declared': serve('image/png', Buffer.concat([PNG, Buffer.alloc(2_000)])),
+    '/streamed': (response) => {
+      response.writeHead(200, { 'content-type': 'image/png' });
+      response.write(PNG);
+      response.end(Buffer.alloc(2_000));
+    },
+    '/large': serve('image/png', large),
   });
-  for (const name of ['big', 'claims-big', 'zip', 'short', 'missing']) {
-    assert.equal(await fetchWith(transport, `https://x.example.com/${name}`, 1_000), undefined, name);
-  }
-  const throwing: Transport = async () => Promise.reject(new Error('offline'));
-  assert.equal(await fetchWith(throwing, 'https://x.example.com/a'), undefined);
+  assert.equal(await fetchWith(fetcher, 'https://img.example.com/declared', 1_000), undefined);
+  assert.equal(await fetchWith(fetcher, 'https://img.example.com/streamed', 1_000), undefined);
+  const root = project();
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const results = await importPasteImages([{ token: 'a', name: 'a', source: { kind: 'url', url: 'https://img.example.com/large' } }], {
+    store: projectPasteImageStore(root, 'optimized', () => undefined),
+    fetch: fetcher,
+    report: () => undefined,
+  });
+  assert.equal(results[0]?.path, undefined, 'over safeFetch’s body bound');
+  await assert.rejects(fetchRemoteImage('https://img.example.com/a.png', { fetch: fetcher, bytesMax: SAFE_FETCH_LIMITS.bodyBytesMax + 1, timeoutMs: 5_000 }), {
+    message: /within safeFetch/,
+  });
+});
+
+test('a server that never answers ends at the image’s deadline and brings nothing', async (context) => {
+  const { fetcher } = await imageServer(context, { '/silent': () => undefined });
+  const started = performance.now();
+  assert.equal(await fetchWith(fetcher, 'https://img.example.com/silent', 10_000, SAFE_FETCH_LIMITS.totalTimeoutMsMin), undefined);
+  assert.ok(performance.now() - started < SAFE_FETCH_LIMITS.totalTimeoutMs, 'it stopped at its own deadline, not safeFetch’s');
+  await assert.rejects(fetchWith(fetcher, 'https://img.example.com/silent', 10_000, SAFE_FETCH_LIMITS.totalTimeoutMsMin - 1), {
+    message: /safeFetch’s minimum/,
+  });
+});
+
+test('a paste holds at most imagesMax images and fetches no more than fetchesAtOnceMax at once', async (context) => {
+  assert.equal(PASTE_IMPORT_LIMITS.imagesMax, 30);
+  assert.equal(PASTE_STORE_LIMITS.fetchesAtOnceMax, 4);
+  assert.ok(PASTE_STORE_LIMITS.fetchesAtOnceMax <= SAFE_FETCH_LIMITS.inFlightPerHostMax);
+  // Replies are held until a full round of fetches is waiting (or the last one arrives), so the most in flight at once
+  // is what the paste allowed, never what the server happened to finish first.
+  const held: http.ServerResponse[] = [];
+  let seen = 0;
+  let inFlightMax = 0;
+  const { fetcher } = await imageServer(
+    context,
+    Object.fromEntries(
+      Array.from({ length: PASTE_IMPORT_LIMITS.imagesMax }, (_, index) => [
+        `/${index}.png`,
+        (response: http.ServerResponse) => {
+          seen += 1;
+          held.push(response);
+          inFlightMax = Math.max(inFlightMax, held.length);
+          if (held.length === PASTE_STORE_LIMITS.fetchesAtOnceMax || seen === PASTE_IMPORT_LIMITS.imagesMax) {
+            for (const waiting of held.splice(0)) {
+              serve('image/png', PNG)(waiting);
+            }
+          }
+        },
+      ]),
+    ),
+  );
+  const images: PasteImportImage[] = Array.from({ length: PASTE_IMPORT_LIMITS.imagesMax }, (_, index) => ({
+    token: `t-${index}`,
+    name: 'many',
+    source: { kind: 'url', url: `https://img.example.com/${index}.png` },
+  }));
+  const root = project();
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const host = { store: projectPasteImageStore(root, 'optimized', () => undefined), fetch: fetcher, report: () => undefined };
+  const results = await importPasteImages(images, host);
+  assert.equal(seen, PASTE_IMPORT_LIMITS.imagesMax);
+  assert.ok(inFlightMax <= PASTE_STORE_LIMITS.fetchesAtOnceMax, `at most ${PASTE_STORE_LIMITS.fetchesAtOnceMax} at once, saw ${inFlightMax}`);
+  assert.ok(
+    results.every((result) => result.path === 'src/assets/many.png'),
+    'the same picture is one file',
+  );
+  const oneMore: PasteImportImage = { token: 'one-more', name: 'many', source: { kind: 'url', url: 'https://img.example.com/0.png' } };
+  await assert.rejects(importPasteImages([...images, oneMore], host), { message: /bounded number of images/ });
 });
 
 function project(): string {
@@ -218,7 +312,8 @@ function project(): string {
 
 const bytes = (data: Buffer) => ({ kind: 'bytes', base64: data.toString('base64') }) as const;
 
-test('images are saved under safe names, never over a file, the same picture once, and non-images not at all', async () => {
+test('images are saved under safe names, never over a file, the same picture once, and non-images not at all', async (context) => {
+  const { fetcher } = await imageServer(context, { '/a': serve('image/png', Buffer.from('<html>not an image</html>'.padEnd(80))) });
   const root = project();
   fs.writeFileSync(path.join(root, 'src/assets/team-photo.png'), 'the author’s own');
   const results = await importPasteImages(
@@ -232,7 +327,7 @@ test('images are saved under safe names, never over a file, the same picture onc
     ],
     {
       store: projectPasteImageStore(root, 'optimized', () => undefined),
-      transport: standIn({ 'https://img.example.com/a': { chunks: [Buffer.from('<html>not an image</html>'.padEnd(80))] } }),
+      fetch: fetcher,
       report: () => undefined,
     },
   );

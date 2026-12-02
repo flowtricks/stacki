@@ -1,8 +1,15 @@
 # safeFetch
 
 The one guarded fetch for links Stacki opens itself, in Node: Desktop's main process and the Studio server.
-Callers today: the page-template JSON/Sanity sampler (`electron/content/dataSample.ts`) and video link previews
-(`electron/content/linkPreview.ts`). The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too.
+Callers today:
+
+| Caller | File | `expect` | `reach` |
+|---|---|---|---|
+| Page-template JSON/Sanity sampler | `electron/content/dataSample.ts` | `json` | `public-or-loopback` (JSON link), `public` (Sanity) |
+| Video link previews | `electron/content/linkPreview.ts` | `html`, `json`, `image` | `public` |
+| Images in pasted HTML (rich text from Google Docs, Word, the web), Desktop and Studio | `electron/lib/pasteImages/remoteImage.ts` | `image` | `public` |
+
+The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too, with `reach: 'public'`.
 
 A link someone pasted is hostile until proven otherwise: in hosted Studio the server shares a machine and network
 with other services, and on Desktop a link can point at a router, a cloud metadata service or a developer's own
@@ -133,12 +140,18 @@ The production entry point (`safeFetch.ts`) takes no options at all. The test CA
 - **Streaming the body to the caller.** The reply is bounded and returned whole (or as a prefix).
 - **Character sets.** The body is bytes; callers decode (UTF-8 throughout today).
 
+### Pasted images
+
+A paste's hosted images are fetched with `expect: 'image'`, `redirects: 'follow'`, no secret headers and `reach:
+'public'` (never this computer, not even on Desktop). Each asks for at most the smaller of what the paste has left
+(`PASTE_IMPORT_LIMITS`) and safeFetch's body bound (8 MB), and for at most 15 s or what is left of the paste's 45 s;
+a paste holds at most 30 images and fetches 4 at once (`PASTE_STORE_LIMITS`, within the 4 per-host slots). Images
+carried in the paste itself (`data:` URIs, clipboard files) are decoded by the editor within the same bounds and never
+fetched. After safeFetch, the bytes must still be a whole raster image (`rasterImage.ts`; never SVG). An image that
+cannot be fetched is left out exactly as before: the paste reports it as not brought in.
+
 ## Known gaps outside safeFetch
 
-- `electron/lib/pasteImages/remoteImage.ts` (images in pasted HTML) has its own, older guard: https-only, a lookup
-  hook that checks every address the connection uses, bounded redirects and size. Its rules differ in detail (it
-  refuses all NAT64, has a shorter private-name list, sends no `Accept-Encoding`). Moving it onto safeFetch
-  (`expect: 'image'`) would leave one set of rules; it is a small follow-up.
 - Build-time loaders in a site (`src/loaders/*.ts`) run in the site's own Node, not through safeFetch; they enforce
   https, time, size and content type themselves. Private-address blocking is not needed there: the site owner chose
   the URL.
