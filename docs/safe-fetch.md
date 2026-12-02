@@ -1,8 +1,8 @@
 # safeFetch
 
 The one guarded fetch for links Stacki opens itself, in Node: Desktop's main process and the Studio server.
-Callers today: the page-template JSON/Sanity sampler (`electron/content/dataSample.ts`) and video link previews
-(`electron/content/linkPreview.ts`). The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too.
+Callers today: the page-template JSON/Sanity sampler (`electron/content/dataSample.ts`), video link previews
+(`electron/content/linkPreview.ts`) and the Fonts screen's online catalog and previews (`electron/project/fonts/fontOnline.ts`). The CMS data sources (Google Sheet or CSV link, REST API, RSS/Atom) use it too.
 
 A link someone pasted is hostile until proven otherwise: in hosted Studio the server shares a machine and network
 with other services, and on Desktop a link can point at a router, a cloud metadata service or a developer's own
@@ -38,7 +38,7 @@ import { describeFetchProblem } from '../../shared/properties/safeFetch/fetchPro
 
 const reply = await safeFetch({
   url,                                   // Text as typed; parsed and checked inside.
-  expect: 'csv',                         // csv | feed | html | image | json | text
+  expect: 'csv',                         // csv | feed | font | html | image | json | text
   redirects: 'follow',                   // or 'report': a 3xx comes back with its Location, unfollowed
   statuses: 'success',                   // or 'any': non-2xx comes back with up to 64 KB of body
   body: { mode: 'whole', bytesMax: SAFE_FETCH_LIMITS.bodyBytesMax }, // or 'prefix': the first bytesMax bytes
@@ -74,7 +74,7 @@ values it read (`readProjectEnv`) and they never leave the process.
 | Decompression bombs | Decoded bytes are counted against the bound; past 1 MB decoded, more than 200× the encoded size is `too-large`. One encoding only (`gzip`, `deflate`, `br`). |
 | Time | Connect (DNS, TCP, TLS) 5 s per hop; total 15 s across the queue, every hop and the body. A slow drip or a silent server ends at the deadline. |
 | Response headers | 16 KB for the status line and headers (Node's parser), at most 100 header lines; more is `bad-response`. |
-| Content | Each `expect` has an allowlist of media types and a sniff of the first 1 KB: JSON starts with `{` or `[`; feeds with `<`; CSV/text/HTML contain no NUL; images match their magic bytes; anything that starts like an HTML page when data was expected is `bad-content-type` (`web-page`). JSON and CSV may come as `text/plain` or untyped if the sniff agrees (static hosts do that). |
+| Content | Each `expect` has an allowlist of media types and a sniff of the first 1 KB: JSON starts with `{` or `[`; feeds with `<`; CSV/text/HTML contain no NUL; images match their magic bytes; fonts start with the WOFF2 or WOFF tag; anything that starts like an HTML page when data was expected is `bad-content-type` (`web-page`). JSON and CSV may come as `text/plain` or untyped if the sniff agrees (static hosts do that). |
 | Load | 8 requests in flight in all, 4 per host, a queue of 64 (then `busy`), and 60 requests per host per 10 s (then `rate-limited`). Redirect hops reuse the first host's slot. |
 | Logs | Host names and problem codes only. Never a path, query string, header, or body: links and headers carry tokens. Problem sentences never include the link either. |
 | Errors | A closed union (`FetchProblem`): `bad-address`, `bad-content-type`, `bad-header`, `bad-redirect`, `bad-response`, `blocked-address`, `blocked-port`, `blocked-scheme`, `busy`, `connect-failure`, `credentials-in-address`, `dns-failure`, `http-status`, `rate-limited`, `timeout`, `tls-failure`, `too-large`, `too-many-redirects`. Each has one sentence in the `safeFetch` i18n namespace (18 languages). Assertion failures are never turned into problems. |
