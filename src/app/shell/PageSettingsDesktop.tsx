@@ -29,6 +29,7 @@ import { BracesIcon, PlusIcon } from '../../ui/Icons';
 import { SkeletonRows } from '../../ui/Skeleton';
 import type { ShellView } from '../App';
 import { settingsHandlers, settingsValues } from './AppPanes';
+import { offerRedirect, redirectFor } from './redirectOffer';
 
 /** Props a layout passes to the page's head, shown first when the layout declares them; never invented. */
 const SEO_PROPS = ['title', 'description', 'image', 'ogImage', 'canonical', 'noindex', 'keywords'] as const;
@@ -46,7 +47,7 @@ export function DesktopPageSettings({ app, page, close }: { readonly app: ShellV
     // Only when the dialog opens for a page: navigating away inside the dialog is not asked for.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per page the dialog opens for; a later navigation is the person's own
   }, [page.path]);
-  const host = useDesktopHost(app, page);
+  const host = useDesktopHost(app, page, { redirects: can(role, 'panel:siteSettings') });
   return (
     <PageSettingsDialog
       page={page}
@@ -61,7 +62,8 @@ export function DesktopPageSettings({ app, page, close }: { readonly app: ShellV
   );
 }
 
-function useDesktopHost(app: ShellView, page: ScanPage): PageSettingsHost {
+function useDesktopHost(app: ShellView, page: ScanPage, offers: { readonly redirects: boolean }): PageSettingsHost {
+  const { redirects } = offers;
   const translate = useTranslate();
   const projectPath = app.project.path;
   return useMemo(
@@ -77,6 +79,11 @@ function useDesktopHost(app: ShellView, page: ScanPage): PageSettingsHost {
         const name = pageDisplayLabel(page, translate);
         await afterStep(app, request, applied.value, 'forward');
         app.showToast(doneText(request, applied.value, name, translate), 'success');
+        // A page that moved or went away may still be linked from elsewhere: offer a redirect, never insist.
+        const redirect = redirects ? redirectFor(request, applied.value) : undefined;
+        if (redirect !== undefined) {
+          offerRedirect(redirect, translate, () => app.setLeftTab('projectSettings'));
+        }
         let token = applied.value.undo;
         app.pushCommand({
           labelRef: undoLabel(request, name),
@@ -101,7 +108,7 @@ function useDesktopHost(app: ShellView, page: ScanPage): PageSettingsHost {
         return ok(undefined);
       },
     }),
-    [app, page, projectPath, translate],
+    [app, page, projectPath, redirects, translate],
   );
 }
 
