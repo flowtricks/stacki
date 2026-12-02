@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'الصق المفتاح.',
   'cmsRest.key.valueLong': 'هذا المفتاح أطول من 4,096 حرفًا.',
   'cmsRest.menu.edit': 'تعديل الاتصال…',
-  'cmsRest.menu.more': 'خيارات المصدر',
-  'cmsRest.menu.remove': 'إزالة المصدر…',
   'cmsRest.problem.envFailed': 'تعذّر حفظ المفتاح في .env. تحقق من الملف في الإعدادات → الأسرار.',
   'cmsRest.problem.envTracked': 'ملف .env الخاص بك متتبَّع في Git، لذلك سيُنشر أي مفتاح محفوظ فيه. أزل .env من Git أولًا.',
   'cmsRest.problem.keyInData': 'يحتوي الرد على المفتاح نفسه، لذلك لم يحفظ Stacki نسخة منه.',
@@ -32,8 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'لم يُرجع هذا العنوان بيانات JSON.',
   'cmsRest.problem.otherHost': 'يحوّل هذا العنوان Stacki إلى موقع آخر. استخدم العنوان النهائي بدلًا منه.',
   'cmsRest.problem.tooDeep': 'هذا الرد متداخل بعمق شديد ولا يستطيع Stacki قراءته.',
-  'cmsRest.problem.tooSoon': 'تم تحديث هذا المصدر للتو. حاول مرة أخرى بعد {seconds} ثانية.',
-  'cmsRest.refresh.desktopOnly': 'يعمل تحديث مصدر API في Stacki Desktop.',
   'cmsRest.refresh.done': {
     zero: 'لم يتم تحديث أي عنصر ({count}).',
     one: 'تم تحديث عنصر واحد ({count}).',
@@ -51,7 +47,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'العنوان الذي يُرجع عناصرك بصيغة JSON. تعمل عناوين https:// الآمنة فقط.',
   'cmsRest.step.capped': 'يتم الاحتفاظ بأول {max} عنصر فقط.',
-  'cmsRest.step.desktopOnly': 'تعمل إضافة مصدر API في Stacki Desktop.',
   'cmsRest.step.fetch': 'جلب عيّنة',
   'cmsRest.step.fieldKeep': 'الاحتفاظ بـ {field}',
   'cmsRest.step.fieldKey': 'يسمّى {key} في كود موقعك',

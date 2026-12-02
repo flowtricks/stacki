@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Les feuilles sont récupérées dans Stacki Desktop. Ouvrez ce site là-bas pour en ajouter ou en actualiser une.',
   'cmsSheet.link.credentials': 'Retirez le nom d’utilisateur et le mot de passe du lien. Seuls les liens publics fonctionnent ici.',
   'cmsSheet.link.empty': 'Collez un lien vers une feuille Google Sheets ou un fichier CSV.',
   'cmsSheet.link.lookalike': 'Cette adresse ressemble seulement à Google Sheets. Copiez le lien depuis Partager dans Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Ce lien est trop long. Copiez-le à nouveau depuis Partager dans Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki ne reconnaît pas ce lien Google Sheets. Copiez-le depuis Partager dans Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} n’a pas encore été récupérée sur cet ordinateur. Utilisez Actualiser.',
-  'cmsSheet.menu.label': 'Options de la feuille',
   'cmsSheet.menu.openGoogle': 'Ouvrir dans Google Sheets',
-  'cmsSheet.menu.openLink': 'Ouvrir le lien',
   'cmsSheet.menu.replace': 'Remplacer le lien…',
   'cmsSheet.notASheet': '{collection} n’est pas une source de feuille ajoutée par Stacki.',
   'cmsSheet.problem.movedAway': 'Ce lien envoie Stacki vers un autre site, et Stacki ne le suit pas.',
   'cmsSheet.problem.notFound': 'Google Sheets ne trouve pas cette feuille. Vérifiez le lien.',
   'cmsSheet.problem.notShared': 'Cette feuille n’est pas partagée. Réglez-la sur « Tous les utilisateurs disposant du lien » (lecteur).',
   'cmsSheet.problem.webPage': 'Ce lien ouvre une page web, pas un fichier CSV.',
-  'cmsSheet.refresh.desktopTip': 'Actualisez cette feuille dans Stacki Desktop. La copie enregistrée dans votre site est affichée.',
-  'cmsSheet.refresh.staleTag': 'Non actualisée',
-  'cmsSheet.refresh.wait': 'Actualisée à l’instant. Réessayez dans {seconds} s.',
   'cmsSheet.refusal.addresses':
     'Certaines lignes de cette feuille n’ont pas d’adresse de page, ou en partagent une. Corrigez-les dans la feuille, puis chargez-la à nouveau.',
   'cmsSheet.refusal.columnsChanged':

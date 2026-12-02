@@ -34,7 +34,6 @@ export function AddSourceMenu(props: {
       description: translate('cmsSources.kindHint.collection'),
       onSelect: props.onCollection,
     },
-    { kind: 'divider', id: 'sources' },
     ...registeredKinds().map((kind): MenuEntry => {
       const unavailable = sourceStepUnavailable(kind);
       const why = reason ?? (unavailable === undefined ? undefined : translate(unavailable));

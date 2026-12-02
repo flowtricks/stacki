@@ -23,7 +23,7 @@
   white-space: nowrap;
 }
 .add-source-header > button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .add-source-steps {
   display: flex;
@@ -145,7 +145,7 @@
   font-size: 11px;
 }
 .add-source-file-action {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-input);
@@ -206,6 +206,16 @@
 .csv-options .ui-switch-row {
   flex: 1;
   min-height: 30px;
+}
+/* Every source step's saved-copy switch (TippedSwitchRow.tsx): the label fills the row, the switch ends it. */
+.source-switch-row {
+  align-self: stretch;
+  width: 100%;
+  min-height: 30px;
+  gap: 12px;
+}
+.source-switch-row .ui-switch-row-label {
+  flex: 1 1 auto;
 }
 .csv-field {
   display: flex;

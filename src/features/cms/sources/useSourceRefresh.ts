@@ -21,8 +21,8 @@ export function useSourceRefresh(target: RefreshTarget, refresher: SourceRefresh
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const format = useFormat();
-  // The rows' own fetch time and staleness, when the listing knows them (a web source's cache), are the first state.
-  const [state, setState] = useState<RefreshState>({ kind: target.stale === true ? 'stale' : 'idle', fetchedAtMs: target.fetchedAtMs });
+  // The rows' own fetch time and staleness, when the listing knows them (a web source), are the first state.
+  const [state, setState] = useState<RefreshState>({ kind: target.web?.stale === true ? 'stale' : 'idle', fetchedAtMs: target.web?.fetchedAtMs });
   // A second click while one runs is ignored: one request per source at a time (bounded work).
   const running = useRef(false);
   const run = () => {
@@ -48,8 +48,9 @@ export function useSourceRefresh(target: RefreshTarget, refresher: SourceRefresh
         case 'failed': {
           setState({ kind: 'stale', fetchedAtMs });
           const time = fetchedAtMs === undefined ? undefined : relativeTime(new Date(fetchedAtMs).toISOString(), Date.now(), { translate, format });
-          const stale = time === undefined ? translate('cmsSources.refresh.failed') : translate('cmsSources.refresh.stale', { time });
-          reportErrorToast(outcome.reason === undefined ? stale : `${translateDescribed(outcome.reason)} ${stale}`);
+          const said = time === undefined ? translate('cmsSources.refresh.failed') : translate('cmsSources.refresh.stale', { time });
+          // The host's reason first (the feed answered 503, the address moved), then that the old rows stay.
+          reportErrorToast(outcome.reason === undefined ? said : `${translateDescribed(outcome.reason)} ${said}`);
           return;
         }
         default: {

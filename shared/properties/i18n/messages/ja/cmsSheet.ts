@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'シートはStacki Desktopで取得します。追加や更新をするには、このサイトをStacki Desktopで開いてください。',
   'cmsSheet.link.credentials': 'リンクからユーザー名とパスワードを取り除いてください。ここでは公開リンクのみ使えます。',
   'cmsSheet.link.empty': 'Google SheetまたはCSVファイルのリンクを貼り付けてください。',
   'cmsSheet.link.lookalike': 'このアドレスはGoogle Sheetsに似ているだけです。Google Sheetsの「共有」からリンクをコピーしてください。',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'リンクが長すぎます。Google Sheetsの「共有」からもう一度コピーしてください。',
   'cmsSheet.link.unknownSheetLink': 'StackiはこのGoogle Sheetsのリンクを認識できません。Google Sheetsの「共有」からコピーしてください。',
   'cmsSheet.listing.notFetched': '{collection}はこのコンピュータでまだ取得されていません。「更新」を使ってください。',
-  'cmsSheet.menu.label': 'シートのオプション',
   'cmsSheet.menu.openGoogle': 'Google Sheetsで開く',
-  'cmsSheet.menu.openLink': 'リンクを開く',
   'cmsSheet.menu.replace': 'リンクを置き換える…',
   'cmsSheet.notASheet': '{collection}はStackiが追加したシートのソースではありません。',
   'cmsSheet.problem.movedAway': 'このリンクはStackiを別のサイトへ転送します。Stackiは転送先へ移動しません。',
   'cmsSheet.problem.notFound': 'Google Sheetsでこのシートが見つかりません。リンクを確認してください。',
   'cmsSheet.problem.notShared': 'このシートは共有されていません。「リンクを知っている全員」（閲覧者）に設定してください。',
   'cmsSheet.problem.webPage': 'このリンクはCSVファイルではなく、Webページを開きます。',
-  'cmsSheet.refresh.desktopTip': 'このシートはStacki Desktopで更新します。サイトに保存されているコピーを表示しています。',
-  'cmsSheet.refresh.staleTag': '未更新',
-  'cmsSheet.refresh.wait': '先ほど更新したばかりです。{seconds}秒後にもう一度お試しください。',
   'cmsSheet.refusal.addresses': 'このシートの一部の行にページのアドレスがないか、重複しています。シートで修正してから、もう一度読み込んでください。',
   'cmsSheet.refusal.columnsChanged': 'このシートの列が一致しません。もう一度読み込むか、同じ列のシートを使ってください。',
   'cmsSheet.refusal.unreadable': 'このシートを表として読み取れませんでした。',

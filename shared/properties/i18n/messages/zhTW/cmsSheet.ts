@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': '試算表需要在 Stacki Desktop 中取得。請在 Stacki Desktop 中開啟此網站來新增或重新整理。',
   'cmsSheet.link.credentials': '請從連結中移除使用者名稱和密碼。這裡只能使用公開連結。',
   'cmsSheet.link.empty': '請貼上 Google Sheet 或 CSV 檔案的連結。',
   'cmsSheet.link.lookalike': '這個網址只是看起來像 Google Sheets。請在 Google Sheets 的「共用」中複製連結。',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': '連結太長了。請在 Google Sheets 的「共用」中重新複製。',
   'cmsSheet.link.unknownSheetLink': 'Stacki 無法辨識這個 Google Sheets 連結。請在 Google Sheets 的「共用」中複製。',
   'cmsSheet.listing.notFetched': '{collection} 尚未在這台電腦上取得。請使用「重新整理」。',
-  'cmsSheet.menu.label': '試算表選項',
   'cmsSheet.menu.openGoogle': '在 Google Sheets 中開啟',
-  'cmsSheet.menu.openLink': '開啟連結',
   'cmsSheet.menu.replace': '更換連結…',
   'cmsSheet.notASheet': '{collection} 不是 Stacki 新增的試算表來源。',
   'cmsSheet.problem.movedAway': '這個連結會把 Stacki 帶到另一個網站，而 Stacki 不會跟隨。',
   'cmsSheet.problem.notFound': 'Google Sheets 找不到這份試算表。請檢查連結。',
   'cmsSheet.problem.notShared': '這份試算表尚未共用。請將它設為「知道連結的任何人」（檢視者）。',
   'cmsSheet.problem.webPage': '這個連結開啟的是網頁，而不是 CSV 檔案。',
-  'cmsSheet.refresh.desktopTip': '請在 Stacki Desktop 中重新整理此試算表。目前顯示的是網站中儲存的副本。',
-  'cmsSheet.refresh.staleTag': '未更新',
-  'cmsSheet.refresh.wait': '剛剛已重新整理。請在 {seconds} 秒後再試一次。',
   'cmsSheet.refusal.addresses': '這份試算表中有些列沒有頁面網址，或網址重複。請在試算表中修正，然後重新載入。',
   'cmsSheet.refusal.columnsChanged': '這份試算表的欄位不相符。請重新載入，或改用欄位相同的試算表。',
   'cmsSheet.refusal.unreadable': '無法將這份試算表當作資料表讀取。',

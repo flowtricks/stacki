@@ -31,7 +31,8 @@ const RULES = {
   },
   feed: {
     accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9',
-    types: ['application/rss+xml', 'application/atom+xml', 'application/rdf+xml', 'application/xml', 'text/xml'],
+    // Some static hosts serve .rss and .xml files as plain text; the sniff still has to see markup.
+    types: ['application/rss+xml', 'application/atom+xml', 'application/rdf+xml', 'application/xml', 'text/xml', 'text/plain'],
     suffixes: ['+xml'],
     untypedAllowed: true,
   },

@@ -1,5 +1,5 @@
-/* A sheet source's header controls beside Refresh: the quiet stale tag. A fill, never a border (the app's rule). */
-.sheet-stale-tag {
+/* A web source's quiet stale tag beside Refresh, the same for a sheet, an API and a feed. A fill, never a border. */
+.cms-web-stale-tag {
   display: inline-flex;
   align-items: center;
   min-height: 24px;

@@ -13,6 +13,7 @@ import { csvFieldKeyOf } from '../../../shared/properties/dataSources/csv/csvFie
 import { cmsSourcePath } from '../../lib/contentPaths';
 import type { ContentCollection, ListResult } from '../contentEntries';
 import { checkBuild, type ParserRunner } from './buildCheck';
+import { webSourceInfoOf } from './webRefresh';
 
 /** The collection's recognised source; `unlisted` for one with no loader. */
 export function recognizeCollection(projectPath: string, collection: ContentCollection): RecognizedSource {
@@ -35,15 +36,15 @@ export function collectionSourceOf(projectPath: string, collection: ContentColle
   // The page address column's field key, as the loader names it (csvFieldKeys of a lone name; a header that repeats
   // a key is rare enough that the host's own refusal covers it).
   const address = recognized.kind === 'csv-file' ? { addressField: csvFieldKeyOf(recognized.config.idColumn) } : {};
-  if (recognized.kind === 'rest-api' && listed.fetchedAtMs !== undefined) {
-    // A web source's rows say when they were fetched, and whether the last refresh failed: Refresh's tooltip and tint.
-    return { kind: recognized.kind, access, skippedRows, fetchedAtMs: listed.fetchedAtMs, stale: listed.stale === true };
-  }
+  // A web source's address, when its rows were fetched and whether a refresh failed since (webRefresh.ts): the
+  // header's Refresh tooltip, stale tag and menu all read it.
+  const info = webSourceInfoOf(projectPath, collection.name, recognized);
+  const web = info === undefined ? {} : { web: info };
   if (access.kind === 'edit' && listed.readOnly) {
     // An editable kind whose rows Stacki cannot safely write right now (the build reads the file differently).
     return { kind: recognized.kind, access: { kind: 'read', reason: 'differs-from-build' }, skippedRows, ...address };
   }
-  return { kind: recognized.kind, access, skippedRows, ...address };
+  return { kind: recognized.kind, access, skippedRows, ...address, ...web };
 }
 
 /** Whether the collection is listed in the CMS panel at all: every recognised kind, never one with no loader. */

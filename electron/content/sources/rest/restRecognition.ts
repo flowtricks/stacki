@@ -59,8 +59,6 @@ export function restListing(projectPath: string, collection: ContentCollection, 
     readOnly: true,
     shape: 'array',
     skippedRows: rows.skipped,
-    fetchedAtMs: rows.fetchedAtMs,
-    stale: rows.failedAtMs !== undefined,
   };
 }
 

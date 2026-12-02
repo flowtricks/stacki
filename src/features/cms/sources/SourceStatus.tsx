@@ -32,8 +32,8 @@ export function readOnlyText(reason: ReadOnlyReason, detail: string, translate: 
   }
 }
 
-/** A kind's own header controls in place of the plain Refresh (a sheet's Refresh, stale tag and menu). */
-export type SourceTools = ComponentType<{ readonly projectPath: string; readonly collection: string; readonly refresh: RefreshTarget }>;
+/** A kind's own header controls in place of the plain Refresh (each web kind's, web/WebSourceTools.tsx). */
+export type SourceTools = ComponentType<{ readonly refresh: RefreshTarget }>;
 
 // Registered by each kind's module when the CMS panel loads (addSource/registeredSteps.ts), so this file names none.
 const kindTools = new Map<CmsSourceKind, SourceTools>();
@@ -49,11 +49,7 @@ export function ReadOnlyTools(props: { readonly access: Extract<TableAccess, { r
   return (
     <>
       <ReadOnlyBadge reason={props.access.reason} errored={props.access.errored} />
-      {Tools === undefined ? (
-        <PlainRefresh refresh={props.access.refresh} />
-      ) : (
-        <Tools projectPath={props.access.refresh.projectPath} collection={props.access.refresh.collection} refresh={props.access.refresh} />
-      )}
+      {Tools === undefined ? <PlainRefresh refresh={props.access.refresh} /> : <Tools refresh={props.access.refresh} />}
     </>
   );
 }

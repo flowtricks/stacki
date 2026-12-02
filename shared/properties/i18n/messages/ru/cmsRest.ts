@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'Вставьте ключ.',
   'cmsRest.key.valueLong': 'Этот ключ длиннее 4096 символов.',
   'cmsRest.menu.edit': 'Изменить подключение…',
-  'cmsRest.menu.more': 'Параметры источника',
-  'cmsRest.menu.remove': 'Удалить источник…',
   'cmsRest.problem.envFailed': 'Не удалось сохранить ключ в .env. Проверьте файл в разделе «Настройки» → «Секреты».',
   'cmsRest.problem.envTracked': 'Файл .env отслеживается в Git, поэтому сохранённый в нём ключ был бы опубликован. Сначала уберите .env из Git.',
   'cmsRest.problem.keyInData': 'В ответе есть сам ключ, поэтому Stacki не сохранил его копию.',
@@ -32,8 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Этот адрес вернул не данные JSON.',
   'cmsRest.problem.otherHost': 'Этот адрес перенаправляет Stacki на другой сайт. Используйте конечный адрес.',
   'cmsRest.problem.tooDeep': 'Этот ответ слишком глубоко вложен, Stacki не может его прочитать.',
-  'cmsRest.problem.tooSoon': 'Этот источник только что обновили. Повторите через {seconds} с.',
-  'cmsRest.refresh.desktopOnly': 'Обновлять источник API можно в Stacki Desktop.',
   'cmsRest.refresh.done': {
     one: 'Обновлён {count} элемент.',
     few: 'Обновлено {count} элемента.',
@@ -49,7 +45,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'Адрес, который возвращает ваши элементы в формате JSON. Работают только защищённые адреса https://.',
   'cmsRest.step.capped': 'Сохраняются только первые {max} элементов.',
-  'cmsRest.step.desktopOnly': 'Добавлять источник API можно в Stacki Desktop.',
   'cmsRest.step.fetch': 'Получить образец',
   'cmsRest.step.fieldKeep': 'Оставить {field}',
   'cmsRest.step.fieldKey': 'В коде вашего сайта называется {key}',

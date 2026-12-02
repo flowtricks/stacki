@@ -6,10 +6,10 @@ import type { RestPreview } from '../../../../../shared/properties/cmsSources/re
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown, { type DropdownOption } from '../../../../ui/Dropdown';
 import { WarningTriangleIcon } from '../../../../ui/Icons';
-import { Switch } from '../../../../ui/Switch';
 import TipAnchor from '../../../../ui/TipAnchor';
 import { CollectionNameField } from '../csv/CsvFileOptions';
 import { collectionNameOf, snapshotOn, type RestStepState } from './restStepModel';
+import { TippedSwitchRow } from '../addSource/TippedSwitchRow';
 
 export function RestSampleOptions(props: {
   readonly state: RestStepState;
@@ -71,16 +71,12 @@ export function RestSampleOptions(props: {
             />
           </div>
         )}
-        <label className="ui-switch-row rest-grow rest-snapshot">
-          <TipAnchor text={translate(keyed ? 'cmsRest.step.snapshotKeyTip' : 'cmsRest.step.snapshotTip')}>
-            <span className="ui-switch-row-label">{translate('cmsRest.step.snapshot')}</span>
-          </TipAnchor>
-          <Switch
-            label={translate('cmsRest.step.snapshot')}
-            checked={snapshotOn(state)}
-            onToggle={() => props.onChange({ snapshot: snapshotOn(state) ? 'none' : 'save' })}
-          />
-        </label>
+        <TippedSwitchRow
+          tip={translate(keyed ? 'cmsRest.step.snapshotKeyTip' : 'cmsRest.step.snapshotTip')}
+          label={translate('cmsRest.step.snapshot')}
+          checked={snapshotOn(state)}
+          onToggle={() => props.onChange({ snapshot: snapshotOn(state) ? 'none' : 'save' })}
+        />
       </div>
     </>
   );

@@ -81,7 +81,7 @@ export const SOURCE_LOADER_FILES = {
   'csv-file': 'src/loaders/table-file.ts',
   'sheet-link': 'src/loaders/sheet-link.ts',
   'rest-api': 'src/loaders/rest-json.ts',
-  'rss-feed': 'src/loaders/feed.ts',
+  'rss-feed': 'src/loaders/stacki-feed.ts',
 } as const satisfies Readonly<Record<GeneratedSourceKind, string>>;
 
 /** The `name` each generated custom loader carries; `refreshContent({ loaders })` refreshes by it (facts §3). */

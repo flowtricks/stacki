@@ -23,6 +23,8 @@ export type TableAccess =
       /** The source could not be read at all (its parser throws): the marker shows the error state. */
       readonly errored: boolean;
       readonly refresh: RefreshTarget;
+      /** `view`: an item opens to be read, its fields locked; absent, items stay closed. */
+      readonly items?: 'view' | undefined;
     };
 
 /**

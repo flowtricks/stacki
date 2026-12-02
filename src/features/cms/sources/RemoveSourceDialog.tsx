@@ -17,6 +17,8 @@ export function RemoveSourceDialog(props: {
   readonly projectPath: string;
   readonly collection: string;
   readonly label: string;
+  /** The title's tooltip: what stays and what goes. Undefined says a CSV source's file stays. */
+  readonly tip?: string | undefined;
   readonly onRemoved: () => void;
   readonly onClose: () => void;
 }) {
@@ -75,7 +77,7 @@ export function RemoveSourceDialog(props: {
       {({ close }) => (
         <>
           <div className="modal-header add-source-header">
-            <TipAnchor text={translate('cmsSources.remove.keepsFile')}>
+            <TipAnchor text={props.tip ?? translate('cmsSources.remove.keepsFile')}>
               <h4>{title}</h4>
             </TipAnchor>
           </div>

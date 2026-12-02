@@ -206,8 +206,8 @@ test('add, list, refresh, edit and remove: the key stays in .env', realOnly, asy
   assert.deepEqual(list.documents.map((document) => document.title).sort(), ['Cup', 'Mug']);
   assert.equal(list.source?.kind, 'rest-api');
   assert.equal(list.source?.access.kind, 'read');
-  assert.equal(list.source?.fetchedAtMs, now);
-  assert.equal(list.source?.stale, false);
+  assert.equal(list.source?.web?.fetchedAtMs, now);
+  assert.equal(list.source?.web?.stale, false);
   await assert.rejects(content.create('products'), /read-only/);
 
   // 4. Refresh: rate-limited, updates the copies, then a failure keeps the rows and marks them stale.
@@ -227,7 +227,7 @@ test('add, list, refresh, edit and remove: the key stays in .env', realOnly, asy
   };
   assert.match(await refusal(() => rest.refresh('products')), /error \(500\)/);
   const stale = await content.documents('products');
-  assert.equal(stale.source?.stale, true);
+  assert.equal(stale.source?.web?.stale, true);
   assert.equal(stale.documents.length, 1, 'the last good rows stay');
 
   // 5. Edit connection reads the source back, the key by name only; an edit keeps the saved key.

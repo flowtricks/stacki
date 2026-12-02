@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'Wklej klucz.',
   'cmsRest.key.valueLong': 'Ten klucz ma więcej niż 4096 znaków.',
   'cmsRest.menu.edit': 'Edytuj połączenie…',
-  'cmsRest.menu.more': 'Opcje źródła',
-  'cmsRest.menu.remove': 'Usuń źródło…',
   'cmsRest.problem.envFailed': 'Nie udało się zapisać klucza w pliku .env. Sprawdź plik w Ustawieniach → Sekrety.',
   'cmsRest.problem.envTracked': 'Twój plik .env jest śledzony przez Git, więc zapisany tam klucz zostałby opublikowany. Najpierw usuń .env z Gita.',
   'cmsRest.problem.keyInData': 'Odpowiedź zawiera sam klucz, więc Stacki nie zapisał jego kopii.',
@@ -32,8 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Ten adres nie zwrócił danych JSON.',
   'cmsRest.problem.otherHost': 'Ten adres przekierowuje Stacki na inną stronę. Użyj adresu docelowego.',
   'cmsRest.problem.tooDeep': 'Ta odpowiedź jest zbyt głęboko zagnieżdżona, aby Stacki mógł ją odczytać.',
-  'cmsRest.problem.tooSoon': 'To źródło zostało dopiero co odświeżone. Spróbuj ponownie za {seconds} s.',
-  'cmsRest.refresh.desktopOnly': 'Odświeżanie źródła API działa w Stacki Desktop.',
   'cmsRest.refresh.done': {
     one: 'Zaktualizowano {count} element.',
     few: 'Zaktualizowano {count} elementy.',
@@ -49,7 +45,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'Adres, który zwraca Twoje elementy jako JSON. Działają tylko bezpieczne adresy https://.',
   'cmsRest.step.capped': 'Zachowanych zostanie tylko pierwszych {max} elementów.',
-  'cmsRest.step.desktopOnly': 'Dodawanie źródła API działa w Stacki Desktop.',
   'cmsRest.step.fetch': 'Pobierz próbkę',
   'cmsRest.step.fieldKeep': 'Zachowaj {field}',
   'cmsRest.step.fieldKey': 'W kodzie Twojej strony nazywa się {key}',

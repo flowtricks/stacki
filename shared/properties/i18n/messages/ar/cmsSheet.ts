@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'تُجلب الجداول في Stacki Desktop. افتح هذا الموقع هناك لإضافة جدول أو تحديثه.',
   'cmsSheet.link.credentials': 'أزل اسم المستخدم وكلمة المرور من الرابط. تعمل الروابط العامة فقط هنا.',
   'cmsSheet.link.empty': 'الصق رابط Google Sheet أو ملف CSV.',
   'cmsSheet.link.lookalike': 'هذا العنوان يشبه Google Sheets فقط. انسخ الرابط من «مشاركة» في Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'هذا الرابط طويل جدًا. انسخه مرة أخرى من «مشاركة» في Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'لا يتعرّف Stacki على رابط Google Sheets هذا. انسخه من «مشاركة» في Google Sheets.',
   'cmsSheet.listing.notFetched': 'لم يتم جلب {collection} على هذا الكمبيوتر بعد. استخدم «تحديث».',
-  'cmsSheet.menu.label': 'خيارات الجدول',
   'cmsSheet.menu.openGoogle': 'فتح في Google Sheets',
-  'cmsSheet.menu.openLink': 'فتح الرابط',
   'cmsSheet.menu.replace': 'استبدال الرابط…',
   'cmsSheet.notASheet': '{collection} ليس مصدر جدول أضافه Stacki.',
   'cmsSheet.problem.movedAway': 'يحوّل هذا الرابط Stacki إلى موقع آخر، ولا يتبع Stacki هذا التحويل.',
   'cmsSheet.problem.notFound': 'لا يجد Google Sheets هذا الجدول. تحقق من الرابط.',
   'cmsSheet.problem.notShared': 'هذا الجدول غير مشارَك. اضبطه على «أي شخص لديه الرابط» (مشاهد).',
   'cmsSheet.problem.webPage': 'يفتح هذا الرابط صفحة ويب وليس ملف CSV.',
-  'cmsSheet.refresh.desktopTip': 'حدّث هذا الجدول في Stacki Desktop. تظهر النسخة المحفوظة في موقعك.',
-  'cmsSheet.refresh.staleTag': 'غير محدّث',
-  'cmsSheet.refresh.wait': 'تم التحديث قبل لحظات. حاول مرة أخرى بعد {seconds} ث.',
   'cmsSheet.refusal.addresses': 'بعض الصفوف في هذا الجدول ليس لها عنوان صفحة، أو تشترك في عنوان واحد. أصلحها في الجدول ثم حمّله مرة أخرى.',
   'cmsSheet.refusal.columnsChanged': 'أعمدة هذا الجدول غير مطابقة. حمّله مرة أخرى، أو استخدم جدولًا له الأعمدة نفسها.',
   'cmsSheet.refusal.unreadable': 'تعذّرت قراءة هذا الجدول كجدول بيانات.',

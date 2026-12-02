@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Таблицы загружаются в Stacki Desktop. Откройте там этот сайт, чтобы добавить или обновить таблицу.',
   'cmsSheet.link.credentials': 'Уберите имя пользователя и пароль из ссылки. Здесь работают только публичные ссылки.',
   'cmsSheet.link.empty': 'Вставьте ссылку на Google Sheet или файл CSV.',
   'cmsSheet.link.lookalike': 'Этот адрес только похож на Google Sheets. Скопируйте ссылку через «Поделиться» в Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Эта ссылка слишком длинная. Скопируйте её снова через «Поделиться» в Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki не распознаёт эту ссылку Google Sheets. Скопируйте её через «Поделиться» в Google Sheets.',
   'cmsSheet.listing.notFetched': 'Коллекция {collection} ещё не загружена на этом компьютере. Нажмите «Обновить».',
-  'cmsSheet.menu.label': 'Параметры таблицы',
   'cmsSheet.menu.openGoogle': 'Открыть в Google Sheets',
-  'cmsSheet.menu.openLink': 'Открыть ссылку',
   'cmsSheet.menu.replace': 'Заменить ссылку…',
   'cmsSheet.notASheet': '{collection} не является источником-таблицей, добавленным в Stacki.',
   'cmsSheet.problem.movedAway': 'Эта ссылка перенаправляет Stacki на другой сайт, поэтому Stacki по ней не переходит.',
   'cmsSheet.problem.notFound': 'Google Sheets не находит эту таблицу. Проверьте ссылку.',
   'cmsSheet.problem.notShared': 'Доступ к этой таблице закрыт. Выберите «Все, у кого есть ссылка».',
   'cmsSheet.problem.webPage': 'Эта ссылка открывает веб-страницу, а не файл CSV.',
-  'cmsSheet.refresh.desktopTip': 'Обновите эту таблицу в Stacki Desktop. Показана копия, сохранённая на вашем сайте.',
-  'cmsSheet.refresh.staleTag': 'Не обновлено',
-  'cmsSheet.refresh.wait': 'Только что обновлено. Повторите попытку через {seconds} с.',
   'cmsSheet.refusal.addresses': 'У некоторых строк в этой таблице нет адреса страницы или он повторяется. Исправьте их в таблице и загрузите её снова.',
   'cmsSheet.refusal.columnsChanged': 'Столбцы этой таблицы не совпадают. Загрузите её снова или используйте таблицу с теми же столбцами.',
   'cmsSheet.refusal.unreadable': 'Не удалось прочитать эту таблицу как таблицу данных.',

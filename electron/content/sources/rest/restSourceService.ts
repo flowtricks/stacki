@@ -43,6 +43,7 @@ import { envNames } from './restEnvFiles';
 import { deleteKey, readKeyValue, saveKey, type KeySaveProblem } from './restKeys';
 import { planRest, restPlanContext, shownRestPlan } from './restSourcePlan';
 import { restConfigOf, type RestConfig } from './restRecognition';
+import { claimRefreshTurn, noteRefreshTurn } from '../webRefresh';
 
 export interface RestSourceHost {
   readonly collections: () => Promise<readonly ContentCollection[]>;
@@ -67,9 +68,6 @@ export interface RestSourceService {
   readonly refresh: (collection: string) => Promise<RestRefreshed>;
   readonly connection: (collection: string) => Promise<RestConnection>;
 }
-
-// When each source was last refreshed through Stacki, by project and collection: the rate limit's memory, bounded.
-const refreshedAt = new Map<string, number>();
 
 export function restSourceService(projectPath: string, host: RestSourceHost): RestSourceService {
   assert(path.isAbsolute(projectPath), 'A REST source service works on a project by its full path');
@@ -240,7 +238,7 @@ async function written(projectPath: string, host: RestSourceHost, input: WriteIn
   // The rows the copies hold, fetched now with the saved key, exactly as the loader will read them. This fetch counts
   // as the source's latest refresh, so an immediate Refresh is held back like any other.
   const now = host.now();
-  rememberRefresh(`${projectPath}\0${spec.collection}`, now);
+  noteRefreshTurn(projectPath, spec.collection, now);
   const rows = await fetchRows(host, spec, value);
   const snapshot = snapshotOf(rows, now);
   const changes: FileChange[] = [...planned.value.changes];
@@ -267,12 +265,8 @@ function writeChanges(projectPath: string, changes: readonly FileChange[]): stri
 
 async function refresh(projectPath: string, host: RestSourceHost, collection: string, config: RestConfig): Promise<RestRefreshed> {
   const now = host.now();
-  const memory = `${projectPath}\0${collection}`;
-  const last = refreshedAt.get(memory);
-  if (last !== undefined && now - last < REST_SOURCE_LIMITS.refreshIntervalMsMin) {
-    throw new DescribedError(described('cmsRest.problem.tooSoon', { seconds: Math.ceil((REST_SOURCE_LIMITS.refreshIntervalMsMin - (now - last)) / 1000) }));
-  }
-  rememberRefresh(memory, now);
+  // One fetch per source per 30 s, refused with the sentence every web kind uses (webRefresh.ts).
+  claimRefreshTurn(projectPath, collection, now);
   const configPath = configPathOf(projectPath)?.rel;
   const text = configPath === undefined ? undefined : readProjectFile(projectPath, configPath);
   const fields = text === undefined ? undefined : readRestFields(text, collection);
@@ -300,18 +294,6 @@ async function refresh(projectPath: string, host: RestSourceHost, collection: st
   }
   await host.devRefresh?.().catch(() => undefined);
   return { fetchedAtMs: now, rowCount: rows.rows.length, skipped: rows.skipped, capped: rows.capped };
-}
-
-function rememberRefresh(memory: string, now: number): void {
-  refreshedAt.delete(memory);
-  refreshedAt.set(memory, now);
-  for (const oldest of refreshedAt.keys()) {
-    if (refreshedAt.size <= REST_SOURCE_LIMITS.refreshTimesMax) {
-      break;
-    }
-    refreshedAt.delete(oldest);
-  }
-  assert(refreshedAt.size <= REST_SOURCE_LIMITS.refreshTimesMax, 'The refresh times stay bounded');
 }
 
 // A failed refresh keeps the rows and marks them stale, so the table's Refresh says so until one succeeds.

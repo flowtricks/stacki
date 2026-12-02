@@ -77,7 +77,7 @@ async function call<T>(projectPath: string, request: RestRequest, parse: (value:
   const transport = transportOf();
 
   if (transport === undefined || !restSourcesAvailable()) {
-    return { ok: false, ...described('cmsRest.step.desktopOnly') };
+    return { ok: false, ...described('cmsSources.web.desktopOnly') };
   }
   try {
     const payload = parseIpcPayload('cmsRest:request', { projectPath, request });

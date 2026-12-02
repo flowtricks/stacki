@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Tabellen werden in Stacki Desktop abgerufen. Öffne diese Website dort, um eine hinzuzufügen oder zu aktualisieren.',
   'cmsSheet.link.credentials': 'Entferne Benutzername und Passwort aus dem Link. Hier funktionieren nur öffentliche Links.',
   'cmsSheet.link.empty': 'Füge einen Link zu einer Google-Tabelle oder einer CSV-Datei ein.',
   'cmsSheet.link.lookalike': 'Diese Adresse sieht nur aus wie Google Sheets. Kopiere den Link über „Freigeben“ in Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Dieser Link ist zu lang. Kopiere ihn erneut über „Freigeben“ in Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki erkennt diesen Google-Sheets-Link nicht. Kopiere ihn über „Freigeben“ in Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} wurde auf diesem Computer noch nicht abgerufen. Nutze „Aktualisieren“.',
-  'cmsSheet.menu.label': 'Tabellenoptionen',
   'cmsSheet.menu.openGoogle': 'In Google Sheets öffnen',
-  'cmsSheet.menu.openLink': 'Link öffnen',
   'cmsSheet.menu.replace': 'Link ersetzen…',
   'cmsSheet.notASheet': '{collection} ist keine Tabellenquelle, die Stacki hinzugefügt hat.',
   'cmsSheet.problem.movedAway': 'Dieser Link leitet Stacki auf eine andere Website weiter, der Stacki nicht folgt.',
   'cmsSheet.problem.notFound': 'Google Sheets findet diese Tabelle nicht. Prüfe den Link.',
   'cmsSheet.problem.notShared': 'Diese Tabelle ist nicht freigegeben. Stelle sie auf „Jeder, der den Link hat“ (Betrachter).',
   'cmsSheet.problem.webPage': 'Dieser Link öffnet eine Webseite, keine CSV-Datei.',
-  'cmsSheet.refresh.desktopTip': 'Aktualisiere diese Tabelle in Stacki Desktop. Es wird die in deiner Website gespeicherte Kopie angezeigt.',
-  'cmsSheet.refresh.staleTag': 'Nicht aktualisiert',
-  'cmsSheet.refresh.wait': 'Gerade eben aktualisiert. Versuche es in {seconds} s noch einmal.',
   'cmsSheet.refusal.addresses':
     'Einige Zeilen dieser Tabelle haben keine Seitenadresse oder teilen sich eine. Korrigiere sie in der Tabelle und lade sie dann erneut.',
   'cmsSheet.refusal.columnsChanged': 'Die Spalten dieser Tabelle passen nicht. Lade sie erneut oder verwende eine Tabelle mit denselben Spalten.',

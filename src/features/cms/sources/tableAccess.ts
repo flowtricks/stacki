@@ -22,6 +22,8 @@ export function tableAccessOf(
     kind: 'read',
     reason: readOnlyText(access.reason, detail, translate),
     errored: access.reason === 'parser-failed',
-    refresh: { projectPath: where.projectPath, collection: where.collection, kind: source.kind, fetchedAtMs: source.fetchedAtMs, stale: source.stale },
+    refresh: { projectPath: where.projectPath, collection: where.collection, kind: source.kind, web: source.web },
+    // A feed post opens to be read, every field locked (the host locks them); other read-only items stay closed.
+    ...(source.kind === 'rss-feed' ? { items: 'view' as const } : {}),
   };
 }

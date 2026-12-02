@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'Tempel kuncinya.',
   'cmsRest.key.valueLong': 'Kunci itu lebih panjang dari 4.096 karakter.',
   'cmsRest.menu.edit': 'Edit koneksi…',
-  'cmsRest.menu.more': 'Opsi sumber',
-  'cmsRest.menu.remove': 'Hapus sumber…',
   'cmsRest.problem.envFailed': 'Kunci tidak bisa disimpan di .env. Periksa file itu di Pengaturan → Secret.',
   'cmsRest.problem.envTracked':
     'File .env Anda dilacak oleh Git, sehingga kunci yang disimpan di sana akan dipublikasikan. Hapus .env dari Git terlebih dahulu.',
@@ -33,8 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Alamat itu tidak mengembalikan data JSON.',
   'cmsRest.problem.otherHost': 'Alamat itu mengarahkan Stacki ke situs lain. Gunakan alamat akhirnya.',
   'cmsRest.problem.tooDeep': 'Balasan itu terlalu bersarang dalam untuk dibaca Stacki.',
-  'cmsRest.problem.tooSoon': 'Sumber ini baru saja disegarkan. Coba lagi dalam {seconds} detik.',
-  'cmsRest.refresh.desktopOnly': 'Menyegarkan sumber API hanya tersedia di Stacki Desktop.',
   'cmsRest.refresh.done': { other: '{count} item diperbarui.' },
   'cmsRest.remove.deleteKey': 'Hapus juga kunci dari .env',
   'cmsRest.remove.deleteSnapshot': 'Hapus juga salinan yang tersimpan',
@@ -45,7 +41,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'Alamat yang mengembalikan item Anda sebagai JSON. Hanya alamat https:// yang aman yang bisa dipakai.',
   'cmsRest.step.capped': 'Hanya {max} item pertama yang disimpan.',
-  'cmsRest.step.desktopOnly': 'Menambahkan sumber API hanya tersedia di Stacki Desktop.',
   'cmsRest.step.fetch': 'Ambil contoh',
   'cmsRest.step.fieldKeep': 'Simpan {field}',
   'cmsRest.step.fieldKey': 'Disebut {key} di kode situs Anda',

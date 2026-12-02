@@ -26,16 +26,19 @@
 .cms-source-refresh.is-stale {
   color: var(--orange);
 }
-.cms-source-refresh.is-running svg {
-  animation: cms-source-spin 0.9s linear infinite;
+.cms-source-refresh.is-running {
+  /* A refresh in flight pulses as a skeleton does (never a spinner); the rows stay on screen meanwhile. */
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  animation: cms-source-pulse 1.2s ease-in-out infinite;
 }
-@keyframes cms-source-spin {
-  to {
-    transform: rotate(360deg);
+@keyframes cms-source-pulse {
+  50% {
+    background: var(--bg-hover);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cms-source-refresh.is-running svg {
+  .cms-source-refresh.is-running {
     animation: none;
   }
 }
@@ -57,16 +60,4 @@
   padding: 0 4px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--orange) 16%, transparent);
-}
-
-/* Where a CSV source's settings say its columns change in the table. */
-.remote-cms-settings-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-hover);
-  color: var(--text-dim);
-  font-size: 12px;
 }

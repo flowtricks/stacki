@@ -58,15 +58,6 @@
 
 /* A dialog's own label rule would make this row a block; the tooltip's hidden text is a flex item too, so the switch
    keeps the row's end by its own margin. */
-.rest-step .rest-snapshot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
-.rest-step .rest-snapshot .ui-switch {
-  margin-left: auto;
-}
 
 @media (max-width: 560px) {
   .rest-step .csv-options {

@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'Anahtarı yapıştırın.',
   'cmsRest.key.valueLong': 'Bu anahtar 4.096 karakterden uzun.',
   'cmsRest.menu.edit': 'Bağlantıyı düzenle…',
-  'cmsRest.menu.more': 'Kaynak seçenekleri',
-  'cmsRest.menu.remove': 'Kaynağı kaldır…',
   'cmsRest.problem.envFailed': 'Anahtar .env dosyasına kaydedilemedi. Dosyayı Ayarlar → Gizli anahtarlar bölümünden kontrol edin.',
   'cmsRest.problem.envTracked':
     '.env dosyanız Git tarafından izleniyor, bu yüzden oraya kaydedilen bir anahtar yayımlanırdı. Önce .env dosyasını Git’ten çıkarın.',
@@ -33,8 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Bu adres JSON verisi döndürmedi.',
   'cmsRest.problem.otherHost': 'Bu adres Stacki’yi başka bir siteye yönlendiriyor. Bunun yerine son adresi kullanın.',
   'cmsRest.problem.tooDeep': 'Bu yanıt Stacki’nin okuyamayacağı kadar iç içe.',
-  'cmsRest.problem.tooSoon': 'Bu kaynak az önce yenilendi. {seconds} saniye sonra yeniden deneyin.',
-  'cmsRest.refresh.desktopOnly': 'API kaynağını yenilemek Stacki Desktop’ta çalışır.',
   'cmsRest.refresh.done': { one: '{count} öğe güncellendi.', other: '{count} öğe güncellendi.' },
   'cmsRest.remove.deleteKey': 'Anahtarı .env dosyasından da sil',
   'cmsRest.remove.deleteSnapshot': 'Kaydedilmiş kopyayı da sil',
@@ -45,7 +41,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'Öğelerinizi JSON olarak döndüren adres. Yalnızca güvenli https:// adresleri çalışır.',
   'cmsRest.step.capped': 'Yalnızca ilk {max} öğe tutulur.',
-  'cmsRest.step.desktopOnly': 'API kaynağı eklemek Stacki Desktop’ta çalışır.',
   'cmsRest.step.fetch': 'Örnek al',
   'cmsRest.step.fieldKeep': '{field} alanını tut',
   'cmsRest.step.fieldKey': 'Sitenizin kodunda {key} olarak adlandırılır',

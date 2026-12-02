@@ -211,7 +211,7 @@ test('the menu offers a collection and the CSV source, off with a reason where t
   const rows = () => [...document.querySelectorAll('[role="menuitem"]')];
   assert.deepEqual(
     rows().map((row) => row.querySelector('.menu-label').textContent),
-    ['Collection', 'Spreadsheet file (CSV)', 'Google Sheet or CSV link', 'API (JSON link)'],
+    ['Collection', 'Spreadsheet file (CSV)', 'Google Sheet or CSV link', 'API (JSON link)', 'Blog or news feed (RSS)'],
   );
   // This window has no REST channel (as Studio has none): the API row is listed, off, and says where it works.
   assert.equal(rows()[3].disabled, true);

@@ -14,7 +14,6 @@ import { addSheetSource, sheetPreview } from '../../../../ipc/sheetSource';
 import { reportErrorToast } from '../../../../ui/errorNotices';
 import InfoHint from '../../../../ui/InfoHint';
 import { LinkIcon } from '../../../../ui/Icons';
-import { SwitchRow } from '../../../../ui/Switch';
 import TipAnchor from '../../../../ui/TipAnchor';
 import type { KindStepProps } from '../addSource/sourceSteps';
 import { StepFooter } from '../addSource/StepFooter';
@@ -24,6 +23,7 @@ import { problemText } from '../csv/csvLabels';
 import { collectionNameOf } from '../csv/csvStepModel';
 import { afterPreview, linkReady, SHEET_START, sheetSpecOf, sheetTypeOf, snapshotFileOf, type SheetStepState } from './sheetStepModel';
 import './sheetStep.css';
+import { TippedSwitchRow } from '../addSource/TippedSwitchRow';
 
 export function SheetSourceStep(props: KindStepProps) {
   const translate = useTranslate();
@@ -57,13 +57,12 @@ export function SheetSourceStep(props: KindStepProps) {
               invalid={state.collection !== '' && collectionNameOf(state.collection) === undefined}
               onChange={(collection) => setState({ ...state, collection })}
             />
-            <TipAnchor text={translate('cmsSheet.step.snapshotTip', { file: snapshotFile })} className="sheet-snapshot">
-              <SwitchRow
-                label={translate('cmsSheet.step.snapshot')}
-                checked={state.snapshot === 'save'}
-                onToggle={() => setState({ ...state, snapshot: state.snapshot === 'save' ? 'none' : 'save' })}
-              />
-            </TipAnchor>
+            <TippedSwitchRow
+              tip={translate('cmsSheet.step.snapshotTip', { file: snapshotFile })}
+              label={translate('cmsSheet.step.snapshot')}
+              checked={state.snapshot === 'save'}
+              onToggle={() => setState({ ...state, snapshot: state.snapshot === 'save' ? 'none' : 'save' })}
+            />
             <CsvPreview
               preview={shown}
               idColumn={state.idColumn}

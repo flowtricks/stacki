@@ -18,8 +18,6 @@ export const messages = {
   'cmsRest.key.valueEmpty': 'Füge den Schlüssel ein.',
   'cmsRest.key.valueLong': 'Dieser Schlüssel ist länger als 4.096 Zeichen.',
   'cmsRest.menu.edit': 'Verbindung bearbeiten…',
-  'cmsRest.menu.more': 'Quelloptionen',
-  'cmsRest.menu.remove': 'Quelle entfernen…',
   'cmsRest.problem.envFailed': 'Der Schlüssel konnte nicht in .env gespeichert werden. Prüfe die Datei unter Einstellungen → Geheimnisse.',
   'cmsRest.problem.envTracked':
     'Deine .env-Datei wird von Git verfolgt, daher würde ein dort gespeicherter Schlüssel veröffentlicht. Entferne zuerst .env aus Git.',
@@ -33,8 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Diese Adresse hat keine JSON-Daten geliefert.',
   'cmsRest.problem.otherHost': 'Diese Adresse leitet Stacki auf eine andere Website weiter. Verwende stattdessen die endgültige Adresse.',
   'cmsRest.problem.tooDeep': 'Diese Antwort ist zu tief verschachtelt, als dass Stacki sie lesen könnte.',
-  'cmsRest.problem.tooSoon': 'Diese Quelle wurde gerade erst aktualisiert. Versuche es in {seconds} Sekunden erneut.',
-  'cmsRest.refresh.desktopOnly': 'Das Aktualisieren einer API-Quelle funktioniert in Stacki Desktop.',
   'cmsRest.refresh.done': { one: '{count} Eintrag aktualisiert.', other: '{count} Einträge aktualisiert.' },
   'cmsRest.remove.deleteKey': 'Schlüssel auch aus .env löschen',
   'cmsRest.remove.deleteSnapshot': 'Gespeicherte Kopie auch löschen',
@@ -45,7 +41,6 @@ export const messages = {
   'cmsRest.step.addressPlaceholder': 'https://api.example.com/products', // same
   'cmsRest.step.addressTip': 'Die Adresse, die deine Einträge als JSON liefert. Nur sichere https://-Adressen funktionieren.',
   'cmsRest.step.capped': 'Nur die ersten {max} Einträge werden behalten.',
-  'cmsRest.step.desktopOnly': 'Das Hinzufügen einer API-Quelle funktioniert in Stacki Desktop.',
   'cmsRest.step.fetch': 'Beispiel abrufen',
   'cmsRest.step.fieldKeep': '{field} behalten',
   'cmsRest.step.fieldKey': 'Im Code deiner Website heißt es {key}',

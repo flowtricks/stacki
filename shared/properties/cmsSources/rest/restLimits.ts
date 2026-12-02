@@ -39,10 +39,6 @@ export const REST_SOURCE_LIMITS = {
   requestTimeoutMs: 15_000,
   /** Redirects followed, each one to the same host only. */
   redirectsMax: 3,
-  /** The shortest time between two Refreshes of one source in Stacki. */
-  refreshIntervalMsMin: 30_000,
-  /** Sources refreshed through Stacki whose last refresh time is remembered (a small, bounded map). */
-  refreshTimesMax: 256,
   /** Characters of the snapshot and cache files Stacki reads back. */
   snapshotBytesMax: 16 * 1024 * 1024,
 } as const satisfies Record<string, number>;
