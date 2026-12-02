@@ -44,6 +44,7 @@ export async function metadataFiles(root: string): Promise<readonly string[]> {
     'audits',
     'breakpoints',
     'breakpointSync',
+    'cmsViews',
     'variables',
   ];
   const files = await Promise.all(

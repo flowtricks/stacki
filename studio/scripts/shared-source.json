@@ -501,6 +501,8 @@
     "shared/properties/cmsConstants.ts",
     "shared/properties/cmsRemote.ts",
     "shared/properties/cmsRemoteSchema.ts",
+    "shared/properties/cmsViews.ts",
+    "shared/properties/cmsViewsParse.ts",
     "shared/properties/collectionSettings.ts",
     "shared/properties/componentAccess.ts",
     "shared/properties/componentCanvas.ts",
