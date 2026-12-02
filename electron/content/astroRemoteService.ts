@@ -124,7 +124,7 @@ export interface AstroRemoteHost {
    * The guarded fetch a sheet source's preview and Refresh use (Desktop main). Absent where the host does not fetch
    * sources (Studio, plan decision 7): the panel then says Refresh is in Stacki Desktop.
    */
-  readonly sheetFetch?: SafeFetch;
+  readonly sheetFetch?: SafeFetch | undefined;
   /** Asks the project's running dev server to sync these loaders' collections again (Desktop main). */
   readonly refreshDevServer?: (loaders: readonly string[]) => Promise<void>;
   /** Fetching feeds (Desktop only); absent, a feed source shows its saved posts and every fetch is refused in words. */
