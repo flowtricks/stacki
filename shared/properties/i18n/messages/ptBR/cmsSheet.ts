@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'As planilhas são buscadas no Stacki Desktop. Abra este site lá para adicionar ou atualizar uma.',
   'cmsSheet.link.credentials': 'Remova o nome de usuário e a senha do link. Aqui só funcionam links públicos.',
   'cmsSheet.link.empty': 'Cole um link de uma Google Sheet ou de um arquivo CSV.',
   'cmsSheet.link.lookalike': 'Esse endereço só parece ser do Google Sheets. Copie o link em Compartilhar no Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Esse link é longo demais. Copie-o de novo em Compartilhar no Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'O Stacki não reconhece este link do Google Sheets. Copie-o em Compartilhar no Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} ainda não foi buscada neste computador. Use Atualizar.',
-  'cmsSheet.menu.label': 'Opções da planilha',
   'cmsSheet.menu.openGoogle': 'Abrir no Google Sheets',
-  'cmsSheet.menu.openLink': 'Abrir link',
   'cmsSheet.menu.replace': 'Substituir link…',
   'cmsSheet.notASheet': '{collection} não é uma fonte de planilha adicionada pelo Stacki.',
   'cmsSheet.problem.movedAway': 'Esse link leva o Stacki a outro site, então o Stacki não o segue.',
   'cmsSheet.problem.notFound': 'O Google Sheets não encontra esta planilha. Confira o link.',
   'cmsSheet.problem.notShared': 'Esta planilha não está compartilhada. Defina como “Qualquer pessoa com o link”.',
   'cmsSheet.problem.webPage': 'Esse link abre uma página web, não um arquivo CSV.',
-  'cmsSheet.refresh.desktopTip': 'Atualize esta planilha no Stacki Desktop. Mostrando a cópia salva no seu site.',
-  'cmsSheet.refresh.staleTag': 'Não atualizada',
-  'cmsSheet.refresh.wait': 'Atualizada agora há pouco. Tente de novo em {seconds} s.',
   'cmsSheet.refusal.addresses': 'Algumas linhas desta planilha não têm endereço de página ou compartilham um. Corrija-as na planilha e carregue de novo.',
   'cmsSheet.refusal.columnsChanged': 'As colunas desta planilha não coincidem. Carregue de novo ou use uma planilha com as mesmas colunas.',
   'cmsSheet.refusal.unreadable': 'Não foi possível ler esta planilha como tabela.',

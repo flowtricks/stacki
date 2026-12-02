@@ -192,8 +192,8 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
           <CellPreview adapter={adapter} row={row.index} column={column} />
         </span>
       )}
-      {/* A read-only source opens no item: its editor would offer edits the source refuses. */}
-      {title && adapter.access.kind === 'edit' && (
+      {/* A read-only source opens no item (its editor would offer edits the source refuses), unless it opens to be read. */}
+      {title && (adapter.access.kind === 'edit' || adapter.access.items === 'view') && (
         <button
           type="button"
           tabIndex={-1}

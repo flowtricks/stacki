@@ -84,6 +84,7 @@ import { setInstallActivityListener } from './preview/installActivity';
 import { registerInstructionHandlers } from './handlers/instructionHandlers';
 import { registerAgentHandlers } from './handlers/agentHandlers';
 import { registerSecretsHandlers } from './handlers/secretsHandlers';
+import { registerRestSourceHandlers } from './handlers/restSourceHandlers';
 import { registerMcpHandlers } from './handlers/mcpHandlers';
 import { registerSeoHandlers } from './handlers/seoHandlers';
 import { registerFontHandlers } from './handlers/fontHandlers';
@@ -109,6 +110,7 @@ import { registerStyleMoveHandlers } from './handlers/styleMoveHandlers';
 import { StyleMoveJournals } from './content/styleMoveJournals';
 import { projectFoldersFor } from './lib/projectFolders';
 import { registerContentHandlers } from './handlers/contentHandlers';
+import { desktopFeedNetwork } from './content/sources/feed/feedNetwork';
 import { registerCssVariableHandlers } from './handlers/cssVariableHandlers';
 import { registerBreakpointSyncHandlers } from './handlers/breakpointSyncHandlers';
 import { registerGitHandlers } from './handlers/gitHandlers';
@@ -1488,9 +1490,14 @@ registerStyleMoveHandlers(
 registerContentHandlers(host, {
   restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl),
   devUrlOf: (projectPath) => {
-    const current = devServers.current();
-    return current?.projectPath === projectPath ? current.url : undefined;
+    const server = devServers.current();
+    return server !== undefined && server.external !== true && sameFilesystemPath(server.projectPath, projectPath) ? server.url : undefined;
   },
+  feedNetwork: (projectPath) =>
+    desktopFeedNetwork(() => {
+      const server = devServers.current();
+      return server !== undefined && server.external !== true && sameFilesystemPath(server.projectPath, projectPath) ? server.url : undefined;
+    }),
 });
 registerCssVariableHandlers(host);
 registerBreakpointSyncHandlers(host);
@@ -1513,6 +1520,10 @@ registerProjectMetadataHandlers(host);
 registerInstructionHandlers(host);
 registerAgentHandlers(host);
 registerSecretsHandlers(host);
+registerRestSourceHandlers(host, (projectPath) => {
+  const server = devServers.current();
+  return server !== undefined && path.resolve(server.projectPath) === path.resolve(projectPath) ? server.url : undefined;
+});
 registerMcpHandlers(host);
 registerSeoHandlers(host, { devServer: () => devServers.current() });
 registerFontHandlers(host, desktopFontServices(utilityProcess, app.getPath('userData')));

@@ -10,8 +10,10 @@ import { pathText, record, text } from '../../core/boundary';
 import { CSV_PROBLEM_CODES, type CsvDelimiterChoice, type CsvHeaderMode, type CsvProblemCode } from '../dataSources/csv/csvTypes';
 import type { SourceSupport } from './astroSupport';
 import type { SheetPlanRequest } from './sheet/sheetSourceContract';
+import { parseFeedSourceSpec, parseHttpsFeedLink, type FeedSourceSpec } from './feedSourceContract';
 import { isCsvFieldType, type CsvFieldType } from './csvFields';
 import type { TableDelimiter } from './sourceConfig';
+import { isRestPlanKind, parseRestPlanRequest, type RestPlanRequest } from './rest/restSourceContract';
 
 export const CSV_SOURCE_LIMITS = {
   /** Rows the Add source preview shows; the file's own limit (5,000) holds for the rest. */
@@ -27,8 +29,11 @@ export const CSV_SOURCE_LIMITS = {
   columnsMax: 64,
   columnNameCharsMax: 128,
   filePathCharsMax: 512,
-  /** Files one planned change touches: the config, the loader, a new data file. */
-  plannedFilesMax: 4,
+  /**
+   * Files one planned change shows: the config, the loader, a new data file; a REST source also shows its snapshot,
+   * `.env.example` and its masked `.env` line (rest/restSourceContract.ts).
+   */
+  plannedFilesMax: 6,
   plannedTextCharsMax: 2_000_000,
   changedRangesMax: 64,
   /** Cells one table gesture writes (one paste, one bulk set). Matches the codec's edit batch. */
@@ -130,9 +135,13 @@ export type TablePreview =
   /** The file is gone (moved or deleted since the list was read). */
   | { readonly kind: 'missing' };
 
-/** A planned change: add a CSV source, or remove a source; and each web kind's own plans (sheet/sheetSourceContract.ts). */
-export type SourcePlanRequest = CsvPlanRequest | SheetPlanRequest;
+/** A planned change: add a CSV source, or remove a source; and each web kind's own plans (sheet/sheetSourceContract.ts,
+ * rest/restSourceContract.ts, and the feed's below). */
+export type SourcePlanRequest = CsvPlanRequest | SheetPlanRequest | RestPlanRequest | FeedPlanRequest;
 export type CsvPlanRequest = { readonly kind: 'add-csv'; readonly spec: CsvSourceSpec } | { readonly kind: 'remove'; readonly collection: string };
+/** Add a feed source, or replace its link (a feed is removed as any source is, by `remove`). */
+export type FeedPlanRequest =
+  { readonly kind: 'add-feed'; readonly spec: FeedSourceSpec } | { readonly kind: 'replace-feed'; readonly collection: string; readonly url: string };
 
 /** One file as the change leaves it. `keep`: it stays as it is (an edited loader file the person owns). */
 export interface PlannedFile {
@@ -216,13 +225,22 @@ export function parseTablePreviewRequest(input: unknown): TablePreviewRequest {
   };
 }
 
-export function parseSourcePlanRequest(input: unknown): CsvPlanRequest {
+export function parseSourcePlanRequest(input: unknown): CsvPlanRequest | RestPlanRequest | FeedPlanRequest {
   const value = record(input);
   if (value['kind'] === 'remove') {
     return { kind: 'remove', collection: parseCollectionText(value['collection']) };
   }
   if (value['kind'] === 'add-csv') {
     return { kind: 'add-csv', spec: parseCsvSourceSpec(value['spec']) };
+  }
+  if (isRestPlanKind(value['kind'])) {
+    return parseRestPlanRequest(value);
+  }
+  if (value['kind'] === 'add-feed') {
+    return { kind: 'add-feed', spec: parseFeedSourceSpec(value['spec']) };
+  }
+  if (value['kind'] === 'replace-feed') {
+    return { kind: 'replace-feed', collection: parseCollectionText(value['collection']), url: parseHttpsFeedLink(value['url']) };
   }
   throw new Error('Unknown source plan.');
 }

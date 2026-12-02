@@ -1,9 +1,8 @@
 // Each source kind's icon, from the registry's icon names (shared/properties/cmsSources/sourceKinds.ts). Every icon is
-// a Central icon (docs/central-icons.md). The feed has no Central RSS glyph: it shows Central's text page, a neutral
-// stand-in, until one is chosen from the Central file.
+// a Central icon (docs/central-icons.md). The feed shows Central's live-full broadcast waves (Figma 7306:63885).
 import { assert } from '../../../../shared/core/assert';
 import { sourceDescriptor, type CmsSourceKind, type SourceIcon } from '../../../../shared/properties/cmsSources/sourceKinds';
-import { CmsIcon, CodeIcon, CollectionIcon, FileIcon, GlobeIcon, InstructionsIcon, LinkIcon, TableViewIcon } from '../../../ui/Icons';
+import { CmsIcon, CodeIcon, CollectionIcon, FeedIcon, FileIcon, GlobeIcon, LinkIcon, TableViewIcon } from '../../../ui/Icons';
 
 type IconComponent = typeof CmsIcon;
 
@@ -25,7 +24,7 @@ export function sourceIconComponent(icon: SourceIcon): IconComponent {
     case 'globe':
       return GlobeIcon;
     case 'feed':
-      return InstructionsIcon;
+      return FeedIcon;
     default: {
       const exhaustive: never = icon;
       return exhaustive;

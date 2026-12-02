@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Las hojas se obtienen en Stacki Desktop. Abre este sitio allí para añadir o actualizar una.',
   'cmsSheet.link.credentials': 'Quita el nombre de usuario y la contraseña del enlace. Aquí solo funcionan los enlaces públicos.',
   'cmsSheet.link.empty': 'Pega un enlace a una hoja de Google o a un archivo CSV.',
   'cmsSheet.link.lookalike': 'Esa dirección solo se parece a Google Sheets. Copia el enlace desde Compartir en Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Ese enlace es demasiado largo. Cópialo de nuevo desde Compartir en Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki no reconoce este enlace de Google Sheets. Cópialo desde Compartir en Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} aún no se ha obtenido en este ordenador. Usa Actualizar.',
-  'cmsSheet.menu.label': 'Opciones de la hoja',
   'cmsSheet.menu.openGoogle': 'Abrir en Google Sheets',
-  'cmsSheet.menu.openLink': 'Abrir enlace',
   'cmsSheet.menu.replace': 'Reemplazar enlace…',
   'cmsSheet.notASheet': '{collection} no es una fuente de hoja añadida por Stacki.',
   'cmsSheet.problem.movedAway': 'Ese enlace lleva a Stacki a otro sitio, y Stacki no lo sigue.',
   'cmsSheet.problem.notFound': 'Google Sheets no encuentra esta hoja. Revisa el enlace.',
   'cmsSheet.problem.notShared': 'Esta hoja no está compartida. Configúrala como “Cualquier persona con el enlace” (lector).',
   'cmsSheet.problem.webPage': 'Ese enlace abre una página web, no un archivo CSV.',
-  'cmsSheet.refresh.desktopTip': 'Actualiza esta hoja en Stacki Desktop. Se muestra la copia guardada en tu sitio.',
-  'cmsSheet.refresh.staleTag': 'Sin actualizar',
-  'cmsSheet.refresh.wait': 'Se actualizó hace un momento. Inténtalo de nuevo en {seconds} s.',
   'cmsSheet.refusal.addresses': 'Algunas filas de esta hoja no tienen dirección de página, o comparten una. Corrígelas en la hoja y cárgala de nuevo.',
   'cmsSheet.refusal.columnsChanged': 'Las columnas de esta hoja no coinciden. Cárgala de nuevo o usa una hoja con las mismas columnas.',
   'cmsSheet.refusal.unreadable': 'No se pudo leer esta hoja como una tabla.',

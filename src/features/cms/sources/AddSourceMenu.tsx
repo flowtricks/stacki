@@ -10,7 +10,7 @@ import { useCurrentRole } from '../../../lib/useCurrentRole';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../../ui/Menu';
 import { PlusIcon } from '../../../ui/Icons';
 import { kindHint, supportText } from './addSource/AddSourceDialog';
-import { registeredKinds } from './addSource/registeredSteps';
+import { registeredKinds, sourceStepUnavailable } from './addSource/registeredSteps';
 import { SourceKindIcon } from './sourceIcons';
 
 export function AddSourceMenu(props: {
@@ -34,17 +34,20 @@ export function AddSourceMenu(props: {
       description: translate('cmsSources.kindHint.collection'),
       onSelect: props.onCollection,
     },
-    { kind: 'divider', id: 'sources' },
-    ...registeredKinds().map((kind): MenuEntry => ({
-      kind: 'item',
-      id: kind,
-      icon: <SourceKindIcon kind={kind} size={14} />,
-      label: translate(sourceDescriptor(kind).labelKey),
-      description: kindHint(kind, translate),
-      disabled: reason !== undefined,
-      ...(reason === undefined ? {} : { tooltip: reason }),
-      onSelect: () => props.onSource(kind),
-    })),
+    ...registeredKinds().map((kind): MenuEntry => {
+      const unavailable = sourceStepUnavailable(kind);
+      const why = reason ?? (unavailable === undefined ? undefined : translate(unavailable));
+      return {
+        kind: 'item',
+        id: kind,
+        icon: <SourceKindIcon kind={kind} size={14} />,
+        label: translate(sourceDescriptor(kind).labelKey),
+        description: kindHint(kind, translate),
+        disabled: why !== undefined,
+        ...(why === undefined ? {} : { tooltip: why }),
+        onSelect: () => props.onSource(kind),
+      };
+    }),
   ];
   return (
     <>

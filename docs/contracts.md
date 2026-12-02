@@ -2509,6 +2509,91 @@ cache, else the saved copy, read-only. The saved copy is never deleted. Adding, 
 `settings:cms` and `panel:cms`; Refresh needs `panel:cms`. "Open in Google Sheets" opens only an `https` link the sheet
 link parser accepts (`src/ipc/sheetSource.ts`). Details: `docs/cms-sources-sheet.md`.
 
+### CMS sources: an API that returns JSON (REST, read-only)
+
+A web address that returns JSON becomes a content collection read by the loader Stacki writes,
+`src/loaders/rest-json.ts` (marker `// stacki:source rest-api v1`; text in
+`shared/properties/cmsSources/rest/restLoaderSource.ts`), through `restLoader({ url, itemsPath, idField,
+headers?, params?, snapshot?, fields })`. Its `source` descriptor (`{ stacki: 1, kind: 'rest-api', url, itemsPath,
+idField, headers, params, snapshot? }`), the loader name `stacki-rest` and the marker make it a `rest-api` source.
+A key is named by its `.env` variable only (`headers[].env`, `params[].env`; never `PUBLIC_`), and the loader reads
+it inside `load()` as `import.meta.env[name]`. Model and limits: `docs/cms-sources-rest.md`.
+
+Planning uses the content calls, so Desktop and Studio plan alike (`sourcePlan` in `content:remoteRead`), with
+the shapes in `shared/properties/cmsSources/rest/restSourceContract.ts`:
+
+| `sourcePlan` request | Answer |
+| --- | --- |
+| `{ kind: 'add-rest', spec, key: 'typed' \| 'saved' }` | `SourcePlan`: the content config, the loader (created once), `.env.example`'s line (when the project keeps one), the snapshot (as its shape) and the key's `.env` line masked (`NAME=••••••••`, never the file) |
+| `{ kind: 'edit-rest', collection, spec, key }` | the config's new declaration (and those lines) |
+| `{ kind: 'remove-rest', collection, snapshot: 'keep' \| 'delete', key: 'keep' \| 'delete' }` | the config, the loader when unused and unedited, the snapshot and the key's line only when asked |
+
+Everything that fetches or touches a key's value uses its own channel, `cmsRest:request` (Desktop only:
+`electron/handlers/restSourceHandlers.ts`; Studio's adapter has none), `{ projectPath, request }`, answered as
+`RemoteResult`:
+
+| Operation | Answer |
+| --- | --- |
+| `start` | `RestStart { envNames }`: the `.env` names in use, never a value |
+| `preview { url, key, itemsPath? }` | `RestPreview`: host (ASCII), lists, chosen list, item count, fields with guessed types, first 20 rows, suggested address field, fields fit for addresses. `key` is `none`, `typed { send, value }` (the value crosses once) or `saved { send, env }` |
+| `connection { collection }` | `RestConnection { spec, keySaved }` read back from the config |
+| `add { spec, revision, keyValue? }`, `edit { collection, spec, revision, keyValue? }` | `RestWritten { step, envIgnore }`: written exactly as planned (refused when the revision moved); the key saved through the Secrets store first (refused when Git tracks `.env`); `envIgnore` says whether Git ignores `.env` |
+| `remove { collection, revision, snapshot, key }` | `SourceStep`: the files as one undo step; the key's `.env` line removed after it, outside the undo step |
+| `refresh { collection }` | `RestRefreshed { fetchedAtMs, rowCount, skipped, capped }`; one per 30 s per source |
+| `ignoreEnv` | the `.env` ignore state after adding it to `.gitignore` (the Secrets tab's flow) |
+
+No answer has a field that could hold a key. Fetches go through safeFetch (`docs/safe-fetch.md`, `reach:
+'public'`), same-host redirects only. The table lists a REST collection's rows from Stacki's cache
+(`.stacki/preview/sources/<collection>.json`), else the snapshot, read-only; its listing's `source` carries
+`web` (see "CMS sources: what every web kind shares" below). The Add source row, Edit connection and Remove source are offered only to a role with
+`settings:cms` (`cmsSources/sourcePermissions.ts`).
+
+### CMS sources: a blog or news feed (RSS or Atom)
+
+An RSS 0.9x/1.0/2.0 or Atom 1.0 feed becomes a read-only content collection read by the loader file Stacki
+writes, `src/loaders/stacki-feed.ts` (marker line `// stacki:source rss-feed v1`), through
+`feedLoader({ url, itemsMax, idFrom, snapshot? })` with a fixed schema written into the config. Its
+`source` descriptor (`{ stacki: 1, kind: 'rss-feed', url, itemsMax, idFrom, snapshot }`, parsed by
+`cmsSources/sourceConfig.ts`) and the marker make the collection an `rss-feed` source. The loader text is
+generated from the feed reader's own files (`shared/properties/dataSources/feed/feed{Limits,Xml,Text,Read}.ts`,
+`scripts/build/feedLoader.mts` → `shared/properties/generated/feedLoaderSource.ts`). Shapes and parsers are
+in `shared/properties/cmsSources/feedSourceContract.ts` (`FEED_SOURCE_LIMITS`) and ride
+`content:remoteRead` / `content:remoteEdit` as `{ operation: 'feed', request }`:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `feed` `{ kind: 'preview', preview: { url, idFrom? } }` | `FeedPreview`: `feed` (the address read after redirects, title, format, post count, suggested and used address source, the first 10 posts as clipped plain text) or `choices` (up to 8 https feeds a web page names) |
+| read | `sourcePlan` `{ kind: 'add-feed', spec }`, `{ kind: 'replace-feed', collection, url }`, `{ kind: 'remove', collection }` | `SourcePlan` as for CSV (a snapshot shows its first 120 lines) |
+| edit | `feed` `{ kind: 'add', spec, revision }`, `{ kind: 'replace', collection, url, revision }` | `SourceStep` `{ undo }`, one step: config, loader, snapshot |
+| edit | `sourceRemove` `{ collection, revision }` | `SourceStep`: config entry, loader (when unused and unedited) and snapshot removed together |
+| edit | `feed` `{ kind: 'refresh', collection }` | `FeedRefreshAnswer` `{ fetchedAtMs, itemCount }`; at most once per 30 s per source |
+
+Every fetch goes through `safeFetch` (`expect: 'feed'`, https and public addresses only, 5 MB, 15 s); a web
+page is read once more as HTML (512 KB prefix) only for `<link rel="alternate">` feeds. Only Desktop's main
+process passes a network (`ContentPreview.feedNetwork`); Studio's server refuses previews, adds, relinks and
+Refresh in words and lists the saved posts. A feed source's listing reads its rows from the committed
+snapshot (`src/data/<collection>.snapshot.json`) or Stacki's preview cache
+(`.stacki/preview/sources/<collection>.json`), parsed back with bounds, read-only; its `CollectionSource`
+carries `web` (below). A read-only source's document opens with every field `readOnly: 'always'`.
+Permissions are the CSV source's. Details: `docs/cms-sources-feed.md`.
+
+### CMS sources: what every web kind shares
+
+A Google Sheet or CSV link, a REST API and a feed refresh, show their state and offer their menu the same way:
+
+- Listing: `CollectionSource.web` (`shared/properties/cmsSources/collectionSource.ts`) is
+  `{ url: string (https), fetchedAtMs: number | undefined, stale: boolean }` for every web kind and absent for the
+  others. The host reads it from each kind's own cache (`electron/content/sources/webRefresh.ts`
+  `webSourceInfoOf`): the sheet's state file, the REST cache's `failedAtMs`, the feed's rows file plus a failure
+  note (`.stacki/preview/sources/<collection>.refresh-failed.json`, removed after a Refresh that works).
+- Limit: one Refresh per source per 30 s (`WEB_REFRESH_LIMITS.refreshIntervalMsMin`, `claimRefreshTurn`), refused
+  with `cmsSources.refresh.tooSoon` whatever the kind; an add or an edit that fetches counts as the latest turn.
+- Panel: one Refresh path (`src/features/cms/sources/sourceRefresh.ts`), one header
+  (`sources/web/WebSourceTools.tsx`: the "Not updated" tag while stale, Refresh with "Last fetched …", the menu) and
+  one menu (`sources/web/WebSourceMenu.tsx`: Open, the kind's change, Remove source…). Where this window cannot
+  fetch (`canFetchWebSources` false in Studio; the REST channel missing) Refresh, the change and Remove are off and
+  the tooltip says `cmsSources.web.desktopOnly`; the Add source row is listed, off, with the same tooltip.
+
 ### EmDash
 
 EmDash (the `emdash` package, an Astro-native CMS whose content Astro reads at request time through the `_emdash`

@@ -5,7 +5,6 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Sheets are fetched in Stacki Desktop. Open this site there to add or refresh one.',
   'cmsSheet.link.credentials': 'Take the user name and password out of the link. Only public links work here.',
   'cmsSheet.link.empty': 'Paste a link to a Google Sheet or a CSV file.',
   'cmsSheet.link.lookalike': 'That address only looks like Google Sheets. Copy the link from Share in Google Sheets.',
@@ -16,18 +15,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'That link is too long. Copy it again from Share in Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki doesn’t recognise this Google Sheets link. Copy it from Share in Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} hasn’t been fetched on this computer yet. Use Refresh.',
-  'cmsSheet.menu.label': 'Sheet options',
   'cmsSheet.menu.openGoogle': 'Open in Google Sheets',
-  'cmsSheet.menu.openLink': 'Open link',
   'cmsSheet.menu.replace': 'Replace link…',
   'cmsSheet.notASheet': '{collection} isn’t a sheet source Stacki added.',
   'cmsSheet.problem.movedAway': 'That link sends Stacki to another site, so Stacki doesn’t follow it.',
   'cmsSheet.problem.notFound': 'Google Sheets can’t find this sheet. Check the link.',
   'cmsSheet.problem.notShared': 'This sheet isn’t shared. Set it to ‘Anyone with the link can view’.',
   'cmsSheet.problem.webPage': 'That link opens a web page, not a CSV file.',
-  'cmsSheet.refresh.desktopTip': 'Refresh this sheet in Stacki Desktop. Showing the copy saved in your site.',
-  'cmsSheet.refresh.staleTag': 'Not updated',
-  'cmsSheet.refresh.wait': 'Refreshed a moment ago. Try again in {seconds} s.',
   'cmsSheet.refusal.addresses': 'Some rows in this sheet have no page address, or share one. Fix them in the sheet, then load it again.',
   'cmsSheet.refusal.columnsChanged': 'This sheet’s columns don’t match. Load it again, or use a sheet with the same columns.',
   'cmsSheet.refusal.unreadable': 'This sheet couldn’t be read as a table.',

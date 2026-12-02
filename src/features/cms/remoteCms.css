@@ -1428,7 +1428,10 @@
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  padding: 0 10px;
+  /* A locked long text (a feed post's words) keeps its paragraphs and wraps long words. */
+  padding: 7px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border-radius: 6px;
   background: var(--bg-hover);
   color: var(--text-dim);

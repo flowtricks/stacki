@@ -258,6 +258,7 @@ function dataBridge() {
     renameContentEntry: invoke('content:rename'),
     contentRemoteRead: invoke('content:remoteRead'),
     contentRemoteEdit: invoke('content:remoteEdit'),
+    restSourceRequest: invoke('cmsRest:request'),
     setCmsMeta: invoke('cms:setMeta'),
     onCmsChanged: (callback: () => void) => {
       const listener = () => callback();

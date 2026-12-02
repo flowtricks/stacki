@@ -23,9 +23,3 @@
 .sheet-link-tab {
   color: var(--text-faint);
 }
-.sheet-step .sheet-snapshot {
-  display: block;
-}
-.sheet-step .sheet-snapshot .ui-switch-row {
-  min-height: 30px;
-}

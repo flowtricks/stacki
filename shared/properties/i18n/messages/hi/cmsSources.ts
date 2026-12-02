@@ -119,7 +119,8 @@ export const messages = {
   'cmsSources.refresh.nothing': 'रीफ़्रेश करने को कुछ नहीं है। ये पंक्तियाँ आपकी साइट की फ़ाइलों में हैं।',
   'cmsSources.refresh.running': 'रीफ़्रेश हो रहा है…',
   'cmsSources.refresh.stale': 'अपडेट नहीं हो सका। {time} का डेटा दिख रहा है।',
-  'cmsSources.refresh.updated': '{time} को अपडेट किया गया',
+  'cmsSources.refresh.tooSoon': 'यह सोर्स अभी-अभी रीफ़्रेश हुआ है। {seconds} सेकंड बाद दोबारा कोशिश करें।',
+  'cmsSources.refresh.updated': 'अंतिम बार प्राप्त किया गया {time}',
   'cmsSources.refusal.addressProblems':
     '{subject} की कुछ पंक्तियों में पेज का पता नहीं है, या वे एक ही पता साझा करती हैं। उन्हें ठीक करें, फिर दोबारा कोशिश करें।',
   'cmsSources.refusal.alreadyAdded': 'यह फ़ाइल आपके CMS में पहले से {subject} के रूप में है।',
@@ -168,4 +169,9 @@ export const messages = {
   'cmsSources.undo.columns': 'कॉलम बदलें',
   'cmsSources.undo.remove': 'सोर्स हटाएँ',
   'cmsSources.undo.table': 'टेबल बदलें',
+  'cmsSources.web.desktopOnly': 'Stacki Desktop में उपलब्ध है',
+  'cmsSources.web.menu': 'सोर्स के विकल्प',
+  'cmsSources.web.openLink': 'लिंक खोलें',
+  'cmsSources.web.remove': 'सोर्स हटाएँ…',
+  'cmsSources.web.staleTag': 'अपडेट नहीं हुई',
 } as const satisfies CatalogOf<MessageKey>;

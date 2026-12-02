@@ -35,6 +35,7 @@ import { previewOfTable } from '../csvProjectFiles';
 import { planRevision, shownPlan, type PlanContext, type Planned } from '../csvSourcePlan';
 import { csvProblemText, planProblem } from '../csvSourceService';
 import { recordStep, writeStep, type FileChange } from '../sourceSteps';
+import { claimRefreshTurn } from '../webRefresh';
 import { fetchSheetText, type FetchedSheet, type SheetFetchProblem } from './sheetFetch';
 import { sheetSourceOptions } from './sheetListing';
 import { planAddSheet, planRemoveSheet, planReplaceSheetLink } from './sheetSourcePlan';
@@ -154,30 +155,13 @@ export function sheetSourceService(projectPath: string, host: SheetSourceHost): 
 
 // --- refresh ---------------------------------------------------------------------------------
 
-// When each source was last fetched in this process, by project and collection: one fetch per 30 s each.
-const lastAttempts = new Map<string, number>();
-const ATTEMPTS_TRACKED_MAX = 256;
-
 async function refreshSheet(projectPath: string, host: SheetSourceHost, collection: string): Promise<SheetRefreshed> {
   const options = await optionsOf(host, projectPath, collection);
   if (host.fetcher === undefined) {
-    throw new DescribedError(described('cmsSheet.desktopOnly'));
+    throw new DescribedError(described('cmsSources.web.desktopOnly'));
   }
-  const key = `${projectPath}\0${collection}`;
-  const nowMs = host.now();
-  const last = lastAttempts.get(key);
-  if (last !== undefined && nowMs - last < SHEET_SOURCE_LIMITS.refreshIntervalMsMin) {
-    const seconds = Math.ceil((SHEET_SOURCE_LIMITS.refreshIntervalMsMin - (nowMs - last)) / 1000);
-    throw new DescribedError(described('cmsSheet.refresh.wait', { seconds }));
-  }
-  lastAttempts.delete(key);
-  lastAttempts.set(key, nowMs);
-  for (const oldest of lastAttempts.keys()) {
-    if (lastAttempts.size <= ATTEMPTS_TRACKED_MAX) {
-      break;
-    }
-    lastAttempts.delete(oldest);
-  }
+  // One fetch per source per 30 s, refused with the sentence every web kind uses (webRefresh.ts).
+  claimRefreshTurn(projectPath, collection, host.now());
   const link = linkOf(options.url);
   let sheet: FetchedSheet;
   try {
@@ -217,7 +201,7 @@ async function fetchedSheet(host: SheetSourceHost, link: SheetLink, reuse: 'kept
     return held;
   }
   if (host.fetcher === undefined) {
-    throw new DescribedError(described('cmsSheet.desktopOnly'));
+    throw new DescribedError(described('cmsSources.web.desktopOnly'));
   }
   const result = await fetchSheetText(host.fetcher, link, host.now);
   if (!result.ok) {

@@ -119,7 +119,8 @@ export const messages = {
   'cmsSources.refresh.nothing': 'Nothing to refresh. These rows are in your site’s files.',
   'cmsSources.refresh.running': 'Refreshing…',
   'cmsSources.refresh.stale': 'Couldn’t update. Showing data from {time}.',
-  'cmsSources.refresh.updated': 'Updated {time}',
+  'cmsSources.refresh.tooSoon': 'This source was just refreshed. Try again in {seconds} seconds.',
+  'cmsSources.refresh.updated': 'Last fetched {time}',
   'cmsSources.refusal.addressProblems': 'Some rows in {subject} have no page address, or share one. Fix them, then try again.',
   'cmsSources.refusal.alreadyAdded': 'This file is already in your CMS as {subject}.',
   'cmsSources.refusal.changed': 'Your site changed while this was open. Review the changes again.',
@@ -167,6 +168,11 @@ export const messages = {
   'cmsSources.undo.columns': 'Change columns',
   'cmsSources.undo.remove': 'Remove source',
   'cmsSources.undo.table': 'Edit table',
+  'cmsSources.web.desktopOnly': 'Works in Stacki Desktop',
+  'cmsSources.web.menu': 'Source options',
+  'cmsSources.web.openLink': 'Open link',
+  'cmsSources.web.remove': 'Remove source…',
+  'cmsSources.web.staleTag': 'Not updated',
 } as const satisfies CatalogOf<`cmsSources.${string}`>;
 
 export type MessageKey = keyof typeof messages;

@@ -6,6 +6,7 @@ import { isCmsSourceKind, sourceDescriptor, type CmsSourceKind } from './sourceK
 
 export const COLLECTION_SOURCE_LIMITS = {
   detailCharsMax: 300,
+  urlCharsMax: 2048,
   rowsCountMax: 1_000_000,
 } as const satisfies Record<string, number>;
 
@@ -32,6 +33,18 @@ export interface CollectionSource {
   readonly skippedRows: number;
   /** A CSV source's page address field: its column cannot be removed, and its values stay addresses. */
   readonly addressField?: string | undefined;
+  /** A web source's address, when its rows were last fetched, and whether the last refresh failed since. */
+  readonly web?: WebSourceInfo | undefined;
+}
+
+/** One shape for every web kind (sheet link, API, feed), so Refresh, its tooltip and the stale tag behave alike. */
+export interface WebSourceInfo {
+  /** The https address the source reads (never a key: those stay in `.env`). */
+  readonly url: string;
+  /** When the rows the table shows were fetched (ms since 1970); undefined when never fetched here. */
+  readonly fetchedAtMs: number | undefined;
+  /** Whether the last refresh failed after that fetch: the rows shown are older than the source. */
+  readonly stale: boolean;
 }
 
 /** The access a kind has when nothing about the collection's current state takes it away. */
@@ -68,9 +81,36 @@ export function parseCollectionSource(input: unknown): CollectionSource {
   ) {
     throw new Error('Invalid address field.');
   }
-  const parsed: CollectionSource = addressField === undefined ? { kind, access, skippedRows } : { kind, access, skippedRows, addressField };
+  const web = value['web'] === undefined ? undefined : parseWebInfo(value['web']);
+  const parsed: CollectionSource = {
+    kind,
+    access,
+    skippedRows,
+    ...(addressField === undefined ? {} : { addressField }),
+    ...(web === undefined ? {} : { web }),
+  };
   assert(parsed.skippedRows <= COLLECTION_SOURCE_LIMITS.rowsCountMax, 'A parsed source keeps its bound');
   return parsed;
+}
+
+function parseWebInfo(input: unknown): WebSourceInfo {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new Error('Expected a web source.');
+  }
+  const value: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(input));
+  const url = value['url'];
+  const fetchedAtMs = value['fetchedAtMs'];
+  if (typeof url !== 'string' || url.length > COLLECTION_SOURCE_LIMITS.urlCharsMax || !/^https:\/\//i.test(url)) {
+    throw new Error('A web source has an https address.');
+  }
+  if (fetchedAtMs !== undefined && (typeof fetchedAtMs !== 'number' || !Number.isSafeInteger(fetchedAtMs) || fetchedAtMs <= 0)) {
+    throw new Error('Invalid fetch time.');
+  }
+  const stale = value['stale'];
+  if (typeof stale !== 'boolean') {
+    throw new Error('Expected whether the rows are stale.');
+  }
+  return { url, fetchedAtMs, stale };
 }
 
 function parseAccess(input: unknown): SourceAccess {

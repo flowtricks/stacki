@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Sheet diambil di Stacki Desktop. Buka situs ini di sana untuk menambah atau menyegarkannya.',
   'cmsSheet.link.credentials': 'Hapus nama pengguna dan kata sandi dari tautan. Hanya tautan publik yang berfungsi di sini.',
   'cmsSheet.link.empty': 'Tempel tautan ke Google Sheet atau file CSV.',
   'cmsSheet.link.lookalike': 'Alamat itu hanya mirip Google Sheets. Salin tautan dari Bagikan di Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Tautan itu terlalu panjang. Salin lagi dari Bagikan di Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki tidak mengenali tautan Google Sheets ini. Salin dari Bagikan di Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} belum diambil di komputer ini. Gunakan Segarkan.',
-  'cmsSheet.menu.label': 'Opsi sheet',
   'cmsSheet.menu.openGoogle': 'Buka di Google Sheets',
-  'cmsSheet.menu.openLink': 'Buka tautan',
   'cmsSheet.menu.replace': 'Ganti tautan…',
   'cmsSheet.notASheet': '{collection} bukan sumber sheet yang ditambahkan Stacki.',
   'cmsSheet.problem.movedAway': 'Tautan itu mengarahkan Stacki ke situs lain, jadi Stacki tidak mengikutinya.',
   'cmsSheet.problem.notFound': 'Google Sheets tidak dapat menemukan sheet ini. Periksa tautannya.',
   'cmsSheet.problem.notShared': 'Sheet ini belum dibagikan. Atur ke “Siapa saja yang memiliki link”.',
   'cmsSheet.problem.webPage': 'Tautan itu membuka halaman web, bukan file CSV.',
-  'cmsSheet.refresh.desktopTip': 'Segarkan sheet ini di Stacki Desktop. Menampilkan salinan yang tersimpan di situs Anda.',
-  'cmsSheet.refresh.staleTag': 'Belum diperbarui',
-  'cmsSheet.refresh.wait': 'Baru saja disegarkan. Coba lagi dalam {seconds} dtk.',
   'cmsSheet.refusal.addresses': 'Beberapa baris di sheet ini tidak punya alamat halaman, atau memakai alamat yang sama. Perbaiki di sheet, lalu muat lagi.',
   'cmsSheet.refusal.columnsChanged': 'Kolom sheet ini tidak cocok. Muat lagi, atau gunakan sheet dengan kolom yang sama.',
   'cmsSheet.refusal.unreadable': 'Sheet ini tidak bisa dibaca sebagai tabel.',

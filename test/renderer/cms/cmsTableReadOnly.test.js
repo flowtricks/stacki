@@ -185,7 +185,8 @@ test('the Read-only marker says why; a local Refresh has nothing to refresh', as
 });
 
 test('a web source’s failed refresh turns stale with a toast; an errored source marks the marker', async () => {
-  const { root } = await mount({ ...READ('rest-api', 'These rows come from the web. Change them where they live.'), errored: true });
+  // A web kind whose driver has not landed yet: its refresh fails and the table keeps its rows.
+  const { root } = await mount({ ...READ('sheet-link', 'These rows come from the web. Change them where they live.'), errored: true });
   try {
     assert.ok(document.querySelector('.cms-source-read-only.is-errored'), 'the errored state is marked');
     const refresh = document.querySelector('.cms-source-refresh');
@@ -194,6 +195,22 @@ test('a web source’s failed refresh turns stale with a toast; an errored sourc
     await waitFor({ what: 'the stale state', read: async () => (await settle(), refresh.className), until: (name) => name.includes('is-stale') });
     assert.equal(refresh.getAttribute('title'), 'Couldn’t update. Showing the last rows.');
     assert.equal(toastNotices()[0].kind, 'error');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('an API source’s Refresh is off where the window has no channel for it (Studio), and says so', async () => {
+  const { root } = await mount(READ('rest-api', 'These rows come from the web. Change them where they live.'));
+  try {
+    const refresh = document.querySelector('.cms-source-refresh');
+    // A disabled button takes no pointer, so its tooltip sits on the wrapper around it, never in its own title.
+    const anchor = refresh.closest('.tip-anchor');
+    const tip = document.getElementById(anchor?.getAttribute('aria-describedby') ?? '')?.textContent;
+    assert.equal(tip, 'Not fetched yet. Works in Stacki Desktop');
+    assert.equal(refresh.getAttribute('title'), null);
+    assert.equal(refresh.disabled, true);
+    assert.equal(document.querySelector('button[aria-label="Source options"]') === null, true, 'no Edit connection or Remove without the channel');
   } finally {
     await act(async () => root.unmount());
   }

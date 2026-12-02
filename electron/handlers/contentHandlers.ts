@@ -21,6 +21,7 @@ import { described } from '../../shared/properties/i18n/messageRef';
 import { errorMessage, toPosix } from '../lib/mainHelpers';
 import { collectionOf } from './cmsFiles';
 import type { MainHost } from './mainHost';
+import type { FeedNetwork } from '../content/sources/feed/feedSourceService';
 
 /** What the content handlers ask of the running preview. */
 export interface ContentPreview {
@@ -28,6 +29,8 @@ export interface ContentPreview {
   readonly restartForNewContentConfig: (devUrl: string) => Promise<boolean>;
   /** The dev server previewing this project, if one runs: a sheet source's Refresh asks it to sync again. */
   readonly devUrlOf?: (projectPath: string) => string | undefined;
+  /** Fetching feeds for a project's feed sources: Desktop only. Studio's server passes none and shows saved posts. */
+  readonly feedNetwork?: ((projectPath: string) => FeedNetwork) | undefined;
 }
 
 export function registerContentHandlers(host: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>, preview: ContentPreview): void {
@@ -51,6 +54,7 @@ function registerContentRemoteHandlers(
       runParser: (collection, text) => runCollectionParser(projectPath, { collection, text }),
       sheetFetch: safeFetch,
       refreshDevServer: (loaders) => refreshDevLoaders(preview.devUrlOf?.(projectPath), loaders),
+      feedNetwork: preview.feedNetwork?.(projectPath),
     });
   ipcMain.handle('content:remoteRead', async (_event, { projectPath, request }) => answered(() => readRemote(service(projectPath), request)));
   ipcMain.handle('content:remoteEdit', async (_event, { projectPath, request }) => {
@@ -81,6 +85,8 @@ function readRemote(service: AstroRemoteService, request: AstroRemoteRead): Prom
       return service.sourcePlan(request.plan);
     case 'sheetRead':
       return service.sheetRead(request.request);
+    case 'feed':
+      return service.feedRead(request.request);
     default: {
       const exhaustive: never = request;
       return exhaustive;
@@ -112,6 +118,8 @@ function editRemote(service: AstroRemoteService, request: AstroRemoteEdit): Prom
       return service.sourceRevert(request.token, request.direction);
     case 'sheetEdit':
       return service.sheetEdit(request.request);
+    case 'feed':
+      return service.feedEdit(request.request);
     default: {
       const exhaustive: never = request;
       return exhaustive;

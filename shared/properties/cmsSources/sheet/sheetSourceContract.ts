@@ -25,8 +25,6 @@ import type { CsvDelimiterChoice, CsvHeaderMode } from '../../dataSources/csv/cs
 import { SHEET_LINK_LIMITS, type SheetLink } from './sheetLink';
 
 export const SHEET_SOURCE_LIMITS = {
-  /** One fetch per source per 30 s in Stacki (plan: refreshIntervalMsMin); a second click waits. */
-  refreshIntervalMsMin: 30_000,
   /** How long a previewed sheet's text is kept for the review and the add, so both write what was shown. */
   fetchedKeptMsMax: 10 * 60_000,
   /** Previewed sheets kept at once, oldest dropped first. */

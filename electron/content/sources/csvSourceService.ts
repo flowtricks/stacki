@@ -6,6 +6,8 @@
 import path from 'node:path';
 
 import { assert } from '../../../shared/core/assert';
+// The plans this service makes (CsvPlanRequest); a sheet plans in sheet/sheetSourceService.ts, a REST API source in
+// rest/restSourcePlan.ts.
 import type {
   CsvPlanRequest,
   CsvGesture,

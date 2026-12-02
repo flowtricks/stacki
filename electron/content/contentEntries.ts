@@ -21,6 +21,8 @@ import * as ndjsonFormat from './formats/ndjson';
 import type { BuildCheck } from './sources/buildCheck';
 import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
 import { cellKinds, csvSourceEntries, csvSourceOptions, readCsvSource, type CsvSourceOptions } from './sources/csvTable';
+import { feedSourceListing } from './sources/feed/feedEntries';
+import { restListing } from './sources/rest/restRecognition';
 import { sheetSourceListing } from './sources/sheet/sheetListing';
 
 // Finding, reading and writing the entries of a content collection.
@@ -243,10 +245,23 @@ function* entriesSliced(projectPath: string, collection: ContentCollection): Sli
   if (loader.kind === 'file') {
     return fileEntries(projectPath, collection);
   }
-  // A Google Sheet or CSV link source lists the rows Stacki last fetched (sources/sheet/sheetListing.ts).
-  const sheet = loader.kind === 'custom' ? sheetSourceListing(projectPath, collection) : undefined;
-  if (sheet !== undefined) {
-    return sheet;
+  if (loader.kind === 'custom') {
+    // A Google Sheet or CSV link source lists the rows Stacki last fetched (sources/sheet/sheetListing.ts).
+    const sheet = sheetSourceListing(projectPath, collection);
+    if (sheet !== undefined) {
+      return sheet;
+    }
+    // A REST API source lists the rows it last fetched (its cache or snapshot), read-only; never by running its code.
+    const titleFields = titleFieldsOf(collection.schema);
+    const rest = restListing(projectPath, collection, (data, id) => entryTitleOf(data, { id, fields: titleFields }));
+    if (rest !== undefined) {
+      return rest;
+    }
+    // A feed source's posts are in a rows file Stacki wrote (sources/feed/feedEntries.ts).
+    const feed = feedSourceListing(projectPath, collection);
+    if (feed !== undefined) {
+      return feed;
+    }
   }
   return { entries: [], readOnly: true, ...readOnlyReason(collection) };
 }

@@ -120,6 +120,7 @@ import { CLAUDE_BILLING_PAYLOADS } from './claudeBillingChannel';
 import { AGENT_PAYLOADS } from './projectAgentChannels';
 import { parseEmDashInstallRequest } from '../properties/emdashInstall';
 import { parseModelRequest } from '../properties/voice/dictationModel';
+import { parseRestRequest } from '../properties/cmsSources/rest/restSourceContract';
 // Complete invoke-channel inventory. Every main-process listener receives the
 // parsed shape below; payload field names retain the existing renderer protocol.
 import { object, text, pathText, boolean, count, optional, nullable, list, dictionary, data, digest, record } from '../core/boundary';
@@ -451,6 +452,8 @@ export const IPC_PAYLOADS = {
   // The CMS panel's reads and edits of content collections, as a connected CMS's (astroContent.ts).
   'content:remoteEdit': object({ ...project, request: parseAstroRemoteEdit }),
   'content:remoteRead': object({ ...project, request: parseAstroRemoteRead }),
+  // A REST API source's own calls (Desktop only): the sample fetch and the add carry a typed key once.
+  'cmsRest:request': object({ ...project, request: parseRestRequest }),
   'content:renamePlan': object({ ...named, from: text, to: text }),
   // `index` is a position in getCollection's own order: the picker's entry pager
   // reads `stats[2]` as the page's code would.

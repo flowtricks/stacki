@@ -1,0 +1,84 @@
+/* The feed step: the address row, the settings row, and the first posts in a box of their own. Fills, never borders;
+   the posts box keeps its scrollbar's room so nothing shifts when they arrive. */
+.feed-step .csv-field-control input {
+  flex: 1;
+  min-width: 0;
+}
+.feed-options > .csv-field,
+.feed-options > .tip-anchor {
+  flex: 1;
+  min-width: 0;
+}
+.feed-preview-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.feed-preview-heading {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-preview-count {
+  flex: none;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.feed-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  list-style: none;
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+.feed-preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+}
+.feed-preview-item:nth-child(odd) {
+  background: var(--bg-hover);
+}
+.feed-preview-title {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-preview-meta {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.feed-preview-address {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-preview-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-dim);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

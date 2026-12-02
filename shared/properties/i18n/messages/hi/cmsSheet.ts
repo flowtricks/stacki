@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'शीट Stacki Desktop में लाई जाती हैं। शीट जोड़ने या रीफ़्रेश करने के लिए इस साइट को वहीं खोलें।',
   'cmsSheet.link.credentials': 'लिंक से यूज़र नेम और पासवर्ड हटाएँ। यहाँ सिर्फ़ सार्वजनिक लिंक काम करते हैं।',
   'cmsSheet.link.empty': 'Google Sheet या CSV फ़ाइल का लिंक पेस्ट करें।',
   'cmsSheet.link.lookalike': 'यह पता सिर्फ़ Google Sheets जैसा दिखता है। Google Sheets में “शेयर करें” से लिंक कॉपी करें।',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'यह लिंक बहुत लंबा है। इसे Google Sheets में “शेयर करें” से दोबारा कॉपी करें।',
   'cmsSheet.link.unknownSheetLink': 'Stacki इस Google Sheets लिंक को पहचान नहीं पा रहा। इसे Google Sheets में “शेयर करें” से कॉपी करें।',
   'cmsSheet.listing.notFetched': '{collection} अभी तक इस कंप्यूटर पर लाया नहीं गया है। रीफ़्रेश करें का इस्तेमाल करें।',
-  'cmsSheet.menu.label': 'शीट के विकल्प',
   'cmsSheet.menu.openGoogle': 'Google Sheets में खोलें',
-  'cmsSheet.menu.openLink': 'लिंक खोलें',
   'cmsSheet.menu.replace': 'लिंक बदलें…',
   'cmsSheet.notASheet': '{collection} Stacki का जोड़ा हुआ शीट सोर्स नहीं है।',
   'cmsSheet.problem.movedAway': 'यह लिंक Stacki को किसी दूसरी साइट पर भेजता है, और Stacki उसे फ़ॉलो नहीं करता।',
   'cmsSheet.problem.notFound': 'Google Sheets को यह शीट नहीं मिल रही। लिंक जाँचें।',
   'cmsSheet.problem.notShared': 'यह शीट साझा नहीं की गई है। इसे “लिंक वाला कोई भी व्यक्ति” (व्यूअर) पर सेट करें।',
   'cmsSheet.problem.webPage': 'यह लिंक CSV फ़ाइल नहीं, एक वेब पेज खोलता है।',
-  'cmsSheet.refresh.desktopTip': 'इस शीट को Stacki Desktop में रीफ़्रेश करें। आपकी साइट में सेव की गई कॉपी दिख रही है।',
-  'cmsSheet.refresh.staleTag': 'अपडेट नहीं हुई',
-  'cmsSheet.refresh.wait': 'अभी-अभी रीफ़्रेश हुई है। {seconds} सेकंड बाद फिर कोशिश करें।',
   'cmsSheet.refusal.addresses': 'इस शीट की कुछ पंक्तियों में पेज का पता नहीं है, या वे एक ही पता साझा करती हैं। शीट में ठीक करें, फिर उसे दोबारा लोड करें।',
   'cmsSheet.refusal.columnsChanged': 'इस शीट के कॉलम मेल नहीं खाते। इसे दोबारा लोड करें, या वैसे ही कॉलम वाली शीट इस्तेमाल करें।',
   'cmsSheet.refusal.unreadable': 'इस शीट को टेबल की तरह पढ़ा नहीं जा सका।',

@@ -366,6 +366,10 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     projectPath: '/site',
     request: { operation: 'documents', collection: 'blog' },
   },
+  'cmsRest:request': {
+    projectPath: '/site',
+    request: { operation: 'refresh', collection: 'products' },
+  },
   'content:remoteEdit': {
     projectPath: '/site',
     request: { operation: 'createCollection', name: 'Blog posts' },

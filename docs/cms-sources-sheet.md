@@ -14,7 +14,7 @@ no Stacki. Owner decisions this follows (plan `cms-new-sources-plan.md`): read-o
 | After loading | The link's kind as a quiet chip (Google Sheet + tab, Published Google Sheet, CSV file on host; the tab's tooltip says how to use another tab), then the CSV step's own controls: delimiter, header row, page address column, collection name, column types over the first 20 rows. |
 | Save a copy in the project | On by default. Tooltip: the rows are kept in `src/data/<name>.snapshot.csv` so a build works when the sheet can't be reached; Stacki updates it on each refresh. |
 | Review changes | Every file as highlighted code: the content config, `src/loaders/table-file.ts`, `src/loaders/sheet-link.ts`, the saved copy (its first 21 lines). Add writes exactly that, as one undo step. |
-| Table header | Read-only marker, **Refresh** (tooltip: "Updated 5 minutes ago"), a quiet **Not updated** tag after a failed attempt (tooltip: "Couldn't update. Showing data from 2 h ago."), and a **…** menu: Open in Google Sheets (Open link for a CSV link), Replace link…, Remove source. |
+| Table header | Read-only marker, **Refresh** (tooltip: "Last fetched 5 minutes ago"), a quiet **Not updated** tag after a failed attempt (tooltip: "Couldn't update. Showing data from 2 h ago."), and a **…** menu: Open in Google Sheets (Open link for a CSV link), Replace link…, Remove source…, the same for every web kind. |
 | Studio | The same table from the saved copy; Refresh is off with the tooltip "Refresh this sheet in Stacki Desktop." Adding a sheet says the same as a toast. |
 
 Every refusal is a toast with one plain sentence (`cmsSheet.*`, `safeFetch.*`, 18 languages). Nothing is appended
@@ -57,8 +57,9 @@ everything). Redirects are followed here by hand (at most 3) under the loader's 
 What a preview fetched is kept in main memory for 10 minutes (at most 8 sheets), keyed by the fetched address, so the
 review and the add write exactly the rows the person saw without fetching again. The panel never sends rows.
 
-**Refresh** (`sheetEdit` `refresh`): at most **one fetch per source per 30 s** (`SHEET_SOURCE_LIMITS.refreshIntervalMsMin`,
-the plan's `refreshIntervalMsMin`); a second click gets "Refreshed a moment ago. Try again in N s." A good fetch is read
+**Refresh** (`sheetEdit` `refresh`): at most **one fetch per source per 30 s**, the limit every web kind shares
+(`electron/content/sources/webRefresh.ts`); a second click gets "This source was just refreshed. Try again in N
+seconds." A good fetch is read
 as the build will read it (same codec, ids, address checks), then kept: `.stacki/preview/sources/<name>.csv` (this
 computer's cache, Git-ignored), `.stacki/preview/sources/<name>.json` (fetched-at and failed-at times), and the saved
 copy when the source keeps one (rewritten only when its text changed; never part of an undo step, never deleted). Then

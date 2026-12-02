@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': '表格需要在 Stacki Desktop 中获取。请在 Stacki Desktop 中打开此网站来添加或刷新。',
   'cmsSheet.link.credentials': '请从链接中去掉用户名和密码。这里只能使用公开链接。',
   'cmsSheet.link.empty': '请粘贴 Google Sheet 或 CSV 文件的链接。',
   'cmsSheet.link.lookalike': '这个地址只是看起来像 Google Sheets。请在 Google Sheets 的“共享”中复制链接。',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': '链接太长了。请在 Google Sheets 的“共享”中重新复制。',
   'cmsSheet.link.unknownSheetLink': 'Stacki 无法识别这个 Google Sheets 链接。请在 Google Sheets 的“共享”中复制。',
   'cmsSheet.listing.notFetched': '{collection} 尚未在这台电脑上获取。请使用“刷新”。',
-  'cmsSheet.menu.label': '表格选项',
   'cmsSheet.menu.openGoogle': '在 Google Sheets 中打开',
-  'cmsSheet.menu.openLink': '打开链接',
   'cmsSheet.menu.replace': '更换链接…',
   'cmsSheet.notASheet': '{collection} 不是 Stacki 添加的表格数据源。',
   'cmsSheet.problem.movedAway': '这个链接会把 Stacki 带到另一个网站，而 Stacki 不会跟随。',
   'cmsSheet.problem.notFound': 'Google Sheets 找不到这个表格。请检查链接。',
   'cmsSheet.problem.notShared': '这个表格尚未共享。请将它设为“知道链接的任何人”（查看者）。',
   'cmsSheet.problem.webPage': '这个链接打开的是网页，而不是 CSV 文件。',
-  'cmsSheet.refresh.desktopTip': '请在 Stacki Desktop 中刷新此表格。当前显示的是网站中保存的副本。',
-  'cmsSheet.refresh.staleTag': '未更新',
-  'cmsSheet.refresh.wait': '刚刚已刷新。请在 {seconds} 秒后重试。',
   'cmsSheet.refusal.addresses': '这个表格中有些行没有页面地址，或地址重复。请在表格中修正，然后重新加载。',
   'cmsSheet.refusal.columnsChanged': '这个表格的列不匹配。请重新加载，或改用列相同的表格。',
   'cmsSheet.refusal.unreadable': '无法将这个表格作为数据表读取。',

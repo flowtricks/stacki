@@ -77,6 +77,9 @@ export const TEST_SUITES: Readonly<Record<string, SuiteOptions>> = {
   // Samples pixels around an overlay frame composited by real Chromium, which only Electron has.
   'test/electron/handlers/appFrameTransparency.test.js': { runner: 'electron' },
   'test/scripts/build/buildLayout.test.ts': { build: 'renderer' },
+  // Checks that dist/renderer/index.html exists, which only the renderer bundle (vite) writes; named alone, the
+  // suite failed on a tree that had only the runtime build. The full gate always built it, so CI never saw this.
+  'test/electron/lib/runtimePaths.test.js': { build: 'renderer' },
   'test/renderer/app/viteModules.test.ts': { nodeArguments: ['--experimental-vm-modules'] },
   'test/renderer/content/contentFields.test.js': { nodeArguments: QUIET_TYPELESS },
   'test/renderer/variables/fluid.test.js': { nodeArguments: QUIET_TYPELESS },

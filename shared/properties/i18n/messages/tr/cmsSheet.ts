@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'Tablolar Stacki Desktop’ta alınır. Eklemek veya yenilemek için bu siteyi orada açın.',
   'cmsSheet.link.credentials': 'Kullanıcı adını ve parolayı bağlantıdan kaldırın. Burada yalnızca herkese açık bağlantılar çalışır.',
   'cmsSheet.link.empty': 'Bir Google Sheet veya CSV dosyasının bağlantısını yapıştırın.',
   'cmsSheet.link.lookalike': 'Bu adres yalnızca Google Sheets’e benziyor. Bağlantıyı Google Sheets’te Paylaş’tan kopyalayın.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'Bu bağlantı çok uzun. Google Sheets’te Paylaş’tan yeniden kopyalayın.',
   'cmsSheet.link.unknownSheetLink': 'Stacki bu Google Sheets bağlantısını tanımıyor. Google Sheets’te Paylaş’tan kopyalayın.',
   'cmsSheet.listing.notFetched': '{collection} bu bilgisayarda henüz alınmadı. Yenile’yi kullanın.',
-  'cmsSheet.menu.label': 'Tablo seçenekleri',
   'cmsSheet.menu.openGoogle': 'Google Sheets’te aç',
-  'cmsSheet.menu.openLink': 'Bağlantıyı aç',
   'cmsSheet.menu.replace': 'Bağlantıyı değiştir…',
   'cmsSheet.notASheet': '{collection}, Stacki’nin eklediği bir tablo kaynağı değil.',
   'cmsSheet.problem.movedAway': 'Bu bağlantı Stacki’yi başka bir siteye yönlendiriyor, bu yüzden Stacki izlemez.',
   'cmsSheet.problem.notFound': 'Google Sheets bu tabloyu bulamıyor. Bağlantıyı kontrol edin.',
   'cmsSheet.problem.notShared': 'Bu tablo paylaşılmamış. “Bağlantıya sahip olan herkes” olarak ayarlayın.',
   'cmsSheet.problem.webPage': 'Bu bağlantı bir CSV dosyası değil, bir web sayfası açıyor.',
-  'cmsSheet.refresh.desktopTip': 'Bu tabloyu Stacki Desktop’ta yenileyin. Sitenizde kayıtlı kopya gösteriliyor.',
-  'cmsSheet.refresh.staleTag': 'Güncellenmedi',
-  'cmsSheet.refresh.wait': 'Az önce yenilendi. {seconds} sn sonra tekrar deneyin.',
   'cmsSheet.refusal.addresses': 'Bu tablodaki bazı satırların sayfa adresi yok ya da aynı adresi paylaşıyor. Bunları tabloda düzeltip yeniden yükleyin.',
   'cmsSheet.refusal.columnsChanged': 'Bu tablonun sütunları eşleşmiyor. Yeniden yükleyin ya da aynı sütunlara sahip bir tablo kullanın.',
   'cmsSheet.refusal.unreadable': 'Bu tablo bir tablo olarak okunamadı.',

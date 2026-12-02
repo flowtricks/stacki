@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
-  'cmsSheet.desktopOnly': 'גיליונות נטענים ב-Stacki Desktop. פתחו שם את האתר כדי להוסיף גיליון או לרענן אותו.',
   'cmsSheet.link.credentials': 'הסירו מהקישור את שם המשתמש והסיסמה. כאן עובדים רק קישורים ציבוריים.',
   'cmsSheet.link.empty': 'הדביקו קישור ל-Google Sheet או לקובץ CSV.',
   'cmsSheet.link.lookalike': 'הכתובת הזו רק נראית כמו Google Sheets. העתיקו את הקישור מ״שיתוף״ ב-Google Sheets.',
@@ -14,18 +13,13 @@ export const messages = {
   'cmsSheet.link.tooLong': 'הקישור ארוך מדי. העתיקו אותו שוב מ״שיתוף״ ב-Google Sheets.',
   'cmsSheet.link.unknownSheetLink': 'Stacki לא מזהה את קישור Google Sheets הזה. העתיקו אותו מ״שיתוף״ ב-Google Sheets.',
   'cmsSheet.listing.notFetched': '{collection} עדיין לא נטען במחשב הזה. השתמשו ברענון.',
-  'cmsSheet.menu.label': 'אפשרויות הגיליון',
   'cmsSheet.menu.openGoogle': 'פתיחה ב-Google Sheets',
-  'cmsSheet.menu.openLink': 'פתיחת הקישור',
   'cmsSheet.menu.replace': 'החלפת הקישור…',
   'cmsSheet.notASheet': '{collection} אינו מקור גיליון ש-Stacki הוסיף.',
   'cmsSheet.problem.movedAway': 'הקישור הזה מפנה את Stacki לאתר אחר, ו-Stacki לא עוקב אחרי ההפניה.',
   'cmsSheet.problem.notFound': 'Google Sheets לא מוצא את הגיליון הזה. בדקו את הקישור.',
   'cmsSheet.problem.notShared': 'הגיליון הזה לא משותף. הגדירו אותו ל“כל מי שיש לו את הקישור” (צופה).',
   'cmsSheet.problem.webPage': 'הקישור הזה פותח דף אינטרנט ולא קובץ CSV.',
-  'cmsSheet.refresh.desktopTip': 'רעננו את הגיליון הזה ב-Stacki Desktop. מוצג העותק ששמור באתר שלכם.',
-  'cmsSheet.refresh.staleTag': 'לא מעודכן',
-  'cmsSheet.refresh.wait': 'הגיליון רוענן הרגע. נסו שוב בעוד {seconds} שנ׳.',
   'cmsSheet.refusal.addresses': 'לחלק מהשורות בגיליון הזה אין כתובת עמוד, או שהן חולקות כתובת. מתקנים בגיליון וטוענים אותו שוב.',
   'cmsSheet.refusal.columnsChanged': 'העמודות של הגיליון הזה לא תואמות. טענו אותו שוב, או השתמשו בגיליון עם אותן עמודות.',
   'cmsSheet.refusal.unreadable': 'לא ניתן היה לקרוא את הגיליון הזה כטבלה.',

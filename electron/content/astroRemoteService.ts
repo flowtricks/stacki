@@ -68,6 +68,9 @@ import { csvSourceService } from './sources/csvSourceService';
 import { sheetSourceService } from './sources/sheet/sheetSourceService';
 import type { SheetEdit, SheetPreview, SheetRead, SheetRefreshed, SheetStatus } from '../../shared/properties/cmsSources/sheet/sheetSourceContract';
 import type { SafeFetch } from '../lib/safeFetch/safeFetch';
+import { planRestSource } from './sources/rest/restSourcePlan';
+import { feedSourceService, type FeedNetwork, type FeedSourceService } from './sources/feed/feedSourceService';
+import type { FeedEditRequest, FeedPreview, FeedReadRequest, FeedRefreshAnswer } from '../../shared/properties/cmsSources/feedSourceContract';
 import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
@@ -99,6 +102,9 @@ export interface AstroRemoteService {
   /** A Google Sheet or CSV link source's preview and status, and its edits (sources/sheet/sheetSourceService.ts). */
   readonly sheetRead: (request: SheetRead) => Promise<SheetPreview | SheetStatus>;
   readonly sheetEdit: (request: SheetEdit) => Promise<SourceStep | SheetRefreshed>;
+  /** A feed source's reads and changes (cmsSources/feedSourceContract.ts, sources/feed/feedSourceService.ts). */
+  readonly feedRead: (request: FeedReadRequest) => Promise<FeedPreview>;
+  readonly feedEdit: (request: FeedEditRequest) => Promise<SourceStep | FeedRefreshAnswer>;
 }
 
 /**
@@ -121,6 +127,8 @@ export interface AstroRemoteHost {
   readonly sheetFetch?: SafeFetch;
   /** Asks the project's running dev server to sync these loaders' collections again (Desktop main). */
   readonly refreshDevServer?: (loaders: readonly string[]) => Promise<void>;
+  /** Fetching feeds (Desktop only); absent, a feed source shows its saved posts and every fetch is refused in words. */
+  readonly feedNetwork?: FeedNetwork | undefined;
 }
 
 export interface AstroContentConfig {
@@ -184,6 +192,10 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     collections: async () => (await host.readConfig()).collections,
     documentId,
   });
+  const feeds = feedSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    network: host.feedNetwork,
+  });
   // A CSV source's rows change through its own gestures, which check page addresses and keep the file's layout.
   const csvSource = (collection: Collection) => csvSourceOptions(collection.loader) !== undefined;
   const document = async (id: string) => {
@@ -191,7 +203,14 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     const collections = await editable();
     const targets = await referenceTargets(projectPath, collection, collections);
     const records = recordsOf(projectPath, collections);
-    return documentOf(projectPath, { collection, entry, targets, records });
+    const opened = documentOf(projectPath, { collection, entry, targets, records });
+    // A read-only source's item opens with every field locked: shown as it reads, never offered for an edit the
+    // source would refuse (a feed post's words are plain text, shown as text).
+    const source = collectionSourceOf(projectPath, collection, listEntries(projectPath, collection));
+    if (source?.access.kind !== 'read') {
+      return opened;
+    }
+    return { ...opened, fields: opened.fields.map((field) => ({ ...field, readOnly: 'always' as const })) };
   };
   return {
     collections: async () => (await editable()).flatMap(collectionSummary(projectPath)),
@@ -252,17 +271,46 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     sourceStart: () => sources.start(),
     tablePreview: async (request) => sources.preview(request),
     sourcePlan: async (request) => {
-      if (request.kind === 'add-sheet' || request.kind === 'replace-sheet-link') {
-        return sheets.plan(request);
+      switch (request.kind) {
+        case 'add-sheet':
+        case 'replace-sheet-link':
+          return sheets.plan(request);
+        case 'add-rest':
+        case 'edit-rest':
+        case 'remove-rest':
+          // A REST API source plans by names only; adding it writes on Desktop's own channel (restSourceHandlers.ts).
+          return planRestSource(projectPath, request, async () => (await host.readConfig()).collections);
+        case 'add-feed':
+        case 'replace-feed':
+          return feeds.plan(request);
+        case 'add-csv':
+          return sources.plan(request);
+        case 'remove':
+          // Removing a source is the plan of the kind it is.
+          if (await sheets.owns(request.collection)) {
+            return sheets.plan(request);
+          }
+          if (await feeds.owns(request.collection)) {
+            return feeds.plan(request);
+          }
+          return sources.plan(request);
+        default: {
+          const exhaustive: never = request;
+          return exhaustive;
+        }
       }
-      // Removing a source is the plan of the kind it is.
-      if (request.kind === 'remove' && (await sheets.owns(request.collection))) {
-        return sheets.plan(request);
-      }
-      return sources.plan(request);
     },
     sourceAdd: (spec, revision) => sources.add(spec, revision),
-    sourceRemove: async (name, revision) => ((await sheets.owns(name)) ? sheets.remove(name, revision) : sources.remove(name, revision)),
+    sourceRemove: async (name, revision) => {
+      // Removing a source is the change of the kind it is.
+      if (await sheets.owns(name)) {
+        return sheets.remove(name, revision);
+      }
+      if (await feeds.owns(name)) {
+        return feeds.remove(name, revision);
+      }
+      return sources.remove(name, revision);
+    },
     sheetRead: (request) => (request.kind === 'preview' ? sheets.preview(request.preview) : sheets.status(request.collection)),
     sheetEdit: (request) => sheets.edit(request),
     tableEdit: async (name, gesture) => {
@@ -273,6 +321,8 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       return sources.edit(collection, gesture);
     },
     sourceRevert: async (token, direction) => sources.revert(token, direction),
+    feedRead: (request) => feeds.preview(request.preview),
+    feedEdit: (request) => feedEdit(feeds, request),
     createCollection: async (name) => {
       const config = await host.readConfig();
       if (config.collections.some((collection) => collection.name === name)) {
@@ -822,4 +872,19 @@ function modified(projectPath: string, file: string): string {
 
 function preview(value: string): string {
   return value.slice(0, CMS_REMOTE_LIMITS.previewCharsMax);
+}
+
+function feedEdit(feeds: FeedSourceService, request: FeedEditRequest): Promise<SourceStep | FeedRefreshAnswer> {
+  switch (request.kind) {
+    case 'add':
+      return feeds.add(request.spec, request.revision);
+    case 'replace':
+      return feeds.replace(request.collection, request.url, request.revision);
+    case 'refresh':
+      return feeds.refresh(request.collection);
+    default: {
+      const exhaustive: never = request;
+      return exhaustive;
+    }
+  }
 }
