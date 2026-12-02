@@ -1,8 +1,10 @@
 // Goal: moving between entries in the CMS view never reports a problem that is not the selected
 // entry's own. Nothing red shows while an entry's read is outstanding, the form never empties, a
 // late answer for an earlier selection changes nothing, and a real problem still shows once the
-// entry has loaded and while typing. A problem is never a line in the form: the field is tinted and the reason is one toast,
-// captured here through the app's own subscription (a slug says it when the person tries to keep it, not on every keystroke).
+// entry has loaded and while typing. A problem is never a line in the form: the field's label turns red and a warning
+// mark ends its label row (fieldIssue.ts). An empty required field on an entry that exists says so with the mark alone,
+// no toast; a slug's reason is one toast, captured here through the app's own subscription, when the person tries to
+// keep it, not on every keystroke.
 // Method: the whole view is mounted against reads the test answers by hand. A Profiler snapshots
 // the DOM in every commit, because the bug lived for one commit that a check after `act` never
 // sees: the assertions read every frame, not just the last. The load state's rules are then
@@ -109,6 +111,7 @@ function fixture(documents, connection = ASTRO_CONTENT) {
     frames.push({
       lines: document.querySelectorAll('.remote-cms-problem').length,
       invalid: document.querySelectorAll('[aria-invalid="true"], .is-invalid').length,
+      marks: [...document.querySelectorAll('.field-issue-mark')].map((mark) => mark.closest('.props-field')?.querySelector('.prop-label')?.textContent ?? ''),
       values: [...document.querySelectorAll('.remote-cms-fields input, .remote-cms-fields textarea')].map((input) => input.value),
       form: form !== null,
       held: form?.hasAttribute('inert') === true,
@@ -173,6 +176,7 @@ function assertNothingReported(frames, toasts) {
   for (const frame of frames) {
     assert.equal(frame.lines, 0, `no problem line is appended: ${values(frame)}`);
     assert.equal(frame.invalid, 0, `no field is marked invalid: ${values(frame)}`);
+    assert.deepEqual(frame.marks, [], `no field shows the issue mark: ${values(frame)}`);
   }
 }
 
@@ -260,8 +264,9 @@ test('a value that really is missing says so once its entry has loaded, and not 
   await view.open(blank);
   assertNothingReported(view.frames, view.toasts);
   await view.answer(blank.id);
-  assert.deepEqual(view.toasts, ['heading is required'], 'said once, in a toast');
-  assert.ok(view.frames.at(-1).invalid > 0, 'the field is tinted');
+  assert.deepEqual(view.toasts, [], 'an entry already saved with it empty is not an alarm: no toast');
+  assert.deepEqual(view.frames.at(-1).marks, ['heading'], 'the field shows the issue mark');
+  assert.ok(view.frames.at(-1).invalid > 0, 'and is marked invalid for assistive technology');
   assert.equal(view.frames.at(-1).lines, 0, 'no line is appended under it');
   await view.close();
 });
@@ -273,25 +278,19 @@ test('a held entry keeps quiet about its own problems, which return with it', as
   await view.open(blank);
   await view.answerList();
   await view.answer(blank.id);
-  assert.deepEqual(view.toasts, ['heading is required']);
+  assert.deepEqual(view.frames.at(-1).marks, ['heading']);
   const shown = view.frames.length;
-  const said = view.toasts.length;
   await view.open(documents[1]);
   await view.answer(documents[1].id);
-  assertNothingReported(view.frames.slice(shown), view.toasts.slice(said));
+  assertNothingReported(view.frames.slice(shown), view.toasts);
   // Its own kept document shows at once, so its own problem may too.
   await view.open(blank);
   await view.answer(blank.id);
-  const again = view.toasts.slice(said);
-  assert.ok(again.length > 0, 'its own problem returns with it');
-  assert.ok(
-    again.every((message) => message === 'heading is required'),
-    `and only its own: ${again.join(' / ')}`,
-  );
+  assert.deepEqual(view.frames.at(-1).marks, ['heading'], 'its own problem returns with it, and only its own');
   await view.close();
 });
 
-test('a slug problem tints the box while typing and is said once when the person tries to keep it', async () => {
+test('a slug problem marks the field while typing and is said once when the person tries to keep it', async () => {
   const view = await opened();
   const slug = document.querySelector('.entry-slug-field input');
   await type(slug, 'forty-five');
@@ -301,10 +300,12 @@ test('a slug problem tints the box while typing and is said once when the person
   await act(async () => slug.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })));
   assert.deepEqual(view.toasts, ['Another item already uses this slug'], 'said once, on commit');
   await type(slug, 'twenty-six');
-  assert.equal(slug.getAttribute('aria-invalid'), 'false', 'a good slug clears the tint');
+  assert.equal(slug.hasAttribute('aria-invalid'), false, 'a good slug clears the mark');
   const heading = document.querySelectorAll('.remote-cms-field-save input, .remote-cms-field-save textarea')[0];
+  const said = view.toasts.length;
   await type(heading, '');
-  assert.equal(view.toasts.at(-1), 'heading is required');
+  assert.deepEqual(view.toasts.slice(said), [], 'emptying a required field is the mark, not a toast');
+  assert.deepEqual(view.frames.at(-1).marks, ['heading']);
   assert.ok(view.frames.at(-1).invalid > 0);
   await view.close();
 });

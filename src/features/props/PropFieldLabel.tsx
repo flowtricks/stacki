@@ -6,7 +6,7 @@ import { provenanceResets, usePropFieldExtra } from './propFieldExtras';
 import FittedTooltip from '../../ui/FittedTooltip';
 import { useDelayedTooltip } from '../../ui/delayedTooltip';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { dataPickerPosition } from './dataPickerPosition';
 import { ResetMenu } from '../../ui/ResetLabel';
 import { valueFromParts } from '../../editor/bindings';
@@ -24,6 +24,24 @@ import { itemShapeOf } from './listItemShape';
 import { ConditionalEditor, useConditionCatalog } from './ConditionalValue';
 import { startingConditional, valueLanguageOf } from './conditionalModel';
 import { CAPTION_LABEL_FOR } from '../../ui/captionLabel';
+import { FieldMarksContext, type FieldMarks } from '../../ui/fieldIssue';
+import { FieldIssueMark } from '../../ui/FieldIssueMark';
+import type { Translator } from '../../lib/i18n/localeContext';
+
+/**
+ * A prop field's required state and issue. A CMS field states its own around the field (FieldMarksContext); a
+ * component's prop is required when the component needs it, and has an issue while the instance gives it nothing.
+ */
+export function usePropFieldMarks(state: Pick<PropState, 'required' | 'missingRequired'>, translate: Translator): FieldMarks {
+  const stated = useContext(FieldMarksContext);
+  if (stated.required || stated.issue !== undefined) {
+    return stated;
+  }
+  return {
+    required: state.required,
+    issue: state.missingRequired ? { message: translate('props.field.requiredNeeds') } : undefined,
+  };
+}
 
 export const noLabelActivation = (event: React.MouseEvent<HTMLLabelElement>) => event.preventDefault();
 export function PropFieldPill({ state }: { readonly state: PropState }) {
@@ -37,7 +55,13 @@ export function PropFieldPill({ state }: { readonly state: PropState }) {
   const spreadMark = state.spreadView?.mark;
   // A written value a spread replaces has no effect, so the label does not claim it.
   const set = isSet && state.spreadView?.replaced !== true;
-  const classes = ['prop-label', ...(inherited ? ['inherited'] : set ? ['set'] : []), ...(deprecated === undefined ? [] : ['deprecated'])];
+  const marks = usePropFieldMarks(state, translate);
+  const classes = [
+    'prop-label',
+    ...(inherited ? ['inherited'] : set ? ['set'] : []),
+    ...(deprecated === undefined ? [] : ['deprecated']),
+    ...(marks.issue === undefined ? [] : ['has-issue']),
+  ];
   const plainTitle = isSet ? translate('props.field.overridden') : showExpr ? translate('props.field.clickForOptions') : undefined;
   const ownTitle = spreadMark === undefined ? plainTitle : translate(spreadMark.tip, { source: spreadMark.source });
   // A value given from elsewhere has nothing here to reset: the label only says where it is set.
@@ -97,6 +121,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   } = state;
   const pill = <PropFieldPill state={state} />;
   const menu = <PropFieldMenu state={state} />;
+  const marks = usePropFieldMarks(state, translate);
   return (
     <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation}>
       {pill}
@@ -154,6 +179,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
         />
       )}
       {menu}
+      <FieldIssueMark marks={marks} />
     </label>
   );
 }

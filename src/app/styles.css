@@ -62,6 +62,10 @@
   --flow-purple: #c4afff;
   --flow-purple-soft: rgba(146, 116, 255, 0.32);
   --red: #ff453a;
+  /* A field whose value has an issue (fieldIssue.css): its label and mark in the danger red, which reads at 5.5:1 on
+     --bg-panel and 5.2:1 on --bg (WCAG AA for text is 4.5:1), and the soft fill only the mark takes while pointed at. */
+  --danger-text: var(--red);
+  --danger-soft: rgba(255, 69, 58, 0.16);
   --amber: #ffd60a;
   /* What git says happened to a file: VS Code's dark colours, shared by the Files panel's marks (files.css) and the Git
      panel's file badges. Its deleted red is lightened a step to stay readable on a selected row. */
@@ -4710,7 +4714,8 @@ body > .embed-editor_provenance {
    and no default). A glyph in the label's own font, sitting on its baseline,
    so it is crisp at every size; it takes the label's colour in every state
    (set, inherited, deprecated, hover) and turns red only while the instance is
-   missing the value, with the tooltip saying so. */
+   missing the value, with the label and the warning mark at the end of the row
+   (fieldIssue.css) saying so. */
 .prop-required {
   display: inline;
   margin-inline-start: 1px;
@@ -4723,7 +4728,7 @@ body > .embed-editor_provenance {
   content: '*';
 }
 .prop-required.missing {
-  color: var(--red);
+  color: var(--danger-text);
 }
 /* A colour prop: the swatch opens the system picker (the native input fills
    it, invisible), and the text beside it holds any CSS colour or token. */

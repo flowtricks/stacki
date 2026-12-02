@@ -13,7 +13,7 @@
 // A prop field holds what fits in a source attribute (LIMITS.attrCharsMax). A
 // CMS text can be far longer (a sermon transcript), so text past that limit
 // gets the same growing box outside PropField instead of breaking it.
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { REMOTE_SCHEMA_LIMITS } from '../../../shared/properties/cmsRemoteSchema';
@@ -31,6 +31,8 @@ import { suggestedOptions } from './cmsSuggestions';
 import { videoLinkOf } from '../../../shared/properties/linkPreview';
 import { VideoLinkCard } from './VideoLinkCard';
 import { CAPTION_LABEL_FOR } from '../../ui/captionLabel';
+import { FieldMarksContext, NO_FIELD_MARKS } from '../../ui/fieldIssue';
+import { FieldIssueMark } from '../../ui/FieldIssueMark';
 
 export type CmsScalar = string | number | boolean;
 export type CmsScalarKind = 'string' | 'text' | 'number' | 'boolean';
@@ -192,10 +194,12 @@ export function CmsFieldFrame(props: {
 }) {
   const { plain } = props;
   const translate = useTranslate();
+  // Required, and what is wrong now, as the CMS field around this frame states them (RemoteField.tsx).
+  const marks = useContext(FieldMarksContext);
   return (
     <div className="props-field">
       <label htmlFor={CAPTION_LABEL_FOR} onClick={(event) => event.preventDefault()}>
-        <span className={`prop-label${props.set ? ' set' : ''}`}>
+        <span className={`prop-label${props.set ? ' set' : ''}${marks.issue === undefined ? '' : ' has-issue'}`}>
           <span className="prop-label-icon">{props.icon}</span>
           {props.name}
         </span>
@@ -211,8 +215,10 @@ export function CmsFieldFrame(props: {
             <BracesIcon size={12} />
           </button>
         )}
+        <FieldIssueMark marks={marks} />
       </label>
-      {props.children}
+      {/* The marks are this field's: a list's items or a group's fields inside state their own, or none. */}
+      <FieldMarksContext.Provider value={NO_FIELD_MARKS}>{props.children}</FieldMarksContext.Provider>
     </div>
   );
 }

@@ -130,6 +130,7 @@ export const messages = {
   'cmsRemote.pending.create': 'Criar',
   'cmsRemote.pending.creating': 'Criando…',
   'cmsRemote.pending.fieldFailed': 'O item foi criado, mas {field}: {message}',
+  'cmsRemote.pending.requiredEmpty': { one: '{count} campo obrigatório está vazio', other: '{count} campos obrigatórios estão vazios' },
   'cmsRemote.pending.slugFailed': 'O item foi criado, mas o slug: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Criado a partir do nome se ficar vazio',
   'cmsRemote.richText.invalidCode': 'Não salvo: este código não é uma lista válida de blocos de rich text.',
@@ -178,6 +179,7 @@ export const messages = {
   'cmsRemote.validation.link': 'Não é um link válido',
   'cmsRemote.validation.positive': 'Deve ser positivo',
   'cmsRemote.validation.required': 'Obrigatório',
+  'cmsRemote.validation.requiredEmpty': 'Obrigatório: este campo precisa de um valor',
   'cmsRemote.validation.requiredField': '{field} é obrigatório',
   'cmsRemote.validation.unique': 'Os itens devem ser únicos',
   'cmsRemote.value.latitude': 'Latitude', // same

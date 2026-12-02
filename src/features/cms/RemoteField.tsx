@@ -2,13 +2,19 @@
 // text, numbers, switches, choices and slugs are prop fields outright; any other
 // kind keeps its own control (RemoteValueEditor.tsx) under the same label row.
 // The label turns blue once the field holds something, and carries an asterisk
-// when the CMS requires it; its help is the `?` beside it; a broken rule shows
-// as a toast, red when it blocks publishing and amber when it only warns; the field itself is tinted while a rule blocks.
+// when the CMS requires it; its help is the `?` beside it.
+// A required field left empty, or a value that breaks a rule that blocks
+// publishing, keeps the field's own fill: its label turns the danger red and a
+// warning mark at the end of the label row says what is wrong as its tooltip
+// (fieldIssue.ts). A rule that breaks says so as a toast too, red when it blocks
+// publishing and amber when it only warns; an empty required field does not,
+// since a form with several says so once, when it is saved (RemotePendingItem.tsx).
+// When an empty required field starts to say so is the form's call
+// (RequiredRevealContext): at once on an item that exists, after the field was
+// left or a save was tried on one being made.
 // A field the Studio locks (`readOnly`) shows its value without a control.
-// Where an empty required field blocks saving (an Astro entry), it says so
-// in a toast once the editor asks it to (`requiredShown`). An entry held
-// on screen while the next one loads says nothing at all (FieldChecksContext).
-import { useContext, useState, type ReactNode } from 'react';
+// An entry held on screen while the next one loads says nothing at all (FieldChecksContext).
+import { useContext, useState, type FocusEvent, type ReactNode } from 'react';
 import {
   isLocked,
   remoteObject,
@@ -20,7 +26,7 @@ import {
 import { CmsFieldFrame, CmsPropField, type CmsScalar, type CmsScalarKind } from './CmsPropField';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { fieldTypeOf } from './remoteFieldTypes';
-import { problemsOf, requiredMessage } from './remoteValidation';
+import { problemsOf, type RemoteProblem } from './remoteValidation';
 import { fieldTitle, isEmptyValue } from './remoteValues';
 import { RemoteValueEditor, type RemoteEditContext } from './RemoteValueEditor';
 import { useLocale, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
@@ -38,73 +44,95 @@ import { ReferenceIcon, referenceTitle, useReferenceOptions } from './RemoteRefe
 import { typeIcons } from './SanityTypeIcon';
 import { FieldChecksContext } from './remoteCmsShared';
 import { NoticeToast } from '../../ui/NoticeToast';
+import { FieldMarksContext, RequiredRevealContext, type FieldMarks, type RequiredReveal } from '../../ui/fieldIssue';
 
 export function RemoteField(props: {
   readonly field: RemoteSchemaField;
   readonly value: RemoteValue | undefined;
   readonly context: RemoteEditContext;
-  /** Says "… is required" while the field is required and empty. */
-  readonly requiredShown?: boolean | undefined;
   readonly onChange: (value: RemoteValue | undefined) => void;
 }) {
   const { field, value } = props;
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const checks = useContext(FieldChecksContext);
-  const missing = checks === 'shown' && props.requiredShown === true && field.required && isEmptyValue(value);
+  const reveal = useContext(RequiredRevealContext);
+  // Left at least once: on a form not yet saved, what an empty required field says waits for this.
+  const [left, setLeft] = useState(false);
   const problems = checks === 'shown' ? problemsOf(field, value, translate) : [];
+  const marks: FieldMarks =
+    checks === 'shown'
+      ? fieldMarksOf({ required: field.required, empty: isEmptyValue(value), problems, reveal, left }, translate)
+      : { required: field.required, issue: undefined };
   const name = field.titleRef === undefined ? fieldTitle(field) : translateDescribed({ message: field.title, messageRef: field.titleRef });
   const help = field.descriptionRef === undefined ? field.description : translateDescribed({ message: field.description, messageRef: field.descriptionRef });
-  const invalid = missing || problems.some((problem) => problem.level === 'error');
   const scalar = scalarOf(field.type);
   // While its code is open a text field stays rich text, even once the code holds no tag.
   const [htmlCode, setHtmlCode] = useState(false);
   const html = scalar === undefined ? undefined : htmlTextOf(scalar, value, { codeOpen: htmlCode });
   const { icon: Icon } = fieldTypeOf(field.type);
+  const leave = (event: FocusEvent<HTMLDivElement>) => {
+    if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+      setLeft(true);
+    }
+  };
   return (
-    <div className={`remote-cms-field${field.required ? ' is-required' : ''}${invalid ? ' is-invalid' : ''}`} data-kind={field.type.kind}>
-      {isLocked(field, value) ? (
-        <CmsFieldFrame name={name} help={lockedHelp(field, translate)} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
-          <LockedValue type={field.type} value={value} context={props.context} />
-        </CmsFieldFrame>
-      ) : isImagePath(field.type) ? (
-        <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
-          <ImagePathField value={value} context={props.context} onChange={props.onChange} />
-        </CmsFieldFrame>
-      ) : isMarkdown(field.type) || field.type.kind === 'richText' ? (
-        <RemoteRichField name={name} help={help} icon={<Icon size={12} />} type={field.type} value={value} context={props.context} onChange={props.onChange} />
-      ) : titledOptions(field.type) ? (
-        <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
-          <TitledChoice label={name} options={titledOptions(field.type) ?? []} value={value} onChange={props.onChange} />
-        </CmsFieldFrame>
-      ) : scalar && html !== undefined ? (
-        <RichFieldFrame
-          name={name}
-          help={help}
-          icon={<Icon size={12} />}
-          set={html !== ''}
-          codeOn={htmlCode}
-          onCode={setHtmlCode}
-          code={<RawCodeView language="html" value={html} onChange={(next) => props.onChange(scalar.write(next === '' ? undefined : next))} />}
-        >
-          <HtmlField value={html} label={name} onChange={(next) => props.onChange(scalar.write(next))} />
-        </RichFieldFrame>
-      ) : scalar ? (
-        <CmsPropField
-          name={name}
-          help={help}
-          kind={scalar.kind}
-          options={scalar.options}
-          value={scalar.read(value)}
-          onChange={(next) => props.onChange(scalar.write(next))}
-        />
-      ) : (
-        <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
-          <RemoteValueEditor type={field.type} label={name} value={value} context={props.context} onChange={props.onChange} />
-        </CmsFieldFrame>
-      )}
-      {/* Required is the label's asterisk; Publish still waits for it (remoteValidation.ts). The words are toasts, the field is tinted. */}
-      {missing && <NoticeToast message={requiredMessage(field, translate)} kind="error" />}
+    <div
+      className={`remote-cms-field${field.required ? ' is-required' : ''}${marks.issue === undefined ? '' : ' is-invalid'}`}
+      data-kind={field.type.kind}
+      onBlur={leave}
+    >
+      <FieldMarksContext.Provider value={marks}>
+        {isLocked(field, value) ? (
+          <CmsFieldFrame name={name} help={lockedHelp(field, translate)} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
+            <LockedValue type={field.type} value={value} context={props.context} />
+          </CmsFieldFrame>
+        ) : isImagePath(field.type) ? (
+          <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
+            <ImagePathField value={value} context={props.context} onChange={props.onChange} />
+          </CmsFieldFrame>
+        ) : isMarkdown(field.type) || field.type.kind === 'richText' ? (
+          <RemoteRichField
+            name={name}
+            help={help}
+            icon={<Icon size={12} />}
+            type={field.type}
+            value={value}
+            context={props.context}
+            onChange={props.onChange}
+          />
+        ) : titledOptions(field.type) ? (
+          <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
+            <TitledChoice label={name} options={titledOptions(field.type) ?? []} value={value} onChange={props.onChange} />
+          </CmsFieldFrame>
+        ) : scalar && html !== undefined ? (
+          <RichFieldFrame
+            name={name}
+            help={help}
+            icon={<Icon size={12} />}
+            set={html !== ''}
+            codeOn={htmlCode}
+            onCode={setHtmlCode}
+            code={<RawCodeView language="html" value={html} onChange={(next) => props.onChange(scalar.write(next === '' ? undefined : next))} />}
+          >
+            <HtmlField value={html} label={name} onChange={(next) => props.onChange(scalar.write(next))} />
+          </RichFieldFrame>
+        ) : scalar ? (
+          <CmsPropField
+            name={name}
+            help={help}
+            kind={scalar.kind}
+            options={scalar.options}
+            value={scalar.read(value)}
+            onChange={(next) => props.onChange(scalar.write(next))}
+          />
+        ) : (
+          <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
+            <RemoteValueEditor type={field.type} label={name} value={value} context={props.context} onChange={props.onChange} />
+          </CmsFieldFrame>
+        )}
+      </FieldMarksContext.Provider>
+      {/* Required is the label's asterisk, and the mark once it is empty; Publish still waits for it (remoteValidation.ts). */}
       {problems
         .filter((problem) => problem.rule !== 'required')
         .map((problem) => (
@@ -112,6 +140,45 @@ export function RemoteField(props: {
         ))}
     </div>
   );
+}
+
+/**
+ * What a field's label row says (fieldIssue.ts): required from its schema; an issue while it is required and empty
+ * (once the form reveals it) or while a value breaks a rule that blocks publishing. An empty required field says
+ * the same words wherever it is, with no toast of its own.
+ */
+export function fieldMarksOf(
+  input: {
+    readonly required: boolean;
+    readonly empty: boolean;
+    readonly problems: readonly RemoteProblem[];
+    readonly reveal: RequiredReveal;
+    readonly left: boolean;
+  },
+  translate: Translator,
+): FieldMarks {
+  const requiredEmpty = (input.required && input.empty) || input.problems.some((problem) => problem.rule === 'required');
+  const revealed = revealedNow(input.reveal, { left: input.left });
+  if (requiredEmpty) {
+    return { required: true, issue: revealed ? { message: translate('cmsRemote.validation.requiredEmpty') } : undefined };
+  }
+  const blocking = input.problems.find((problem) => problem.level === 'error');
+  return { required: input.required, issue: blocking === undefined ? undefined : { message: blocking.message } };
+}
+
+function revealedNow(reveal: RequiredReveal, field: { readonly left: boolean }): boolean {
+  switch (reveal) {
+    case 'now':
+      return true;
+    case 'touched':
+      return field.left;
+    case 'withheld':
+      return false;
+    default: {
+      const exhaustive: never = reveal;
+      return exhaustive;
+    }
+  }
 }
 
 /** Rich text, a Markdown body or a CMS's own blocks, with `{}` to its code. */
@@ -283,6 +350,10 @@ export function RemoteObjectEditor(props: {
 }) {
   const object = remoteObject(props.value) ?? {};
   const context = { ...props.context, depth: props.context.depth + 1 };
+  // A group that holds nothing is valid when it is optional, so its required fields wait until something is put in
+  // it; the group's own field says so when the group itself is required (RemoteField).
+  const reveal = useContext(RequiredRevealContext);
+  const inner: RequiredReveal = isEmptyValue(props.value) ? 'withheld' : reveal;
   const change = (name: string, next: RemoteValue | undefined) => {
     const rest = Object.fromEntries(Object.entries(object).filter(([key]) => key !== name));
     const typed = props.typeName && props.typeName !== 'object' ? { _type: props.typeName } : {};
@@ -290,9 +361,11 @@ export function RemoteObjectEditor(props: {
   };
   return (
     <div className="remote-cms-group" style={props.columns ? { gridTemplateColumns: `repeat(${props.columns}, minmax(0, 1fr))` } : undefined}>
-      {props.fields.map((field) => (
-        <RemoteField key={field.name} field={field} value={object[field.name]} context={context} onChange={(next) => change(field.name, next)} />
-      ))}
+      <RequiredRevealContext.Provider value={inner}>
+        {props.fields.map((field) => (
+          <RemoteField key={field.name} field={field} value={object[field.name]} context={context} onChange={(next) => change(field.name, next)} />
+        ))}
+      </RequiredRevealContext.Provider>
     </div>
   );
 }
