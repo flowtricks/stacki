@@ -3,7 +3,8 @@
 // from the files), and refuses what cannot be set up; the style panel's font picker offers the site's own fonts
 // as the variable that loads them and no longer offers a hard-coded Google list that only wrote a name; and the
 // Fonts screen's access follows Fonts, Code and Assets. Method: bundle the real modules with esbuild and call
-// them over hand-made states and checked files.
+// them over hand-made states and checked files. The card's plain words (weights as names, roles as uses) and
+// the replace and add-files modes of the same window are checked the same way.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -18,6 +19,7 @@ esbuild.buildSync({
     contents: [
       "export * from './src/features/fonts/addFontModel';",
       "export { fontsAccessOf } from './src/lib/fontsHost';",
+      "export { weightsLine, usageLine, weightText, usesOfWeight } from './src/features/fonts/fontWords';",
       "export { fontOptions, quoteFamily, primaryFamily } from './src/features/style/FontFields';",
     ].join('\n'),
     resolveDir: repoPath('package.json').replace(/package\.json$/, ''),
@@ -44,6 +46,10 @@ const STATE = {
   problems: [],
   folder: 'src/assets/fonts',
   block: undefined,
+  roles: [],
+  weightUses: [],
+  italicUses: 0,
+  unfinished: undefined,
 };
 
 function file(token, overrides) {
@@ -151,4 +157,77 @@ test('changing fonts needs Code and Assets as well as Fonts; otherwise the scree
   assert.deepEqual(model.fontsAccessOf({ code: false, assets: true }), { kind: 'look', missing: 'code' });
   assert.deepEqual(model.fontsAccessOf({ code: true, assets: false }), { kind: 'look', missing: 'assets' });
   assert.deepEqual(model.fontsAccessOf({ code: false, assets: false }), { kind: 'look', missing: 'both' });
+});
+
+const translate = (key, values = {}) =>
+  ({
+    'fonts.weight.thin': 'Thin',
+    'fonts.weight.regular': 'Regular',
+    'fonts.weight.semibold': 'Semibold',
+    'fonts.weight.bold': 'Bold',
+    'fonts.weight.black': 'Black',
+    'fonts.weight.range': `${values.from} to ${values.to}`,
+    'fonts.card.italic': 'Italic',
+    'fonts.card.usedFor': `Used for ${values.purposes}`,
+    'fonts.card.usedIn': `Used in ${values.count} places`,
+    'fonts.card.noUses': 'No uses found',
+    'fonts.purpose.heading': 'headings',
+    'fonts.purpose.body': 'body text',
+  })[key] ?? key;
+const list = (values) => values.join(', ');
+const ONLINE = {
+  kind: 'family',
+  name: 'Fraunces',
+  cssVariable: '--font-fraunces',
+  provider: 'google',
+  weights: ['600', '400'],
+  styles: ['normal', 'italic'],
+  faces: [],
+  uses: [{ kind: 'css', file: 'a.css', line: 1 }],
+  roles: [],
+};
+
+test('a card says weights as names and roles as uses, never variable names', () => {
+  assert.equal(model.weightsLine(translate, ONLINE, list), 'Regular, Semibold · Italic');
+  assert.equal(
+    model.weightsLine(translate, { ...ONLINE, weights: undefined, styles: ['normal'] }, list),
+    'Regular',
+    'Astro loads Regular when no weight is written',
+  );
+  assert.equal(model.weightText(translate, '100 900'), 'Thin to Black');
+  const roles = [
+    { variable: '--h1-font-family', purpose: 'heading', file: 'a.css', line: 1, target: '--font-fraunces', editable: true },
+    { variable: '--primary-family', purpose: 'body', file: 'a.css', line: 2, target: '--font-fraunces', editable: true },
+  ];
+  assert.equal(model.usageLine(translate, { ...STATE, roles }, ONLINE, list), 'Used for headings, body text');
+  assert.equal(model.usageLine(translate, STATE, ONLINE, list), 'Used in 1 places');
+  assert.equal(model.usageLine(translate, STATE, { ...ONLINE, uses: [] }, list), 'No uses found');
+  assert.equal(model.usesOfWeight({ ...STATE, weightUses: [{ weight: 700, uses: 12 }] }, 700), 12);
+});
+
+test('replace keeps the font’s variable, and adding files asks only for files', () => {
+  const replace = { kind: 'replace', cssVariable: '--font-inter', family: 'Inter' };
+  const draft = model.initialDraft(STATE, { mode: replace, cssVariable: undefined, tag: 'exists', search: undefined });
+  assert.equal(draft.cssVariable, '--font-inter');
+  assert.equal(model.draftProblem({ ...draft, family: 'Geist', source: 'online' }, STATE, replace), undefined, 'the variable is the font’s own, not taken');
+  const request = model.changeRequestOf({ ...draft, family: 'Geist', source: 'online', provider: 'fontsource' }, STATE, replace);
+  assert.equal(request.kind, 'replace');
+  assert.equal(request.cssVariable, '--font-inter');
+  assert.equal(request.source.kind, 'online');
+  const faces = { kind: 'faces', cssVariable: '--font-inter', family: 'Inter' };
+  const adding = model.withFiles(model.initialDraft(STATE, { mode: faces, cssVariable: undefined, tag: 'exists', search: undefined }), [
+    file('b', { weight: 700 }),
+  ]);
+  const added = model.changeRequestOf(adding, STATE, faces);
+  assert.deepEqual(added, {
+    kind: 'faces',
+    revision: STATE.revision,
+    cssVariable: '--font-inter',
+    add: [{ token: DIGEST('b'), weight: '700', style: 'normal' }],
+    remove: [],
+    deleteFiles: false,
+  });
+  const search = model.initialDraft(STATE, { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: 'Comic Neue' });
+  assert.equal(search.source, 'online');
+  assert.equal(search.family, 'Comic Neue');
 });

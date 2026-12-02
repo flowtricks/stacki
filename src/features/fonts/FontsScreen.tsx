@@ -1,8 +1,10 @@
-// The Fonts screen (Settings > Fonts): the site's fonts as a designer sees them. Problems come first, and only
-// when there are any; then the fonts set up in astro.config, each with where it is used; then fonts loaded some
-// other way, shown as they are and never rewritten. "Add a font" opens a larger window that previews every
-// change before it is made, and one undo reverses it.
-import { useState } from 'react';
+// The Fonts screen (Settings > Fonts): the site's fonts as a designer sees them, in plain words. A header line
+// says how many fonts the site has (the installed Astro is in its tip) beside a plain "Add a font". A change a
+// crash left half written comes first, then only the problems that are real and have a fix, then one card per
+// font, each drawn in the font itself, then fonts loaded some other way with "Move to Astro fonts". Technical
+// details (variables, roles, files) live inside an opened card. Every change is previewed as Review changes and
+// is one undo; only that last step's button is the blue primary.
+import { useCallback, useState } from 'react';
 import type { FontsState } from '../../../shared/properties/fonts/fontsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { FontsHost } from '../../lib/fontsHost';
@@ -10,19 +12,26 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { font as centralFont } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { PlusIcon } from '../../ui/Icons';
+import TipAnchor from '../../ui/TipAnchor';
 import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
-import { AddFontDialog, type AddFontStart } from './AddFontDialog';
-import { FontCard } from './FontCard';
+import { AddFontDialog } from './AddFontDialog';
+import { ChangeDialog } from './ChangeDialog';
+import { ADD_NEW, type FontAction } from './fontActions';
+import { FontCard, type CardContext } from './FontCard';
 import { FontProblems } from './FontProblems';
+import { hasOnlineConsent, loadSampleText, saveSampleText } from './fontsMemory';
 import { OtherSetups } from './OtherSetups';
+import { RecoveryBar } from './RecoveryBar';
+import { RenameDialog } from './RenameDialog';
 import { blockText, lookOnlyText } from './fontsText';
+import { useCatalog } from './useCatalog';
 import { useFontsScreen } from './useFontsScreen';
 import './fonts.css';
+import './fontsCards.css';
 
 const FontIcon = centralIcon(centralFont);
 
-// Why the screen only looks: the project's reason and the role's, said once each. Two reasons that would show
-// the same words share one chip, its tip giving both.
+// Why the screen only looks: the project's reason and the role's, said once each.
 function lookChips(
   translate: ReturnType<typeof useTranslate>,
   state: FontsState,
@@ -48,7 +57,18 @@ function lookChips(
 export default function FontsScreen({ host, notify }: { readonly host: FontsHost; readonly notify: (message: string) => void }) {
   const translate = useTranslate();
   const screen = useFontsScreen(host);
-  const [adding, setAdding] = useState<AddFontStart | undefined>(undefined);
+  const catalog = useCatalog(host);
+  const [action, setAction] = useState<FontAction | undefined>(undefined);
+  const [sampleText, setSample] = useState(() => loadSampleText(host.project) ?? '');
+  const setSampleText = useCallback(
+    (text: string): void => {
+      setSample(text);
+      saveSampleText(host.project, text);
+    },
+    [host.project],
+  );
+  // A window closes only itself: one that opened another in its place leaves that one open.
+  const closeOnly = (which: FontAction | undefined) => (): void => setAction((current) => (current === which ? undefined : current));
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
   }
@@ -66,50 +86,89 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
     );
   }
   const state = screen.load.state;
-  const canAdd = host.access.kind === 'change' && state.block === undefined;
+  const canChange = host.access.kind === 'change' && state.block === undefined;
   const families = state.families;
-  const start = (from: AddFontStart): void => setAdding(from);
+  const context: CardContext = {
+    host,
+    state,
+    canChange,
+    online: hasOnlineConsent(),
+    catalog: catalog.load.kind === 'ready' ? catalog.load.catalog.families : undefined,
+    sampleText,
+    setSampleText,
+    act: setAction,
+  };
+  const version = state.support.version === undefined ? undefined : translate('fonts.astroVersionHelp', { version: state.support.version });
   return (
     <div className="seo fonts-screen" data-fonts-screen="">
-      <div className="seo-head">
-        <div className="seo-head-row">
-          <span className="seo-made">{translate('fonts.summary', { count: families.length })}</span>
-        </div>
+      <div className="fonts-header">
+        <TipAnchor text={version} className="fonts-summary">
+          {translate('fonts.summary', { count: families.filter((family) => family.kind === 'family').length })}
+        </TipAnchor>
+        {canChange && (
+          <button type="button" className="seo-button fonts-add" data-action="add" onClick={() => setAction({ kind: 'add', start: ADD_NEW })}>
+            <PlusIcon size={12} />
+            {translate('fonts.add')}
+          </button>
+        )}
+      </div>
+      {lookChips(translate, state, host.access).length > 0 && (
         <div className="seo-chips">
-          {state.support.version !== undefined && (
-            <SeoChip label={translate('fonts.astroVersion', { version: state.support.version })} help={translate('fonts.astroVersionHelp')} />
-          )}
           {lookChips(translate, state, host.access).map((chip) => (
             <SeoChip key={chip.label} tone={chip.tone} label={chip.label} help={chip.help} />
           ))}
         </div>
-      </div>
-      {canAdd && (
-        <button type="button" className="primary seo-wide-button" onClick={() => start({ cssVariable: undefined, tag: 'add' })}>
-          <PlusIcon size={13} />
-          {translate('fonts.add')}
-        </button>
       )}
-      <FontProblems problems={state.problems} canFix={canAdd} onFix={start} />
-      <SeoSection title={translate('fonts.yours')} help={translate('fonts.yoursHelp')}>
+      {host.access.kind === 'change' && <RecoveryBar host={host} state={state} run={screen.run} />}
+      <FontProblems state={state} canFix={canChange} act={setAction} />
+      <SeoSection title={translate('fonts.yours')}>
         {families.length === 0 ? (
           <div className="seo-empty-line">{translate('fonts.none')}</div>
         ) : (
           <div className="seo-list">
             {families.map((family, index) => (
-              <FontCard key={family.kind === 'family' ? family.cssVariable : `code-${index}`} family={family} />
+              <FontCard key={family.kind === 'family' ? family.cssVariable : `code-${index}`} family={family} context={context} />
             ))}
           </div>
         )}
       </SeoSection>
-      <OtherSetups other={state.other} />
-      {adding !== undefined && (
+      <OtherSetups state={state} canMove={canChange} act={setAction} />
+      {action?.kind === 'add' && (
         <AddFontDialog
           host={host}
           state={state}
-          start={adding}
-          onClose={() => setAdding(undefined)}
-          onAdded={(family) => notify(translate('fonts.added', { family }))}
+          start={action.start}
+          catalog={catalog}
+          sampleText={sampleText}
+          onClose={closeOnly(action)}
+          onAdded={(family) => notify(translate(action.start.mode.kind === 'add' ? 'fonts.added' : 'fonts.changed', { family }))}
+          run={screen.run}
+        />
+      )}
+      {action?.kind === 'rename' && (
+        <RenameDialog
+          family={action.family}
+          onClose={closeOnly(action)}
+          onReview={(name) =>
+            setAction({
+              kind: 'review',
+              title: translate('fonts.change.renameTitle', { family: action.family, name }),
+              deleteSwitch: false,
+              state,
+              changeOf: (current) => ({ kind: 'rename', revision: current.revision, cssVariable: action.cssVariable, family: name }),
+            })
+          }
+        />
+      )}
+      {action?.kind === 'review' && (
+        <ChangeDialog
+          host={host}
+          state={action.state}
+          title={action.title}
+          changeOf={action.changeOf}
+          deleteSwitch={action.deleteSwitch}
+          onClose={closeOnly(action)}
+          onDone={() => notify(translate('fonts.changeDone'))}
           run={screen.run}
         />
       )}

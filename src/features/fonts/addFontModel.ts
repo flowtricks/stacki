@@ -5,7 +5,10 @@ import { assert } from '../../../shared/core/assert';
 import type { Digest } from '../../../shared/core/brand';
 import type { FontFormat } from '../../../shared/properties/fonts/fontFormat';
 import { cssVariableFor, isCssVariable, isFamilyName, type Fallback } from '../../../shared/properties/fonts/fontNames';
+import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
+import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
 import type { FontFileInspection, FontSetupRequest, FontStyle, FontsState, OnlineProvider } from '../../../shared/properties/fonts/fontsContract';
+import type { AddFontStart, AddMode } from './fontActions';
 
 export const ADD_SOURCES = ['upload', 'online'] as const;
 export type AddSource = (typeof ADD_SOURCES)[number];
@@ -43,18 +46,23 @@ export interface AddDraft {
   readonly preload: boolean;
   /** Undefined: add no `<Font>` tag. */
   readonly head: string | undefined;
+  /** The catalog family picked from a search, which fixes the name and offers its own weights and character sets. */
+  readonly picked: CatalogFamily | undefined;
 }
 
 export const ONLINE_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 export const SUBSETS = ['latin', 'latin-ext', 'cyrillic', 'greek', 'vietnamese'] as const;
 
-export function initialDraft(state: FontsState, start: { readonly cssVariable: string | undefined; readonly tag: 'add' | 'exists' }): AddDraft {
+export function initialDraft(state: FontsState, start: Pick<AddFontStart, 'cssVariable' | 'tag'> & Partial<Pick<AddFontStart, 'mode' | 'search'>>): AddDraft {
+  const mode = start.mode ?? { kind: 'add' };
+  const kept = mode.kind === 'add' ? start.cssVariable : mode.cssVariable;
   return {
-    source: 'upload',
+    source: start.search === undefined ? 'upload' : 'online',
     faces: [],
     provider: 'google',
-    family: '',
-    cssVariable: start.cssVariable,
+    family: mode.kind === 'faces' ? mode.family : (start.search ?? ''),
+    cssVariable: kept,
+    picked: undefined,
     fallback: 'sans-serif',
     weights: [400, 700],
     italic: false,
@@ -121,7 +129,7 @@ export const DRAFT_PROBLEMS = ['family', 'variable', 'variable-taken', 'no-files
 export type DraftProblem = (typeof DRAFT_PROBLEMS)[number];
 
 /** What stops the draft from being set up, first problem first; undefined when it is ready. */
-export function draftProblem(draft: AddDraft, state: FontsState): DraftProblem | undefined {
+export function draftProblem(draft: AddDraft, state: FontsState, mode: AddMode = { kind: 'add' }): DraftProblem | undefined {
   if (!isFamilyName(draft.family)) {
     return 'family';
   }
@@ -129,7 +137,8 @@ export function draftProblem(draft: AddDraft, state: FontsState): DraftProblem |
   if (!isCssVariable(variable)) {
     return 'variable';
   }
-  if (state.families.some((family) => family.kind === 'family' && family.cssVariable === variable)) {
+  // Replacing or adding files keeps the font's own variable: it is meant to be taken, by that font.
+  if (mode.kind === 'add' && state.families.some((family) => family.kind === 'family' && family.cssVariable === variable)) {
     return 'variable-taken';
   }
   if (draft.source === 'online') {
@@ -142,8 +151,8 @@ export function draftProblem(draft: AddDraft, state: FontsState): DraftProblem |
   return new Set(used.map(faceKey)).size === used.length ? undefined : 'same-face';
 }
 
-export function requestOf(draft: AddDraft, state: FontsState): FontSetupRequest | undefined {
-  if (draftProblem(draft, state) !== undefined) {
+export function requestOf(draft: AddDraft, state: FontsState, mode: AddMode = { kind: 'add' }): FontSetupRequest | undefined {
+  if (draftProblem(draft, state, mode) !== undefined) {
     return undefined;
   }
   const shared = {
@@ -166,4 +175,25 @@ export function requestOf(draft: AddDraft, state: FontsState): FontSetupRequest 
 /** The weights a file can be set up as: a variable file's range, or one of the nine named weights. */
 export function weightChoices(face: Pick<DraftFace, 'range'>): readonly string[] {
   return [...(face.range === undefined ? [] : [face.range]), ...ONLINE_WEIGHTS.map(String)];
+}
+
+/** The change a replace or "add files" draft makes; undefined until the draft is ready. */
+export function changeRequestOf(draft: AddDraft, state: FontsState, mode: Exclude<AddMode, { readonly kind: 'add' }>): FontChangeRequest | undefined {
+  const setup = draftProblem(draft, state, mode) === undefined ? requestOf({ ...draft, cssVariable: mode.cssVariable }, state, mode) : undefined;
+  if (setup === undefined) {
+    return undefined;
+  }
+  if (mode.kind === 'faces') {
+    assert(setup.source.kind === 'upload', 'Files are added by upload');
+    return { kind: 'faces', revision: state.revision, cssVariable: mode.cssVariable, add: setup.source.faces, remove: [], deleteFiles: false };
+  }
+  return {
+    kind: 'replace',
+    revision: state.revision,
+    cssVariable: mode.cssVariable,
+    family: setup.family,
+    fallback: setup.fallback,
+    source: setup.source,
+    deleteFiles: false,
+  };
 }
