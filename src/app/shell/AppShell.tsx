@@ -67,6 +67,9 @@ import type { CodeReveal, SourceRange } from '../../features/code/codePanelModel
 import { openExternalURL, restoreProjectVersion } from '../../ipc/appBridge';
 import { PhonePreviewButton } from '../../features/preview/phone/PhonePreviewMenu';
 import type { ReactNode } from 'react';
+import { parseExplorerPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
+import { FileChangePanelPortal } from '../../features/files/FileChangePanel';
+import { useFileChanges } from '../../features/files/useFileChanges';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { CmsPanel, VariablesPanel, CodePanel, SelectorsPanel, ProjectSettingsPanel, preloadPanels } from '../appPanels';
 import { canvasPageOf, findEditorNodeById } from '../../editor/pageState';
@@ -1016,34 +1019,54 @@ export function CmsTab({ app }: { readonly app: ShellView }) {
   );
 }
 
+/** The Code panel's editor, in its rail tab and in the Files tab for the file the canvas has open (DesktopFiles.tsx). */
 export function CodeTab({ app }: { readonly app: ShellView }) {
   const page = app.currentPage;
   const state = app.pageState;
   // The page's `<style>` blocks draw CSS chips; the markup around them is left as it is.
   const codeChips = useCodeChips('markup');
   const intelligence = useCodeIntel(app.project.path, app.openRel);
+  // The lines changed since the last commit, as the Files editor marks them. CodePanel draws its file as `astro` text
+  // in the default indentation, so the committed text is shown the same way before it is compared.
+  const changedFile = projectFileOf(app.openRel);
+  const changes = useFileChanges(app.project.path, changedFile, { language: 'astro', indentation: undefined });
   const aiAvailable = useAiAvailable();
   const translate = useTranslate();
   if (!page || page.kind === 'route' || !state) {
     return undefined;
   }
   return (
-    <CodePanel
-      source={state.source}
-      relativePath={app.openRel ?? page.name}
-      model={app.model}
-      selectedId={app.selectedId}
-      revealRange={revealedCode(app.codeReveal, app.selectedId, state.source)}
-      onChange={app.onCodeChange}
-      onSelect={app.setSelectedId}
-      onOpenComponent={(name, id) => {
-        void app.openComponent(name, app.pathFor(id)).catch(app.reportFailure);
-      }}
-      extensions={[codeChips.extension ?? [], intelligence]}
-      overlay={codeChips.overlay}
-      onAddToChat={aiAvailable ? (request) => addCodeToChat(app, request, translate) : undefined}
-    />
+    <>
+      <CodePanel
+        source={state.source}
+        relativePath={app.openRel ?? page.name}
+        model={app.model}
+        selectedId={app.selectedId}
+        revealRange={revealedCode(app.codeReveal, app.selectedId, state.source)}
+        onChange={app.onCodeChange}
+        onSelect={app.setSelectedId}
+        onOpenComponent={(name, id) => {
+          void app.openComponent(name, app.pathFor(id)).catch(app.reportFailure);
+        }}
+        extensions={[codeChips.extension ?? [], intelligence, changes.extension]}
+        overlay={codeChips.overlay}
+        onAddToChat={aiAvailable ? (request) => addCodeToChat(app, request, translate) : undefined}
+      />
+      {changedFile === undefined ? undefined : <FileChangePanelPortal bridge={changes} path={changedFile} />}
+    </>
   );
+}
+
+// The open file as a path of the project's Files, or undefined for one outside it, whose relative path comes back
+// absolute (lib/projectPath.ts) and which git's markers cannot speak for.
+function projectFileOf(relative: string | undefined): ExplorerPath | undefined {
+  if (relative === undefined || relative === '') {
+    return undefined;
+  }
+  if (relative.startsWith('/') || /^[A-Za-z]:\//.test(relative)) {
+    return undefined;
+  }
+  return parseExplorerPath(relative);
 }
 
 // The code a refusal pointed at, while it still applies: its element is the one

@@ -368,6 +368,7 @@ interface InvokeChannels {
   readonly findFiles: 'files:find';
   readonly watchFiles: 'files:watch';
   readonly fileGitStatus: 'files:gitStatus';
+  readonly fileCommittedText: 'files:committedText';
   readonly guardFilesClose: 'files:guardClose';
   readonly allowFilesClose: 'files:allowClose';
 }

@@ -9970,6 +9970,15 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .history-diff-code {
   padding-inline-end: 16px;
 }
+/* The words that changed inside an edited line (ui/DiffCode.tsx): a stronger fill of the line's own colour. */
+.history-diff-line.added .history-diff-word {
+  background: rgba(48, 193, 88, 0.3);
+  border-radius: 2px;
+}
+.history-diff-line.deleted .history-diff-word {
+  background: rgba(255, 69, 58, 0.3);
+  border-radius: 2px;
+}
 
 /* Branch rows keep their actions visible. Hover-revealed icons meant that
    until you happened to hover a row there was no sign the app could merge or

@@ -3052,8 +3052,9 @@ the task, so the prompt goes to the clipboard.
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
 unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
-highlighting that runs in slices; the old `highlightCharsMax` fallback was removed on 2026-11-16). The rules are pure, in `diffModel.ts` and `lineDiff.ts`
-(shared head and tail are set aside before alignment, so one edit in a long file stays exact). `ChangesCard`
+highlighting that runs in slices; the old `highlightCharsMax` fallback was removed on 2026-11-16). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
+(shared head and tail are set aside before alignment, so one edit in a long file stays exact) and
+`src/ui/diffWords.ts` (the marked words, drawn by `src/ui/DiffCode.tsx`). `ChangesCard`
 shows "N files changed +A −R" with a row per file; the counts come from `ai:diff` for pending files
 (`changeDiffs.ts` asks once per file and remembers the counts after Keep or Undo, because the host keeps
 no text for a settled file). Its Keep, Undo, Keep all and Undo all call the caller's `onReview`, which
@@ -3074,7 +3075,7 @@ it sends one HTTP request per message to the model the server is configured with
 session to steer, queue, compact or fork. What is shared is drawn, not reimplemented: Studio's inventory
 (`studio/scripts/shared-source.json`) vendors Desktop's `Menu`, `LoaderDots`, the chip editor (`ChipPicker`,
 `chipEditor`, `chipTrigger`), the sectioned drag (`useSectionedDrag`), `DiffView` with `diffModel.ts`,
-`lineDiff.ts` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
+`lineDiff.ts`, `diffWords.ts`, `DiffCode.tsx` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
 `transcript.css`, `diff.css` and `mentions.css`, so Studio's composer, chat list, diff card and "Worked for
 12s" line carry Desktop's classes. Studio adds only adapters over its own transport and storage: the status
 line's model chip (a `Menu` of the server's models; no effort, mode or context ring, since the model has no
@@ -3686,6 +3687,21 @@ collision, and for `filesystem` the system's error code; never a path or file co
   keeper reads when the app's git read answers (`useGitInfo`), on every `files:changed`, and on window return. Main
   follows the git directory (index and HEAD) and sends `files:changed` with no folders, so a commit or switch made
   anywhere shows at once. The tree never waits for git, and an unchanged answer draws nothing again.
+- **Change markers.** The file editor marks each line changed since the last commit, as VS Code's quick diff does:
+  an orange bar for modified lines, green for added ones, a red wedge where lines were deleted
+  (`features/files/fileChangeMarkers.ts`, read through `features/files/useFileChanges.ts`). The Code panel's editor
+  carries the same markers (`app/shell/AppShell.tsx` `CodeTab`), in its rail tab and in the Files tab, which shows it
+  for the file the canvas has open (single writer). It keeps one editor from page to page, so the committed text held
+  for one file is dropped before the next file's is read; a file outside the project gets no markers. `files:committedText` (`shared/ipc/fileExplorer.ts`, read by
+  `electron/git/gitCommittedText.ts` with `ls-tree` then `cat-file`) answers the text HEAD holds at the path, or `none`
+  for no repository, no commit, a path HEAD does not hold, a folder, link or submodule, a binary file, or one past
+  `textBytesMax`; any other git failure rejects and the editor shows no markers. The renderer reads it when the file
+  opens and whenever git's answer changes, converts it with the editor's own tab view (`codeViewOf`), and compares it
+  with the editor's text line by line (`features/files/fileChanges.ts`, over `src/lib/lineDiff.ts`) a moment after
+  typing stops, so unsaved text is compared too. Clicking a marker opens a panel under the change: the old and new
+  lines with both line numbers and the changed words marked (the `history-diff-*` rows), Revert (an ordinary edit, so
+  Undo takes it back and nothing is saved), next and previous (wrapping), and Close or Escape. Staged changes are
+  compared with HEAD like the rest: there is no staging here.
 - **Git panel's list of changes.** Under the commit box (`ChangesList`, `features/git/CommitFilePicker.tsx`, Desktop
   and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colours and letters
   (`ui/GitStatus.tsx`), deleted files included, at most 200 rows and then a count of the rest. It does not choose what

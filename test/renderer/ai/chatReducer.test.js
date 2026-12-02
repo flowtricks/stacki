@@ -16,7 +16,7 @@ const loadRenderer = require('../../helpers/rendererModule.js');
 
 const { EMPTY_CHAT, reduceChat, applyEvent, waitingPermissions, pendingChanges } = loadRenderer('src/features/ai/chatReducer.ts');
 const { slashQueryOf, slashRows } = loadRenderer('src/features/ai/composer/slashRows.ts');
-const { diffRows, compactRows } = loadRenderer('src/features/ai/lineDiff.ts');
+const { diffRows, compactRows } = loadRenderer('src/lib/lineDiff.ts');
 const { filterChats, sortChats } = loadRenderer('src/features/ai/sessions/SessionsView.tsx');
 
 function random(seed) {

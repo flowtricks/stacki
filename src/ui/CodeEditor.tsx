@@ -333,7 +333,8 @@ export function selectedCodeScrollTop(startTop: number, endBottom: number, viewp
   return Math.max(0, startTop - offset);
 }
 
-function codeViewOf(source: string, language: string | undefined, indentation: CodeEditorIndentation | undefined): CodeView {
+/** What an editor with these props shows for `source`: other text compared with the editor's goes through it too. */
+export function codeViewOf(source: string, language: string | undefined, indentation: CodeEditorIndentation | undefined): CodeView {
   if (indentation === 'spaces') {
     return sourceCodeView(source);
   }
