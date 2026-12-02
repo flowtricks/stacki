@@ -1,5 +1,5 @@
 import { useCodeAccess } from '../../ui/CodeAccess';
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
@@ -31,6 +31,9 @@ import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
 import { isDecisive, type ChipKind } from '../../ui/chipKind/chipKind';
 import { chipKindWords } from '../../ui/chipKind/chipKindWords';
 import { chipValueOfNode } from '../../ui/chipKind/chipScope';
+import { useAssetEntries } from '../../ui/AssetField';
+import { ImportedImageContext, ImportedThumb, type ImportedImageSite } from '../../ui/importedImage';
+import { IMPORT_PICTURE_ROWS_MAX, rowMayDrawPicture } from '../../ui/importedImagePicture';
 import { IMPORTS_SECTION, revealPathOf } from './dataPickerReveal';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
@@ -192,6 +195,8 @@ export interface PickerNode {
   readonly pickable?: boolean;
   readonly missing?: boolean;
   readonly image?: string;
+  /** The module an imported image is read from; the row's icon becomes the picture. */
+  readonly importSpec?: string;
 }
 export interface DataPickerProps {
   readonly tree?: readonly PickerNode[] | undefined;
@@ -309,21 +314,48 @@ function DataPickerResults({
 }) {
   const translate = useTranslate();
   const { matches, tree } = state;
+  const pictures = useImportPictures(tree);
   return (
-    <div className="dp-list" ref={listRef}>
-      {/* Search uses full paths because the flattened rows lose their parents. */}
-      {matches ? (
-        matches.map((match) => (
-          <DataRow key={match.node.path} node={match.node} depth={0} showPath root={match.root} state={state} onPick={onPick} onStepItem={onStepItem} />
-        ))
-      ) : (
-        <DataRoots nodes={tree} origin={origin} folding={folding} state={state} onPick={onPick} onStepItem={onStepItem} />
-      )}
-      {((matches && !matches.length) || (!matches && !tree.length)) && (
-        <div className="dp-empty">{matches ? translate('props.dataPicker.noMatch') : translate('props.dataPicker.empty')}</div>
-      )}
-    </div>
+    <ImportedImageContext.Provider value={pictures.site}>
+      <ImportPicturePaths.Provider value={pictures.paths}>
+        <div className="dp-list" ref={listRef}>
+          {/* Search uses full paths because the flattened rows lose their parents. */}
+          {matches ? (
+            matches.map((match) => (
+              <DataRow key={match.node.path} node={match.node} depth={0} showPath root={match.root} state={state} onPick={onPick} onStepItem={onStepItem} />
+            ))
+          ) : (
+            <DataRoots nodes={tree} origin={origin} folding={folding} state={state} onPick={onPick} onStepItem={onStepItem} />
+          )}
+          {((matches && !matches.length) || (!matches && !tree.length)) && (
+            <div className="dp-empty">{matches ? translate('props.dataPicker.noMatch') : translate('props.dataPicker.empty')}</div>
+          )}
+        </div>
+      </ImportPicturePaths.Provider>
+    </ImportedImageContext.Provider>
   );
+}
+
+// The import rows allowed to draw their picture: the first IMPORT_PICTURE_ROWS_MAX of them, so a file with
+// hundreds of imports reads a bounded few. Rows past the limit keep the image icon.
+const ImportPicturePaths = createContext<ReadonlySet<string>>(new Set());
+
+// The project's files are read only when the tree has an image import to draw, and only here, once for every row.
+function useImportPictures(tree: readonly PickerNode[]): { readonly site: ImportedImageSite; readonly paths: ReadonlySet<string> } {
+  const outer = useContext(ImportedImageContext);
+  const paths = useMemo(() => {
+    const found = new Set<string>();
+    for (const node of tree) {
+      if (node.importSpec !== undefined && rowMayDrawPicture(found.size)) {
+        found.add(node.path);
+      }
+    }
+    assert(found.size <= IMPORT_PICTURE_ROWS_MAX, 'useImportPictures: the picture rows are bounded');
+    return found;
+  }, [tree]);
+  const entries = useAssetEntries(paths.size > 0 ? outer.projectPath : undefined);
+  const site = useMemo(() => ({ ...outer, entries: entries.length === 0 ? undefined : entries }), [outer, entries]);
+  return { site, paths };
 }
 
 function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, propSettings }: DataPickerProps) {
@@ -601,6 +633,12 @@ function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly dept
   return <ValueKindIcon node={node} />;
 }
 
+// An image import's row leads with its picture, the image icon standing in until it has loaded.
+function ImportRowIcon({ node, icon }: { readonly node: PickerNode; readonly icon: ReactNode }) {
+  const allowed = useContext(ImportPicturePaths);
+  return <ImportedThumb spec={node.importSpec} wanted={allowed.has(node.path)} icon={icon} />;
+}
+
 // The end of every row of a picker that can open settings, filled only on a
 // prop's: the slot is there either way, so showing the gear moves nothing and
 // the column of values beside it stays one column.
@@ -792,9 +830,10 @@ function ValueKindIcon({ node }: { readonly node: PickerNode }) {
   const found = chipValueOfNode(node);
   const value = isDecisive(found.kind) ? found : { kind: 'unknown' as const };
   const Icon = CHIP_KIND_ICONS[value.kind];
+  const icon = <Icon size={11} />;
   return (
     <span className="dp-kind-icon" title={chipKindWords(value, translate)} data-chip-kind={value.kind}>
-      <Icon size={11} />
+      {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
     </span>
   );
 }

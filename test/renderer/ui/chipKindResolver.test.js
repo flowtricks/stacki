@@ -214,8 +214,8 @@ test('priority: scan outranks sample, sample outranks the field, the field outra
   // A sampled value that says nothing yields to the field.
   const vague = scope({}, { item: { kind: 'unknown' } });
   assert.equal(kindOf('item', vague, 'number'), 'number');
-  // An imported image's own fields.
-  assert.equal(kindOf('inline1.src', given), 'text');
+  // An imported image's own fields: its address is an image, its size a number.
+  assert.equal(kindOf('inline1.src', given), 'image');
   assert.equal(kindOf('inline1.width', given), 'number');
   assert.equal(kindOf('inline1.whatever', given), 'unknown');
   assert.equal(kindOf('services.length', given), 'number');

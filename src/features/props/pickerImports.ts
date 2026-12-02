@@ -60,5 +60,6 @@ function importRow(imp: ImportLike, taken: ReadonlySet<string>): TreeNode | unde
   if (value.kind !== 'image') {
     return undefined;
   }
-  return { path: name, key: name, kind: 'image', preview: value.detail ?? '', children: undefined, section: IMPORTS_SECTION };
+  const importSpec = value.source === undefined || value.source === '' ? {} : { importSpec: value.source };
+  return { path: name, key: name, kind: 'image', preview: value.detail ?? '', children: undefined, section: IMPORTS_SECTION, ...importSpec };
 }

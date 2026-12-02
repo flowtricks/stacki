@@ -112,7 +112,7 @@ function scanFact(path: ChipPath, scope: ChipScope): ChipValue | undefined {
 }
 
 const IMAGE_MEMBERS: ReadonlyMap<string, ChipValue> = new Map<string, ChipValue>([
-  ['src', { kind: 'text' }],
+  ['src', { kind: 'image' }], // The image's own address.
   ['width', { kind: 'number' }],
   ['height', { kind: 'number' }],
   ['format', { kind: 'text' }],

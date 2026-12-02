@@ -1,0 +1,18 @@
+/* An import's picture in the icon's slot: a small rounded fill, no border. It takes no room until it has
+   loaded, so the icon it replaces never jumps. */
+.import-thumb {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--bg-active);
+  flex: 0 0 auto;
+}
+.import-thumb[data-loaded] {
+  display: block;
+}
+/* In the data picker's icon slot (11px plus its margin) the picture keeps the slot's width, so names stay in one column. */
+.dp-kind-icon .import-thumb {
+  margin-inline: 1px -3px;
+}

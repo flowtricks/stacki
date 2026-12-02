@@ -8,7 +8,7 @@
 // it and the first frame never waits for it: a chip shows the neutral icon in
 // the same box until its kind is known.
 
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../../shared/core/assert';
@@ -16,7 +16,10 @@ import type { DataContext } from '../../editor/dataSuggest';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from '../delayedTooltip';
 import FittedTooltip from '../FittedTooltip';
+import { useAssetEntries } from '../AssetField';
+import { ImportedImageContext } from '../importedImage';
 import { installChipIconStyles } from './chipIcons';
+import { createChipPictures, type ChipPictures, type ChipPictureSite } from './chipPictures';
 import { EMPTY_CHIP_SCOPE, resolveChipKind, type ChipScope } from './chipKind';
 import { CHIP_SELECTOR, chipFactsOf, watchChips, type ChipResolver } from './chipKindDecorator';
 import { chipKindName, chipKindWords } from './chipKindWords';
@@ -106,7 +109,7 @@ interface ChipTip {
  * Keeps every chip under `root` decorated with `resolver`, and returns the
  * tooltip to draw. A chip that draws its own tooltip (`.data-chip`) is left to it.
  */
-export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipResolver): ReactNode {
+export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipResolver, pictures?: ChipPictures): ReactNode {
   const translate = useTranslate();
   const place = useMemo(
     () =>
@@ -123,7 +126,7 @@ export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipR
       return undefined;
     }
     installChipIconStyles(root.ownerDocument);
-    const stop = watchChips(root, resolver);
+    const stop = watchChips(root, resolver, pictures?.observe);
     const chipAt = (event: MouseEvent): HTMLElement | undefined => {
       const target = event.target;
       const view = root.ownerDocument.defaultView;
@@ -151,7 +154,7 @@ export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipR
       root.removeEventListener('mouseout', out);
       root.removeEventListener('mousedown', hide);
     };
-  }, [root, resolver, show, hide]);
+  }, [root, resolver, pictures, show, hide]);
   return (
     tip.value !== undefined &&
     createPortal(
@@ -168,12 +171,38 @@ export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipR
  * and the popups and menus portalled beside them) resolves in `context`, the
  * data scope of the current selection. One per window.
  */
-export function ChipKindBody({ context, children }: { readonly context: DataContext | undefined; readonly children: ReactNode }) {
+export function ChipKindBody({
+  context,
+  site,
+  children,
+}: {
+  readonly context: DataContext | undefined;
+  /** The open project and file, so an image import's chip can show its picture; without it chips keep the icon. */
+  readonly site?: Pick<ChipPictureSite, 'projectPath' | 'filePath'> | undefined;
+  readonly children: ReactNode;
+}) {
   const resolver = useChipKindResolver(context);
-  const tip = useChipKindRegion(typeof document === 'undefined' ? undefined : document.body, resolver);
+  // The project's files are read once a chip asks for a picture, never at start.
+  const [wantsFiles, setWantsFiles] = useState(false);
+  const files = useAssetEntries(wantsFiles ? site?.projectPath : undefined);
+  const entries = files.length === 0 ? undefined : files;
+  const now = useRef<ChipPictureSite>({ projectPath: undefined, filePath: undefined, entries: undefined });
+  now.current = { projectPath: site?.projectPath, filePath: site?.filePath, entries };
+  const pictures = useMemo(
+    () =>
+      createChipPictures(
+        () => now.current,
+        () => setWantsFiles(true),
+      ),
+    [],
+  );
+  useEffect(() => () => pictures.dispose(), [pictures]);
+  useEffect(() => pictures.refresh(), [pictures, entries, site?.projectPath, site?.filePath]);
+  const tip = useChipKindRegion(typeof document === 'undefined' ? undefined : document.body, resolver, pictures);
+  const imageSite = useMemo(() => ({ projectPath: site?.projectPath, filePath: site?.filePath, entries: undefined }), [site?.projectPath, site?.filePath]);
   return (
     <ChipKindProvider value={resolver}>
-      {children}
+      <ImportedImageContext.Provider value={imageSite}>{children}</ImportedImageContext.Provider>
       {tip}
     </ChipKindProvider>
   );

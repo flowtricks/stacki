@@ -9,13 +9,16 @@
 
 import { assert } from '../../../shared/core/assert';
 import { CHIP_KIND_ATTRIBUTE, CHIP_KIND_LABEL_ATTRIBUTE } from './chipIcons';
-import { CHIP_KINDS, type ChipFacts, type ChipKind } from './chipKind';
+import { CHIP_KINDS, type ChipFacts, type ChipKind, type ChipValue } from './chipKind';
 
 /** How a region resolves its chips: the kind for a chip's text, and a kind's spoken name. */
 export interface ChipResolver {
   readonly facts: (text: string, expected: ChipKind | undefined) => ChipFacts;
   readonly name: (kind: ChipKind) => string;
 }
+
+/** Told what each chip stands for after it is decorated: how a chip's picture is found (chipPictures.ts). */
+export type ChipValueListener = (chip: Element, value: ChipValue) => void;
 
 export const CHIP_SELECTOR = '.expr-chip';
 /** Set on a field around chips: the kind of value the field takes, for chips whose own value is not known. */
@@ -54,7 +57,7 @@ export function chipFactsOf(chip: Element, resolver: ChipResolver): ChipFacts {
 }
 
 /** Writes `chip`'s kind and spoken name, touching each attribute only when it changes. */
-export function decorateChip(chip: Element, resolver: ChipResolver): ChipKind {
+export function decorateChip(chip: Element, resolver: ChipResolver, onValue?: ChipValueListener): ChipKind {
   assert(chip.matches(CHIP_SELECTOR), 'decorateChip: a chip');
   const { value } = chipFactsOf(chip, resolver);
   if (chip.getAttribute(CHIP_KIND_ATTRIBUTE) !== value.kind) {
@@ -65,19 +68,20 @@ export function decorateChip(chip: Element, resolver: ChipResolver): ChipKind {
     chip.setAttribute(CHIP_KIND_LABEL_ATTRIBUTE, label);
   }
   assert(chip.getAttribute(CHIP_KIND_ATTRIBUTE) === value.kind, 'decorateChip: the kind is written');
+  onValue?.(chip, value);
   return value.kind;
 }
 
 /** Decorates `root` itself if it is a chip, and every chip inside it; the count decorated. */
-export function decorateWithin(root: Element, resolver: ChipResolver): number {
+export function decorateWithin(root: Element, resolver: ChipResolver, onValue?: ChipValueListener): number {
   let count = 0;
   if (root.matches(CHIP_SELECTOR)) {
-    decorateChip(root, resolver);
+    decorateChip(root, resolver, onValue);
     count++;
   }
   for (const chip of root.querySelectorAll(CHIP_SELECTOR)) {
     if (count < CHIP_DECORATE_MAX) {
-      decorateChip(chip, resolver);
+      decorateChip(chip, resolver, onValue);
       count++;
     } else {
       break;
@@ -93,8 +97,8 @@ export function decorateWithin(root: Element, resolver: ChipResolver): number {
  * added nodes and the two attributes that say what a chip stands for; the
  * attributes it writes itself are not among them, so it never wakes itself.
  */
-export function watchChips(root: Element, resolver: ChipResolver): () => void {
-  decorateWithin(root, resolver);
+export function watchChips(root: Element, resolver: ChipResolver, onValue?: ChipValueListener): () => void {
+  decorateWithin(root, resolver, onValue);
   const view = root.ownerDocument.defaultView;
   assert(view !== null, 'watchChips: the region is in a window');
   const observer = new view.MutationObserver((records) => {
@@ -103,13 +107,13 @@ export function watchChips(root: Element, resolver: ChipResolver): () => void {
         const target = record.target;
         if (target instanceof view.Element) {
           if (target.matches(CHIP_SELECTOR)) {
-            decorateChip(target, resolver);
+            decorateChip(target, resolver, onValue);
           }
         }
       } else {
         for (const node of record.addedNodes) {
           if (node instanceof view.Element) {
-            decorateWithin(node, resolver);
+            decorateWithin(node, resolver, onValue);
           }
         }
       }

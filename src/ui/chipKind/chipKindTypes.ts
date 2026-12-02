@@ -40,4 +40,6 @@ export interface ChipValue {
   readonly count?: number | undefined;
   /** The file an image comes from (`inline-1.webp`), or a component's name. */
   readonly detail?: string | undefined;
+  /** The module an imported image is read from (`../assets/hero.webp`), so its picture can be found. */
+  readonly source?: string | undefined;
 }
