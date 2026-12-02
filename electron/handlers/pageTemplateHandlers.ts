@@ -10,6 +10,7 @@ import { readContentConfig } from '../content/contentConfig';
 import { listEntries } from '../content/contentEntries';
 import type { CmsConnectionStore } from '../content/cmsConnectionStore';
 import { sampleData, type SanityTarget } from '../content/dataSample';
+import { safeFetch } from '../lib/safeFetch/safeFetch';
 import { applyPageTemplate, planPageTemplate, type PageTemplateHost } from '../content/pageTemplatePlan';
 import { readProjectEnv, writeProjectSecret } from '../content/projectEnv';
 import { DescribedError } from '../../shared/properties/describedError';
@@ -39,7 +40,7 @@ export function registerPageTemplateHandlers(
   ipcMain.handle('pageTemplate:sample', (_event, { projectPath, request }) =>
     answered(() =>
       sampleData(request, {
-        fetch: (url, init) => fetch(url, init),
+        fetch: safeFetch,
         env: readProjectEnv(projectPath),
         sanityConnection: (id) => sanityConnection(connections, projectPath, id),
         readCollection: async (name) => {
