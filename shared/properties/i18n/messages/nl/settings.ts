@@ -451,7 +451,7 @@ export const messages = {
   'settings.mcp.add.docs': 'Installatiegids voor {name}',
   'settings.mcp.add.name': 'Servernaam',
   'settings.mcp.add.option.projectRef': 'Projectreferentie (optioneel)',
-  'settings.mcp.add.paste.placeholder': 'Of plak een commando, URL of npx-regel',
+  'settings.mcp.add.paste.placeholder': 'Plak een commando of URL',
   'settings.mcp.add.option.url': 'De URL van je server',
   'settings.mcp.add.provider.label': 'Toevoegen via een provider',
   'settings.mcp.add.provider.placeholder': 'Provider', // same
@@ -466,6 +466,8 @@ export const messages = {
   'settings.mcp.add.title': 'Een server toevoegen',
   'settings.mcp.agent.claude': 'Claude Code', // same
   'settings.mcp.cancel': 'Annuleren',
+  'settings.mcp.code.hide': 'Servers tonen',
+  'settings.mcp.code.show': 'Code tonen',
   'settings.mcp.codex.add.body': 'Bewerkt ~/.codex/config.toml, gedeeld door alle projecten. Alleen dit item verandert.',
   'settings.mcp.codex.add.confirm': 'Toevoegen aan Codex',
   'settings.mcp.codex.add.title': '{name} toevoegen aan Codex?',
@@ -526,7 +528,10 @@ export const messages = {
   'settings.mcp.error.tooLarge': 'Het bestand is te groot om hier te bewerken.',
   'settings.mcp.error.unmappable': 'Codex kan dit verbindingstype of deze secretverwijzing niet gebruiken.',
   'settings.mcp.error.unreadable': 'Het bestand kan niet worden gelezen. Herstel het in de JSON-weergave.',
-  'settings.mcp.intro': 'Opgeslagen in .mcp.json',
+  'settings.mcp.file.copied': 'Gekopieerd',
+  'settings.mcp.file.copy': 'De bestandsnaam kopiëren',
+  'settings.mcp.file.open': '{file} openen',
+  'settings.mcp.file.tip': 'MCP-servers worden in dit bestand opgeslagen.',
   'settings.mcp.info': 'MCP-servers geven je AI-tools extra mogelijkheden, zoals het lezen van je CMS of je ontwerpen.',
   'settings.mcp.invalid.line': 'Dit item kan hier niet worden getoond',
   'settings.mcp.invalid.open': 'De JSON-weergave openen',
@@ -642,9 +647,6 @@ export const messages = {
   'settings.mcp.unavailable': 'Herstart Stacki om MCP-servers te gebruiken.',
   'settings.mcp.value.hide': '{name} verbergen',
   'settings.mcp.value.show': '{name} tonen',
-  'settings.mcp.view.json': 'JSON', // same
-  'settings.mcp.view.label': 'Weergave',
-  'settings.mcp.view.ui': 'Servers', // same
   'settings.hosted.mcp.info':
     'MCP-servers staan in de .mcp.json van het project, die agents op je computer lezen. Gehoste Studio kan ze nog niet tonen of bewerken.',
   'settings.hosted.mcp.line': 'Nog niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',

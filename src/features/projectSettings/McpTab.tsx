@@ -1,6 +1,7 @@
 // The Settings panel's MCP tab: the MCP servers of this project (`.mcp.json`, which Claude Code reads) as cards,
-// with the agent each is available to, a way to add a server from a provider list or by pasting a command, and a
-// JSON view for people who prefer code. Codex keeps its servers in the person's own `~/.codex/config.toml`,
+// with the agent each is available to, a way to add a server from a provider list or by pasting a command, and,
+// one `{}` away in the header (McpHeader.tsx), the file as code for people who prefer it; the choice is
+// remembered per project (mcpCodeView.ts). Codex keeps its servers in the person's own `~/.codex/config.toml`,
 // shared by every project; a card's Codex chip adds or removes that one server there, after a confirmation that
 // says so, and servers that are only in Codex are listed with an Add to project button.
 //
@@ -22,24 +23,23 @@ import type { MessageKey } from '../../lib/i18n/localeContext';
 import { DEFAULT_SECRETS_FILE_PARAMS } from './secretsModel';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { confirmDialog } from '../../ui/ConfirmDialog';
-import { ChevronDownIcon, ChevronRightIcon, CodeIcon, PlugIcon } from '../../ui/Icons';
-import ProviderLogo from '../../ui/ProviderLogo';
-import { SegmentedTabs } from '../../ui/SegmentedTabs';
-import InfoHint from '../../ui/InfoHint';
+import { PlugIcon } from '../../ui/Icons';
+import TipAnchor from '../../ui/TipAnchor';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportActionToast } from '../../ui/errorNotices';
 import McpJsonView from './McpJsonView';
+import { McpCodexOnly } from './McpCodexOnly';
+import { McpHeader, MCP_FILE } from './McpHeader';
+import { readMcpView, writeMcpView, type McpView } from './mcpCodeView';
 import { AddServer } from './McpAddSection';
 import { McpCardsSkeleton } from './McpSkeleton';
 import McpServerCard, { type ServerEdit } from './McpServerCard';
 import { applyMcpCodexChange, readMcp, readMcpCodex, revealMcpCodexServer, revealMcpServer } from './mcpBridge';
 import { addServerWithSecrets, changeServer, envNamesOf } from './mcpFlows';
-import { MCP_ERROR_KEYS, PROBLEM_KEYS, configOfDraft, copyText, draftOf, serverLine, type ServerDraft } from './mcpModel';
+import { MCP_ERROR_KEYS, configOfDraft, copyText, draftOf, type ServerDraft } from './mcpModel';
 import { useProjectChannel } from './useProjectChannel';
 import './projectSettings.css';
 import './mcp.css';
-
-type View = 'ui' | 'json';
 
 function sameListing(current: McpListing, next: McpListing): boolean {
   return current.revision === next.revision;
@@ -104,7 +104,14 @@ function useServerSignIns(
   };
 }
 
-export default function McpTab({ projectPath }: { readonly projectPath: string }) {
+export default function McpTab({
+  projectPath,
+  openFile,
+}: {
+  readonly projectPath: string;
+  /** Opens a project file (project-relative) in the code window; undefined where the role may not open code. */
+  readonly openFile?: ((file: string) => void) | undefined;
+}) {
   const translate = useTranslate();
   const listing = useProjectChannel(projectPath, readMcp, sameListing);
   const codex = useProjectChannel<McpCodexState, undefined>(projectPath, async (path) => ok(await readMcpCodex(path)), sameCodex);
@@ -116,12 +123,11 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
     },
     sameNames,
   );
-  const [view, setView] = useState<View>('ui');
+  const [view, setView] = useState<McpView>(() => readMcpView(projectPath));
   const [jsonDirty, setJsonDirty] = useState(false);
   const [edit, setEdit] = useState<(ServerEdit & { readonly name: string }) | undefined>(undefined);
   const [failure, setFailure] = useState<MessageKey | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const [codexOpen, setCodexOpen] = useState(false);
   const signIns = useServerSignIns(projectPath, listing.state.kind === 'ready' ? listing.state.value.revision : undefined);
 
   if (listing.state.kind === 'loading') {
@@ -138,11 +144,11 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
   const envNames = env.state.kind === 'ready' ? env.state.value : undefined;
   const codexState = codex.state.kind === 'ready' ? codex.state.value : undefined;
 
-  const pick = async (next: View): Promise<void> => {
+  const pick = async (next: McpView): Promise<void> => {
     if (next === view) {
       return;
     }
-    if (view === 'json' && jsonDirty) {
+    if (view === 'code' && jsonDirty) {
       const confirmed = await confirmDialog({
         title: translate('settings.mcp.json.discard.title'),
         body: translate('settings.mcp.json.discard.body'),
@@ -157,30 +163,18 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
     }
     setFailure(undefined);
     setView(next);
+    writeMcpView(projectPath, next);
   };
 
   const header = (
-    <div className="secrets-head">
-      <div className="secrets-heading">
-        <h3>
-          {translate('settings.mcp.title')}
-          <InfoHint text={translate('settings.mcp.info')} />
-        </h3>
-        <p>{translate('settings.mcp.intro')}</p>
-      </div>
-      <SegmentedTabs<View>
-        label={translate('settings.mcp.view.label')}
-        value={view}
-        tabs={[
-          { value: 'ui', label: translate('settings.mcp.view.ui'), icon: <PlugIcon size={12} /> },
-          { value: 'json', label: translate('settings.mcp.view.json'), icon: <CodeIcon size={12} /> },
-        ]}
-        onPick={(next) => void pick(next)}
-      />
-    </div>
+    <McpHeader
+      code={view === 'code'}
+      onToggleCode={() => void pick(view === 'code' ? 'servers' : 'code')}
+      onOpenFile={openFile === undefined ? undefined : () => openFile(MCP_FILE)}
+    />
   );
 
-  if (view === 'json') {
+  if (view === 'code') {
     return (
       <div className="secrets mcp">
         {header}
@@ -205,7 +199,7 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
           message={translate(code === undefined ? 'settings.mcp.error.unreadable' : MCP_ERROR_KEYS[code])}
           recovery={[
             { label: translate('settings.mcp.reload'), run: listing.reload },
-            ...(code === 'unreadable' ? [{ label: translate('settings.mcp.invalid.open'), run: () => void pick('json') }] : []),
+            ...(code === 'unreadable' ? [{ label: translate('settings.mcp.invalid.open'), run: () => void pick('code') }] : []),
           ]}
         />
       </div>
@@ -384,11 +378,12 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
       <section className="mcp-section" aria-label={translate('settings.mcp.connected.title')}>
         <h4>{translate('settings.mcp.connected.title')}</h4>
         {current.servers.length === 0 ? (
-          <div className="secrets-empty">
-            <PlugIcon size={20} />
-            <strong>{translate('settings.mcp.connected.empty.title')}</strong>
-            <span>{translate('settings.mcp.connected.empty.body')}</span>
-          </div>
+          <TipAnchor text={`${translate('settings.mcp.info')} ${translate('settings.mcp.connected.empty.body')}`} className="mcp-empty-tip">
+            <span className="mcp-empty" role="status" tabIndex={0} data-mcp-empty="">
+              <PlugIcon size={14} />
+              <span>{translate('settings.mcp.connected.empty.title')}</span>
+            </span>
+          </TipAnchor>
         ) : (
           <div className="mcp-list" role="list">
             {current.servers.map((item) => (
@@ -407,7 +402,7 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
                 onCopy={() => void copy(item.name)}
                 onRemove={() => void remove(item.name)}
                 onToggleCodex={() => void toggleCodex(item.name)}
-                onOpenJson={() => void pick('json')}
+                onOpenJson={() => void pick('code')}
                 signIns={signIns.rows(item.name, (agent) => agentLabel(agent))}
               />
             ))}
@@ -418,41 +413,12 @@ export default function McpTab({ projectPath }: { readonly projectPath: string }
         <AddServer {...addProps} />
       </section>
       {onlyInCodex.length > 0 && (
-        <section className="mcp-section" aria-label={translate('settings.mcp.codexOnly.title')}>
-          <div className="mcp-disclosure-row">
-            <button type="button" className="mcp-disclosure" aria-expanded={codexOpen} onClick={() => setCodexOpen(!codexOpen)}>
-              {codexOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
-              <span>{translate('settings.mcp.codexOnly.title')}</span>
-              <span className="mcp-count">{onlyInCodex.length}</span>
-            </button>
-            <InfoHint text={translate('settings.mcp.codexOnly.body')} />
-          </div>
-          {codexOpen && (
-            <div className="mcp-list" role="list">
-              {onlyInCodex.map((item) => (
-                <div className="mcp-card" role="listitem" key={item.name}>
-                  <div className="mcp-card-head">
-                    <ProviderLogo id={MCP_PROVIDERS.find((provider) => provider.id === item.name.toLowerCase())?.id} name={item.name} />
-                    <div className="mcp-card-text">
-                      <span className="mcp-card-name">{item.name}</span>
-                      <span className="mcp-card-line">
-                        {item.status === 'server' ? serverLine(translate, item.summary) : translate('settings.mcp.codexOnly.unreadable')}
-                      </span>
-                    </div>
-                    {item.status === 'server' ? (
-                      <button type="button" className="mcp-small-button" disabled={busy} onClick={() => void addFromCodex(item.name)}>
-                        {translate('settings.mcp.codexOnly.add')}
-                      </button>
-                    ) : (
-                      <span className="mcp-chip mcp-chip-muted">{translate(PROBLEM_KEYS[item.problem.code])}</span>
-                    )}
-                  </div>
-                  {signIns.rows(item.name, (agent) => agentLabel(agent))}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <McpCodexOnly
+          servers={onlyInCodex}
+          busy={busy}
+          onAdd={(name) => void addFromCodex(name)}
+          signIns={(name) => signIns.rows(name, (agent) => agentLabel(agent))}
+        />
       )}
     </div>
   );
