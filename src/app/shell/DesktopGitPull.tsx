@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { PullButton } from '../../features/git/PullButton';
 import { readIncomingGitCommits } from '../../features/git/gitChipBridge';
-import { useCommitReminder, useGitSession, type GitSession } from '../../features/git/useGitSession';
+import { useCommitReminder, useGitSession, type CommitReminder, type GitSession } from '../../features/git/useGitSession';
 import type { ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
@@ -180,10 +180,15 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
 }
 
-/** The rail's Git tab once the reminder to commit is due, for a role with the Git panel. */
+/** The rail's Git tab dot, grey while changes wait and coloured once the reminder is due, for a role with the Git panel. */
 export function CommitReminderRailBadge() {
+  return <CommitReminderRailDot reminder={useRailCommitReminder()} />;
+}
+
+/** The reminder the rail's Git tab shows (its dot and its tooltip's sentence), or undefined for a role without the panel. */
+export function useRailCommitReminder(): CommitReminder | undefined {
   const git = useContext(DesktopGitContext);
-  return <CommitReminderRailDot reminder={git?.access === 'allowed' ? git.session.host.reminder : undefined} />;
+  return git?.access === 'allowed' ? git.session.host.reminder : undefined;
 }
 
 /**

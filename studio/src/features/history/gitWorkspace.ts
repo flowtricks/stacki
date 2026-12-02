@@ -7,7 +7,7 @@ import type { PublishGit } from '../publishing/publishGit';
 import { published } from '../publishing/publishFailure';
 import { SerialQueue } from '../../shared/serialQueue';
 import { checkpointGitWorkspace } from './gitWorkspaceCheckpoint';
-import { gitSelectedTree, gitWorkspaceChanges } from './gitWorkspaceChanges';
+import { gitSelectedTree, gitWorkspaceChangedLines, gitWorkspaceChanges } from './gitWorkspaceChanges';
 import { readGitWorkspace, writeLocalGitWorkspace } from './gitWorkspaceStorage';
 import { gitBranchName, gitRevision, gitWorkspaceBranch, type GitWorkspaceManifest } from './gitWorkspaceContract';
 import {
@@ -75,6 +75,8 @@ export class GitWorkspace {
       head: branch.head,
       dirty: changed.length > 0,
       dirtyFiles: changed.map((file) => file.path),
+      // For the reminder to commit, as Desktop's main counts them: the rail's dot turns colour at 200 lines.
+      changedLines: changed.length > 0 ? await gitWorkspaceChangedLines(git, branch.head, tree) : 0,
       ahead,
       parked: manifest.parked.map((reference) => reference.name),
       trunk: manifest.branches.some((reference) => reference.name === 'main') ? 'main' : 'master',

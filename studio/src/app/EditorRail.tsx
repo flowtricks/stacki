@@ -7,7 +7,7 @@ import { useStudioRole } from '../features/roles/useEditorRole';
 import type { AppSummary } from '../../vendor/stacki/shared/properties/apps';
 import { FEATURE_ICONS } from '../../vendor/stacki/src/app/featureIcons';
 import { AppsRailBadge } from '../../vendor/stacki/src/features/apps/appUpdates';
-import { CommitReminderRailDot } from '../../vendor/stacki/src/features/git/GitChipView';
+import { CommitReminderRailDot, CommitReminderRailTip } from '../../vendor/stacki/src/features/git/GitChipView';
 import { useStudioGit } from '../features/history/GitPanel';
 import { AppTile } from '../../vendor/stacki/src/features/apps/AppTile';
 import { RailAppFace, openPinnedApp, railAppId, usePinnedRailApps, useShownPinnedApp } from '../../vendor/stacki/src/app/railApps';
@@ -52,7 +52,7 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
   const translate = useTranslate();
   const role = useStudioRole();
   const git = useStudioGit();
-  const [tip, setTip] = useState<{ label: string; left: number; top: number }>();
+  const [tip, setTip] = useState<{ id: string; label: string; left: number; top: number }>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const railRef = useRef<HTMLElement>(null);
   const anchoredRef = useRef<HTMLDivElement>(null);
@@ -64,10 +64,10 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
     hide();
     toggle(panel === next ? undefined : next);
   };
-  const showSoon = (label: string) => (event: MouseEvent<HTMLButtonElement>) => {
+  const showSoon = (id: string, label: string) => (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setTip({ label, left: rect.right + 10, top: rect.top + rect.height / 2 }), 500);
+    timer.current = setTimeout(() => setTip({ id, label, left: rect.right + 10, top: rect.top + rect.height / 2 }), 500);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   useRailKeys({ panel, toggle, componentOpen });
@@ -124,14 +124,15 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
           aria-label={translate(labelKey)}
           aria-pressed={activeId === id}
           className={`rail-btn ${activeId === id ? 'on' : ''}`}
-          onMouseEnter={showSoon(translate('rail.withShortcut', { label: translate(labelKey), shortcut }))}
+          onMouseEnter={showSoon(id, translate('rail.withShortcut', { label: translate(labelKey), shortcut }))}
           onMouseLeave={hide}
           onBlur={hide}
           onClick={() => select(id)}
         >
           <Icon size={20} />
           {id === 'apps' && <AppsRailBadge admin={role.isAdmin} />}
-          {/* The open Git panel shows the reminder's line instead. */}
+          {/* Grey from the first uncommitted change, coloured once the reminder is due, as on Desktop; the open Git panel
+              shows its Changes list and the reminder's line instead. */}
           {id === 'history' && activeId !== id && <CommitReminderRailDot reminder={git?.reminder} />}
         </button>
       ))}
@@ -144,7 +145,7 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
             aria-label={app.manifest.name}
             aria-pressed={activeId === id}
             className={`rail-btn rail-app ${activeId === id ? 'on' : ''}`}
-            onMouseEnter={showSoon(app.manifest.name)}
+            onMouseEnter={showSoon(id, app.manifest.name)}
             onMouseLeave={hide}
             onBlur={hide}
             onClick={() => selectApp(app)}
@@ -163,7 +164,10 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
               aria-label={translate(SETTINGS_PANEL.labelKey)}
               aria-pressed={panel === SETTINGS_PANEL.id}
               className={`rail-btn ${panel === SETTINGS_PANEL.id ? 'on' : ''}`}
-              onMouseEnter={showSoon(translate('rail.withShortcut', { label: translate(SETTINGS_PANEL.labelKey), shortcut: SETTINGS_PANEL.shortcut }))}
+              onMouseEnter={showSoon(
+                SETTINGS_PANEL.id,
+                translate('rail.withShortcut', { label: translate(SETTINGS_PANEL.labelKey), shortcut: SETTINGS_PANEL.shortcut }),
+              )}
               onMouseLeave={hide}
               onBlur={hide}
               onClick={() => select(SETTINGS_PANEL.id)}
@@ -176,7 +180,7 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
               className={`rail-btn ai-icon ${panel === 'ai' ? 'on' : ''}`}
               aria-label={translate('rail.ai')}
               aria-pressed={panel === 'ai'}
-              onMouseEnter={showSoon(translate('rail.withShortcut', { label: translate('rail.ai'), shortcut: shortcutOf('ai') }))}
+              onMouseEnter={showSoon('ai', translate('rail.withShortcut', { label: translate('rail.ai'), shortcut: shortcutOf('ai') }))}
               onMouseLeave={hide}
               onBlur={hide}
               onClick={() => select('ai')}
@@ -188,7 +192,8 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
       )}
       {tip && (
         <div role="tooltip" className="rail-tooltip" style={{ left: tip.left, top: tip.top }}>
-          {tip.label}
+          {/* The Git tab's tip adds what its dot's grey or colour means, as Desktop's rail does. */}
+          <CommitReminderRailTip label={tip.label} reminder={tip.id === 'history' ? git?.reminder : undefined} />
         </div>
       )}
     </nav>

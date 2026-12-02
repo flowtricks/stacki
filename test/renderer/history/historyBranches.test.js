@@ -113,7 +113,7 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     project: { path: '/project', name: 'Project' },
     busy: undefined,
     // The host makes the reminder to commit (useCommitReminder); a quiet one is all these branch flows need.
-    reminder: { state: { kind: 'quiet', dueAtMs: undefined }, nowMs: 0 },
+    reminder: { state: { kind: 'quiet', dueAtMs: undefined }, nowMs: 0, dot: { kind: 'none' } },
     incoming: { kind: 'ready', commits: 1 },
     flushSave: async () => {
       requests.push(['save']);

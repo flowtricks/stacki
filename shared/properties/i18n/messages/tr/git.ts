@@ -248,6 +248,11 @@ export const messages = {
   'git.pull.unavailable': 'GitHub denetlenemedi. Otomatik olarak yeniden deneniyor. {message}',
   'git.pull.upToDate': 'GitHub ile zaten güncel',
   'git.reminder.chip': '{duration} süredir commit edilmemiş değişiklikler',
+  'git.reminder.dot.due': 'Commit zamanı: {reason}',
+  'git.reminder.dot.pending': 'Henüz bir sürüme kaydedilmemiş değişiklikler',
+  'git.reminder.hint.due': 'Renkli nokta: çok iş birikti. Bunu bir sürüm olarak commit etmeyi düşünün.',
+  'git.reminder.hint.pending':
+    'Gri nokta: henüz bir sürüme kaydedilmemiş değişiklikleriniz var. Bir saat sonra veya {lines} değiştirilmiş satıra ulaşınca rengi değişir.',
   'git.reminder.lines': { one: '{count} değiştirilmiş satır henüz commit edilmedi', other: '{count} değiştirilmiş satır henüz commit edilmedi' },
   'git.restore.fileBodyFinal': 'Dosya, “{subject}” içindeki haline döner. Dosyanın şu anki sürümü değiştirilir ve bu geri alınamaz.',
   'git.studio.branchExists': 'Bu dal zaten var.',

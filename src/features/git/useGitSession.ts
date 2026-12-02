@@ -18,6 +18,14 @@ import { windowHeld } from '../../ui/busyLock';
 // The commit type's key, so both Git preferences tell projects apart the same way (Studio's included).
 import { COMMIT_TYPE_PROJECTS_MAX, commitTypeProjectKey } from './commitTypePreference';
 import { pullGitBranch } from './gitChipBridge';
+import {
+  COMMIT_REMINDER_INTERVAL_MS,
+  COMMIT_REMINDER_LINES,
+  NO_COMMIT_REMINDER_DOT,
+  commitReminderDot,
+  type CommitReminderChanges,
+  type CommitReminderDot,
+} from './commitReminderDot';
 import type { Conflict } from './gitConflictModel';
 
 export type ToastKind = 'error' | 'success' | 'info';
@@ -181,9 +189,11 @@ function useActionRunner({ flushSave, refresh, onWorktreeChanged, showToast, bus
  * Why a reminder and not automatic backups: a commit is the step people come back to, share and publish. A safety net
  * that saves work on its own teaches people new to Git that committing is optional; a reminder teaches the habit.
  *
- * Why two triggers, and why neither shows right away: every edit is saved at once, so from the first keystroke there is
- * something uncommitted, and a dot that is always on is a dot that is ignored. The panel already shows the number of
- * changes as soon as there is one; the nudge is for when it matters, which is either of
+ * Two strengths of dot on the rail's Git tab (commitReminderDot.ts, one model for Desktop and Studio). A grey dot from
+ * the first uncommitted change says only that there is something not yet saved as a version: every edit is saved to
+ * disk at once, so it is a fact, not a request, and it is grey so that a dot nearly always on does not shout. The dot
+ * turns the accent colour, and a touch larger so the change reads without colour, when the work has piled up enough to
+ * matter, which is either of
  *   - time: the work has stayed uncommitted for an hour (COMMIT_REMINDER_INTERVAL_MS), or
  *   - size: it has grown to a couple of hundred changed lines (COMMIT_REMINDER_LINES), in however many files.
  * Whichever comes first. Both are fixed: a setting people must find and tune before it helps is a setting few will use,
@@ -199,25 +209,16 @@ function useActionRunner({ flushSave, refresh, onWorktreeChanged, showToast, bus
  * newer, and it starts at opening.
  *
  * Size needs no clock: it is read from git with the rest of the project's status (`changedLines`, counted by main on the
- * refresh the editor already makes), so it is right at opening and falls to zero by itself after a commit. When it is
- * not known (Studio, which reads no line counts, or a count that failed) only time applies.
+ * refresh the editor already makes; Studio's server counts them on its own status read, gitWorkspaceChanges.ts), so it is
+ * right at opening and falls to zero by itself after a commit. When it is not known (a count that failed, or past
+ * Studio's bound) only time applies.
  *
  * Once due it stays until a commit: nothing snoozes it. It is a quiet dot and one sentence, never a toast or a dialog.
  */
 
-/**
- * How long uncommitted work may wait before the reminder shows. An hour is long enough that a person in the middle of a
- * task is not nagged mid-thought, and short enough that a day's work never goes uncommitted without a word.
- */
-export const COMMIT_REMINDER_INTERVAL_MS = 60 * 60_000;
-
-/**
- * The changed lines (added plus deleted, across all files) at which the reminder shows whatever the time. About two
- * hundred lines is the size past which a change is hard to review at a glance and costly to lose or to describe in one
- * commit message: the figure review guidance for a single change commonly gives, and the edge of what one sitting of
- * visual edits (a section restyled, a page rebuilt) adds up to.
- */
-export const COMMIT_REMINDER_LINES = 200;
+// The thresholds and the dot live with the dot's model (commitReminderDot.ts), the one source Desktop and Studio share.
+export { COMMIT_REMINDER_INTERVAL_MS, COMMIT_REMINDER_LINES } from './commitReminderDot';
+export type { CommitReminderDot } from './commitReminderDot';
 
 /** How long the work has been uncommitted, and on which commit (undefined in a repository with none yet). */
 export type CommitReminderClock = { readonly kind: 'clean' } | { readonly kind: 'dirty'; readonly sinceMs: number; readonly head: string | undefined };
@@ -301,15 +302,48 @@ export function commitReminderState(clock: CommitReminderClock, changedLines: nu
   if (clock.kind === 'clean') {
     return { kind: 'quiet', dueAtMs: undefined };
   }
-  if (changedLines !== undefined && changedLines >= COMMIT_REMINDER_LINES) {
-    return { kind: 'lines', lines: changedLines };
+  // The decision is the dot's (commitReminderDot.ts), so the panel's line, the chip and the rail never disagree; a dirty
+  // clock is at least one changed file, and the file count does not move the decision past that.
+  const dot = commitReminderDot(commitReminderChanges(clock, 1, changedLines, nowMs));
+  assert(dot.kind !== 'none', 'Commit reminder: a dirty clock always has a dot');
+  switch (dot.kind) {
+    case 'grey': {
+      const dueAtMs = clock.sinceMs + COMMIT_REMINDER_INTERVAL_MS;
+      assert(dueAtMs > clock.sinceMs, 'Commit reminder: a reminder is due after the work became uncommitted');
+      assert(nowMs < dueAtMs, 'Commit reminder: a grey dot is not due yet');
+      return { kind: 'quiet', dueAtMs };
+    }
+    case 'colour':
+      if (dot.reason === 'lines') {
+        assert(changedLines !== undefined, 'Commit reminder: a lines reminder has a count');
+        assert(changedLines >= COMMIT_REMINDER_LINES, 'Commit reminder: a lines reminder is at the threshold');
+        return { kind: 'lines', lines: changedLines };
+      }
+      return { kind: 'time', sinceMs: clock.sinceMs };
+    default: {
+      const exhaustive: never = dot;
+      return exhaustive;
+    }
   }
-  const dueAtMs = clock.sinceMs + COMMIT_REMINDER_INTERVAL_MS;
-  assert(dueAtMs > clock.sinceMs, 'Commit reminder: a reminder is due after the work became uncommitted');
-  if (nowMs < dueAtMs) {
-    return { kind: 'quiet', dueAtMs };
+}
+
+/**
+ * The facts the dot reads, from the reminder's clock and git's counts: nothing with a clean clock, whatever a stale count
+ * says; otherwise the files (at least one, since the clock runs only on changes), the lines and the oldest change's age.
+ * A start a moment ahead of `nowMs` (the clock set after the time was last read) is an age of zero.
+ */
+export function commitReminderChanges(
+  clock: CommitReminderClock,
+  changedFiles: number,
+  changedLines: number | undefined,
+  nowMs: number,
+): CommitReminderChanges {
+  assert(Number.isFinite(nowMs), 'Commit reminder: the time is a number');
+  if (clock.kind === 'clean') {
+    return { changedFiles: 0, changedLines: 0, oldestChangeAgeMs: undefined };
   }
-  return { kind: 'time', sinceMs: clock.sinceMs };
+  assert(changedFiles >= 1, 'Commit reminder: uncommitted work is at least one changed file');
+  return { changedFiles, changedLines, oldestChangeAgeMs: Math.max(nowMs - clock.sinceMs, 0) };
 }
 
 /**
@@ -349,7 +383,12 @@ export interface CommitReminder {
   readonly state: CommitReminderState;
   /** The time the state was computed at, so the elapsed time shown agrees with it. */
   readonly nowMs: number;
+  /** The rail Git tab's dot, from the same clock and counts as `state` (commitReminderDot.ts). */
+  readonly dot: CommitReminderDot;
 }
+
+/** A reminder with nothing to commit, for hosts and tests with no git status yet. */
+export const QUIET_COMMIT_REMINDER: CommitReminder = { state: { kind: 'quiet', dueAtMs: undefined }, nowMs: 0, dot: NO_COMMIT_REMINDER_DOT };
 
 /**
  * The sentence the panel, the branch chip and the Git tab say for a due reminder, in plain words that name its reason; or
@@ -371,6 +410,49 @@ export function commitReminderText(reminder: CommitReminder, translate: Translat
   }
 }
 
+/**
+ * What the Git tab's tooltip adds about its dot: while it is grey, what grey means and when it turns colour; once it is
+ * coloured, what colour means. Undefined with nothing to commit, where there is no dot to explain.
+ */
+export function commitReminderHint(reminder: CommitReminder, translate: Translator): string | undefined {
+  const { dot } = reminder;
+  switch (dot.kind) {
+    case 'none':
+      return undefined;
+    case 'grey':
+      return translate(dot.hint, { lines: COMMIT_REMINDER_LINES });
+    case 'colour':
+      return translate(dot.hint);
+    default: {
+      const exhaustive: never = dot;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * The name a screen reader hears for the Git tab's dot: that changes wait while it is grey, and the reminder's own
+ * sentence, which says why, once it is coloured. Undefined with no dot.
+ */
+export function commitReminderDotLabel(reminder: CommitReminder, translate: Translator, format: Pick<Formatters, 'formatNumber'>): string | undefined {
+  const { dot } = reminder;
+  switch (dot.kind) {
+    case 'none':
+      return undefined;
+    case 'grey':
+      return translate(dot.label);
+    case 'colour': {
+      const reason = commitReminderText(reminder, translate, format);
+      assert(reason !== undefined, 'Commit reminder: a coloured dot has a sentence to say');
+      return translate(dot.label, { reason });
+    }
+    default: {
+      const exhaustive: never = dot;
+      return exhaustive;
+    }
+  }
+}
+
 type Repository = IpcResults['git:info'] | undefined;
 
 /** The reminder for the project on screen, driven by the git info the editor already keeps current. */
@@ -382,7 +464,7 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
   const clock = tracked.projectKey === projectKey ? tracked.clock : CLEAN_CLOCK;
   const worktree = worktreeOf(info);
   const head = info?.isRepo ? info.head : undefined;
-  const changedLines = info?.isRepo ? info.changedLines : undefined;
+  const counts = useHeldCounts(info, projectKey);
   useEffect(() => {
     // Until git answers, the clock keeps what it knew.
     if (worktree === 'unknown') {
@@ -406,7 +488,12 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
       saveProjectPreference(COMMIT_REMINDER_START_SPEC, projectKey, { sinceMs: clock.sinceMs, head: clock.head });
     }
   }, [worktree, clock, projectKey]);
-  const state = commitReminderState(clock, countedLines(changedLines), nowMs);
+  // Git's answer that nothing is left is taken at once, before the clock's effect stops it, so a commit or a discard never
+  // shows the dot one more frame in a lower state (colour, then grey, then gone).
+  const shownClock = worktree === 'clean' ? CLEAN_CLOCK : clock;
+  const state = commitReminderState(shownClock, counts.lines, nowMs);
+  // A running clock is at least one change, even where a held count was read before it started.
+  const dot = commitReminderDot(commitReminderChanges(shownClock, Math.max(counts.files, 1), counts.lines, nowMs));
   // Quiet: wake when the time trigger fires. Time: wake when the duration it shows next changes, since nothing else
   // moves it. Lines: the sentence is a count that only a git read changes, so there is nothing to wake for.
   const wakeAtMs = wakeAtOf(state, nowMs);
@@ -420,7 +507,51 @@ export function useCommitReminder(info: Repository, project: GitProject): Commit
     const timer = setTimeout(() => setNowMs(Date.now()), delayMs);
     return () => clearTimeout(timer);
   }, [wakeAtMs]);
-  return { state, nowMs };
+  return { state, nowMs, dot };
+}
+
+interface HeldCounts {
+  readonly projectKey: string;
+  /** Changed files, at least one while the worktree is dirty (Desktop lists at most 50, which is plenty for a dot). */
+  readonly files: number;
+  readonly lines: number | undefined;
+}
+
+/**
+ * Git's file and line counts, kept while git is read again (no info, or none yet), as the clock keeps its start, so the
+ * rail's dot never drops from colour to grey and back during a refresh. Another project's counts are never carried over.
+ */
+function useHeldCounts(info: Repository, projectKey: string): HeldCounts {
+  const [held, setHeld] = useState<HeldCounts>(() => ({ projectKey, files: 1, lines: undefined }));
+  const worktree = worktreeOf(info);
+  const files = changedFilesOf(info);
+  const lines = countedLines(info?.isRepo ? info.changedLines : undefined);
+  useEffect(() => {
+    if (worktree === 'unknown') {
+      return;
+    }
+    setHeld((previous) => {
+      if (previous.projectKey === projectKey && previous.files === files && previous.lines === lines) {
+        return previous;
+      }
+      return { projectKey, files, lines };
+    });
+  }, [worktree, projectKey, files, lines]);
+  if (worktree !== 'unknown') {
+    return { projectKey, files, lines };
+  }
+  if (held.projectKey === projectKey) {
+    return held;
+  }
+  return { projectKey, files: 1, lines: undefined };
+}
+
+/** Files git reports changed: none on a clean worktree, else the listed ones, and at least one where none are listed. */
+function changedFilesOf(info: Repository): number {
+  if (info === undefined || !info.isRepo || !info.dirty) {
+    return 0;
+  }
+  return Math.max(info.dirtyFiles?.length ?? 1, 1);
 }
 
 function wakeAtOf(state: CommitReminderState, nowMs: number): number | undefined {
