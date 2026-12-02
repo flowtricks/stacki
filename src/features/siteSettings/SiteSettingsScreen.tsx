@@ -21,6 +21,7 @@ import InfoHint from '../../ui/InfoHint';
 import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import { SiteAllOptions } from './SiteAllOptions';
 import { SiteFacts } from './SiteFacts';
 import { SiteField } from './SiteField';
 import { SiteLanguages } from './SiteLanguages';
@@ -132,6 +133,7 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
             </SeoSection>
           ))}
           <SiteFacts state={state} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
+          {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
         </>
       )}
       <SiteReviewDialog

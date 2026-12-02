@@ -43,9 +43,9 @@ import {
   arrowRight as centralArrowRight,
   font as centralFont,
   globe as centralGlobe,
-  listMenu as centralList,
   roles as centralRoles,
   box as centralBox,
+  toggle as centralToggle,
 } from '../../ui/central/centralGeometry';
 import { PanelSearch } from '../../ui/PanelSearch';
 import './projectSettings.css';
@@ -78,6 +78,7 @@ const FontIcon = centralIcon(centralFont);
 const SiteIcon = centralIcon(centralGlobe);
 const RedirectsIcon = centralIcon(centralArrowRight);
 const PackagesIcon = centralIcon(centralBox);
+const ConfigIcon = centralIcon(centralToggle);
 const LINK_ICONS = {
   secrets: LockIcon,
   mcp: PlugIcon,
@@ -89,6 +90,7 @@ const LINK_ICONS = {
   site: SiteIcon,
   redirects: RedirectsIcon,
   packages: PackagesIcon,
+  config: ConfigIcon,
   roles: RolesIcon,
 } as const satisfies Record<SettingsViewId, typeof LockIcon>;
 

@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': 'Yazı tipleri',
   'roles.feature.panelSiteSettings': 'Site ayarları ve yönlendirmeler',
   'roles.feature.panelPackages': 'Paketler',
+  'roles.feature.panelConfig': 'Yapılandırma seçenekleri',
   'roles.feature.panelStyle': 'Stil paneli',
   'roles.feature.panelSettings': 'Ayarlar paneli',
   'roles.feature.pageCreate': 'Sayfa oluştur',

@@ -132,6 +132,12 @@ export const ACCESS_FEATURES = [
    * code-adjacent screen.
    */
   'panel:packages',
+  /**
+   * The Settings panel's Config screen: every astro.config option the installed Astro supports, Vite's common
+   * options among them. Any change, and the code view, also need `code:edit`, since each rewrites astro.config.
+   * Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:config',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -424,6 +430,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
       { feature: 'panel:siteSettings', label: 'Site settings and redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
       { feature: 'panel:packages', label: 'Packages', labelRef: messageRef('roles.feature.panelPackages') },
+      { feature: 'panel:config', label: 'Config options', labelRef: messageRef('roles.feature.panelConfig') },
     ],
   },
   {

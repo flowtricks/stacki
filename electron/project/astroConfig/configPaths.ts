@@ -3,10 +3,10 @@
 // in full: a step that is code, set again by a later spread, or changed after the object is written stops the
 // walk and the setting is code, which is shown read-only and left exactly as it is. A write replaces only the
 // value it owns, adds only the property it needs, or removes only that property; every other byte stays.
-// Generic: the site settings and redirects screens build on it, and so may any later feature.
+// Generic: the site settings, redirects and config screens build on it, and so may any later feature.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
-import { ASTRO_CONFIG_LIMITS, effectiveProperty, literalOf, readConfigTree, type ConfigTree, type Literal } from './configAst';
+import { ASTRO_CONFIG_LIMITS, effectiveProperty, literalOf, readConfigTree, writtenProperty, type ConfigTree, type Literal } from './configAst';
 import { addProperties, applied, lineIndent, quoted, removeProperty, styleOf, type TextEdit, type TextStyle } from './configEdit';
 
 export const CONFIG_PATH_LIMITS = {
@@ -97,6 +97,38 @@ export function settingAt(tree: ConfigTree | undefined, path: ConfigPath): PathS
   return value === undefined ? { kind: 'code' } : { kind: 'value', value: value.value };
 }
 
+/**
+ * The code that decides `path`, exactly as written: the property itself (`cssTarget: 'safari15.4'`), or, where a
+ * step is code (`vite: viteConfig`, a spread after it), the code that stands in its way. Undefined when nothing
+ * written decides it. Shown to people ("Set in code" and the `{}` view); never parsed again or rewritten.
+ */
+export function sourceAt(tree: ConfigTree | undefined, path: ConfigPath): string | undefined {
+  checkPath(path);
+  let object = tree?.options;
+  if (tree === undefined || object === undefined) {
+    return undefined;
+  }
+  for (let index = 0; index < path.length; index += 1) {
+    const key = path[index];
+    assert(key !== undefined, 'A path segment exists inside its bounds');
+    const property = writtenProperty(object, key);
+    const after = property === undefined ? object.properties : object.properties.slice(object.properties.indexOf(property) + 1);
+    const spread = after.find((each) => ts.isSpreadAssignment(each) || (each.name !== undefined && ts.isComputedPropertyName(each.name)));
+    if (spread !== undefined) {
+      return spread.getText(tree.source);
+    }
+    if (property === undefined) {
+      return undefined;
+    }
+    const inner = ts.isPropertyAssignment(property) ? innermost(property.initializer) : undefined;
+    if (index === path.length - 1 || inner === undefined || !ts.isObjectLiteralExpression(inner)) {
+      return property.getText(tree.source);
+    }
+    object = inner;
+  }
+  return undefined;
+}
+
 function keyCode(key: string, style: TextStyle): string {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? key : quoted(key, style);
 }
@@ -105,9 +137,16 @@ function isList(value: Literal): value is readonly Literal[] {
   return Array.isArray(value);
 }
 
+// A plain value, or a short list of plain values (`cssTarget: ['safari15.4', 'chrome100']`): one line reads best.
 function isFlat(value: Literal): boolean {
+  if (isList(value)) {
+    return value.length <= 8 && value.every((item) => typeof item !== 'object');
+  }
   return typeof value !== 'object';
 }
+
+/** The longest object written on one line; a longer one takes a line per entry. */
+const ONE_LINE_CHARS_MAX = 100;
 
 /**
  * A value as code in the config's own quoting. A list and a small object of plain values stay on one line; a
@@ -135,10 +174,16 @@ export function literalCode(value: Literal, style: TextStyle, indent: string, de
     return '{}';
   }
   if (entries.length <= 3 && entries.every(([, item]) => isFlat(item))) {
-    return `{ ${entries.map(([key, item]) => `${keyCode(key, style)}: ${literalCode(item, style, indent, depth + 1)}`).join(', ')} }`;
+    const line = `{ ${entries.map(([key, item]) => `${keyCode(key, style)}: ${literalCode(item, style, indent, depth + 1)}`).join(', ')} }`;
+    if (line.length <= ONE_LINE_CHARS_MAX) {
+      return line;
+    }
   }
   const inner = indent + style.step;
-  const lines = entries.map(([key, item]) => `${inner}${keyCode(key, style)}: ${literalCode(item, style, inner, depth + 1)},`);
+  const lines = entries.map(
+    ([key, item], index) =>
+      `${inner}${keyCode(key, style)}: ${literalCode(item, style, inner, depth + 1)}${index === entries.length - 1 ? style.trailingComma : ','}`,
+  );
   return `{${style.eol}${lines.join(style.eol)}${style.eol}${indent}}`;
 }
 

@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': '글꼴',
   'roles.feature.panelSiteSettings': '사이트 설정 및 리디렉션',
   'roles.feature.panelPackages': '패키지',
+  'roles.feature.panelConfig': '구성 옵션',
   'roles.feature.panelStyle': '스타일 패널',
   'roles.feature.panelSettings': '설정 패널',
   'roles.feature.pageCreate': '페이지 만들기',

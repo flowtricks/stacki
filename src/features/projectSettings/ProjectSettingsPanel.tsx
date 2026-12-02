@@ -27,6 +27,8 @@ export interface ProjectSettingsPanelProps {
   readonly renderSite?: ((view: 'site' | 'redirects') => ReactNode) | undefined;
   /** Draws the Packages screen (its own feature, from the app layer); called only for that view. */
   readonly renderPackages?: (() => ReactNode) | undefined;
+  /** Draws the Config screen (its own feature, from the app layer); called only for that view. */
+  readonly renderConfig?: (() => ReactNode) | undefined;
   /** Draws the Agents view (Settings > Agents, from the app layer); called only for that view. */
   readonly renderAgents?: (() => ReactNode) | undefined;
   /** Draws the root's rows (the app layer's reorderable list); the plain list of `views` when absent. */
@@ -42,6 +44,7 @@ export default function ProjectSettingsPanel({
   renderFonts,
   renderSite,
   renderPackages,
+  renderConfig,
   renderRoot,
   onLeaveView,
   shortcuts,
@@ -76,6 +79,8 @@ export default function ProjectSettingsPanel({
             return renderSite?.(view);
           case 'packages':
             return renderPackages?.();
+          case 'config':
+            return renderConfig?.();
           case 'roles':
             // Desktop's Roles are in its Settings dialog; its root never lists this view.
             return undefined;

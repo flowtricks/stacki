@@ -17,6 +17,12 @@ import { messages as cmsRest } from './cmsRest';
 import { messages as cmsSheet } from './cmsSheet';
 import { messages as cmsSources } from './cmsSources';
 import { messages as componentCanvas } from './componentCanvas';
+import { messages as config } from './config';
+import { messages as configContent } from './configContent';
+import { messages as configExperimental } from './configExperimental';
+import { messages as configServer } from './configServer';
+import { messages as configSite } from './configSite';
+import { messages as configVite } from './configVite';
 import { messages as componentProps } from './componentProps';
 import { messages as contentUi } from './contentUi';
 import { messages as customAudits } from './customAudits';
@@ -75,6 +81,12 @@ export const messages = {
   ...cmsSheet,
   ...cmsSources,
   ...componentCanvas,
+  ...config,
+  ...configContent,
+  ...configExperimental,
+  ...configServer,
+  ...configSite,
+  ...configVite,
   ...componentProps,
   ...contentUi,
   ...customAudits,

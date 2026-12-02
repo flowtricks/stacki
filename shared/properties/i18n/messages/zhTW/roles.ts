@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': '字型',
   'roles.feature.panelSiteSettings': '網站設定與重新導向',
   'roles.feature.panelPackages': '套件',
+  'roles.feature.panelConfig': '設定選項',
   'roles.feature.panelStyle': '樣式面板',
   'roles.feature.panelSettings': '設定面板',
   'roles.feature.pageCreate': '建立頁面',

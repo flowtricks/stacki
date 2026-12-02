@@ -499,6 +499,11 @@
       "file": "src/features/welcome/FolderDropHost.tsx",
       "pattern": "className=\"folder-drop-hint\"",
       "reason": "The line of the full-window overlay shown only while a folder is dragged over Stacki: it is the overlay itself, replaces nothing on the page, and is gone on drop or leave."
+    },
+    {
+      "file": "src/ui/settingsList/useHelpTip.tsx",
+      "pattern": "className=\"info-hint-text\"",
+      "reason": "The visually hidden description a settings row or group label is described by (aria-describedby), for screen readers; never drawn. Its visible form is the tooltip."
     }
   ]
 }

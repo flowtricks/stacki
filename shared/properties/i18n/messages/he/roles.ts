@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': 'גופנים',
   'roles.feature.panelSiteSettings': 'הגדרות האתר והפניות',
   'roles.feature.panelPackages': 'חבילות',
+  'roles.feature.panelConfig': 'אפשרויות תצורה',
   'roles.feature.panelStyle': 'חלונית סגנון',
   'roles.feature.panelSettings': 'חלונית הגדרות',
   'roles.feature.pageCreate': 'יצירת דפים',

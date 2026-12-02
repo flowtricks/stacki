@@ -90,7 +90,7 @@ export function adapterOf(tree: ConfigTree | undefined): ReadOnlySetting {
   return module === undefined ? { kind: 'code' } : { kind: 'value', value: module };
 }
 
-function integrationsOf(tree: ConfigTree | undefined): { readonly integrations: readonly SiteIntegration[]; readonly byCode: boolean } {
+export function integrationsOf(tree: ConfigTree | undefined): { readonly integrations: readonly SiteIntegration[]; readonly byCode: boolean } {
   const options = tree?.options;
   if (tree === undefined || options === undefined) {
     return { integrations: [], byCode: tree !== undefined };
@@ -105,7 +105,7 @@ function integrationsOf(tree: ConfigTree | undefined): { readonly integrations: 
   return { integrations, byCode };
 }
 
-function envNamesOf(tree: ConfigTree | undefined): SiteSettingsState['envNames'] {
+export function envNamesOf(tree: ConfigTree | undefined): SiteSettingsState['envNames'] {
   const options = tree?.options;
   if (tree === undefined || options === undefined) {
     return { kind: 'code' };

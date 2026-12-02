@@ -66,6 +66,8 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   { action: 'redirects', letter: 'l', alt: true, shift: false },
   // H for project Health, the top of the Packages screen.
   { action: 'packages', letter: 'h', alt: true, shift: false },
+  // J, the one letter left: Config lists astro.config's options.
+  { action: 'config', letter: 'j', alt: true, shift: false },
 ];
 
 /** The interactive preview's toggle: not a rail action, but written here so the table's test holds it apart. */

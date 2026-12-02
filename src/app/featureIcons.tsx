@@ -6,6 +6,7 @@ import {
   font as centralFont,
   globe as centralGlobe,
   box as centralBox,
+  toggle as centralToggle,
 } from '../ui/central/centralGeometry';
 // One icon per access feature (shared/properties/projectRoles.ts), so a panel
 // looks the same wherever Stacki names it: its left-rail button, the Settings
@@ -55,6 +56,8 @@ const FontIcon = centralIcon(centralFont);
 const SiteIcon = centralIcon(centralGlobe);
 // A box: the packages a site is built from.
 const PackagesIcon = centralIcon(centralBox);
+// A switch: the config options a site is built with.
+const ConfigIcon = centralIcon(centralToggle);
 
 // A check in a circle: the Audits panel's findings and fixes. Central has no clipboard-with-check glyph yet.
 // A gauge: audits score a page, and a plain check circle read like a done marker.
@@ -86,6 +89,7 @@ export const FEATURE_ICONS: Readonly<Record<StaticAccessFeature, FeatureIconComp
   'panel:fonts': FontIcon,
   'panel:siteSettings': SiteIcon,
   'panel:packages': PackagesIcon,
+  'panel:config': ConfigIcon,
   // The right panels' tabs are text; these are the closest icons.
   'panel:style': DropletIcon,
   'panel:settings': GearIcon,

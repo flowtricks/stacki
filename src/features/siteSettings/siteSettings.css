@@ -121,3 +121,25 @@
   flex-direction: column;
   gap: 6px;
 }
+/* The quiet way on to Settings > Config, after the last section: a small text link, no box around it. */
+.site-all-options {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding-block: 2px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.site-all-options:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.site-all-options:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}

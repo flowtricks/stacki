@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': 'फ़ॉन्ट',
   'roles.feature.panelSiteSettings': 'साइट सेटिंग और रीडायरेक्ट',
   'roles.feature.panelPackages': 'पैकेज',
+  'roles.feature.panelConfig': 'कॉन्फ़िग विकल्प',
   'roles.feature.panelStyle': 'स्टाइल पैनल',
   'roles.feature.panelSettings': 'सेटिंग पैनल',
   'roles.feature.pageCreate': 'पेज बनाएँ',

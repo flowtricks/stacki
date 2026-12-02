@@ -53,6 +53,12 @@ moved or translated.
   and `trailingSlash` change the canonical link, `Astro.url.pathname`, `BASE_URL` and asset paths exactly as the
   preview's example said; `build.format: 'file'` writes `about.html`.
 
+## Config
+
+The same 16 settings are rows of Settings > Config (`docs/config-options.md`), which reuses their field
+definitions, words, value parser and planner. A quiet "All config options" link after the last section opens Config at
+"Site and URLs", for roles that may open it.
+
 ## Who may do what
 
 `panel:siteSettings` shows the screen (and Redirects); it is not in the client defaults. Any change, and the

@@ -10,6 +10,7 @@ import { DesktopSearchFiles } from './DesktopSearchFiles';
 import { DesktopFonts } from './DesktopFonts';
 import { DesktopSiteSettings } from './DesktopSiteSettings';
 import { DesktopPackages } from './DesktopPackages';
+import { DesktopConfigOptions } from './DesktopConfigOptions';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
 import { shortcutOf } from '../railShortcuts';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -66,6 +67,7 @@ export default function DesktopSettings({
         site: shortcutOf('site'),
         redirects: shortcutOf('redirects'),
         packages: shortcutOf('packages'),
+        config: shortcutOf('config'),
       }}
       renderSearchFiles={(view) => (
         <DesktopSearchFiles
@@ -97,6 +99,7 @@ export default function DesktopSettings({
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
           notify={(message) => showToast(message, 'success')}
           openFile={can(role, 'code:edit') ? openFile : undefined}
+          config={can(role, 'panel:config')}
         />
       )}
       renderPackages={() => (
@@ -104,6 +107,15 @@ export default function DesktopSettings({
           projectPath={projectPath}
           code={can(role, 'code:edit')}
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+          openFile={can(role, 'code:edit') ? openFile : undefined}
+        />
+      )}
+      renderConfig={() => (
+        <DesktopConfigOptions
+          projectPath={projectPath}
+          code={can(role, 'code:edit')}
+          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+          notify={(message) => showToast(message, 'success')}
           openFile={can(role, 'code:edit') ? openFile : undefined}
         />
       )}
