@@ -274,7 +274,10 @@ export const messages = {
   'git.pull.unavailable': 'Nie udało się sprawdzić GitHub. Ponawiam automatycznie. {message}',
   'git.pull.upToDate': 'Aktualne względem GitHub',
   'git.reminder.chip': 'Niezatwierdzone zmiany od {duration}',
-  'git.reminder.hint': 'Kropka pojawi się tutaj po godzinie niezatwierdzonych zmian lub wcześniej, przy {lines} zmienionych liniach.',
+  'git.reminder.dot.due': 'Czas na zatwierdzenie: {reason}',
+  'git.reminder.dot.pending': 'Zmiany jeszcze niezapisane w wersji',
+  'git.reminder.hint.due': 'Kolorowa kropka: nagromadziło się dużo pracy. Rozważ zatwierdzenie jej jako wersji.',
+  'git.reminder.hint.pending': 'Szara kropka: masz zmiany jeszcze niezapisane w wersji. Zmienia kolor po godzinie lub przy {lines} zmienionych liniach.',
   'git.reminder.lines': {
     one: '{count} zmieniona linia niezatwierdzona',
     few: '{count} zmienione linie niezatwierdzone',

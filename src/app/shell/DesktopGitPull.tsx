@@ -10,7 +10,7 @@ import type { ComponentCanvasControl } from '../../features/preview/componentCan
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import { commitReminderHint, commitReminderText } from '../../features/git/useGitSession';
+import { commitReminderDot, commitReminderHint, commitReminderText } from '../../features/git/useGitSession';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -176,13 +176,32 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
 }
 
-/** The rail's Git tab once the reminder to commit is due: the rail's dot, with the branch chip's sentence for a screen reader. */
+/**
+ * The rail's Git tab dot (commitReminderDot): grey and small while changes wait, the accent colour at the usual size once
+ * the reminder to commit is due. The size and the name a screen reader hears change with it, so the state never rests on
+ * colour alone; the due name carries the branch chip's sentence, which says why.
+ */
 export function CommitReminderRailBadge() {
+  const git = useContext(DesktopGitContext);
+  const translate = useTranslate();
   const text = useCommitReminderText();
-  if (text === undefined) {
+  if (git === undefined || git.access === 'denied') {
     return undefined;
   }
-  return <span className="rail-badge" role="status" aria-label={text} />;
+  const dot = commitReminderDot(git.session.reminder.state);
+  switch (dot) {
+    case 'none':
+      return undefined;
+    case 'pending':
+      return <span className="rail-badge is-pending" data-state="pending" role="status" aria-label={translate('git.reminder.dot.pending')} />;
+    case 'due':
+      assert(text !== undefined, 'Commit reminder: a due dot has a sentence to say');
+      return <span className="rail-badge" data-state="due" role="status" aria-label={translate('git.reminder.dot.due', { reason: text })} />;
+    default: {
+      const exhaustive: never = dot;
+      return exhaustive;
+    }
+  }
 }
 
 /**
@@ -199,7 +218,7 @@ export function useCommitReminderText(): string | undefined {
   return commitReminderText(git.session.reminder, translate, format);
 }
 
-/** The Git tab tooltip's second sentence while changes wait and the dot does not show yet, or undefined (see commitReminderHint). */
+/** The Git tab tooltip's second sentence, saying what its dot means while one shows, or undefined (see commitReminderHint). */
 export function useCommitReminderHint(): string | undefined {
   const git = useContext(DesktopGitContext);
   const translate = useTranslate();

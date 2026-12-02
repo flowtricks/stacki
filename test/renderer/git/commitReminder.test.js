@@ -10,8 +10,10 @@
 // reminder appears at the hour and not a minute before, or at once when the lines reach the threshold, with no button
 // and no clock control, and stays until a commit quiets it; reopened on the same commit after hours closed it shows at
 // once with the whole time, and on another commit it starts afresh; another project starts from its own state. Last,
-// Desktop's Git tab: its dot shows only while the reminder is due, says why, and stays away while the Git panel is open
-// or for a role without it; while changes wait and the dot is not due, its tooltip says when the dot will appear.
+// Desktop's Git tab: its dot is grey from the first uncommitted change and turns the accent colour (and a size larger)
+// once the reminder is due, with a screen-reader name that changes with it; none with nothing to commit, while the Git
+// panel is open, or for a role without it. The dot is driven by the real hook through clean, one line, a refresh with
+// no answer yet (no flicker), 199 and 200 lines, and a commit or discard. Its tooltip says what grey and colour mean.
 const assert = require('node:assert/strict');
 const { test, mock } = require('node:test');
 const fs = require('node:fs');
@@ -25,6 +27,7 @@ const {
   CLEAN_CLOCK,
   COMMIT_REMINDER_INTERVAL_MS,
   COMMIT_REMINDER_LINES,
+  commitReminderDot,
   commitReminderDuration,
   commitReminderHint,
   COMMIT_REMINDER_START_SPEC,
@@ -138,6 +141,25 @@ test('whichever comes first: time and lines together show the lines, and either 
   assert.deepEqual(commitReminderState(clock, 250, HOUR_MS), { kind: 'lines', lines: 250 });
   // Reverting lines below the threshold after the hour leaves the time reminder, which a commit alone clears.
   assert.deepEqual(commitReminderState(clock, 3, 2 * HOUR_MS), { kind: 'time', sinceMs: 0 });
+});
+
+test('the rail dot: none when clean, grey from one change to 199 lines, colour at 200 lines or the hour', () => {
+  const dirty = nextCommitReminderClock(CLEAN_CLOCK, dirtyOn(HEAD), 0, undefined);
+  assert.equal(commitReminderDot(commitReminderState(CLEAN_CLOCK, 0, 0)), 'none', 'nothing uncommitted: no dot');
+  assert.equal(commitReminderDot(commitReminderState(CLEAN_CLOCK, 500, 5 * HOUR_MS)), 'none', 'a stale count on a clean tree is no dot');
+  assert.equal(commitReminderDot(commitReminderState(dirty, 1, 0)), 'pending', 'one changed line: grey');
+  assert.equal(commitReminderDot(commitReminderState(dirty, 0, 0)), 'pending', 'a binary or renamed file, no lines: still grey');
+  assert.equal(commitReminderDot(commitReminderState(dirty, undefined, 0)), 'pending', 'not counted: grey');
+  assert.equal(commitReminderDot(commitReminderState(dirty, COMMIT_REMINDER_LINES - 1, 0)), 'pending', '199: grey');
+  assert.equal(commitReminderDot(commitReminderState(dirty, COMMIT_REMINDER_LINES, 0)), 'due', '200: colour');
+  assert.equal(commitReminderDot(commitReminderState(dirty, 1, HOUR_MS - 1)), 'pending', 'a moment short of the hour: grey');
+  assert.equal(commitReminderDot(commitReminderState(dirty, 1, HOUR_MS)), 'due', 'the hour: colour');
+  const committed = nextCommitReminderClock(dirty, CLEAN, HOUR_MS, undefined);
+  assert.equal(commitReminderDot(commitReminderState(committed, 0, HOUR_MS)), 'none', 'a commit or a discard clears it');
+  assert.throws(
+    () => commitReminderDot({ kind: 'lines', lines: COMMIT_REMINDER_LINES - 1 }),
+    /Assertion failed: Commit reminder: a lines reminder is at the threshold/,
+  );
 });
 
 test('a due time reminder wakes when the time it shows next changes', () => {
@@ -343,7 +365,83 @@ test('in the panel, the reminder appears after an hour or 200 changed lines, and
   }
 });
 
-test('on Desktop, the Git tab carries a dot while the reminder is due, says why, and none while its panel is open', async () => {
+test('driven by git reads, the dot follows the work and never blinks while git is read again', async (context) => {
+  const directory = repoPath('node_modules/.stacki-test/commit-reminder');
+  fs.mkdirSync(directory, { recursive: true });
+  const outfile = path.join(directory, 'reminderDot.cjs');
+  await esbuild.build({
+    stdin: {
+      contents: `export { useCommitReminder, commitReminderDot } from ${sourceSpecifier('src/features/git/useGitSession.ts')};`,
+      resolveDir: repoPath('src'),
+      loader: 'tsx',
+    },
+    outfile,
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+    loader: { '.css': 'empty' },
+    logLevel: 'silent',
+  });
+  // A fresh document, so this test runs alone as well as after the others.
+  const dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true, url: 'http://localhost/' });
+  for (const key of ['window', 'document', 'HTMLElement', 'Element', 'Node', 'localStorage']) {
+    global[key] = key === 'window' ? dom.window : dom.window[key];
+  }
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_764_000_000_000 });
+  context.after(() => mock.timers.reset());
+  const React = require('react');
+  const { act } = React;
+  const { createRoot } = require('react-dom/client');
+  const { useCommitReminder, commitReminderDot: dotOf } = require(outfile);
+  // Every state the dot passed through, in order, so a blink between two renders would show as an extra entry.
+  const seen = [];
+  function Harness({ info }) {
+    const dot = dotOf(useCommitReminder(info, { path: '/dot', name: 'Dot' }).state);
+    if (seen[seen.length - 1] !== dot) {
+      seen.push(dot);
+    }
+    return React.createElement('span', { 'data-dot': dot });
+  }
+  const repository = (dirty, changedLines) => ({
+    isRepo: true,
+    branch: 'main',
+    branches: ['main'],
+    parked: [],
+    head: HEAD,
+    dirty,
+    ahead: 0,
+    trunk: 'main',
+    changedLines,
+  });
+  const root = createRoot(document.getElementById('root'));
+  const render = (info) => act(async () => root.render(React.createElement(Harness, { info })));
+  const dot = () => document.querySelector('[data-dot]').getAttribute('data-dot');
+  try {
+    await render(repository(false, 0));
+    assert.equal(dot(), 'none', '0 changes: no dot');
+    await render(repository(true, 1));
+    assert.equal(dot(), 'pending', '1 file, 1 line: grey');
+    // The editor keeps the last git info while it reads again; with none at all (a read not answered yet) the dot keeps
+    // what it knew instead of blinking out.
+    await render(undefined);
+    assert.equal(dot(), 'pending', 'a refresh with no answer yet keeps the grey dot');
+    await render(repository(true, 199));
+    assert.equal(dot(), 'pending', '199 lines: grey');
+    await render(repository(true, 200));
+    assert.equal(dot(), 'due', '200 lines: colour');
+    await render(undefined);
+    assert.equal(dot(), 'due', 'a refresh keeps the colour too');
+    await render(repository(false, 0));
+    assert.equal(dot(), 'none', 'a commit or a discard clears it');
+    assert.deepEqual(seen, ['none', 'pending', 'due', 'none'], 'no state in between: nothing blinked');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('on Desktop, the Git tab dot is grey while changes wait, colour once due, and none while its panel is open', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'railBadge.cjs');
@@ -377,12 +475,22 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, says why,
     );
   const dot = () => document.querySelector('.rail-badge') ?? undefined;
   try {
-    await render(reminder({ kind: 'quiet', dueAtMs: HOUR_MS }));
-    assert.equal(dot(), undefined, 'quiet: no dot');
+    await render(reminder({ kind: 'quiet', dueAtMs: undefined }));
+    assert.equal(dot(), undefined, 'nothing to commit: no dot');
+    await render(reminder({ kind: 'quiet', dueAtMs: 2 * HOUR_MS }));
+    assert.equal(dot().getAttribute('data-state'), 'pending', 'changes wait: a grey dot');
+    assert.ok(dot().classList.contains('is-pending'), 'grey and smaller by its class');
+    assert.equal(dot().getAttribute('aria-label'), 'Changes not yet saved to a version');
     await render(reminder({ kind: 'time', sinceMs: 0 }));
-    assert.equal(dot().getAttribute('aria-label'), 'Uncommitted changes for 1 hour');
+    assert.equal(dot().getAttribute('data-state'), 'due');
+    assert.equal(dot().classList.contains('is-pending'), false, 'due: the accent dot');
+    assert.equal(dot().getAttribute('aria-label'), 'Time to commit: Uncommitted changes for 1 hour');
     await render(reminder({ kind: 'lines', lines: 230 }));
-    assert.equal(dot().getAttribute('aria-label'), '230 changed lines not committed yet');
+    assert.equal(dot().getAttribute('aria-label'), 'Time to commit: 230 changed lines not committed yet');
+    await render(reminder({ kind: 'quiet', dueAtMs: 2 * HOUR_MS }), { pressed: true });
+    assert.equal(dot(), undefined, 'the open panel lists the changes instead');
+    await render(reminder({ kind: 'quiet', dueAtMs: 2 * HOUR_MS }), { access: 'denied' });
+    assert.equal(dot(), undefined, 'no grey dot for a role without the Git panel either');
     await render(reminder({ kind: 'time', sinceMs: 0 }), { pressed: true });
     assert.equal(dot(), undefined, 'the open panel shows the note instead');
     await render(reminder({ kind: 'lines', lines: 230 }), { access: 'denied' });
@@ -392,7 +500,7 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, says why,
   }
 });
 
-test('the Git tab tooltip says when the dot will appear while changes wait, and only then', async () => {
+test('the Git tab tooltip says what the grey and the coloured dot mean, and nothing with no dot', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'railTip.cjs');
@@ -418,7 +526,8 @@ test('the Git tab tooltip says when the dot will appear while changes wait, and 
   const { createRoot } = require('react-dom/client');
   const { DesktopGitContext, RailTipText } = require(outfile);
   const label = 'Git (⌘G)';
-  const hint = 'A dot appears here after an hour of uncommitted changes, or sooner at 200 changed lines.';
+  const hint = 'Grey dot: you have changes not yet saved to a version. It changes colour after an hour, or at 200 changed lines.';
+  const due = 'Coloured dot: a lot of work has piled up. Consider committing it as a version.';
   const git = (state, access = 'allowed') => ({ session: { reminder: { state, nowMs: 0 } }, incoming: 0, access, shortcut: undefined });
   const root = createRoot(document.getElementById('root'));
   const render = (state, { id = 'history', access = 'allowed' } = {}) =>
@@ -429,14 +538,14 @@ test('the Git tab tooltip says when the dot will appear while changes wait, and 
   const note = () => document.querySelector('.rail-tooltip-note')?.textContent;
   try {
     await render({ kind: 'quiet', dueAtMs: HOUR_MS });
-    assert.equal(note(), hint, 'changes wait, no dot yet: the tooltip says when it appears');
+    assert.equal(note(), hint, 'grey dot: the tooltip says what grey means and when it turns colour');
     assert.equal(text(), `${label}${hint}`, 'the name and key first, then the sentence');
     await render({ kind: 'quiet', dueAtMs: undefined });
     assert.equal(text(), label, 'nothing to commit: the name and key alone');
     await render({ kind: 'time', sinceMs: 0 });
-    assert.equal(text(), label, 'the dot shows: it says why itself, and the tooltip is unchanged');
+    assert.equal(note(), due, 'coloured dot: the tooltip says what colour means');
     await render({ kind: 'lines', lines: 230 });
-    assert.equal(text(), label);
+    assert.equal(text(), `${label}${due}`);
     await render({ kind: 'quiet', dueAtMs: HOUR_MS }, { id: 'pages' });
     assert.equal(text(), label, 'only the Git tab carries the sentence');
     await render({ kind: 'quiet', dueAtMs: HOUR_MS }, { access: 'denied' });
@@ -452,5 +561,7 @@ test('the hint refuses a quiet reminder that should already have fired', () => {
     () => commitReminderHint({ state: { kind: 'quiet', dueAtMs: HOUR_MS }, nowMs: HOUR_MS }, translate),
     /Assertion failed: Commit reminder: a quiet reminder fires later/,
   );
-  assert.equal(commitReminderHint({ state: { kind: 'quiet', dueAtMs: HOUR_MS }, nowMs: 0 }, translate), 'git.reminder.hint');
+  assert.equal(commitReminderHint({ state: { kind: 'quiet', dueAtMs: HOUR_MS }, nowMs: 0 }, translate), 'git.reminder.hint.pending');
+  assert.equal(commitReminderHint({ state: { kind: 'lines', lines: 230 }, nowMs: 0 }, translate), 'git.reminder.hint.due');
+  assert.equal(commitReminderHint({ state: { kind: 'quiet', dueAtMs: undefined }, nowMs: 0 }, translate), undefined);
 });
