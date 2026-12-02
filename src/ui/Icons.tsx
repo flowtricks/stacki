@@ -53,6 +53,7 @@ import {
   microphone as centralMicrophone,
   guide as centralGuide,
   globe as centralGlobe,
+  liveFull as centralLiveFull,
   help as centralHelp,
   history as centralHistory,
   image as centralImage,
@@ -498,6 +499,8 @@ export const TableViewIcon = /* @__PURE__ */ centralIcon(centralTable);
 export const GlobeIcon = /* @__PURE__ */ centralIcon(centralGlobe);
 /** Central's link (Figma 5473:1103): a CMS source read from a shared link (a Google Sheet or CSV link). */
 export const LinkIcon = /* @__PURE__ */ centralIcon(centralLink);
+/** Central's live-full (Figma 7306:63885): a CMS source read from a blog or news feed (RSS or Atom). */
+export const FeedIcon = /* @__PURE__ */ centralIcon(centralLiveFull);
 
 // Disconnecting a setting from a property: a chain link broken in two.
 // A link broken in two: what disconnecting a value from what it was bound to does.
