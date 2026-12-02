@@ -47,6 +47,7 @@ import DynamicPicker from '../DynamicPicker';
 import { DesktopInsertSearch } from './DesktopInsertSearch';
 import { usePreviewPrewarm } from '../../features/palette/previewTiles';
 import AssetsPanel from '../../features/assets/AssetsPanel';
+import { AssetsCover, AssetsTab, useAssetsRail } from './DesktopAssets';
 import TerminalDock from '../../features/terminal/TerminalDock';
 import { cleanError, cleanErrorKeepingReference } from '../../lib/cleanError';
 import { translateErrorText } from '../../lib/i18n/translateErrorText';
@@ -129,6 +130,9 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   usePasteImportHost(can(role, 'panel:assets') && !role.editorOff.has('images') ? projectPath : undefined);
   const leftTab = app.leftTab !== undefined && canRailTab(role, app.leftTab) ? app.leftTab : undefined;
   const aiButton = useAiRailButton(app);
+  // The Assets panel filling the editor keeps its rail button lit, and that button returns it (DesktopAssets.tsx).
+  const assetsRail = useAssetsRail(app);
+  const railActive = leftTab === undefined && assetsRail.expanded && canRailTab(role, 'assets') ? 'assets' : leftTab;
   // The component canvas (useDesktopComponentCanvas.ts): the title bar, the Components panel and the right panel read it.
   const componentCanvas = useDesktopComponentCanvas(app);
   // The window's one git session: the title bar's pull button, ⌥⇧G and the Git panel share it (DesktopGitPull.tsx).
@@ -146,10 +150,14 @@ export function AppShell({ app }: { readonly app: ShellView }) {
           <DefaultsCanvasBar canvas={app.defaultsCanvas} />
           <div className="main">
             <LeftRail
-              active={leftTab === 'ai' ? undefined : leftTab}
+              active={railActive === 'ai' ? undefined : railActive}
               componentOpen={app.componentPropertiesOpen}
               projectPath={projectPath}
-              onSelect={(id) => app.setLeftTab((tab) => (tab === id ? undefined : id))}
+              onSelect={(id) => {
+                if (!assetsRail.select(id)) {
+                  app.setLeftTab((tab) => (tab === id ? undefined : id));
+                }
+              }}
               onOpenSettings={(target) => {
                 // Opens, never toggles: the shortcut for a section must not close Settings that is already showing it.
                 requestSettingsSection(target);
@@ -165,6 +173,8 @@ export function AppShell({ app }: { readonly app: ShellView }) {
               </PanelBoundary>
               <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
                 <CanvasCovers app={app} />
+                {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
+                <AssetsCover app={app} />
                 {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
                 <AiCover app={app} />
               </PanelBoundary>
@@ -656,16 +666,7 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
         />
       )}
       {tab === 'ai' && <AiTab app={app} />}
-      {tab === 'assets' && (
-        <AssetsPanel
-          project={app.project}
-          showToast={app.showToast}
-          onOpenFile={app.onOpenAssetFile}
-          pick={app.assetPick}
-          onPickCancel={() => app.endAssetPick(false)}
-          onRecordUndo={app.pushCommand}
-        />
-      )}
+      {tab === 'assets' && <AssetsTab app={app} />}
     </>
   );
 }
