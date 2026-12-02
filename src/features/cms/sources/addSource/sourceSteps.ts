@@ -8,6 +8,7 @@ import { assert } from '../../../../../shared/core/assert';
 import type { RemoteResult } from '../../../../../shared/properties/cmsRemote';
 import type { SourcePlanRequest, SourceStart, SourceStep } from '../../../../../shared/properties/cmsSources/csvSourceContract';
 import { GENERATED_SOURCE_KINDS, type GeneratedSourceKind } from '../../../../../shared/properties/cmsSources/sourceKinds';
+import type { MessageKey } from '../../../../../shared/properties/i18n/messageRef';
 
 /** What a kind's step hands the shell once the person has set the source up. */
 export interface ReadyToReview {
@@ -30,10 +31,20 @@ export interface KindStepProps {
 
 // The steps registered in this window: one per kind, set once when the module that owns it loads.
 const steps = new Map<GeneratedSourceKind, ComponentType<KindStepProps>>();
+// Why a registered kind cannot be added in this window (the REST source in Studio), asked when the menu opens.
+const unavailable = new Map<GeneratedSourceKind, () => MessageKey | undefined>();
 
-export function registerSourceStep(kind: GeneratedSourceKind, step: ComponentType<KindStepProps>): void {
+export function registerSourceStep(kind: GeneratedSourceKind, step: ComponentType<KindStepProps>, whyUnavailable?: () => MessageKey | undefined): void {
   assert(!steps.has(kind), `A source kind registers one step: ${kind}`);
   steps.set(kind, step);
+  if (whyUnavailable !== undefined) {
+    unavailable.set(kind, whyUnavailable);
+  }
+}
+
+/** Why `kind` cannot be added in this window, as a catalog key for the row's tooltip; undefined when it can. */
+export function sourceStepUnavailable(kind: GeneratedSourceKind): MessageKey | undefined {
+  return unavailable.get(kind)?.();
 }
 
 export function sourceStepOf(kind: GeneratedSourceKind): ComponentType<KindStepProps> | undefined {

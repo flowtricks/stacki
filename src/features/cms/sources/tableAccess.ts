@@ -22,6 +22,6 @@ export function tableAccessOf(
     kind: 'read',
     reason: readOnlyText(access.reason, detail, translate),
     errored: access.reason === 'parser-failed',
-    refresh: { projectPath: where.projectPath, collection: where.collection, kind: source.kind },
+    refresh: { projectPath: where.projectPath, collection: where.collection, kind: source.kind, fetchedAtMs: source.fetchedAtMs, stale: source.stale },
   };
 }

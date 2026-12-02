@@ -20,7 +20,7 @@ import TipAnchor from '../../../../ui/TipAnchor';
 import { SourceKindIcon } from '../sourceIcons';
 import { recordSourceStep, useSourceUndo } from '../sourceUndo';
 import { ReviewChanges } from './ReviewChanges';
-import { registeredKinds, sourceStepOf, type ReadyToReview } from './sourceSteps';
+import { registeredKinds, sourceStepOf, sourceStepUnavailable, type ReadyToReview } from './sourceSteps';
 import { StepCancelContext, type StepPrimary } from './StepFooter';
 import './addSourceDialog.css';
 
@@ -202,7 +202,11 @@ function PhaseBody(
         <>
           <div className="modal-body add-source-body add-source-done">
             <SourceKindIcon kind={phase.source} size={24} />
-            <h3>{translate('cmsSources.dialog.doneTitle', { collection: phase.collection })}</h3>
+            <h3>
+              {translate(sourceDescriptor(phase.source).capabilities.editable ? 'cmsSources.dialog.doneTitle' : 'cmsRest.dialog.doneReadOnly', {
+                collection: phase.collection,
+              })}
+            </h3>
           </div>
           <DialogFooter secondary={undefined} primary={{ label: translate('cmsSources.dialog.open'), disabled: false, onClick: props.close }} />
         </>
@@ -222,7 +226,13 @@ function ChooseKind(props: { readonly start: SourceStart; readonly onChoose: (so
         <div className="add-source-kinds" role="list">
           {registeredKinds().map((kind) => {
             // Every kind Stacki writes a loader for needs the content layer (Astro 5 or later).
-            const reason = props.start.support.kind === 'unsupported' ? supportText(props.start.support.reason, translate) : undefined;
+            const unavailable = sourceStepUnavailable(kind);
+            const reason =
+              props.start.support.kind === 'unsupported'
+                ? supportText(props.start.support.reason, translate)
+                : unavailable === undefined
+                  ? undefined
+                  : translate(unavailable);
             const disabled = reason !== undefined;
             return (
               <TipAnchor key={kind} text={reason}>

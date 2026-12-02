@@ -7,7 +7,8 @@
 //   tableFile(file, opts) → file()'s loader spread, plus the same `source` (the wrapper's own parser hides the first)
 //   sheetLoader(options)  → a loader named 'stacki-sheet' with
 //                           `source = { stacki: 1, kind: 'sheet-link', url, idColumn, delimiter, header, snapshot? }`
-//   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers }`
+//   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers, params,
+//                            snapshot? }` (params: a key sent as a query parameter; snapshot: the committed copy's path)
 //   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url }`
 // Secrets appear only as `.env` names; a value never reaches a descriptor (facts §2).
 import { assert } from '../../core/assert';
@@ -21,9 +22,11 @@ export const SOURCE_CONFIG_LIMITS = {
   itemsPathCharsMax: 256,
   headersMax: 8,
   headerNameCharsMax: 128,
+  paramsMax: 4,
+  paramNameCharsMax: 64,
+  snapshotPathCharsMax: 256,
   envNameCharsMax: 128,
   descriptorKeysMax: 16,
-  snapshotCharsMax: 512,
 } as const satisfies Record<string, number>;
 
 /** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
@@ -41,6 +44,12 @@ export interface SourceHeaderSecret {
   /** The `.env` variable the loader reads inside load(); never a `PUBLIC_` name, which Vite inlines into pages. */
   readonly env: string;
   readonly scheme: 'bearer' | 'plain';
+}
+
+/** A key sent as a query parameter (`?key=…`): its name and the `.env` variable it is read from inside load(). */
+export interface SourceParamSecret {
+  readonly name: string;
+  readonly env: string;
 }
 
 export type SourceConfig =
@@ -61,6 +70,9 @@ export type SourceConfig =
       readonly itemsPath: string;
       readonly idField: string;
       readonly headers: readonly SourceHeaderSecret[];
+      readonly params: readonly SourceParamSecret[];
+      /** The committed copy of the last good rows (`src/data/<name>.snapshot.json`), when the person keeps one. */
+      readonly snapshot?: string;
     }
   | { readonly kind: 'rss-feed'; readonly url: string };
 
@@ -135,7 +147,7 @@ function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceCon
 
 // A snapshot's project-relative path: a .csv file inside the project; a descriptor naming another place is refused.
 function snapshotPath(input: unknown): Result<string, 'bad-field'> {
-  const path = boundedText(input, SOURCE_CONFIG_LIMITS.snapshotCharsMax);
+  const path = boundedText(input, SOURCE_CONFIG_LIMITS.snapshotPathCharsMax);
   if (path === undefined || !/\.csv$/i.test(path)) {
     return err('bad-field');
   }
@@ -150,10 +162,42 @@ function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConf
   const itemsPath = boundedText(value['itemsPath'] ?? '', SOURCE_CONFIG_LIMITS.itemsPathCharsMax, { emptyAllowed: true });
   const idField = boundedText(value['idField'], SOURCE_CONFIG_LIMITS.columnCharsMax);
   const headers = headerList(value['headers'] ?? []);
-  if (url === undefined || itemsPath === undefined || idField === undefined || headers === undefined) {
+  const params = paramList(value['params'] ?? []);
+  if (url === undefined || itemsPath === undefined || idField === undefined || headers === undefined || params === undefined) {
     return err('bad-field');
   }
-  return ok({ kind: 'rest-api', url, itemsPath, idField, headers });
+  const snapshot = value['snapshot'];
+  if (snapshot === undefined) {
+    return ok({ kind: 'rest-api', url, itemsPath, idField, headers, params });
+  }
+  const path = boundedText(snapshot, SOURCE_CONFIG_LIMITS.snapshotPathCharsMax);
+  // The copy sits in the project's data folder as JSON; any other path is not one Stacki wrote.
+  if (path === undefined || !/^src\/data\/[A-Za-z0-9_-]{1,128}\.snapshot\.json$/.test(path)) {
+    return err('bad-field');
+  }
+  return ok({ kind: 'rest-api', url, itemsPath, idField, headers, params, snapshot: path });
+}
+
+function paramList(input: unknown): readonly SourceParamSecret[] | undefined {
+  if (!Array.isArray(input) || input.length > SOURCE_CONFIG_LIMITS.paramsMax) {
+    return undefined;
+  }
+  const params: SourceParamSecret[] = [];
+  for (const item of input) {
+    const param = plainRecord(item);
+    const name = boundedText(param?.['name'], SOURCE_CONFIG_LIMITS.paramNameCharsMax);
+    const env = boundedText(param?.['env'], SOURCE_CONFIG_LIMITS.envNameCharsMax);
+    if (name === undefined || env === undefined || !/^[A-Za-z0-9_.~-]+$/.test(name)) {
+      return undefined;
+    }
+    // The same rule as a header's variable: never a PUBLIC_ name, which Vite inlines into pages.
+    if (!/^[A-Z_][A-Z0-9_]*$/.test(env) || env.startsWith('PUBLIC_')) {
+      return undefined;
+    }
+    params.push({ name, env });
+  }
+  assert(params.length <= SOURCE_CONFIG_LIMITS.paramsMax, 'A source has bounded query keys');
+  return params;
 }
 
 function headerList(input: unknown): readonly SourceHeaderSecret[] | undefined {

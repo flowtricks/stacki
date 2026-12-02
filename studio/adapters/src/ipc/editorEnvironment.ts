@@ -4,6 +4,9 @@ export { editVariables } from '../../../../src/features/variables/variableTransp
 export const readVariables = (_project: string) => readHostedVariables();
 // Same editor, browser capabilities. Native file paths never cross this boundary.
 export { cmsTransport } from '../../../../src/features/cms/cmsTransport';
+// A REST API source's sample fetch, add and Refresh read keys from the project's .env in Desktop's main process:
+// none of them runs in Studio (plan decision 7), which shows those sources from their saved copy instead.
+export const restSourceTransport = undefined;
 export { styleTransport } from '../../../../src/features/settings/styleTransport';
 export { onVariablesChanged } from '../../../../src/features/variables/variableTransport';
 export { onPropertyFilesChanged } from '../../../../src/features/componentProperties/propertyTransport';

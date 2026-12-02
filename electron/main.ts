@@ -82,6 +82,7 @@ import { watchInstructions } from './project/instructionsWatcher';
 import { registerInstructionHandlers } from './handlers/instructionHandlers';
 import { registerAgentHandlers } from './handlers/agentHandlers';
 import { registerSecretsHandlers } from './handlers/secretsHandlers';
+import { registerRestSourceHandlers } from './handlers/restSourceHandlers';
 import { registerMcpHandlers } from './handlers/mcpHandlers';
 import { registerSeoHandlers } from './handlers/seoHandlers';
 import { autoUpdater } from 'electron-updater';
@@ -1469,6 +1470,10 @@ registerProjectMetadataHandlers(host);
 registerInstructionHandlers(host);
 registerAgentHandlers(host);
 registerSecretsHandlers(host);
+registerRestSourceHandlers(host, (projectPath) => {
+  const server = devServers.current();
+  return server !== undefined && path.resolve(server.projectPath) === path.resolve(projectPath) ? server.url : undefined;
+});
 registerMcpHandlers(host);
 registerSeoHandlers(host);
 registerPublishHandlers(host, deployLinks);

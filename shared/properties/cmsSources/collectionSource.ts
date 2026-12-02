@@ -32,6 +32,9 @@ export interface CollectionSource {
   readonly skippedRows: number;
   /** A CSV source's page address field: its column cannot be removed, and its values stay addresses. */
   readonly addressField?: string | undefined;
+  /** A web source's rows: when they were fetched (ms since 1970), and whether the last refresh failed since. */
+  readonly fetchedAtMs?: number | undefined;
+  readonly stale?: boolean | undefined;
 }
 
 /** The access a kind has when nothing about the collection's current state takes it away. */
@@ -68,9 +71,26 @@ export function parseCollectionSource(input: unknown): CollectionSource {
   ) {
     throw new Error('Invalid address field.');
   }
-  const parsed: CollectionSource = addressField === undefined ? { kind, access, skippedRows } : { kind, access, skippedRows, addressField };
+  const base: CollectionSource = addressField === undefined ? { kind, access, skippedRows } : { kind, access, skippedRows, addressField };
+  const parsed = { ...base, ...fetchedOf(value) };
   assert(parsed.skippedRows <= COLLECTION_SOURCE_LIMITS.rowsCountMax, 'A parsed source keeps its bound');
   return parsed;
+}
+
+// When a web source's rows were fetched and whether they are stale; both absent for every other source.
+function fetchedOf(value: Readonly<Record<string, unknown>>): Pick<CollectionSource, 'fetchedAtMs' | 'stale'> {
+  const fetchedAtMs = value['fetchedAtMs'];
+  const stale = value['stale'];
+  if (fetchedAtMs === undefined && stale === undefined) {
+    return {};
+  }
+  if (typeof fetchedAtMs !== 'number' || !Number.isSafeInteger(fetchedAtMs) || fetchedAtMs < 0) {
+    throw new Error('Invalid fetch time.');
+  }
+  if (typeof stale !== 'boolean') {
+    throw new Error('Expected whether the rows are stale.');
+  }
+  return { fetchedAtMs, stale };
 }
 
 function parseAccess(input: unknown): SourceAccess {

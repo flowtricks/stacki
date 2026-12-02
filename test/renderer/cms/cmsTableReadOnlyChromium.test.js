@@ -39,7 +39,8 @@ const access = {
   kind: 'read',
   reason: errored ? 'This file couldn’t be read: More than 2 rows.' : 'These rows come from the web. Change them where they live.',
   errored,
-  refresh: { projectPath: '/project', collection: 'team', kind: errored ? 'csv-file' : 'rest-api' },
+  // A web kind with no channel of its own here: an API source would add its Desktop-only note to the tooltip.
+  refresh: { projectPath: '/project', collection: 'team', kind: errored ? 'csv-file' : 'sheet-link' },
 };
 createRoot(document.getElementById('root')).render(
   <div className="cms-view" style={{ width: 900, height: 360, display: 'flex', flexDirection: 'column' }}>{readOnlyTable(access, { calls: [] })}</div>,

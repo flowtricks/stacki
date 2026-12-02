@@ -68,6 +68,7 @@ import { csvSourceService } from './sources/csvSourceService';
 import { sheetSourceService } from './sources/sheet/sheetSourceService';
 import type { SheetEdit, SheetPreview, SheetRead, SheetRefreshed, SheetStatus } from '../../shared/properties/cmsSources/sheet/sheetSourceContract';
 import type { SafeFetch } from '../lib/safeFetch/safeFetch';
+import { planRestSource } from './sources/rest/restSourcePlan';
 import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
@@ -252,14 +253,25 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     sourceStart: () => sources.start(),
     tablePreview: async (request) => sources.preview(request),
     sourcePlan: async (request) => {
-      if (request.kind === 'add-sheet' || request.kind === 'replace-sheet-link') {
-        return sheets.plan(request);
+      switch (request.kind) {
+        case 'add-sheet':
+        case 'replace-sheet-link':
+          return sheets.plan(request);
+        case 'add-rest':
+        case 'edit-rest':
+        case 'remove-rest':
+          // A REST API source plans by names only; adding it writes on Desktop's own channel (restSourceHandlers.ts).
+          return planRestSource(projectPath, request, async () => (await host.readConfig()).collections);
+        case 'add-csv':
+          return sources.plan(request);
+        case 'remove':
+          // Removing a source is the plan of the kind it is.
+          return (await sheets.owns(request.collection)) ? sheets.plan(request) : sources.plan(request);
+        default: {
+          const exhaustive: never = request;
+          return exhaustive;
+        }
       }
-      // Removing a source is the plan of the kind it is.
-      if (request.kind === 'remove' && (await sheets.owns(request.collection))) {
-        return sheets.plan(request);
-      }
-      return sources.plan(request);
     },
     sourceAdd: (spec, revision) => sources.add(spec, revision),
     sourceRemove: async (name, revision) => ((await sheets.owns(name)) ? sheets.remove(name, revision) : sources.remove(name, revision)),
