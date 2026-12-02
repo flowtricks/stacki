@@ -21,6 +21,7 @@ import * as ndjsonFormat from './formats/ndjson';
 import type { BuildCheck } from './sources/buildCheck';
 import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
 import { cellKinds, csvSourceEntries, csvSourceOptions, readCsvSource, type CsvSourceOptions } from './sources/csvTable';
+import { sheetSourceListing } from './sources/sheet/sheetListing';
 
 // Finding, reading and writing the entries of a content collection.
 //
@@ -241,6 +242,11 @@ function* entriesSliced(projectPath: string, collection: ContentCollection): Sli
   }
   if (loader.kind === 'file') {
     return fileEntries(projectPath, collection);
+  }
+  // A Google Sheet or CSV link source lists the rows Stacki last fetched (sources/sheet/sheetListing.ts).
+  const sheet = loader.kind === 'custom' ? sheetSourceListing(projectPath, collection) : undefined;
+  if (sheet !== undefined) {
+    return sheet;
   }
   return { entries: [], readOnly: true, ...readOnlyReason(collection) };
 }

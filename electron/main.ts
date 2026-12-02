@@ -1466,7 +1466,13 @@ registerStyleMoveHandlers(
     (projectRoot) => projectFoldersFor(projectRoot, 'components'),
   ),
 );
-registerContentHandlers(host, { restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl) });
+registerContentHandlers(host, {
+  restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl),
+  devUrlOf: (projectPath) => {
+    const current = devServers.current();
+    return current?.projectPath === projectPath ? current.url : undefined;
+  },
+});
 registerCssVariableHandlers(host);
 registerBreakpointSyncHandlers(host);
 registerGitHandlers(host);

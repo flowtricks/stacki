@@ -65,6 +65,9 @@ import type {
 } from '../../shared/properties/cmsSources/csvSourceContract';
 import { installedAstroVersion } from './sources/astroInstalled';
 import { csvSourceService } from './sources/csvSourceService';
+import { sheetSourceService } from './sources/sheet/sheetSourceService';
+import type { SheetEdit, SheetPreview, SheetRead, SheetRefreshed, SheetStatus } from '../../shared/properties/cmsSources/sheet/sheetSourceContract';
+import type { SafeFetch } from '../lib/safeFetch/safeFetch';
 import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
@@ -93,6 +96,9 @@ export interface AstroRemoteService {
   /** One gesture on a CSV source's table: one write, one undo step. */
   readonly tableEdit: (collection: string, gesture: CsvGesture) => Promise<SourceStep>;
   readonly sourceRevert: (token: string, direction: StepDirection) => Promise<SourceStep>;
+  /** A Google Sheet or CSV link source's preview and status, and its edits (sources/sheet/sheetSourceService.ts). */
+  readonly sheetRead: (request: SheetRead) => Promise<SheetPreview | SheetStatus>;
+  readonly sheetEdit: (request: SheetEdit) => Promise<SourceStep | SheetRefreshed>;
 }
 
 /**
@@ -108,6 +114,13 @@ export interface AstroRemoteHost {
    * (sources/buildCheck.ts). Absent where the host cannot run the config: Stacki's own reading of the file stands.
    */
   readonly runParser?: ParserRunner;
+  /**
+   * The guarded fetch a sheet source's preview and Refresh use (Desktop main). Absent where the host does not fetch
+   * sources (Studio, plan decision 7): the panel then says Refresh is in Stacki Desktop.
+   */
+  readonly sheetFetch?: SafeFetch;
+  /** Asks the project's running dev server to sync these loaders' collections again (Desktop main). */
+  readonly refreshDevServer?: (loaders: readonly string[]) => Promise<void>;
 }
 
 export interface AstroContentConfig {
@@ -161,6 +174,12 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     }
     return { collection, entry };
   };
+  const sheets = sheetSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    fetcher: host.sheetFetch,
+    refreshDevServer: host.refreshDevServer,
+    now: Date.now,
+  });
   const sources = csvSourceService(projectPath, {
     collections: async () => (await host.readConfig()).collections,
     documentId,
@@ -232,9 +251,20 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
     sourceStart: () => sources.start(),
     tablePreview: async (request) => sources.preview(request),
-    sourcePlan: (request) => sources.plan(request),
+    sourcePlan: async (request) => {
+      if (request.kind === 'add-sheet' || request.kind === 'replace-sheet-link') {
+        return sheets.plan(request);
+      }
+      // Removing a source is the plan of the kind it is.
+      if (request.kind === 'remove' && (await sheets.owns(request.collection))) {
+        return sheets.plan(request);
+      }
+      return sources.plan(request);
+    },
     sourceAdd: (spec, revision) => sources.add(spec, revision),
-    sourceRemove: (name, revision) => sources.remove(name, revision),
+    sourceRemove: async (name, revision) => ((await sheets.owns(name)) ? sheets.remove(name, revision) : sources.remove(name, revision)),
+    sheetRead: (request) => (request.kind === 'preview' ? sheets.preview(request.preview) : sheets.status(request.collection)),
+    sheetEdit: (request) => sheets.edit(request),
     tableEdit: async (name, gesture) => {
       const collection = writable(await collectionNamed(name));
       if (!csvSource(collection)) {

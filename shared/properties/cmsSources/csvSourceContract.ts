@@ -9,6 +9,7 @@ import { assert } from '../../core/assert';
 import { pathText, record, text } from '../../core/boundary';
 import { CSV_PROBLEM_CODES, type CsvDelimiterChoice, type CsvHeaderMode, type CsvProblemCode } from '../dataSources/csv/csvTypes';
 import type { SourceSupport } from './astroSupport';
+import type { SheetPlanRequest } from './sheet/sheetSourceContract';
 import { isCsvFieldType, type CsvFieldType } from './csvFields';
 import type { TableDelimiter } from './sourceConfig';
 
@@ -129,8 +130,9 @@ export type TablePreview =
   /** The file is gone (moved or deleted since the list was read). */
   | { readonly kind: 'missing' };
 
-/** A planned change: add a CSV source, or remove a source. */
-export type SourcePlanRequest = { readonly kind: 'add-csv'; readonly spec: CsvSourceSpec } | { readonly kind: 'remove'; readonly collection: string };
+/** A planned change: add a CSV source, or remove a source; and each web kind's own plans (sheet/sheetSourceContract.ts). */
+export type SourcePlanRequest = CsvPlanRequest | SheetPlanRequest;
+export type CsvPlanRequest = { readonly kind: 'add-csv'; readonly spec: CsvSourceSpec } | { readonly kind: 'remove'; readonly collection: string };
 
 /** One file as the change leaves it. `keep`: it stays as it is (an edited loader file the person owns). */
 export interface PlannedFile {
@@ -214,7 +216,7 @@ export function parseTablePreviewRequest(input: unknown): TablePreviewRequest {
   };
 }
 
-export function parseSourcePlanRequest(input: unknown): SourcePlanRequest {
+export function parseSourcePlanRequest(input: unknown): CsvPlanRequest {
   const value = record(input);
   if (value['kind'] === 'remove') {
     return { kind: 'remove', collection: parseCollectionText(value['collection']) };
@@ -454,7 +456,7 @@ function parseTablePathLoose(input: unknown): string {
   return path;
 }
 
-function parseCollectionText(input: unknown): string {
+export function parseCollectionText(input: unknown): string {
   const name = text(input);
   if (!/^[A-Za-z_][\w.-]{0,127}$/.test(name)) {
     throw new Error('Invalid collection name.');
@@ -462,7 +464,7 @@ function parseCollectionText(input: unknown): string {
   return name;
 }
 
-function parseColumnName(input: unknown): string {
+export function parseColumnName(input: unknown): string {
   const name = text(input).trim();
   if (name.length === 0 || name.length > CSV_SOURCE_LIMITS.columnNameCharsMax) {
     throw new Error('A column name has 1 to 128 characters.');
@@ -517,7 +519,7 @@ function parseDirection(input: unknown): 'left' | 'right' {
   return input;
 }
 
-function parseDelimiter(input: unknown): TableDelimiter {
+export function parseDelimiter(input: unknown): TableDelimiter {
   const delimiter = TABLE_DELIMITERS.find((each) => each === input);
   if (delimiter === undefined) {
     throw new Error('Unknown delimiter.');
@@ -525,7 +527,7 @@ function parseDelimiter(input: unknown): TableDelimiter {
   return delimiter;
 }
 
-function parseHeader(input: unknown): CsvHeaderMode {
+export function parseHeader(input: unknown): CsvHeaderMode {
   if (input !== 'first-row' && input !== 'none') {
     throw new Error('Unknown header mode.');
   }
@@ -579,7 +581,7 @@ function parsePreviewColumn(input: unknown): PreviewColumn {
   };
 }
 
-function boundedList(input: unknown, max: number): readonly unknown[] {
+export function boundedList(input: unknown, max: number): readonly unknown[] {
   if (!Array.isArray(input)) {
     throw new Error('Expected a list.');
   }
@@ -598,7 +600,7 @@ function boundedText(input: unknown, max: number): string {
   return value;
 }
 
-function count(input: unknown): number {
+export function count(input: unknown): number {
   if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < 0) {
     throw new Error('Expected a whole number.');
   }

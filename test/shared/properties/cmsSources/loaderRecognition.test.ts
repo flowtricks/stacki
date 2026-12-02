@@ -21,7 +21,12 @@ const REST = {
   idField: 'slug',
   headers: [{ name: 'Authorization', env: 'SHOP_API_TOKEN', scheme: 'bearer' }],
 };
-const SHEET = { stacki: 1, kind: 'sheet-link', url: 'https://docs.google.com/spreadsheets/d/x/export?format=csv&gid=0', idColumn: 'slug' };
+const SHEET = {
+  stacki: 1,
+  kind: 'sheet-link',
+  url: 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/export?format=csv&gid=0',
+  idColumn: 'slug',
+};
 const FEED = { stacki: 1, kind: 'rss-feed', url: 'https://example.com/feed.xml' };
 
 const marked = () => true;

@@ -2379,6 +2379,35 @@ never deleted. Adding and removing a source needs `settings:cms` and `panel:cms`
 `panel:cms` (`cmsSources/sourcePermissions.ts`). A CSV collection's listing carries
 `addressField`, its page address field's key.
 
+### CMS sources: a Google Sheet or CSV link
+
+A shared or published Google Sheet, or any public `https://` CSV link, becomes a read-only content collection read by
+the loader file Stacki writes, `src/loaders/sheet-link.ts` (marker `// stacki:source sheet-link v1`; text in
+`shared/properties/cmsSources/sheet/sheetLoaderSource.ts`; it imports the CSV codec from `src/loaders/table-file.ts`),
+through `sheetLoader({ url, idColumn, delimiter?, header?, snapshot? })`. Its `source` descriptor (`{ stacki: 1, kind:
+'sheet-link', url, idColumn, delimiter, header, snapshot? }`) and the marker make the collection a `sheet-link` source.
+A pasted link is parsed once by `parseSheetLink` (`sheet/sheetLink.ts`); the descriptor takes only a link it accepts.
+Every shape below is in `shared/properties/cmsSources/sheet/sheetSourceContract.ts` with its parser and bounds
+(`SHEET_SOURCE_LIMITS`), carried inside `content:remoteRead` / `content:remoteEdit`:
+
+| Request | Operation | Answer |
+| --- | --- | --- |
+| read | `sheetRead` `{ kind: 'preview', preview: { link, fetch: 'kept' \| 'again', delimiter, header } }` | `SheetPreview`: the link as fetched (`kind`, `exportUrl`, `openUrl` (https), `tab`) and a `TablePreview` of its first rows |
+| read | `sheetRead` `{ kind: 'status', collection }` | `SheetStatus`: the link, `fetchedAtMs`, `failedAtMs` (set while the last attempt failed), `refresh` (`here` or `desktop`), `snapshot` |
+| read | `sourcePlan` `{ kind: 'add-sheet', spec }`, `{ kind: 'replace-sheet-link', collection, link }`, `{ kind: 'remove', collection }` | `SourcePlan`, as for the CSV source |
+| edit | `sheetEdit` `{ kind: 'add', spec, revision }`, `{ kind: 'replace-link', collection, link, revision }` | `SourceStep` `{ undo }`: one step, written exactly as planned |
+| edit | `sheetEdit` `{ kind: 'refresh', collection }` | `SheetRefreshed` `{ fetchedAtMs, rowCount }` |
+
+Only the host fetches, and only Desktop's main process (Studio answers `refresh: 'desktop'` and refuses previews and
+refreshes in words): every request through safeFetch, public https only, redirects at most 3 and only to the hosts the
+link allows, 8 MB, 15 s, at most one refresh per source per 30 s. The panel never sends rows or file texts: what a
+preview fetched is kept by the host for 10 minutes for the review and the add. A refresh writes the cache
+(`.stacki/preview/sources/<name>.csv` and `.json`), the saved copy when the source keeps one, and asks the running dev
+server to refresh only `stacki-sheet` (`POST /__avb/refresh` `{ "loaders": ["stacki-sheet"] }`). The table lists the
+cache, else the saved copy, read-only. The saved copy is never deleted. Adding, re-linking and removing need
+`settings:cms` and `panel:cms`; Refresh needs `panel:cms`. "Open in Google Sheets" opens only an `https` link the sheet
+link parser accepts (`src/ipc/sheetSource.ts`). Details: `docs/cms-sources-sheet.md`.
+
 ### EmDash
 
 EmDash (the `emdash` package, an Astro-native CMS whose content Astro reads at request time through the `_emdash`

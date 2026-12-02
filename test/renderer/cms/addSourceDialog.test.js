@@ -1,5 +1,5 @@
 // Goal: the Add source menu and dialog, as a designer meets them. The menu lists a plain collection and every kind
-// with a built step (the CSV step now), each with its icon and one line; a site that cannot take sources, or a role
+// with a built step (the CSV and sheet link steps now), each with its icon and one line; a site that cannot take sources, or a role
 // without CMS settings permission, gets the rows switched off. The dialog opens at once on skeleton rows, reads a
 // spreadsheet file the way the generated loader will, says a file it cannot read as a toast naming the line and
 // column, marks formula cells with a tooltip, holds Review back while the page address column has gaps, shows every
@@ -211,7 +211,7 @@ test('the menu offers a collection and the CSV source, off with a reason where t
   const rows = () => [...document.querySelectorAll('[role="menuitem"]')];
   assert.deepEqual(
     rows().map((row) => row.querySelector('.menu-label').textContent),
-    ['Collection', 'Spreadsheet file (CSV)'],
+    ['Collection', 'Spreadsheet file (CSV)', 'Google Sheet or CSV link'],
   );
   assert.equal(rows()[1].querySelector('.menu-description').textContent, 'A spreadsheet saved in your site. Edit it here.');
   assert.ok(
