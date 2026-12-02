@@ -26,6 +26,7 @@ const SHEETS = [
   'src/features/instructions/instructions.css',
   'src/features/projectSettings/projectSettings.css',
   'src/features/projectSettings/mcp.css',
+  'src/features/projectSettings/settingsSubHeader.css',
 ];
 const WIDTHS = [260, 340, 600];
 

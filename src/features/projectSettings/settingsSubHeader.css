@@ -1,0 +1,8 @@
+/* The view's icon in the header: the size and the quiet colour of the icon in its list row (.list-item .icon), centred
+   on the title's line. The gap to the title is the header's own (--panel-header-gap). No border or fill. */
+.settings-sub-header-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--text-faint);
+}

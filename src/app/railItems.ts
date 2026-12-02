@@ -9,27 +9,14 @@ import { assert } from '../../shared/core/assert';
 import type { MessageKey } from '../lib/i18n/localeContext';
 import { SETTINGS_VIEW_TITLE_KEYS, type SettingsViewId } from '../lib/settingsSections';
 import type { RailContainer } from './railOrder';
-import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, RobotsIcon, SitemapIcon } from '../ui/Icons';
+import { SETTINGS_VIEW_ICONS } from '../ui/settingsViewIcons';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { shortcutOf } from './railShortcuts';
 import { centralIcon } from '../ui/central/CentralIcon';
-import {
-  arrowRight as centralArrowRight,
-  folder as centralFolder,
-  font as centralFont,
-  globe as centralGlobe,
-  listMenu as centralList,
-  box as centralBox,
-} from '../ui/central/centralGeometry';
+import { folder as centralFolder } from '../ui/central/centralGeometry';
 
 // A folder at the rail's size: the Files panel lists the project's folders. Central's own drawing (docs/central-icons.md).
 const FilesRailIcon = centralIcon(centralFolder, 20);
-const FontIcon = centralIcon(centralFont);
-// A globe for the site as a whole; an arrow for a redirect, one address sent on to another.
-const SiteIcon = centralIcon(centralGlobe);
-const RedirectsIcon = centralIcon(centralArrowRight);
-// A box for the packages a site is built from.
-const PackagesIcon = centralIcon(centralBox);
 
 export const RAIL_PANEL_TABS = [
   // Add elements is gated by `panel:elements` (shared/properties/projectRoles.ts); inserting through the palette (⌘K) is not.
@@ -66,19 +53,6 @@ export const RAIL_SETTINGS_VIEWS = [
   'packages',
 ] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
-
-const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconComponent>> = {
-  secrets: LockIcon,
-  mcp: PlugIcon,
-  instructions: InstructionsIcon,
-  agents: AgentIcon,
-  robots: RobotsIcon,
-  sitemap: SitemapIcon,
-  fonts: FontIcon,
-  site: SiteIcon,
-  redirects: RedirectsIcon,
-  packages: PackagesIcon,
-};
 
 /** What a drawn item needs, whichever kind it is and wherever it lives. */
 export type RailItemSpec =
