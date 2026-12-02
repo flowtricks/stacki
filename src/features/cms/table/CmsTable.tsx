@@ -131,6 +131,7 @@ export function CmsTable(props: {
           onFit={actions.fit}
           drag={drag}
           actions={actions}
+          fields={adapter.access.kind === 'edit' ? adapter.columnEdits : undefined}
         />
         <TableBody
           adapter={adapter}

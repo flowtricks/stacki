@@ -494,6 +494,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
           selection={app.cmsRemote}
           hidden={app.leftTab !== 'cms'}
           onSelect={app.setCmsRemote}
+          onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
         />
       )}
     </>

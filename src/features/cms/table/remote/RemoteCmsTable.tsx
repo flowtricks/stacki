@@ -36,6 +36,8 @@ import { RemotePreview } from './RemotePreview';
 import { createWriteChain, runWrites, type RemoteChange } from './remoteWrites';
 import { referenceTargets, useReferenceTitles } from './useReferenceTitles';
 import { useRemoteRows, type RemoteRows } from './useRemoteRows';
+import { formulaLike, useCsvTableEdits, type CsvTableEdits } from '../../sources/csv/useCsvTableEdits';
+import TipAnchor from '../../../../ui/TipAnchor';
 
 /** A collection's new-item template, read once per collection: its fields are the table's columns. */
 const TEMPLATES = createRemoteCache<RemoteDocument>(32);
@@ -64,14 +66,31 @@ export function RemoteCmsTable(props: RemoteTableProps) {
     connectionId,
     useMemo(() => referenceTargets((template?.fields ?? []).map((field) => field.type)), [template]),
   );
-  const adapter = useRemoteAdapter({ ...props, template, rows, referenceOptions });
-  return <CmsTable adapter={adapter} title={props.title} lead={props.lead} toggle={props.toggle} />;
+  const csv = useCsvTableEdits({
+    projectPath,
+    collection: selection.collection,
+    list: props.list,
+    labelOf: (field) => (template?.fields.find((each) => each.name === field)?.title ?? field) || field,
+    onChanged: () => {
+      rows.reread();
+      props.onSaved();
+    },
+  });
+  const adapter = useRemoteAdapter({ ...props, template, rows, referenceOptions, csv });
+  return (
+    <>
+      <CmsTable adapter={adapter} title={props.title} lead={props.lead} toggle={props.toggle} />
+      {csv.dialog}
+    </>
+  );
 }
 
 interface AdapterInput extends RemoteTableProps {
   readonly template: RemoteDocument | undefined;
   readonly rows: RemoteRows;
   readonly referenceOptions: ReturnType<typeof useReferenceTitles>;
+  /** A CSV source's own gestures: one write and one undo step each, in place of single-field writes. */
+  readonly csv: CsvTableEdits;
 }
 
 function useRemoteAdapter(input: AdapterInput): TableAdapter {
@@ -130,6 +149,16 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
   };
   const write = (changes: readonly RemoteChange[]) => {
     pending.hold(changes);
+    if (input.csv.active) {
+      // One gesture, one write, one undo step; the rows are read again once it lands.
+      void chain(async () => {
+        await input.csv.cells(changes.map((change) => ({ row: change.id, field: change.field, value: change.value })));
+        for (const change of changes) {
+          pending.release(change);
+        }
+      });
+      return;
+    }
     void chain(async () => {
       const outcome = await runWrites(
         changes,
@@ -177,7 +206,15 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
         folder: folderOf(document.value),
         referenceOptions: input.referenceOptions,
       };
-      return <RemotePreview type={field.type} value={valueAt(row, column.key)} context={context} />;
+      const preview = <RemotePreview type={field.type} value={valueAt(row, column.key)} context={context} />;
+      // A CSV cell a spreadsheet app might run as a formula keeps its value; the tooltip says why it is marked.
+      return input.csv.active && formulaLike(valueAt(row, column.key)) ? (
+        <TipAnchor text={translate('cmsSources.table.formulaTip')} className="cms-table-formula">
+          {preview}
+        </TipAnchor>
+      ) : (
+        preview
+      );
     },
     valueOf: (row, column) => {
       const field = schemaOf(column.key);
@@ -207,7 +244,8 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     apply: (changes) =>
       void confirmAndWrite(
         changes.map((change) => toRemote(change, idOf)),
-        { many: changes.length > 1, enforced, template, translate },
+        // A CSV source's paste is one undoable step: nothing to confirm.
+        { many: changes.length > 1 && !input.csv.active, enforced, template, translate },
         write,
       ),
     editValue: (row, column) => valueAt(row, column.key),
@@ -248,7 +286,8 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
         input.onOpen(item);
       }
     },
-    addItem: editable ? input.onCreate : undefined,
+    addItem: editable ? (input.csv.active ? () => void input.csv.addRow() : input.onCreate) : undefined,
+    columnEdits: input.csv.columnEdits,
     onVisibleRows: (shown) => rows.request(shown.map(idOf).filter((id) => id !== '')),
     onValuesWanted: setValuesWanted,
     readCount,

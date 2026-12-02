@@ -88,6 +88,20 @@ export interface CellChange {
 /** Text read as a value, or why it cannot be one, in words for a toast. */
 export type ParsedCell = Result<unknown, string>;
 
+/**
+ * Changes to the source's columns themselves, where the source has them in a file of its own (a CSV source): its
+ * header menu then offers them beside the view's own sort, filter and move. Each is one write and one undo step.
+ */
+export interface ColumnEdits {
+  readonly insert: (beside: string, side: 'left' | 'right') => void;
+  readonly rename: (key: string) => void;
+  readonly remove: (key: string) => void;
+  /** One place left or right in the source's own order, which the view's order sits over. */
+  readonly move: (key: string, direction: 'left' | 'right') => void;
+  /** Columns that cannot be removed (a CSV source's page address column). */
+  readonly fixed: ReadonlySet<string>;
+}
+
 export interface TableAdapter {
   /** The project, whose `.stacki/cms-views.json` keeps the table's saved views. */
   readonly projectPath: string;
@@ -145,4 +159,6 @@ export interface TableAdapter {
   readonly onValuesWanted: ((wanted: boolean) => void) | undefined;
   /** How many items' values are read, for a source that reads them one by one; absent where all are. */
   readonly readCount: { readonly read: number; readonly total: number } | undefined;
+  /** The source's own column changes; absent where columns are the source's schema, edited elsewhere. */
+  readonly columnEdits?: ColumnEdits | undefined;
 }
