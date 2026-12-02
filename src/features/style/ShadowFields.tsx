@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import DragSlider from './components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import ColorSwatch from './components/ColorSwatch';
 import useScrub from './components/useScrub';
 import VariableConnect from './VariableConnect';

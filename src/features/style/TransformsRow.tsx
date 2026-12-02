@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseHideable, serializeHideable, type Hideable } from './model/hideable';
 import TransformSettings from './TransformSettings';
 import { takeSelfPerspective, withSelfPerspective } from './model/transformSettings';
-import DragSlider from './components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import SegmentedControl, { type SegmentedOption } from '../../ui/SegmentedControl';
 import useScrub from './components/useScrub';
 import LayerList from './LayerList';

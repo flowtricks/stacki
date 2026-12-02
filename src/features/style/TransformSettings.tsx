@@ -3,7 +3,7 @@ import { help as centralHelp } from '../../ui/central/centralGeometry';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import SegmentedControl, { type SegmentedOption } from '../../ui/SegmentedControl';
-import DragSlider from './components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import { PositionGrid, NumberField } from './components/PositionGrid';
 import FieldLabel from './components/FieldLabel';
 import VariableConnect from './VariableConnect';

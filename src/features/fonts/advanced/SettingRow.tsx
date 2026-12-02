@@ -1,11 +1,10 @@
-// The frame of one advanced setting: its name (what it does is the name's tip, with the Astro version that reads
-// it), and either its control or, when astro.config writes it as code, a quiet "Set in code" chip whose tip says
-// the `{}` view shows it. A written value has a reset button that takes the key out, so Astro's default applies;
-// that too goes through Review changes.
+// The frame of one advanced setting inside its group: its name (what it does is the name's tip, with the Astro
+// version that reads it), and either its control or, when astro.config writes it as code, a quiet "Set in code"
+// chip whose tip says the `{}` view shows it. Resetting is the group's one reset (AdvancedGroup.tsx), not a
+// button per setting.
 import type { ReactNode } from 'react';
 import type { AdvancedKey } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
-import { ResetIcon } from '../../../ui/Icons';
 import TipAnchor from '../../../ui/TipAnchor';
 import { ROW_KEYS, rowTip } from './advancedModel';
 
@@ -15,16 +14,12 @@ export function SettingRow({
   name,
   status,
   version,
-  editable,
-  onReset,
   layout,
   children,
 }: {
   readonly name: AdvancedKey;
   readonly status: RowStatus;
   readonly version: string | undefined;
-  readonly editable: boolean;
-  readonly onReset: () => void;
   /** `inline`: the control sits at the row's end (a switch, a dropdown); `stacked`: it takes the row's width below. */
   readonly layout: 'inline' | 'stacked';
   readonly children: ReactNode;
@@ -42,19 +37,6 @@ export function SettingRow({
             <span tabIndex={0} className="fonts-code-chip">
               {translate('fonts.advanced.setInCode')}
             </span>
-          </TipAnchor>
-        )}
-        {status === 'value' && editable && (
-          <TipAnchor text={translate('fonts.advanced.resetHelp')}>
-            <button
-              type="button"
-              className="seo-icon-button"
-              aria-label={translate('fonts.advanced.reset', { setting: label })}
-              data-reset={name}
-              onClick={onReset}
-            >
-              <ResetIcon size={12} />
-            </button>
           </TipAnchor>
         )}
         {layout === 'inline' && status !== 'code' && <span className="fonts-setting-control">{children}</span>}

@@ -1,0 +1,348 @@
+/* The Advanced section of a font card (AdvancedSection.tsx): a few groups, each one quiet row with an icon, a name
+   and a one-line summary that opens to its settings. Fills, never borders; the accent stays the accent on hover. */
+.fonts-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* One group. */
+.fonts-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 7px;
+}
+.fonts-group[data-open='true'] {
+  background: var(--bg-hover);
+}
+.fonts-group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-end: 4px;
+}
+.fonts-group-toggle {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 16px auto minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: start;
+}
+.fonts-group-toggle:hover {
+  background: var(--bg-active);
+}
+.fonts-group[data-open='true'] .fonts-group-toggle:hover {
+  background: transparent;
+}
+.fonts-group-icon {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+.fonts-group-title {
+  white-space: nowrap;
+}
+.fonts-group-summary {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fonts-group-mark {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.fonts-group-mark.is-code {
+  background: #b9a6ff;
+}
+.fonts-group-reset {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.fonts-group-reset:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.fonts-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 10px 10px 30px;
+}
+
+/* One setting inside a group: a quiet name with its tip, the control at the end or below. */
+.fonts-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fonts-setting-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+}
+.fonts-setting-name {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.fonts-setting-control {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.fonts-setting-dropdown {
+  min-width: 120px;
+  max-width: 180px;
+}
+.fonts-provider-call {
+  font-size: 10.5px;
+}
+.fonts-code-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(146, 116, 255, 0.2);
+  color: #b9a6ff;
+  font-size: 10px;
+}
+.fonts-setting-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fonts-setting-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.fonts-setting-input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.fonts-setting-input input {
+  width: 100%;
+  min-width: 0;
+}
+.fonts-setting-wide {
+  flex-basis: 100%;
+}
+.fonts-draft-review {
+  margin-inline-start: auto;
+}
+.fonts-quiet {
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+.fonts-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.fonts-icon-button:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* A chosen chip that is kept (the last subset or format) still reads as chosen. */
+.fonts-settings .fonts-toggle.on:disabled {
+  opacity: 1;
+}
+
+/* Fallbacks: rows drawn in their own font, dragged by the grip; a sample drawn in the fallbacks alone. */
+.fonts-fallbacks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fonts-fallback {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--bg-input);
+}
+.fonts-fallback[draggable='true'] {
+  cursor: grab;
+}
+.fonts-fallback.is-dragged {
+  opacity: 0.5;
+}
+.fonts-fallback-grip {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+.fonts-fallback-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fonts-fallback-tools {
+  display: inline-flex;
+  gap: 0;
+}
+.fonts-fallback-preview,
+.fonts-axis-preview {
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fonts-fallback-pick {
+  min-width: 140px;
+}
+
+/* Axes and variations: a name, the tag as small code, the values, and the app's slider. */
+.fonts-axes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.fonts-axis {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fonts-axis-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+}
+.fonts-axis-name {
+  color: var(--text);
+}
+.fonts-axis-tag {
+  font-size: 10px;
+}
+.fonts-axis-values {
+  margin-inline-start: auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.fonts-axis-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Quiet "Add" chips: suggestions and the custom tag button. */
+.fonts-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.fonts-suggestion:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.fonts-tag-input {
+  width: 72px;
+  min-width: 0;
+}
+.fonts-number-input {
+  width: 80px;
+  min-width: 0;
+}
+
+/* OpenType features: the friendly name with its tag as small code; off is a struck-through name. */
+.fonts-feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fonts-feature-tag {
+  font-size: 9.5px;
+  opacity: 0.75;
+}
+.fonts-feature.is-off {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.fonts-feature.is-off .fonts-feature-name {
+  text-decoration: line-through;
+}
+.fonts-custom-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fonts-custom-tags:empty {
+  display: none;
+}
+.fonts-custom-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .fonts-group-toggle,
+  .fonts-group-reset,
+  .fonts-icon-button,
+  .fonts-suggestion,
+  .fonts-fallback {
+    min-height: 44px;
+  }
+  .fonts-group-reset,
+  .fonts-icon-button {
+    min-width: 44px;
+  }
+}

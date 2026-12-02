@@ -18,12 +18,13 @@ Flat sections in one fill under the row, separated by space, no card in a card, 
 
 | Section | Content | Why |
 |---|---|---|
-| Preview | One line, typed straight into the font, plus a size slider. Text and size are kept per project and shared by all cards and the "not set up" rows. | One field, not a field and a copy; the same words compare fonts. |
-| Weights and styles | Chips in their own weight (on: accent fill). Italic is a switch row. A variable range (`"300 700"`) is shown on and locked, with a tip. | A chip would replace the range with single weights. |
-| Used for | "Use for…" dropdown, the CSS variable as a copyable code chip, role variables behind "+N more". | The owner's card wrapped eight yellow variables. |
-| Where it is used | Closed: "Used in 24 places". Open: grouped by file, line numbers as buttons that open the file; a page of 8 files with "Show more"; a scroll box with a stable gutter. | Twenty usage lines were most of the card's height. |
-| Advanced | Closed. See below. | Few people need it; it must not cost the rest height. |
-| Actions | "Replace…" visible; `⋯` holds Rename (uploaded fonts), Copy variable and Remove (red, last). | A red button in the main flow invited accidents; Remove still goes through Review changes. |
+| Preview | One line, typed straight into the font, plus the app's own `DragSlider` (`src/ui/DragSlider.tsx`, the Style panel's slider: arrows, Shift ×10, Home/End). Text and size are kept per project and shared by all cards and the "not set up" rows. | One field, not a field and a copy; one slider look and keyboard everywhere. |
+| Name and variable | The font's name and its main CSS variable, edited in place. Enter or leaving the field checks it (`shared/properties/fonts/fontRename.ts`); a refused name is a toast, an accepted one opens Review changes. An online font's name is read-only (the provider names it). | Renaming is a field, not a dialog behind a menu. |
+| Weights and styles | One strip of only the weights the font comes in, each drawn in its weight (loaded: accent fill; offered: grey fill), italic as the last chip, and a quiet summary ("3 of 9 weights · Light to Bold · with italic"). A variable range (`"300 700"`) is summarised and locked, with a tip. | Nine dim and bright chips plus a switch did not scan. |
+| Used for | Read-only: the role variables that point at the font as copyable chips, behind "+N more". Shown only when there are any. Roles are set in the Variables panel. | The owner sets roles in the Variables panel; a dropdown of raw variable names here confused. |
+| Where it is used | Closed: "Used in 24 places". Open: one row per file: a file-kind icon (the Files panel's and Audits panel's icons), the file name (a folder hint only when names collide) and a plain kind ("Loaded here", "Style"), no line numbers; a row opens the file at its first use; a page of 8 files with "Show more"; a scroll box with a stable gutter. | Twenty usage lines were most of the card's height. |
+| Advanced | Closed. Six collapsible groups (Fallbacks, Loading, Languages and files, Variable font axes, OpenType features, Width), each with an icon, a one-line summary, a changed mark and one reset for the whole group (one review, one undo). | Few people need it; a flat form of fifteen settings was a wall. |
+| Actions | "Replace…" visible; `⋯` holds Copy variable and Remove (red, last). | A red button in the main flow invited accidents; Remove still goes through Review changes. |
 
 ## `{}` code view
 
@@ -35,22 +36,24 @@ Leaving with unreviewed edits asks first. "Not set up" rows show their `@font-fa
 
 ## Advanced settings
 
-Only keys the provider takes in the installed Astro (7.4.13's `FontFamilySchema`); each row's tip says what it
-does and "Astro 7.x reads this setting". Every edit is one key of one entry through Review changes and one undo
-step. A value written as code shows "Set in code" and is never rewritten; `{}` is the way to it. A written value
-has a reset button that takes the key out (Astro's default applies).
+Only keys the provider takes in the installed Astro (7.4.13's `FontFamilySchema`); each tip says what a setting
+does and "Astro 7.x reads this setting". The settings sit in six collapsible groups, each with a Central icon, a
+one-line summary of its values, a mark when it differs from Astro's default, and one reset that takes every
+written key of the group out as one change (the `advanced` request's bounded `also` list): one Review changes,
+one undo step. Every other edit is one key of one entry. A value written as code shows "Set in code" and is never
+rewritten or reset; `{}` is the way to it.
 
-| Built | Control |
+| Group | Built | Control |
+|---|---|---|
+| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder, up/down/remove for the keyboard; one searchable dropdown of generic families and system fonts, plus "Another font name…"; a sample line in the fallback stack. |
+| Loading | optimizedFallbacks, display | Switch (default on); dropdown with a plain-words line under each value. |
+| Languages and files | subsets, formats, unicodeRange | Chips with plain-words tips (latin: English and most Western European languages); formats limited to what the provider serves; unicode presets plus the raw field with its check and a character count. |
+| Variable font axes | variableAxis (Google) | Per axis: friendly name, tag as code, two linked `DragSlider`s (lowest, highest) that never cross, a sample line; registered axes not listed are one-tap "Add". |
+| OpenType features | featureSettings, variationSettings | Common features as chips in plain words with the tag as code (not set, on, off), "Add custom" for raw tags; variations as friendly-named sliders. |
+| Width | stretch | Dropdown of keywords; a written percentage is kept as its own choice. |
+
+| Also | Control |
 |---|---|
-| fallbacks | Ordered rows: up, down, remove; add a generic from a dropdown or type a name (checked, each once). |
-| optimizedFallbacks | Switch (default on). |
-| display | Dropdown: Default (swap), swap, block, fallback, optional, auto. |
-| subsets | Toggle chips from the catalog's list when known (else the common ones); never empty. Remote providers only. |
-| formats | Toggle chips woff2, woff, otf, ttf, eot; never empty. Remote providers only. |
-| variableAxis (Google) | Rows of tag, lowest, highest; low above high, a bad tag or a duplicate disables Review with the reason in its tip. |
-| unicodeRange | Text, checked as typed. |
-| featureSettings, variationSettings | Rows of four-letter tag and number. |
-| stretch | Dropdown of keywords; a written percentage is kept as its own choice. |
 | Provider | The call (`fontProviders.google()`) as code, and a dropdown: Google, Fontsource and Local open Replace for the same family; Bunny, Fontshare, Adobe and NPM are listed disabled. |
 
 Not built: **preload** (it is a `<Font preload>` attribute on the tag, not a config key; the setup window sets

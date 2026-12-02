@@ -78,9 +78,6 @@ export function subsetChoices(catalogSubsets: readonly string[] | undefined, wri
   return all.slice(0, FONT_LIMITS.valuesMax * 2);
 }
 
-/** The registered variation axes, offered first when adding one; any four-letter tag may be typed. */
-export const KNOWN_AXES = ['wght', 'wdth', 'opsz', 'slnt', 'ital'] as const;
-
 export type DraftProblem = 'duplicate' | 'invalid' | 'too-many' | 'order' | 'empty' | undefined;
 
 export function fallbacksDraftProblem(values: readonly string[]): DraftProblem {

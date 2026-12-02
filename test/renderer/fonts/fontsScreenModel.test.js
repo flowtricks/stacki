@@ -2,7 +2,8 @@
 // takes (Google's variable axes on Google fonts only; none for a provider Stacki cannot name); an edit becomes
 // a Review changes request for exactly that key of that font; drafts are refused when they are invalid (an axis
 // whose low end is above its high end, a bad tag, a duplicate fallback, an unknown unicode range) and accepted
-// when valid; usage groups by file with tags first and never adds a place; a "not set up" row's off button
+// when valid; usage groups by file with tags first, one row per file with its kinds of use, an icon role from its
+// folder and a folder hint only when two names collide; a "not set up" row's off button
 // says the project's, the person's or the files' reason, and nothing when it may act.
 // Method: bundle the real modules with esbuild and call them over hand-made families and states.
 const test = require('node:test');
@@ -141,20 +142,87 @@ test('subset choices: the catalog, else the common list, plus what is written, n
   assert.ok(!model.subsetChoices(['Latin Ext'], []).includes('Latin Ext'));
 });
 
-test('usage groups by file, tags first, each place once', () => {
+test('usage groups by file, tags first, each file once with its kinds and first line', () => {
   const groups = model.usageGroups([
     { kind: 'css', file: 'src/styles/base.css', line: 82 },
     { kind: 'css', file: 'src/styles/base.css', line: 70 },
     { kind: 'css', file: 'src/styles/base.css', line: 70 },
+    { kind: 'css', file: 'src/components/BaseHead.astro', line: 90 },
     { kind: 'tag', file: 'src/components/BaseHead.astro', line: 30 },
   ]);
   assert.deepEqual(
-    groups.map((group) => [group.file, group.lines.map((line) => line.line)]),
+    groups.map((group) => [group.file, group.name, group.kinds, group.line, group.hint]),
     [
-      ['src/components/BaseHead.astro', [30]],
-      ['src/styles/base.css', [70, 82]],
+      ['src/components/BaseHead.astro', 'BaseHead.astro', ['tag', 'css'], 30, undefined],
+      ['src/styles/base.css', 'base.css', ['css'], 70, undefined],
     ],
   );
+  assert.deepEqual(model.usageGroups([]), []);
+});
+
+test('a row icon follows the folder Astro gives a template, else the file type', () => {
+  const roles = model.usageGroups([
+    { kind: 'css', file: 'src/pages/index.astro', line: 1 },
+    { kind: 'css', file: 'src/pages/blog/post.md', line: 1 },
+    { kind: 'css', file: 'src/layouts/Base.astro', line: 1 },
+    { kind: 'css', file: 'src/components/Card.astro', line: 1 },
+    { kind: 'css', file: 'src/styles/site.css', line: 1 },
+    { kind: 'css', file: 'src/components/notes.md', line: 1 },
+    { kind: 'css', file: 'src/pages/data.ts', line: 1 },
+  ]);
+  assert.deepEqual(Object.fromEntries(roles.map((group) => [group.file, group.role])), {
+    'src/pages/index.astro': 'page',
+    'src/pages/blog/post.md': 'page',
+    'src/layouts/Base.astro': 'layout',
+    'src/components/Card.astro': 'component',
+    'src/styles/site.css': 'file',
+    'src/components/notes.md': 'file',
+    'src/pages/data.ts': 'file',
+  });
+});
+
+test('a folder hint appears only when names collide, and is the shortest that tells them apart', () => {
+  const groups = model.usageGroups([
+    { kind: 'css', file: 'src/components/blog/Card.astro', line: 4 },
+    { kind: 'css', file: 'src/components/shop/Card.astro', line: 9 },
+    { kind: 'css', file: 'src/a/x/Hero.astro', line: 1 },
+    { kind: 'css', file: 'src/b/x/hero.astro', line: 1 },
+    { kind: 'css', file: 'src/styles/global.css', line: 2 },
+  ]);
+  const hints = Object.fromEntries(groups.map((group) => [group.file, group.hint]));
+  assert.deepEqual(hints, {
+    'src/components/blog/Card.astro': 'blog',
+    'src/components/shop/Card.astro': 'shop',
+    // The last folder is the same, so one more is read; names that differ only in case still collide.
+    'src/a/x/Hero.astro': 'a/x',
+    'src/b/x/hero.astro': 'b/x',
+    'src/styles/global.css': undefined,
+  });
+  // A name at the project root collides with one in a folder: the root one has no folder to show.
+  const root = model.usageGroups([
+    { kind: 'css', file: 'global.css', line: 1 },
+    { kind: 'css', file: 'src/global.css', line: 1 },
+  ]);
+  assert.deepEqual(
+    root.map((group) => [group.file, group.hint]),
+    [
+      ['global.css', undefined],
+      ['src/global.css', 'src'],
+    ],
+  );
+});
+
+test('usage grouping stays inside its bound and refuses more uses than the parser allows', () => {
+  const many = Array.from({ length: 300 }, (_, index) => ({
+    kind: Math.floor(index / 40) % 2 === 0 ? 'css' : 'tag',
+    file: `src/styles/f${index % 40}.css`,
+    line: index + 1,
+  }));
+  const groups = model.usageGroups(many);
+  assert.equal(groups.length, 40);
+  assert.ok(groups.every((group) => group.kinds.length === 2 && group.kinds[0] === 'tag'));
+  const tooMany = Array.from({ length: 3_000 }, (_, index) => ({ kind: 'css', file: 'a.css', line: index + 1 }));
+  assert.throws(() => model.usageGroups(tooMany), /Uses are bounded by the reply parser/);
 });
 
 test('a "not set up" button says why it is off, and nothing when it may act', () => {

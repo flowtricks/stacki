@@ -1,5 +1,5 @@
 // Changes to one family already in astro.config's `fonts` list, as small splices at the positions the parser
-// reports (configEdit.ts): its name, its weights and styles, an uploaded font's files, the whole entry replaced
+// reports (configEdit.ts): its name, its CSS variable, its weights and styles, an uploaded font's files, the whole entry replaced
 // by another font under the same CSS variable, or the entry taken out. Only a list where every entry is written
 // out is edited, so a change can never alter an entry built by code; each result is read back and refused unless
 // exactly the intended entry changed and every other entry reads as before.
@@ -14,6 +14,8 @@ import { arrayOf, entryCode, fontEntryCode, providersImport, readConfigFonts, ty
 
 export type EntryEdit =
   | { readonly kind: 'rename'; readonly name: string }
+  /** The entry's `cssVariable`; the entry is then found under the new one. */
+  | { readonly kind: 'variable'; readonly cssVariable: string }
   | { readonly kind: 'styles'; readonly weights: readonly number[]; readonly styles: readonly string[] }
   | { readonly kind: 'variants'; readonly variants: readonly FontEntryVariant[] }
   | { readonly kind: 'replace'; readonly entry: FontEntry }
@@ -131,6 +133,11 @@ function editsFor(text: string, located: Located, edit: EntryEdit, style: TextSt
   switch (edit.kind) {
     case 'rename':
       return [setKey(text, located, 'name', quoted(edit.name, style), style)];
+    case 'variable':
+      // A plain entry always writes its `cssVariable` (Astro requires it), so this replaces the value in place.
+      return propertyOf(located.element, 'cssVariable') === undefined
+        ? undefined
+        : [setKey(text, located, 'cssVariable', quoted(edit.cssVariable, style), style)];
     case 'styles':
       return [
         setKey(text, located, 'weights', `[${edit.weights.map((weight) => String(weight)).join(', ')}]`, style),
@@ -183,18 +190,27 @@ function editsFor(text: string, located: Located, edit: EntryEdit, style: TextSt
   }
 }
 
+/** The variable the edited entry goes by once written: the new one for a variable rename, else its own. */
+function variableAfter(edit: EntryEdit, cssVariable: string): string {
+  return edit.kind === 'variable' ? edit.cssVariable : cssVariable;
+}
+
 // The result must read back with every other entry as it was, and the edited one changed as intended.
 function confirmed(before: Located, written: string, edit: EntryEdit, cssVariable: string): boolean {
   const after = readConfigFonts(readConfigTree(written));
   if (after.kind !== 'list') {
     return false;
   }
-  const others = (entries: readonly ConfigFont[]): string =>
-    JSON.stringify(entries.filter((entry) => !(entry.kind === 'plain' && entry.cssVariable === cssVariable)));
+  const target = variableAfter(edit, cssVariable);
+  const mine = (entry: ConfigFont): boolean => entry.kind === 'plain' && (entry.cssVariable === cssVariable || entry.cssVariable === target);
+  const others = (entries: readonly ConfigFont[]): string => JSON.stringify(entries.filter((entry) => !mine(entry)));
   if (others(after.entries) !== others(before.entries)) {
     return false;
   }
-  const edited = after.entries.filter((entry) => entry.kind === 'plain' && entry.cssVariable === cssVariable);
+  if (target !== cssVariable && after.entries.some((entry) => entry.kind === 'plain' && entry.cssVariable === cssVariable)) {
+    return false;
+  }
+  const edited = after.entries.filter((entry) => entry.kind === 'plain' && entry.cssVariable === target);
   if (edit.kind === 'remove') {
     return edited.length === 0 && after.entries.length === before.entries.length - 1;
   }
@@ -223,6 +239,8 @@ function matches(entry: Extract<ConfigFont, { readonly kind: 'plain' }>, edit: E
       return true;
     case 'rename':
       return entry.name === edit.name;
+    case 'variable':
+      return entry.cssVariable === edit.cssVariable;
     case 'styles':
       return JSON.stringify(entry.weights) === JSON.stringify(edit.weights.map(String)) && JSON.stringify(entry.styles) === JSON.stringify(edit.styles);
     case 'variants':
@@ -260,6 +278,6 @@ export function editFontEntry(text: string, cssVariable: string, edit: EntryEdit
     return REFUSED;
   }
   const removed = shown(located);
-  const after = edit.kind === 'remove' ? undefined : locate(written, cssVariable);
+  const after = edit.kind === 'remove' ? undefined : locate(written, variableAfter(edit, cssVariable));
   return { kind: 'written', text: written, added: after === undefined ? '' : shown(after), removed };
 }

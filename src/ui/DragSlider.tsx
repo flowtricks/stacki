@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, PointerEvent as ReactPointerEvent, RefObject } from 'react';
-import { assert } from '../../../../shared/core/assert';
-import { startTouchClaim, useTouchClaimGuard, type TouchClaim } from '../../../ui/touchClaim';
+import { assert } from '../../shared/core/assert';
+import './dragSlider.css';
+import { startTouchClaim, useTouchClaimGuard, type TouchClaim } from './touchClaim';
 
 function sliderStyle(percent: number): CSSProperties & { readonly '--pct': string } {
   return { '--pct': `${percent}%` };

@@ -7,7 +7,7 @@ import { GuideIcon } from '../../ui/Icons';
 import LayerPopover from '../style/LayerPopover';
 import ColorSwatch from '../style/components/ColorSwatch';
 import FieldLabel from '../style/components/FieldLabel';
-import DragSlider from '../style/components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import useScrub from '../style/components/useScrub';
 import { stepSizeKey, useFollowingDraft } from '../style/SizeKit';
 import VariableConnect from '../style/VariableConnect';

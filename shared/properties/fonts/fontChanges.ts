@@ -1,14 +1,15 @@
-// Changes to fonts that are already set up, as the screen asks for them: rename, weights and styles, the files of
+// Changes to fonts that are already set up, as the screen asks for them: rename, a new CSS variable, weights and styles, the files of
 // an uploaded font, replace, remove, a `<Font>` tag, connecting a role variable such as `--primary-family`, and
 // moving a font set up by hand to Astro's font system. Each names the font by its CSS variable and the
 // description it was made from; which files change follows from the project, never from the request. Every
 // change is previewed first (`Review changes`) and written as one undo step.
 import { boolean, digest, optional, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
-import { entryCodeText, parseAdvancedEdit, type AdvancedEdit } from './fontAdvanced';
+import { ADVANCED_KEYS, entryCodeText, parseAdvancedEdit, type AdvancedEdit } from './fontAdvanced';
 import { CATALOG_LIMITS } from './fontCatalog';
 import { FONT_LIMITS } from './fontLimits';
 import { FALLBACKS, type Fallback } from './fontNames';
+import { isNewFontVariable } from './fontRename';
 import {
   bounded,
   cssVariable,
@@ -27,6 +28,11 @@ import {
 
 export type FontChangeRequest =
   | { readonly kind: 'rename'; readonly revision: Digest; readonly cssVariable: string; readonly family: string }
+  /**
+   * The font's main CSS variable renamed (`--font-a` → `--font-b`): the astro.config entry, the `<Font>` tags that
+   * load it, and every `var(--font-a)` in the site's styles, as one undo step (fontVariableRename.ts).
+   */
+  | { readonly kind: 'variable'; readonly revision: Digest; readonly cssVariable: string; readonly to: string }
   /** An online font's weights and italic, as written in its astro.config entry. */
   | { readonly kind: 'styles'; readonly revision: Digest; readonly cssVariable: string; readonly weights: readonly number[]; readonly italic: boolean }
   /** An uploaded font's files: faces added from staged uploads, faces (by file) taken out. */
@@ -55,7 +61,17 @@ export type FontChangeRequest =
   /** Points a role variable (`--primary-family`) at a configured font, keeping its backup list. */
   | { readonly kind: 'connect'; readonly revision: Digest; readonly role: string; readonly cssVariable: string }
   /** One advanced setting of a configured font set, or removed so Astro's default applies (fontAdvanced.ts). */
-  | { readonly kind: 'advanced'; readonly revision: Digest; readonly cssVariable: string; readonly edit: AdvancedEdit }
+  | {
+      readonly kind: 'advanced';
+      readonly revision: Digest;
+      readonly cssVariable: string;
+      readonly edit: AdvancedEdit;
+      /**
+       * More settings of the same font changed in the same step (a group's one reset), each key once and never
+       * `edit`'s key: one Review changes, one undo step. Absent is none.
+       */
+      readonly also?: readonly AdvancedEdit[];
+    }
   /** The entry's code as edited in the code view: written only when it reads back as a plain entry of the same font. */
   | { readonly kind: 'entry-code'; readonly revision: Digest; readonly cssVariable: string; readonly code: string }
   /** Sets up a family loaded some other way in Astro's font system; the original stays where it is. */
@@ -90,13 +106,29 @@ function roleVariable(input: unknown): string {
   return cssVariable(input);
 }
 
+/** A font's new variable: the stricter shape Stacki writes (fontRename.ts), never the one it renames. */
+function newVariable(input: unknown, from: string): string {
+  const value = cssVariable(input);
+  if (!isNewFontVariable(value)) {
+    throw new Error('A new font variable is -- and lowercase words joined by dashes');
+  }
+  if (value === from) {
+    throw new Error('A new font variable differs from the old one');
+  }
+  return value;
+}
+
 export function parseFontChangeRequest(input: unknown): FontChangeRequest {
   const value = record(input);
-  const kind = oneOf(['rename', 'styles', 'faces', 'replace', 'remove', 'tag', 'connect', 'advanced', 'entry-code', 'migrate'])(value['kind']);
+  const kind = oneOf(['rename', 'variable', 'styles', 'faces', 'replace', 'remove', 'tag', 'connect', 'advanced', 'entry-code', 'migrate'])(value['kind']);
   const revision = digest(value['revision']);
   switch (kind) {
     case 'rename':
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), family: familyName(value['family']) };
+    case 'variable': {
+      const from = cssVariable(value['cssVariable']);
+      return { kind, revision, cssVariable: from, to: newVariable(value['to'], from) };
+    }
     case 'styles':
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), weights: weights(value['weights']), italic: boolean(value['italic']) };
     case 'faces': {
@@ -123,8 +155,18 @@ export function parseFontChangeRequest(input: unknown): FontChangeRequest {
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), head: projectFile(value['head']) };
     case 'connect':
       return { kind, revision, role: roleVariable(value['role']), cssVariable: cssVariable(value['cssVariable']) };
-    case 'advanced':
-      return { kind, revision, cssVariable: cssVariable(value['cssVariable']), edit: parseAdvancedEdit(value['edit']) };
+    case 'advanced': {
+      const edit = parseAdvancedEdit(value['edit']);
+      const raw = value['also'];
+      if (raw === undefined) {
+        return { kind, revision, cssVariable: cssVariable(value['cssVariable']), edit };
+      }
+      const also = bounded(ADVANCED_KEYS.length - 1, parseAdvancedEdit)(raw);
+      if (new Set([edit.key, ...also.map((each) => each.key)]).size !== also.length + 1) {
+        throw new Error('Each advanced setting is changed once in a step');
+      }
+      return { kind, revision, cssVariable: cssVariable(value['cssVariable']), edit, also };
+    }
     case 'entry-code':
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), code: entryCodeText(value['code']) };
     case 'migrate': {

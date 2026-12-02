@@ -86,15 +86,6 @@
   background: var(--accent);
   color: #fff;
 }
-.fonts-weight.on:disabled {
-  opacity: 1;
-}
-.fonts-weight.missing {
-  opacity: 0.35;
-}
-.fonts-weight-add {
-  font-family: inherit;
-}
 .fonts-card-actions {
   display: flex;
   flex-wrap: wrap;

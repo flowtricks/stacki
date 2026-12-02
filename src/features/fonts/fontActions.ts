@@ -1,5 +1,5 @@
 // What a card or a problem asks the Fonts screen to open: the add window (to add, replace or add files to a
-// font), a rename, or Review changes for a ready request. The screen owns the one window open at a time.
+// font), or Review changes for a ready request. The screen owns the one window open at a time.
 import type { FontsState } from '../../../shared/properties/fonts/fontsContract';
 import type { ChangeOf } from './ChangeDialog';
 
@@ -24,7 +24,6 @@ export interface AddFontStart {
 
 export type FontAction =
   | { readonly kind: 'add'; readonly start: AddFontStart }
-  | { readonly kind: 'rename'; readonly cssVariable: string; readonly family: string }
   | {
       readonly kind: 'review';
       readonly title: string;

@@ -22,7 +22,6 @@ import { FontProblems } from './FontProblems';
 import { hasOnlineConsent, loadOpenFont, loadSampleSize, loadSampleText, saveOpenFont, saveSampleSize, saveSampleText } from './fontsMemory';
 import { OtherSetups } from './OtherSetups';
 import { RecoveryBar } from './RecoveryBar';
-import { RenameDialog } from './RenameDialog';
 import { blockText, lookOnlyText } from './fontsText';
 import { useCatalog } from './useCatalog';
 import { useFontsScreen } from './useFontsScreen';
@@ -171,21 +170,6 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
           onClose={closeOnly(action)}
           onAdded={(family) => notify(translate(action.start.mode.kind === 'add' ? 'fonts.added' : 'fonts.changed', { family }))}
           run={screen.run}
-        />
-      )}
-      {action?.kind === 'rename' && (
-        <RenameDialog
-          family={action.family}
-          onClose={closeOnly(action)}
-          onReview={(name) =>
-            setAction({
-              kind: 'review',
-              title: translate('fonts.change.renameTitle', { family: action.family, name }),
-              deleteSwitch: false,
-              state,
-              changeOf: (current) => ({ kind: 'rename', revision: current.revision, cssVariable: action.cssVariable, family: name }),
-            })
-          }
         />
       )}
       {action?.kind === 'review' && (
