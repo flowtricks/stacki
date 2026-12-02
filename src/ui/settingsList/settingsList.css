@@ -1,0 +1,227 @@
+/* Settings as calm lists (SettingsGroup, SettingsRow): a quiet heading with an icon, then rows that share one subtle
+   fill per group. Rows are set apart by spacing and a hover fill, never by a border, a divider or a card each. All
+   sides are logical (inline-start/end), so the lists mirror in right-to-left languages. */
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.settings-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding-inline: 4px;
+}
+.settings-group-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.settings-group-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.settings-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  container: settings-group / inline-size;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding-block: 4px;
+  padding-inline: 8px 6px;
+  border-radius: 6px;
+}
+.settings-row:hover,
+.settings-row:focus-within {
+  background: var(--bg-hover);
+}
+/* A setting that applies only once the row above is on sits a step in, under that row's label. */
+.settings-row[data-tone='follow'] {
+  padding-inline-start: 32px;
+}
+.settings-row-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.settings-row-label {
+  flex: 1 1 0;
+  min-width: 88px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+/* The label holds its explanation: a resting pointer shows it (useHelpTip). */
+.settings-help-anchor[data-help] {
+  cursor: help;
+}
+.settings-row-control {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+/* A control that needs width drops under the label (aligned with its text) in a narrow group ... */
+.settings-row-wide {
+  display: flex;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-inline-start: 24px;
+}
+/* ... and sits beside it when the group has room. */
+@container settings-group (min-width: 480px) {
+  .settings-row-wide {
+    flex: 0 1 280px;
+    padding-inline-start: 0;
+  }
+}
+.settings-row-below {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 24px;
+}
+
+/* The app's dropdown, compact at a row's end: as wide as its value, up to a limit, with the value cut short. */
+.settings-row .dd-trigger.settings-dropdown {
+  width: auto;
+  max-width: 180px;
+  min-width: 0;
+  padding-block: 4px;
+  padding-inline: 8px 6px;
+}
+@container settings-group (min-width: 480px) {
+  .settings-row .dd-trigger.settings-dropdown {
+    max-width: 240px;
+  }
+}
+.settings-row-wide .dd-trigger.settings-dropdown {
+  max-width: 100%;
+}
+.settings-row input.settings-input {
+  width: 100%;
+  min-width: 0;
+  padding-block: 4px;
+}
+.settings-row input.settings-input-small {
+  width: 96px;
+  padding-block: 4px;
+  text-align: start;
+}
+.settings-row input:disabled {
+  opacity: 0.7;
+}
+
+/* A value takes its direction from its own text, so a package name or a count reads right inside a right-to-left
+   screen. */
+.settings-value {
+  unicode-bidi: plaintext;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.settings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.settings-chip[data-tone='warn'] {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: var(--text);
+}
+.settings-chip:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.settings-row-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.settings-row-action:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.settings-row-action:focus-visible,
+.settings-icon-action:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.settings-icon-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+}
+.settings-icon-action[data-presence='hover'] {
+  color: var(--text-faint);
+  opacity: 0;
+}
+/* Quiet until the row is in use, so a list of settings does not read as a list of buttons. */
+.settings-row:hover .settings-icon-action,
+.settings-row:focus-within .settings-icon-action {
+  opacity: 1;
+}
+.settings-icon-action:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* A touch screen has no hover: the action stays shown. */
+@media (pointer: coarse) {
+  .settings-icon-action[data-presence='hover'] {
+    opacity: 1;
+  }
+}

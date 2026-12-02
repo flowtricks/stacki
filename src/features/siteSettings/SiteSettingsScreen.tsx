@@ -1,7 +1,9 @@
 // The Site settings screen (Settings > Site): the safe, common parts of astro.config as a designer sees them,
-// grouped by what they do. Each setting is not set (Astro's default shows), written plainly (editable), or set by
-// code (read-only, with a way to the file); nothing Stacki cannot read is ever rewritten. A change is reviewed
-// before it is saved, and one undo reverses it. The `{}` switch shows astro.config itself.
+// grouped by what they do. Each group is a quiet heading with an icon over one list of compact rows (icon, label,
+// control), so the screen reads as a few calm lists rather than a card per setting (docs/site-settings-screen.md).
+// Each setting is not set (Astro's default shows), written plainly (editable), or set by code (read-only, with a way
+// to the file); nothing Stacki cannot read is ever rewritten. A change is reviewed before it is saved, and one undo
+// reverses it. The `{}` switch shows astro.config itself.
 import {
   SITE_SECTIONS,
   SITE_FIELDS,
@@ -17,15 +19,18 @@ import { globe as centralGlobe } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { BracesIcon } from '../../ui/Icons';
-import InfoHint from '../../ui/InfoHint';
-import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
+import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
+import { SettingsGroup } from '../../ui/settingsList/SettingsGroup';
+import { SettingsChip } from '../../ui/settingsList/SettingsRowParts';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
 import { SiteFacts } from './SiteFacts';
 import { SiteField } from './SiteField';
+import { SITE_SECTION_ICONS } from './siteIcons';
 import { SiteLanguages } from './SiteLanguages';
 import { SiteReviewDialog } from './SiteReview';
 import { SITE_BLOCK_KEYS, SITE_ERROR_KEYS, SITE_SECTION_KEYS } from './siteSettingsText';
+import { SiteSource } from './SiteSource';
 import { useSiteSettings } from './useSiteSettings';
 import './siteSettings.css';
 
@@ -76,10 +81,7 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
     <div className="seo site-screen" data-site-screen="">
       <div className="seo-head">
         <div className="seo-head-row">
-          <div className="seo-heading">
-            <span className="seo-made">{configFile === undefined ? translate('site.made.none') : translate('site.made', { file: configFile })}</span>
-            <InfoHint text={translate('site.madeHelp')} />
-          </div>
+          <SiteSource configFile={configFile} />
           {host.access.kind === 'change' && configFile !== undefined && (
             <button
               type="button"
@@ -93,12 +95,14 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
             </button>
           )}
         </div>
-        <div className="seo-chips">
+        <div className="seo-chips site-chips">
           {state.astroVersion !== undefined && (
-            <SeoChip label={translate('site.astroVersion', { version: state.astroVersion })} help={translate('site.astroVersionHelp')} />
+            <SettingsChip tip={translate('site.astroVersionHelp')}>{translate('site.astroVersion', { version: state.astroVersion })}</SettingsChip>
           )}
           {lookChips(translate, state, host).map((chip) => (
-            <SeoChip key={chip.label} tone="warn" label={chip.label} help={chip.help} />
+            <SettingsChip key={chip.label} tone="warn" tip={chip.help}>
+              {chip.label}
+            </SettingsChip>
           ))}
         </div>
       </div>
@@ -118,20 +122,27 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
         />
       ) : (
         <>
-          {SITE_SECTIONS.map((section) => (
-            <SeoSection key={section} title={translate(SITE_SECTION_KEYS[section].label)} help={translate(SITE_SECTION_KEYS[section].help)}>
-              {section === 'languages' ? (
-                <SiteLanguages fields={sectionFields(state.fields, section)} editable={editable} propose={screen.propose} openCode={openCode} />
-              ) : (
-                <div className="site-fields">
-                  {sectionFields(state.fields, section).map((view) => (
+          {SITE_SECTIONS.map((section) => {
+            const SectionIcon = SITE_SECTION_ICONS[section];
+            return (
+              <SettingsGroup
+                key={section}
+                id={section}
+                icon={<SectionIcon size={14} />}
+                title={translate(SITE_SECTION_KEYS[section].label)}
+                help={translate(SITE_SECTION_KEYS[section].help)}
+              >
+                {section === 'languages' ? (
+                  <SiteLanguages fields={sectionFields(state.fields, section)} editable={editable} propose={screen.propose} openCode={openCode} />
+                ) : (
+                  sectionFields(state.fields, section).map((view) => (
                     <SiteField key={view.field} view={view} editable={editable} propose={screen.propose} openCode={openCode} />
-                  ))}
-                </div>
-              )}
-            </SeoSection>
-          ))}
-          <SiteFacts state={state} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
+                  ))
+                )}
+              </SettingsGroup>
+            );
+          })}
+          <SiteFacts state={state} openCode={openCode} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
         </>
       )}
       <SiteReviewDialog

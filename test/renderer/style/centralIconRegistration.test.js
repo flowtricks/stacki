@@ -58,6 +58,14 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     // The Style panel's overflow: scroll segment (SizeSection.tsx).
     ['arrowExpandVertical', 'arrowExpandVertical'],
     ['liveFull', 'live-full'],
+    // The Site settings screen's section and row icons (src/features/siteSettings/siteIcons.ts).
+    ['translate', 'translate'],
+    ['lightning', 'lightning'],
+    ['shield', 'shield'],
+    ['cloud', 'cloud'],
+    ['flagOne', 'flag-1'],
+    ['redirectArrow', 'redirect-arrow'],
+    ['puzzle', 'puzzle'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];
