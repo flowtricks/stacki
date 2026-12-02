@@ -1057,6 +1057,33 @@ defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
   Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
 - **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
 
+## Settings panel: Packages
+
+Settings > Packages (⌥H) on Desktop, behind `panel:packages` (not in the client defaults). Feature map:
+`docs/packages.md`.
+
+- **Contracts.** `shared/properties/packages/packagesContract.ts` (types and request parsers), `packagesReplies.ts`
+  (reply parsers), `packageNames.ts` (npm names; nothing that reads as an option or a path passes), `semver.ts`,
+  `packageManifest.ts`, `registryReplies.ts` (registry and advisory replies), `projectHealth.ts` (the health rows,
+  pure), `packageGlossary.ts`. Bounds: `packagesLimits.ts`.
+- **Channels** (`electron/handlers/packagesHandlers.ts`), nine: `packages:read`, `packages:consent { check, allow }`,
+  `packages:check`, `packages:search { text }`, `packages:details { name }`, `packages:plan { revision, change,
+  scripts }`, `packages:start` (`{ kind: 'change', request, plan }` or `{ kind: 'revert', token, direction }`),
+  `packages:job` and `packages:cancel`. Every payload names the open project and is parsed by the request parsers
+  above; every reply is parsed in `src/ipc/packagesBridge.ts`.
+- **Changes.** `change` is one of `add { name, version, section, integration }`, `update { name, version }`,
+  `remove { name }`; versions are exact. `revision` is a digest of package.json and the lockfile; `plan` is the
+  digest of the plan the person was shown. A start recomputes the plan and runs only when both match, refusing
+  `changed` otherwise. Runs are background jobs, one at a time for the app (`busy`); the screen follows one with
+  `packages:job` and stops it with `packages:cancel`.
+- **Network.** Only after `packages:consent` allowed it for this project on this computer (kept in app data, never
+  in the project): newest versions and search from the public npm registry, security warnings from npm's advisory
+  service (a POST of public package names and versions), all through safeFetch. Never `npm audit`.
+- **Permissions.** Reading, consent, checks and search need `panel:packages`; plan, start and cancel also need
+  `code:edit`. Desktop passes every permission.
+- **Studio** shows no screen yet; the shared contract files are in `studio/scripts/shared-source.json` so a
+  status-only view can use them. Studio never runs a package manager.
+
 ## Required gate
 
 Run `env -u ELECTRON_RUN_AS_NODE npm test` before merging. The gate cleans and
