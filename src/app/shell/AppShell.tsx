@@ -162,7 +162,10 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   const git = useDesktopGit(app, componentCanvas);
   return (
     // Every purple chip in the window shows its value's kind, read in the selection's data scope.
-    <ChipKindBody context={app.bindContext || undefined}>
+    <ChipKindBody
+      context={app.bindContext || undefined}
+      site={{ projectPath, filePath: app.editStack[app.editStack.length - 1]?.path || app.currentPage?.path || undefined }}
+    >
       <DesktopGitContext.Provider value={git}>
         <ComponentCanvasContext.Provider value={componentCanvas}>
           <div className="app" data-component-canvas={componentCanvas.state.kind === 'idle' ? undefined : ''}>

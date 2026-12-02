@@ -12,6 +12,7 @@
 import { assert } from '../../../shared/core/assert';
 import { dataTree, parseDeclarations, sampleKind, type DataContext, type TreeNode } from '../../editor/dataSuggest';
 import type { ImportLike } from '../../editor/dataSource';
+import { isImagePathText } from '../../editor/imageValue';
 import type { ImportedValue } from '../../editor/importedValues';
 import type { SchemaField } from '../../editor/dataScope';
 import { isWebAddress, kindOfExpression } from './chipExpression';
@@ -41,7 +42,7 @@ export function kindOfImport(imp: ImportLike): ChipValue | undefined {
   }
   if (IMAGE_EXTENSION.test(file)) {
     // Only the default export of an image file is the image itself.
-    return named ? undefined : { kind: 'image', detail: baseName(file) };
+    return named ? undefined : { kind: 'image', detail: baseName(file), source: file };
   }
   if (COMPONENT_EXTENSION.test(file)) {
     return named ? undefined : { kind: 'component', detail: name };
@@ -175,7 +176,12 @@ function textValueOfNode(node: ChipNodeShape): ChipValue {
   }
   const preview = node.preview ?? '';
   if (preview.length >= 2 && preview.startsWith('"') && preview.endsWith('"')) {
-    if (isWebAddress(preview.slice(1, -1))) {
+    const words = preview.slice(1, -1);
+    // A path to an image file is an image; a clipped preview (ending in an ellipsis) lost its extension and stays text.
+    if (isImagePathText(words)) {
+      return { kind: 'image' };
+    }
+    if (isWebAddress(words)) {
       return { kind: 'link' };
     }
   }

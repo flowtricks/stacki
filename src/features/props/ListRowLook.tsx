@@ -10,9 +10,8 @@
 // Only lists with two or more kinds of item draw a look (listItemVariants.ts),
 // so a list of one kind is drawn exactly as before.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
-import { resolveAssetImport } from '../../ipc/assetBridge';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import AssetThumb from '../../ui/AssetThumb';
 import { RemoteThumb } from '../../ui/AssetField';
@@ -20,6 +19,7 @@ import { assetRelCandidates, isExternalAsset } from '../../ui/assetPath';
 import { BracesIcon, TextIcon } from '../../ui/Icons';
 import { ElementImageIcon, ElementLinkIcon } from '../../ui/ElementIcons';
 import { Skeleton } from '../../ui/Skeleton';
+import { IMPORT_PENDING, useImportedRel } from '../../ui/importedImage';
 import RichPreview, { hasRichMarkup, richPreviewOf } from '../../ui/richPreview/RichPreview';
 import { itemLabel, type Item, type ItemField } from './arrayValue';
 import { imageAltOf, imageSourceOf, type ItemVariant } from './listItemVariants';
@@ -143,7 +143,7 @@ function RowThumb({ source, assets }: { readonly source: ItemField | undefined; 
     return <AssetThumb file={entry} className="list-field-thumb" />;
   }
   // The files are still being read, or the import resolved: hold the box with a skeleton, never words.
-  const waiting = candidates.length > 0 && (assets.entries === undefined || importedRel === PENDING);
+  const waiting = candidates.length > 0 && (assets.entries === undefined || importedRel === IMPORT_PENDING);
   if (waiting) {
     return (
       <span className="list-field-thumb">
@@ -152,29 +152,4 @@ function RowThumb({ source, assets }: { readonly source: ItemField | undefined; 
     );
   }
   return <ElementImageIcon size={12} />;
-}
-
-const PENDING = '\u0000pending';
-
-// The project file an imported image (`import paw from '../assets/paw.jpg'`) names, once main has resolved it.
-function useImportedRel(spec: string | undefined, assets: RowAssetContext): string | undefined {
-  const [rel, setRel] = useState<string | undefined>(undefined);
-  const { projectPath, filePath } = assets;
-  useEffect(() => {
-    if (spec === undefined || projectPath === undefined || filePath === undefined) {
-      setRel(undefined);
-      return undefined;
-    }
-    let live = true;
-    setRel(PENDING);
-    void resolveAssetImport(projectPath, filePath, spec).then((result) => {
-      if (live) {
-        setRel(result.ok ? result.rel : undefined);
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [spec, projectPath, filePath]);
-  return rel;
 }

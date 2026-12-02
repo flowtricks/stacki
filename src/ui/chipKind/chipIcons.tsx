@@ -30,6 +30,7 @@ import {
   ValueTextIcon,
   ValueUnknownIcon,
 } from '../Icons';
+import { CHIP_PICTURE_ATTRIBUTE, CHIP_PICTURE_PROPERTY } from './chipPictureNames';
 import { CHIP_KINDS, type ChipKind } from './chipKindTypes';
 
 export type ChipIconComponent = ComponentType<IconProps>;
@@ -94,10 +95,17 @@ export function chipIconStyleSheet(): string {
   user-select: none;
 }`,
   ];
+  // An image import's picture, once loaded (chipPictures.ts), is drawn in the icon's box instead of the mask.
+  rules.push(`.expr-chip[${CHIP_PICTURE_ATTRIBUTE}]::before {
+  background: var(${CHIP_PICTURE_PROPERTY}) center / cover no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  border-radius: 3px;
+}`);
   for (const kind of CHIP_KINDS) {
     rules.push(`.expr-chip[${CHIP_KIND_ATTRIBUTE}="${kind}"] { --chip-kind-icon: ${maskURL(chipIconMarkup(kind))}; }`);
   }
-  assert(rules.length === CHIP_KINDS.length + 2, 'chipIconStyleSheet: one rule per kind');
+  assert(rules.length === CHIP_KINDS.length + 3, 'chipIconStyleSheet: one rule per kind');
   return rules.join('\n');
 }
 

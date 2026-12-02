@@ -5,6 +5,7 @@
 import { toRecord, toArray } from '../../shared/core/record';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import { englishText, messageRef, type MessageKey, type Translator, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
+import { isImageMetadata } from './imageValue';
 import { parseDeclarations, firstObjectIn, objectEntries, kindOf, parseDestructures, referenceCallIn } from './dataSource';
 
 /** One step of a data path, and where in the path's text it ends. */
@@ -333,6 +334,8 @@ export interface TreeNode {
   lazy?: boolean;
   /** The whole address of an image the value names: the preview is clipped. */
   image?: string;
+  /** The module an imported image is read from (`../assets/hero.webp`): the picker draws its picture in the row's icon. */
+  importSpec?: string;
 }
 
 // A web address that names an image by its extension, or Sanity's image CDN.
@@ -347,7 +350,12 @@ export function fromSample(value: unknown, base: string, depth: number): TreeNod
   const kind = sampleKind(value);
   if (kind === 'object') {
     const record = toRecord(value) ?? {};
-    return shownKeys(value).map((key) => sampleNode(childPath(base, key), key, record[key], depth + 1));
+    const isImage = isImageMetadata(value);
+    return shownKeys(value).map((key) => {
+      const node = sampleNode(childPath(base, key), key, record[key], depth + 1);
+      // The `src` of an image's metadata is the image's address: its row is an image url, not plain text.
+      return isImage && key === 'src' && node.kind === 'text' ? { ...node, kind: 'image url' } : node;
+    });
   }
   if (kind === 'list') {
     return (toArray(value) ?? [])
