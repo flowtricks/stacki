@@ -103,7 +103,7 @@ function toolVerdict(root: string, payload: HookPayload): Verdict {
 function postTool(root: string, payload: HookPayload): number {
   const files = editedFiles(root, payload);
   // The real check runs first, so a guard failure cannot suppress a finding.
-  const findings = files.length === 0 ? undefined : checkFiles(root, files, { format: 'write' });
+  const findings = files.length === 0 ? undefined : checkFiles(root, files, { format: 'write', eslint: 'skip' });
   // Observe mode (dx-plan.md A0a): a gate file changed by a call that did not
   // declare it is printed, never blocked.
   let changes: readonly string[] = [];

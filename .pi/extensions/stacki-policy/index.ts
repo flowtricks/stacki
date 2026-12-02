@@ -81,7 +81,7 @@ export default function stackiPolicy(pi: PiApi): void {
     let failed = false;
     const file = editedFile(root, event, context.cwd);
     if (file !== undefined) {
-      const outcome = checkFiles(root, [file], { format: 'write' });
+      const outcome = checkFiles(root, [file], { format: 'write', eslint: 'skip' });
       if (outcome.kind === 'fail') {
         failed = true;
         notes.push(`The edit left findings:\n\n${outcome.report}`);

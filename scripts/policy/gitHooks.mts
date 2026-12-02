@@ -29,7 +29,7 @@ function parseHook(name: string | undefined): Hook {
 
 function preCommit(root: string): number {
   const files = stagedFiles(root);
-  const result = checkFiles(root, files, { format: 'check' });
+  const result = checkFiles(root, files, { format: 'check', eslint: 'run' });
   if (result.kind === 'pass') {
     return 0;
   }

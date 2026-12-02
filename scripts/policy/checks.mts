@@ -23,6 +23,12 @@ export type CheckOutcome = { readonly kind: 'pass' } | { readonly kind: 'fail'; 
 // them (a commit, where the author decides what is staged).
 export type FormatMode = 'write' | 'check';
 
+// ESLint is the expensive check (a type-aware program load even for one file),
+// and its verdict can change when a later edit changes a type. An agent's edit
+// therefore runs Prettier and the policy scan only; the stop boundary and the
+// commit run ESLint over the full change set (dx-plan.md A3).
+export type EslintMode = 'run' | 'skip';
+
 const LINTED_EXTENSIONS = new Set(['.cjs', '.js', '.jsx', '.mjs', '.mts', '.ts', '.tsx']);
 // Each build target has its own module and library settings. The broad root
 // program alone cannot catch an import that fails the Electron build.
@@ -37,13 +43,13 @@ export function repositoryRoot(): string {
   return path.resolve(import.meta.dirname, '..', '..');
 }
 
-export function checkFiles(root: string, candidates: readonly string[], options: { readonly format: FormatMode }): CheckOutcome {
+export function checkFiles(root: string, candidates: readonly string[], options: { readonly format: FormatMode; readonly eslint: EslintMode }): CheckOutcome {
   const files = relevantFiles(root, candidates);
   const sections: string[] = [];
   // Batches bound each child's command line and memory; every file is checked.
   const batchSize = POLICY_LIMITS.filesPerCheckMax;
   for (let start = 0; start < files.length; start += batchSize) {
-    sections.push(...checkBatch(root, files.slice(start, start + batchSize), options.format));
+    sections.push(...checkBatch(root, files.slice(start, start + batchSize), options.format, options.eslint));
   }
   if (studioAffected(candidates.map((file) => normalizePath(root, file)))) {
     const studio = checkStudio(root, options.format);
@@ -54,7 +60,7 @@ export function checkFiles(root: string, candidates: readonly string[], options:
   return outcome(sections);
 }
 
-function checkBatch(root: string, files: readonly string[], format: FormatMode): string[] {
+function checkBatch(root: string, files: readonly string[], format: FormatMode, eslint: EslintMode): string[] {
   assert(files.length > 0, 'checkBatch: a batch has files');
   assert(files.length <= POLICY_LIMITS.filesPerCheckMax, 'checkBatch: batch exceeds the limit');
   const sections: string[] = [];
@@ -66,11 +72,13 @@ function checkBatch(root: string, files: readonly string[], format: FormatMode):
   if (violations.length > 0) {
     sections.push(section('Policy scan', formatViolations(violations)));
   }
-  const linted = files.filter((file) => LINTED_EXTENSIONS.has(path.extname(file)));
-  if (linted.length > 0) {
-    const lint = runEslint(root, linted);
-    if (lint.status !== 0) {
-      sections.push(section('ESLint', lint.stdout + lint.stderr));
+  if (eslint === 'run') {
+    const linted = files.filter((file) => LINTED_EXTENSIONS.has(path.extname(file)));
+    if (linted.length > 0) {
+      const lint = runEslint(root, linted);
+      if (lint.status !== 0) {
+        sections.push(section('ESLint', lint.stdout + lint.stderr));
+      }
     }
   }
   return sections;
@@ -84,7 +92,7 @@ export function checkChanged(root: string): CheckOutcome {
   if (files.length === 0 && checkoutPassedRecently(root)) {
     return { kind: 'pass' };
   }
-  const fileOutcome = checkFiles(root, files, { format: 'check' });
+  const fileOutcome = checkFiles(root, files, { format: 'check', eslint: 'run' });
   const sections = fileOutcome.kind === 'fail' ? [fileOutcome.report] : [];
   // Config edits and deleted modules can break compilation without leaving a
   // changed TypeScript file. Incremental checks make unconditional coverage cheap.
