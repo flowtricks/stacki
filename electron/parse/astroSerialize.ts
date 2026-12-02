@@ -10,7 +10,7 @@ import { LIMITS } from '../../shared/core/limits';
 import type { ParserNode, MapNode, CondNode, ValueNode } from './astroParserTypes';
 import { serializeMapCallback } from './astroMapSerialize';
 import { attrsAsWritten, serializeAttrs, required } from './astroAttrs';
-import { normalizeHead, blockHead } from './astroScan';
+import { normalizeHead, blockHead, readBlockLoop } from './astroScan';
 
 // The unit of a printed comparison. Edits compare two printings of a node and
 // place the difference on the file's bytes, so these must stay the printer's own
@@ -336,13 +336,102 @@ export function serializeNodes(input: readonly unknown[], unit: string = PRINT_I
   return lines.join('\n') + '\n';
 }
 
+// A callback is code the person wrote, kept as its parts. Its lines carry the
+// indentation they had in the file, so they are written relative to the line the
+// loop's closing `})}` sat on, exactly as blockAsWritten writes an unedited loop.
+// Writing them as they were and then indenting the whole block to the loop's place
+// (a replaced node, editRequests.ts) indented the person's statements a second time
+// on every edit of a returned element: wrapping it moved every line of their code.
 function serializeNodeCallback(node: MapNode, indent: string, lines: string[], depth: number, unit: string): void {
-  const text = serializeMapCallback(node, (child) => {
-    const rendered: string[] = [];
-    serializeNode(child, '', rendered, depth + 1, unit);
-    return rendered.join('\n');
-  });
-  lines.push(indent + text);
+  const base = callbackBaseIndent(node);
+  let written = '';
+  const text = serializeMapCallback(
+    node,
+    (child) => {
+      const rendered: string[] = [];
+      serializeNode(child, '', rendered, depth + 1, unit);
+      const root = rootUnder(rendered, written);
+      written += root;
+      return root;
+    },
+    (part) => {
+      const dedented = dedentContinuation(part, base);
+      written += dedented;
+      return dedented;
+    },
+  );
+  pushWritten(lines, indent, text);
+}
+
+// Code written relative to the node's place: its first line goes at `indent`, and
+// so does every later line, past the indentation it keeps relative to the first.
+function pushWritten(lines: string[], indent: string, text: string): void {
+  const textLines = text.split('\n');
+  assert(textLines.length >= 1, 'Written code has at least one line');
+  for (const [index, line] of textLines.entries()) {
+    lines.push(index === 0 || line !== '' ? indent + line : line);
+  }
+}
+
+// Markup rendered at no indent, its lines after the first set under the line it starts on in `written`.
+function rootUnder(rendered: readonly string[], written: string): string {
+  const lineStart = written.lastIndexOf('\n') + 1;
+  const rootIndent = (written.slice(lineStart).match(/^[ \t]*/) ?? [''])[0];
+  return rendered.map((line, index) => (index === 0 || line === '' ? line : rootIndent + line)).join('\n');
+}
+
+// A loop with declarations whose markup was edited: its own source around new markup. The person's code, from
+// `{items.map(` to `return (` and from `);` to `})}`, is theirs, so it is written as it was read, lines and all;
+// only the markup between is printed. Undefined when the head or the declarations changed (the Loop panel edits
+// those), or the source no longer reads as this loop: then the loop is printed whole, as before.
+function serializeFramedBlockMap(node: MapNode, indent: string, lines: string[], depth: number, unit: string): boolean {
+  const source = node.source;
+  const body = node.body;
+  if (source === undefined || body === undefined || !source.startsWith('{') || !source.endsWith('}')) {
+    return false;
+  }
+  const loop = readBlockLoop(source.slice(1, -1));
+  if (loop === undefined || normalizeHead(loop.headRaw + '(') !== node.head) {
+    return false;
+  }
+  if (loop.body.length !== body.length || loop.body.some((line, index) => line !== body[index])) {
+    return false;
+  }
+  const markupStart = 1 + loop.markupAt;
+  const markupEnd = markupStart + loop.markup.length;
+  assert(markupEnd <= source.length - 1, 'A block loop’s markup ends inside its braces');
+  const sourceLines = source.split('\n');
+  const base = (required(sourceLines[sourceLines.length - 1], 'Source has a final line').match(/^[ \t]*/) ?? [''])[0];
+  const before = dedentContinuation(source.slice(0, markupStart), base);
+  const rendered: string[] = [];
+  serializeLoopBody(node, '', rendered, depth, unit);
+  const markup = rootUnder(rendered, before);
+  const after = dedentContinuation(source.slice(markupEnd), base);
+  pushWritten(lines, indent, before + markup + after);
+  return true;
+}
+
+// The indentation of the line the callback closes on (`  })}`), which every line
+// after its first was written past.
+function callbackBaseIndent(node: MapNode): string {
+  const parts = node.bodyParts ?? [];
+  const last = parts[parts.length - 1] ?? '';
+  const lineStart = last.lastIndexOf('\n');
+  if (lineStart === -1) {
+    return '';
+  }
+  return (last.slice(lineStart + 1).match(/^[ \t]*/) ?? [''])[0];
+}
+
+// The part with `base` taken off each line that starts after a line break.
+function dedentContinuation(part: string, base: string): string {
+  if (base === '') {
+    return part;
+  }
+  return part
+    .split('\n')
+    .map((line, index) => (index > 0 && line.startsWith(base) ? line.slice(base.length) : line))
+    .join('\n');
 }
 
 function serializeNodeText(node: ValueNode, indent: string, lines: string[]): void {
@@ -381,6 +470,9 @@ function serializeNodeMap(node: MapNode, indent: string, lines: string[], depth:
   }
   if (node.bodyParts !== undefined) {
     return serializeNodeCallback(node, indent, lines, depth, unit);
+  }
+  if (serializeFramedBlockMap(node, indent, lines, depth, unit)) {
+    return;
   }
   lines.push(indent + '{');
   // A loop whose body declares things keeps the statement form: the
