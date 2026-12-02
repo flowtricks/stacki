@@ -47,6 +47,7 @@ import { flushAndExit } from './flushExit';
 import { judgeQuarantine } from './quarantine';
 import { gateVersion, markerFolder, workingTreeHash, writeMarker } from './gateMarker';
 import { buildGateReport, GATE_REPORT_LIMITS, outputTail, serializeGateReport, type GateStage } from './gateReport';
+import { formatDuration, progressLine } from './progress';
 import { shardPlanFor } from './shardPlan';
 import { parseShard, suitesInShard, type Shard } from './testShard';
 
@@ -121,6 +122,35 @@ const buildOutcomes: TestOutcome[] = [];
 const checkOutcomes: TestOutcome[] = [];
 const suiteOutcomes: TestOutcome[] = [];
 const commandsByStage = new Map<string, string>();
+
+// A phase that has printed nothing for a while looks hung. The gateway prints one line every
+// twenty seconds while a phase is running; the phase's own output stays the source of truth.
+let phaseLabel = 'builds';
+let phaseDone = 0;
+let phaseTotal = 0;
+let phaseStartedMs = Date.now();
+const beginPhase = (label: string, total: number): void => {
+  if (total < 1) {
+    throw new Error(`beginPhase: ${label} has no work to report`);
+  }
+  phaseLabel = label;
+  phaseDone = 0;
+  phaseTotal = total;
+  phaseStartedMs = Date.now();
+};
+const countPhase = (): void => {
+  phaseDone += 1;
+  if (phaseDone > phaseTotal) {
+    throw new Error(`countPhase: ${phaseLabel} passed its ${phaseTotal} bound`);
+  }
+};
+const heartbeat = setInterval(() => {
+  if (phaseTotal < 1) {
+    return;
+  }
+  console.log(`\n${progressLine({ label: phaseLabel, done: phaseDone, total: phaseTotal, elapsedMs: Date.now() - phaseStartedMs })}`);
+}, 20_000);
+heartbeat.unref();
 // Chain stages after the one that failed were not run; the report names them as skipped, never as
 // passed.
 const skippedStages: GateStage[] = [];
@@ -340,6 +370,7 @@ let testsStartedMs = Date.now();
 let finished = 0;
 const report = (outcome: TestOutcome): void => {
   finished += 1;
+  countPhase();
   suiteOutcomes.push(outcome);
   const seconds = (outcome.durationMs / 1000).toFixed(1);
   const verdict = outcome.passed ? 'ok  ' : 'FAIL';
@@ -416,12 +447,16 @@ async function runStaticChecks(): Promise<void> {
   for (const command of chosen) {
     remember(command);
   }
+  beginPhase('static checks', chosen.length);
+  const staticStartedMs = Date.now();
   const options = { cwd: root, environment, jobs: Math.min(jobs, chosen.length) };
   const outcomes = await runTestPool(chosen, options, (outcome) => {
+    countPhase();
     const seconds = (outcome.durationMs / 1000).toFixed(1);
     console.log(`\n[gate] ${outcome.name} ${outcome.passed ? 'done' : 'FAILED'} in ${seconds}s`);
     console.log(outcome.output);
   });
+  console.log(`\n[gate] static checks done in ${formatDuration((Date.now() - staticStartedMs) / 1000)}`);
   checkOutcomes.push(...outcomes);
   const failures = outcomes.filter((outcome) => !outcome.passed);
   if (failures.length > 0) {
@@ -518,6 +553,7 @@ async function runPhases(): Promise<readonly TestOutcome[]> {
     return [];
   }
   testsStartedMs = Date.now();
+  beginPhase('test suites', names.length);
   console.log(`\n[gate] ${names.length} test suites, ${jobs} at a time, ${electronJobs} of them with Electron windows`);
   const outcomes: TestOutcome[] = [];
   for (const [index, phase] of phases.entries()) {
@@ -529,6 +565,7 @@ async function runPhases(): Promise<readonly TestOutcome[]> {
 }
 
 function summarize(outcomes: readonly TestOutcome[]): void {
+  clearInterval(heartbeat);
   if (checksOnly) {
     writeReportIfAsked('checks only: the suites run in the shards');
     // A failed check already exited non-zero (runStaticChecks); there are no suites to count.

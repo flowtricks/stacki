@@ -47,7 +47,7 @@ decision, with the reason in `dx-plan.md` §6.
 | 5 | **F5** drop macOS from Studio verify | **done** | `check.yml` Studio matrix; `STUDIO_OPERATING_SYSTEMS`/`studioJobsFor`; `checkShards`/`checkJobProblems` updated | One matrix entry gone; Windows keeps the 18 CRLF/`win32` suites. The macOS aggregate expects no Studio job and says so. |
 | 5 | **F2** Desktop platforms per PR | **done** | `check.yml` shard matrix; `checkShards --event`; `shardOperatingSystemsFor` | A pull request runs Linux and Windows shards; the matrix leaves macOS out and `test (macos-latest)` reports why. A push to main still runs all three; the tag proof (`checkJobProblems`) still requires every shard. |
 | 6 | **E1** issue template | **todo** | — | S; independent. |
-| 7 | **P1** gate heartbeat and phase timings | **todo** | — | `push-gate.md` P1; no trust change, do first. |
+| 7 | **P1** gate heartbeat and phase timings | **done** | `scripts/gate/progress.ts`, `test/scripts/gate/progress.test.ts`; the gate prints a line every 20 s and each phase's duration | No trust change. A silent phase is now distinguishable from a hung one; the static phase also prints its own total. |
 | 7 | **P2** docs-only push fast path | **blocked** | — | On D6; a docs commit would push in ≤ 7 min instead of ~21. |
 | 7 | **P3** overlap static checks with suites | **todo** | — | Safe; ~5 min off the push gate. |
 | 7 | **P4** local shard orchestrator | **todo** | — | ~11 min; needs the cross-shard shared-state audit (ports, fixtures, Electron). |
