@@ -7,10 +7,12 @@
 //
 // An Astro entry is a file its site builds from, and Astro's own schema check
 // fails the build on an empty required field, so Create refuses while one is
-// empty (requiredFieldsMissing). Each says so under its control once it has been
-// edited or Create was pressed, not on the fresh form. A Sanity item is a
-// draft, which the Studio lets be saved incomplete; only Publish waits.
-import { useState } from 'react';
+// empty (requiredFieldsMissing). A fresh form is calm: an empty required field
+// shows its mark (fieldIssue.ts) once it has been left, or once Create was
+// pressed. Pressing Create with fields empty says how many in one toast and
+// puts the caret in the first one, rather than a toast for each. A Sanity item
+// is a draft, which the Studio lets be saved incomplete; only Publish waits.
+import { useEffect, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import {
   CMS_REMOTE_LIMITS,
@@ -24,6 +26,8 @@ import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate
 import type { DescribedTranslator, Translator } from '../../lib/i18n/localeContext';
 import { ChevronLeftIcon } from '../../ui/Icons';
 import { ErrorToast } from '../../ui/ErrorToast';
+import { reportErrorToast } from '../../ui/errorNotices';
+import { focusFirstFieldIssue, RequiredRevealContext } from '../../ui/fieldIssue';
 import { RemoteFieldList } from './RemoteFieldList';
 import { useEditContext } from './RemoteItemFields';
 import type { RemoteCmsSelection } from './remoteCmsShared';
@@ -32,6 +36,10 @@ import { isAstroContent } from '../../../shared/properties/astroContent';
 import { requiredFieldsMissing, valuesOf } from './remoteValidation';
 import { EntrySlugField } from './EntrySlugField';
 import { copiedSlug, draftName, draftSlugBlock, draftSlugText, draftSlugToSave, FOLLOWS_NAME, type SlugDraft } from './entrySlugDraft';
+
+// Each press past the first only needs to differ from the last to bring the first empty field back; the count wraps
+// well before it could grow without bound.
+const ATTEMPTS_COUNTED_MAX = 1_000_000;
 
 /** An item being made: what it is called until it exists, and its fields. */
 export interface PendingItem {
@@ -53,21 +61,31 @@ export function RemotePendingItem(props: {
   const translateDescribed = useTranslateDescribed();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
-  // Fields edited so far, and whether Create was pressed: what decides which empty required fields say so.
-  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
-  const [attempted, setAttempted] = useState(false);
+  // How many times Create was pressed while blocked: from the first, every empty required field says so, and each
+  // press brings the first one back into view.
+  const [attempts, setAttempts] = useState(0);
+  const fieldsRef = useRef<HTMLDivElement>(null);
   const context = useEditContext(props.projectPath, props.selection.connection.id, pending.document);
   const enforced = isAstroContent(props.selection.connection);
   const missing = enforced ? requiredFieldsMissing(pending.document.fields, valuesOf(pending.document)) : [];
-  const requiredShown = new Set(attempted ? missing : missing.filter((name) => touched.has(name)));
   // An Astro entry's slug follows its name until one is typed (entrySlugDraft.ts).
   const [slugDraft, setSlugDraft] = useState<SlugDraft>(FOLLOWS_NAME);
   const slugText = draftSlugText(pending.document, slugDraft);
   const slugBlocked = draftSlugBlock(pending.document.slug, slugText) !== undefined;
   const blocked = missing.length > 0 || slugBlocked;
+  useEffect(() => {
+    const fields = fieldsRef.current;
+    if (attempts > 0 && fields !== null) {
+      focusFirstFieldIssue(fields);
+    }
+  }, [attempts]);
   const create = async () => {
     if (blocked) {
-      setAttempted(true);
+      assert(missing.length <= pending.document.fields.length, 'Only the form’s fields can be missing');
+      if (missing.length > 0) {
+        reportErrorToast(translate('cmsRemote.pending.requiredEmpty', { count: missing.length }));
+      }
+      setAttempts((count) => (count < ATTEMPTS_COUNTED_MAX ? count + 1 : 1));
       return;
     }
     setBusy(true);
@@ -106,7 +124,7 @@ export function RemotePendingItem(props: {
         </div>
       </div>
       <div className="cms-detail-body">
-        <div className="remote-cms-fields">
+        <div className="remote-cms-fields" ref={fieldsRef}>
           {error && <ErrorToast message={error} />}
           {pending.document.slug && (
             <EntrySlugField
@@ -117,15 +135,9 @@ export function RemotePendingItem(props: {
               onCommit={() => undefined}
             />
           )}
-          <RemoteFieldList
-            document={pending.document}
-            context={context}
-            requiredShown={requiredShown}
-            onSave={(field, value) => {
-              setTouched((known) => new Set([...known, field.name]));
-              props.onChange(withValue(pending, field, value));
-            }}
-          />
+          <RequiredRevealContext.Provider value={attempts > 0 ? 'now' : 'touched'}>
+            <RemoteFieldList document={pending.document} context={context} onSave={(field, value) => props.onChange(withValue(pending, field, value))} />
+          </RequiredRevealContext.Provider>
         </div>
       </div>
     </div>

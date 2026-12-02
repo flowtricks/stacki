@@ -32,13 +32,7 @@ export function RemoteCellEditor(props: {
         }
         return (
           <FieldChecksContext.Provider value="shown">
-            <RemoteFieldInput
-              key={`${document.id}:${field.name}`}
-              field={field}
-              context={context}
-              requiredShown={props.enforced}
-              onSave={(value) => props.onSave(document, field, value)}
-            />
+            <RemoteFieldInput key={`${document.id}:${field.name}`} field={field} context={context} onSave={(value) => props.onSave(document, field, value)} />
           </FieldChecksContext.Provider>
         );
       }}

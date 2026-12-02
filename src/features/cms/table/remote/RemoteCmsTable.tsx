@@ -193,7 +193,7 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
       const field = schemaOf(column.key);
       return field === undefined ? undefined : (
         <FieldChecksContext.Provider value="shown">
-          <RemoteField field={field} value={remoteValueOf(value)} context={bulkContext} requiredShown={enforced} onChange={onChange} />
+          <RemoteField field={field} value={remoteValueOf(value)} context={bulkContext} onChange={onChange} />
         </FieldChecksContext.Provider>
       );
     },
