@@ -4,17 +4,23 @@
 // showing the rows it has.
 import { assert } from '../../../../shared/core/assert';
 import type { CmsSourceKind } from '../../../../shared/properties/cmsSources/sourceKinds';
+import type { Described } from '../../../../shared/properties/i18n/messageRef';
+import { refreshRest } from './rest/restRefresh';
 
 export interface RefreshTarget {
   readonly projectPath: string;
   readonly collection: string;
   readonly kind: CmsSourceKind;
+  /** When the rows the table shows were fetched, and whether a refresh failed since (web sources). */
+  readonly fetchedAtMs?: number | undefined;
+  readonly stale?: boolean | undefined;
 }
 
 export type RefreshOutcome =
   | { readonly kind: 'nothing-to-refresh' }
   | { readonly kind: 'refreshed'; readonly fetchedAtMs: number }
-  | { readonly kind: 'failed'; readonly problem: 'unreachable' | 'not-ready' };
+  /** `reason`: the source's own words for the failure (a refused key, a reply that is not JSON), shown in the toast. */
+  | { readonly kind: 'failed'; readonly problem: 'unreachable' | 'not-ready'; readonly reason?: Described | undefined };
 
 /** A refresh of one source. Replaceable in tests, the way later stages plug in their drivers. */
 export type SourceRefresher = (target: RefreshTarget) => Promise<RefreshOutcome>;
@@ -29,8 +35,9 @@ export const refreshSource: SourceRefresher = (target) => {
     case 'code-loader':
     case 'connected-cms':
       return Promise.resolve({ kind: 'nothing-to-refresh' });
-    case 'sheet-link':
     case 'rest-api':
+      return refreshRest(target);
+    case 'sheet-link':
     case 'rss-feed':
       return Promise.resolve({ kind: 'failed', problem: 'not-ready' });
     default: {

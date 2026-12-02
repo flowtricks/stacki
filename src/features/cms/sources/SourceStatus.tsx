@@ -10,6 +10,8 @@ import { LockIcon, RefreshIcon } from '../../../ui/Icons';
 import { relativeTime } from '../remoteTime';
 import type { TableAccess } from '../table/tableTypes';
 import { useSourceRefresh, type RefreshState, type SourceRefreshControl } from './useSourceRefresh';
+import { restSourcesAvailable } from './rest/restBridge';
+import { RestSourceMenu } from './rest/RestSourceMenu';
 import './sourceStatus.css';
 
 /** Why the table is read-only, as the tooltip and the errored toast say it. */
@@ -32,11 +34,17 @@ export function readOnlyText(reason: ReadOnlyReason, detail: string, translate: 
 
 /** A read-only table's header controls: why (a tooltip on the marker) and Refresh (its tooltip: the last fetch). */
 export function ReadOnlyTools(props: { readonly access: Extract<TableAccess, { readonly kind: 'read' }> }) {
+  const translate = useTranslate();
   const control = useSourceRefresh(props.access.refresh);
+  const { refresh } = props.access;
+  // A REST source fetches with a key from .env in Desktop's main process; Studio shows its saved rows only.
+  const rest = refresh.kind === 'rest-api';
+  const unavailable = rest && !restSourcesAvailable() ? translate('cmsRest.refresh.desktopOnly') : undefined;
   return (
     <>
       <ReadOnlyBadge reason={props.access.reason} errored={props.access.errored} />
-      <SourceRefreshButton kind={props.access.refresh.kind} control={control} />
+      <SourceRefreshButton kind={refresh.kind} control={control} unavailable={unavailable} />
+      {rest && <RestSourceMenu projectPath={refresh.projectPath} collection={refresh.collection} />}
     </>
   );
 }
@@ -52,10 +60,16 @@ export function ReadOnlyBadge(props: { readonly reason: string; readonly errored
   );
 }
 
-export function SourceRefreshButton(props: { readonly kind: CmsSourceKind; readonly control: SourceRefreshControl }) {
+export function SourceRefreshButton(props: {
+  readonly kind: CmsSourceKind;
+  readonly control: SourceRefreshControl;
+  /** Why Refresh cannot run in this window (an API source in Studio): the button is off and its tooltip says why. */
+  readonly unavailable?: string | undefined;
+}) {
   const translate = useTranslate();
   const format = useFormat();
-  const tooltip = refreshTooltip(props.kind, props.control.state, translate, (iso) => relativeTime(iso, Date.now(), { translate, format }));
+  const fetched = refreshTooltip(props.kind, props.control.state, translate, (iso) => relativeTime(iso, Date.now(), { translate, format }));
+  const tooltip = props.unavailable === undefined ? fetched : `${fetched}. ${props.unavailable}`;
   const { state } = props.control;
   return (
     <button
@@ -64,7 +78,7 @@ export function SourceRefreshButton(props: { readonly kind: CmsSourceKind; reado
       title={tooltip}
       aria-label={`${translate('cmsSources.refresh.action')}. ${tooltip}`}
       aria-busy={state.kind === 'running'}
-      disabled={state.kind === 'running'}
+      disabled={state.kind === 'running' || props.unavailable !== undefined}
       onClick={props.control.run}
     >
       <RefreshIcon size={12} />
