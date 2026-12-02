@@ -158,7 +158,7 @@ export const messages = {
   'site.section.urls': 'Alamat halaman',
   'site.section.urlsHelp': 'Cara alamat setiap halaman ditulis. Mengubah ini dapat mengubah setiap alamat, jadi tautan dan pengalihan mungkin perlu dicek.',
   'site.setInCode': 'Diatur di kode',
-  'site.setInCodeHelp': 'astro.config Anda menentukannya lewat kode, jadi Stacki menampilkannya tetapi tidak mengubahnya.',
+  'site.setInCodeHelp': 'astro.config Anda menentukannya lewat kode. Nilai biasa yang dituju dapat diubah langsung di tempatnya dengan pensil.',
   'site.title': 'Situs',
   'site.undo.label': 'Ubah pengaturan situs',
   'site.writtenOther': 'Ditulis dengan cara lain',

@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Guardado. Deshacer lo revierte.',
   'config.search': 'Buscar un ajuste',
   'config.setInCode': 'Definido en el código',
-  'config.setInCodeHelp': 'Tu astro.config lo calcula con código, así que Stacki lo muestra pero no lo cambiará.',
+  'config.setInCodeHelp': 'Tu astro.config lo calcula con código. Un valor simple al que lleve se puede editar en su sitio con el lápiz.',
   'config.title': 'Configuración',
   'config.undo.label': 'Cambiar opciones de configuración',
   'config.writtenOther': 'Escrito de otra forma',

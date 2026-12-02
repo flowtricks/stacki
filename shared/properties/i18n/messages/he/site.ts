@@ -153,7 +153,7 @@ export const messages = {
   'site.section.urls': 'כתובות עמודים',
   'site.section.urlsHelp': 'איך הכתובת של כל עמוד נכתבת. שינוי כאן עשוי לשנות כל כתובת, ולכן כדאי לבדוק קישורים והפניות.',
   'site.setInCode': 'נקבע בקוד',
-  'site.setInCodeHelp': 'ה-astro.config שלכם מחשב את זה בקוד, ולכן Stacki מציג אותו אבל לא ישנה אותו.',
+  'site.setInCodeHelp': 'ה-astro.config שלכם מחשב את זה בקוד. ערך פשוט שאליו הוא מוביל אפשר לערוך במקומו בעזרת העיפרון.',
   'site.title': 'אתר',
   'site.undo.label': 'שינוי הגדרות האתר',
   'site.writtenOther': 'כתוב בדרך אחרת',

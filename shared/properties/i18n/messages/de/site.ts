@@ -162,7 +162,7 @@ export const messages = {
   'site.section.urlsHelp':
     'Wie die Adresse jeder Seite geschrieben wird. Eine Änderung kann jede Adresse ändern, deshalb sollten Links und Weiterleitungen einen Blick bekommen.',
   'site.setInCode': 'Im Code gesetzt',
-  'site.setInCodeHelp': 'Deine astro.config berechnet das per Code, deshalb zeigt Stacki es an, ändert es aber nicht.',
+  'site.setInCodeHelp': 'Deine astro.config ermittelt das per Code. Ein einfacher Wert, zu dem es führt, lässt sich mit dem Stift direkt dort bearbeiten.',
   'site.title': 'Website',
   'site.undo.label': 'Website-Einstellungen ändern',
   'site.writtenOther': 'Anders geschrieben',

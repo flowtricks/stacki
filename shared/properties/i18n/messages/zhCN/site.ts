@@ -151,7 +151,7 @@ export const messages = {
   'site.section.urls': '页面地址',
   'site.section.urlsHelp': '每个页面的地址如何书写。更改它可能会改变所有地址，因此链接和重定向可能需要检查。',
   'site.setInCode': '由代码设置',
-  'site.setInCodeHelp': '你的 astro.config 通过代码得出此项，因此 Stacki 会显示它，但不会修改它。',
+  'site.setInCodeHelp': '你的 astro.config 通过代码得出此项。它最终指向的普通值，可以用铅笔直接在原处编辑。',
   'site.title': '网站',
   'site.undo.label': '更改网站设置',
   'site.writtenOther': '以其他方式书写',

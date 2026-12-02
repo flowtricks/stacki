@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': '已保存。撤销可还原。',
   'config.search': '查找设置',
   'config.setInCode': '由代码设置',
-  'config.setInCodeHelp': '你的 astro.config 用代码决定了这个值，因此 Stacki 只显示，不会更改。',
+  'config.setInCodeHelp': '你的 astro.config 通过代码得出此项。它最终指向的普通值，可以用铅笔直接在原处编辑。',
   'config.title': '配置',
   'config.undo.label': '更改配置选项',
   'config.writtenOther': '以其他方式写入',

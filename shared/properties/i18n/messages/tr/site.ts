@@ -159,7 +159,7 @@ export const messages = {
   'site.section.urlsHelp':
     'Her sayfanın adresinin nasıl yazılacağı. Bunu değiştirmek tüm adresleri değiştirebilir, bu yüzden bağlantılara ve yönlendirmelere göz atmanız gerekebilir.',
   'site.setInCode': 'Kodda belirlenmiş',
-  'site.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor, bu yüzden Stacki onu gösterir ama değiştirmez.',
+  'site.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor. Ulaştığı düz bir değer, kalemle olduğu yerde düzenlenebilir.',
   'site.title': 'Site', // same
   'site.undo.label': 'Site ayarlarını değiştir',
   'site.writtenOther': 'Başka biçimde yazılmış',

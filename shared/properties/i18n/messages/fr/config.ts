@@ -93,7 +93,7 @@ export const messages = {
   'config.saved': 'Enregistré. Annuler défait la modification.',
   'config.search': 'Trouver un réglage',
   'config.setInCode': 'Défini en code',
-  'config.setInCodeHelp': 'Votre astro.config le détermine avec du code, donc Stacki l’affiche mais ne le modifiera pas.',
+  'config.setInCodeHelp': 'Votre astro.config le calcule avec du code. Une valeur simple à laquelle il mène peut être modifiée sur place avec le crayon.',
   'config.title': 'Configuration',
   'config.undo.label': 'Modifier les options de configuration',
   'config.writtenOther': 'Écrit autrement',

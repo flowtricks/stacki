@@ -157,7 +157,7 @@ export const messages = {
   'site.section.urlsHelp':
     '各ページのアドレスの書き方です。変更するとすべてのアドレスが変わる可能性があるため、リンクやリダイレクトの確認が必要になる場合があります。',
   'site.setInCode': 'コードで設定',
-  'site.setInCodeHelp': 'astro.config がコードでこれを決めているため、Stacki は表示のみで変更しません。',
+  'site.setInCodeHelp': 'astro.config がコードでこれを決めています。たどり着いた単純な値は、鉛筆で書かれている場所のまま編集できます。',
   'site.title': 'サイト',
   'site.undo.label': 'サイト設定を変更',
   'site.writtenOther': '別の書き方',

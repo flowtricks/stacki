@@ -164,7 +164,7 @@ export const messages = {
   'site.section.urlsHelp':
     'Come si scrive l’indirizzo di ogni pagina. Cambiarlo può cambiare ogni indirizzo, quindi link e reindirizzamenti potrebbero richiedere un controllo.',
   'site.setInCode': 'Definito nel codice',
-  'site.setInCodeHelp': 'Il tuo astro.config lo calcola con il codice, quindi Stacki lo mostra ma non lo modifica.',
+  'site.setInCodeHelp': 'Il tuo astro.config lo calcola con il codice. Un valore semplice a cui porta si può modificare sul posto con la matita.',
   'site.title': 'Sito',
   'site.undo.label': 'Modifica impostazioni del sito',
   'site.writtenOther': 'Scritto in un altro modo',

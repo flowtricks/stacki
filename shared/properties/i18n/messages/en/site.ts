@@ -155,7 +155,7 @@ export const messages = {
   'site.section.urls': 'Page addresses',
   'site.section.urlsHelp': 'How each page’s address is written. Changing this can change every address, so links and redirects may need a look.',
   'site.setInCode': 'Set in code',
-  'site.setInCodeHelp': 'Your astro.config works this out with code, so Stacki shows it but won’t change it.',
+  'site.setInCodeHelp': 'Your astro.config works this out with code. A plain value it leads to can be edited in place with the pencil.',
   'site.title': 'Site',
   'site.undo.label': 'Change site settings',
   'site.writtenOther': 'Written another way',

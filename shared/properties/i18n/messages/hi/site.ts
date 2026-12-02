@@ -156,7 +156,7 @@ export const messages = {
   'site.section.urls': 'पेज के पते',
   'site.section.urlsHelp': 'हर पेज का पता कैसे लिखा जाता है। इसे बदलने से हर पता बदल सकता है, इसलिए लिंक और रीडायरेक्ट देख लेना ठीक रहेगा।',
   'site.setInCode': 'कोड में तय',
-  'site.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है, इसलिए Stacki इसे दिखाता है पर बदलेगा नहीं।',
+  'site.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है। जिस सादे मान तक यह पहुँचता है, उसे पेंसिल से वहीं बदला जा सकता है।',
   'site.title': 'साइट',
   'site.undo.label': 'साइट सेटिंग बदलें',
   'site.writtenOther': 'दूसरे तरीके से लिखा',

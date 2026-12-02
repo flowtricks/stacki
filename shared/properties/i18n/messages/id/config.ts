@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Tersimpan. Urungkan akan membatalkannya.',
   'config.search': 'Cari pengaturan',
   'config.setInCode': 'Diatur di kode',
-  'config.setInCodeHelp': 'astro.config Anda menentukannya dengan kode, jadi Stacki menampilkannya tetapi tidak akan mengubahnya.',
+  'config.setInCodeHelp': 'astro.config Anda menentukannya lewat kode. Nilai biasa yang dituju dapat diubah langsung di tempatnya dengan pensil.',
   'config.title': 'Konfigurasi',
   'config.undo.label': 'Ubah opsi konfigurasi',
   'config.writtenOther': 'Ditulis dengan cara lain',

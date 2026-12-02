@@ -174,7 +174,7 @@ export const messages = {
   'site.section.urls': 'عناوين الصفحات',
   'site.section.urlsHelp': 'كيف يُكتب عنوان كل صفحة. تغيير هذا قد يغيّر كل العناوين، لذلك قد تحتاج الروابط وإعادة التوجيه إلى نظرة.',
   'site.setInCode': 'مُحدَّد بالشيفرة',
-  'site.setInCodeHelp': 'يحسب astro.config هذا بالشيفرة، لذلك يعرضه Stacki لكنه لن يغيّره.',
+  'site.setInCodeHelp': 'يحسب astro.config هذا بالشيفرة. يمكن تعديل القيمة البسيطة التي يؤدي إليها مباشرة في مكانها بالقلم.',
   'site.title': 'الموقع',
   'site.undo.label': 'تغيير إعدادات الموقع',
   'site.writtenOther': 'مكتوب بطريقة أخرى',

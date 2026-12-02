@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Сохранено. «Отменить» откатит изменение.',
   'config.search': 'Найти настройку',
   'config.setInCode': 'Задано в коде',
-  'config.setInCodeHelp': 'Ваш astro.config вычисляет это кодом, поэтому Stacki показывает значение, но не будет его менять.',
+  'config.setInCodeHelp': 'Ваш astro.config вычисляет это кодом. Простое значение, к которому он ведёт, можно изменить на месте карандашом.',
   'config.title': 'Конфигурация',
   'config.undo.label': 'Изменить параметры конфигурации',
   'config.writtenOther': 'Записано иначе',

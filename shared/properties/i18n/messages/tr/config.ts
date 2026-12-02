@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Kaydedildi. Geri al, değişikliği geri çevirir.',
   'config.search': 'Bir ayar bul',
   'config.setInCode': 'Kodda belirlenmiş',
-  'config.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor, bu yüzden Stacki onu gösterir ama değiştirmez.',
+  'config.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor. Ulaştığı düz bir değer, kalemle olduğu yerde düzenlenebilir.',
   'config.title': 'Yapılandırma',
   'config.undo.label': 'Yapılandırma seçeneklerini değiştir',
   'config.writtenOther': 'Başka şekilde yazılmış',

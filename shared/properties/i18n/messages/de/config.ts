@@ -94,7 +94,7 @@ export const messages = {
   'config.saved': 'Gespeichert. „Rückgängig“ macht es rückgängig.',
   'config.search': 'Einstellung finden',
   'config.setInCode': 'Im Code gesetzt',
-  'config.setInCodeHelp': 'Deine astro.config ermittelt das per Code, daher zeigt Stacki es an, ändert es aber nicht.',
+  'config.setInCodeHelp': 'Deine astro.config ermittelt das per Code. Ein einfacher Wert, zu dem es führt, lässt sich mit dem Stift direkt dort bearbeiten.',
   'config.title': 'Config', // same
   'config.undo.label': 'Config-Optionen ändern',
   'config.writtenOther': 'Anders geschrieben',

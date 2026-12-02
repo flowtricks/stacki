@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Opgeslagen. Ongedaan maken draait het terug.',
   'config.search': 'Een instelling zoeken',
   'config.setInCode': 'Ingesteld in code',
-  'config.setInCodeHelp': 'Jouw astro.config bepaalt dit met code, dus Stacki toont het maar wijzigt het niet.',
+  'config.setInCodeHelp': 'Je astro.config bepaalt dit met code. Een gewone waarde waar het naartoe leidt, kun je met het potlood ter plekke bewerken.',
   'config.title': 'Config', // same
   'config.undo.label': 'Config-opties wijzigen',
   'config.writtenOther': 'Anders geschreven',

@@ -161,7 +161,7 @@ export const messages = {
   'site.section.urlsHelp':
     'Hoe het adres van elke pagina wordt geschreven. Dit wijzigen kan elk adres veranderen, dus links en omleidingen verdienen misschien een blik.',
   'site.setInCode': 'Ingesteld in code',
-  'site.setInCodeHelp': 'Je astro.config bepaalt dit met code, dus Stacki toont het maar wijzigt het niet.',
+  'site.setInCodeHelp': 'Je astro.config bepaalt dit met code. Een gewone waarde waar het naartoe leidt, kun je met het potlood ter plekke bewerken.',
   'site.title': 'Site', // same
   'site.undo.label': 'Site-instellingen wijzigen',
   'site.writtenOther': 'Op een andere manier geschreven',

@@ -155,7 +155,7 @@ export const messages = {
   'site.section.urls': '페이지 주소',
   'site.section.urlsHelp': '각 페이지의 주소를 쓰는 방식입니다. 바꾸면 모든 주소가 바뀔 수 있어 링크와 리디렉션을 확인해야 할 수 있습니다.',
   'site.setInCode': '코드로 설정됨',
-  'site.setInCodeHelp': 'astro.config가 코드로 이 값을 정하므로 Stacki는 표시만 하고 바꾸지 않습니다.',
+  'site.setInCodeHelp': 'astro.config가 코드로 이 값을 정합니다. 그 끝에 있는 단순한 값은 연필 아이콘으로 그 자리에서 바로 편집할 수 있습니다.',
   'site.title': '사이트',
   'site.undo.label': '사이트 설정 변경',
   'site.writtenOther': '다른 방식으로 작성됨',

@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'تم الحفظ. يعكسه التراجع.',
   'config.search': 'ابحث عن إعداد',
   'config.setInCode': 'مُحدَّد بالشيفرة',
-  'config.setInCodeHelp': 'يحسب astro.config لديك هذا بالشيفرة، لذلك يعرضه Stacki لكنه لن يغيّره.',
+  'config.setInCodeHelp': 'يحسب astro.config هذا بالشيفرة. يمكن تعديل القيمة البسيطة التي يؤدي إليها مباشرة في مكانها بالقلم.',
   'config.title': 'الإعداد',
   'config.undo.label': 'تغيير خيارات الإعداد',
   'config.writtenOther': 'مكتوب بطريقة أخرى',

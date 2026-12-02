@@ -94,7 +94,7 @@ export const messages = {
   'config.saved': 'Saved. Undo reverses it.',
   'config.search': 'Find a setting',
   'config.setInCode': 'Set in code',
-  'config.setInCodeHelp': 'Your astro.config works this out with code, so Stacki shows it but won’t change it.',
+  'config.setInCodeHelp': 'Your astro.config works this out with code. A plain value it leads to can be edited in place with the pencil.',
   'config.title': 'Config',
   'config.undo.label': 'Change config options',
   'config.writtenOther': 'Written another way',

@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'सेव हो गया। पूर्ववत करने से यह वापस हो जाता है।',
   'config.search': 'सेटिंग खोजें',
   'config.setInCode': 'कोड में तय',
-  'config.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है, इसलिए Stacki इसे दिखाता है पर बदलेगा नहीं।',
+  'config.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है। जिस सादे मान तक यह पहुँचता है, उसे पेंसिल से वहीं बदला जा सकता है।',
   'config.title': 'कॉन्फ़िग',
   'config.undo.label': 'कॉन्फ़िग विकल्प बदलें',
   'config.writtenOther': 'दूसरे तरीके से लिखा गया',

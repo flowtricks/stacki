@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'נשמר. ביטול יחזיר את המצב.',
   'config.search': 'חיפוש הגדרה',
   'config.setInCode': 'נקבע בקוד',
-  'config.setInCodeHelp': 'astro.config שלכם קובע זאת באמצעות קוד, ולכן Stacki מציג את זה אך לא ישנה אותו.',
+  'config.setInCodeHelp': 'ה-astro.config שלכם מחשב את זה בקוד. ערך פשוט שאליו הוא מוביל אפשר לערוך במקומו בעזרת העיפרון.',
   'config.title': 'תצורה',
   'config.undo.label': 'שינוי אפשרויות תצורה',
   'config.writtenOther': 'נכתב בדרך אחרת',

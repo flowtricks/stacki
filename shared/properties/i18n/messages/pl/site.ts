@@ -159,7 +159,7 @@ export const messages = {
   'site.section.urlsHelp':
     'Jak zapisywany jest adres każdej strony. Zmiana tego może zmienić każdy adres, więc linki i przekierowania mogą wymagać sprawdzenia.',
   'site.setInCode': 'Ustawione w kodzie',
-  'site.setInCodeHelp': 'Twój astro.config wylicza to w kodzie, więc Stacki to pokazuje, ale nie zmienia.',
+  'site.setInCodeHelp': 'Twój astro.config wylicza to w kodzie. Prostą wartość, do której prowadzi, można edytować w miejscu ołówkiem.',
   'site.title': 'Witryna',
   'site.undo.label': 'Zmień ustawienia witryny',
   'site.writtenOther': 'Zapisane w inny sposób',

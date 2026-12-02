@@ -93,7 +93,7 @@ export const messages = {
   'config.saved': '保存しました。元に戻すと取り消されます。',
   'config.search': '設定を探す',
   'config.setInCode': 'コードで設定',
-  'config.setInCodeHelp': 'astro.config がコードでこれを決めているため、Stacki は表示のみで変更しません。',
+  'config.setInCodeHelp': 'astro.config がコードでこれを決めています。たどり着いた単純な値は、鉛筆で書かれている場所のまま編集できます。',
   'config.title': '設定',
   'config.undo.label': '設定オプションを変更',
   'config.writtenOther': '別の書き方',

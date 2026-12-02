@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': '저장했습니다. 실행 취소하면 되돌립니다.',
   'config.search': '설정 찾기',
   'config.setInCode': '코드로 설정됨',
-  'config.setInCodeHelp': '내 astro.config가 코드로 이 값을 정하므로 Stacki는 표시만 하고 바꾸지 않습니다.',
+  'config.setInCodeHelp': 'astro.config가 코드로 이 값을 정합니다. 그 끝에 있는 단순한 값은 연필 아이콘으로 그 자리에서 바로 편집할 수 있습니다.',
   'config.title': '구성',
   'config.undo.label': '구성 옵션 변경',
   'config.writtenOther': '다른 방식으로 작성됨',

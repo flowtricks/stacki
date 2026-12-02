@@ -92,7 +92,7 @@ export const messages = {
   'config.saved': 'Zapisano. Cofnij to wycofuje.',
   'config.search': 'Znajdź ustawienie',
   'config.setInCode': 'Ustawione w kodzie',
-  'config.setInCodeHelp': 'Twój astro.config ustala to kodem, więc Stacki to pokazuje, ale nie zmieni.',
+  'config.setInCodeHelp': 'Twój astro.config wylicza to w kodzie. Prostą wartość, do której prowadzi, można edytować w miejscu ołówkiem.',
   'config.title': 'Konfiguracja',
   'config.undo.label': 'Zmień opcje konfiguracji',
   'config.writtenOther': 'Zapisane inaczej',

@@ -151,7 +151,7 @@ export const messages = {
   'site.section.urls': '頁面位址',
   'site.section.urlsHelp': '每個頁面的位址如何書寫。變更它可能會改變所有位址，因此連結和重新導向可能需要檢查。',
   'site.setInCode': '由程式碼設定',
-  'site.setInCodeHelp': '你的 astro.config 以程式碼算出此項，因此 Stacki 會顯示它，但不會修改它。',
+  'site.setInCodeHelp': '你的 astro.config 以程式碼算出此項。它最終指向的一般值，可以用鉛筆直接在原處編輯。',
   'site.title': '網站',
   'site.undo.label': '變更網站設定',
   'site.writtenOther': '以其他方式書寫',
