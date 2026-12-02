@@ -1,8 +1,9 @@
 // Goal: a loop whose callback runs code before its markup shows that code as its first Navigator row, "Code",
 // naming what it declares; a click on it selects the code, which the Code panel shows as exactly those lines of the
 // file, nothing structural acts on, the Settings tab shows highlighted, and the data picker offers what it declares
-// to the markup inside the loop. A loop written as markup has no such row, and an expression that runs code of its
-// own reads as Code where it stands.
+// to the markup inside the loop. A loop written as markup has no such row. A function the template calls is a Code
+// block with a Code row, a data scope and a Settings view of its own; one whose markup cannot be modelled reads as
+// Code where it stands.
 // Method: a fixture page parsed by the shipping parser with offsets, as the app reads one. The real StructurePanel
 // renders in JSDOM with the row turned on, a row inside the loop selected so the loop is open; the row is clicked
 // and double-clicked through the DOM. The pure rules the shell asks (the Code panel's range, structural selection,
@@ -307,6 +308,31 @@ async function checkPanel(TemplateCodePanel, selection) {
   await act(async () => reactRoot.unmount());
 }
 
+// The Settings tab of a Code block: its code read only and highlighted, the tip as the title's tooltip, Edit code.
+async function checkFunctionPanel(FunctionCodePanel, node) {
+  const dom = installDom();
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+  const container = dom.window.document.getElementById('root');
+  const reactRoot = createRoot(container);
+  let opened = 0;
+  await act(async () => {
+    reactRoot.render(React.createElement(FunctionCodePanel, { node, onOpenCodePanel: () => (opened += 1) }));
+    await settle(20);
+  });
+  assert.equal(container.querySelector('.panel-header h2').textContent, 'Code block');
+  assert.equal(container.querySelector('.panel-header h2').title, 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
+  assert.equal(container.querySelector('.template-code-block pre.code-block').textContent, '(() => { const total = items.length; return <p>{total}</p>; })()');
+  assert.equal(container.querySelectorAll('textarea, input, [contenteditable]').length, 0, 'nothing in the panel edits the code');
+  await act(async () => {
+    container.querySelector('button.primary').click();
+    await settle(5);
+  });
+  assert.equal(opened, 1, 'Edit code opens the Code panel');
+  await act(async () => reactRoot.unmount());
+}
+
 (async () => {
   fs.mkdirSync(buildDirectory, { recursive: true });
   const app = await bundle(
@@ -327,6 +353,8 @@ async function checkPanel(TemplateCodePanel, selection) {
   await checkNavigator(StructurePanel, page, loop, codeId);
   const { TemplateCodePanel } = await bundle("export { TemplateCodePanel } from './src/features/props/TemplateCodePanel';", 'template-code-panel.cjs');
   await checkPanel(TemplateCodePanel, app.templateCodeSelectionOf(page.nodes, codeId));
+  const { FunctionCodePanel } = await bundle("export { FunctionCodePanel } from './src/features/props/FunctionCodePanel';", 'template-code-function-panel.cjs');
+  await checkFunctionPanel(FunctionCodePanel, byClass(page.nodes, 'iife').children[0]);
   console.log('template-code-row: all checks passed');
 })().catch((error) => {
   console.error(error);
