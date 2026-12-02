@@ -19,6 +19,9 @@ import { loopVarsAt, strippedBindings } from '../../editor/loopBindings';
 import { cleanError } from '../../lib/cleanError';
 import { focusedMenuEditTarget } from '../../ui/menuEditTarget';
 import { menuPasteClaimed } from '../../ui/menuPasteClaim';
+import { DELETE_KEY_ELSEWHERE, lastPressElsewhere } from './deleteKeyZone';
+// The tracker the handler reads, from this module so a caller and the handler share one instance.
+export { lastPressElsewhere, trackDeleteKeyZone } from './deleteKeyZone';
 import { inspectorTabOfKey } from '../inspectorTabKeys';
 import { type AppHistory, type LeftTab, type NodeClipboard, type ProjectIdentity, type PseudoPick, type RightTab, type ToastKind } from '../appTypes';
 import { toEditorPageState, carriedParse, type EditorPageState, type OpenFile, type PageStateSnapshot } from '../../editor/pageState';
@@ -216,6 +219,19 @@ export function handleSelectionKey(event: KeyboardEvent, keys: AppKeys): void {
     return;
   }
   if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
+    // A control that answered the key itself (a chip's remove, a colour stop) has used it: deleting
+    // the page's selection as well would be a second, unseen action. And a key pressed in a settings
+    // view or a dialog is about that view, never the canvas selection behind it.
+    if (event.defaultPrevented) {
+      return;
+    }
+    if (target instanceof HTMLElement && target.closest(DELETE_KEY_ELSEWHERE)) {
+      return;
+    }
+    // The focus fell to the body because the control pressed there removed itself (deleteKeyZone.ts).
+    if (target === document.body && lastPressElsewhere()) {
+      return;
+    }
     const deletable = structuralSelection(selectionId, keys.pseudoPickRef.current);
     if (deletable === undefined) {
       return;

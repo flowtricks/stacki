@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import type { ScanResult } from '../../../shared/properties/projectScan';
 import { onFilesChanged } from '../../ipc/appBridge';
 import { readAssetDimensions, listAssetEntries } from '../../ipc/assetBridge';
-import { readPage, readText } from '../../ipc/bridge';
+import { readPage, readText, resolvePath } from '../../ipc/bridge';
 import { readVariables, styleTransport } from '../../ipc/editorEnvironment';
 import { record, text } from '../../../shared/core/boundary';
 import { toArray, toRecord } from '../../../shared/core/record';
@@ -160,6 +160,12 @@ function projectIO(input: AuditRunnerInput): AuditIO {
       } catch {
         return undefined; // A missing file is an absent fact, not a failed audit.
       }
+    },
+    // Through the path resolver, which answers "no such file" as a value: reading an absent file
+    // throws in main and logs an IPC error for every probe of every run.
+    fileExists: async (rel) => {
+      const resolved = await resolvePath(projectPath, `${projectPath}/package.json`, `/${rel}`);
+      return resolved.ok && resolved.rel === rel;
     },
     listAssets: () => listAssetEntries(projectPath),
     imageSize: async (rel) => {
