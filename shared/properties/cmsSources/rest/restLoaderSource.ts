@@ -220,7 +220,7 @@ export async function fetchRows(
   let current = request.url;
   for (let hop = 0; hop <= LIMITS.redirectsMax; hop += 1) {
     const response = await fetcher(current, { headers: request.headers, redirect: 'manual', signal }).catch((error: unknown) => {
-      throw new RestSourceError(signal.aborted ? 'The API did not answer within 15 seconds.' : 'Could not reach the API (' + String(error instanceof Error ? error.name : 'error') + ').');
+      throw new RestSourceError(signal.aborted ? 'The API did not answer within 15 seconds.' : 'Could not reach the API (' + networkCode(error) + ').');
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
@@ -324,6 +324,13 @@ function keyValue(name: string): string {
     throw new RestSourceError(name + ' is not set in .env or the environment.');
   }
   return value.trim();
+}
+
+// A failed connection's code (ENOTFOUND, ECONNREFUSED, a certificate's), never its message: messages can quote the address.
+function networkCode(error: unknown): string {
+  const cause: unknown = error instanceof Error ? error.cause : undefined;
+  const code: unknown = typeof cause === 'object' && cause !== null ? Reflect.get(cause, 'code') : undefined;
+  return typeof code === 'string' && /^[A-Z0-9_]{1,64}$/.test(code) ? code : 'network error';
 }
 
 function hostOf(address: string): string {
