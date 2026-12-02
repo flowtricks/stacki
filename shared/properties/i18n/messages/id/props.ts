@@ -296,11 +296,15 @@ export const messages = {
   'props.link.type.section': 'Bagian halaman',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Tambah item',
+  'props.list.addKind': 'Jenis item yang ditambahkan',
   'props.list.groupInCode': 'Grup ini diatur di kode.',
   'props.list.item': 'Item', // same
   'props.list.itemCount': { other: '{count} item' },
+  'props.list.kindSwitch': 'Jenis item',
   'props.list.listInCode': 'Daftar ini diatur di kode.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Tanpa teks alt',
+  'props.list.noAltTip': 'Gambar ini tidak memiliki teks alt. Buka item untuk mendeskripsikannya bagi pembaca layar.',
   'props.list.noItems': 'Tidak ada item',
   'props.list.removeItem': 'Hapus {item}',
   'props.list.value': 'Nilai',

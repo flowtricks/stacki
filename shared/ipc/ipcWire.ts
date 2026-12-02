@@ -316,6 +316,10 @@ export type WireSchemaField = {
   readonly shape?: ReadonlyArray<WirePropShapeField>;
   readonly shapeIsList?: boolean;
   readonly itemKind?: 'text' | 'number' | 'switch' | 'choice';
+  readonly itemVariants?: ReadonlyArray<
+    | { readonly kind: 'text' }
+    | { readonly kind: 'object'; readonly shape: ReadonlyArray<WirePropShapeField>; readonly tag?: { readonly key: string; readonly value: string } }
+  >;
   readonly unions?: undefined | ReadonlyArray<WirePropUnion>;
   readonly min?: number;
   readonly max?: number;
@@ -586,6 +590,7 @@ export interface WirePropShapeField {
   readonly options?: ReadonlyArray<string>;
   readonly shape?: ReadonlyArray<WirePropShapeField>;
   readonly shapeIsList?: boolean;
+  readonly optional?: boolean;
 }
 
 export type WirePropUnion = {

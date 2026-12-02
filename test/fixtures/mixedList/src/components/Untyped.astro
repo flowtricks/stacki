@@ -1,0 +1,8 @@
+---
+// Items with no type of their own: the items already written say what the list holds.
+interface Props {
+  parts: unknown[];
+}
+const { parts } = Astro.props;
+---
+<p>{parts}</p>

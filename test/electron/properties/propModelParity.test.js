@@ -30,7 +30,10 @@ const ZOO = 'test/fixtures/propZoo/';
 
 // Keys the model adds to a schema field; the old reader had no such facts. `itemKind` is the kind of a list's
 // items, read from the declared type or the literal items (a3adcbb6), which draws each row with its own control.
-const ADDED_KEYS = new Set(['deprecated', 'usage', 'itemKind']);
+const ADDED_KEYS = new Set(['deprecated', 'usage', 'itemKind', 'itemVariants']);
+// New facts a shape's members carry: `optional` marks a member declared with `?`, which an object
+// prop's fields leave out until they are given (src/features/props/objectGroupValue.ts).
+const ADDED_MEMBER_KEYS = new Set(['optional']);
 
 // Deliberate differences, keyed `file#reader.prop.key` (`reader` is schema or
 // panel; `names` is the order of the list). Each states the old and new value.
@@ -137,7 +140,7 @@ const INTENDED = {
   [`${ZOO}src/components/DirectAccessUntyped.astro#panel.names`]: { old: [], new: ['year', 'label'] },
 };
 
-const shown = (value) => JSON.stringify(value) ?? 'undefined';
+const shown = (value) => JSON.stringify(value, (key, inner) => (ADDED_MEMBER_KEYS.has(key) ? undefined : inner)) ?? 'undefined';
 
 function readNow(file) {
   const absolute = repoPath(file);

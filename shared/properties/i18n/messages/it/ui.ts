@@ -124,6 +124,8 @@ export const messages = {
   'ui.resetLabel.toDefault': 'Ripristina il valore predefinito della proprietà',
   'ui.retry': 'Riprova',
   'ui.richPaste.imagesFailed': { one: 'Impossibile aggiungere {count} immagine incollata.', other: 'Impossibile aggiungere {count} immagini incollate.' },
+  'ui.richPreview.image': 'Immagine',
+  'ui.richPreview.lineBreak': 'A capo',
   'ui.search': 'Cerca…',
   'ui.shortcutRecorder.pressKeys': 'Premi i tasti…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

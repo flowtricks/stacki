@@ -294,6 +294,7 @@ export const messages = {
   'props.link.type.section': 'قسم الصفحة',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'إضافة عنصر',
+  'props.list.addKind': 'نوع العنصر المراد إضافته',
   'props.list.groupInCode': 'هذه المجموعة مضبوطة في الشيفرة.',
   'props.list.item': 'عنصر',
   'props.list.itemCount': {
@@ -304,8 +305,11 @@ export const messages = {
     many: '{count} عنصرًا',
     other: '{count} عنصر',
   },
+  'props.list.kindSwitch': 'نوع العنصر',
   'props.list.listInCode': 'هذه القائمة مضبوطة في الشيفرة.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'لا يوجد نص بديل',
+  'props.list.noAltTip': 'لا تحتوي هذه الصورة على نص بديل. افتح العنصر لوصفها لقارئات الشاشة.',
   'props.list.noItems': 'لا توجد عناصر',
   'props.list.removeItem': 'إزالة {item}',
   'props.list.value': 'القيمة',

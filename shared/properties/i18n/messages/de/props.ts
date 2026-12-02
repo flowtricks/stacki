@@ -300,11 +300,15 @@ export const messages = {
   'props.link.type.section': 'Seitenabschnitt',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Eintrag hinzufügen',
+  'props.list.addKind': 'Art des neuen Eintrags',
   'props.list.groupInCode': 'Diese Gruppe ist im Code festgelegt.',
   'props.list.item': 'Eintrag',
   'props.list.itemCount': { one: '{count} Eintrag', other: '{count} Einträge' },
+  'props.list.kindSwitch': 'Art des Eintrags',
   'props.list.listInCode': 'Diese Liste ist im Code festgelegt.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Kein Alt-Text',
+  'props.list.noAltTip': 'Dieses Bild hat keinen Alt-Text. Öffne den Eintrag, um es für Screenreader zu beschreiben.',
   'props.list.noItems': 'Keine Einträge',
   'props.list.removeItem': '{item} entfernen',
   'props.list.value': 'Wert',

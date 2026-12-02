@@ -1,0 +1,13 @@
+/* An object prop's fields, grouped under its label on a quiet fill (never a
+   border), spaced as the panel spaces its own fields. */
+.object-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+}
+.object-group .props-field {
+  margin: 0;
+}

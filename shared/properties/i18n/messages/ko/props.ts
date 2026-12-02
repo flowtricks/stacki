@@ -296,11 +296,15 @@ export const messages = {
   'props.link.type.section': '페이지 섹션',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': '항목 추가',
+  'props.list.addKind': '추가할 항목 종류',
   'props.list.groupInCode': '이 그룹은 코드에서 설정됩니다.',
   'props.list.item': '항목',
   'props.list.itemCount': { other: '항목 {count}개' },
+  'props.list.kindSwitch': '항목 종류',
   'props.list.listInCode': '이 목록은 코드에서 설정됩니다.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': '대체 텍스트 없음',
+  'props.list.noAltTip': '이 이미지에는 대체 텍스트가 없습니다. 항목을 열어 스크린 리더용 설명을 추가하세요.',
   'props.list.noItems': '항목 없음',
   'props.list.removeItem': '{item} 제거',
   'props.list.value': '값',

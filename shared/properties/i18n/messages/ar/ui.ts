@@ -145,6 +145,8 @@ export const messages = {
     many: 'تعذّرت إضافة {count} صورة ملصقة.',
     other: 'تعذّرت إضافة {count} صورة ملصقة.',
   },
+  'ui.richPreview.image': 'صورة',
+  'ui.richPreview.lineBreak': 'فاصل سطر',
   'ui.search': 'بحث…',
   'ui.shortcutRecorder.pressKeys': 'اضغط على المفاتيح…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

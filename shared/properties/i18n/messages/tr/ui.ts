@@ -124,6 +124,8 @@ export const messages = {
   'ui.resetLabel.toDefault': 'Özellik değerini varsayılana sıfırla',
   'ui.retry': 'Yeniden dene',
   'ui.richPaste.imagesFailed': { one: 'Yapıştırılan {count} görsel eklenemedi.', other: 'Yapıştırılan {count} görsel eklenemedi.' },
+  'ui.richPreview.image': 'Görsel',
+  'ui.richPreview.lineBreak': 'Satır sonu',
   'ui.search': 'Ara…',
   'ui.shortcutRecorder.pressKeys': 'Tuşlara basın…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

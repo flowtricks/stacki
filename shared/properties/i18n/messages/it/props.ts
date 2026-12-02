@@ -300,11 +300,15 @@ export const messages = {
   'props.link.type.section': 'Sezione della pagina',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Aggiungi elemento',
+  'props.list.addKind': 'Tipo di elemento da aggiungere',
   'props.list.groupInCode': 'Questo gruppo è impostato nel codice.',
   'props.list.item': 'Elemento',
   'props.list.itemCount': { one: '{count} elemento', other: '{count} elementi' },
+  'props.list.kindSwitch': 'Tipo di elemento',
   'props.list.listInCode': 'Questo elenco è impostato nel codice.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Nessun testo alternativo',
+  'props.list.noAltTip': 'Questa immagine non ha testo alternativo. Apri l’elemento per descriverla ai lettori di schermo.',
   'props.list.noItems': 'Nessun elemento',
   'props.list.removeItem': 'Rimuovi {item}',
   'props.list.value': 'Valore',

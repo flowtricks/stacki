@@ -1,0 +1,14 @@
+---
+// A discriminated union: each block names its kind in `type`.
+type TextBlock = { type: 'text'; text: string };
+type ImageBlock = { type: 'image'; src: string; alt?: string };
+type QuoteBlock = { type: 'quote'; quote: string; author: string };
+
+interface Props {
+  blocks: Array<TextBlock | ImageBlock | QuoteBlock>;
+}
+const { blocks } = Astro.props;
+---
+<div>
+  {blocks.map((block) => (block.type === 'text' ? <p>{block.text}</p> : block.type === 'image' ? <img src={block.src} alt={block.alt} /> : <blockquote>{block.quote}<cite>{block.author}</cite></blockquote>))}
+</div>

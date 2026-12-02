@@ -297,11 +297,15 @@ export const messages = {
   'props.link.type.section': 'पेज सेक्शन',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'आइटम जोड़ें',
+  'props.list.addKind': 'जोड़ने के लिए आइटम का प्रकार',
   'props.list.groupInCode': 'यह समूह कोड में सेट है।',
   'props.list.item': 'आइटम',
   'props.list.itemCount': { one: '{count} आइटम', other: '{count} आइटम' },
+  'props.list.kindSwitch': 'आइटम का प्रकार',
   'props.list.listInCode': 'यह सूची कोड में सेट है।',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'कोई ऑल्ट टेक्स्ट नहीं',
+  'props.list.noAltTip': 'इस इमेज में ऑल्ट टेक्स्ट नहीं है। स्क्रीन रीडर के लिए इसका विवरण देने हेतु आइटम खोलें।',
   'props.list.noItems': 'कोई आइटम नहीं',
   'props.list.removeItem': '{item} हटाएँ',
   'props.list.value': 'मान',

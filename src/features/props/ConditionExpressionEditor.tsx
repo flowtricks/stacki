@@ -71,7 +71,7 @@ const ICON_TYPES: Readonly<Record<ConditionValueType['kind'], string>> = {
   number: 'number',
   boolean: 'boolean',
   enum: 'enum',
-  array: 'string',
+  array: 'list',
   object: 'string',
   date: 'string',
   unknown: 'string',

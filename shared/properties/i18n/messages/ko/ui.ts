@@ -124,6 +124,8 @@ export const messages = {
   'ui.resetLabel.toDefault': '기본 속성 값으로 재설정',
   'ui.retry': '다시 시도',
   'ui.richPaste.imagesFailed': { other: '붙여넣은 이미지 {count}개를 추가할 수 없습니다.' },
+  'ui.richPreview.image': '이미지',
+  'ui.richPreview.lineBreak': '줄바꿈',
   'ui.search': '검색…',
   'ui.shortcutRecorder.pressKeys': '키를 누르세요…',
   'ui.shortcutTip': '{label} ({shortcut})', // same

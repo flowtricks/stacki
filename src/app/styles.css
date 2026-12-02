@@ -4706,19 +4706,24 @@ body > .embed-editor_provenance {
   background: var(--bg-active);
   cursor: help;
 }
-/* Required: a small dot after the name of a prop the component needs (no `?`
-   and no default). Quiet while a value is given; red when the instance is
-   missing it, with the note under the field saying so. */
+/* Required: an asterisk after the name of a prop the component needs (no `?`
+   and no default). A glyph in the label's own font, sitting on its baseline,
+   so it is crisp at every size; it takes the label's colour in every state
+   (set, inherited, deprecated, hover) and turns red only while the instance is
+   missing the value, with the tooltip saying so. */
 .prop-required {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-inline-start: 2px;
-  border-radius: 50%;
-  background: var(--text-faint);
+  display: inline;
+  margin-inline-start: 1px;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  vertical-align: baseline;
+}
+.prop-required::before {
+  content: '*';
 }
 .prop-required.missing {
-  background: var(--red);
+  color: var(--red);
 }
 /* A colour prop: the swatch opens the system picker (the native input fills
    it, invisible), and the text beside it holds any CSS colour or token. */

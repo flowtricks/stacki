@@ -1,0 +1,32 @@
+/* A mixed list's row leads with its kind (ListRowLook.tsx): the picture of an
+   image item in a small rounded box the size of the row's icons, so every row
+   keeps the row's one height and its words line up with the others. The box's
+   fill is the skeleton's own, so a picture still on its way reads as a shape. */
+.list-field-icon .list-field-thumb {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-active);
+  flex-shrink: 0;
+}
+.list-field-icon:has(.list-field-thumb) {
+  width: 18px;
+}
+.list-field-thumb img,
+.list-field-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The Item dialog's kind switch sits above the fields, as wide as they are. */
+.list-item-kind {
+  width: 100%;
+}
+.list-item-kind-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
