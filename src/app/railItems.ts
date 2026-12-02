@@ -9,15 +9,14 @@ import { assert } from '../../shared/core/assert';
 import type { MessageKey } from '../lib/i18n/localeContext';
 import { SETTINGS_VIEW_TITLE_KEYS, type SettingsViewId } from '../lib/settingsSections';
 import type { RailContainer } from './railOrder';
-import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, SearchIcon } from '../ui/Icons';
+import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, RobotsIcon, SitemapIcon } from '../ui/Icons';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { shortcutOf } from './railShortcuts';
 import { centralIcon } from '../ui/central/CentralIcon';
-import { folder as centralFolder, listMenu as centralList } from '../ui/central/centralGeometry';
+import { folder as centralFolder } from '../ui/central/centralGeometry';
 
 // A folder at the rail's size: the Files panel lists the project's folders. Central's own drawing (docs/central-icons.md).
 const FilesRailIcon = centralIcon(centralFolder, 20);
-const SitemapIcon = centralIcon(centralList);
 
 export const RAIL_PANEL_TABS = [
   // Add elements is gated by `panel:elements` (shared/properties/projectRoles.ts); inserting through the palette (⌘K) is not.
@@ -49,7 +48,7 @@ const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconCompon
   mcp: PlugIcon,
   instructions: InstructionsIcon,
   agents: AgentIcon,
-  robots: SearchIcon,
+  robots: RobotsIcon,
   sitemap: SitemapIcon,
 };
 

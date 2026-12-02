@@ -77,6 +77,8 @@ import {
   properties as centralProperties,
   repeat as centralRepeat,
   search as centralSearch,
+  shieldSearch as centralShieldSearch,
+  flowDiagram as centralFlowDiagram,
   moveFolder as centralMoveFolder,
   roles as centralRoles,
   settings as centralSettings,
@@ -229,6 +231,14 @@ export const InstructionsIcon = /* @__PURE__ */ centralIcon(centralFileText);
 
 // A robot: an agent definition, the persona a coding agent runs as (Settings > Agents).
 export const AgentIcon = /* @__PURE__ */ centralIcon(centralRobot);
+
+// A search inside a shield: robots.txt says which search crawlers may read which pages (Settings > Robots.txt).
+// Central's `shield-search` (set 15110:27742). Not a robot: Agents already draws one.
+export const RobotsIcon = /* @__PURE__ */ centralIcon(centralShieldSearch);
+
+// One node branching to two: the sitemap lists the site's page tree (Settings > Sitemap).
+// Central's `agent, flow, diagram, org` (set 13850:26468).
+export const SitemapIcon = /* @__PURE__ */ centralIcon(centralFlowDiagram);
 
 // A document with a sparkle: a skill is a written playbook an agent picks up when a task calls for it.
 export const SkillIcon = /* @__PURE__ */ centralIcon(centralDocumentSparkle);
