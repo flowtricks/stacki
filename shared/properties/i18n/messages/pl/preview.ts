@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Edytuj komponent {name}',
   'preview.overlay.editTip': 'Edytuj komponent',
   'preview.pane.empty': 'Nic nie wybrano do podglądu. Wybierz stronę po lewej.',
-  'preview.pane.starting': 'Uruchamianie serwera deweloperskiego Astro…',
   'preview.pane.title': 'Podgląd witryny',
   'preview.phone.confirm.body': 'Gdy to jest włączone, urządzenia w Twojej sieci Wi-Fi, które zeskanują kod, mogą otworzyć tę witrynę.',
   'preview.phone.confirm.title': 'Otworzyć podgląd w sieci lokalnej?',

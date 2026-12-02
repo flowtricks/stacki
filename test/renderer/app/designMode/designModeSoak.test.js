@@ -299,7 +299,7 @@ async function runInElectron({ window, project, options }) {
       `(() => { const b = ${modeButton(/design mode/i)}; if (!b) return undefined; const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
     );
     await driver.settle();
-    await driver.evaluate(armTimer(`!!document.querySelector('.dm-canvas') && !!document.querySelector('.dm-tile .dm-document, .dm-tile .dm-skeleton')`));
+    await driver.evaluate(armTimer(`!!document.querySelector('.dm-canvas') && !!document.querySelector('.dm-tile .dm-body')`));
     await driver.evaluate(
       `(() => { const from = () => { const start = performance.now(); const look = () => { if ((${DRAWN}) !== '') { window.__dmDrawnAt = performance.now() - start; } else if (performance.now() - start < 20000) setTimeout(look, 4); }; setTimeout(look, 0); }; window.__dmDrawnAt = undefined; window.addEventListener('pointerup', from, { capture: true, once: true }); return 0; })()`,
     );

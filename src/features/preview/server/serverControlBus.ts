@@ -1,16 +1,13 @@
-// The preview server's state for the parts that draw it (the status dot, the restart cover), and the actions they
-// ask for. The app's lifecycle owns the server and fills this in (src/app/state/appPreviewServer.ts); the dot lives
-// in the address bar and the cover in the canvas, so both pass through here. Module state, because there is one
-// preview per window.
+// The preview server's state for the part that draws it (the status dot), and the actions it asks for. The app's
+// lifecycle owns the server and fills this in (src/app/state/appPreviewServer.ts); the dot lives in the address bar, so
+// it passes through here. Nothing covers the canvas during a restart: the page last drawn stays until the new one has
+// painted (PreviewFrame.tsx). Module state, because there is one preview per window.
 import { useSyncExternalStore } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { SERVER_STATUS_INITIAL, type ServerStatus } from './serverStatus';
 
-/** Listeners at once: the dot, the cover, the canvas's frames; more means a leak. */
+/** Listeners at once: the dot, its menu, the canvas's frames; more means a leak. */
 export const SERVER_CONTROL_LISTENERS_MAX = 16;
-
-/** A restart the app asked for, as the canvas shows it: placeholder shapes until the page is back. */
-export type ServerRestartCover = { readonly kind: 'none' } | { readonly kind: 'restarting' } | { readonly kind: 'returning' };
 
 export interface ServerControlActions {
   readonly start: () => void;
@@ -21,14 +18,13 @@ export interface ServerControlActions {
 
 export interface ServerControlView {
   readonly status: ServerStatus;
-  readonly cover: ServerRestartCover;
   /** Undefined while no project owns the server (no dot is drawn then). */
   readonly actions: ServerControlActions | undefined;
   /** Whether there is any server output to show. */
   readonly hasOutput: boolean;
 }
 
-let view: ServerControlView = { status: SERVER_STATUS_INITIAL, cover: { kind: 'none' }, actions: undefined, hasOutput: false };
+let view: ServerControlView = { status: SERVER_STATUS_INITIAL, actions: undefined, hasOutput: false };
 const listeners = new Set<() => void>();
 
 function publish(next: ServerControlView): void {
@@ -44,12 +40,6 @@ export function publishServerStatus(status: ServerStatus): void {
   }
 }
 
-export function publishServerCover(cover: ServerRestartCover): void {
-  if (cover.kind !== view.cover.kind) {
-    publish({ ...view, cover });
-  }
-}
-
 export function publishServerOutput({ hasOutput }: { readonly hasOutput: boolean }): void {
   if (hasOutput !== view.hasOutput) {
     publish({ ...view, hasOutput });
@@ -61,16 +51,9 @@ export function adoptServerActions(actions: ServerControlActions): () => void {
   publish({ ...view, actions });
   return () => {
     if (view.actions === actions) {
-      publish({ ...view, actions: undefined, cover: { kind: 'none' } });
+      publish({ ...view, actions: undefined });
     }
   };
-}
-
-/** The restart cover saw the page come back. */
-export function serverCoverReturned(): void {
-  if (view.cover.kind === 'returning') {
-    publish({ ...view, cover: { kind: 'none' } });
-  }
 }
 
 export function serverControlView(): ServerControlView {

@@ -90,7 +90,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Изменить компонент {name}',
   'preview.overlay.editTip': 'Изменить компонент',
   'preview.pane.empty': 'Нечего показывать. Выберите страницу слева.',
-  'preview.pane.starting': 'Запуск сервера разработки Astro…',
   'preview.pane.title': 'Предпросмотр сайта',
   'preview.phone.confirm.body': 'Пока это включено, устройства в вашей сети Wi-Fi, отсканировавшие код, могут открыть этот сайт.',
   'preview.phone.confirm.title': 'Открыть предпросмотр в локальной сети?',

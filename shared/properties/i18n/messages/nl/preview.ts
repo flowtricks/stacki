@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Component {name} bewerken',
   'preview.overlay.editTip': 'Component bewerken',
   'preview.pane.empty': 'Niets geselecteerd om te previewen. Kies links een pagina.',
-  'preview.pane.starting': 'Astro-dev-server starten…',
   'preview.pane.title': 'Sitepreview',
   'preview.phone.confirm.body': 'Zolang dit aanstaat, kunnen apparaten op je wifi die de code scannen deze site openen.',
   'preview.phone.confirm.title': 'Voorbeeld openen op je lokale netwerk?',

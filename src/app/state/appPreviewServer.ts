@@ -23,7 +23,7 @@ import {
   type RestartScheduler,
   type RestartSchedule,
 } from '../../features/preview/server/restartScheduler';
-import { adoptServerActions, publishServerCover, publishServerOutput, publishServerStatus } from '../../features/preview/server/serverControlBus';
+import { adoptServerActions, publishServerOutput, publishServerStatus } from '../../features/preview/server/serverControlBus';
 import { onDevProjectChange, restartPreviewServer, serverControlAvailable } from '../../features/preview/server/serverBridge';
 import { nextServerStatus, SERVER_STATUS_INITIAL, type ServerStatus, type ServerStatusEvent } from '../../features/preview/server/serverStatus';
 import { typingNow, watchTyping } from '../../features/preview/server/typingWatch';
@@ -100,8 +100,6 @@ export function usePreviewServer(
       if (own?.toastId !== undefined) {
         dismissErrorToast(own.toastId);
       }
-      // A restart that never began (current, refused) leaves no cover behind.
-      publishServerCover({ kind: own?.stopRestore === undefined ? 'none' : 'returning' });
     }
   }, []);
 
@@ -232,7 +230,8 @@ function useSupervisionEvents(supervision: PreviewSupervision, devStatus: DevSta
 }
 
 // Main's restart notices: every restart shows in the status; one of this file's own also shows the quiet toast (an
-// automatic one), the placeholder over the canvas, and puts the page back where it was.
+// automatic one) and puts the page back where it was. Nothing covers the canvas meanwhile: the page last drawn stays on
+// show until the restarted server's page has painted (PreviewFrame.tsx, docs/ui-loading.md).
 function useOwnRestartNotices(
   ownRef: { readonly current: OwnRestart | undefined },
   translateRef: { readonly current: ReturnType<typeof useTranslate> },
@@ -246,11 +245,8 @@ function useOwnRestartNotices(
       const own = ownRef.current;
       if (notice.kind === 'begun') {
         apply({ type: 'restart-begun', atMs: Date.now() });
-        if (own !== undefined) {
-          publishServerCover({ kind: 'restarting' });
-          if (own.reason === 'auto') {
-            own.toastId = reportActionToast(translateRef.current('preview.server.restarting'), 'info', []);
-          }
+        if (own?.reason === 'auto') {
+          own.toastId = reportActionToast(translateRef.current('preview.server.restarting'), 'info', []);
         }
         return;
       }
@@ -258,7 +254,6 @@ function useOwnRestartNotices(
       if (own !== undefined && notice.url !== undefined) {
         assert(own.stopRestore === undefined, 'One restart puts the page back once');
         own.stopRestore = restorePreviewPlace(own.place);
-        publishServerCover({ kind: 'returning' });
       }
     });
   }, [apply, ownRef, translateRef]);

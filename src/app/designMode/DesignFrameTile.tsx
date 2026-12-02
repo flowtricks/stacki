@@ -72,9 +72,8 @@ export function DesignFrameTile(props: DesignTileProps) {
         {resizable && !props.renaming && props.mark !== 'none' && <WidthField widthPx={widthPx} zoom={zoom} onWidth={props.onWidth} />}
       </div>
       <div className="dm-body" data-dm-part="body" style={{ width: widthPx, height: heightPx }}>
-        {snapshot === undefined ? (
-          <div className="dm-skeleton ui-skeleton" aria-label={words('frame.loading')} />
-        ) : (
+        {/* A frame with no picture yet shows its plain page background, never a placeholder page (docs/ui-loading.md). */}
+        {snapshot !== undefined && (
           <DesignFrameDocument html={snapshot.html} title={frame.name} widthPx={widthPx} heightPx={heightPx} floorPx={floorPx} onMeasure={setMeasure} />
         )}
         {/* Before the outlines, so a picked element's handle on the page's edge stays the one pressed there. */}

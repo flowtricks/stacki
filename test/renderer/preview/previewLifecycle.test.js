@@ -53,7 +53,9 @@ test('starting and failed previews never show an iframe with a stale URL', async
         root.render(React.createElement(PreviewPane, { ...props, device, devStatus: 'starting' }));
       });
       assert.equal(document.querySelector('iframe') === null, true);
-      assert.match(document.body.textContent, /Starting Astro/);
+      // A server on its way shows the canvas's own background: no spinner and no loading text (docs/ui-loading.md).
+      assert.equal(document.querySelector('.preview-placeholder, .spinner, .ui-skeleton') === null, true);
+      assert.doesNotMatch(document.body.textContent, /Starting|Loading/);
       await React.act(async () => {
         root.render(React.createElement(PreviewPane, { ...props, device, devStatus: 'off' }));
       });

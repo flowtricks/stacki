@@ -85,8 +85,8 @@ of `previewSupportFiles()`.
 
 ## Opening feels instant
 
-- The canvas pane shows frame-shaped placeholders from the menu press until the canvas page's chrome says `ready`
-  (`ComponentCanvasCover.tsx`), bounded at 20 seconds; a failed open takes them away and says why in a toast.
+- Nothing covers the canvas pane while the canvas page renders: the page on show stays until the canvas page has
+  painted and then swaps in at once (`PreviewFrame.tsx`, docs/ui-loading.md); a failed open says why in a toast.
 - Entering and leaving a component canvas navigates the frame instead of patching the page in place: the canvas swaps
   the page's scripts for its chrome, so the patch always ended in a reload after a render spent for nothing
   (`PreviewPane.tsx` `componentCanvasMorphs`). The defaults canvas keeps its patch.

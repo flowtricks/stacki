@@ -85,7 +85,8 @@ Everything above needs the dev server to send something. These send nothing:
 - **Recovered:** 3 silent looks restart the server (2 after a failed load or a reload), 2 silent looks
   reload a frame. At most 2 restarts per 10 minutes and 2 frame reloads per 5 minutes.
 - **Past the bound:** the canvas shows "The preview stopped", **Restart preview** and, when a start failed,
-  Show diagnostics. While restarting it shows placeholder shapes. It is never left blank.
+  Show diagnostics. While restarting nothing covers the canvas: the page last drawn stays on show until the
+  restarted server's page has painted (docs/ui-loading.md).
 - The editor's page, selection and unsaved work are not touched: only the server and the frames are.
 - A restart main makes on purpose (phone preview on or off, `.env`, a new integration) is announced
   (`dev:restart`, docs/contracts.md): the supervisor holds back and no offline screen appears. It asks for

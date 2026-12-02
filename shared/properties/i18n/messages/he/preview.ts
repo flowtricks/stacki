@@ -89,7 +89,6 @@ export const messages = {
   'preview.overlay.editComponent': 'עריכת הרכיב {name}',
   'preview.overlay.editTip': 'עריכת רכיב',
   'preview.pane.empty': 'לא נבחר דבר לתצוגה מקדימה. אפשר לבחור דף משמאל.',
-  'preview.pane.starting': 'שרת הפיתוח של Astro עולה…',
   'preview.pane.title': 'תצוגה מקדימה של האתר',
   'preview.phone.confirm.body': 'כל עוד זה פועל, מכשירים ברשת ה-Wi-Fi שלכם שסורקים את הקוד יכולים לפתוח את האתר.',
   'preview.phone.confirm.title': 'לפתוח את התצוגה המקדימה ברשת המקומית?',

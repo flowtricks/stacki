@@ -17,7 +17,6 @@ export const designModeRu: DesignCatalog = {
   'frame.renameLabel': 'Название фрейма',
   'frame.width': 'Ширина фрейма в пикселях',
   'board.title': 'Фреймы',
-  'frame.loading': 'Фрейм отрисовывается',
   'menu.duplicate': 'Дублировать',
   'menu.label': 'Действия с фреймом',
   'toast.lastFrame': 'На холсте остаётся хотя бы один фрейм.',

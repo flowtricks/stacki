@@ -17,7 +17,6 @@ export const designModeNl: DesignCatalog = {
   'frame.renameLabel': 'Framenaam',
   'frame.width': 'Framebreedte in pixels',
   'board.title': 'Frames',
-  'frame.loading': 'Dit frame wordt getekend',
   'menu.duplicate': 'Dupliceren',
   'menu.label': 'Frameacties',
   'toast.lastFrame': 'Een canvas houdt minstens één frame.',

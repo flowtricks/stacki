@@ -17,7 +17,6 @@ export const designModePl: DesignCatalog = {
   'frame.renameLabel': 'Nazwa ramki',
   'frame.width': 'Szerokość ramki w pikselach',
   'board.title': 'Ramki',
-  'frame.loading': 'Rysowanie tej ramki',
   'menu.duplicate': 'Duplikuj',
   'menu.label': 'Działania na ramce',
   'toast.lastFrame': 'Na płótnie zostaje co najmniej jedna ramka.',
