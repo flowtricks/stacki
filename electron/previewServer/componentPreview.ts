@@ -516,7 +516,9 @@ if (selected) {
     <meta name="avb-layout" content={layout} />
     <meta name="avb-key" content={key} />
     <meta name="avb-unchanged" content={unchanged ? '1' : ''} />
-    <style>
+    {/* Inline: the stage's own rules, kept as written. A processed style is scoped and served as a CSS module of
+        this generated page, which Astro cannot find when the project root is reached through a symlink. */}
+    <style is:inline>
       /* Keep authored backgrounds paired with the project's text colors. */
       html, body { margin: 0; height: 100%; overflow: hidden; }
       #avb-stage {
