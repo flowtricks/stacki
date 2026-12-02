@@ -16,6 +16,8 @@ import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb';
 import AssetField, { type AssetFieldProps } from '../../ui/AssetField';
 import LinkField from './LinkField';
 import ListField from './ListField';
+import ObjectGroupField, { objectGroupOriginal } from './ObjectGroupField';
+import { objectGroupShape } from './objectGroupValue';
 import ObjectField from './ObjectField';
 import ClassInput from './ClassInput';
 import Dropdown from '../../ui/Dropdown';
@@ -558,6 +560,15 @@ export function ObjectControl({ state }: { readonly state: PropControlState }) {
     </div>
   );
 }
+// An object whose type names its fields, drawn as a labelled group of them (ObjectGroupField.tsx).
+// PropField chooses it only when the shape and the value both read (objectGroupOriginal).
+export function ObjectGroupControl({ state }: { readonly state: PropControlState }) {
+  const shape = objectGroupShape(state.field);
+  const original = objectGroupOriginal(state.valueText, shape);
+  assert(shape !== undefined, 'ObjectGroupControl: the type names the fields');
+  assert(original !== undefined, 'ObjectGroupControl: the value is one object literal');
+  return <ObjectGroupField state={state} shape={shape} original={original} />;
+}
 export function ListControl({ state }: { readonly state: PropControlState }) {
   const { field, onChange, valueText, placeholderFor, label } = state;
   // A declared item type gives every item its fields and their controls; an
@@ -575,8 +586,10 @@ export function ListControl({ state }: { readonly state: PropControlState }) {
         placeholder={placeholderFor(field)}
         itemShape={itemShape}
         itemType={declaredItemTypeOf(field)}
+        itemVariants={field.itemVariants}
         fallback={fallback}
         projectPath={state.assetContext?.projectPath}
+        filePath={state.assetContext?.filePath}
         bindContext={state.bindContext}
         dataContext={state.dataContext}
         onChange={(text, immediate) => onChange({ type: 'expr', value: text }, immediate)}

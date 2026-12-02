@@ -298,11 +298,15 @@ export const messages = {
   'props.link.type.section': 'Sayfa bölümü',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Öğe ekle',
+  'props.list.addKind': 'Eklenecek öğe türü',
   'props.list.groupInCode': 'Bu grup kodda ayarlanmış.',
   'props.list.item': 'Öğe',
   'props.list.itemCount': { one: '{count} öğe', other: '{count} öğe' },
+  'props.list.kindSwitch': 'Öğe türü',
   'props.list.listInCode': 'Bu liste kodda ayarlanmış.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Alternatif metin yok',
+  'props.list.noAltTip': 'Bu görselin alternatif metni yok. Ekran okuyucular için tanımlamak üzere öğeyi açın.',
   'props.list.noItems': 'Öğe yok',
   'props.list.removeItem': '{item} kaldır',
   'props.list.value': 'Değer',

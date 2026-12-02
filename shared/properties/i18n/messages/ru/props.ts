@@ -297,6 +297,7 @@ export const messages = {
   'props.link.type.section': 'Раздел страницы',
   'props.link.type.url': 'URL', // same
   'props.list.addItem': 'Добавить элемент',
+  'props.list.addKind': 'Тип добавляемого элемента',
   'props.list.groupInCode': 'Эта группа задана в коде.',
   'props.list.item': 'Элемент',
   'props.list.itemCount': {
@@ -305,8 +306,11 @@ export const messages = {
     many: '{count} элементов',
     other: '{count} элемента',
   },
+  'props.list.kindSwitch': 'Тип элемента',
   'props.list.listInCode': 'Этот список задан в коде.',
   'props.list.nestedLabel': '{key}, {kind}', // same
+  'props.list.noAlt': 'Нет альтернативного текста',
+  'props.list.noAltTip': 'У этого изображения нет альтернативного текста. Откройте элемент, чтобы описать его для программ чтения с экрана.',
   'props.list.noItems': 'Нет элементов',
   'props.list.removeItem': 'Удалить {item}',
   'props.list.value': 'Значение',

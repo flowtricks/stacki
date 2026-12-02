@@ -40,6 +40,8 @@ const list = (extra) => expectProp('code', 'ListControl', extra);
 const code = (extra) => expectProp(undefined, anyOf('ExpressionControl', 'BindingControl', 'ObjectControl'), extra);
 // Values a designer never types (an action, `any`, `object`): the read-only
 // "Set in code" row, which shows the type and the value but writes nothing.
+// An object whose type names its fields: a labelled group of those fields (ObjectGroupField.tsx).
+const group = (extra) => expectProp(undefined, 'ObjectGroupControl', extra);
 const setInCode = (extra) => expectProp(undefined, 'CodeControl', extra);
 
 // What a designer should get. Component-level keys: slots, hasRest, extendsTag,
@@ -92,7 +94,7 @@ const SPEC = {
     props: {
       year: number({ default: 'new Date().getFullYear()' }),
       items: list({ default: '[]' }),
-      config: code({ default: '{ dense: false }' }),
+      config: group({ default: '{ dense: false }' }),
       stamp: text({ default: '`built-${Date.now()}`' }),
     },
   },
@@ -169,7 +171,7 @@ const SPEC = {
   },
   ImportedMember: {
     props: {
-      author: code({ required: true }),
+      author: group({ required: true }),
       tone: choice(['info', 'success', 'warning', 'danger'], { default: 'success' }),
       links: list({ default: '[]' }),
     },
@@ -208,7 +210,7 @@ const SPEC = {
   ListFilterProp: { listProps: ['filters'], props: { filters: expectProp(undefined, 'ListPropField', { default: '{ "filterFor": "ALL", "fields": [] }' }) } },
   ListLookalike: {
     // Shaped like list settings, but no list reads them: plain object props.
-    props: { filters: code({ default: "{ filterFor: 'ALL', fields: [] }" }), sort: list({ default: '[]' }) },
+    props: { filters: group({ default: "{ filterFor: 'ALL', fields: [] }" }), sort: list({ default: '[]' }) },
   },
   ListSortProp: {
     listProps: ['sort', 'limit', 'skip'],
@@ -228,8 +230,8 @@ const SPEC = {
     },
   },
   MultiLineUnion: { props: { color: choice(['gray', 'blue', 'green', 'red'], { default: 'gray' }), shape: choice(['pill', 'square'], { default: 'pill' }) } },
-  NestedDestructure: { props: { author: code({ required: true }), meta: code() } },
-  NestedObject: { props: { cta: code({ required: true, edit: { type: 'expr', value: "{ label: 'Go', link: { href: '/go' } }" } }) } },
+  NestedDestructure: { props: { author: group({ required: true }), meta: group() } },
+  NestedObject: { props: { cta: group({ required: true, edit: { type: 'expr', value: "{ label: 'Go', link: { href: '/go' } }" } }) } },
   NoTypeDestructure: { props: { title: text({ default: 'No types here' }), count: number({ default: 2 }), active: boolean({ default: true }) } },
   Nullable: {
     props: {

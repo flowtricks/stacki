@@ -13,7 +13,7 @@ import { valueFromParts } from '../../editor/bindings';
 import { BindHandle, FieldDataPicker } from './propBindings';
 import PropTip from './PropTip';
 import { BracesIcon } from '../../ui/Icons';
-import { FieldTypeIcon } from './FieldTypeIcon';
+import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
 import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
 import { defaultForConnectedValue, fitOfFieldType, type NewPropSeed } from './newPropModel';
@@ -28,7 +28,7 @@ import { CAPTION_LABEL_FOR } from '../../ui/captionLabel';
 export const noLabelActivation = (event: React.MouseEvent<HTMLLabelElement>) => event.preventDefault();
 export function PropFieldPill({ state }: { readonly state: PropState }) {
   const translate = useTranslate();
-  const { name, type, isSet, showExpr, onLabelClick, onLabelContextMenu, required, missingRequired, deprecated } = state;
+  const { name, isSet, showExpr, onLabelClick, onLabelContextMenu, required, missingRequired, deprecated } = state;
   // Set is the overridden state: the label takes the accent, as a value the
   // instance gives rather than the component's default.
   const extra = usePropFieldExtra(state.field.name);
@@ -50,7 +50,7 @@ export function PropFieldPill({ state }: { readonly state: PropState }) {
       onClick={resets ? onLabelClick : undefined}
       onContextMenu={resets ? onLabelContextMenu : undefined}
     >
-      <FieldTypeIcon type={type} name={name} />
+      <FieldTypeIcon type={fieldIconType(state.field)} name={name} />
       {name}
       {required && (
         <span

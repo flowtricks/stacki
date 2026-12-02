@@ -15,6 +15,7 @@ import {
   MediaControl,
   ImportedAssetControl,
   ObjectControl,
+  ObjectGroupControl,
   ListControl,
   ExpressionControl,
   CodeControl,
@@ -25,6 +26,8 @@ import { PropFieldPill, PropFieldMenu, PropFieldLabelRow, PropFieldPicker } from
 import { ConditionalField } from './ConditionalValue';
 import { conditionalOfAttr, valueLanguageOf } from './conditionalModel';
 import { usePropFieldExtra } from './propFieldExtras';
+import { objectGroupOriginal } from './ObjectGroupField';
+import { objectGroupShape } from './objectGroupValue';
 import './propFieldExtras.css';
 
 export { type AssetContext, type PropFieldProps, assetImportOf } from './propFieldModel';
@@ -116,6 +119,12 @@ function propFieldControl(view: PropControlState) {
   // An object is edited as its fields when they are simple, and is otherwise
   // set in code; the list editor would write an array into it.
   if (type === 'code' && field.codeKind === 'object') {
+    // A type that names the fields draws them, whatever kinds they are (ObjectGroupField.tsx).
+    const shape = objectGroupShape(field);
+    const original = objectGroupOriginal(valueText, shape);
+    if (shape !== undefined && original !== undefined) {
+      return <ObjectGroupControl state={view} />;
+    }
     return objectSeed(field, valueText) === undefined ? <CodeControl state={view} /> : <ObjectControl state={view} />;
   }
   if (type === 'style' && (!isSet || value?.type === 'string')) {

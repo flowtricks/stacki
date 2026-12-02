@@ -38,7 +38,21 @@ export interface PropShapeField {
   readonly options?: readonly string[];
   readonly shape?: readonly PropShapeField[];
   readonly shapeIsList?: boolean;
+  // A member declared with `?`, which an object written from fields leaves out until it is given.
+  readonly optional?: boolean;
 }
+/**
+ * One kind of item a list of a union holds (`(string | { src: string; alt: string })[]`):
+ * plain words, or an object of these members. `tag` is the member whose one
+ * literal word names the kind (`type: "image"`) when the union is discriminated.
+ */
+export type PropItemVariant = { readonly kind: 'text' } | { readonly kind: 'object'; readonly shape: readonly PropShapeField[]; readonly tag?: PropVariantTag };
+export interface PropVariantTag {
+  readonly key: string;
+  readonly value: string;
+}
+// Kinds of item one list holds; the prop model's own bound (propModel.ts listVariantsMax).
+export const PROP_ITEM_VARIANTS_MAX = 8;
 // What a value only code can give is (see propModelSchema.ts schemaTypeOf): an object,
 // a function (an action) or a type no field can fill in (`any`, a promise).
 export const CODE_KINDS = ['object', 'function', 'opaque'] as const;
@@ -95,6 +109,8 @@ export interface PropField {
   readonly shapeIsList?: boolean;
   // The kind of each item of a list prop whose items are plain values; a choice's words are `options`.
   readonly itemKind?: PropItemKind;
+  // The kinds of item a list of a union holds, two or more; absent when its items are one kind.
+  readonly itemVariants?: readonly PropItemVariant[];
   readonly unions?: readonly PropUnion[];
   // The prop's `@deprecated` notice ('' for the bare tag); absent when it is not deprecated.
   readonly deprecated?: string;
@@ -122,6 +138,7 @@ export function parseField(input: unknown, where: string): PropField {
       expressionOptions: schemaOptional(value, 'expressionOptions', where, (input, at) => schemaStrings(input, at, LIMITS.propOptionsMax)),
       codeKind: schemaOptional(value, 'codeKind', where, schemaCodeKind),
       itemKind: schemaOptional(value, 'itemKind', where, schemaItemKind),
+      itemVariants: schemaOptional(value, 'itemVariants', where, schemaItemVariants),
       usage: schemaOptional(value, 'usage', where, schemaUsage),
       computedDefault: schemaOptional(value, 'computedDefault', where, schemaComputedDefault),
       shape: schemaOptional(value, 'shape', where, (input, at) => schemaShape(input, at, 1, shapeBudget())),
@@ -267,6 +284,40 @@ function schemaItemKind(input: unknown, where: string): PropItemKind {
   }
   return kind;
 }
+// Two to PROP_ITEM_VARIANTS_MAX kinds; an object's shape is bounded as any shape is, and its tag names one of its members.
+function schemaItemVariants(input: unknown, where: string): readonly PropItemVariant[] {
+  const variants = schemaArray(input, where, PROP_ITEM_VARIANTS_MAX).map((item, index): PropItemVariant => {
+    const at = `${where}[${index}]`;
+    const value = schemaRecord(item, at);
+    if (value['kind'] === 'text') {
+      return { kind: 'text' };
+    }
+    if (value['kind'] !== 'object') {
+      fail(`${at}.kind`, 'expected text or object');
+    }
+    const shape = schemaShape(value['shape'], `${at}.shape`, 1, shapeBudget());
+    if (shape.length === 0) {
+      fail(`${at}.shape`, 'an object kind has a member');
+    }
+    const tag = schemaOptional(value, 'tag', at, schemaVariantTag);
+    if (tag !== undefined && !shape.some((member) => member.name === tag.key)) {
+      fail(`${at}.tag`, 'the tag names a member of the shape');
+    }
+    return tag === undefined ? { kind: 'object', shape } : { kind: 'object', shape, tag };
+  });
+  if (variants.length < 2) {
+    fail(where, 'a list of a union has at least two kinds of item');
+  }
+  return variants;
+}
+function schemaVariantTag(input: unknown, where: string): PropVariantTag {
+  const value = schemaRecord(input, where);
+  const key = schemaText(value['key'], `${where}.key`);
+  if (key.length === 0) {
+    fail(`${where}.key`, 'expected non-empty string');
+  }
+  return { key, value: schemaText(value['value'], `${where}.value`) };
+}
 function schemaUsage(input: unknown, where: string): PropFieldUsage {
   const usage = PROP_FIELD_USAGES.find((candidate) => candidate === input);
   if (usage === undefined) {
@@ -322,10 +373,11 @@ function schemaShape(input: unknown, where: string, depth: number, budget: Shape
     const options = schemaOptional(value, 'options', where, (input, at) => schemaStrings(input, at, LIMITS.propOptionsMax));
     const format = schemaOptional(value, 'format', where, schemaText);
     const isList = schemaOptional(value, 'shapeIsList', where, schemaBoolean);
+    const optional = schemaOptional(value, 'optional', where, schemaBoolean);
     return {
       name: schemaText(value['name'], `${where}.name`),
       type: schemaText(value['type'], `${where}.type`),
-      ...definedFields({ format, options, shape: nested, shapeIsList: isList }),
+      ...definedFields({ format, options, shape: nested, shapeIsList: isList, optional }),
     };
   });
 }

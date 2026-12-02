@@ -19,7 +19,15 @@ import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 import { PROP_TAG_LIMITS } from './propTags';
-import { PROP_FIELD_USAGES, type DefaultRule, type PropDefault, type PropFieldUsage, type PropUnion, type UnionBranch } from './propSchema';
+import {
+  PROP_FIELD_USAGES,
+  PROP_ITEM_VARIANTS_MAX,
+  type DefaultRule,
+  type PropDefault,
+  type PropFieldUsage,
+  type PropUnion,
+  type UnionBranch,
+} from './propSchema';
 
 // Bounds of a prop model. They live here, next to the parser that enforces
 // them (AGENTS.md §5); `propNestingDepthMax` and `propVariantsMax` were
@@ -31,6 +39,8 @@ export const PROP_MODEL_LIMITS = {
   propNestingDepthMax: LIMITS.listFieldDepthMax * 2,
   // Branches of one union of prop shapes; past this the union is not modelled.
   propVariantsMax: 32,
+  // Kinds of item one list of a union holds ("Text", "Image", "Quote"): a menu's worth, not a schema's.
+  listVariantsMax: PROP_ITEM_VARIANTS_MAX,
   propsMax: LIMITS.propSchemaFieldsMax,
   optionsMax: LIMITS.propOptionsMax,
   // Union tables one component declares (each `A | B` of shapes is one).
@@ -67,7 +77,9 @@ export type PropControl =
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[]; readonly numeric: boolean }
   // Element attributes: `HTMLAttributes<"a">`, `astroHTML.*`, a `Record`, or an untyped `{…}` default.
   | { readonly kind: 'attributes'; readonly tag: string | undefined }
-  | { readonly kind: 'list'; readonly item: PropControl }
+  // `variants` are the kinds of item a list of a union holds (`(string | { src: string; alt: string })[]`):
+  // each is plain words (`text`) or an object (`group`), two to `listVariantsMax` of them. Absent when the items are one kind.
+  | { readonly kind: 'list'; readonly item: PropControl; readonly variants?: readonly PropControl[] }
   | { readonly kind: 'group'; readonly fields: readonly PropMember[] }
   // A function: an action the component calls, set in code; `signature` is its type as written.
   | { readonly kind: 'callback'; readonly signature: string }
@@ -223,8 +235,11 @@ function parseControl(input: unknown, where: string, depth: number): PropControl
     }
     case 'attributes':
       return { kind, tag: optionalText(value['tag'], `${where}.tag`) };
-    case 'list':
-      return { kind, item: parseControl(value['item'], `${where}.item`, depth + 1) };
+    case 'list': {
+      const item = parseControl(value['item'], `${where}.item`, depth + 1);
+      const variants = value['variants'] === undefined ? undefined : parseListVariants(value['variants'], `${where}.variants`, depth + 1);
+      return variants === undefined ? { kind, item } : { kind, item, variants };
+    }
     case 'group': {
       const fields = modelArray(value['fields'], `${where}.fields`, PROP_MODEL_LIMITS.propsMax).map((field, index) =>
         parseMember(modelRecord(field, `${where}.fields[${index}]`), `${where}.fields[${index}]`, depth + 1),
@@ -243,6 +258,21 @@ function parseControl(input: unknown, where: string, depth: number): PropControl
       return exhaustive;
     }
   }
+}
+
+// The kinds of item a list of a union holds: words or objects only, at least two and at most the bound.
+function parseListVariants(input: unknown, where: string, depth: number): readonly PropControl[] {
+  const variants = modelArray(input, where, PROP_MODEL_LIMITS.listVariantsMax).map((variant, index) => parseControl(variant, `${where}[${index}]`, depth));
+  if (variants.length < 2) {
+    fail(where, 'a list of a union has at least two kinds of item');
+  }
+  for (const [index, variant] of variants.entries()) {
+    if (variant.kind !== 'text' && variant.kind !== 'group') {
+      fail(`${where}[${index}].kind`, 'a kind of item is text or a group');
+    }
+  }
+  assert(variants.length <= PROP_MODEL_LIMITS.listVariantsMax, 'parseListVariants: variants are bounded');
+  return variants;
 }
 
 function parseNumberControl(value: Readonly<Record<string, unknown>>, where: string): PropControl {

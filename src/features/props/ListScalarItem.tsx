@@ -23,6 +23,8 @@ export interface ListScalarItemProps {
   /** What the item is: the list's kind, or the item's own when the list has no one kind. */
   readonly kind: PropItemKind;
   readonly declared: DeclaredItemType | undefined;
+  /** Words in a list of words and images are prose that may carry `<em>`: edited as rich text even while empty. */
+  readonly rich?: boolean;
   /** The quote the list's words are written in. */
   readonly quote: string;
   readonly bindContext: RichContext | undefined;
@@ -65,7 +67,9 @@ export default function ListScalarItem(props: ListScalarItemProps) {
       <PropPreviewContext.Provider value={undefined}>
         <PropField
           nodeKey="item:value"
-          field={itemRowField(kind, name, declared)}
+          field={
+            props.rich === true && kind === 'text' ? { ...itemRowField(kind, name, declared), doc: '@format richtext' } : itemRowField(kind, name, declared)
+          }
           value={shown}
           bindContext={props.bindContext}
           dataContext={props.dataContext}
