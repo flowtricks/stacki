@@ -47,7 +47,6 @@ export function FeedSourceMenu(props: { readonly projectPath: string; readonly c
       : []),
     ...(changes
       ? [
-          { kind: 'divider', id: 'danger' } satisfies MenuEntry,
           {
             kind: 'item',
             id: 'remove',

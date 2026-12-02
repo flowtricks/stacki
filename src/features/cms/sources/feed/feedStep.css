@@ -9,6 +9,18 @@
   flex: 1;
   min-width: 0;
 }
+/* The snapshot switch sits in a tooltip anchor: the row keeps its full width, label left and switch right. The
+   scoped selector outranks the anchor's own display rules elsewhere in the app. */
+.feed-step .feed-snapshot {
+  display: flex;
+  align-self: stretch;
+}
+.feed-step .feed-snapshot > .ui-switch-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+}
 .feed-preview-head {
   display: flex;
   align-items: baseline;

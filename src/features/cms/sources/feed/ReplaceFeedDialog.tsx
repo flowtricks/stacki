@@ -90,6 +90,7 @@ export function ReplaceFeedDialog(props: { readonly projectPath: string; readonl
           <div className="modal-body add-source-body feed-step">
             <form
               className="csv-field"
+              noValidate
               onSubmit={(event) => {
                 event.preventDefault();
                 if (address.trim() !== '') {
@@ -103,7 +104,8 @@ export function ReplaceFeedDialog(props: { readonly projectPath: string; readonl
               <span className="csv-field-control">
                 <input
                   id="feed-replace-address"
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   autoComplete="off"
                   spellCheck={false}
                   value={address}

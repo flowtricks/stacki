@@ -41,6 +41,8 @@ export function FeedSourceStep(props: KindStepProps) {
       <div className="modal-body add-source-body feed-step">
         <form
           className="csv-field"
+          // A bare website name ("example.com") is welcome: the host adds https://. No native validation bubble.
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             if (state.address.trim() !== '') {
@@ -54,7 +56,7 @@ export function FeedSourceStep(props: KindStepProps) {
           <span className="csv-field-control">
             <input
               id="feed-step-address"
-              type="url"
+              type="text"
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
@@ -116,7 +118,7 @@ export function FeedSourceStep(props: KindStepProps) {
                 />
               </TipAnchor>
             </div>
-            <TipAnchor text={translate('cmsFeed.step.snapshotTip')}>
+            <TipAnchor text={translate('cmsFeed.step.snapshotTip')} className="feed-snapshot">
               <SwitchRow
                 label={translate('cmsFeed.step.snapshot')}
                 checked={state.snapshot === 'committed'}
