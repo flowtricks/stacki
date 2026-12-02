@@ -233,6 +233,7 @@ export const messages = {
   'props.dataPicker.reading': 'Чтение одной записи…',
   'props.dataPicker.search': 'Поиск данных',
   'props.dataPicker.section.collections': 'Коллекции контента',
+  'props.dataPicker.section.imports': 'Импорт',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Свойства {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

@@ -237,6 +237,7 @@ export const messages = {
   'props.dataPicker.reading': 'جارٍ قراءة مدخل واحد…',
   'props.dataPicker.search': 'بحث في البيانات',
   'props.dataPicker.section.collections': 'مجموعات المحتوى',
+  'props.dataPicker.section.imports': 'الواردات',
   'props.dataPicker.section.fileFrontmatter': 'frontmatter الخاص بـ {file}',
   'props.dataPicker.section.fileProps': 'خصائص {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

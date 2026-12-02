@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'תאריך',
   'editor.dataTree.kind.empty': 'ריק',
   'editor.dataTree.kind.function': 'פונקציה',
+  'editor.dataTree.kind.image': 'תמונה',
   'editor.dataTree.kind.imageUrl': 'כתובת תמונה',
   'editor.dataTree.kind.imported': 'מיובא',
   'editor.dataTree.kind.list': 'רשימה',

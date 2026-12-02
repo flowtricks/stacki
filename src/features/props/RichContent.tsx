@@ -1,4 +1,5 @@
 import { assert } from '../../../shared/core/assert';
+import { pickerTree } from './pickerImports';
 import { LIMITS } from '../../../shared/core/limits';
 import { clipboardBlocks, clipboardContent, looksLikeMarkdown } from '../../../shared/page/paste/pasteSource';
 import { writePaste } from '../../../shared/page/paste/pasteWrite';
@@ -14,7 +15,6 @@ import DataPicker from './DataPicker';
 import type { DataPickerProps } from './DataPicker';
 import type { DataOrigin } from './dataPickerModel';
 import type { NewPropHost } from './newPropModel';
-import { dataTree } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataSuggest';
 import type { ImportNeed } from '../../editor/dataSample';
 import { resolvePick } from '../../editor/bindings';
@@ -481,7 +481,7 @@ function RichChipMenu({
       style={{ left: chipMenu.left, top: chipMenu.top, width: chipMenu.width }}
     >
       <DataPicker
-        tree={dataTree(bindContext || {})}
+        tree={pickerTree(bindContext || {})}
         current={chipMenu.current}
         entries={bindContext?.entryNav ?? undefined}
         {...(bindContext?.onStepItem ? { onStepItem: bindContext.onStepItem } : {})}

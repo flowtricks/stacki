@@ -223,6 +223,7 @@ export const messages = {
   'props.dataPicker.reading': 'קורא רשומה אחת…',
   'props.dataPicker.search': 'חיפוש בנתונים',
   'props.dataPicker.section.collections': 'אוספי תוכן',
+  'props.dataPicker.section.imports': 'ייבוא',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter של {file}',
   'props.dataPicker.section.fileProps': 'Props של {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

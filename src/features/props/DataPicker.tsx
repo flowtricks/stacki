@@ -1,5 +1,5 @@
 import { useCodeAccess } from '../../ui/CodeAccess';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
@@ -12,6 +12,7 @@ import {
   entryPath,
   dataFileOfSection,
   isComponentSection,
+  isSourceSection,
   PROJECT_DATA_SECTION,
   sectionHeads,
   missingLabel,
@@ -29,6 +30,7 @@ import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
 import { isDecisive, type ChipKind } from '../../ui/chipKind/chipKind';
 import { chipKindWords } from '../../ui/chipKind/chipKindWords';
 import { chipValueOfNode } from '../../ui/chipKind/chipScope';
+import { IMPORTS_SECTION, revealPathOf } from './dataPickerReveal';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
 
@@ -250,7 +252,18 @@ export default function DataPicker(props: DataPickerProps) {
         {entries && entries.count > 1 && <EntryNavigation entries={entries} />}
         {props.rows !== 'lead' && (
           <>
-            <DataSearch value={query} label={translate('props.dataPicker.search')} inputRef={searchRef} onChange={setQuery} />
+            <DataSearch
+              value={query}
+              label={translate('props.dataPicker.search')}
+              inputRef={searchRef}
+              activeId={query === '' && state.current !== undefined ? state.selectedId : undefined}
+              onEnter={() => {
+                if (query === '') {
+                  state.pickCurrent();
+                }
+              }}
+              onChange={setQuery}
+            />
             <DataPickerResults state={state} origin={origin} folding={props.sources ?? 'folded'} onPick={onPick} onStepItem={onStepItem} listRef={listRef} />
           </>
         )}
@@ -310,8 +323,11 @@ function DataPickerResults({
   );
 }
 
-function useDataPicker({ tree: rawTree, current, onExpand, propSettings }: DataPickerProps) {
+function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, propSettings }: DataPickerProps) {
   const translate = useTranslate();
+  // The row the chip reads, as the tree keys it (`services?.[0]` is `services[0]`,
+  // `Astro.props.x` is the prop `x`), or none for a chip that computes its value.
+  const current = useMemo(() => revealPathOf(written, rawTree ?? []), [written, rawTree]);
   // Which folded source groups are open, by section, for as long as the picker is.
   // A group holding the current binding starts open, so the picker opens ON it.
   const [sections, setSections] = useState<ReadonlySet<string>>(() => sectionsHolding(rawTree ?? [], current));
@@ -326,7 +342,8 @@ function useDataPicker({ tree: rawTree, current, onExpand, propSettings }: DataP
     // opens on data rather than on a list of closed names. Never a project
     // collection: it is a whole list of entries, the page does not read it
     // yet, and opened it buried the data that is in scope under its rows.
-    if (!start.size) {
+    // A chip on a root (`inline1`, `species`) opens nothing else above it.
+    if (!start.size && current === undefined) {
       // Nor a data file the file does not import: it is not this file's data yet either.
       const first = (tree || []).find((node) => node.children?.length && node.section !== 'collections' && needOf(node) === undefined);
       if (first) {
@@ -342,24 +359,39 @@ function useDataPicker({ tree: rawTree, current, onExpand, propSettings }: DataP
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
+  const selectedId = useId();
+  // Which path has been brought into view, so the list is scrolled once per
+  // target: an entry read later still scrolls to its row when it arrives, and
+  // scrolling by hand afterwards is never undone.
+  const revealedRef = useRef<string | undefined>(undefined);
 
   // Open ON what the field is already bound to: the ancestors are expanded
-  // above, and the row itself is brought into view here. A path four levels
-  // down is otherwise below the fold, which reads as the picker not knowing
-  // what the chip was pointing at.
+  // above, and the row itself is brought into view here, centred. A path four
+  // levels down is otherwise below the fold, which reads as the picker not
+  // knowing what the chip was pointing at.
   useLayoutEffect(() => {
     const list = listRef.current;
     const row = selectedRef.current;
-    if (!list || !row) {
+    if (list === null || row === null || current === undefined || revealedRef.current === current) {
       return;
     }
-    const lr = list.getBoundingClientRect();
-    const rr = row.getBoundingClientRect();
-    if (rr.top >= lr.top && rr.bottom <= lr.bottom) {
-      return;
-    } // already in view
-    list.scrollTop += rr.top - lr.top - (lr.height - rr.height) / 2;
-  }, [current]);
+    revealedRef.current = current;
+    list.scrollTop = revealScrollTop(list, row);
+  });
+
+  // Enter in the search, before anything is typed, picks the row the picker
+  // opened on, so the keyboard can keep a binding as the pointer can.
+  const pickCurrent = (): boolean => {
+    if (current === undefined) {
+      return false;
+    }
+    const found = withRoots(tree).find(({ node }) => node.path === current);
+    if (found === undefined || found.node.unbindable !== undefined || found.node.pickable === false) {
+      return false;
+    }
+    onPick(found.node.path, needOf(found.root));
+    return true;
+  };
 
   const needle = query.trim().toLowerCase();
   const matches = useMemo(() => {
@@ -445,6 +477,8 @@ function useDataPicker({ tree: rawTree, current, onExpand, propSettings }: DataP
     searchRef,
     listRef,
     selectedRef,
+    selectedId,
+    pickCurrent,
     matches,
     toggle,
     stepEntry,
@@ -470,7 +504,7 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
   const translate = useTranslate();
   const translateRef = useTranslateRef();
   assert(depth <= LIMITS.treeDepthMax, 'DataPicker: render depth limit exceeded');
-  const { open, pages, current, selectedRef, toggle, stepEntry } = state;
+  const { open, pages, current, selectedRef, selectedId, toggle, stepEntry } = state;
   const expandable = !!node.children?.length || node.lazy;
   const isOpen = open.has(node.path);
   // An open list of entries shows one of them, with arrows to choose which;
@@ -492,6 +526,7 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
         tone={node.missing ? 'missing' : node.unbindable !== undefined ? 'disabled' : node.pickable === false ? 'path-only' : 'plain'}
         check="selected-only"
         rowRef={isCurrent ? selectedRef : undefined}
+        id={isCurrent && !showPath ? selectedId : undefined}
         lead={<DataRowLead node={node} depth={depth} />}
         // A loop hands its item one entry of a list, and the list has more
         // than one. These say which one is being read, and move it — so the
@@ -542,18 +577,18 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
     </React.Fragment>
   );
 }
-// What a root row leads with: a prop's kind, the CMS mark on a collection —
-// a collection is a CMS collection to the person reading the list, as in the
-// left rail, and its section heading carries Astro's — or a value's kind.
+// What every row leads with, at every depth: a prop's kind on a prop, the CMS
+// mark on a collection — a collection is a CMS collection to the person reading
+// the list, as in the left rail, and its section heading carries Astro's — and
+// a value's kind everywhere else, so `data`, `id` and `imageImports` inside an
+// entry wear braces, quotes and brackets as a chip bound to them does.
 function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly depth: number }) {
   const translate = useTranslate();
-  if (depth > 0) {
-    return undefined;
-  }
-  if (node.section === 'props') {
+  assert(depth >= 0, 'DataRowLead: depth is not negative');
+  if (depth === 0 && node.section === 'props' && PROP_KIND_ICONS.has(node.kind)) {
     return <PropKindIcon kind={node.kind} />;
   }
-  if (node.section === 'collections') {
+  if (depth === 0 && node.section === 'collections') {
     return (
       <span className="dp-kind-icon" title={translate('props.dataPicker.contentCollection')}>
         <CmsIcon size={12} />
@@ -613,7 +648,7 @@ function DataRoots({
   return (nodes || []).map((node) => {
     const heads = node.section && node.section !== section ? sectionHeads(node.section, section, origin, translate) : [];
     section = node.section || section;
-    const folds = folding === 'folded' && isSourceSection(section);
+    const folds = foldsSection(section, folding);
     // A folded group's rows are not drawn at all, so nothing in it can be reached until it is opened.
     const shown = !folds || (section !== undefined && state.sections.has(section));
     const key = section;
@@ -638,12 +673,16 @@ function DataRoots({
   });
 }
 
-/** Whether a group holds data the file does not read yet: a project data file, or the content collections. */
-export function isSourceSection(section: string | undefined): boolean {
-  if (section === 'collections') {
+export { isSourceSection } from './dataPickerModel';
+
+// Whether a group folds under its heading: the data the file does not read yet
+// (where the picker folds those), and the file's imports, which are quiet and
+// open only when they hold what the chip reads.
+function foldsSection(section: string | undefined, folding: 'folded' | 'open'): boolean {
+  if (section === IMPORTS_SECTION) {
     return true;
   }
-  return dataFileOfSection(section) !== undefined;
+  return folding === 'folded' && isSourceSection(section);
 }
 
 // The source groups that hold the binding the picker opens on: its root's group.
@@ -651,7 +690,7 @@ function sectionsHolding(tree: readonly PickerNode[], current: string | undefine
   const steps = current === undefined ? [] : [...ancestorsOf(current), current];
   const sections = new Set<string>();
   for (const node of tree) {
-    if (node.section !== undefined && isSourceSection(node.section) && steps.includes(node.path)) {
+    if (node.section !== undefined && foldsSection(node.section, 'folded') && steps.includes(node.path)) {
       sections.add(node.section);
     }
   }
@@ -743,17 +782,32 @@ function PropKindIcon({ kind }: { readonly kind: string }) {
 }
 
 // A value of the file or a loop's item, as the icon a chip bound to it shows: a
-// list, an image, an object. A row whose kind is not known has none, never a guess.
+// list, an image, an object. A row whose kind is not known wears the neutral
+// dashed mark, which claims nothing, so every name still starts in one column.
 function ValueKindIcon({ node }: { readonly node: PickerNode }) {
   const translate = useTranslate();
-  const value = chipValueOfNode(node);
-  if (!isDecisive(value.kind)) {
-    return undefined;
-  }
+  const found = chipValueOfNode(node);
+  const value = isDecisive(found.kind) ? found : { kind: 'unknown' as const };
   const Icon = CHIP_KIND_ICONS[value.kind];
   return (
     <span className="dp-kind-icon" title={chipKindWords(value, translate)} data-chip-kind={value.kind}>
       <Icon size={11} />
     </span>
   );
+}
+
+/**
+ * The scroll position that centres `row` in `list`, or the current one when the
+ * row is already in full view. Clamped to the list's own range.
+ */
+export function revealScrollTop(list: HTMLElement, row: HTMLElement): number {
+  const listBox = list.getBoundingClientRect();
+  const rowBox = row.getBoundingClientRect();
+  if (rowBox.top >= listBox.top && rowBox.bottom <= listBox.bottom) {
+    return list.scrollTop;
+  }
+  const centred = list.scrollTop + rowBox.top - listBox.top - Math.round((listBox.height - rowBox.height) / 2);
+  const top = Math.min(Math.max(centred, 0), Math.max(list.scrollHeight - list.clientHeight, 0));
+  assert(top >= 0, 'revealScrollTop: never above the list');
+  return top;
 }

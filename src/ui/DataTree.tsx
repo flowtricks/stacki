@@ -65,6 +65,8 @@ export interface DataTreeRowProps {
   /** After the check, at the very end: a prop's settings. */
   readonly end?: ReactNode;
   readonly rowRef?: Ref<HTMLDivElement> | undefined;
+  /** The row's id, for the search's `aria-activedescendant` when Enter there picks it. */
+  readonly id?: string | undefined;
   readonly onToggle: () => void;
   readonly onPick: () => void;
 }
@@ -78,6 +80,7 @@ export function DataTreeRow(props: DataTreeRowProps) {
   return (
     <div
       ref={props.rowRef}
+      id={props.id}
       className={`dp-row ${props.selected ? 'selected' : ''} ${toneClass}`}
       style={{ paddingInlineStart: dataRowIndentPx(depth) }}
       title={props.title}
@@ -168,11 +171,16 @@ export function DataSearch({
   value,
   label,
   inputRef,
+  activeId,
+  onEnter,
   onChange,
 }: {
   readonly value: string;
   readonly label: string;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
+  /** The row Enter acts on, announced as the search's active option while the focus stays in the search. */
+  readonly activeId?: string | undefined;
+  readonly onEnter?: (() => void) | undefined;
   readonly onChange: (value: string) => void;
 }) {
   const translate = useTranslate();
@@ -186,6 +194,13 @@ export function DataSearch({
         aria-label={label}
         spellCheck={false}
         autoFocus
+        aria-activedescendant={activeId}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && onEnter !== undefined) {
+            event.preventDefault();
+            onEnter();
+          }
+        }}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

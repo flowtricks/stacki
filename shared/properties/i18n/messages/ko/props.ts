@@ -223,6 +223,7 @@ export const messages = {
   'props.dataPicker.reading': '항목 하나를 읽는 중…',
   'props.dataPicker.search': '데이터 검색',
   'props.dataPicker.section.collections': '콘텐츠 컬렉션',
+  'props.dataPicker.section.imports': '가져오기',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} prop',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

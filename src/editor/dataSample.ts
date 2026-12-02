@@ -256,6 +256,7 @@ const TREE_KIND_KEYS: Readonly<Record<string, MessageKey>> = {
   list: 'editor.dataTree.kind.list',
   object: 'editor.dataTree.kind.object',
   date: 'editor.dataTree.kind.date',
+  image: 'editor.dataTree.kind.image',
   'image url': 'editor.dataTree.kind.imageUrl',
   imported: 'editor.dataTree.kind.imported',
   function: 'editor.dataTree.kind.function',

@@ -223,6 +223,7 @@ export const messages = {
   'props.dataPicker.reading': 'एक एंट्री पढ़ी जा रही है…',
   'props.dataPicker.search': 'डेटा खोजें',
   'props.dataPicker.section.collections': 'कंटेंट कलेक्शन',
+  'props.dataPicker.section.imports': 'इंपोर्ट',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} प्रॉप',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

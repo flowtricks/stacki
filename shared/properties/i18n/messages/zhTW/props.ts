@@ -223,6 +223,7 @@ export const messages = {
   'props.dataPicker.reading': '正在讀取一個項目…',
   'props.dataPicker.search': '搜尋資料',
   'props.dataPicker.section.collections': '內容集合',
+  'props.dataPicker.section.imports': '匯入',
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 的 props',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

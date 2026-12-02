@@ -225,6 +225,7 @@ export const messages = {
   'props.dataPicker.reading': 'Lettura di una voce…',
   'props.dataPicker.search': 'Cerca nei dati',
   'props.dataPicker.section.collections': 'Collezioni di contenuti',
+  'props.dataPicker.section.imports': 'Importazioni',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter di {file}',
   'props.dataPicker.section.fileProps': 'Prop di {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

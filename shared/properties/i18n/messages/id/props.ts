@@ -224,6 +224,7 @@ export const messages = {
   'props.dataPicker.reading': 'Membaca satu entri…',
   'props.dataPicker.search': 'Cari data',
   'props.dataPicker.section.collections': 'Koleksi Konten',
+  'props.dataPicker.section.imports': 'Impor',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Prop {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
