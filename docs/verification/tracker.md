@@ -28,16 +28,16 @@ decision, with the reason in `dx-plan.md` §6.
 | 1 | **A3** ESLint off the edit path | **done** | `9e63a504` | Edit round trip 2.30 s → **0.46 s**; stop and commit still refuse a lint finding. |
 | 1 | **A5** timing ratchet | **done** | `cbf31ced` | `occurrencesMax: 1102`; entries equal the tree; new entry paid by lowering another; below-count and stale entries fail. |
 | 1 | **D2-D** prompt shows the guarded diff stat | **done** | `f31e8b23` | Every guarded file the call touches, with its lines; a patch lists each file; a file with no change text is named without numbers. |
-| 2 | **F0** no build during install | **blocked** | — | On one CI run's job timings (`gh run view --json jobs`); `gh` is not installed here. |
-| 2 | **F4** `policy` + `static` one job | **blocked** | — | Same CI baseline. |
-| 2 | **F6** cache both lockfiles | **blocked** | — | Same CI baseline. |
-| 2 | **F7** classify job for docs PRs | **blocked** | — | Same CI baseline. |
-| 2 | **F3** build once per platform | **blocked** | — | Same CI baseline. |
+| 2 | **F0** no build during install | **ready** | baseline §5 | `npm ci` 0.8–1.6 min, ~42 s of it the `postinstall` build, on every job; removes runner-minutes and makes an install failure an install failure. Wall clock gain ~1 min. |
+| 2 | **F4** `policy` + `static` one job | **ready** | baseline §5 | `policy` 4.2 min and `static` 6.8 min run in parallel today; one install and one job fewer. Wall clock gain 0. |
+| 2 | **F6** cache both lockfiles | **ready** | baseline §5 | `npm --prefix studio ci` is 22–30 s on Windows; cache both lockfiles. Wall clock gain ~0.3 min on a shard. |
+| 2 | **F7** classify job for docs PRs | **ready** | baseline §5 | Docs PRs still start 20 jobs; short-circuit the required checks. |
+| 2 | **F3** build once per platform | **ready (may not help the clock)** | baseline §5 | Each shard builds ~60 s inside its gate step; a separate build job is serial before the shards, so it saves runner-minutes and may cost wall-clock minutes. Decide after F1. |
 | 3 | **C1** gate report source + `--report` | **todo (ready)** | — | Recovery is durable; self-contained; unblocks F1, D4, N1 and Q1. Scheduled in wave 3, can be pulled forward. |
 | 3 | **C2** upload the report | **blocked** | — | On C1 and CI access. |
 | 3 | **N1** nightly real-app run | **blocked** | — | On C1 and D5's owner. |
 | 3 | **Q1** revert rate + one behaviour | **blocked** | — | On C1. |
-| 4 | **F1** duration-balanced shards | **blocked** | — | On C1's per-suite durations. |
+| 4 | **F1** duration-balanced shards | **blocked** | — | On C1's per-suite durations. The shard spread is 4.9 min on Windows and 3.0 on macOS; the last macOS shard sets the clock (§5). |
 | 4 | **B1** `--affected` selector | **todo** | — | Wave 4; needs the module graph. |
 | 4 | **B2** graph cache | **todo** | — | After B1. |
 | 4 | **B3** `reads:` floor | **todo** | — | After B1; floor pinned by a test. |
@@ -89,10 +89,50 @@ decision, with the reason in `dx-plan.md` §6.
 | Ambient timers in feature code | 565 claimed, 248 measured | **248 frozen; new fails** | T0 |
 | Gate-file prompt | path + generic reason | **path + `+48 −3`** | D2-D |
 
-## 5. Next
+## 5. CI baseline
 
-1. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
+`Check` on `main`, run **46670882800**, 2026-12-01, success. Captured with `gh run view --json jobs`;
+the same query after wave 2 is the comparison.
+
+| Measure | Value |
+|---|---|
+| Wall clock | **26.1 min**, 20 job instances, **191 job-minutes** (7.3 jobs in flight on average) |
+| First job start | +0.1 min |
+| **macOS shards' queue** | **+10.1 min**, all four at once (Studio macOS started at +0.1) |
+| Shard job time, Linux | 7.0–9.0 min |
+| Shard job time, Windows | 11.6–16.5 min |
+| Shard job time, macOS | 12.5–15.5 min (queue excluded) |
+| Studio verify | Ubuntu 8.2, macOS 15.3, Windows 16.7 min |
+| `policy` / `test static` | 4.2 / 6.8 min |
+| `npm ci` | 0.8–1.6 min per job, ~42 s of it the `postinstall` build |
+| Build inside a shard's gate step | ~60 s (contracts 14.8 s, web 26.8 s, electron 15.7 s, scripts 1.4 s, morph 0.9 s) |
+| Last job | macOS shard 2/4 at 25:35, then the aggregate 0.2 min |
+
+**Diagnosis.** The run is not install- or build-bound: those are ~2 min in a 12–16 min job. It is
+**macOS queue (10.1 min) plus the slowest macOS shard (15.5 min)** that set the clock. The last job is
+a macOS shard; the aggregate only waits for it.
+
+The same day, a red `main` run (46874150572) had macOS shard 1/4 **cancelled** after 15:02 of job time
+(the shard job sets no `timeout-minutes`; the runner went away), which failed `test (macos)` with no
+suite named — the case C2 exists for. A red PR run (46923598688) failed on Windows shard 2/4 at
+`electron/handlers/projectScale` (`assets:list ... without a cap`), 421/422 suites, and its log does
+name the suite.
+
+**Order the measurements imply**
+
+1. **F5** (Studio macOS off): 15 job-minutes and one macOS runner freed during the queue; S, but a
+   release-contract decision (D3).
+2. **F2** (macOS shards on `main`/nightly, not PRs): removes 10.1 min of queue and 12.5–15.5 min of
+   shard from every PR; 6 job instances fewer; after F1 (D4).
+3. **C1 → F1**: C1 is the prerequisite for per-suite durations; F1 trims the 3–5 min shard spread.
+4. **F0, F4, F6, F7**: runner-minute hygiene (~26 job-minutes a run); they do not move the wall clock.
+5. **F3**: likely wall-clock negative until the build is shared without a serial job; reconsider after F1.
+
+## 6. Next
+
+1. **C1** now: it is self-contained, unblocks F1 and four later items, and its per-suite durations are
+   what F1 needs.
+2. **D3 and D4 decisions** (F5, F2), with §5 as the evidence. F2 after F1.
+3. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
    an unexplained line, then A0b (with the ≤ 10 ms redesign and the M6 test matrix).
-2. **C1**, if the wave order is relaxed: it is self-contained and unblocks four items.
-3. **One CI run's timings**, if `gh` becomes available: wave 2 stays blocked until then.
-4. Answer the open decisions above (A2 acceptance is the cheapest).
+4. Answer the A2 acceptance call (accept 8.4 s or split the root program).
