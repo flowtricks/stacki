@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'إدراج بيانات — خاصية مكوّن، حقل CMS',
   'props.binding.newProperty': 'خاصية {kind} جديدة',
   'props.binding.openDefinition': 'فتح الموضع الذي عُرِّف فيه {name}',
+  'props.binding.setValue': 'تعيين قيمة',
+  'props.binding.setValueTip': 'يكتب القيمة التي تختارها بدلاً من {expression}.',
   'props.bounds.accepts': 'يقبل {parts}',
   'props.bounds.greaterThan': 'أكبر من {min}',
   'props.bounds.lessThan': 'أقل من {max}',
@@ -260,6 +262,7 @@ export const messages = {
   'props.field.deprecatedNote': 'مهجور: {note}',
   'props.field.ignored': 'متجاهَل',
   'props.field.notSet': '(غير مضبوط)',
+  'props.field.optionsFrom': 'تستخدم الخيارات من {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'متجاوَز — انقر لإعادة الضبط، أو انقر مع ⌥ لإعادة الضبط فورًا',
   'props.field.publicAsIs': 'تُقدَّم الملفات الموجودة في public/ كما هي — استورد من src/assets لتحسينها.',

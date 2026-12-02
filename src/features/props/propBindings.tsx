@@ -14,6 +14,8 @@ import BindInput from './BindInput';
 import CodeBindInput, { partsHoldHoles } from './CodeBindInput';
 import { attributeLanguageOf, type AttributeLanguage } from '../../ui/attributeLanguage';
 import DataPicker from './DataPicker';
+import { BoundValueChoices } from './BoundValueChoices';
+import { boundValueChoices } from './boundValueModel';
 import { BindOverrideWaiting, pickerPaths, useBindOverride } from './bindOverride';
 import ExprInput from '../../ui/ExprInput';
 import { type FieldPosition, type Chip, type BindFieldProps } from './bindingTypes';
@@ -276,8 +278,12 @@ function BindFieldMenu({ state }: { readonly state: BindingViewState }) {
   return state.menu && <BindFieldMenuPopup state={state} menu={state.menu} />;
 }
 function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState; readonly menu: NonNullable<BindingViewState['menu']> }) {
-  const { bindContext, showInput, expr, pick, editTarget, editChip, editName, setMenu, setRaw } = state;
+  const translate = useTranslate();
+  const { bindContext, showInput, expr, pick, editTarget, editChip, editName, setMenu, setRaw, field, onLiteral } = state;
   const current = menu.chip ? chipPath(menu.chip) : showInput ? undefined : expr;
+  // The values the field's own control takes, above the data: the binding stays until one is picked.
+  const choices = onLiteral === undefined ? undefined : boundValueChoices(field, translate);
+  const written = state.value !== undefined && state.value.type !== 'bare' ? state.value.value : '';
   // A running app that answers `cms.bind` is asked first, as the field's dot and a loop's
   // Source ask (bindOverride.tsx); its path is picked as a row click would be, so a chip it
   // was opened on is repointed in place.
@@ -311,6 +317,19 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
           onEdit={editTarget ? editChip : undefined}
           editLabel={editTarget === 'file' ? `Open where ${editName} is defined` : `Edit ${editName}`}
           propSettings={bindContext?.newProp?.propSettings}
+          lead={
+            choices === undefined || onLiteral === undefined ? undefined : (
+              <BoundValueChoices
+                choices={choices}
+                expression={written}
+                forwardedFrom={field?.forwardedFrom}
+                onPick={(value) => {
+                  setMenu(undefined);
+                  onLiteral(value);
+                }}
+              />
+            )
+          }
           onWrite={() => {
             setMenu(undefined);
             setRaw(true);

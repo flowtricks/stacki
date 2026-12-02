@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'Veri ekle — bir bileşen prop’u, bir CMS alanı',
   'props.binding.newProperty': 'Yeni {kind} özelliği',
   'props.binding.openDefinition': '{name} öğesinin tanımlandığı yeri aç',
+  'props.binding.setValue': 'Bir değer ayarla',
+  'props.binding.setValueTip': 'Seçtiğiniz değeri {expression} yerine yazar.',
   'props.bounds.accepts': '{parts} kabul eder',
   'props.bounds.greaterThan': '{min} değerinden büyük',
   'props.bounds.lessThan': '{max} değerinden küçük',
@@ -263,6 +265,7 @@ export const messages = {
   'props.field.deprecatedNote': 'Kullanımdan kalkmış: {note}',
   'props.field.ignored': 'yok sayıldı',
   'props.field.notSet': '(ayarlanmadı)',
+  'props.field.optionsFrom': '{component} bileşenindeki seçenekleri kullanır.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'Geçersiz kılındı — sıfırlamak için tıklayın, ⌥ ile tıklamak hemen sıfırlar',
   'props.field.publicAsIs': 'public/ içindeki dosyalar olduğu gibi sunulur — optimize etmek için src/assets içinden içe aktarın.',

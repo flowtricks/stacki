@@ -18,6 +18,7 @@ import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
 import { defaultForConnectedValue, fitOfFieldType, type NewPropSeed } from './newPropModel';
 import { fieldTooltip } from '../../editor/propDocumentation';
+import { withForwardedNote } from './boundValueModel';
 import { isMediaName } from '../../editor/fieldNames';
 import { arrayItems } from './arrayValue';
 import { itemShapeOf } from './listItemShape';
@@ -103,7 +104,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
       {state.spreadView?.mark !== undefined && <SpreadMark mark={state.spreadView.mark} />}
       {/* The prop's own documentation — the comment above it in the
           component's `interface Props`. */}
-      <PropTip text={fieldTooltip(field.doc, state.deprecated, translate)} />
+      <PropTip text={withForwardedNote(fieldTooltip(field.doc, state.deprecated, translate), field.forwardedFrom, translate)} />
       {state.deprecated !== undefined && (
         <span
           className="prop-deprecated"

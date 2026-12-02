@@ -249,7 +249,11 @@ function buildPropNodes(
       children: shape,
     };
     // Rest props are whatever else the instance passes: no one value or default.
-    addUnique(props, destructure.kind === 'rest' ? node : withPropValue(node, prop, { field, defaultText: destructure.defaultText, instance }), seen);
+    addUnique(
+      props,
+      destructure.kind === 'rest' ? node : withForwardedOptions(withPropValue(node, prop, { field, defaultText: destructure.defaultText, instance }), field),
+      seen,
+    );
   }
   // A prop the file declares but destructures elsewhere (or reads off
   // Astro.props directly) is still a prop of this file.
@@ -261,21 +265,41 @@ function buildPropNodes(
       props,
       known(field.name) && sampleRecord
         ? sampleNode(field.name, field.name, sampleRecord[field.name], 0)
-        : withPropValue(
-            {
-              path: field.name,
-              key: field.name,
-              kind: field.shape && field.shapeIsList ? 'list' : field.type || 'prop',
-              preview: '',
-              children: shapeChildren(field, field.name),
-            },
-            field.name,
-            { field, defaultText: undefined, instance },
+        : withForwardedOptions(
+            withPropValue(
+              {
+                path: field.name,
+                key: field.name,
+                kind: field.shape && field.shapeIsList ? 'list' : field.type || 'prop',
+                preview: '',
+                children: shapeChildren(field, field.name),
+              },
+              field.name,
+              { field, defaultText: undefined, instance },
+            ),
+            field,
           ),
       seen,
     );
   }
   return props;
+}
+
+// The options shown in a row's detail line; a longer list ends in "…".
+const DETAIL_OPTIONS_MAX = 6;
+
+// A prop that takes its options from the component it is handed to says so
+// under its name, with the options: "From Section: light, dark, brand". Picking
+// where a value comes from is easier when the row says what values it holds.
+function withForwardedOptions(node: TreeNode, field: SchemaField | undefined): TreeNode {
+  const component = field?.forwardedFrom;
+  const options = field?.options ?? [];
+  if (component === undefined || options.length === 0) {
+    return node;
+  }
+  const shown = options.slice(0, DETAIL_OPTIONS_MAX).join(', ') + (options.length > DETAIL_OPTIONS_MAX ? ', …' : '');
+  assert(shown.length > 0, 'withForwardedOptions: a choice lists its options');
+  return { ...node, detailRef: messageRef('editor.dataTree.optionsFrom', { component, options: shown }) };
 }
 
 // What a prop with no known value shows in the value column. Its default

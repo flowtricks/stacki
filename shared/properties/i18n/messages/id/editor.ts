@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': 'tanpa item',
   'editor.dataTree.noSample': 'tanpa contoh',
   'editor.dataTree.notSet': 'belum diatur',
+  'editor.dataTree.optionsFrom': 'Dari {component}: {options}',
   'editor.dataTree.unbindable': '{name} adalah fungsi: panggil di frontmatter (const value = {name}(…)) dan ikat ke hasil yang dikembalikannya',
   'editor.extract.astroMember.component': 'Membaca Astro.{member} milik komponen induk, yang tidak dapat dilihat komponen baru.',
   'editor.extract.astroMember.page': 'Membaca Astro.{member} milik halaman ini, yang tidak dapat dilihat komponen baru.',

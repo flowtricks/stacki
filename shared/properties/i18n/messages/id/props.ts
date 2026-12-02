@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'Sisipkan data — prop komponen, bidang CMS',
   'props.binding.newProperty': 'Properti {kind} baru',
   'props.binding.openDefinition': 'Buka tempat {name} didefinisikan',
+  'props.binding.setValue': 'Atur nilai',
+  'props.binding.setValueTip': 'Menulis nilai yang Anda pilih sebagai pengganti {expression}.',
   'props.bounds.accepts': 'Menerima {parts}',
   'props.bounds.greaterThan': 'lebih besar dari {min}',
   'props.bounds.lessThan': 'kurang dari {max}',
@@ -262,6 +264,7 @@ export const messages = {
   'props.field.deprecatedNote': 'Usang: {note}',
   'props.field.ignored': 'diabaikan',
   'props.field.notSet': '(belum diatur)',
+  'props.field.optionsFrom': 'Menggunakan opsi dari {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'Ditimpa — klik untuk mengatur ulang, ⌥-klik mengatur ulang seketika',
   'props.field.publicAsIs': 'File di public/ disajikan apa adanya — impor dari src/assets untuk mengoptimalkan.',

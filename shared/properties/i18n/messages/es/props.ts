@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'Insertar datos: una propiedad del componente, un campo del CMS',
   'props.binding.newProperty': 'Nueva propiedad de {kind}',
   'props.binding.openDefinition': 'Abrir donde se define {name}',
+  'props.binding.setValue': 'Establecer un valor',
+  'props.binding.setValueTip': 'Escribe el valor que elijas en lugar de {expression}.',
   'props.bounds.accepts': 'Acepta {parts}',
   'props.bounds.greaterThan': 'mayor que {min}',
   'props.bounds.lessThan': 'menor que {max}',
@@ -263,6 +265,7 @@ export const messages = {
   'props.field.deprecatedNote': 'Obsoleta: {note}',
   'props.field.ignored': 'ignorada',
   'props.field.notSet': '(sin definir)',
+  'props.field.optionsFrom': 'Usa las opciones de {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'Anulado: haz clic para restablecer, ⌥-clic restablece al instante',
   'props.field.publicAsIs': 'Los archivos de public/ se sirven tal cual: impórtalos desde src/assets para optimizarlos.',

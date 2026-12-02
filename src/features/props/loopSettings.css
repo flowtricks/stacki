@@ -1149,6 +1149,40 @@
   padding: 4px 4px 0;
   flex-shrink: 0;
 }
+/* A bound field's own values above its data (BoundValueChoices.tsx): a dim
+   heading and the values as filled buttons that wrap, one click each. */
+.dp-values {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 6px 6px;
+}
+.dp-values-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.dp-values-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dp-value {
+  height: 22px;
+  padding-block: 0;
+  padding-inline: 8px;
+  border: none;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.dp-value:hover {
+  background: var(--bg-active);
+}
 /* The picker's first row in a component: a new prop for this field. */
 .dp-new-prop {
   display: flex;

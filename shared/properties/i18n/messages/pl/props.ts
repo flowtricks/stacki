@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'Wstaw dane — właściwość komponentu, pole CMS',
   'props.binding.newProperty': 'Nowa właściwość: {kind}',
   'props.binding.openDefinition': 'Otwórz miejsce, w którym zdefiniowano {name}',
+  'props.binding.setValue': 'Ustaw wartość',
+  'props.binding.setValueTip': 'Wpisuje wybraną wartość w miejsce {expression}.',
   'props.bounds.accepts': 'Dozwolone: {parts}',
   'props.bounds.greaterThan': 'większe niż {min}',
   'props.bounds.lessThan': 'mniejsze niż {max}',
@@ -262,6 +264,7 @@ export const messages = {
   'props.field.deprecatedNote': 'Przestarzałe: {note}',
   'props.field.ignored': 'ignorowane',
   'props.field.notSet': '(nie ustawiono)',
+  'props.field.optionsFrom': 'Używa opcji z {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'Nadpisane — kliknij, aby zresetować, ⌥-kliknięcie resetuje od razu',
   'props.field.publicAsIs': 'Pliki w public/ są serwowane bez zmian — zaimportuj z src/assets, aby je zoptymalizować.',

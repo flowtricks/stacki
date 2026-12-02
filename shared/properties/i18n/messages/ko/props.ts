@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': '데이터 삽입 — 컴포넌트 prop, CMS 필드',
   'props.binding.newProperty': '새 {kind} 속성',
   'props.binding.openDefinition': '{name}이(가) 정의된 곳 열기',
+  'props.binding.setValue': '값 설정',
+  'props.binding.setValueTip': '선택한 값을 {expression} 대신 입력합니다.',
   'props.bounds.accepts': '허용: {parts}',
   'props.bounds.greaterThan': '{min} 초과',
   'props.bounds.lessThan': '{max} 미만',
@@ -262,6 +264,7 @@ export const messages = {
   'props.field.deprecatedNote': '사용 중단됨: {note}',
   'props.field.ignored': '무시됨',
   'props.field.notSet': '(설정 안 됨)',
+  'props.field.optionsFrom': '{component}의 옵션을 사용합니다.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': '재정의됨 — 클릭하여 초기화, ⌥-클릭하면 바로 초기화',
   'props.field.publicAsIs': 'public/의 파일은 그대로 제공됩니다. 최적화하려면 src/assets에서 import하세요.',

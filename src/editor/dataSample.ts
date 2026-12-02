@@ -317,6 +317,8 @@ export interface TreeNode {
   note?: string;
   /** `note` as a reference the picker translates. */
   noteRef?: TypedMessageRef | undefined;
+  /** A muted line under the name, as a reference the picker translates: the values a prop takes from the component it is handed to. */
+  detailRef?: TypedMessageRef | undefined;
   /**
    * A data file export written as a list but computed (`[...a, ...b]`): it is a list,
    * and its items are known only to the code. The loop's Source menu lists it, disabled.

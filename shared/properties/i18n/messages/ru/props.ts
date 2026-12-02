@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'Вставить данные — свойство компонента, поле CMS',
   'props.binding.newProperty': 'Новое свойство ({kind})',
   'props.binding.openDefinition': 'Открыть место, где определено {name}',
+  'props.binding.setValue': 'Задать значение',
+  'props.binding.setValueTip': 'Записывает выбранное значение вместо {expression}.',
   'props.bounds.accepts': 'Допустимо: {parts}',
   'props.bounds.greaterThan': 'больше {min}',
   'props.bounds.lessThan': 'меньше {max}',
@@ -262,6 +264,7 @@ export const messages = {
   'props.field.deprecatedNote': 'Устарело: {note}',
   'props.field.ignored': 'игнорируется',
   'props.field.notSet': '(не задано)',
+  'props.field.optionsFrom': 'Использует варианты из {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'Переопределено — нажмите, чтобы сбросить, ⌥-щелчок сбрасывает сразу',
   'props.field.publicAsIs': 'Файлы из public/ отдаются как есть — импортируйте из src/assets, чтобы оптимизировать.',
