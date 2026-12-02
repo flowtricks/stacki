@@ -44,24 +44,44 @@ it is the site's own code and is shown read-only.
 
 ## The panels
 
-One status line says how the site makes the file (`Made by code`, `Made by @astrojs/sitemap · 7 pages`,
-`From public/robots.txt`), with one tip holding everything else: what the file is for, where it is made, the
-notes (a conflict, no site address, Cloudflare...) and what code decides. Its mark turns amber when a note needs
-a look. A quiet tag says where a result made by code came from. Nothing else is a badge.
+One status line says what makes the file (its icon and name: `Made by @astrojs/sitemap · 7 pages`), with one tip
+holding everything else: what the file is for, where it is made, the notes (a conflict, no site address,
+Cloudflare...) and what code decides. Its mark turns amber when a note needs a look. `{}` and a `⋯` end the line;
+the `⋯` holds the quiet tools (Refresh, Start the preview, Open the code).
 
-The sitemap's page list is the main thing. Every row says whether the page is in the sitemap: a switch where
-the setup lets it be changed safely (a plain XML file, or the managed settings), plain words otherwise
-(`In sitemap`, `Left out`, `Set by code`), and why in the row's tip. Folders carry their count; a file that makes
-many pages (`[slug].astro`) is one row, `Made from your Vets collection · 4 pages`, opening onto its pages when
-the running preview or a build knows them. `All / In sitemap / Left out` appears once something is left out.
-`Manage this list here` (the managed settings) is a quiet button, offered only where astro.config can take it
-without touching the site's own code. How often pages change and how important they are sit under a folded
-`Advanced`, only where they can be changed.
+For a file made by code, the line under it holds one pill and one button (`src/ui/seo/generatedHeader.tsx`):
+
+| Part | Says |
+|---|---|
+| Pill | What is shown: `Live`, `Preview`, `Approximate`, `Built result · 2 minutes ago` (with a tick), `Last build, 3 days ago`; its tip explains it. Where several versions can be shown the pill opens a menu headed `Showing`. A build that no longer matches the project (its revision or pages changed) adds a quiet `Out of date`. |
+| Build button (`buildStep.ts`) | `Build to see the exact result` before a build (blue when the list is an estimate or nothing can be shown), `Building…` while it runs (off, pulsing), `Rebuild` after (blue once out of date). A failed build is a toast and the button goes back to where it was. |
+
+A build made here is kept over later reads (the host only knows the preview and the output folder) until the
+preview's live answer arrives or another build replaces it.
+
+The sitemap's page list is the main thing. A summary line counts the pages (`22 pages · 3 from content · 1 built on
+each visit · 2 left out · 1 added by hand`); each count is a chip that filters the list. Rows are named as the Pages
+panel names them (`pageDisplayLabel`), with the address quiet beside; `Paths` shows addresses only, remembered per
+project in the browser. Each row leads with the icon of its kind (page, homepage, folder, content collection, link
+for an address added by hand) and carries a mark only where it differs: the server icon for a page built on each
+visit, the eye-off icon (and a dimmed row) for a page not in the sitemap, `Not a page here` for an address no page
+makes. What holds for every page (`Set by code`) is said once beside the heading. Pages made from content are one
+row each, `Locations (from content) · 3 pages`, folded until opened. Hover or keyboard focus shows a row's actions:
+open the page (Pages panel and canvas), copy its address, leave it out or list it again where the setup allows,
+remove an address added by hand. A search keeps the tree and marks what matched. Rows are drawn 200 at a time with
+`Show more`. Titles, the server mark and Open page come from Desktop's scan (`SitemapEditor`'s `pages`); hosted
+Studio passes none, so its rows show paths.
+
+`Choose pages here` (the managed settings) is a quiet button by the heading, offered only where astro.config can take
+it without touching the site's own code; its tip says it adds a few lines to astro.config and keeps the choices in
+`src/sitemap.settings.json`. How often pages change and how important they are sit under a folded `Advanced`, as
+flat rows, only where they can be changed.
 
 ## Made by code: what it produces
 
 When code makes the file, the panel shows what it produces, drawn as the editor draws a plain file with every
-control read only; `{}` shows the file's text and `Open the code` opens its source in Files.
+control read only; `{}` shows the file's text and `Open the code` (in the `⋯`) opens its source in Files. A sitemap
+result is held against the project's pages: an address no page makes and a page the result does not list are marked.
 
 | How the file is made | What is shown | Tag |
 |---|---|---|
@@ -69,11 +89,11 @@ control read only; `{}` shows the file's text and `Open the code` opens its sour
 | `astro-robots-txt` with plain options | Its file, worked out from the options | Preview |
 | `@astrojs/sitemap` | The editor's page list, worked out from the pages | Preview, or Approximate when code changes the list |
 | Another sitemap integration (`astro-sitemap`...) | The static pages at the site's address | Approximate |
-| A build the person asks for | `astro build` of a copy of the project in a temporary folder outside it; node_modules is linked, `dist/` and adapter folders are never touched, the folder is removed however it ends; bounded, cancellable from its toast | Built just now |
-| The output folder from an earlier build | Offered beside the others in a picker, never instead of them unless nothing else can be shown | Last build, with its age |
+| A build the person asks for | `astro build` of a copy of the project in a temporary folder outside it; node_modules is linked, `dist/` and adapter folders are never touched, the folder is removed however it ends; bounded, cancellable from its toast | Built result, with its age |
+| The output folder from an earlier build | Offered beside the others from the pill's `Showing` menu, never instead of them unless nothing else can be shown | Last build, with its age |
 
-Refresh asks again; so does a saved file, coming back to the window, and the preview starting, stopping or
-restarting. While the preview is stopped, Refresh is off with the reason in its tip, and `Start the preview` runs
+Refresh (in the `⋯`) asks again; so does a saved file, coming back to the window, and the preview starting, stopping
+or restarting. While the preview is stopped, Refresh is off with the reason in its tip, and `Start the preview` runs
 the canvas's own restart. Failures are toasts, said once. The one empty state left is `Nothing to show yet`,
 when the preview is stopped and nothing else can show the file.
 

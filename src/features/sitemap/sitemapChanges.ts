@@ -5,12 +5,16 @@ import type { useTranslate } from '../../lib/i18n/useTranslate';
 import type { SeoHost } from '../../lib/seoHost';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import type { SeoEditor } from '../../ui/seo/useSeoEditor';
+import type { ScanPage } from '../../../shared/properties/projectScan';
+import type { PageFacts } from './sitemapFacts';
 import { pathOf, type PageItem } from './sitemapTree';
 
 export interface SitemapContext {
   readonly host: SeoHost;
   readonly editor: SeoEditor<SitemapState>;
   readonly state: SitemapState;
+  /** What the Pages panel knows of each page, and how to show one there; none where the host has no scan. */
+  readonly pages: { readonly facts: PageFacts; readonly open: ((page: ScanPage) => void) | undefined };
 }
 
 export function sendSitemap(context: SitemapContext, edit: SitemapEdit, shown?: (state: SitemapState) => SitemapState): Promise<boolean> {

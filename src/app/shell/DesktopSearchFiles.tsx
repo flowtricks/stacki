@@ -3,7 +3,7 @@
 // not import each other.
 import { useMemo, useRef } from 'react';
 import RobotsEditor from '../../features/robots/RobotsEditor';
-import SitemapEditor from '../../features/sitemap/SitemapEditor';
+import SitemapEditor, { type SitemapPagesLink } from '../../features/sitemap/SitemapEditor';
 import { desktopSeoHost } from '../../ipc/seoBridge';
 import { restartPreview } from '../../features/preview/previewSupervisorBus';
 import type { SeoUndo } from '../../lib/seoHost';
@@ -16,7 +16,10 @@ export function DesktopSearchFiles({
   record,
   previewKey,
   onOpenFile,
+  pages,
 }: {
+  /** The Pages panel's pages and how to show one there, for the sitemap's titles, marks and Open page. */
+  readonly pages: SitemapPagesLink;
   readonly previewKey: string;
   readonly onOpenFile: ((file: string) => void) | undefined;
   readonly view: 'robots' | 'sitemap';
@@ -45,5 +48,5 @@ export function DesktopSearchFiles({
       }),
     [projectPath, write, code, previewKey, canOpen],
   );
-  return view === 'robots' ? <RobotsEditor host={host} /> : <SitemapEditor host={host} />;
+  return view === 'robots' ? <RobotsEditor host={host} /> : <SitemapEditor host={host} pages={pages} />;
 }

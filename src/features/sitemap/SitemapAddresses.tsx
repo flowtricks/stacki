@@ -10,6 +10,8 @@ export function SitemapAddresses(props: {
   readonly title: string;
   readonly help?: string;
   readonly urls: readonly string[];
+  /** `in-pages`: the addresses are rows of the page list, so this section is only the field to add one. */
+  readonly listed?: 'here' | 'in-pages';
   /** Undefined: the list is shown and cannot be changed here. */
   readonly change: { readonly add: (url: string) => void; readonly remove: (url: string) => void } | undefined;
   readonly details?: (url: string) => ReactNode;
@@ -18,7 +20,7 @@ export function SitemapAddresses(props: {
   const { change } = props;
   return (
     <SeoSection title={props.title} {...(props.help === undefined ? {} : { help: props.help })}>
-      {props.urls.length === 0 && <div className="seo-empty-line">{translate('seo.sitemap.extra.empty')}</div>}
+      {props.urls.length === 0 && props.listed !== 'in-pages' && <div className="seo-empty-line">{translate('seo.sitemap.extra.empty')}</div>}
       {props.urls.map((url) => (
         <div className="seo-card" key={url}>
           <div className="seo-row">

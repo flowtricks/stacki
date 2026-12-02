@@ -2,24 +2,89 @@
 // preview (with each file that makes many pages grouped under what it is made from, and its pages when the
 // running preview or a build knows them), or the addresses of a sitemap file made by code. Pure, so each row's
 // state and reason is testable without a screen.
-import type { IntegrationView } from '../../../shared/properties/seo/seoContract';
+import type { IntegrationView, SeoPage } from '../../../shared/properties/seo/seoContract';
 import type { GeneratedResult, GeneratedRoute } from '../../../shared/properties/seo/seoGenerated';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
-import { isLeftOut, ruleCovers } from '../../../shared/properties/seo/sitemap/sitemapRules';
+import { isLeftOut, ruleCovers, rulePath } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { routeMatcher } from '../../../shared/properties/seo/sitemap/sitemapRoutes';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
 import { assert } from '../../../shared/core/assert';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { pathOf, type PageItem } from './sitemapTree';
 
-export type PageFilter = 'all' | 'in' | 'out';
+/** The summary's chips, each a filter of the list. */
+export const PAGE_FILTERS = ['all', 'content', 'server', 'out', 'extra'] as const;
+export type PageFilter = (typeof PAGE_FILTERS)[number];
+
+function keeps(item: PageItem, filter: Exclude<PageFilter, 'all'>): boolean {
+  switch (filter) {
+    case 'content':
+      return item.kind === 'dynamic';
+    case 'server':
+      return item.server === true || (item.route?.pages ?? []).some((page) => page.server === true);
+    case 'out':
+      return item.listed === 'out' || (item.route?.pages ?? []).some((page) => page.listed === 'out');
+    case 'extra':
+      return item.origin === 'extra';
+    default: {
+      const exhaustive: never = filter;
+      return exhaustive;
+    }
+  }
+}
 
 /** The pages a filter keeps; a file that makes many pages stays while any of its pages does. */
 export function filterItems(items: readonly PageItem[], filter: PageFilter): readonly PageItem[] {
   if (filter === 'all') {
     return items;
   }
-  return items.filter((item) => item.listed === filter || (item.route?.pages ?? []).some((page) => page.listed === filter));
+  const kept = items.filter((item) => keeps(item, filter));
+  assert(kept.length <= items.length, 'A filter only takes pages away');
+  return kept;
+}
+
+/** How many pages a row stands for: one, or for a file that makes many, its known pages or its count. */
+function pagesIn(item: PageItem): number {
+  if (item.kind !== 'dynamic') {
+    return 1;
+  }
+  const pages = item.route?.pages ?? [];
+  return pages.length > 0 ? pages.length : (item.route?.total ?? 0);
+}
+
+export interface PageSummary {
+  readonly all: number;
+  readonly content: number;
+  readonly server: number;
+  readonly out: number;
+  readonly extra: number;
+}
+
+/** The counts the summary line shows, in pages (a file that makes many counts each of them). */
+export function summaryOf(items: readonly PageItem[]): PageSummary {
+  let all = 0;
+  let content = 0;
+  let server = 0;
+  let extra = 0;
+  for (const item of items) {
+    const count = pagesIn(item);
+    all += count;
+    if (item.kind === 'dynamic') {
+      content += count;
+    }
+    if (item.server === true) {
+      server += count;
+    } else {
+      server += (item.route?.pages ?? []).filter((page) => page.server === true).length;
+    }
+    if (item.origin === 'extra') {
+      extra += 1;
+    }
+  }
+  const summary = { all, content, server, out: leftOutCount(items), extra };
+  assert(summary.content <= summary.all, 'Pages from content are among all pages');
+  assert(summary.extra <= summary.all, 'Addresses added by hand are among all pages');
+  return summary;
 }
 
 /** How many pages the sitemap lists: each listed page, and the known pages of each file that makes many. */
@@ -105,7 +170,14 @@ function pagesOfRoute(
   return known.slice(0, SEO_LIMITS.routePathsMax).map((each) => {
     const path = pathOf(each);
     const state = listed(path);
-    return { path, url: addressOf(context.site, each), listed: state, kind: 'page', why: reasonOf(translate, view, { path, listed: state, noindex: false }) };
+    return {
+      path,
+      url: addressOf(context.site, each),
+      listed: state,
+      kind: 'page',
+      fromRoute: true,
+      why: reasonOf(translate, view, { path, listed: state, noindex: false }),
+    };
   });
 }
 
@@ -113,21 +185,22 @@ function pagesOfRoute(
 export function previewItems(translate: Translator, context: PreviewContext): readonly PageItem[] {
   const items: PageItem[] = [];
   for (const row of context.view.preview) {
+    const path = pathOf(row.url);
     if (row.from === 'extra') {
+      items.push({ path, url: row.url, listed: 'in', kind: 'page', origin: 'extra', why: translate('seo.sitemap.why.extra') });
       continue;
     }
-    const path = pathOf(row.url);
     if (row.from === 'dynamic') {
       const found = context.routes.find((route) => route.path === row.path || pathOf(route.path) === path);
       const pages = pagesOfRoute(translate, context, { path: row.path, found });
       const label =
-        found?.collection === undefined ? translate('seo.sitemap.madeFromFile') : translate('seo.sitemap.madeFrom', { name: titleCase(found.collection) });
+        found?.collection === undefined ? translate('seo.sitemap.madeFromFile') : translate('seo.sitemap.fromContent', { name: titleCase(found.collection) });
       const total = found?.total ?? (pages.length > 0 ? pages.length : undefined);
       items.push({ path, url: row.url, listed: 'unknown', kind: 'dynamic', why: translate('seo.sitemap.why.dynamic'), route: { label, total, pages } });
       continue;
     }
     const noindex = context.noindex.has(row.path) || context.noindex.has(path);
-    items.push({ path, url: row.url, listed: row.state, kind: 'page', why: reasonOf(translate, context.view, { path, listed: row.state, noindex }) });
+    items.push({ path, url: row.url, listed: row.state, kind: 'page', noindex, why: reasonOf(translate, context.view, { path, listed: row.state, noindex }) });
   }
   assert(items.length <= context.view.preview.length, 'Each row comes from one preview row');
   return items;
@@ -182,4 +255,71 @@ export function resultItems(result: GeneratedResult): ResultRows {
 /** Every address a result lists, to find the pages of files that make many. */
 export function resultUrls(result: GeneratedResult | undefined): readonly string[] {
   return result === undefined ? [] : resultItems(result).items.map((item) => item.url);
+}
+
+/**
+ * Where every page of the list stands, when they all stand in the same place that is not plainly "listed": the
+ * list says it once (its heading's note) instead of on every row. Undefined when the rows differ or are listed.
+ */
+export function sharedState(items: readonly PageItem[]): 'unknown' | undefined {
+  const pages = items.flatMap((item) => (item.kind === 'dynamic' ? (item.route?.pages ?? []) : [item]));
+  if (pages.length === 0) {
+    return undefined;
+  }
+  return pages.every((page) => page.listed === 'unknown') ? 'unknown' : undefined;
+}
+
+/** The path as the file writes it (a closing slash kept), for a row of a result. */
+export function writtenPath(url: string): string {
+  try {
+    const pathname = new URL(url).pathname;
+    return pathname === '' ? '/' : decodeURI(pathname);
+  } catch {
+    return url;
+  }
+}
+
+// Astro never lists its error pages, and neither does @astrojs/sitemap; a sitemap without them is not missing them.
+const ERROR_PAGES: ReadonlySet<string> = new Set(['/404', '/500']);
+
+/**
+ * A result's addresses held against the project's own pages: an address no page or file of the project makes is
+ * marked `result-only`, and each plain page the result does not list is added, left out, as `pages-only`. Pages
+ * made from content are matched by their file's route and marked as made from content. Bounded by the shown entries.
+ */
+export function comparedItems(
+  translate: Translator,
+  input: { readonly items: readonly PageItem[]; readonly pages: readonly SeoPage[]; readonly site: string | undefined },
+): readonly PageItem[] {
+  const plain = new Set(input.pages.filter((page) => page.kind === 'page').map((page) => rulePath(page.path)));
+  // An empty result is its own empty state, not a list of every page it misses.
+  if (plain.size === 0 || input.items.length === 0) {
+    return input.items;
+  }
+  const routes = input.pages.filter((page) => page.kind === 'dynamic').map((page) => routeMatcher(page.path));
+  const listed = new Set(input.items.map((item) => item.path));
+  const marked = input.items.map((item): PageItem => {
+    if (plain.has(item.path)) {
+      return item;
+    }
+    if (routes.some((matches) => matches(item.path))) {
+      return { ...item, fromRoute: true };
+    }
+    return { ...item, compared: 'result-only', why: translate('seo.sitemap.why.resultOnly') };
+  });
+  const missing = [...plain]
+    .filter((path) => !listed.has(path) && !ERROR_PAGES.has(path))
+    .slice(0, Math.max(0, SEO_LIMITS.entriesShownMax - marked.length))
+    .map((path): PageItem => ({
+      path,
+      url: addressOf(input.site, path),
+      listed: 'out',
+      kind: 'page',
+      compared: 'pages-only',
+      why: translate('seo.sitemap.why.pagesOnly'),
+    }));
+  const all = [...marked, ...missing];
+  assert(all.length <= Math.max(SEO_LIMITS.entriesShownMax, input.items.length), 'The compared list stays within the shown entries');
+  assert(all.length >= input.items.length, 'Every address of the result keeps its row');
+  return all;
 }

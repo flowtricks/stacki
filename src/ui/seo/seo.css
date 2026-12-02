@@ -35,6 +35,9 @@
   color: var(--text-dim);
   font-size: 11.5px;
 }
+.seo-heading .tip-anchor {
+  display: inline-flex;
+}
 .seo-code-toggle {
   display: inline-flex;
   flex: 0 0 auto;
@@ -243,24 +246,12 @@ input.seo-commit {
   height: 100%;
 }
 
-/* The status line's quiet tag: where a result made by code came from. */
-.seo-tag {
+/* What makes the file, as a small mark before the status line. */
+.seo-source-icon {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  max-width: 100%;
-  padding: 1px 7px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.seo-tag-warn {
-  background: color-mix(in srgb, #f5a623 18%, transparent);
-  color: var(--text);
+  color: var(--text-faint);
 }
 .seo-status-tip {
   display: inline-flex;
@@ -268,15 +259,107 @@ input.seo-commit {
 .seo-status-warn .settings-info {
   color: #f5a623;
 }
-.seo-generated-actions .seo-button {
+
+/* The line under the status: the pill saying what is shown, and the one action that fits, at its end. */
+.seo-head-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.seo-pills {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.seo-tag-anchor {
+  min-width: 0;
+  max-width: 100%;
+}
+.seo-pill {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.seo-pill-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seo-pill svg {
+  flex: 0 0 auto;
+}
+.seo-pill[data-seo-tag='built'] svg:first-child {
+  color: var(--green);
+}
+.seo-pill-switch:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.seo-pill-warn {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: var(--text);
+}
+.seo-pill-quiet {
+  background: transparent;
+  color: var(--text-faint);
+}
+.seo-build-anchor {
+  margin-inline-start: auto;
+}
+.seo-build {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 26px;
+  padding-block: 2px;
+  font-size: 11.5px;
 }
-.seo-generated-actions .dd-trigger.seo-result-picker {
-  flex: 0 1 160px;
-  width: 160px;
-  min-width: 0;
+/* A build on its way: the button itself breathes; no spinner and no words elsewhere. */
+.seo-build-busy {
+  animation: seo-build-pulse 1.4s ease-in-out infinite;
+}
+.seo-build-busy.primary,
+.seo-build-busy.primary:disabled {
+  background: var(--accent);
+  color: #fff;
+}
+@keyframes seo-build-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-build-busy {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+.seo-section-note {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 400;
 }
 .seo-generated-view {
   display: flex;

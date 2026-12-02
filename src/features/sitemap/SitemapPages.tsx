@@ -1,213 +1,148 @@
-// The sitemap's pages: the one thing the editor is about. Each row is a page address and whether the sitemap
-// lists it: a switch where the setup lets it be changed safely, plain words otherwise, and why in the row's tip
-// (no mark on every row). Folders group pages with their count and one switch for all they hold. A file that
-// makes many pages is one row saying what they are made from and how many, opening onto its pages when they
-// are known. A search, and All / In sitemap / Left out when some pages are left out.
+// The sitemap's pages: the one thing the editor is about. One summary line counts them in plain words ("22 pages ·
+// 3 from content · 1 built on each visit · 2 left out"), each count a chip that filters the list. Below it, a
+// compact tree (PageRows.tsx): folders with their count, pages named as the Pages panel names them, and each file
+// that makes many pages from content under its collection, folded until opened. What holds for every page ("Set by
+// code") is said once, beside the heading, never on each row. A search keeps the tree and marks what matched. Rows
+// are drawn a step at a time (ROWS_STEP), with "Show more" below, so a site of thousands of addresses never draws
+// them all at once.
 import { useMemo, useState, type ReactNode } from 'react';
+import { assert } from '../../../shared/core/assert';
+import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { ChevronDownIcon, ChevronRightIcon, PencilIcon } from '../../ui/Icons';
-import { SegmentedTabs } from '../../ui/SegmentedTabs';
-import { Switch } from '../../ui/Switch';
+import { EmptyState } from '../../ui/EmptyState';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoSection } from '../../ui/seo/SeoFrame';
-import { filterItems, leftOutCount, listedCount, type PageFilter } from './sitemapRows';
-import { folderState, treeRows, visibleRows, type FolderRow, type PageItem, type PageRow, type TreeRow } from './sitemapTree';
+import { FolderLine, PageLine, RouteLine, ShowMore, type RowNames, type RowTools } from './PageRows';
+import { NO_FACTS, type PageFacts } from './sitemapFacts';
+import { filterItems, sharedState, summaryOf, type PageFilter, type PageSummary } from './sitemapRows';
+import { SitemapIcon } from './SitemapStart';
+import { treeRows, visibleRows, type PageItem, type TreeRow } from './sitemapTree';
 
-const ROWS_SHOWN_MAX = 300;
+/** Rows drawn at a time; each "Show more" draws this many again. */
+export const ROWS_STEP = 200;
 /** A site with more pages than this opens with its folders closed. */
 const OPEN_FOLDERS_PAGES_MAX = 40;
 const SEARCH_PAGES_MIN = 8;
+const NAMES_KEY = 'stacki.sitemap.names';
 
 export interface SitemapPagesProps {
   readonly items: readonly PageItem[];
   readonly base: string;
-  /** Undefined: the pages cannot be chosen here, and each row says where it stands. */
-  readonly choose:
-    | {
-        readonly page: (page: PageItem, list: boolean) => void;
-        readonly folder: (row: FolderRow, list: boolean) => void;
-        /** Why a page's own switch does nothing: its folder holds it out. */
-        readonly lockedBy: (page: PageItem) => string | undefined;
-      }
-    | undefined;
+  readonly choose: RowTools['choose'];
   /** More about one listed page (a static entry's details), opened from its row. */
   readonly details?: (page: PageItem) => ReactNode;
+  /** What the Pages panel knows of each page (titles, built on each visit); none in a host without the scan. */
+  readonly facts?: PageFacts;
+  readonly openPage?: RowTools['openPage'];
+  readonly remove?: RowTools['remove'];
+  /** Names the project, so titles or paths is remembered for it. */
+  readonly project?: string;
+  /** A quiet button beside the heading (Choose pages here). */
   readonly action?: ReactNode;
 }
 
-function indent(depth: number): { readonly paddingInlineStart: string } {
-  return { paddingInlineStart: `${depth * 14}px` };
-}
+const CHIPS: readonly { readonly filter: PageFilter; readonly words: MessageKey }[] = [
+  { filter: 'all', words: 'seo.sitemap.pageCount' },
+  { filter: 'content', words: 'seo.sitemap.summary.content' },
+  { filter: 'server', words: 'seo.sitemap.summary.server' },
+  { filter: 'out', words: 'seo.sitemap.summary.out' },
+  { filter: 'extra', words: 'seo.sitemap.summary.extra' },
+];
 
-function FolderLine(props: { readonly row: FolderRow; readonly open: boolean; readonly onToggle: () => void; readonly choose: SitemapPagesProps['choose'] }) {
-  const translate = useTranslate();
-  const { row, choose } = props;
-  const state = folderState(row.pages);
-  const name = `${row.path}/`;
-  return (
-    <div className="seo-row sitemap-row sitemap-folder" style={indent(row.depth)} data-sitemap-folder={row.path}>
-      <button type="button" className="seo-icon-button" aria-expanded={props.open} aria-label={name} onClick={props.onToggle}>
-        {props.open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
-      </button>
-      <span className="seo-row-name" title={name}>
-        <span className="seo-row-text">{name}</span>
-        <span className="sitemap-count">{row.pages.length}</span>
-      </span>
-      {choose !== undefined && state !== 'unknown' && (
-        <Switch
-          label={translate('seo.sitemap.folder', { name })}
-          checked={state === 'in'}
-          mixed={state === 'mixed'}
-          onToggle={() => choose.folder(row, state !== 'in')}
-        />
-      )}
-    </div>
-  );
-}
-
-/** Where a page stands, in words, for a row whose switch is not offered. */
-function StateWords({ page }: { readonly page: PageItem }) {
-  const translate = useTranslate();
-  const words =
-    page.listed === 'in' ? translate('seo.sitemap.state.in') : page.listed === 'out' ? translate('seo.sitemap.state.out') : translate('seo.sitemap.state.code');
-  return <span className={`sitemap-state sitemap-state-${page.listed}`}>{words}</span>;
-}
-
-function PageLine(props: { readonly row: PageRow; readonly choose: SitemapPagesProps['choose']; readonly details: SitemapPagesProps['details'] }) {
-  const translate = useTranslate();
-  const [open, setOpen] = useState(false);
-  const { page, depth } = props.row;
-  const { choose, details } = props;
-  const locked = choose?.lockedBy(page);
-  const switchable = choose !== undefined && page.listed !== 'unknown';
-  const more = details !== undefined && page.listed === 'in';
-  const tip = locked === undefined ? page.why : translate('seo.sitemap.why.folder');
-  return (
-    <>
-      <TipAnchor text={tip}>
-        <div
-          className={page.listed === 'out' ? 'seo-row sitemap-row sitemap-out' : 'seo-row sitemap-row'}
-          style={indent(depth)}
-          data-sitemap-path={page.path}
-          data-sitemap-state={page.listed}
-        >
-          <span className="sitemap-gutter" aria-hidden="true" />
-          <span className="seo-row-name">
-            <span className="seo-row-text">{page.path}</span>
-            {page.hints !== undefined && <span className="sitemap-hints">{page.hints}</span>}
-          </span>
-          {more && (
-            <button
-              type="button"
-              className="seo-icon-button"
-              aria-expanded={open}
-              aria-label={translate('seo.sitemap.details', { name: page.path })}
-              onClick={() => setOpen(!open)}
-            >
-              <PencilIcon size={12} />
-            </button>
-          )}
-          {switchable ? (
-            <Switch
-              label={translate('seo.sitemap.include', { name: page.path })}
-              checked={page.listed === 'in'}
-              disabled={locked !== undefined}
-              onToggle={() => choose.page(page, page.listed !== 'in')}
-            />
-          ) : (
-            // Every address of a file as it came out is listed; its rows need no words saying so.
-            (page.listed !== 'in' || page.why !== undefined) && <StateWords page={page} />
-          )}
-        </div>
-      </TipAnchor>
-      {more && open && details(page)}
-    </>
-  );
-}
-
-// A file that makes many pages: what they are made from and how many, opening onto them when they are known.
-function RouteLine(props: { readonly row: PageRow }) {
-  const translate = useTranslate();
-  const [open, setOpen] = useState(false);
-  const { page, depth } = props.row;
-  const route = page.route;
-  const pages = route?.pages ?? [];
-  const total = route?.total;
-  return (
-    <>
-      <TipAnchor text={translate('seo.sitemap.routeHelp', { path: page.path })}>
-        <div className="seo-row sitemap-row sitemap-route" style={indent(depth)} data-sitemap-route={page.path}>
-          {pages.length > 0 ? (
-            <button
-              type="button"
-              className="seo-icon-button"
-              aria-expanded={open}
-              aria-label={translate('seo.sitemap.routeOpen', { name: route?.label ?? page.path })}
-              onClick={() => setOpen(!open)}
-            >
-              {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
-            </button>
-          ) : (
-            <span className="sitemap-gutter" aria-hidden="true" />
-          )}
-          <span className="seo-row-name">
-            <span className="seo-row-text">{route?.label ?? page.path}</span>
-          </span>
-          <span className="sitemap-count">
-            {total === undefined ? translate('seo.sitemap.routeUnknown') : translate('seo.sitemap.routeCount', { count: total })}
-          </span>
-        </div>
-      </TipAnchor>
-      {open &&
-        pages.slice(0, ROWS_SHOWN_MAX).map((each) => (
-          <TipAnchor key={each.url} text={each.why}>
-            <div className="seo-row sitemap-row sitemap-route-page" style={indent(depth + 1)} data-sitemap-path={each.path} data-sitemap-state={each.listed}>
-              <span className="sitemap-gutter" aria-hidden="true" />
-              <span className="seo-row-name">
-                <span className="seo-row-text">{each.path}</span>
-              </span>
-              <StateWords page={each} />
-            </div>
-          </TipAnchor>
-        ))}
-    </>
-  );
-}
-
-function PageFilters({
-  items,
+/** The summary line: every count above nothing, each a chip that filters the list (a second click shows all). */
+function Summary({
+  summary,
   filter,
   onFilter,
 }: {
-  readonly items: readonly PageItem[];
+  readonly summary: PageSummary;
   readonly filter: PageFilter;
   readonly onFilter: (filter: PageFilter) => void;
 }) {
   const translate = useTranslate();
-  // Pages, not rows: a file that makes many pages counts each of them.
-  const counts = { in: listedCount(items), out: leftOutCount(items) };
   return (
-    <SegmentedTabs<PageFilter>
-      label={translate('seo.sitemap.filter')}
-      value={filter}
-      onPick={onFilter}
-      className={{ track: 'sitemap-filter' }}
-      tabs={[
-        { value: 'all', label: translate('seo.sitemap.filter.all') },
-        { value: 'in', label: translate('seo.sitemap.filter.in'), badge: String(counts.in) },
-        { value: 'out', label: translate('seo.sitemap.filter.out'), badge: String(counts.out) },
-      ]}
-    />
+    <div className="sitemap-summary" role="group" aria-label={translate('seo.sitemap.filter')} data-sitemap-summary>
+      {CHIPS.filter((chip) => chip.filter === 'all' || summary[chip.filter] > 0).map((chip) => (
+        <button
+          key={chip.filter}
+          type="button"
+          className={chip.filter === filter ? 'sitemap-chip is-on' : 'sitemap-chip'}
+          aria-pressed={chip.filter === filter}
+          data-sitemap-chip={chip.filter}
+          onClick={() => onFilter(chip.filter === filter ? 'all' : chip.filter)}
+        >
+          {translate(chip.words, { count: summary[chip.filter] })}
+        </button>
+      ))}
+    </div>
   );
 }
 
-export function SitemapPages({ items, base, choose, details, action }: SitemapPagesProps) {
+function rememberedNames(project: string | undefined): RowNames {
+  if (project === undefined) {
+    return 'titles';
+  }
+  try {
+    return window.localStorage.getItem(`${NAMES_KEY}:${project}`) === 'paths' ? 'paths' : 'titles';
+  } catch {
+    return 'titles';
+  }
+}
+
+function rememberNames(project: string | undefined, names: RowNames): void {
+  if (project === undefined) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(`${NAMES_KEY}:${project}`, names);
+  } catch {
+    // A window without storage forgets the choice; the list still switches.
+  }
+}
+
+function NamesToggle({ names, onNames }: { readonly names: RowNames; readonly onNames: (names: RowNames) => void }) {
+  const translate = useTranslate();
+  return (
+    <TipAnchor text={translate('seo.sitemap.pathsOnlyHelp')}>
+      <button
+        type="button"
+        className={names === 'paths' ? 'sitemap-names is-on' : 'sitemap-names'}
+        aria-pressed={names === 'paths'}
+        data-sitemap-names
+        onClick={() => onNames(names === 'paths' ? 'titles' : 'paths')}
+      >
+        {translate('seo.sitemap.pathsOnly')}
+      </button>
+    </TipAnchor>
+  );
+}
+
+function Row({
+  row,
+  closed,
+  flip,
+  tools,
+}: {
+  readonly row: TreeRow;
+  readonly closed: boolean;
+  readonly flip: (path: string) => void;
+  readonly tools: RowTools;
+}) {
+  if (row.kind === 'folder') {
+    return <FolderLine row={row} open={tools.query.trim() !== '' || !closed} onToggle={() => flip(row.path)} tools={tools} />;
+  }
+  return row.page.kind === 'dynamic' ? <RouteLine row={row} tools={tools} /> : <PageLine row={row} tools={tools} />;
+}
+
+export function SitemapPages({ items, base, choose, details, facts = NO_FACTS, openPage, remove, project, action }: SitemapPagesProps) {
   const translate = useTranslate();
   const [filter, setFilter] = useState<PageFilter>('all');
-  const filtering = items.some((item) => item.listed === 'out' || (item.route?.pages ?? []).some((page) => page.listed === 'out'));
-  const kept = useMemo(() => filterItems(items, filtering ? filter : 'all'), [items, filter, filtering]);
+  const summary = useMemo(() => summaryOf(items), [items]);
+  const kept = useMemo(() => filterItems(items, filter), [items, filter]);
   const rows = useMemo<readonly TreeRow[]>(() => treeRows(kept, base), [kept, base]);
   const [query, setQuery] = useState('');
+  const [names, setNames] = useState<RowNames>(() => rememberedNames(project));
+  const [shownMax, setShownMax] = useState(ROWS_STEP);
   // The folders the person opened or closed, against how the list starts.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const startsClosed = items.length > OPEN_FOLDERS_PAGES_MAX;
@@ -215,7 +150,15 @@ export function SitemapPages({ items, base, choose, details, action }: SitemapPa
     () => new Set(rows.flatMap((row) => (row.kind === 'folder' && startsClosed !== toggled.has(row.path) ? [row.path] : []))),
     [rows, startsClosed, toggled],
   );
-  const shown = visibleRows(rows, closed, query);
+  const shown = useMemo(() => visibleRows(rows, closed, query), [rows, closed, query]);
+  const shared = sharedState(items);
+  if (items.length === 0) {
+    return (
+      <div data-sitemap-pages-empty>
+        <EmptyState icon={<SitemapIcon size={18} />} title={translate('seo.sitemap.resultEmpty')} />
+      </div>
+    );
+  }
   const flip = (path: string): void => {
     const next = new Set(toggled);
     if (!next.delete(path)) {
@@ -223,43 +166,53 @@ export function SitemapPages({ items, base, choose, details, action }: SitemapPa
     }
     setToggled(next);
   };
+  const switchNames = (next: RowNames): void => {
+    setNames(next);
+    rememberNames(project, next);
+  };
+  const tools: RowTools = { choose, remove, details, openPage, facts, names, query, shared };
+  const drawn = shown.slice(0, shownMax);
+  assert(drawn.length <= shownMax, 'Rows are drawn a step at a time');
+  const titled = facts.byPath.size > 0;
   return (
-    <SeoSection title={translate('seo.sitemap.pages')} {...(action === undefined ? {} : { action })}>
-      {(items.length >= SEARCH_PAGES_MIN || filtering) && (
-        <div className="sitemap-tools">
-          {items.length >= SEARCH_PAGES_MIN && (
-            <input
-              type="text"
-              className="sitemap-search"
-              value={query}
-              placeholder={translate('seo.sitemap.search')}
-              aria-label={translate('seo.sitemap.search')}
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && query !== '') {
-                  event.stopPropagation();
-                  setQuery('');
-                }
-              }}
-            />
-          )}
-          {filtering && <PageFilters items={items} filter={filter} onFilter={setFilter} />}
-        </div>
+    <SeoSection
+      title={translate('seo.sitemap.pages')}
+      note={shared === 'unknown' ? { label: translate('seo.sitemap.state.code'), tip: translate('seo.sitemap.why.code') } : undefined}
+      {...(action === undefined && !titled
+        ? {}
+        : {
+            action: (
+              <span className="sitemap-head-actions">
+                {titled && <NamesToggle names={names} onNames={switchNames} />}
+                {action}
+              </span>
+            ),
+          })}
+    >
+      <Summary summary={summary} filter={filter} onFilter={setFilter} />
+      {items.length >= SEARCH_PAGES_MIN && (
+        <input
+          type="text"
+          className="sitemap-search"
+          value={query}
+          placeholder={translate('seo.sitemap.search')}
+          aria-label={translate('seo.sitemap.search')}
+          spellCheck={false}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query !== '') {
+              event.stopPropagation();
+              setQuery('');
+            }
+          }}
+        />
       )}
-      <div className={rows.some((row) => row.kind === 'folder') ? 'seo-card seo-list' : 'seo-card seo-list sitemap-flat'} data-sitemap-pages>
+      <div className="seo-card sitemap-list" data-sitemap-pages>
         {shown.length === 0 && <div className="seo-empty-line">{translate('seo.sitemap.noMatch')}</div>}
-        {shown.slice(0, ROWS_SHOWN_MAX).map((row) => {
-          if (row.kind === 'folder') {
-            return <FolderLine key={`folder:${row.path}`} row={row} open={!closed.has(row.path)} onToggle={() => flip(row.path)} choose={choose} />;
-          }
-          return row.page.kind === 'dynamic' ? (
-            <RouteLine key={`route:${row.page.url}`} row={row} />
-          ) : (
-            <PageLine key={`page:${row.page.url}`} row={row} choose={choose} details={details} />
-          );
-        })}
-        {shown.length > ROWS_SHOWN_MAX && <div className="seo-empty-line">{translate('seo.sitemap.more', { count: shown.length - ROWS_SHOWN_MAX })}</div>}
+        {drawn.map((row) => (
+          <Row key={`${row.kind}:${row.kind === 'folder' ? row.path : row.page.url}`} row={row} closed={closed.has(row.path)} flip={flip} tools={tools} />
+        ))}
+        {shown.length > shownMax && <ShowMore count={Math.min(ROWS_STEP, shown.length - shownMax)} onMore={() => setShownMax(shownMax + ROWS_STEP)} />}
       </div>
     </SeoSection>
   );

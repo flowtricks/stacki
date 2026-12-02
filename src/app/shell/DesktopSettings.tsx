@@ -7,6 +7,7 @@
 import { canRailTab, settingsViewsOf } from '../../lib/roleAccess';
 import { can } from '../../../shared/properties/projectRoles';
 import { DesktopSearchFiles } from './DesktopSearchFiles';
+import type { SitemapPagesLink } from '../../features/sitemap/SitemapEditor';
 import { DesktopFonts } from './DesktopFonts';
 import { DesktopSiteSettings } from './DesktopSiteSettings';
 import { DesktopPackages } from './DesktopPackages';
@@ -28,7 +29,10 @@ export default function DesktopSettings({
   openFile,
   previewKey,
   onOpenFile,
+  pages,
 }: {
+  /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
+  readonly pages: SitemapPagesLink;
   /** Opens a project file in the code window (the Site and Redirects screens' "Open as code"). */
   readonly openFile?: ((file: string) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
@@ -77,6 +81,7 @@ export default function DesktopSettings({
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
           previewKey={previewKey}
           onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
+          pages={pages}
         />
       )}
       renderFonts={() => (

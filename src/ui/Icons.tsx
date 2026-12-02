@@ -98,6 +98,7 @@ import {
   listMenu as centralListMenu,
   textBlock as centralTextBlock,
   sparkle as centralSparkle,
+  star as centralStar,
   sync as centralSync,
   table as centralTable,
   tablet as centralTablet,
@@ -502,6 +503,8 @@ export const TrashIcon = /* @__PURE__ */ centralIcon(centralTrashCanSimple);
 export const FolderOpenIcon = /* @__PURE__ */ centralIcon(centralFolderOpen);
 
 export const SparkleIcon = /* @__PURE__ */ centralIcon(centralSparkle);
+/** How important a page is, among a sitemap's hints. */
+export const StarIcon = /* @__PURE__ */ centralIcon(centralStar);
 
 export const UploadIcon = /* @__PURE__ */ centralIcon(centralUpload);
 
