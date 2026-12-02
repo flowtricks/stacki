@@ -11,6 +11,7 @@ import { componentSpecifier } from '../../../vendor/stacki/electron/properties/c
 import { packageOf } from '../../../vendor/stacki/electron/lib/installedPackages';
 import { readLengthUnit } from '../../../vendor/stacki/electron/project/lengthUnitMarkers';
 import { readProjectFolders } from '../../../vendor/stacki/electron/lib/projectFolders';
+import { withForwardedTypes } from './componentForwards';
 import { componentGroup, configOf, folderHolding, foldersFor, isCustomized } from '../../../vendor/stacki/shared/properties/projectFolders';
 
 export async function safePath(root: string, relative: string): Promise<string> {
@@ -152,7 +153,7 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
   const ownComponent = (file: string) => (chosen ? folderHolding([...componentFolders, ...layoutFolders], file) !== undefined : !file.startsWith('src/pages/'));
   const componentFiles = [...packageComponentFiles(root), ...files.filter((file) => file.endsWith('.astro') && ownComponent(file))];
   const classes = new Set<string>();
-  const components = await Promise.all(
+  const scanned = await Promise.all(
     componentFiles.map(async (file) => {
       const source = await readComponentSource(root, file);
       // Reuse the validated component source instead of reading it twice.
@@ -184,6 +185,8 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
       };
     }),
   );
+  // A prop handed straight to another component takes that one's type, as Desktop's scan types it.
+  const components = withForwardedTypes(scanned);
   const componentPaths = new Set(componentFiles);
   const styleFiles = files.filter((file) => /\.(css|astro)$/.test(file) && !componentPaths.has(file));
   for (const name of await scanStyleClasses(root, styleFiles)) {

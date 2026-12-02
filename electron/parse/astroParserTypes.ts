@@ -134,6 +134,8 @@ export interface SchemaField extends NumberRules {
   // The `@deprecated` notice, and whether the component reads the prop (shared/properties/propSchema.ts).
   readonly deprecated?: string;
   readonly usage?: PropFieldUsage;
+  // The component this prop is handed to and takes its type from (shared/properties/propForwarding.ts).
+  readonly forwardedFrom?: string;
 }
 
 export type RenderTag = { readonly tag: string; readonly prop?: string } | { readonly prop: string } | { readonly options: readonly string[] };

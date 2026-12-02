@@ -1,11 +1,26 @@
 import ts from 'typescript';
 import path from 'node:path';
-import { parsePropSchema } from '../../../vendor/stacki/electron/parse/astroPropSchema';
+import { parsePropSchema, parsePropSchemaAndForwards } from '../../../vendor/stacki/electron/parse/astroPropSchema';
 import { withComputedDefaults } from '../../../vendor/stacki/electron/properties/computedDefaults';
 
 // Resolve imported declarations per component so an unrelated Props type cannot
 // shadow the component's own Props. TypeScript parses declarations; none execute.
 export async function componentSchema(file: string, source: string, readSource: (file: string) => Promise<string>) {
+  // A default computed from other props travels with its field, as Desktop's scan sends it.
+  return withComputedDefaults(parsePropSchema(source, await declarationPrelude(file, source, readSource)), source);
+}
+
+/**
+ * The schema and where the component's props go, by import specifier, from one
+ * read of its prop model: the project scan types a vague prop by the component
+ * it is handed to once every component is read (componentForwards.ts).
+ */
+export async function componentSchemaAndForwards(file: string, source: string, readSource: (file: string) => Promise<string>) {
+  const read = parsePropSchemaAndForwards(source, await declarationPrelude(file, source, readSource));
+  return { fields: withComputedDefaults(read.schema, source), forwards: read.forwards };
+}
+
+async function declarationPrelude(file: string, source: string, readSource: (file: string) => Promise<string>): Promise<string> {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '';
   const syntax = ts.createSourceFile(file + '.ts', frontmatter, ts.ScriptTarget.Latest);
   const prelude: string[] = [];
@@ -58,8 +73,7 @@ export async function componentSchema(file: string, source: string, readSource: 
       prelude.push(declarationText.slice(0, nameStart) + name.local + declarationText.slice(nameStart + declaration.name.text.length));
     }
   }
-  // A default computed from other props travels with its field, as Desktop's scan sends it.
-  return withComputedDefaults(parsePropSchema(source, prelude.join('\n')), source);
+  return prelude.join('\n');
 }
 
 function isDeclarationImport(specifier: string): boolean {

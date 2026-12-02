@@ -6,7 +6,10 @@ import { readSource } from '../lib/mainLimits';
 import type { SchemaField } from '../parse/astroParserTypes';
 import * as path from 'path';
 import * as fs from 'fs';
-import { parsePropSchema, parseExtendsTag, parseSlots, defaultSlotInline, rootTag, rootComponent } from '../parse/astroParser';
+import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, rootComponent } from '../parse/astroParser';
+import { parsePropSchemaAndForwards } from '../parse/astroPropSchema';
+import type { PropForwardsRead } from '../parse/propModel/propForwards';
+import type { PropForwards } from '../../shared/properties/propForwarding';
 import { forwardsRest, htmlPropsOf, rendersHtml } from '../parse/astroComponentApi';
 import { frontmatterOf } from '../parse/astroFence';
 import { capture } from '../lib/mainHelpers';
@@ -15,6 +18,7 @@ import ts from 'typescript';
 import { literalPartValue, typeScope } from '../parse/propModel/propTypes';
 import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
 import { withComputedDefaults } from './computedDefaults';
+import { assert } from '../../shared/core/assert';
 
 // Declarations followed from one imported file, the imported ones and those they use.
 const IMPORTED_DECLARATIONS_MAX = 64;
@@ -121,10 +125,12 @@ function usedTypeNames(declaration: ts.Node): ReadonlySet<string> {
 export function safeSchema(filePath: string, projectPath: string) {
   try {
     const source = readSource(filePath);
-    const fields = parsePropSchema(source, importedTypes(source, filePath, projectPath));
-    const schema = withComputedDefaults(resolveIdentifierDefaults(fields, source, filePath, projectPath), source);
+    const read = parsePropSchemaAndForwards(source, importedTypes(source, filePath, projectPath));
+    const schema = withComputedDefaults(resolveIdentifierDefaults(read.schema, source, filePath, projectPath), source);
     return {
       schema,
+      // Where its props go, by file: the scan types a vague prop by them once every component is read.
+      forwards: forwardsByFile(read.forwards, filePath, projectPath),
       extendsTag: parseExtendsTag(source) ?? undefined,
       slots: parseSlots(source),
       // Where that default slot sits decides whether a fresh instance
@@ -147,6 +153,7 @@ export function safeSchema(filePath: string, projectPath: string) {
   } catch {
     return {
       schema: [],
+      forwards: undefined,
       extendsTag: undefined,
       slots: [],
       slotText: false,
@@ -157,6 +164,36 @@ export function safeSchema(filePath: string, projectPath: string) {
       htmlProps: [],
     };
   }
+}
+
+// The links a component's source states, with each child named by its
+// project-relative file instead of the specifier that imports it. A child
+// outside the project (a package's component) or one that does not resolve
+// gives no link. Undefined when nothing goes anywhere, so most components
+// carry nothing.
+function forwardsByFile(read: PropForwardsRead, filePath: string, projectPath: string): PropForwards | undefined {
+  if (read.links.length === 0 && read.inherits.length === 0) {
+    return undefined;
+  }
+  const files = new Map<string, string | undefined>();
+  const fileOf = (specifier: string): string | undefined => {
+    if (!files.has(specifier)) {
+      const target = resolveImportPath(projectPath, filePath, specifier);
+      const relative = target === undefined ? undefined : path.relative(projectPath, target).split(path.sep).join('/');
+      files.set(specifier, relative === undefined || relative.startsWith('..') ? undefined : relative);
+    }
+    return files.get(specifier);
+  };
+  const links = read.links.flatMap((link) => {
+    const file = fileOf(link.specifier);
+    return file === undefined ? [] : [{ prop: link.prop, file, target: link.target }];
+  });
+  const inherits = read.inherits.flatMap((inheritance) => {
+    const file = fileOf(inheritance.specifier);
+    return file === undefined ? [] : [{ file, names: inheritance.names }];
+  });
+  assert(links.length <= read.links.length, 'forwardsByFile: a link is kept or dropped, never added');
+  return { vague: read.vague, links, inherits };
 }
 
 // ---------------------------------------------------------------------------

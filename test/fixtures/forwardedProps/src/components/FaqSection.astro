@@ -1,0 +1,18 @@
+---
+// The owner's shape: its own props destructured with little or no type, handed to Section.
+import Section from './Section.astro';
+
+interface Props {
+  faqs: { question: string; answer: string }[];
+  heading?: string;
+  theme?: string;
+  paddingTop?: any;
+}
+
+const { faqs, heading, theme, paddingTop, paddingBottom: bottom = 'small', gap = 'large', align } = Astro.props;
+---
+
+<Section theme={theme} paddingTop={paddingTop} paddingBottom={bottom} {gap} align={align} fullHeight={false}>
+  <h2>{heading}</h2>
+  {faqs.map((faq) => <details><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}
+</Section>

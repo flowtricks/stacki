@@ -326,6 +326,7 @@ export type WireSchemaField = {
   readonly step?: number;
   readonly minExclusive?: boolean;
   readonly maxExclusive?: boolean;
+  readonly forwardedFrom?: string;
 };
 
 export type WireStyleFile = {

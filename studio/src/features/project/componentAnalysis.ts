@@ -8,7 +8,7 @@ import {
   htmlPropsOf,
   rendersHtml,
 } from '../../../vendor/stacki/electron/parse/astroComponentApi';
-import { componentSchema } from '../components/componentSchema';
+import { componentSchemaAndForwards } from '../components/componentSchema';
 import { numericStyleBindings } from '../preview/numericStyleBindings';
 
 const ENTRIES_MAX = 128;
@@ -99,8 +99,11 @@ async function readOptional(file: string, read: (file: string) => Promise<string
 async function analyzeComponent(file: string, source: string, read: (file: string) => Promise<string>) {
   const renderTag = rootTag(source);
   const extendsTag = parseExtendsTag(source);
+  const { fields, forwards } = await componentSchemaAndForwards(file, source, read);
   return {
-    fields: await componentSchema(file, source, read),
+    fields,
+    // Where its props go, by import specifier: the scan resolves them over every component (componentForwards.ts).
+    forwards,
     slots: parseSlots(source),
     numericStyles: numericStyleBindings(source),
     slotText: defaultSlotInline(source),

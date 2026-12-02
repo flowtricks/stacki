@@ -1,0 +1,11 @@
+---
+// One prop handed to two places: `size` to two choices that share small and large,
+// `mood` to a choice and a switch, which share nothing.
+import Section from './Section.astro';
+
+const { size, mood } = Astro.props;
+---
+
+<Section paddingTop={size} theme={mood}>
+  <Section gap={size} fullHeight={mood} />
+</Section>
