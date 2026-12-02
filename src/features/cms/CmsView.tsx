@@ -24,6 +24,7 @@ import { createCmsSchemaOperations } from './cmsOperations';
 import { ItemsViewToggle } from './table/ItemsViewToggle';
 import { LocalCmsTable } from './table/local/LocalCmsTable';
 import { useItemsView } from './table/viewPreference';
+import { OpenAsCodeButton } from '../../ui/OpenAsCodeButton';
 
 export interface CmsViewProps {
   readonly project: { readonly path: string };
@@ -36,6 +37,8 @@ export interface CmsViewProps {
   readonly onDeleted?: (() => void) | undefined;
   readonly onClose?: (() => void) | undefined;
   readonly onRecordUndo?: ((command: CmsUndo) => void) | undefined;
+  /** Opens the data file, named project-relative, as code; absent where the person cannot (no Files panel, or Studio). */
+  readonly onOpenAsCode?: ((file: string) => void) | undefined;
 }
 type DocumentState = { readonly kind: 'loading' } | { readonly kind: 'ready'; readonly snapshot: CmsSnapshot };
 
@@ -123,6 +126,15 @@ function useCmsDocument(props: CmsViewProps) {
     }
     return result;
   };
+  const openAsCode = async (): Promise<void> => {
+    const open = props.onOpenAsCode;
+    assert(open !== undefined, 'CMS open as code: the host offers it');
+    // The form's queued edits reach the disk first, so the editor opens on the text the form shows. A failed write
+    // has already said so in a toast, and the file is left closed rather than shown without the edit.
+    if (await writer.flush()) {
+      open(cmsSourcePath(props.rel));
+    }
+  };
   return {
     ...props,
     state,
@@ -134,6 +146,7 @@ function useCmsDocument(props: CmsViewProps) {
     commit,
     saveDeclared,
     pickAsset,
+    openAsCode: props.onOpenAsCode === undefined ? undefined : openAsCode,
   };
 }
 interface ReloadOptions {
@@ -227,7 +240,12 @@ function CmsContent({ model, snapshot }: ContentProps) {
               <CloseIcon size={13} />
             </button>
           }
-          toggle={<ItemsViewToggle />}
+          toggle={
+            <>
+              <ItemsViewToggle />
+              {model.openAsCode !== undefined && <OpenAsCodeButton onOpen={model.openAsCode} />}
+            </>
+          }
           renderItem={(index) => <CmsDetailBody model={{ ...model, selection: index }} snapshot={snapshot} />}
         />
       </div>
@@ -378,6 +396,7 @@ function CmsDetailHead({ model, snapshot, actions }: ItemProps) {
         <CheckIcon size={11} /> {translate('cms.saved')}
       </span>
       <span className="cms-detail-path">src/{filePath(collection.rel)}</span>
+      {model.openAsCode !== undefined && <OpenAsCodeButton onOpen={model.openAsCode} />}
       {item !== undefined && !collection.single && (
         <>
           <button className="ghost" title={translate('cms.view.duplicate')} onClick={actions.duplicate}>
@@ -401,6 +420,14 @@ function CmsDetailHead({ model, snapshot, actions }: ItemProps) {
 // A file's single values are addressed `consts.ts#*general`; the file is what it is.
 function filePath(rel: string): string {
   return rel.endsWith('#*general') ? rel.slice(0, -'#*general'.length) : rel;
+}
+// For opening, the file itself: a collection inside a file `consts.ts#CAMPUSES`: the file is
+// what comes before the `#`. CMS addresses are relative to `src/`; the answer is project-relative.
+function cmsSourcePath(rel: string): string {
+  const hash = rel.indexOf('#');
+  const file = hash === -1 ? rel : rel.slice(0, hash);
+  assert(file.length > 0, 'cmsSourcePath: a CMS address names a file');
+  return `src/${file}`;
 }
 function CmsDetailBody({ model, snapshot }: ContentProps) {
   const translate = useTranslate();

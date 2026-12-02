@@ -234,6 +234,7 @@ export const messages = {
   'cms.view.noFields': 'Esta colección aún no tiene campos: añádelos en sus ajustes.',
   'cms.view.noMatch': 'Ningún elemento coincide con “{query}”.',
   'cms.view.nothingYet': 'Aún no hay nada aquí.',
+  'cms.view.openAsCode': 'Abrir como código',
   'cms.view.search': 'Buscar elementos',
   'cms.view.select': 'Selecciona un elemento para editarlo.',
   'cms.view.unreadable': 'Este archivo no se puede leer como contenido — {detail}',

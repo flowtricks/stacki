@@ -230,6 +230,7 @@ export const messages = {
   'cms.view.noFields': '此集合还没有字段，请在其设置中添加。',
   'cms.view.noMatch': '没有与“{query}”匹配的条目。',
   'cms.view.nothingYet': '这里还没有内容。',
+  'cms.view.openAsCode': '以代码形式打开',
   'cms.view.search': '搜索条目',
   'cms.view.select': '选择一个条目进行编辑。',
   'cms.view.unreadable': '此文件无法作为内容读取：{detail}',

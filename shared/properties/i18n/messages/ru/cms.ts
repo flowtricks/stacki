@@ -269,6 +269,7 @@ export const messages = {
   'cms.view.noFields': 'В этой коллекции пока нет полей — добавьте их в её настройках.',
   'cms.view.noMatch': 'Нет элементов по запросу «{query}».',
   'cms.view.nothingYet': 'Здесь пока ничего нет.',
+  'cms.view.openAsCode': 'Открыть как код',
   'cms.view.search': 'Поиск элементов',
   'cms.view.select': 'Выберите элемент, чтобы изменить его.',
   'cms.view.unreadable': 'Этот файл не удаётся прочитать как контент — {detail}',

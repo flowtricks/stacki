@@ -230,6 +230,7 @@ export const messages = {
   'cms.view.noFields': '이 컬렉션에는 아직 필드가 없습니다. 설정에서 추가하세요.',
   'cms.view.noMatch': '“{query}”와(과) 일치하는 항목이 없습니다.',
   'cms.view.nothingYet': '아직 아무것도 없습니다.',
+  'cms.view.openAsCode': '코드로 열기',
   'cms.view.search': '항목 검색',
   'cms.view.select': '편집할 항목을 선택하세요.',
   'cms.view.unreadable': '이 파일을 콘텐츠로 읽을 수 없습니다. {detail}',

@@ -236,6 +236,7 @@ export const messages = {
   'cms.view.noFields': 'Deze collectie heeft nog geen velden — voeg ze toe in de instellingen.',
   'cms.view.noMatch': 'Geen items komen overeen met “{query}”.',
   'cms.view.nothingYet': 'Hier is nog niets.',
+  'cms.view.openAsCode': 'Openen als code',
   'cms.view.search': 'Items zoeken',
   'cms.view.select': 'Selecteer een item om het te bewerken.',
   'cms.view.unreadable': 'Dit bestand kan niet als inhoud worden gelezen — {detail}',

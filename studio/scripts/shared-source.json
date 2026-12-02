@@ -2463,6 +2463,7 @@
     "src/ui/MoreMenu.tsx",
     "src/ui/MultiSelect.tsx",
     "src/ui/NoticeToast.tsx",
+    "src/ui/OpenAsCodeButton.tsx",
     "src/ui/OverrideNote.tsx",
     "src/ui/PanelBoundary.tsx",
     "src/ui/PanelHeader.tsx",
