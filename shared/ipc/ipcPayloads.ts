@@ -81,6 +81,7 @@ import {
 import { parsePageSettingsDirection, parsePageSettingsRequest } from '../properties/pageSettings';
 import { parsePageBulkRemoveRequest } from '../properties/pageBulkRemove';
 import { renamePath } from '../properties/pageRename';
+import { parseRenderingAdapter, parseRenderingMode } from '../properties/pageRendering';
 import { parseAstroRemoteEdit, parseAstroRemoteRead } from '../properties/astroContent';
 import { parseStudioAuth } from './studioAuth';
 import { parseRepositoryRequest } from '../ipc/publishRepository';
@@ -824,6 +825,12 @@ export const IPC_PAYLOADS = {
   'page:removeMany': object({ ...project, request: parsePageBulkRemoveRequest }),
   'page:readTemplate': object({ ...project, page: renamePath }),
   'page:retargetTemplate': object({ ...project, page: renamePath, source: parseDataSource }),
+  // A page's rendering (shared/properties/pageRendering.ts): the mode written into the page file as one undoable step, and
+  // the "Add a server adapter" review (adapterPlan.ts) and its write. The adapter is planned for the site's host when
+  // none is named.
+  'page:setRendering': object({ ...project, page: renamePath, mode: parseRenderingMode }),
+  'page:planAdapter': object({ ...project, page: renamePath, adapter: optional(parseRenderingAdapter) }),
+  'page:addAdapter': object({ ...project, page: renamePath, adapter: parseRenderingAdapter }),
   'page:parse': object({ pagePath: pathText, source: text }),
   // An edit request planned against `source` (the bytes at authoredChecksum)
   // and never written: reviewing an .astro page's unsaved gestures in code.

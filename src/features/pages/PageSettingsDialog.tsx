@@ -1,5 +1,6 @@
 // The Page settings dialog: one sheet per page, opened from the gear on a page row. Grouped sections, top to bottom:
-// General (the URL name, or the Homepage badge for `/`), Homepage (make this page the homepage), Layout props (the
+// General (the URL name, or the Homepage badge for `/`), Homepage (make this page the homepage), Rendering (built once
+// or on each visit: ./rendering/RenderingField.tsx), Layout props (the
 // layout instance's props, drawn by the host with the Properties panel's own editors) and Template (a CMS template's
 // settings, also from the host). The header holds Duplicate, Delete and Close. Every step that writes asks first,
 // inside the dialog, with what will happen (the plan main worked out without writing); nothing here is a native dialog.
@@ -33,6 +34,8 @@ import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
 import Dropdown, { popupBox } from '../../ui/Dropdown';
 import { SkeletonRows } from '../../ui/Skeleton';
+import { RenderingField } from './rendering/RenderingField';
+import type { PageRenderingHost } from './rendering/renderingHost';
 import './pageSettings.css';
 
 export interface PageSettingsHost {
@@ -57,6 +60,8 @@ export interface PageSettingsDialogProps {
   readonly layoutProps?: ReactNode;
   /** The Template section's content for a CMS template page; undefined leaves the section out. */
   readonly template?: ReactNode;
+  /** How the page is built and what the host can change about it; undefined leaves the Rendering section out. */
+  readonly rendering?: PageRenderingHost | undefined;
   readonly close: () => void;
 }
 
@@ -257,6 +262,12 @@ function SettingsSections({ model, props }: { readonly model: Model; readonly pr
         <h3>{translate('pages.settings.section.general')}</h3>
         {home ? <HomeBadge /> : <UrlNameField key={props.page.name} model={model} props={props} />}
       </section>
+      {props.rendering !== undefined && (
+        <section className="page-settings-section">
+          <h3>{translate('pages.rendering.label')}</h3>
+          <RenderingField page={props.page} host={props.rendering} disabled={model.busy || !props.allowed.rename} />
+        </section>
+      )}
       {props.layoutProps !== undefined && (
         <section className="page-settings-section page-settings-layout">
           <h3>{translate('pages.settings.section.layout')}</h3>

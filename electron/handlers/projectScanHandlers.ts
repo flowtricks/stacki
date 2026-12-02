@@ -16,6 +16,8 @@ import { detectPackageManager } from '../project/packageManager';
 import { configWarnings, dependencyWarning, stepFailedWarning, walkWarnings } from '../project/scanWarnings';
 import type { ScanComponentUse, ScanPage, ScanWarning } from '../../shared/properties/projectScan';
 import { pageTitlesSliced } from '../properties/pageTitles';
+import { projectRenderingAt } from '../project/rendering/renderingSteps';
+import { withPageRendering } from '../project/rendering/scanRendering';
 import { safeSchema } from '../properties/propDefaults';
 import { forwardedSchemas } from '../properties/scanForwarding';
 import type { PropForwards } from '../../shared/properties/propForwarding';
@@ -169,8 +171,12 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
   // A prop handed straight to another component takes that one's type; one pass over schemas already read.
   const entries = [...layouts, ...components];
   const typed = run.step<ReadonlyMap<string, readonly SchemaField[]>>('forwarded props', new Map(), () => forwardedSchemas(projectPath, entries, links));
+  const titled = yield* run.guard<readonly ScanPage[]>('page titles', pages, () => pageTitlesSliced(pages, allSources, importAliases));
+  // How each page is built (shared/properties/pageRendering.ts): the Pages panel marks the ones built on each visit.
+  const rendering = run.step('page rendering', undefined, () => projectRenderingAt(projectPath));
   return {
-    pages: yield* run.guard<readonly ScanPage[]>('page titles', pages, () => pageTitlesSliced(pages, allSources, importAliases)),
+    pages: rendering === undefined ? titled : run.step('page rendering', titled, () => withPageRendering(titled, allSources, rendering)),
+    ...(rendering === undefined ? {} : { rendering }),
     layouts: layouts.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
     components: components.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
     pageFolders,
