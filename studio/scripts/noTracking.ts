@@ -71,7 +71,8 @@ const CLIENT_HOSTS_ALLOWED: Readonly<Record<string, string>> = {
   'dash.cloudflare.com': 'Validates Cloudflare sign-in links; Studio never fetches it.',
   'developer.mozilla.org': "A link in the TypeScript compiler's diagnostic text.",
   'developers.openai.com': "Codex's install page, opened in the browser from the AI panel's setup step; Studio never fetches it.",
-  'docs.astro.build': "Astro's module reference, opened in the browser from the Frontmatter manager's other-files section (OtherFilesSection.tsx); Studio never fetches it.",
+  'docs.astro.build':
+    "Astro's module reference, opened in the browser from the Frontmatter manager's other-files section (OtherFilesSection.tsx); Studio never fetches it.",
   'evilmartians.com': "A link in PostCSS's deprecation warning.",
   'example.com': 'Placeholder text in link fields.',
   'fr.example.com': 'Placeholder per-language address in the i18n domains help text (configContent.domainsHelp); never contacted.',
