@@ -34,6 +34,12 @@ const shared = [
     <div id="own"><OwnWordsCard title="Owned" /></div>
     <div id="loop">{items.map((item) => <FeatureCard title={item.title} body={item.body} />)}</div>
     <div id="shared">{shared.map((item) => <FeatureCard title={item.title} body={item.body} />)}</div>
+    <div id="computed">
+      {(() => {
+        const tone = 'calm';
+        return <FeatureCard title="Computed" body={`Words drawn by ${tone} code`} />;
+      })()}
+    </div>
     <div id="nested"><Wrapper><FeatureCard title="Nested" body="Nested body words" /></Wrapper></div>
     <div id="others">
       <SlotCard><h3 class="heading">Slotted</h3><p class="text">Slotted body words</p></SlotCard>
