@@ -20,7 +20,8 @@ import type {
 } from '../../../shared/properties/cmsSources/csvSourceContract';
 import { DescribedError } from '../../../shared/properties/describedError';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
-import type { CsvProblem, CsvProblemCode } from '../../../shared/properties/dataSources/csv/csvTypes';
+import type { CsvProblem } from '../../../shared/properties/dataSources/csv/csvTypes';
+import { csvProblemKey } from '../../../shared/properties/cmsSources/csvProblemKeys';
 import type { ContentCollection } from '../contentEntries';
 import { configPathOf } from '../contentConfig';
 import { installedAstroVersion } from './astroInstalled';
@@ -210,30 +211,7 @@ function gestureProblem(problem: GestureProblem): Described {
   }
 }
 
-const CSV_KEYS = {
-  'bytes-over-limit': 'cmsSources.csv.bytesOverLimit',
-  'rows-over-limit': 'cmsSources.csv.rowsOverLimit',
-  'columns-over-limit': 'cmsSources.csv.columnsOverLimit',
-  'cell-over-limit': 'cmsSources.csv.cellOverLimit',
-  'header-over-limit': 'cmsSources.csv.headerOverLimit',
-  'blank-lines-over-limit': 'cmsSources.csv.blankLinesOverLimit',
-  'quote-unclosed': 'cmsSources.csv.quoteUnclosed',
-  'encoding-invalid': 'cmsSources.csv.encoding',
-  'encoding-utf16': 'cmsSources.csv.encoding',
-  'edit-row-missing': 'cmsSources.table.rowGone',
-  'edit-column-missing': 'cmsSources.table.fieldGone',
-  'edit-cells-count': 'cmsSources.csv.cellsCount',
-  'edit-column-name-empty': 'cmsSources.csv.columnNameEmpty',
-  'edit-column-name-taken': 'cmsSources.csv.columnNameTaken',
-  'edit-last-column': 'cmsSources.csv.lastColumn',
-  'edit-no-header': 'cmsSources.csv.noHeader',
-  'edits-over-limit': 'cmsSources.csv.editsOverLimit',
-  'id-column-missing': 'cmsSources.csv.idColumnMissing',
-  'id-empty': 'cmsSources.csv.idEmpty',
-  'id-duplicate': 'cmsSources.csv.idDuplicate',
-} as const satisfies Record<CsvProblemCode, string>;
-
 /** A codec problem in the person's words, with its line and column when it has a place. */
 export function csvProblemText(problem: CsvProblem): Described {
-  return described(CSV_KEYS[problem.code], { line: problem.at?.line ?? 0, column: problem.at?.field ?? 0 });
+  return described(csvProblemKey(problem.code), { line: problem.at?.line ?? 0, column: problem.at?.field ?? 0 });
 }

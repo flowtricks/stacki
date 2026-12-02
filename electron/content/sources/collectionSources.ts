@@ -9,6 +9,7 @@ import { assert } from '../../../shared/core/assert';
 import { kindAccess, type CollectionSource, COLLECTION_SOURCE_LIMITS } from '../../../shared/properties/cmsSources/collectionSource';
 import { hasSourceMarker, LOADER_RECOGNITION_LIMITS, recognizeLoader, type RecognizedSource } from '../../../shared/properties/cmsSources/loaderRecognition';
 import type { GeneratedSourceKind } from '../../../shared/properties/cmsSources/sourceKinds';
+import { csvFieldKeyOf } from '../../../shared/properties/dataSources/csv/csvFieldKeys';
 import { cmsSourcePath } from '../../lib/contentPaths';
 import type { ContentCollection, ListResult } from '../contentEntries';
 import { checkBuild, type ParserRunner } from './buildCheck';
@@ -31,11 +32,14 @@ export function collectionSourceOf(projectPath: string, collection: ContentColle
     return { kind: recognized.kind, access: { kind: 'read', reason: 'parser-failed', detail }, skippedRows };
   }
   const access = kindAccess(recognized.kind);
+  // The page address column's field key, as the loader names it (csvFieldKeys of a lone name; a header that repeats
+  // a key is rare enough that the host's own refusal covers it).
+  const address = recognized.kind === 'csv-file' ? { addressField: csvFieldKeyOf(recognized.config.idColumn) } : {};
   if (access.kind === 'edit' && listed.readOnly) {
     // An editable kind whose rows Stacki cannot safely write right now (the build reads the file differently).
-    return { kind: recognized.kind, access: { kind: 'read', reason: 'differs-from-build' }, skippedRows };
+    return { kind: recognized.kind, access: { kind: 'read', reason: 'differs-from-build' }, skippedRows, ...address };
   }
-  return { kind: recognized.kind, access, skippedRows };
+  return { kind: recognized.kind, access, skippedRows, ...address };
 }
 
 /** Whether the collection is listed in the CMS panel at all: every recognised kind, never one with no loader. */

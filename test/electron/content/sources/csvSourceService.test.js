@@ -273,7 +273,7 @@ test('column gestures change the CSV and the schema together', realOnly, async (
   await added(projectPath, service);
   const config = read(projectPath, 'src/content.config.ts');
   const csv = read(projectPath, 'src/data/team.csv');
-  const addColumn = parseSourceStep(await service.tableEdit('team', { kind: 'add-column', name: 'Website', type: 'link', at: 7 }));
+  const addColumn = parseSourceStep(await service.tableEdit('team', { kind: 'add-column', name: 'Website', type: 'link', beside: undefined }));
   assert.match(read(projectPath, 'src/data/team.csv'), /^slug,name,role,bio,photo,featured,order,Website\n/);
   assert.match(read(projectPath, 'src/content.config.ts'), /website: z\.string\(\)\.url\(\)\.optional\(\),/);
   const rename = parseSourceStep(await service.tableEdit('team', { kind: 'rename-column', field: 'website', name: 'Home page' }));
@@ -281,12 +281,12 @@ test('column gestures change the CSV and the schema together', realOnly, async (
   assert.match(read(projectPath, 'src/data/team.csv'), /,Home page\n/);
   // A name that would take another column's key is refused; so is removing the page address column.
   assert.match(
-    await refusal(service.tableEdit('team', { kind: 'add-column', name: 'Name', type: 'text', at: 0 })),
+    await refusal(service.tableEdit('team', { kind: 'add-column', name: 'Name', type: 'text', beside: { field: 'slug', side: 'left' } })),
     /already goes by that name|already has that name/,
   );
   assert.match(await refusal(service.tableEdit('team', { kind: 'remove-column', field: 'slug' })), /can’t be deleted/);
-  const moved = parseSourceStep(await service.tableEdit('team', { kind: 'move-column', field: 'homePage', to: 1 }));
-  assert.match(read(projectPath, 'src/data/team.csv'), /^slug,Home page,name,/);
+  const moved = parseSourceStep(await service.tableEdit('team', { kind: 'move-column', field: 'homePage', direction: 'left' }));
+  assert.match(read(projectPath, 'src/data/team.csv'), /^slug,name,role,bio,photo,featured,Home page,order\n/);
   const renamedId = parseSourceStep(await service.tableEdit('team', { kind: 'rename-column', field: 'slug', name: 'address' }));
   assert.match(read(projectPath, 'src/content.config.ts'), /idColumn: 'address'/);
   assert.match(read(projectPath, 'src/content.config.ts'), /address: z\.string\(\),/);

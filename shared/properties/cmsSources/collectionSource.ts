@@ -30,6 +30,8 @@ export interface CollectionSource {
   readonly access: SourceAccess;
   /** Rows in the file the build leaves out: no id, or an id a later row repeats. */
   readonly skippedRows: number;
+  /** A CSV source's page address field: its column cannot be removed, and its values stay addresses. */
+  readonly addressField?: string | undefined;
 }
 
 /** The access a kind has when nothing about the collection's current state takes it away. */
@@ -59,7 +61,14 @@ export function parseCollectionSource(input: unknown): CollectionSource {
   if (access.kind === 'edit' && !sourceDescriptor(kind).capabilities.editable) {
     throw new Error('A read-only source kind cannot be listed as editable.');
   }
-  const parsed: CollectionSource = { kind, access, skippedRows };
+  const addressField = value['addressField'];
+  if (
+    addressField !== undefined &&
+    (typeof addressField !== 'string' || addressField.length === 0 || addressField.length > COLLECTION_SOURCE_LIMITS.detailCharsMax)
+  ) {
+    throw new Error('Invalid address field.');
+  }
+  const parsed: CollectionSource = addressField === undefined ? { kind, access, skippedRows } : { kind, access, skippedRows, addressField };
   assert(parsed.skippedRows <= COLLECTION_SOURCE_LIMITS.rowsCountMax, 'A parsed source keeps its bound');
   return parsed;
 }

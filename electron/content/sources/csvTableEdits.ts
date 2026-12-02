@@ -304,7 +304,11 @@ function columnEdit(target: GestureTarget, gesture: ColumnGesture): Result<Colum
   const count = target.read.table.columns.length;
   const places = Array.from({ length: count }, (_, index) => index);
   if (gesture.kind === 'add-column') {
-    const at = Math.min(gesture.at, count);
+    const beside = gesture.beside === undefined ? undefined : columnOf(target, gesture.beside.field);
+    if (gesture.beside !== undefined && beside === undefined) {
+      return err({ kind: 'field-gone' });
+    }
+    const at = beside === undefined ? count : gesture.beside?.side === 'left' ? beside : beside + 1;
     const type: CsvFieldType = CSV_FIELD_TYPES.includes(gesture.type) ? gesture.type : 'text';
     return ok({
       edit: { kind: 'insert-column', at, name: gesture.name, fill: '' },
@@ -349,7 +353,10 @@ function columnEdit(target: GestureTarget, gesture: ColumnGesture): Result<Colum
         schema: (text) => removeSchemaField(text, target.collection, gesture.field),
       });
     case 'move-column': {
-      const to = Math.min(gesture.to, count - 1);
+      const to = gesture.direction === 'left' ? column - 1 : column + 1;
+      if (to < 0 || to >= count) {
+        return err({ kind: 'csv', problem: csvProblem('edit-column-missing', undefined) });
+      }
       const order = places.filter((index) => index !== column);
       order.splice(to, 0, column);
       return ok({

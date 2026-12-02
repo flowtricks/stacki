@@ -178,10 +178,17 @@ export type CsvGesture =
   | { readonly kind: 'remove-rows'; readonly rows: readonly string[] }
   /** Before `before`, or last when it is undefined. Only where row order is page order. */
   | { readonly kind: 'move-row'; readonly row: string; readonly before: string | undefined }
-  | { readonly kind: 'add-column'; readonly name: string; readonly type: CsvFieldType; readonly at: number }
+  /** Beside a column the panel shows (the file's order is the host's to know), or last. */
+  | { readonly kind: 'add-column'; readonly name: string; readonly type: CsvFieldType; readonly beside: ColumnSide | undefined }
   | { readonly kind: 'rename-column'; readonly field: string; readonly name: string }
   | { readonly kind: 'remove-column'; readonly field: string }
-  | { readonly kind: 'move-column'; readonly field: string; readonly to: number };
+  /** One place left or right in the file. */
+  | { readonly kind: 'move-column'; readonly field: string; readonly direction: 'left' | 'right' };
+
+export interface ColumnSide {
+  readonly field: string;
+  readonly side: 'left' | 'right';
+}
 
 /** A written step: the token its undo and redo are asked by; `row` is the id of a row a gesture added. */
 export interface SourceStep {
@@ -288,14 +295,14 @@ export function parseCsvGesture(input: unknown): CsvGesture {
       if (!isCsvFieldType(type)) {
         throw new Error('Unknown field type.');
       }
-      return { kind: 'add-column', name: parseColumnName(value['name']), type, at: parsePlace(value['at']) };
+      return { kind: 'add-column', name: parseColumnName(value['name']), type, beside: value['beside'] === undefined ? undefined : parseSide(value['beside']) };
     }
     case 'rename-column':
       return { kind: 'rename-column', field: parseFieldKey(value['field']), name: parseColumnName(value['name']) };
     case 'remove-column':
       return { kind: 'remove-column', field: parseFieldKey(value['field']) };
     case 'move-column':
-      return { kind: 'move-column', field: parseFieldKey(value['field']), to: parsePlace(value['to']) };
+      return { kind: 'move-column', field: parseFieldKey(value['field']), direction: parseDirection(value['direction']) };
     default:
       throw new Error('Unknown table change.');
   }
@@ -498,12 +505,16 @@ function parseCellInput(input: unknown): CellInput {
   throw new Error('A cell holds text, a number or true/false.');
 }
 
-function parsePlace(input: unknown): number {
-  const place = count(input);
-  if (place > CSV_SOURCE_LIMITS.columnsMax) {
-    throw new Error('Invalid column place.');
+function parseSide(input: unknown): ColumnSide {
+  const value = record(input);
+  return { field: parseFieldKey(value['field']), side: parseDirection(value['side']) };
+}
+
+function parseDirection(input: unknown): 'left' | 'right' {
+  if (input !== 'left' && input !== 'right') {
+    throw new Error('Expected left or right.');
   }
-  return place;
+  return input;
 }
 
 function parseDelimiter(input: unknown): TableDelimiter {
