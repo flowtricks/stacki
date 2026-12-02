@@ -11,13 +11,15 @@
 // Ignore is one click: it writes the tracked `.stacki/audits.json` with no reason
 // asked, and a toast offers Undo, which puts the file's entries back as they were.
 // The project's own audits (shared/properties/customAudits.ts) list as rules like any other, with their own name, icon and
-// category; ⋯ adds one or opens the list, and a custom rule's ⋯ edits, duplicates, turns off or deletes it.
+// category; ⋯ adds one or opens the list, and a custom rule's ⋯ edits, duplicates, turns off or deletes it. "Add audit" at the
+// end of the list adds one too. Any rule's ⋯ turns its audit off: the row slides out (at once under reduced motion), a toast
+// offers Undo, and the audit waits in the collapsed "Turned off (N)" group at the bottom (TurnedOffGroup.tsx) with its switch.
 import { assert } from '../../../shared/core/assert';
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { PageNode } from '../../../shared/page/pageNode';
 import { nodeAt } from '../../../shared/page/auditTrace';
 import { describeNode } from '../../ui/navigatorLabel';
-import { type AuditFinding, type AuditPriority, type AuditRuleGroup } from '../../../shared/page/auditFindings';
+import { type AuditCheckId, type AuditFinding, type AuditPriority, type AuditRuleGroup } from '../../../shared/page/auditFindings';
 import { brokenLink, copyNumbers, ignoresWithout, namedRoutes, nodeWords, placeKind, routesUsing } from './auditPlaces';
 import { auditPrompt, promptBatches, AUDIT_PROMPT_FINDINGS_MAX } from '../../../shared/page/auditPrompt';
 import { linkFix, relinkTarget } from '../../../shared/page/auditRepairs';
@@ -77,6 +79,10 @@ import {
 } from './tokenActions';
 import './audits.css';
 import { PanelHeader } from '../../ui/PanelHeader';
+import { prefersReducedMotion } from '../../ui/segmentIndicator';
+import { AddAuditButton } from './AddAuditButton';
+import { TurnedOffGroup } from './TurnedOffGroup';
+import { activeFindings, auditRefKey, ruleRef, turnedOffAudits, withAuditSwitched, type AuditRef, type AuditSwitchState } from './auditSwitches';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -152,8 +158,11 @@ export default function AuditsPanel(props: AuditsPanelProps) {
   const ignoredIds: ReadonlySet<string> = new Set(reasons.keys());
   const [ignoredView, setIgnoredView] = useState(false);
   const customAudits = state.ignores.value.customAudits;
+  // Rules whose audit is being turned off: they play their leaving animation before the write takes them out.
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
   const view = auditView({
-    findings: allFindings(state),
+    // Only active audits: a check or custom audit turned off leaves the list and the header count at once, not after the next run.
+    findings: activeFindings(allFindings(state), state.ignores.value),
     ignored: ignoredIds,
     filter,
     search,
@@ -223,6 +232,17 @@ export default function AuditsPanel(props: AuditsPanelProps) {
     customAudit: (id) => customAudits.find((audit) => audit.id === id),
     editCustom: (id) => setCustomView({ kind: 'edit', id }),
     saveCustom: (change) => saveCustomAudits(props, translate, change),
+    turnOff: async (ref) => {
+      const key = auditRefKey(ref);
+      setLeaving((current) => new Set([...current, key]));
+      await leaveDelay();
+      const saved = await switchAudit(props, translate, ref, 'off');
+      setLeaving((current) => new Set([...current].filter((entry) => entry !== key)));
+      if (saved) {
+        const message = ref.kind === 'builtin' ? translate('auditsUi.off.toast') : translate('customAudits.toast.disabled');
+        undoToast(message, translate, () => switchAudit(props, translate, ref, 'on'));
+      }
+    },
   };
   const open = view.shown.filter((finding) => !ignoredIds.has(finding.id));
   const fixes = view.fixable.length;
@@ -368,12 +388,26 @@ export default function AuditsPanel(props: AuditsPanelProps) {
               rule={rule}
               open={expanded.has(rule.key)}
               onToggle={() => toggle(rule.key)}
+              leaving={leaving.has(auditRefKey(ruleRef(rule)))}
               actions={actions}
               panel={props}
             />
           ))}
           {!ignoredView && rules.length === 0 && filter !== 'performance' && <EmptyState filtered={view.counts.all > 0} />}
           {!ignoredView && rules.length === 0 && filter === 'performance' && <SpeedClear />}
+          {!ignoredView && (
+            <div className="audits-list-end">
+              <AddAuditButton onPick={(preset) => setCustomView({ kind: 'new', preset })} />
+              <TurnedOffGroup
+                projectPath={props.project.path}
+                audits={turnedOffAudits(state.ignores.value)}
+                onTurnOn={(ref) => void switchAudit(props, translate, ref, 'on')}
+                onEdit={actions.editCustom}
+                onSave={actions.saveCustom}
+                showToast={props.showToast}
+              />
+            </div>
+          )}
         </div>
       </ActiveRowContext.Provider>
       {customView !== undefined && (
@@ -422,6 +456,28 @@ export interface Actions {
   readonly editCustom: (id: string) => void;
   /** Changes the custom audit list in one write and audits again; true once saved. */
   readonly saveCustom: (change: (audits: readonly CustomAudit[]) => readonly CustomAudit[]) => Promise<boolean>;
+  /** Turns an audit off: its row leaves, the write is made, and a toast offers Undo. */
+  readonly turnOff: (ref: AuditRef) => Promise<void>;
+}
+
+/** How long a rule takes to leave the list when its audit is turned off (audits.css `audits-rule-leave`). */
+export const RULE_LEAVE_MS = 180;
+
+// The leaving animation's length, or nothing under reduced motion, where the row goes at once.
+function leaveDelay(): Promise<void> {
+  if (prefersReducedMotion()) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => setTimeout(resolve, RULE_LEAVE_MS));
+}
+
+// Switches one audit on or off in one write and audits again, so a check turned back on finds its places at once.
+async function switchAudit(props: AuditsPanelProps, translate: Translator, ref: AuditRef, state: AuditSwitchState): Promise<boolean> {
+  const saved = await writeIgnores(props, translate, (value) => withAuditSwitched(value, ref, state));
+  if (saved) {
+    updateAuditState((current) => ({ ...current, request: current.request + 1 }));
+  }
+  return saved;
 }
 
 // A change to the custom audit list: saved, then audited again so the rows follow at once.
@@ -593,6 +649,7 @@ function activateOnKey(activate: () => void): (event: KeyboardEvent) => void {
 function RuleRow(props: {
   readonly rule: ShownRule;
   readonly open: boolean;
+  readonly leaving: boolean;
   readonly onToggle: () => void;
   readonly onReview: (findings: readonly AuditFinding[]) => void;
   readonly actions: Actions;
@@ -608,7 +665,7 @@ function RuleRow(props: {
   const files = byFile(rule.findings);
   const trees = useAuditState().report?.trees;
   return (
-    <div className={`audits-rule ${props.open ? 'open' : ''}`}>
+    <div className={`audits-rule ${props.open ? 'open' : ''} ${props.leaving ? 'leaving' : ''}`} aria-hidden={props.leaving ? true : undefined}>
       <div
         className="list-item audits-row"
         role="button"
@@ -641,7 +698,7 @@ function RuleRow(props: {
         )}
         <span className="audits-count">{rule.findings.length}</span>
         {rule.custom === undefined ? (
-          <TokenRuleMenu findings={rule.findings} actions={props.actions} />
+          <BuiltinRuleMenu check={rule.check} findings={rule.findings} actions={props.actions} />
         ) : (
           <CustomRuleMenu id={rule.custom.id} actions={props.actions} panel={props.panel} />
         )}
@@ -657,21 +714,21 @@ function RuleRow(props: {
   );
 }
 
-// A raw-value rule's ⋯: allow a unit it flags, or stop flagging widths and heights, each one click with Undo. Nothing to offer, no menu.
-function TokenRuleMenu(props: { readonly findings: readonly AuditFinding[]; readonly actions: Actions }) {
+// A built-in rule's ⋯: for a raw-value rule, allow a unit it flags or stop flagging widths and heights; for every rule, turn
+// its audit off. Each is one click with Undo. A rule with only Turn off shows its ⋯ on hover and focus, so the count keeps the
+// row's end; a raw-value rule's ⋯ stays in view, as it always has.
+function BuiltinRuleMenu(props: { readonly check: AuditCheckId; readonly findings: readonly AuditFinding[]; readonly actions: Actions }) {
   const translate = useTranslate();
   const tokens = useAuditState().ignores.value.tokens;
   const groups = flaggedUnitGroups(props.findings, tokens);
   const sizes = tokens.sizes && holdsSizeFindings(props.findings);
-  if (groups.length === 0 && !sizes) {
-    return undefined;
-  }
+  const quiet = groups.length === 0 && !sizes;
   const allow = (group: AuditUnitGroup): void => {
     const units = unitGroupText(group, 'short');
     void props.actions.changeTokens(translate('auditsUi.allowUnitToast', { units }), (current) => withUnitGroup(current, group, 'allowed'));
   };
   return (
-    <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+    <span className={quiet ? 'audits-rule-more-quiet' : undefined} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
       <MoreMenu
         className="audits-icon-button"
         title={translate('auditsUi.more')}
@@ -682,6 +739,7 @@ function TokenRuleMenu(props: { readonly findings: readonly AuditFinding[]; read
             label: translate('auditsUi.untrackSizes'),
             onSelect: () => void props.actions.changeTokens(translate('auditsUi.untrackSizesToast'), (current) => ({ ...current, sizes: false })),
           },
+          { label: translate('customAudits.row.disable'), onSelect: () => void props.actions.turnOff({ kind: 'builtin', check: props.check }) },
         ]}
       />
     </span>
@@ -696,13 +754,6 @@ function CustomRuleMenu(props: { readonly id: string; readonly actions: Actions;
     return undefined; // The file no longer holds it; the next run drops the row.
   }
   const deps = { onSave: props.actions.saveCustom, showToast: props.panel.showToast };
-  const switched = (state: 'on' | 'off') => (audits: readonly CustomAudit[]) =>
-    audits.map((entry) => (entry.id === audit.id ? { ...entry, enabled: state === 'on' } : entry));
-  const turnOff = async (): Promise<void> => {
-    if (await props.actions.saveCustom(switched('off'))) {
-      undoToast(translate('customAudits.toast.disabled'), translate, () => props.actions.saveCustom(switched('on')));
-    }
-  };
   return (
     <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
       <MoreMenu
@@ -712,7 +763,7 @@ function CustomRuleMenu(props: { readonly id: string; readonly actions: Actions;
         items={[
           { label: translate('customAudits.row.edit'), onSelect: () => props.actions.editCustom(audit.id) },
           { label: translate('customAudits.row.duplicate'), onSelect: () => void duplicateAudit(audit, deps, translate) },
-          { label: translate('customAudits.row.disable'), onSelect: () => void turnOff() },
+          { label: translate('customAudits.row.disable'), onSelect: () => void props.actions.turnOff({ kind: 'custom', id: audit.id }) },
           { label: translate('customAudits.row.delete'), danger: true, onSelect: () => void deleteAudit(audit, deps, translate) },
         ]}
       />

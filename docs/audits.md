@@ -66,6 +66,22 @@ the default; Flag em On writes `allowedUnits: []`, which wins over it. Only a li
 Each unit switch's description says what it does as it is set now ("On: …" or "Off: …"). The panel's **Allow … values**
 (a Raw value rule's ⋯) writes the same `allowedUnits` field and offers Undo.
 
+## Adding and turning off audits (the panel)
+
+- **Add audit**: a secondary fill button at the end of the list (not the blue primary; adding is offered, not the panel's main
+  action). It opens the same starts as the custom audit dialog's Add menu (Blank, then each preset) and opens the editor on
+  the one picked. The header ⋯ keeps **Add custom audit…** and **Custom audits…**. Code: `src/features/audits/AddAuditButton.tsx`.
+- **Turn off**: every rule's ⋯ offers it (a built-in rule whose ⋯ holds nothing else shows it on hover and keyboard focus, so
+  the count keeps the row's end). The row slides out (at once under reduced motion), one write sets `checks.<id>.enabled:
+  false` or the custom audit's `enabled: false`, and a toast offers Undo.
+- **Only active audits list**: a turned-off check's or custom audit's findings leave the list and the header count at once,
+  before the next run (`src/features/audits/auditSwitches.ts` `activeFindings`).
+- **Turned off (N)**: a collapsed group at the bottom of the list, hidden when nothing is off. Its disclosure is a button with
+  `aria-expanded`, `aria-controls` and the count in its name; open or closed is remembered per project (local storage, like the
+  category). Each row has the audit's switch to turn it back on (one write, then a re-audit). A custom audit's row keeps its ⋯:
+  edit, duplicate, delete after the app's confirmation. A built-in audit cannot be deleted; its **Built-in** tag's tooltip says
+  why. Code: `src/features/audits/TurnedOffGroup.tsx`.
+
 ## When results refresh
 
 `src/features/audits/useAuditRunner.ts` runs the audit, debounced, never two at once (a late answer from an older run is dropped):

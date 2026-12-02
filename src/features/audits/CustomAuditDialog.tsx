@@ -195,13 +195,25 @@ function PresetMenu(props: { readonly label: string; readonly onPick: (preset: C
       menuWidthMin={260}
       placeholder={props.label}
       value=""
-      options={[
-        { value: 'blank', label: translate('customAudits.preset.blank') },
-        ...CUSTOM_AUDIT_PRESETS.map((preset) => ({ value: preset.preset, label: presetName(preset, translate) })),
-      ]}
+      options={presetChoices(translate).map((choice) => ({ value: choice.value, label: choice.label }))}
       onChange={(value) => props.onPick(CUSTOM_AUDIT_PRESETS.find((preset) => preset.preset === value))}
     />
   );
+}
+
+/**
+ * What a new audit can start from, in the language on screen: blank, then each preset. One list for the dialog's Add menu and
+ * the panel's Add audit button, so both offer the same starts.
+ */
+export function presetChoices(
+  translate: Translator,
+): readonly { readonly value: string; readonly label: string; readonly preset: CustomAuditPreset | undefined }[] {
+  const choices = [
+    { value: 'blank', label: translate('customAudits.preset.blank'), preset: undefined },
+    ...CUSTOM_AUDIT_PRESETS.map((preset) => ({ value: preset.preset, label: presetName(preset, translate), preset })),
+  ];
+  assert(choices.length === CUSTOM_AUDIT_PRESETS.length + 1, 'presetChoices: blank and every preset');
+  return choices;
 }
 
 // ----- the editor -------------------------------------------------------------------------------
