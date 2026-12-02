@@ -280,6 +280,10 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 1, reason: 'the exclusive temporary copy of package.json or a lockfile being put back after a failed install or an undo' },
     renameSync: { count: 1, reason: 'puts that file in place whole (atomic save)' },
   },
+  'electron/project/packages/packagesMemory.ts': {
+    writeFileSync: { count: 1, reason: 'the per-project record of online-check consent and results, in app data, never in the project' },
+    renameSync: { count: 1, reason: 'puts that record in place whole' },
+  },
   'electron/project/starter.ts': {
     writeFileSync: { count: 1, reason: 'package.json of a new project from a starter' },
   },

@@ -113,13 +113,13 @@ function appendedIntegration(text: string, tree: ConfigTree, array: ts.ArrayLite
 
 /**
  * Adds `name()` from `module` to the written-out `integrations` array (made when there is none), imports it
- * when the config does not, and writes `site` when the config states none and one is given. Undefined when
- * that cannot be done with certainty: the array or the object may be set by code, the package is already
- * switched on, or the name is taken.
+ * when the config does not, and, for an integration that `needsSite` (the sitemap), writes `site` when the
+ * config states none and one is given. Undefined when that cannot be done with certainty: the array or the
+ * object may be set by code, the package is already switched on, or the name is taken.
  */
 export function addIntegration(
   text: string,
-  integration: { readonly module: string; readonly name: string; readonly site: string | undefined },
+  integration: { readonly module: string; readonly name: string; readonly site: string | undefined; readonly needsSite: boolean },
 ): string | undefined {
   const tree = readConfigTree(text);
   const options = tree?.options;
@@ -136,7 +136,7 @@ export function addIntegration(
   const edits: TextEdit[] =
     existing === undefined ? [importInsertion(tree, [`import ${integration.name} from ${quoted(integration.module, style)}${style.semicolon}`], style)] : [];
   const properties: string[] = [];
-  if (settingOf(tree, options, 'site').kind === 'unset') {
+  if (integration.needsSite && settingOf(tree, options, 'site').kind === 'unset') {
     if (integration.site === undefined) {
       return undefined;
     }

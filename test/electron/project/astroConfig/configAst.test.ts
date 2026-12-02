@@ -123,7 +123,7 @@ test('no edit touches an integrations list that is overridden or changed later',
     assert.equal(setSitemapOption(text, 'priority', 0.5), undefined, text);
     assert.equal(connectSitemap(text, { specifier: './src/sitemap.settings.json', language: 'javascript' }), undefined, text);
   }
-  const wanted = { module: '@astrojs/sitemap', name: 'sitemap', site: 'https://x.test' };
+  const wanted = { module: '@astrojs/sitemap', name: 'sitemap', site: 'https://x.test', needsSite: true };
   assert.equal(addIntegration('export default { integrations: [], ...shared };\n', wanted), undefined);
   assert.equal(addIntegration('export default { ...shared };\n', wanted), undefined);
   assert.equal(addIntegration('const c = {};\nc.integrations = [];\nexport default c;\n', wanted), undefined);
