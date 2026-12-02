@@ -38,6 +38,8 @@ export const TABLE_LIMITS = {
   writesQueuedMax: 2_000,
   /** Characters a cell's preview keeps; the rest is the editor's. */
   previewCharsMax: 160,
+  /** Characters of markup a cell reads to draw its formatting: tags take room the words do not, so more than the words. */
+  previewSourceCharsMax: 2_000,
   /** Chips a list cell shows before it says how many more. */
   previewChipsMax: 3,
 } as const satisfies Record<string, number>;

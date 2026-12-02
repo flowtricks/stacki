@@ -55,6 +55,8 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['squarePlaceholder', 'squarePlaceholder'],
     ['brackets1', 'brackets-1'],
     ['openQuote2', 'open-quote-2'],
+    // The Style panel's overflow: scroll segment (SizeSection.tsx).
+    ['arrowExpandVertical', 'arrowExpandVertical'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];

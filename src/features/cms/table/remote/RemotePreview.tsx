@@ -1,7 +1,7 @@
 // A connected-CMS cell as a short preview: text as a line (a choice by its
 // title), a picture as its thumbnail, a reference as a chip with its
 // document's title, a list of references or pictures as chips or thumbnails
-// with a count, a group as its values in a line, rich text as its first words.
+// with a count, a group as its values in a line, rich text and Markdown as their first words, formatted.
 import type { RemoteAsset, RemoteReferenceOption } from '../../../../../shared/properties/cmsRemote';
 import { remoteList, remoteObject, type RemoteType, type RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
 import { useFormat, useTranslate } from '../../../../lib/i18n/useTranslate';
@@ -11,8 +11,11 @@ import { useProjectImage } from '../../projectImages';
 import { cellText } from '../../remoteColumns';
 import { assetReference } from '../../RemoteAssetInput';
 import { Chips, CountCell, EmptyCell, plainText, PreviewText, SwitchCell } from '../CellParts';
+import { markdownMarkup } from '../markdownMarkup';
+import { RichCellText } from '../RichCell';
 import { TABLE_LIMITS } from '../tableLimits';
 import { remoteShownText } from './remoteCells';
+import { richTextMarkup } from './richTextMarkup';
 
 export interface RemotePreviewContext {
   readonly assets: ReadonlyMap<string, RemoteAsset>;
@@ -31,8 +34,12 @@ export function RemotePreview(props: { readonly type: RemoteType; readonly value
       if (type.asset === 'image') {
         return <ProjectImage path={typeof value === 'string' ? value : ''} folder={context.folder} />;
       }
-      return <PreviewText text={plainText(remoteShownText(type, value) ?? '')} />;
-    case 'text':
+      return <RichCellText source={remoteShownText(type, value) ?? ''} />;
+    case 'text': {
+      // Markdown's emphasis, bold, code and links are read into the tags the preview draws.
+      const text = remoteShownText(type, value) ?? '';
+      return <RichCellText source={type.format === 'markdown' ? markdownMarkup(text) : text} />;
+    }
     case 'url':
     case 'email':
     case 'slug':
@@ -61,7 +68,7 @@ export function RemotePreview(props: { readonly type: RemoteType; readonly value
     case 'array':
       return <ArrayPreview of={type.of} value={value} context={context} />;
     case 'richText':
-      return <PreviewText text={portableWords(value)} />;
+      return <RichCellText source={richTextMarkup(value)} />;
     default: {
       const exhaustive: never = type;
       return exhaustive;
@@ -194,34 +201,4 @@ function groupLine(value: RemoteValue | undefined): string {
     .slice(0, 4)
     .map(([, entry]) => String(entry))
     .join(' · ');
-}
-
-// Rich text's words: every `text` in its tree (Portable Text's spans, Lexical's
-// text nodes), in order, until the preview has enough. The walk is iterative and
-// visits a bounded number of nodes, so a huge body costs no more than a short one.
-const RICH_NODES_MAX = 2_000;
-
-function portableWords(value: RemoteValue | undefined): string {
-  const words: string[] = [];
-  let length = 0;
-  const stack: RemoteValue[] = value === undefined ? [] : [value];
-  for (let visited = 0; visited < RICH_NODES_MAX && stack.length > 0 && length < TABLE_LIMITS.previewCharsMax; visited++) {
-    const node = stack.pop();
-    const list = remoteList(node);
-    const object = remoteObject(node);
-    if (list !== undefined) {
-      stack.push(...[...list].reverse());
-    } else if (object !== undefined) {
-      const text = object['text'];
-      if (typeof text === 'string') {
-        words.push(text);
-        length += text.length;
-      }
-      const children = object['children'] ?? object['root'];
-      if (children !== undefined) {
-        stack.push(children);
-      }
-    }
-  }
-  return words.join(' ');
 }

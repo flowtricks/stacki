@@ -200,6 +200,23 @@ export const arrowDown = {
   ),
 };
 
+export const arrowExpandVertical = {
+  name: 'arrowExpandVertical',
+  // "arrow-expand-ver" (set 6142:49561): scrolls up and down with its scrollbar always shown, CSS overflow: scroll.
+  // Figma variant 6142:49594.
+  compact: (
+    <path d="M7.75 7L12 2.75L16.25 7M7.75 17L12 21.25L16.25 17M12 20V4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  ),
+  // Figma variant 6142:49614.
+  standard: (
+    <>
+      <path d="M8 6.5L12 2.5L16 6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 17.5L12 21.5L16 17.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 21V3" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
 export const arrowLeft = {
   name: 'arrowLeft',
   // Figma variant 9278:27252.

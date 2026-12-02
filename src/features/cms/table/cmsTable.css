@@ -233,6 +233,11 @@
   -webkit-line-clamp: 4;
   line-clamp: 4;
 }
+/* Formatted words wrap with the line around them: the preview's own one-line rule gives way in a taller row. */
+.cms-table-view.is-rows-medium .cms-table-rich .rich-preview,
+.cms-table-view.is-rows-tall .cms-table-rich .rich-preview {
+  white-space: normal;
+}
 .cms-table-view.is-rows-medium .cms-table-chips,
 .cms-table-view.is-rows-tall .cms-table-chips {
   flex-wrap: wrap;

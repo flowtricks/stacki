@@ -237,6 +237,12 @@ test('the panel’s segments and the chip popup’s options draw the table’s i
   }
   const auto = chips.OVERFLOW_SEGS.find((seg) => seg.value === 'auto');
   assert.equal(drawingOf(auto?.icon), 'mouseScrollDown', 'overflow: the Auto segment');
+  // Every overflow segment draws a Central icon, Scroll's (always shown bars) unlike Auto's (bars only when needed).
+  for (const seg of chips.OVERFLOW_SEGS) {
+    assert.ok(!drawingOf(seg.icon).startsWith('<'), `overflow: the ${seg.value} segment is a Central icon`);
+  }
+  const scroll = chips.OVERFLOW_SEGS.find((seg) => seg.value === 'scroll');
+  assert.equal(drawingOf(scroll?.icon), 'arrowExpandVertical', 'overflow: the Scroll segment');
   const none = chips.outlineOptions(chips.ENGLISH_TRANSLATE).find((option) => option.value === 'none');
   assert.equal(drawingOf(none?.label), 'close', 'outline-style: the None segment');
   assert.equal(none?.ariaLabel, 'No outline', 'outline-style: None is named in words');

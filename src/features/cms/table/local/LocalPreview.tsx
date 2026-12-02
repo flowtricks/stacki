@@ -1,4 +1,4 @@
-// A data collection's cell as a short preview: text as a line, a picture as
+// A data collection's cell as a short preview: text as a line (its markup drawn as it reads), a picture as
 // its thumbnail, a list as chips, a repeater as its count, a group as its
 // values in a line, code highlighted (or "managed" for a role without code).
 import { toArray, toRecord } from '../../../../../shared/core/record';
@@ -12,6 +12,7 @@ import { useFormat, useTranslate } from '../../../../lib/i18n/useTranslate';
 import { EXPR_KEY, isExpr, type FieldType } from '../../cmsSchema';
 import { cellText } from '../../remoteColumns';
 import { Chips, ColorCell, CountCell, EmptyCell, plainText, PreviewText, SwitchCell } from '../CellParts';
+import { RichCellText } from '../RichCell';
 
 type AssetFile = Extract<WireAssetEntry, { readonly isDir: false }>;
 
@@ -29,10 +30,12 @@ export function LocalPreview(props: { readonly type: FieldType; readonly value: 
   switch (type) {
     case 'text':
     case 'empty':
+    case 'longtext':
+      // Words with markup read as they do on the page: italic, bold, links, line breaks.
+      return <RichCellText source={String(value ?? '')} />;
     case 'email':
     case 'link':
     case 'phone':
-    case 'longtext':
       return <PreviewText text={plainText(String(value ?? ''))} />;
     case 'number':
       return <PreviewText text={String(value ?? '')} />;
