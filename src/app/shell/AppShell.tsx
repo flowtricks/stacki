@@ -4,7 +4,6 @@ import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { PREVIEW_SHORTCUT, railShortcutLabel } from '../railShortcuts';
 import { FilesTab, useGitChangesHost } from './DesktopFiles';
 import { revealInFiles } from '../../features/files/fileEditorControl';
-import { parseExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { FilesKeeper } from '../../features/files/FilesKeeper';
 import { DesktopPageSettings } from './PageSettingsDesktop';
 import { CanvasTextFormatBar } from './CanvasTextFormatBar';
