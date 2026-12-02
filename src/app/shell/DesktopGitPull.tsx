@@ -10,7 +10,7 @@ import type { ComponentCanvasControl } from '../../features/preview/componentCan
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import { commitReminderText } from '../../features/git/useGitSession';
+import { commitReminderHint, commitReminderText } from '../../features/git/useGitSession';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -197,6 +197,16 @@ export function useCommitReminderText(): string | undefined {
     return undefined;
   }
   return commitReminderText(git.session.reminder, translate, format);
+}
+
+/** The Git tab tooltip's second sentence while changes wait and the dot does not show yet, or undefined (see commitReminderHint). */
+export function useCommitReminderHint(): string | undefined {
+  const git = useContext(DesktopGitContext);
+  const translate = useTranslate();
+  if (git === undefined || git.access === 'denied') {
+    return undefined;
+  }
+  return commitReminderHint(git.session.reminder, translate);
 }
 
 /** The title bar's button: absent without something to pull, or where pulling is refused. */

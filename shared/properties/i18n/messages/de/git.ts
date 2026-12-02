@@ -256,6 +256,7 @@ export const messages = {
   'git.pull.unavailable': 'GitHub konnte nicht geprüft werden. Es wird automatisch erneut versucht. {message}',
   'git.pull.upToDate': 'Bereits auf dem Stand von GitHub',
   'git.reminder.chip': 'Seit {duration} ungespeicherte Änderungen',
+  'git.reminder.hint': 'Hier erscheint ein Punkt nach einer Stunde ungespeicherter Änderungen, oder früher ab {lines} geänderten Zeilen.',
   'git.reminder.lines': { one: '{count} geänderte Zeile noch nicht gespeichert', other: '{count} geänderte Zeilen noch nicht gespeichert' },
   'git.restore.fileBodyFinal':
     'Sie geht zurück auf den Stand von „{subject}“. Deine aktuelle Version der Datei wird ersetzt, und das lässt sich nicht rückgängig machen.',

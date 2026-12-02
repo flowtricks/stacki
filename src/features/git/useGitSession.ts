@@ -368,6 +368,23 @@ export function commitReminderText(reminder: CommitReminder, translate: Translat
   }
 }
 
+/**
+ * What the Git tab's tooltip adds while there are uncommitted changes and the reminder is not due yet: when its dot will
+ * appear. Undefined with nothing to commit, and once the dot shows, since the dot then says why itself.
+ */
+export function commitReminderHint(reminder: CommitReminder, translate: Translator): string | undefined {
+  const { state } = reminder;
+  if (state.kind !== 'quiet') {
+    return undefined;
+  }
+  // A quiet reminder has a time to fire only while there are uncommitted changes.
+  if (state.dueAtMs === undefined) {
+    return undefined;
+  }
+  assert(state.dueAtMs > reminder.nowMs, 'Commit reminder: a quiet reminder fires later');
+  return translate('git.reminder.hint', { lines: COMMIT_REMINDER_LINES });
+}
+
 type Repository = IpcResults['git:info'] | undefined;
 
 /** The reminder for the project on screen, driven by the git info the editor already keeps current. */

@@ -252,6 +252,7 @@ export const messages = {
   'git.pull.unavailable': 'GitHub kon niet worden gecontroleerd. Er wordt automatisch opnieuw geprobeerd. {message}',
   'git.pull.upToDate': 'Al up-to-date met GitHub',
   'git.reminder.chip': 'Al {duration} niet-gecommitte wijzigingen',
+  'git.reminder.hint': 'Hier verschijnt een stip na een uur niet-gecommitte wijzigingen, of eerder bij {lines} gewijzigde regels.',
   'git.reminder.lines': { one: '{count} gewijzigde regel nog niet gecommit', other: '{count} gewijzigde regels nog niet gecommit' },
   'git.restore.fileBodyFinal':
     'Het gaat terug naar hoe het was in “{subject}”. Je huidige versie van het bestand wordt vervangen en dit kan niet ongedaan worden gemaakt.',

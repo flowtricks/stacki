@@ -251,6 +251,7 @@ export const messages = {
   'git.pull.unavailable': 'GitHub を確認できませんでした。自動で再試行します。{message}',
   'git.pull.upToDate': 'GitHub と同期済みです',
   'git.reminder.chip': '{duration}コミットされていない変更があります',
+  'git.reminder.hint': 'コミットされていない変更が1時間続くか、変更行が{lines}行に達すると、ここにドットが表示されます。',
   'git.reminder.lines': { other: 'コミットされていない変更行が {count} 行あります' },
   'git.restore.fileBodyFinal': '「{subject}」の時点の状態に戻ります。ファイルの現在のバージョンは置き換えられ、元に戻せません。',
   'git.studio.branchExists': 'このブランチはすでに存在します。',

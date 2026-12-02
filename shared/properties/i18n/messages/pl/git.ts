@@ -274,6 +274,7 @@ export const messages = {
   'git.pull.unavailable': 'Nie udało się sprawdzić GitHub. Ponawiam automatycznie. {message}',
   'git.pull.upToDate': 'Aktualne względem GitHub',
   'git.reminder.chip': 'Niezatwierdzone zmiany od {duration}',
+  'git.reminder.hint': 'Kropka pojawi się tutaj po godzinie niezatwierdzonych zmian lub wcześniej, przy {lines} zmienionych liniach.',
   'git.reminder.lines': {
     one: '{count} zmieniona linia niezatwierdzona',
     few: '{count} zmienione linie niezatwierdzone',

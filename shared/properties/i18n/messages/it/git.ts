@@ -249,6 +249,7 @@ export const messages = {
   'git.pull.unavailable': 'Impossibile controllare GitHub. Nuovo tentativo automatico. {message}',
   'git.pull.upToDate': 'Già aggiornato con GitHub',
   'git.reminder.chip': 'Modifiche senza commit da {duration}',
+  'git.reminder.hint': 'Qui compare un punto dopo un’ora di modifiche senza commit, o prima se raggiungono {lines} righe modificate.',
   'git.reminder.lines': { one: '{count} riga modificata senza commit', other: '{count} righe modificate senza commit' },
   'git.restore.fileBodyFinal': 'Torna com’era in “{subject}”. La tua versione attuale del file viene sostituita e non si può annullare.',
   'git.studio.branchExists': 'Questo branch esiste già.',

@@ -296,6 +296,7 @@ export const messages = {
   'git.pull.unavailable': 'تعذّر فحص GitHub. تتم إعادة المحاولة تلقائيًا. {message}',
   'git.pull.upToDate': 'محدّث بالفعل مع GitHub',
   'git.reminder.chip': 'تغييرات بلا commit منذ {duration}',
+  'git.reminder.hint': 'ستظهر نقطة هنا بعد ساعة من التغييرات بلا commit، أو أسرع عند {lines} سطر متغيّر.',
   'git.reminder.lines': {
     zero: '{count} سطر معدّل بلا commit',
     one: 'سطر معدّل واحد بلا commit',
