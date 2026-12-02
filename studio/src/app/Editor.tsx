@@ -32,6 +32,7 @@ import { EditorHeader } from '../features/project/EditorHeader';
 import { SyncNotice } from '../features/github/SyncNotice';
 import { PreviewCanvas } from '../features/preview/PreviewCanvas';
 import { Settings } from '../features/settings/Settings';
+import { useStudioDataHomes } from '../features/settings/studioDataHomes';
 import { EditorSidebar } from './EditorSidebar';
 import { EditorRail } from './EditorRail';
 import type { useEditorView } from './useEditorView';
@@ -322,6 +323,8 @@ function Inspector({
   // Desktop's resize handle and stored width. Collapsed, the inspector floats at that width.
   const resize = usePanelResize('right');
   const mobile = useMobileEditor();
+  // A data picker's Edit row opens the Collections panel where a bound value is kept (studioDataHomes.ts).
+  const dataHomes = useStudioDataHomes(props.file, props.view);
   if (model.collection) {
     return null;
   }
@@ -364,7 +367,7 @@ function Inspector({
             project={props.project}
             selected={model.selected}
             nodes={model.nodes}
-            {...(client ? {} : { openCode })}
+            {...(client ? {} : { openCode, dataHomes })}
             error={props.report}
           />
         </KeptTabPanel>

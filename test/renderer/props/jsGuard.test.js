@@ -181,8 +181,13 @@ const check = (what, condition, detail) => {
   await act(async () => {
     chip.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
   });
-  const editRow = [...document.querySelectorAll('.bind-menu .dp-foot')].find((row) => row.textContent.includes('Edit media'));
-  check('the menu offers to edit it', !!editRow, [...document.querySelectorAll('.bind-menu .dp-foot')].map((row) => row.textContent).join(' | '));
+  // With no host to say where `media` is kept, the menu's Edit row opens its code (dataHome/dataEditRowModel.ts).
+  const editRow = [...document.querySelectorAll('.bind-menu .dp-edit-main')].find((row) => row.textContent.includes('Edit in code'));
+  check(
+    'the menu offers to edit it',
+    !!editRow,
+    [...document.querySelectorAll('.bind-menu .dp-edit-main, .bind-menu .dp-foot')].map((row) => row.textContent).join(' | '),
+  );
   await act(async () => {
     editRow.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });

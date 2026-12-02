@@ -19,6 +19,7 @@ import PropertySettingsDialog from '../../features/componentProperties/PropertyS
 import { shownPickerCollections } from '../state/projectSources';
 import type { AppView, ShellView } from '../App';
 import { AppShell } from './AppShell';
+import { useDesktopDataHomes } from '../state/desktopDataHomes';
 
 export type CanvasRoute = ReturnType<typeof canvasRouteOf>;
 export type BindContext = ReturnType<typeof bindContextOf>;
@@ -29,7 +30,8 @@ export default function ProjectWindow({ app, project }: { readonly app: AppView;
   // The preview's callbacks read the canvas path when they run.
   const { livePathRef } = app;
   livePathRef.current = route.pageUrlPath;
-  const shell: ShellView = { ...app, ...route, bindContext: bindContextOf(app, route), project };
+  const dataHomes = useDesktopDataHomes(app);
+  const shell: ShellView = { ...app, ...route, bindContext: bindContextOf(app, route), project, dataHomes };
   return <AppShell app={shell} />;
 }
 

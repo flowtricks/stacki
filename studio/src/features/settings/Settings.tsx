@@ -27,6 +27,7 @@ import { commentEdits, commentFieldValue } from './commentEdit';
 import { useStructureSettings } from './useStructureSettings';
 import { useCodeChips } from '../../../vendor/stacki/src/features/style/codeChips/CodeChips';
 import { installCssFieldChips } from '../../../vendor/stacki/src/ui/cssFieldChips';
+import type { DataHomeHost } from '../../../vendor/stacki/src/features/props/dataHome/dataHomeHost';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips, as in Desktop.
 installCssFieldChips(useCodeChips);
@@ -39,6 +40,8 @@ interface Props {
   readonly component: Component | undefined;
   readonly project: Project;
   readonly openCode?: () => void;
+  /** Where a bound value is kept and how to open it in Studio's panels (studioDataHomes.ts); absent in Client mode. */
+  readonly dataHomes?: DataHomeHost | undefined;
   readonly error: (error: unknown) => void;
   /** The canvas image popup: only these fields of the selected element, drawn and written as the panel does. */
   readonly imageFields?: readonly string[];
@@ -145,6 +148,7 @@ export function Settings(props: Props) {
             })
           }
           {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
+          dataHomes={client ? undefined : props.dataHomes}
           {...(client
             ? {}
             : {

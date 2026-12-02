@@ -15,6 +15,7 @@ import type { ClassListOffer } from './classListProp';
 import type { PropDeclaration } from '../../editor/propDeclaration';
 import type { VariableRename } from '../../../shared/engine/variableRename';
 import type { FieldFocus } from './fieldFocus';
+import type { DataHomeHost } from './dataHome/dataHomeHost';
 
 export interface FieldPosition {
   readonly left: number;
@@ -34,6 +35,8 @@ export interface SourceContext {
   /** Renames a frontmatter variable across the file; a message says why it was refused. */
   readonly onRenameVariable?: ((rename: VariableRename) => string | undefined) | undefined;
   readonly onOpenSymbol?: ((name: string) => void) | undefined;
+  /** Where a bound value is kept and how to open it there (dataHome/); absent, the picker's Edit row opens the code. */
+  readonly dataHomes?: DataHomeHost | undefined;
 }
 export type ValueChange = (value: Attr | undefined, immediate?: boolean) => void;
 export interface InsertAPI {

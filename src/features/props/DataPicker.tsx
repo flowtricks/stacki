@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
-import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon, PencilIcon } from '../../ui/Icons';
+import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon } from '../../ui/Icons';
 import { pathSteps, previewText, treeKindLabel } from '../../editor/dataSample';
 import type { TypedMessageRef, Translator } from '../../../shared/properties/i18n/messageRef';
 import { useTranslate, useTranslateRef } from '../../lib/i18n/useTranslate';
@@ -38,6 +38,7 @@ import type { FrontmatterPart } from '../../editor/dataParts';
 import { PROJECT_FILES_GROUP, foldKeysOf, orderFrontmatterParts, partContext, partHeading, rootCountOf, slotOf, startOpenKeys } from './dataPickerParts';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
+import { DataEditRow, type DataEditRowProps } from './dataHome/DataEditRow';
 
 // The data behind the page, as something you can look through rather than
 // something you have to already know. Every row is a value that is in scope
@@ -216,9 +217,8 @@ export interface DataPickerProps {
   /** Which file is being bound, so each group of rows can say where its data lives. */
   readonly origin?: DataOrigin | undefined;
   readonly onWrite?: () => void;
-  readonly onEdit?: (() => void) | undefined;
-  /** The footer's edit row; the picker's own "Edit" when absent. */
-  readonly editLabel?: string;
+  /** The footer's Edit row for the chip the picker was opened on (dataHome/DataEditRow.tsx); absent, no row. */
+  readonly edit?: DataEditRowProps | undefined;
   readonly footer?: boolean;
   /** Rows above the search, for what the field can do besides pick: "New Text property" in a component. */
   readonly lead?: ReactNode;
@@ -241,9 +241,8 @@ export interface DataPickerProps {
 
 export default function DataPicker(props: DataPickerProps) {
   const allowCode = useCodeAccess();
-  const { entries, onStepItem, onPick, onWrite, onEdit, footer = true, lead } = props;
+  const { entries, onStepItem, onPick, onWrite, edit, footer = true, lead } = props;
   const translate = useTranslate();
-  const editLabel = props.editLabel ?? translate('props.dataPicker.edit');
   const state = useDataPicker(props);
   const { query, setQuery, searchRef, listRef } = state;
   const origin = props.origin;
@@ -282,12 +281,7 @@ export default function DataPicker(props: DataPickerProps) {
           bound rather than about replacing it. Only ever rendered for a picker
           opened on a specific chip — the field's own handle opens this on
           nothing in particular, and there is no "the" value to edit then. */}
-        {allowCode && onEdit && (
-          <div className="dp-foot" onMouseDown={(event) => event.preventDefault()} onClick={onEdit}>
-            <PencilIcon size={11} />
-            {editLabel}
-          </div>
-        )}
+        {allowCode && edit !== undefined && <DataEditRow {...edit} />}
         {allowCode && footer && (
           <div className="dp-foot" onMouseDown={(event) => event.preventDefault()} onClick={onWrite}>
             <CodeIcon size={11} />

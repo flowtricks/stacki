@@ -147,7 +147,7 @@ async function resolveImport(file: string, spec: string): Promise<string | undef
   return (await askImportSource(file, spec))?.file;
 }
 
-async function askImportSource(file: string, spec: string): Promise<{ readonly file: string; readonly text: string } | undefined> {
+export async function askImportSource(file: string, spec: string): Promise<{ readonly file: string; readonly text: string } | undefined> {
   const query = new URLSearchParams({ file, spec });
   try {
     const answer = record(await request(`/studio/api/import-source?${query.toString()}`));
