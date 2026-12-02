@@ -97,6 +97,15 @@ read-only over 6578 `.astro` files of real sites (set `STACKI_PREFLIGHT_CORPUS`)
 error findings are vite `define` globals (`ENV_CLIENT`), files that do not parse as Astro, and test
 fixtures that are wrong on purpose; none of them blocks an edit, because only added findings count.
 
+**Page-wipe guard (`shared/engine/pageWipe.ts`).** Before the checks above, and for every operation
+and every `.astro`, `.md` and `.mdx` file, the gate refuses a write that would leave a page of 12 or
+more non-blank lines with a blank template, or with 3 non-blank lines or fewer. Undo and redo
+(`revert-splices`) and typed code (`apply-code-patch`) go ahead; for those, and for any write that
+removes at least half of such a page, the page as it was is kept in `.stacki/io/recovery/`
+(`electron/documents/pageRecovery.ts`: 5 copies per page, 100 in all, ignored by the watcher and by
+git). Why: preview 26 wrote a 74-line home page down to its fence and one import, the bytes of
+deleting the page's one root node plus the delete's prune of what nothing reads.
+
 ### The CLI
 
 `stacki` plans write only `.stacki/*.json` today (`electron/project/cli/cliPlan.ts` `stage`), never an

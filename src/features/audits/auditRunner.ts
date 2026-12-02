@@ -58,6 +58,8 @@ export interface AuditIO {
   readonly readFile: (path: string) => Promise<AuditRead>;
   /** A project file's text, or undefined when it does not exist. */
   readonly readText: (rel: string) => Promise<string | undefined>;
+  /** Whether a project file exists: one check that never fails, for probes of files that are usually absent. */
+  readonly fileExists: (rel: string) => Promise<boolean>;
   readonly listAssets: () => Promise<Result<readonly WireAssetEntry[], string>>;
   readonly imageSize: (rel: string) => Promise<{ readonly width: number; readonly height: number } | undefined>;
   /** Undefined when no dev server is running. */
@@ -649,13 +651,24 @@ async function siteFileMade(kind: 'sitemap' | 'robots', configText: string | und
   if (SITE_FILE_URLS[kind].some((url) => facts.publicFiles.has(url))) {
     return true;
   }
-  for (const rel of SITE_FILE_ENDPOINTS[kind]) {
-    if ((await io.readText(rel).catch(() => undefined)) !== undefined) {
+  // The config is already read: an integration answers without touching the disk. Asked before the
+  // endpoint files because @astrojs/sitemap serves nothing in dev, so the served check above misses
+  // it on every run, and each run used to read nine absent files (one IPC error each, every audit).
+  if (configText !== undefined && configMakes(configText, kind)) {
+    return true;
+  }
+  const endpoints = SITE_FILE_ENDPOINTS[kind];
+  assert(endpoints.length <= SITE_ENDPOINT_PROBES_MAX, 'siteFileMade: the endpoint probes are bounded');
+  for (const rel of endpoints) {
+    if (await io.fileExists(rel).catch(() => false)) {
       return true;
     }
   }
-  return configText !== undefined && configMakes(configText, kind);
+  return false;
 }
+
+/** Endpoint files one audit run may probe for one site file: a fixed list, never a loop over the disk. */
+const SITE_ENDPOINT_PROBES_MAX = 9;
 
 /** Head values traced to where they are written, and the attribute that holds each (none: the element's text). */
 const TRACED: ReadonlyMap<AuditFinding['check'], string | undefined> = new Map<AuditFinding['check'], string | undefined>([

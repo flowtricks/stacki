@@ -136,7 +136,12 @@ const RENDERED = {
   '/': `<html lang="en"><head><title>Home</title><meta name="description" content="${'Home page description long enough. '.repeat(2)}"><link rel="canonical" href="/"></head><body><h2>Hi</h2>${CARD}${CARD}</body></html>`,
   '/about': `<html lang="en"><head><title>About</title><meta name="description" content="${'About page description long enough. '.repeat(2)}"><link rel="canonical" href="/about"></head><body><h1>About</h1>${CARD}${CARD}</body></html>`,
 };
-const io = (over = {}) => ({
+// `fileExists` answers from the same files `readText` knows, so a test that overrides one overrides both.
+const io = (over = {}) => {
+  const value = baseIO(over);
+  return { fileExists: async (rel) => (await value.readText(rel)) !== undefined, ...value };
+};
+const baseIO = (over) => ({
   readFile: async (file) => readOf(FILES[file]),
   readText: async (rel) => (rel === 'astro.config.mjs' ? 'export default {}' : rel === 'src/consts.ts' ? "export const SITE_TITLE = 'Acme';" : undefined),
   listAssets: async () => ({
@@ -770,6 +775,44 @@ test('robots and sitemap count an endpoint, an integration, or the served file',
   );
   assert.ok(none.findings.some((finding) => finding.check === 'robots'));
   assert.ok(none.findings.some((finding) => finding.check === 'sitemap'));
+});
+
+// Preview 26 logged hundreds of `src:readText` ENOENT errors for src/pages/sitemap*.xml.{ts,js,mjs}:
+// @astrojs/sitemap serves nothing in dev, so every audit run fell through to reading nine absent
+// endpoint files, each a thrown IPC error. The config now answers first, and the probes that remain
+// are existence checks that never read and never throw, at most nine per site file.
+test('the sitemap check reads no absent endpoint file, and probes a bounded few without reading', async () => {
+  const reads = [];
+  const probes = [];
+  const recording = (configText) => ({
+    readText: async (rel) => {
+      reads.push(rel);
+      return rel === 'astro.config.mjs' ? configText : undefined;
+    },
+    fileExists: async (rel) => {
+      probes.push(rel);
+      return false;
+    },
+  });
+  const run = (configText) =>
+    audits.runAudit(
+      { settings: audits.EMPTY_AUDIT_IGNORES, scope: 'site', projectPath: PROJECT, scan: SITE_SCAN, open: undefined },
+      siteIO(recording(configText)),
+    );
+  const integrated = await run("import sitemap from '@astrojs/sitemap';\nexport default { integrations: [sitemap()] };");
+  assert.ok(!integrated.findings.some((finding) => finding.check === 'sitemap'), 'the integration makes the sitemap');
+  assert.ok(!probes.some((rel) => rel.includes('sitemap')), 'an integration in the config answers without a probe');
+  assert.ok(!reads.some((rel) => rel.startsWith('src/pages/')), 'no endpoint file is read as text');
+  probes.length = 0;
+  reads.length = 0;
+  const bare = await run('export default {}');
+  assert.ok(
+    bare.findings.some((finding) => finding.check === 'sitemap'),
+    'no integration, no endpoint, no sitemap',
+  );
+  assert.equal(probes.filter((rel) => rel.includes('sitemap')).length, 9, 'each endpoint name is probed once');
+  assert.ok(probes.length <= 12, 'sitemap and robots probes stay inside their bound');
+  assert.ok(!reads.some((rel) => rel.startsWith('src/pages/')), 'probes never read');
 });
 
 function runSite(scope) {

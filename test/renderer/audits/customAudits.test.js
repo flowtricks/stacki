@@ -100,6 +100,7 @@ const scan = {
 const io = {
   readFile: async () => readOf(PAGE),
   readText: async () => undefined,
+  fileExists: async () => false,
   listAssets: async () => ({ ok: true, value: [] }),
   imageSize: async () => undefined,
   renderPage: undefined,

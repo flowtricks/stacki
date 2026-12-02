@@ -48,6 +48,7 @@ import { appShortcutRoute } from '../../features/apps/appsRuntime';
 import { newId, routeToPath } from '../model/nodeFactory';
 import { dynamicEntryIndexOf, previewNeedsPath, previewPageFor, previewPathOfPage } from '../model/previewPage';
 import { astroAssetGesture, insertedNode } from '../model/pageGestures';
+import { trackDeleteKeyZone } from '../model/deleteKeyZone';
 import { type AppKeys, handleAppKeyDown, copySelectionTrail, inEditable, type MenuEdits, menuCopy, menuPaste } from '../model/appKeys';
 import { useCoreState } from './appLifecycle';
 import { useLifecycle } from './appNavigation';
@@ -270,7 +271,11 @@ export function useKeyboard(
     };
     const onKeyDown = (event: KeyboardEvent): void => handleAppKeyDown(event, keys);
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    const stopZone = trackDeleteKeyZone(document, window);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      stopZone();
+    };
   }, [
     removeNode,
     copyNode,

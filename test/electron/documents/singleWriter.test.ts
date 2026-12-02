@@ -60,6 +60,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     renameSync: { count: 1, reason: 'moving a stale lock file aside' },
     linkSync: { count: 1, reason: 'putting back a live lock moved aside by mistake' },
   },
+  'electron/documents/pageRecovery.ts': {
+    writeFileSync: { count: 1, reason: 'a recovery copy of a page before a write empties most of it, in .stacki/io/recovery: a backup, never a page' },
+  },
   'electron/content/cmsConnectionStore.ts': {
     writeFileSync: { count: 1, reason: 'encrypted CMS connection keys in userData, never a page' },
     renameSync: { count: 1, reason: 'puts that connection file in place whole (atomic save)' },
