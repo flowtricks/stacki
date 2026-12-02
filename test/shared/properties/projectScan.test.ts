@@ -240,3 +240,25 @@ test('malformed instance shares are refused with a pinned reason', () => {
     /uses: written only beside instances/,
   );
 });
+
+test('page rendering: each page and the project say how pages are built, and nothing else parses', () => {
+  const base = { pageFolders: [], layouts: [], components: [] };
+  const scanned = parseScanResult({
+    ...base,
+    pages: [
+      { path: '/s/src/pages/a.astro', name: 'a.astro', route: '/a', rendering: 'server' },
+      { path: '/s/src/pages/b/[slug].astro', name: 'b/[slug].astro', route: '/b/[slug]', rendering: 'static', staticPaths: true },
+      { path: '/s/src/pages/c.astro', name: 'c.astro', route: '/c' },
+    ],
+    rendering: { output: 'static', adapter: 'present' },
+  });
+  assert.equal(scanned.pages[0]?.rendering, 'server');
+  assert.equal(scanned.pages[1]?.staticPaths, true);
+  assert.equal(scanned.pages[2]?.rendering, undefined);
+  assert.deepEqual(scanned.rendering, { output: 'static', adapter: 'present' });
+  const page = { path: '/s/src/pages/a.astro', name: 'a.astro', route: '/a' };
+  assert.throws(() => parseScanResult({ ...base, pages: [{ ...page, rendering: 'hybrid' }] }));
+  assert.throws(() => parseScanResult({ ...base, pages: [{ ...page, staticPaths: true }] }), /written only for a page with \[name\]/);
+  assert.throws(() => parseScanResult({ ...base, pages: [{ ...page, name: 'b/[slug].astro', staticPaths: 'yes' }] }), /expected boolean/);
+  assert.throws(() => parseScanResult({ ...base, pages: [], rendering: { output: 'static' } }), /adapter/);
+});

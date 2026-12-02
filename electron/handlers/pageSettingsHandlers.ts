@@ -16,12 +16,15 @@ import { readRenameText } from '../project/pageRenameInventory';
 import { applyRelocationStep, inverseStep, NO_FOLDERS, RelocationStore, type RelocationStep } from '../project/pageRelocationWrite';
 import { planRelocationSliced } from './pageSettingsPlan';
 import { registerPageBulkRemoveHandlers } from './pageBulkRemoveHandlers';
+import { registerPageRenderingHandlers } from './pageRenderingHandlers';
 import type { MainHost } from './mainHost';
 
 export function registerPageSettingsHandlers({ ipcMain, noteAppWrite }: Pick<MainHost, 'ipcMain' | 'noteAppWrite'>): void {
   const store = new RelocationStore();
   // Select mode's deletion of several pages shares this store, so its Undo is `page:revertSettings` too.
   registerPageBulkRemoveHandlers({ ipcMain, noteAppWrite }, store);
+  // A page's rendering (and the adapter it may need) is undone through this store too.
+  registerPageRenderingHandlers({ ipcMain, noteAppWrite }, store);
 
   ipcMain.handle('page:planSettings', async (_event, { projectPath, request }) => {
     const refused = refuseMovedPagesFolder(projectPath);

@@ -77,6 +77,7 @@ import {
   properties as centralProperties,
   repeat as centralRepeat,
   search as centralSearch,
+  server as centralServer,
   moveFolder as centralMoveFolder,
   roles as centralRoles,
   settings as centralSettings,
@@ -223,6 +224,8 @@ export const AstroIcon = ({ size = 16, className, style }: IconProps) => (
 );
 
 export const FileIcon = /* @__PURE__ */ centralIcon(centralFile);
+/** A page built on each visit (server-rendered); Central's "server" outline. */
+export const ServerIcon = /* @__PURE__ */ centralIcon(centralServer);
 
 // A document with text lines: the Instructions panel holds the project's Markdown files.
 export const InstructionsIcon = /* @__PURE__ */ centralIcon(centralFileText);

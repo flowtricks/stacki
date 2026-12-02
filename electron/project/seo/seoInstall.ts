@@ -1,4 +1,5 @@
-// Adding a package to the project with its own package manager, for the sitemap setup. The command is a fixed
+// Adding a package to the project with its own package manager, for the sitemap setup and for the server adapter a
+// page built on each visit needs (shared/properties/pageRendering.ts). The command is a fixed
 // program and an argument list made here: no shell string, and no value from a screen or from project files.
 // package.json and the lockfiles are copied first and put back if the command fails, so a failed install leaves
 // the project's own files as they were.
@@ -7,6 +8,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { PackageManager } from '../../../shared/properties/packageManager';
+import { ADAPTER_PACKAGE_NAMES } from '../../../shared/properties/pageRendering';
 import { ancestorsOf, detectPackageManager, PNPM_TOLERATE_IGNORED_BUILDS } from '../packageManager';
 
 export const SEO_INSTALL_LIMITS = {
@@ -17,7 +19,7 @@ export const SEO_INSTALL_LIMITS = {
 } as const satisfies Record<string, number>;
 
 const SNAPSHOT_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'] as const;
-const PACKAGES: ReadonlySet<string> = new Set(['@astrojs/sitemap']);
+const PACKAGES: ReadonlySet<string> = new Set(['@astrojs/sitemap', ...ADAPTER_PACKAGE_NAMES]);
 
 export function addPackageArguments(manager: PackageManager, name: string): readonly string[] {
   assert(PACKAGES.has(name), 'Only the packages the editors set up are installed');

@@ -16,6 +16,8 @@ import { detectPackageManager } from '../project/packageManager';
 import { configWarnings, dependencyWarning, stepFailedWarning, walkWarnings } from '../project/scanWarnings';
 import type { ScanComponentUse, ScanPage, ScanWarning } from '../../shared/properties/projectScan';
 import { pageTitlesSliced } from '../properties/pageTitles';
+import { projectRenderingAt } from '../project/rendering/renderingSteps';
+import { withPageRendering } from '../project/rendering/scanRendering';
 import { safeSchema } from '../properties/propDefaults';
 import type { MainHost } from './mainHost';
 import { packageComponentFilesSliced, packageComponentImport } from '../lib/componentSources';
@@ -156,8 +158,12 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
     run.add(dependencyWarning(manager ?? 'npm'));
   }
 
+  const titled = yield* run.guard<readonly ScanPage[]>('page titles', pages, () => pageTitlesSliced(pages, allSources, importAliases));
+  // How each page is built (shared/properties/pageRendering.ts): the Pages panel marks the ones built on each visit.
+  const rendering = run.step('page rendering', undefined, () => projectRenderingAt(projectPath));
   return {
-    pages: yield* run.guard<readonly ScanPage[]>('page titles', pages, () => pageTitlesSliced(pages, allSources, importAliases)),
+    pages: rendering === undefined ? titled : run.step('page rendering', titled, () => withPageRendering(titled, allSources, rendering)),
+    ...(rendering === undefined ? {} : { rendering }),
     layouts,
     components,
     pageFolders,

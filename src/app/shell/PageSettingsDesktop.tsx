@@ -29,6 +29,7 @@ import { BracesIcon, PlusIcon } from '../../ui/Icons';
 import { SkeletonRows } from '../../ui/Skeleton';
 import type { ShellView } from '../App';
 import { settingsHandlers, settingsValues } from './AppPanes';
+import { useDesktopRenderingHost } from './pageRenderingDesktop';
 
 /** Props a layout passes to the page's head, shown first when the layout declares them; never invented. */
 const SEO_PROPS = ['title', 'description', 'image', 'ogImage', 'canonical', 'noindex', 'keywords'] as const;
@@ -47,6 +48,7 @@ export function DesktopPageSettings({ app, page, close }: { readonly app: ShellV
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per page the dialog opens for; a later navigation is the person's own
   }, [page.path]);
   const host = useDesktopHost(app, page);
+  const rendering = useDesktopRenderingHost(app, page);
   return (
     <PageSettingsDialog
       page={page}
@@ -56,6 +58,7 @@ export function DesktopPageSettings({ app, page, close }: { readonly app: ShellV
       allowed={{ rename: can(role, 'page:rename'), create: can(role, 'page:create'), remove: can(role, 'page:delete') }}
       layoutProps={<LayoutProps app={app} page={page} close={close} />}
       template={page.name.includes('[') ? <TemplateSettings app={app} page={page} projectPath={projectPath} /> : undefined}
+      rendering={rendering}
       close={close}
     />
   );

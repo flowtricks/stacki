@@ -3,6 +3,7 @@ import { parseOptionalMessageRef } from '../../../vendor/stacki/shared/core/i18n
 import { parseRenameFolders } from '../../../vendor/stacki/shared/properties/pageRenameConflicts';
 import { parseWorkspaceId } from '../../shared/workspaceIdentity';
 import { parseScanPages, type ScanPage } from '../../../vendor/stacki/shared/properties/projectScan';
+import { parseProjectRendering, type ProjectRendering } from '../../../vendor/stacki/shared/properties/pageRendering';
 import { parseNumericBindings, type NumericStyleBinding } from '../preview/numericStyleProtocol';
 import { responseError, StudioRequestError } from './responseError';
 import { parseField, type PropField } from '../../../vendor/stacki/shared/properties/propSchema';
@@ -45,6 +46,8 @@ export interface Project {
   readonly classes: string[];
   /** What the style panel writes lengths in (the same scan Desktop runs). Absent → px. */
   readonly lengthUnit?: LengthUnit;
+  /** How astro.config builds pages (shared/properties/pageRendering.ts); absent from an older server. */
+  readonly rendering?: ProjectRendering;
 }
 let requestWorkspace = '';
 let workspaceRevision = 0;
@@ -164,6 +167,7 @@ export function parseProject(input: unknown): Project {
     classes: strings(data['classes']),
     components,
     ...(data['lengthUnit'] === undefined ? {} : { lengthUnit: parseLengthUnit(data['lengthUnit']) }),
+    ...(data['rendering'] === undefined ? {} : { rendering: parseProjectRendering(data['rendering']) }),
   };
 }
 function parseLayoutFlag(input: unknown): Pick<Component, 'isLayout'> {

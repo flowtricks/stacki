@@ -124,6 +124,9 @@ interface InvokeChannels {
   readonly removePages: 'page:removeMany';
   readonly readPageTemplate: 'page:readTemplate';
   readonly retargetPageTemplate: 'page:retargetTemplate';
+  readonly setPageRendering: 'page:setRendering';
+  readonly planRenderingAdapter: 'page:planAdapter';
+  readonly addRenderingAdapter: 'page:addAdapter';
   readonly createPageFolder: 'pagefolder:create';
   readonly renamePageFolder: 'pagefolder:rename';
   readonly deletePageFolder: 'pagefolder:delete';

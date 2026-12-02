@@ -1,6 +1,7 @@
 import { projectPageFolders } from '../pages/pageFolders';
 import { readWorkspaceId } from './projectIdentity';
 import { projectPageTitles } from './projectPageTitles';
+import { readProjectRenderingFrom } from './projectRendering';
 import { ComponentAnalysis } from './componentAnalysis';
 import { batchedRead } from '../../shared/batchedRead';
 import { opendir, readFile, realpath, stat, mkdir, lstat } from 'node:fs/promises';
@@ -189,12 +190,15 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
   for (const name of await scanStyleClasses(root, styleFiles)) {
     classes.add(name);
   }
+  // How pages are built, from astro.config as Desktop's scan reads it (shared/properties/pageRendering.ts).
+  const rendering = await readProjectRenderingFrom(root);
   return {
     workspaceId: await readWorkspaceId(root),
     // i18n-ignore: the sample project's own name (project data, not interface text).
     name: path.basename(root) === 'workspace' ? 'Example site' : path.basename(root),
     pages: files.filter((file) => /^src\/pages\/.+\.(astro|md|mdx)$/.test(file)),
-    pageMetadata: await projectPageTitles(root, files),
+    pageMetadata: await projectPageTitles(root, files, rendering),
+    rendering,
     pageFolders: await projectPageFolders(root),
     collections: files.filter((file) => /^src\/(content|data)\/.+\.(json|md|mdx)$/.test(file) && !/\/studio-cms-(schema|deleted)\.json$/.test(file)),
     assets: files.filter((file) => /\.(svg|png|jpe?g|gif|webp|avif|mp4|pdf|woff2?)$/i.test(file)),

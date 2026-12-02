@@ -528,6 +528,9 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     page: 'blog/[slug].astro',
     source: { kind: 'content-collection', collection: 'posts', origin: 'existing', slug: { kind: 'entry-id' } },
   },
+  'page:setRendering': { projectPath: '/site', page: 'about.astro', mode: 'server' },
+  'page:planAdapter': { projectPath: '/site', page: 'about.astro', adapter: undefined },
+  'page:addAdapter': { projectPath: '/site', page: 'blog/[slug].astro', adapter: 'netlify' },
   'component:previewPropertyRemoval': { projectPath: '/site', file: '/site/src/components/Button.astro', name: 'direction' },
   'component:classUsage': { projectPath: '/site', pagePath: '/site/src/pages/index.astro', classes: ['card', 'card_title'] },
   'styleMove:record': {
@@ -859,4 +862,9 @@ test('page settings payloads refuse paths that leave the pages folder, unknown k
   assert.throws(() =>
     parseIpcPayload('page:retargetTemplate', { projectPath: '/site', page: 'blog/[slug].astro', source: { kind: 'content-collection', collection: 'posts' } }),
   );
+  // A page's rendering: only the two modes, only the known adapters, and only pages inside src/pages.
+  assert.throws(() => parseIpcPayload('page:setRendering', { projectPath: '/site', page: 'about.astro', mode: 'unknown' }));
+  assert.throws(() => parseIpcPayload('page:setRendering', { projectPath: '/site', page: '../astro.config.mjs', mode: 'server' }));
+  assert.throws(() => parseIpcPayload('page:planAdapter', { projectPath: '/site', page: 'about.astro', adapter: 'deno' }));
+  assert.throws(() => parseIpcPayload('page:addAdapter', { projectPath: '/site', page: 'about.astro' }));
 });

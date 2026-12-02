@@ -2249,6 +2249,25 @@ rename rules plus `index` reserved beside the homepage) and the wire parsers of 
   exactly the paths function and the entry type, as an undoable step.
 - The Layout props section draws the layout instance's props with the Properties panel's own editors
   (`InstancePropFields`) and the same handlers, so an edit there is the panel's edit, one undo step.
+- The Rendering section (`src/features/pages/rendering/`, contract `shared/properties/pageRendering.ts`) offers
+  "Build once (SSG)" and "Build on each visit (SSR)". The scan reads each page's `export const prerender` as a syntax
+  tree (`electron/project/rendering/pagePrerender.ts`) and astro.config's `output` and `adapter`
+  (`renderingConfig.ts`): `ScanPage.rendering` is `static`, `server` or `unknown` (an expression, a `let`, a re-export,
+  or a page saying nothing under a computed `output`), `ScanPage.staticPaths` is written only for `[name]` pages, and
+  `ScanResult.rendering` holds the project's `{ output, adapter }`. Both are absent from an older host. An `unknown`
+  page shows "Set in code" and is never edited; Markdown pages take the project's mode, read-only. Building a `[name]`
+  page once needs `getStaticPaths` in its frontmatter, so that option is listed but refused without one.
+  `page:setRendering` writes the one literal, or one `export const prerender` line at the top of the frontmatter (a
+  frontmatter is made when there is none), as one undo token for `page:revertSettings`. Building on each visit in a
+  site with no adapter opens "Add a server adapter": `page:planAdapter` returns the review (`adapterPlan.ts`: the
+  adapter, whether it is the publish host's, its package, and every file's before and after, at most the config and
+  the page) and writes nothing; `page:addAdapter` plans again from disk, installs the package through the safe
+  installer (`electron/project/seo/seoInstall.ts`, which accepts only `@astrojs/sitemap` and the four adapters), then
+  writes the config's import and `adapter:` and the page's line as one undo token. A failed install writes nothing
+  and puts the lockfiles back. Undo restores the files; the package stays installed. The adapter is chosen from
+  `.stacki/publish.json`'s host (Netlify, Vercel, Cloudflare); with none, the dialog offers a Dropdown starting at
+  Node.js (standalone). Studio reads the same scan fields and writes the page's mode as an edit to the open page's
+  shared document (one editor undo step); it installs no packages, so its adapter dialog says that is done in Desktop.
 
 ### Data file variables
 

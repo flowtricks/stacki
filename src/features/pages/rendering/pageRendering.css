@@ -1,0 +1,42 @@
+/* A page's rendering: the mark on a Pages panel row, the Rendering field and the "Add a server adapter" dialog.
+   Areas are told apart by fills, never lines. */
+.page-server-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--text-dim);
+}
+.page-rendering-mode {
+  width: 100%;
+}
+.modal.page-rendering-adapter {
+  width: 480px;
+  max-height: min(640px, calc(100vh - 64px));
+  display: flex;
+  flex-direction: column;
+}
+.page-rendering-adapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.page-rendering-adapter-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.page-rendering-review {
+  gap: 8px;
+}
+.page-rendering-package {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-size: 12px;
+  color: var(--text);
+}

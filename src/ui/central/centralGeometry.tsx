@@ -4581,6 +4581,55 @@ export const search = {
   ),
 };
 
+export const server = {
+  name: 'server',
+  // Figma variant 5640:58850 ("server, data, storage"). The two status lights are an inside stroke on a 0.5 radius
+  // dot in the source, which fills the dot exactly, so they are drawn as filled dots.
+  compact: (
+    <>
+      <path
+        d="M4.75 4.75C3.64543 4.75 2.75 5.64543 2.75 6.75V12H21.25V6.75C21.25 5.64543 20.3546 4.75 19.25 4.75H4.75Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21.25 12H2.75V17.25C2.75 18.3546 3.64543 19.25 4.75 19.25H19.25C20.3546 19.25 21.25 18.3546 21.25 17.25V12Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 8.375C7 8.65114 6.77614 8.875 6.5 8.875C6.22386 8.875 6 8.65114 6 8.375C6 8.09886 6.22386 7.875 6.5 7.875C6.77614 7.875 7 8.09886 7 8.375ZM7 15.625C7 15.9011 6.77614 16.125 6.5 16.125C6.22386 16.125 6 15.9011 6 15.625C6 15.3489 6.22386 15.125 6.5 15.125C6.77614 15.125 7 15.3489 7 15.625Z"
+        fill="currentColor"
+      />
+    </>
+  ),
+  // Figma variant 5640:58920.
+  standard: (
+    <>
+      <path
+        d="M4.5 4.5C3.39543 4.5 2.5 5.39543 2.5 6.5V12H21.5V6.5C21.5 5.39543 20.6046 4.5 19.5 4.5H4.5Z"
+        stroke="currentColor"
+        strokeLinecap="square"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21.5 12H2.5V17.5C2.5 18.6046 3.39543 19.5 4.5 19.5H19.5C20.6046 19.5 21.5 18.6046 21.5 17.5V12Z"
+        stroke="currentColor"
+        strokeLinecap="square"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 8.25C7 8.52614 6.77614 8.75 6.5 8.75C6.22386 8.75 6 8.52614 6 8.25C6 7.97386 6.22386 7.75 6.5 7.75C6.77614 7.75 7 7.97386 7 8.25ZM7 15.75C7 16.0261 6.77614 16.25 6.5 16.25C6.22386 16.25 6 16.0261 6 15.75C6 15.4739 6.22386 15.25 6.5 15.25C6.77614 15.25 7 15.4739 7 15.75Z"
+        fill="currentColor"
+      />
+    </>
+  ),
+};
+
 export const sectionRows = {
   name: 'sectionRows',
   // Figma variant 10805:25711.
