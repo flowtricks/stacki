@@ -135,10 +135,12 @@ function electronEnvironment() {
     await canvas.locator('stacki-frame .button_wrap').first().dispatchEvent('dblclick', { button: 0, bubbles: true });
     await waitForState({
       what: 'inside the instance',
-      read: () => window.locator('.titlebar .comp-back').count(),
-      until: (count) => count === 2,
+      // One way back at a time: inside the instance, its own, and Close canvas only once out of it.
+      read: async () => `${await window.locator('.titlebar .comp-back').count()}|${await window.getByRole('button', { name: 'Close Button canvas' }).count()}`,
+      until: (counts) => counts === '1|0',
       pollCountMax: POLLS_MAX,
     });
+    await window.locator('.titlebar .comp-back').click();
     await close();
     await watch('3b-close-from-inside');
     // 4. Leave by opening another page from the Pages panel instead of Close.

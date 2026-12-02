@@ -361,8 +361,12 @@ test('a prop value from the Settings panel is a preview value only when the canv
 test('the canvas root is the page’s <html>: its path is found, and its classes follow the layout’s', () => {
   const layout = model.buildCanvasLayout(button, undefined);
   const source = pageOf(layout, { rootClasses: ['theme-dark', 'u-wide'] });
-  assert.match(source, /class=\{\[htmlAttributes\.class, "theme-dark", "u-wide", 'stacki-designer'\]/, 'after the layout’s own, before the canvas’s');
-  assert.match(pageOf(layout), /class=\{\[htmlAttributes\.class, 'stacki-designer'\]/, 'none set, the layout’s alone');
+  assert.match(
+    source,
+    /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, "theme-dark", "u-wide", 'stacki-designer'\]/,
+    'after the page’s own (else the layout’s), before the canvas’s',
+  );
+  assert.match(pageOf(layout), /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, 'stacki-designer'\]/, 'none set, the page’s alone');
   const parsed = parsePage(source);
   assert.equal(parsed.editable, true);
   const tree = page.canvasTreeOf(parsed.model.nodes);
@@ -668,4 +672,32 @@ test('each level is laid out on its own element, so none reaches another’s', (
   assert.match(script, /data-crowded/);
   assert.match(script, /attributeFilter: \[[^\]]*'data-arrange'/, 'a rearranged group is measured again');
   assert.match(css, /\[data-crowded\]::before/);
+});
+
+test('the page the canvas was opened from gives its <html>, <body> and head styles, the layout’s literal ones underneath', () => {
+  const layout = model.buildCanvasLayout(button, undefined);
+  const context = {
+    html: { class: 'theme-dark', lang: 'en', 'data-theme': 'brand' },
+    body: { class: 'u-body' },
+    headStyles: ['@layer base, patterns, components, utilities;', '@font-face { font-family: Inter; src: url(/_astro/fonts/inter.woff2); }'],
+  };
+  const source = pageOf(layout, { context });
+  assert.match(source, /<html \{\.\.\.htmlAttributes\} \{\.\.\.pageContext\.html\}/, 'the page’s attributes after the layout’s, so they win');
+  assert.match(source, /<body \{\.\.\.bodyAttributes\} \{\.\.\.pageContext\.body\}/);
+  const declared = /const pageContext = (.*);\n/.exec(source);
+  assert.ok(declared, 'the context is written as data');
+  assert.deepEqual(JSON.parse(declared[1]), context, 'written exactly, as data, never as markup');
+  const head = source.slice(source.indexOf('<head>'), source.indexOf('</head>'));
+  assert.ok(head.indexOf('data-stacki-chrome') < head.indexOf('pageContext.headStyles'), 'the head styles after the chrome, before the dev server’s');
+  const parsed = parsePage(source);
+  assert.equal(parsed.editable, true, 'the editor still reads the page');
+  assert.equal(page.canvasTreeOf(parsed.model.nodes).instances.length, layout.frames.length);
+  // A context too large for the page's bound costs its styles, never the canvas.
+  const huge = { ...context, headStyles: ['a{}'.padEnd(250_000, ' ')] };
+  const bounded = pageOf(layout, { context: huge });
+  assert.ok(bounded.length <= 256 * 1024, 'the page stays within its bound');
+  assert.match(bounded, /"headStyles":\[\]/, 'the styles are dropped, the attributes kept');
+  assert.match(bounded, /"data-theme":"brand"/);
+  // No context: an empty one, so the page reads as the layout alone.
+  assert.match(pageOf(layout), /const pageContext = \{"html":\{\},"body":\{\},"headStyles":\[\]\};/);
 });

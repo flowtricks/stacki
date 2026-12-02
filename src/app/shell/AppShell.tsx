@@ -317,8 +317,9 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
   const canPublish = can(useCurrentRole(), 'publish');
   const commitReminder = useCommitReminderText();
   const componentCanvas = useComponentCanvas();
-  // On the canvas page the way back leaves the canvas; inside an instance, back steps out one level as anywhere, and
-  // Close canvas beside it leaves from any depth.
+  // One way back at a time, for the top of the navigation stack: on the canvas page it leaves the canvas; inside an
+  // instance (or any component opened from a page) it steps out one level, and the level beneath shows its own back
+  // only once it is on top again. Two back buttons side by side read as two places to go, and only one is next.
   const canvasOpen = componentCanvas !== undefined && componentCanvas.state.kind !== 'idle';
   const atCanvas = canvasOpen && app.editStack.length <= 1;
   return (
@@ -352,22 +353,19 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
       ) : atCanvas ? (
         <ComponentCanvasBack canvas={componentCanvas} />
       ) : app.editStack.length > 1 ? (
-        <>
-          {canvasOpen && <ComponentCanvasBack canvas={componentCanvas} />}
-          <button
-            className="page-switch-btn comp-back"
-            title={translate('shell.titleBar.back')}
-            onClick={() => {
-              // Opening the parent file reports its own failures.
-              void app.closeComponent();
-            }}
-          >
-            <ChevronLeftIcon size={13} />
-            <span className="comp-back-sep" />
-            <ElementComponentIcon size={13} />
-            <span className="page-switch-label">{app.currentPage?.name}</span>
-          </button>
-        </>
+        <button
+          className="page-switch-btn comp-back"
+          title={translate('shell.titleBar.back')}
+          onClick={() => {
+            // Opening the parent file reports its own failures.
+            void app.closeComponent();
+          }}
+        >
+          <ChevronLeftIcon size={13} />
+          <span className="comp-back-sep" />
+          <ElementComponentIcon size={13} />
+          <span className="page-switch-label">{app.currentPage?.name}</span>
+        </button>
       ) : (
         <PageSwitcher pages={app.scan.pages} currentPage={app.currentScanPage} onSelect={app.onSelectPage} />
       )}

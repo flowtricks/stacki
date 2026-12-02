@@ -233,3 +233,30 @@ function framePathOf(instancePath: string): string {
   assert(parts.length > 1, 'A canvas instance is inside a frame');
   return parts.slice(0, -1).join('.');
 }
+
+// Whether a canvas is on its way and its page has not drawn yet (useDesktopComponentCanvas.ts sets it, the canvas
+// cover in ComponentCanvasCover.tsx reads it): from the menu press until the canvas page's chrome says it is ready.
+let drawing = false;
+const drawingListeners = new Set<() => void>();
+/** The most listeners the flag holds: one cover per canvas pane, with room to spare. */
+const DRAWING_LISTENERS_MAX = 16;
+export function canvasDrawing(): boolean {
+  return drawing;
+}
+export function noteCanvasDrawing(phase: 'drawing' | 'drawn'): void {
+  const next = phase === 'drawing';
+  if (next === drawing) {
+    return;
+  }
+  drawing = next;
+  for (const listener of drawingListeners) {
+    listener();
+  }
+}
+export function subscribeCanvasDrawing(listener: () => void): () => void {
+  assert(drawingListeners.size < DRAWING_LISTENERS_MAX, 'The canvas drawing flag has a bounded number of listeners');
+  drawingListeners.add(listener);
+  return () => {
+    drawingListeners.delete(listener);
+  };
+}

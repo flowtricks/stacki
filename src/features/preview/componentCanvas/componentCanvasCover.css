@@ -1,0 +1,25 @@
+/* The component canvas's placeholder (ComponentCanvasCover.tsx): opaque over the page it replaces, a row of frames with
+   their captions where the canvas will draw them. Fills only, no borders. Above the frame, below the preview cover. */
+.component-canvas-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px;
+  background: var(--bg);
+  pointer-events: none;
+}
+.component-canvas-cover-row {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+}
+.component-canvas-cover-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

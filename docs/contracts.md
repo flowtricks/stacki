@@ -645,6 +645,12 @@ the value cache's selection and history invalidation and never becomes editable 
   never draws a second bar. The scrolling root is the document's scrolling element, or `<body>` when only `<body>`
   scrolls. The canvas draws its own thin bar from it, outside the frame's inline end, and a press or drag on it sends
   `avb:page-scroll-to` `{ topPx }`, which the frame scrolls to at once. The page's inner scroll areas keep their bars.
+- `avb:canvas-context` `{ id }` (editor → frame, id a safe integer) asks the page's context for a component canvas
+  (`shared/properties/canvasPageContext.ts`, frame half `electron/preload/frameCanvasContext.ts`). The frame answers
+  `avb:canvas-context-reply` `{ id, context: { html, body, headStyles } }`: its `<html>` and `<body>` `class`, `style`,
+  `lang`, `dir` and `data-*` attributes (Stacki's own markers left out) and its inline `<head>` styles (the dev
+  server's and Stacki's left out), each bounded by `CANVAS_CONTEXT_LIMITS`. The editor parses it with
+  `parseCanvasContextReply` and opens the canvas without it after `answerMsMax` (docs/component-canvas-context.md).
 - `preview:check` `{ projectPath, render }` → `PreviewVerdict`: main re-derives
   the token from the manifest, then reads every stamped file from disk
   (`electron/preview/previewCheck.ts`; a path outside the project is `missing`, a file

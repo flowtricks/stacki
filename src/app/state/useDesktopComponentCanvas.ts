@@ -58,6 +58,7 @@ import {
   canvasPageFile,
   COMPONENT_SCOPE,
   isCanvasRoot,
+  noteCanvasDrawing,
   noteComponentCanvas,
   PROJECT_SCOPE,
   registerCanvasInstanceOpener,
@@ -71,6 +72,8 @@ import {
   type ComponentCanvasControl,
 } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { cleanError } from '../../lib/cleanError';
+import { askPreviewContext, tellPreviewScroll } from '../../features/preview/previewFrames';
+import { EMPTY_CANVAS_CONTEXT, type CanvasPageContext } from '../../../shared/properties/canvasPageContext';
 import { canvasSettingsStore, type CanvasChange, type CanvasSettingsIo, type CanvasSettingsStore } from '../model/canvasSettingsStore';
 import { nodeAtPath } from '../../editor/editorTree';
 import { trailOf } from '../model/pageGestures';
@@ -110,6 +113,8 @@ interface Writes {
   pageTimer: ReturnType<typeof setTimeout> | undefined;
   /** A page rewrite is queued and has not started: changes meanwhile need no other, it reads the latest settings. */
   pageWaiting: boolean;
+  /** What the page the canvas was opened from gives its components (canvasPageContext.ts), kept for every rewrite. */
+  context: CanvasPageContext;
 }
 
 export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasControl {
@@ -126,12 +131,14 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
     settingsTimer: undefined,
     pageTimer: undefined,
     pageWaiting: false,
+    context: EMPTY_CANVAS_CONTEXT,
   });
   const project = app.project.path;
   // The shell's latest view, for the control's actions: the control itself stays the same object between renders.
   const shell = useRef(app);
   shell.current = app;
   noteComponentCanvas(state);
+  useDrawingBound(state);
 
   const saveSettings = useCallback(async (): Promise<void> => {
     const held = writes.current;
@@ -195,9 +202,17 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
       // From inside a canvas (Open in canvas on a component in a frame) the new canvas replaces it, and leaving the new
       // one still returns to where the first was opened from.
       const kept = current.kind === 'open' ? origin.current : undefined;
+      // A canvas opened from a canvas keeps the context of the page the first was opened from: the frame shows a canvas.
+      const keptContext = current.kind === 'open' ? writes.current.context : undefined;
       setState({ kind: 'opening', component: component.path });
+      // The page sets its scroll aside, for Close canvas to put it back; a canvas opened from a canvas keeps the page's.
+      if (kept === undefined) {
+        tellPreviewScroll('stash');
+      }
+      // The canvas pane shows the canvas's placeholder in this frame, until its page has drawn (ComponentCanvasCover.tsx).
+      noteCanvasDrawing('drawing');
       void (kept === undefined ? Promise.resolve() : retire(current))
-        .then(() => openCanvas(app, component, translate))
+        .then(() => openCanvas(app, component, { translate, context: keptContext }))
         .then(
           (opened) => {
             origin.current = kept ?? opened.origin;
@@ -209,11 +224,13 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
               settingsTimer: undefined,
               pageTimer: undefined,
               pageWaiting: false,
+              context: opened.context,
             };
             setState(opened.state);
           },
           (error: unknown) => {
             setState({ kind: 'idle' });
+            noteCanvasDrawing('drawn');
             app.showToast(translate('componentCanvas.error.open', { message: cleanError(error) }), 'error');
           },
         );
@@ -557,12 +574,22 @@ function rememberFramePanel(panel: CanvasOpen['framePanel']): void {
 async function openCanvas(
   app: ShellView,
   scanComponent: ScanComponent,
-  translate: Translator,
-): Promise<{ readonly state: CanvasOpen; readonly origin: Origin; readonly base: string | undefined; readonly page: string }> {
+  options: { readonly translate: Translator; readonly context: CanvasPageContext | undefined },
+): Promise<{
+  readonly state: CanvasOpen;
+  readonly origin: Origin;
+  readonly base: string | undefined;
+  readonly page: string;
+  readonly context: CanvasPageContext;
+}> {
+  const { translate } = options;
   const project = app.project.path;
+  // The page's context is asked of the frame while the files are read: a frame that does not answer costs a bounded wait.
+  const asked = options.context === undefined ? askPreviewContext() : Promise.resolve(options.context);
   await app.flushSave();
   const file = relativeComponentPath(project, scanComponent.path);
-  const [components, stored] = await Promise.all([readMetadata(project, 'components'), readMetadata(project, 'componentCanvas')]);
+  const [components, stored, answered] = await Promise.all([readMetadata(project, 'components'), readMetadata(project, 'componentCanvas'), asked]);
+  const context = answered ?? EMPTY_CANVAS_CONTEXT;
   const parsed = stored.source === undefined ? { ok: true as const, value: EMPTY_CANVAS_FILE } : parseComponentCanvasSource(stored.source);
   if (!parsed.ok) {
     throw new Error(`.stacki/component-canvas.json: ${parsed.error.message}`);
@@ -575,7 +602,10 @@ async function openCanvas(
   }
   const id = crypto.randomUUID();
   const pageFile = pageFileOf(id);
-  const page = pageSourceOf({ id, component, layout, settings: parsed.value }, await withMissingAssets(project, snapshot, parsed.value), translate);
+  const page = pageSourceOf({ id, component, layout, settings: parsed.value }, await withMissingAssets(project, snapshot, parsed.value), {
+    translate,
+    context,
+  });
   await createDefaultsCanvas(project, pageFile, page);
   try {
     const pagePath = project + '/' + pageFile;
@@ -626,6 +656,7 @@ async function openCanvas(
       origin,
       base: stored.source,
       page,
+      context,
     };
   } catch (error: unknown) {
     await removeDefaultsCanvas(project, pageFile).catch(() => undefined);
@@ -633,7 +664,12 @@ async function openCanvas(
   }
 }
 
-function pageSourceOf(canvas: Pick<CanvasOpen, 'id' | 'component' | 'layout' | 'settings'>, snapshot: DefaultsSnapshot, translate: Translator): string {
+function pageSourceOf(
+  canvas: Pick<CanvasOpen, 'id' | 'component' | 'layout' | 'settings'>,
+  snapshot: DefaultsSnapshot,
+  words: { readonly translate: Translator; readonly context: CanvasPageContext },
+): string {
+  const { translate, context } = words;
   const { id, component, layout } = canvas;
   const root = canvasRoot(canvas.settings, component.file);
   const tree = groupFrames(layout.frames);
@@ -650,6 +686,7 @@ function pageSourceOf(canvas: Pick<CanvasOpen, 'id' | 'component' | 'layout' | '
     snapshot,
     groups: pageItems(tree, { component, translate, arranged }),
     arrange: arranged(CANVAS_LEVEL),
+    context,
     frames: layout.frames.map((frame) => ({
       key: frame.key,
       label: frameLabel(frame, component, translate),
@@ -723,6 +760,8 @@ async function canvasTree(pagePath: string, source: string): Promise<CanvasTree>
 }
 
 async function returnTo(app: ShellView, back: Origin, translate: Translator): Promise<void> {
+  // Said to the canvas's document while it is still the frame's: the page's next document opens where it was left.
+  tellPreviewScroll('restore');
   // The page comes back at the device and width it was left at: the canvas draws at the pane's own width.
   if (back.device === 'custom' && back.customWidth !== undefined) {
     app.requestCanvasWidth(back.customWidth);
@@ -822,7 +861,7 @@ function useCanvasPageWrites(
       if (JSON.stringify(defaults) !== JSON.stringify(current.defaults)) {
         setState((now) => (now.kind === 'open' && now.id === current.id ? { ...now, defaults } : now));
       }
-      const page = pageSourceOf(current, snapshot, translate);
+      const page = pageSourceOf(current, snapshot, { translate, context: held.context });
       if (page !== held.page && held.active === current.id) {
         held.page = page;
         // The frames' instances move with the frames: read where they are before the page that has them loads.
@@ -964,6 +1003,7 @@ function useCanvasMessages(
         const scale = message.scale * previewScale();
         setState((current) => (current.kind === 'open' && current.scale !== scale ? { ...current, scale } : current));
       } else if (message.event === 'ready') {
+        noteCanvasDrawing('drawn');
         setState((current) => {
           if (current.kind === 'open') {
             postToCanvas(current.id, selectionOf(current));
@@ -1213,6 +1253,23 @@ function withGroupPicked(current: CanvasState, key: string): CanvasState {
   }
   // Every section edits the group: that is what selecting it says.
   return { ...current, frame, scopes: { props: key, frame: key }, subject: 'frame', picked: { kind: 'group', key } };
+}
+
+// The placeholder over the canvas (ComponentCanvasCover.tsx) goes when the canvas page says it is ready, when the open
+// fails, or when no canvas is open; and, whatever happens to the page, after a bounded wait, so a page that never says
+// it is ready (a render error the dev server shows in its overlay) is never hidden behind it.
+const DRAWING_MS_MAX = 20_000;
+function useDrawingBound(state: CanvasState): void {
+  const kind = state.kind;
+  useEffect(() => {
+    if (kind === 'idle') {
+      noteCanvasDrawing('drawn');
+      return undefined;
+    }
+    assert(kind === 'opening' || kind === 'open', 'A canvas is opening or open');
+    const timer = setTimeout(() => noteCanvasDrawing('drawn'), DRAWING_MS_MAX);
+    return () => clearTimeout(timer);
+  }, [kind]);
 }
 
 // The breakpoint devices do not apply to the canvas (its toolbar hides them), so their number keys do nothing there:

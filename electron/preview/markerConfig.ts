@@ -942,8 +942,12 @@ const avbPreviewRoute = {
       });
     },
     'astro:config:setup': ({ injectRoute }) => {
-      injectRoute({ pattern: '/__avb/preview', entrypoint: `,
-  ` });
+      const avbPreviewRoute = `,
+  `;
+      injectRoute({ pattern: '/__avb/preview', entrypoint: avbPreviewRoute });
+      // Canvas pages render on a route of their own, its page written beside the preview route's
+      // (previewServer/canvasRoute.ts CANVAS_ROUTE_FILE, devServers.ts).
+      injectRoute({ pattern: '/__avb/canvas', entrypoint: avbPreviewRoute.replace(/[^/]+$/, 'stacki-canvas.astro') });
       injectRoute({ pattern: '/__avb/paths', entrypoint: `,
   ` });
       injectRoute({ pattern: '/__avb/data', entrypoint: `,
