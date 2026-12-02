@@ -28,8 +28,6 @@ export const CONFIG_OPTIONS_LIMITS = {
   undoEntriesMax: 32,
   /** The whole-file `{}` view's text. */
   sourceCharsMax: 1_000_000,
-  /** What the search box takes. */
-  searchCharsMax: 200,
   /** How deeply a value written as code is followed (a list inside an object inside a list). */
   depthMax: 8,
   /** Synonyms one option may be found by. */

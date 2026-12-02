@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'Ligado',
   'config.code.hide': 'Ocultar código',
   'config.code.show': 'Mostrar como código',
-  'config.default': 'Padrão: {value}',
   'config.defaultUnknown': 'O Astro decide',
   'config.empty.changed': 'Seu astro.config não define nenhuma destas opções.',
   'config.empty.search': 'Nenhuma opção corresponde a “{query}”.',

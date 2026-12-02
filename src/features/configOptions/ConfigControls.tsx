@@ -1,7 +1,8 @@
-// The single-value controls of a Config row: a switch, a choice, a short text and a number. Each shows the
-// option's current value, or Astro's default quietly (a placeholder, or the dropdown's first row) when the config
-// leaves it to Astro. A control never writes: it proposes a change, the screen reviews it first. Typed text is
-// checked against the option's own rules on commit; a value that fails is refused with a toast.
+// The single-value controls of a Config row: a switch, a choice, a short text and a number. Each shows the value
+// in effect as plain words: what the config writes, else Astro's default (selected in a dropdown, the placeholder
+// of a field), never a "Default:" prefix; the row's changed dot and its reset say whether it is the default. A
+// control never writes: it proposes a change, the screen reviews it first. Typed text is checked against the
+// option's own rules on commit; a value that fails is refused with a toast.
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { ConfigOption } from '../../../shared/properties/configOptions/configCatalog';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
@@ -37,22 +38,27 @@ export function SwitchControl({ option, view, disabled, propose }: ControlProps)
 export function ChoiceControl({ option, view, disabled, propose }: ControlProps) {
   const translate = useTranslate();
   const choices = option.type.kind === 'choice' ? option.type.choices : [];
-  const value = currentValue(view);
-  const selected = choices.find((choice) => choice === value);
+  const written = choices.find((choice) => choice === currentValue(view));
+  // The value in effect: what is written, else Astro's default when it is one of the choices, else a row that
+  // names the default in words ("Astro decides", "Not set") and stands for "nothing written".
+  const fallback = choices.find((choice) => choice === option.fallback);
+  const shown = written ?? fallback;
   const options = [
-    { value: UNSET, label: translate('config.default', { value: fallbackText(translate, option) }) },
+    ...(fallback === undefined ? [{ value: UNSET, label: fallbackText(translate, option) }] : []),
     ...choices.map((choice) => ({ value: JSON.stringify(choice), label: choiceText(translate, option, { choice }) })),
   ];
+  const value = shown === undefined ? UNSET : JSON.stringify(shown);
   return (
     <Dropdown<string>
       ariaLabel={optionLabel(translate, option)}
-      className="settings-dropdown config-dropdown"
-      value={selected === undefined ? UNSET : JSON.stringify(selected)}
+      className="settings-dropdown"
+      value={value}
       options={options}
       disabled={disabled}
       onChange={(next) => {
-        const choice = choices.find((each) => JSON.stringify(each) === next);
-        propose([{ id: option.id, value: choice }]);
+        if (next !== value) {
+          propose([{ id: option.id, value: choices.find((each) => JSON.stringify(each) === next) }]);
+        }
       }}
     />
   );
@@ -118,12 +124,12 @@ export function TextControl({ option, view, disabled, propose }: ControlProps) {
     <input
       type="text"
       inputMode={option.type.kind === 'number' ? 'numeric' : undefined}
-      className={option.type.kind === 'number' ? 'settings-input-small' : 'settings-input'}
+      className="settings-input"
       value={draft}
       disabled={disabled}
       aria-invalid={invalid}
       aria-label={label}
-      placeholder={translate('config.default', { value: fallbackText(translate, option) })}
+      placeholder={fallbackText(translate, option)}
       spellCheck={false}
       onChange={(event) => {
         setDraft(event.target.value);
@@ -138,16 +144,19 @@ export function TextControl({ option, view, disabled, propose }: ControlProps) {
 /** A text with values to pick from (a theme, a position), and a row to type another. */
 export function SuggestedTextControl({ option, view, disabled, propose, suggestions }: ControlProps & { readonly suggestions: readonly string[] }) {
   const translate = useTranslate();
-  const value = currentValue(view);
-  const current = typeof value === 'string' ? value : undefined;
+  const written = currentValue(view);
+  // The value in effect, as in ChoiceControl: what is written, else Astro's default when it is one of the values.
+  const fallback = typeof option.fallback === 'string' && suggestions.includes(option.fallback) ? option.fallback : undefined;
+  const current = typeof written === 'string' ? written : fallback;
   const values = current === undefined || suggestions.includes(current) ? suggestions : [current, ...suggestions];
+  const value = current ?? UNSET;
   return (
     <Dropdown<string>
       ariaLabel={optionLabel(translate, option)}
-      className="settings-dropdown config-dropdown"
-      value={current ?? UNSET}
+      className="settings-dropdown"
+      value={value}
       options={[
-        { value: UNSET, label: translate('config.default', { value: fallbackText(translate, option) }) },
+        ...(current === undefined ? [{ value: UNSET, label: fallbackText(translate, option) }] : []),
         ...values.map((each) => ({ value: each, label: each })),
       ]}
       disabled={disabled}
@@ -165,7 +174,11 @@ export function SuggestedTextControl({ option, view, disabled, propose, suggesti
         },
         onCreate: (text) => text.trim(),
       }}
-      onChange={(next) => propose([{ id: option.id, value: next === UNSET ? undefined : next }])}
+      onChange={(next) => {
+        if (next !== value) {
+          propose([{ id: option.id, value: next === UNSET ? undefined : next }]);
+        }
+      }}
     />
   );
 }

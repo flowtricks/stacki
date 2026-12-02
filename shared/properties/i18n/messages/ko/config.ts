@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': '켬',
   'config.code.hide': '코드 숨기기',
   'config.code.show': '코드로 보기',
-  'config.default': '기본값: {value}',
   'config.defaultUnknown': 'Astro가 결정',
   'config.empty.changed': '내 astro.config는 이 옵션 중 어느 것도 설정하지 않습니다.',
   'config.empty.search': '“{query}”와(과) 일치하는 옵션이 없습니다.',

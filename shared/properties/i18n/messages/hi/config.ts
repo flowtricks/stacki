@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'चालू',
   'config.code.hide': 'कोड छिपाएँ',
   'config.code.show': 'कोड के रूप में दिखाएँ',
-  'config.default': 'डिफ़ॉल्ट: {value}',
   'config.defaultUnknown': 'Astro तय करता है',
   'config.empty.changed': 'आपका astro.config इनमें से कोई विकल्प तय नहीं करता।',
   'config.empty.search': '“{query}” से मेल खाता कोई विकल्प नहीं है।',

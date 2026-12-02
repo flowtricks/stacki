@@ -50,13 +50,16 @@ amber tint; values are `--text-dim`, quiet values and icons `--text-faint`.
 | `SettingsRowParts.tsx` | `SettingsValue`, `SettingsReadOnly` (read-only value in the control's place, `lead`, `end`), `SettingsChangedDot`, `SettingsChip`, `SettingsAction`, `SettingsIconAction`. |
 | `settingsQuery.tsx` | The bounded search: `settingsQueryOf`, `settingsMatch`, `settingsMatchParts`, `SettingsQueryProvider`, `HighlightedLabel`. |
 | `useHelpTip.tsx` | The label's tip: pointer rest, keyboard focus, Escape. |
-| `settingsList.css` | The look and the one layout. |
+| `settingsList.css` | The look and the one layout. In the wide layout the label line is the field's height and starts level with the control's top, so a tall control (a list, a pair of menus) keeps its label beside its first line. |
+
+Settings > Config is drawn in the same design on the same pieces ([config-options.md](config-options.md)); its
+folds are kept under their own storage key, so the two screens never fold each other's groups.
 
 The screen's own files are in `src/features/siteSettings/`: `SiteSettingsScreen.tsx` (frame), `SiteSource.tsx`
 (header), `SiteFilters.tsx` (search and Changed), `SiteGroups.tsx` (the three groups), `siteLayout.ts` (placement
 and filtering, pure), `siteFolds.ts` (remembered folds), `SiteField.tsx`, `SiteControls.tsx`, `SitePrefetch.tsx`,
-`SiteLanguages.tsx`, `SiteCodeState.tsx`, `siteChangedParts.tsx`, `SiteFacts.tsx` (Hosting rows), `siteIcons.ts`
-and `siteFieldValues.ts`.
+`SiteLanguages.tsx`, `SiteCodeState.tsx`, `siteChangedParts.tsx`, `SiteFacts.tsx` (Hosting rows), `siteIcons.ts`,
+`siteFieldValues.ts` and `SiteAllOptions.tsx` (the "All config options" link to Config at Site and URLs).
 
 ## Icons
 

@@ -113,8 +113,10 @@
 .settings-row:focus-within {
   background: var(--bg-hover);
 }
+/* The head wraps: in a narrow panel the cues and actions move to their own line rather than squeeze the label. */
 .settings-row-head {
   display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: center;
   gap: 6px;
@@ -127,7 +129,9 @@
   color: var(--text);
   font-size: 12px;
   line-height: 16px;
-  overflow-wrap: anywhere;
+  /* Not `anywhere`: that lets a squeezed label break between every letter; this breaks a word only when it alone
+     is wider than the line. */
+  overflow-wrap: break-word;
 }
 .settings-row-cues {
   display: flex;
@@ -165,8 +169,17 @@
 }
 /* Wide: two aligned columns, the control column one fixed width for every row. */
 @container settings-group (min-width: 560px) {
+  /* The label line starts level with the control's top, so a tall control (a list, a pair of menus) keeps its label
+     beside its first line instead of centring it; the line is the field's height, so a one-line control is level. */
   .settings-row {
     grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+  }
+  .settings-row .settings-row-head {
+    min-height: 28px;
+  }
+  .settings-row[data-control='switch'] {
+    align-items: center;
   }
   .settings-row .settings-row-head,
   .settings-row[data-control='switch'] .settings-row-head {

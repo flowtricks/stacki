@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'يعمل',
   'config.code.hide': 'إخفاء الشيفرة',
   'config.code.show': 'عرض كشيفرة',
-  'config.default': 'الافتراضي: {value}',
   'config.defaultUnknown': 'يقرّر Astro',
   'config.empty.changed': 'لا يحدّد astro.config لديك أيًّا من هذه الخيارات.',
   'config.empty.search': 'لا توجد خيارات تطابق «{query}».',

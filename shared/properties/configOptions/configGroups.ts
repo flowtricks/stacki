@@ -1,38 +1,14 @@
 // The Config screen's groups, in the order Astro's configuration reference presents them, each with its words and
-// icon. Options without curated words land in "More options", by their raw key, so nothing the installed Astro
-// accepts is hidden. Icons are named here and drawn by the screen from the Central set (src/ui/central).
+// its heading's icon (rows draw none). Options without curated words land in "More options", by their raw key, so
+// nothing the installed Astro accepts is hidden. Icons are named here and drawn by the screen from the Central set
+// (src/ui/central).
 import type { MessageKey } from '../i18n/messageRef';
 
 export const CONFIG_GROUPS = ['site', 'build', 'server', 'images', 'markdown', 'i18n', 'prefetch', 'security', 'env', 'experimental', 'vite', 'more'] as const;
 export type ConfigGroupId = (typeof CONFIG_GROUPS)[number];
 
-/** The Central icons the screen draws for its groups and rows (src/features/configOptions/configIcons.ts). */
-export const CONFIG_ICONS = [
-  'globe',
-  'folder',
-  'link',
-  'box',
-  'server',
-  'lock',
-  'image',
-  'markdown',
-  'bubbleText',
-  'gauge',
-  'variables',
-  'sparkle',
-  'code',
-  'more',
-  'layers',
-  'arrowRight',
-  'plug',
-  'eye',
-  'terminal',
-  'devices',
-  'textSize',
-  'shieldSearch',
-  'scale',
-  'clock',
-] as const;
+/** The Central icon of each group heading, one distinct icon per group (src/features/configOptions/configIcons.ts). */
+export const CONFIG_ICONS = ['globe', 'box', 'server', 'image', 'markdown', 'bubbleText', 'gauge', 'lock', 'variables', 'sparkle', 'code', 'more'] as const;
 export type ConfigIcon = (typeof CONFIG_ICONS)[number];
 
 export interface GroupWords {
@@ -56,8 +32,8 @@ export const CONFIG_GROUP_WORDS: Readonly<Record<ConfigGroupId, GroupWords>> = {
   more: { label: 'config.group.more', help: 'config.group.moreHelp', icon: 'more' },
 };
 
-/** Groups shown folded until opened: flags that may change or go away, and the long tail. */
-export const FOLDED_GROUPS: readonly ConfigGroupId[] = ['experimental', 'more'];
+/** Groups open until folded: the options most sites set. Every other group starts folded (configFolds.ts). */
+export const OPEN_GROUPS: readonly ConfigGroupId[] = ['site', 'build'];
 
 /** The group an uncurated option of Astro's schema belongs to, by its first key. */
 export function groupOfUncurated(path: string): ConfigGroupId {

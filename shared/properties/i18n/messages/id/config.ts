@@ -17,7 +17,6 @@ export const messages = {
   'config.choice.on': 'Hidup',
   'config.code.hide': 'Sembunyikan kode',
   'config.code.show': 'Tampilkan sebagai kode',
-  'config.default': 'Bawaan: {value}',
   'config.defaultUnknown': 'Astro yang menentukan',
   'config.empty.changed': 'astro.config Anda tidak mengatur satu pun opsi ini.',
   'config.empty.search': 'Tidak ada opsi yang cocok dengan “{query}”.',
