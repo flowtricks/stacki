@@ -6,6 +6,7 @@ import { isCmsSourceKind, sourceDescriptor, type CmsSourceKind } from './sourceK
 
 export const COLLECTION_SOURCE_LIMITS = {
   detailCharsMax: 300,
+  urlCharsMax: 2048,
   rowsCountMax: 1_000_000,
 } as const satisfies Record<string, number>;
 
@@ -32,6 +33,13 @@ export interface CollectionSource {
   readonly skippedRows: number;
   /** A CSV source's page address field: its column cannot be removed, and its values stay addresses. */
   readonly addressField?: string | undefined;
+  /** A web source's address (opened from the table's menu) and when its rows were last fetched, if ever. */
+  readonly web?: WebSourceInfo | undefined;
+}
+
+export interface WebSourceInfo {
+  readonly url: string;
+  readonly fetchedAtMs: number | undefined;
 }
 
 /** The access a kind has when nothing about the collection's current state takes it away. */
@@ -68,9 +76,32 @@ export function parseCollectionSource(input: unknown): CollectionSource {
   ) {
     throw new Error('Invalid address field.');
   }
-  const parsed: CollectionSource = addressField === undefined ? { kind, access, skippedRows } : { kind, access, skippedRows, addressField };
+  const web = value['web'] === undefined ? undefined : parseWebInfo(value['web']);
+  const parsed: CollectionSource = {
+    kind,
+    access,
+    skippedRows,
+    ...(addressField === undefined ? {} : { addressField }),
+    ...(web === undefined ? {} : { web }),
+  };
   assert(parsed.skippedRows <= COLLECTION_SOURCE_LIMITS.rowsCountMax, 'A parsed source keeps its bound');
   return parsed;
+}
+
+function parseWebInfo(input: unknown): WebSourceInfo {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new Error('Expected a web source.');
+  }
+  const value: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(input));
+  const url = value['url'];
+  const fetchedAtMs = value['fetchedAtMs'];
+  if (typeof url !== 'string' || url.length > COLLECTION_SOURCE_LIMITS.urlCharsMax || !/^https:\/\//i.test(url)) {
+    throw new Error('A web source has an https address.');
+  }
+  if (fetchedAtMs !== undefined && (typeof fetchedAtMs !== 'number' || !Number.isSafeInteger(fetchedAtMs) || fetchedAtMs <= 0)) {
+    throw new Error('Invalid fetch time.');
+  }
+  return { url, fetchedAtMs };
 }
 
 function parseAccess(input: unknown): SourceAccess {

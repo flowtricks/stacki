@@ -13,6 +13,7 @@ import { csvFieldKeyOf } from '../../../shared/properties/dataSources/csv/csvFie
 import { cmsSourcePath } from '../../lib/contentPaths';
 import type { ContentCollection, ListResult } from '../contentEntries';
 import { checkBuild, type ParserRunner } from './buildCheck';
+import { feedRowsOf } from './feed/feedEntries';
 
 /** The collection's recognised source; `unlisted` for one with no loader. */
 export function recognizeCollection(projectPath: string, collection: ContentCollection): RecognizedSource {
@@ -35,11 +36,16 @@ export function collectionSourceOf(projectPath: string, collection: ContentColle
   // The page address column's field key, as the loader names it (csvFieldKeys of a lone name; a header that repeats
   // a key is rare enough that the host's own refusal covers it).
   const address = recognized.kind === 'csv-file' ? { addressField: csvFieldKeyOf(recognized.config.idColumn) } : {};
+  // A feed's address and the time its rows file says it was fetched: the menu opens it, Refresh's tooltip says when.
+  const web =
+    recognized.kind === 'rss-feed'
+      ? { web: { url: recognized.config.url, fetchedAtMs: feedRowsOf(projectPath, collection.name, recognized.config)?.fetchedAtMs } }
+      : {};
   if (access.kind === 'edit' && listed.readOnly) {
     // An editable kind whose rows Stacki cannot safely write right now (the build reads the file differently).
     return { kind: recognized.kind, access: { kind: 'read', reason: 'differs-from-build' }, skippedRows, ...address };
   }
-  return { kind: recognized.kind, access, skippedRows, ...address };
+  return { kind: recognized.kind, access, skippedRows, ...address, ...web };
 }
 
 /** Whether the collection is listed in the CMS panel at all: every recognised kind, never one with no loader. */

@@ -9,6 +9,7 @@ import { assert } from '../../core/assert';
 import { pathText, record, text } from '../../core/boundary';
 import { CSV_PROBLEM_CODES, type CsvDelimiterChoice, type CsvHeaderMode, type CsvProblemCode } from '../dataSources/csv/csvTypes';
 import type { SourceSupport } from './astroSupport';
+import { parseFeedSourceSpec, parseHttpsFeedLink, type FeedSourceSpec } from './feedSourceContract';
 import { isCsvFieldType, type CsvFieldType } from './csvFields';
 import type { TableDelimiter } from './sourceConfig';
 
@@ -129,8 +130,12 @@ export type TablePreview =
   /** The file is gone (moved or deleted since the list was read). */
   | { readonly kind: 'missing' };
 
-/** A planned change: add a CSV source, or remove a source. */
-export type SourcePlanRequest = { readonly kind: 'add-csv'; readonly spec: CsvSourceSpec } | { readonly kind: 'remove'; readonly collection: string };
+/** A planned change: add a CSV source, add a feed source or replace its link, or remove a source. */
+export type SourcePlanRequest =
+  | { readonly kind: 'add-csv'; readonly spec: CsvSourceSpec }
+  | { readonly kind: 'add-feed'; readonly spec: FeedSourceSpec }
+  | { readonly kind: 'replace-feed'; readonly collection: string; readonly url: string }
+  | { readonly kind: 'remove'; readonly collection: string };
 
 /** One file as the change leaves it. `keep`: it stays as it is (an edited loader file the person owns). */
 export interface PlannedFile {
@@ -221,6 +226,12 @@ export function parseSourcePlanRequest(input: unknown): SourcePlanRequest {
   }
   if (value['kind'] === 'add-csv') {
     return { kind: 'add-csv', spec: parseCsvSourceSpec(value['spec']) };
+  }
+  if (value['kind'] === 'add-feed') {
+    return { kind: 'add-feed', spec: parseFeedSourceSpec(value['spec']) };
+  }
+  if (value['kind'] === 'replace-feed') {
+    return { kind: 'replace-feed', collection: parseCollectionText(value['collection']), url: parseHttpsFeedLink(value['url']) };
   }
   throw new Error('Unknown source plan.');
 }

@@ -21,6 +21,7 @@ import * as ndjsonFormat from './formats/ndjson';
 import type { BuildCheck } from './sources/buildCheck';
 import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
 import { cellKinds, csvSourceEntries, csvSourceOptions, readCsvSource, type CsvSourceOptions } from './sources/csvTable';
+import { feedSourceListing } from './sources/feed/feedEntries';
 
 // Finding, reading and writing the entries of a content collection.
 //
@@ -241,6 +242,11 @@ function* entriesSliced(projectPath: string, collection: ContentCollection): Sli
   }
   if (loader.kind === 'file') {
     return fileEntries(projectPath, collection);
+  }
+  // A feed source's posts are in a rows file Stacki wrote (sources/feed/feedEntries.ts); other loaders list none.
+  const feed = loader.kind === 'custom' ? feedSourceListing(projectPath, collection) : undefined;
+  if (feed !== undefined) {
+    return feed;
   }
   return { entries: [], readOnly: true, ...readOnlyReason(collection) };
 }

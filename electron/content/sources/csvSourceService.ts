@@ -41,12 +41,15 @@ export interface CsvSourceHost {
 export interface CsvSourceService {
   readonly start: () => Promise<SourceStart>;
   readonly preview: (request: TablePreviewRequest) => TablePreview;
-  readonly plan: (request: SourcePlanRequest) => Promise<SourcePlan>;
+  readonly plan: (request: CsvPlanRequest) => Promise<SourcePlan>;
   readonly add: (spec: CsvSourceSpec, revision: string) => Promise<SourceStep>;
   readonly remove: (collection: string, revision: string) => Promise<SourceStep>;
   readonly edit: (collection: ContentCollection, gesture: CsvGesture) => SourceStep;
   readonly revert: (token: string, direction: StepDirection) => SourceStep;
 }
+
+/** The plans this service makes: a CSV source added, or a CSV source removed (feeds plan in feed/feedSourceService.ts). */
+export type CsvPlanRequest = Extract<SourcePlanRequest, { readonly kind: 'add-csv' | 'remove' }>;
 
 export function csvSourceService(projectPath: string, host: CsvSourceHost): CsvSourceService {
   assert(path.isAbsolute(projectPath), 'A source service works on a project by its full path');
@@ -56,7 +59,7 @@ export function csvSourceService(projectPath: string, host: CsvSourceHost): CsvS
     collections: await host.collections(),
     configPath: configPathOf(projectPath)?.rel,
   });
-  const planned = async (request: SourcePlanRequest) => {
+  const planned = async (request: CsvPlanRequest) => {
     const facts = await context();
     const changes = request.kind === 'add-csv' ? planAddCsv(facts, request.spec) : planRemove(facts, request.collection);
     return { changes, request };
@@ -72,7 +75,7 @@ export function csvSourceService(projectPath: string, host: CsvSourceHost): CsvS
       return shownPlan(request, changes.value, request.kind === 'add-csv' ? keptFiles(projectPath, changes.value) : []);
     },
     add: async (spec, revision) => {
-      const request: SourcePlanRequest = { kind: 'add-csv', spec };
+      const request: CsvPlanRequest = { kind: 'add-csv', spec };
       const token = written(projectPath, await planned(request), revision);
       return { undo: token, row: undefined, collection: spec.collection };
     },
@@ -94,7 +97,7 @@ export function csvSourceService(projectPath: string, host: CsvSourceHost): CsvS
 // Writes a plan exactly as reviewed: planned again now, refused when anything it rests on moved.
 function written(
   projectPath: string,
-  planned: { readonly changes: ReturnType<typeof planAddCsv>; readonly request: SourcePlanRequest },
+  planned: { readonly changes: ReturnType<typeof planAddCsv>; readonly request: CsvPlanRequest },
   revision: string,
 ): string {
   const { changes, request } = planned;

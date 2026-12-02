@@ -103,6 +103,7 @@ import { registerStyleMoveHandlers } from './handlers/styleMoveHandlers';
 import { StyleMoveJournals } from './content/styleMoveJournals';
 import { projectFoldersFor } from './lib/projectFolders';
 import { registerContentHandlers } from './handlers/contentHandlers';
+import { desktopFeedNetwork } from './content/sources/feed/feedNetwork';
 import { registerCssVariableHandlers } from './handlers/cssVariableHandlers';
 import { registerBreakpointSyncHandlers } from './handlers/breakpointSyncHandlers';
 import { registerGitHandlers } from './handlers/gitHandlers';
@@ -1441,7 +1442,14 @@ registerStyleMoveHandlers(
     (projectRoot) => projectFoldersFor(projectRoot, 'components'),
   ),
 );
-registerContentHandlers(host, { restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl) });
+registerContentHandlers(host, {
+  restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl),
+  feedNetwork: (projectPath) =>
+    desktopFeedNetwork(() => {
+      const server = devServers.current();
+      return server !== undefined && server.external !== true && sameFilesystemPath(server.projectPath, projectPath) ? server.url : undefined;
+    }),
+});
 registerCssVariableHandlers(host);
 registerBreakpointSyncHandlers(host);
 registerGitHandlers(host);

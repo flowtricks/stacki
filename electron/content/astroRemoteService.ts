@@ -65,6 +65,8 @@ import type {
 } from '../../shared/properties/cmsSources/csvSourceContract';
 import { installedAstroVersion } from './sources/astroInstalled';
 import { csvSourceService } from './sources/csvSourceService';
+import { feedSourceService, type FeedNetwork, type FeedSourceService } from './sources/feed/feedSourceService';
+import type { FeedEditRequest, FeedPreview, FeedReadRequest, FeedRefreshAnswer } from '../../shared/properties/cmsSources/feedSourceContract';
 import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
@@ -93,6 +95,9 @@ export interface AstroRemoteService {
   /** One gesture on a CSV source's table: one write, one undo step. */
   readonly tableEdit: (collection: string, gesture: CsvGesture) => Promise<SourceStep>;
   readonly sourceRevert: (token: string, direction: StepDirection) => Promise<SourceStep>;
+  /** A feed source's reads and changes (cmsSources/feedSourceContract.ts, sources/feed/feedSourceService.ts). */
+  readonly feedRead: (request: FeedReadRequest) => Promise<FeedPreview>;
+  readonly feedEdit: (request: FeedEditRequest) => Promise<SourceStep | FeedRefreshAnswer>;
 }
 
 /**
@@ -108,6 +113,8 @@ export interface AstroRemoteHost {
    * (sources/buildCheck.ts). Absent where the host cannot run the config: Stacki's own reading of the file stands.
    */
   readonly runParser?: ParserRunner;
+  /** Fetching feeds (Desktop only); absent, a feed source shows its saved posts and every fetch is refused in words. */
+  readonly feedNetwork?: FeedNetwork | undefined;
 }
 
 export interface AstroContentConfig {
@@ -164,6 +171,10 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
   const sources = csvSourceService(projectPath, {
     collections: async () => (await host.readConfig()).collections,
     documentId,
+  });
+  const feeds = feedSourceService(projectPath, {
+    collections: async () => (await host.readConfig()).collections,
+    network: host.feedNetwork,
   });
   // A CSV source's rows change through its own gestures, which check page addresses and keep the file's layout.
   const csvSource = (collection: Collection) => csvSourceOptions(collection.loader) !== undefined;
@@ -232,9 +243,17 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
     sourceStart: () => sources.start(),
     tablePreview: async (request) => sources.preview(request),
-    sourcePlan: (request) => sources.plan(request),
+    sourcePlan: async (request) => {
+      if (request.kind === 'add-feed' || request.kind === 'replace-feed') {
+        return feeds.plan(request);
+      }
+      if (request.kind === 'remove' && (await feeds.owns(request.collection))) {
+        return feeds.plan(request);
+      }
+      return sources.plan(request);
+    },
     sourceAdd: (spec, revision) => sources.add(spec, revision),
-    sourceRemove: (name, revision) => sources.remove(name, revision),
+    sourceRemove: async (name, revision) => ((await feeds.owns(name)) ? feeds.remove(name, revision) : sources.remove(name, revision)),
     tableEdit: async (name, gesture) => {
       const collection = writable(await collectionNamed(name));
       if (!csvSource(collection)) {
@@ -243,6 +262,8 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       return sources.edit(collection, gesture);
     },
     sourceRevert: async (token, direction) => sources.revert(token, direction),
+    feedRead: (request) => feeds.preview(request.preview),
+    feedEdit: (request) => feedEdit(feeds, request),
     createCollection: async (name) => {
       const config = await host.readConfig();
       if (config.collections.some((collection) => collection.name === name)) {
@@ -792,4 +813,19 @@ function modified(projectPath: string, file: string): string {
 
 function preview(value: string): string {
   return value.slice(0, CMS_REMOTE_LIMITS.previewCharsMax);
+}
+
+function feedEdit(feeds: FeedSourceService, request: FeedEditRequest): Promise<SourceStep | FeedRefreshAnswer> {
+  switch (request.kind) {
+    case 'add':
+      return feeds.add(request.spec, request.revision);
+    case 'replace':
+      return feeds.replace(request.collection, request.url, request.revision);
+    case 'refresh':
+      return feeds.refresh(request.collection);
+    default: {
+      const exhaustive: never = request;
+      return exhaustive;
+    }
+  }
 }

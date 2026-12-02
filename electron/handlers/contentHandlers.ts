@@ -20,29 +20,36 @@ import { described } from '../../shared/properties/i18n/messageRef';
 import { errorMessage, toPosix } from '../lib/mainHelpers';
 import { collectionOf } from './cmsFiles';
 import type { MainHost } from './mainHost';
+import type { FeedNetwork } from '../content/sources/feed/feedSourceService';
 
 /** What the content handlers ask of the running preview. */
 export interface ContentPreview {
   /** Restart the dev server at this URL if its content config is newer than it (DevServers). */
   readonly restartForNewContentConfig: (devUrl: string) => Promise<boolean>;
+  /** Fetching feeds for a project's feed sources: Desktop only. Studio's server passes none and shows saved posts. */
+  readonly feedNetwork?: ((projectPath: string) => FeedNetwork) | undefined;
 }
 
 export function registerContentHandlers(host: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>, preview: ContentPreview): void {
   registerContentConfigHandlers(host);
   registerContentRenameHandlers(host, preview);
-  registerContentRemoteHandlers(host);
+  registerContentRemoteHandlers(host, preview);
 }
 
 // The CMS panel's reads and edits of content collections, answered as a
 // connected CMS's are (astroRemoteService.ts): an expected failure — a config
 // that will not load, an entry deleted meanwhile — is an answer the panel
 // shows, not a crash.
-function registerContentRemoteHandlers({ ipcMain, noteAppWrite, send, shell }: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>): void {
+function registerContentRemoteHandlers(
+  { ipcMain, noteAppWrite, send, shell }: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>,
+  preview: ContentPreview,
+): void {
   const service = (projectPath: string) =>
     astroRemoteService(projectPath, {
       readConfig: async () => parseContentConfig(await readContentConfig(projectPath)),
       trash: (file) => shell.trashItem(file),
       runParser: (collection, text) => runCollectionParser(projectPath, { collection, text }),
+      feedNetwork: preview.feedNetwork?.(projectPath),
     });
   ipcMain.handle('content:remoteRead', async (_event, { projectPath, request }) => answered(() => readRemote(service(projectPath), request)));
   ipcMain.handle('content:remoteEdit', async (_event, { projectPath, request }) => {
@@ -71,6 +78,8 @@ function readRemote(service: AstroRemoteService, request: AstroRemoteRead): Prom
       return service.tablePreview(request.preview);
     case 'sourcePlan':
       return service.sourcePlan(request.plan);
+    case 'feed':
+      return service.feedRead(request.request);
     default: {
       const exhaustive: never = request;
       return exhaustive;
@@ -100,6 +109,8 @@ function editRemote(service: AstroRemoteService, request: AstroRemoteEdit): Prom
       return service.tableEdit(request.collection, request.gesture);
     case 'sourceRevert':
       return service.sourceRevert(request.token, request.direction);
+    case 'feed':
+      return service.feedEdit(request.request);
     default: {
       const exhaustive: never = request;
       return exhaustive;

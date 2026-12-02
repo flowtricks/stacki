@@ -44,6 +44,14 @@ import {
   type TablePreview,
   type TablePreviewRequest,
 } from './cmsSources/csvSourceContract';
+import {
+  parseFeedEditRequest,
+  parseFeedReadRequest,
+  type FeedEditRequest,
+  type FeedPreview,
+  type FeedReadRequest,
+  type FeedRefreshAnswer,
+} from './cmsSources/feedSourceContract';
 
 /** The Astro source's id: a UUID, as every connection id is, that none is ever given. */
 export const ASTRO_CONTENT_ID = '00000000-0000-4000-8000-00000a57c0de';
@@ -84,14 +92,16 @@ export type AstroRemoteRead =
   | { readonly operation: 'sourceStart' }
   | { readonly operation: 'tablePreview'; readonly preview: TablePreviewRequest }
   /** The files a source change would write, before anything is written. */
-  | { readonly operation: 'sourcePlan'; readonly plan: SourcePlanRequest };
+  | { readonly operation: 'sourcePlan'; readonly plan: SourcePlanRequest }
+  /** A feed source's reads (cmsSources/feedSourceContract.ts). */
+  | { readonly operation: 'feed'; readonly request: FeedReadRequest };
 
 /** What a read answers: the collections, one collection's entries, or one entry. */
 export type AstroRemoteReadAnswer =
-  readonly RemoteCollection[] | RemoteDocumentList | RemoteDocument | CollectionSettings | SourceStart | TablePreview | SourcePlan;
+  readonly RemoteCollection[] | RemoteDocumentList | RemoteDocument | CollectionSettings | SourceStart | TablePreview | SourcePlan | FeedPreview;
 
 /** What an edit answers: the entry written, the entry made, how many went, the new collection. */
-export type AstroRemoteEditAnswer = RemoteDocument | RemoteDocumentSummary | number | RemoteCollection | CollectionSettings | SourceStep;
+export type AstroRemoteEditAnswer = RemoteDocument | RemoteDocumentSummary | number | RemoteCollection | CollectionSettings | SourceStep | FeedRefreshAnswer;
 
 /** What the panel changes in them: a field, a new or removed entry, a new collection. */
 export type AstroRemoteEdit =
@@ -111,7 +121,9 @@ export type AstroRemoteEdit =
   | { readonly operation: 'sourceRemove'; readonly collection: string; readonly revision: string }
   /** One gesture on a CSV source's table: one write, one undo step. */
   | { readonly operation: 'tableEdit'; readonly collection: string; readonly gesture: CsvGesture }
-  | { readonly operation: 'sourceRevert'; readonly token: string; readonly direction: StepDirection };
+  | { readonly operation: 'sourceRevert'; readonly token: string; readonly direction: StepDirection }
+  /** A feed source's changes: add, replace its link, Refresh (cmsSources/feedSourceContract.ts). */
+  | { readonly operation: 'feed'; readonly request: FeedEditRequest };
 
 export function parseAstroRemoteRead(input: unknown): AstroRemoteRead {
   const value = record(input);
@@ -134,6 +146,8 @@ export function parseAstroRemoteRead(input: unknown): AstroRemoteRead {
       return { operation: 'tablePreview', preview: parseTablePreviewRequest(value['preview']) };
     case 'sourcePlan':
       return { operation: 'sourcePlan', plan: parseSourcePlanRequest(value['plan']) };
+    case 'feed':
+      return { operation: 'feed', request: parseFeedReadRequest(value['request']) };
     case 'document': {
       const id = parseRemoteDocumentId(value['id']);
       // Every entry id holds its collection before a dot (astroRemoteService.ts);
@@ -182,6 +196,8 @@ export function parseAstroRemoteEdit(input: unknown): AstroRemoteEdit {
       return { operation: 'tableEdit', collection: parseRemoteCollectionName(value['collection']), gesture: parseCsvGesture(value['gesture']) };
     case 'sourceRevert':
       return { operation: 'sourceRevert', token: parseStepToken(value['token']), direction: parseStepDirection(value['direction']) };
+    case 'feed':
+      return { operation: 'feed', request: parseFeedEditRequest(value['request']) };
     default:
       throw new Error('Unknown content collection edit.');
   }

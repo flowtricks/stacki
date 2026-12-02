@@ -94,7 +94,9 @@ export interface FeedLoaderOptions {
 }
 
 const LOADER_LIMITS = { itemsMax: 200, itemsDefault: 50, redirectsMax: 3, timeoutMs: 15000 };
-const FEED_TYPES = /^(application\/(rss|atom|rdf)\+xml|application\/xml|text\/xml|text\/plain|application\/octet-stream)$/;
+// The media types Stacki's own fetch accepts for a feed (shared/properties/safeFetch/contentKinds.ts), so a feed that
+// previews in Stacki also builds.
+const FEED_TYPES = /^(application\/xml|text\/xml|text\/plain|[a-z]+\/[a-z0-9.-]+\+xml)$/;
 
 /** A collection of an RSS or Atom feed's posts. */
 export function feedLoader(options: FeedLoaderOptions) {
