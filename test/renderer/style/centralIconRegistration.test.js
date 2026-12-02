@@ -41,6 +41,11 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['homeRoundDoor', 'homeRoundDoor'],
     ['shieldSearch', 'shield-search'],
     ['flowDiagram', 'flow-diagram'],
+    // The display value icons of the code editor's chips and the panel's display menu (keywordIcons.tsx).
+    ['columnsThreeWide', 'columnsThreeWide'],
+    ['gridBox', 'gridBox'],
+    ['kanbanView', 'kanbanView'],
+    ['spacer', 'spacer'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];
