@@ -41,7 +41,8 @@ const SURFACES = {
     proof: { 'src/features/preview/CanvasView.tsx': /<CanvasScrollbar /, 'src/features/preview/PreviewPane.tsx': /<SizedFrame / },
   },
   'src/features/preview/SizedFrame.tsx': { frames: 0, treatment: 'canvas', proof: { 'src/features/preview/SizedFrame.tsx': /<CanvasScrollbar / } },
-  'src/app/shell/AppShell.tsx': { frames: 1, treatment: 'canvas', proof: { 'src/app/shell/AppShell.tsx': /<PreviewModeStage / } },
+  // The preview mode's frame is drawn by PreviewModeFrame.tsx and sits in AppShell's PreviewModeStage, which carries the treatment.
+  'src/app/shell/PreviewModeFrame.tsx': { frames: 1, treatment: 'canvas', proof: { 'src/app/shell/AppShell.tsx': /<PreviewModeStage / } },
   'studio/src/features/preview/PreviewCanvas.tsx': {
     frames: 1,
     treatment: 'canvas',
