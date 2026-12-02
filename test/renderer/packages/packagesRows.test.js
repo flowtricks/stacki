@@ -244,12 +244,12 @@ test('rows are one line: logo, name, marks, version; the purpose is a descriptio
   assert.deepEqual(openRows('attention'), ['tiny-lib', 'risky']);
   assert.deepEqual(
     [...one('[data-package=leftover] .packages-row-head').children].map((child) => child.className),
-    ['packages-logo', 'packages-name', 'packages-marks', 'packages-version'],
+    ['brand-logo', 'packages-name', 'packages-marks', 'packages-version'],
   );
   const gsap = one('[data-package=gsap] .packages-row-head');
   assert.deepEqual(
     [...gsap.children].map((child) => child.className),
-    ['packages-logo', 'packages-name', 'packages-version'],
+    ['brand-logo', 'packages-name', 'packages-version'],
     'nothing to look at: no marks',
   );
   assert.equal(gsap.textContent, 'gsap3.12.5', 'name and version, no description on screen');
@@ -257,9 +257,9 @@ test('rows are one line: logo, name, marks, version; the purpose is a descriptio
   assert.ok(purpose.startsWith('GSAP is a framework-agnostic JavaScript animation library'), purpose);
   assert.ok(!purpose.includes('**'));
   assert.ok(purpose.length <= 240);
-  assert.equal(one('[data-package=astro] .packages-logo').dataset.logo, 'astro');
-  assert.equal(one('[data-package=helper-0] .packages-logo').dataset.logo, 'box');
-  assert.equal(one('[data-package=astro] .packages-logo img').getAttribute('alt'), '');
+  assert.equal(one('[data-package=astro] .brand-logo').dataset.logo, 'astro');
+  assert.equal(one('[data-package=helper-0] .brand-logo').dataset.logo, 'box');
+  assert.equal(one('[data-package=astro] .brand-logo img').getAttribute('alt'), '');
   assert.equal(all('.settings-info').length, 0, 'no (i) marks on the screen');
 });
 

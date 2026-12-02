@@ -464,6 +464,7 @@
     "src/ui/brandLogos/brandLogo.css",
     "src/ui/brandLogos/brandLogoPaths.ts",
     "src/ui/brandLogos/brandLogoTable.ts",
+    "src/ui/logoTile.ts",
     "src/ui/seo/SeoFileChip.tsx",
     "src/ui/settingsSource/ChangeReview.tsx",
     "src/ui/settingsSource/SourceCodeView.tsx",

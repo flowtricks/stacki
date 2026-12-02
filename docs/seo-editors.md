@@ -58,8 +58,8 @@ chevrons), and a group of crawlers is opened only where its crawlers differ. A c
 
 "Who can visit" leads each group with a Central icon (globe, search, brain, search-intelligence) and explains it
 in a tip on its name, never an (i) beside it. Each crawler starts with its company's mark (`src/ui/brandLogos/`,
-simple-icons, an owner-approved exception to Central only), or a Central icon in the same tile where simple-icons
-has none (Bing, OpenAI, Common Crawl). A menu's value is sized to its words and never cut short; the name gives way.
+simple-icons, an owner-approved exception to Central only, on the one dark tile the Packages screen also uses), or a
+Central icon in the same tile where simple-icons has none (Bing, OpenAI, Common Crawl). A menu's value is sized to its words and never cut short; the name gives way.
 
 For a file made by code, the line under it holds one pill and one button (`src/ui/seo/generatedHeader.tsx`):
 
