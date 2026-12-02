@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'Kode sebaris',
   'ui.htmlToolbar.italic': 'Miring',
   'ui.htmlToolbar.link': 'Tautan',
+  'ui.htmlToolbar.more': 'Format lainnya',
   'ui.htmlToolbar.numberedList': 'Daftar bernomor',
   'ui.htmlToolbar.paragraph': 'Paragraf',
   'ui.htmlToolbar.quote': 'Kutipan',

@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': '行内代码',
   'ui.htmlToolbar.italic': '斜体',
   'ui.htmlToolbar.link': '链接',
+  'ui.htmlToolbar.more': '更多格式',
   'ui.htmlToolbar.numberedList': '编号列表',
   'ui.htmlToolbar.paragraph': '段落',
   'ui.htmlToolbar.quote': '引用',

@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'Satır içi kod',
   'ui.htmlToolbar.italic': 'İtalik',
   'ui.htmlToolbar.link': 'Bağlantı',
+  'ui.htmlToolbar.more': 'Daha fazla biçimlendirme',
   'ui.htmlToolbar.numberedList': 'Numaralı liste',
   'ui.htmlToolbar.paragraph': 'Paragraf',
   'ui.htmlToolbar.quote': 'Alıntı',

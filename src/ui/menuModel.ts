@@ -24,6 +24,11 @@ export interface MenuItem {
   readonly accelerator?: string;
   /** Given (true or false), the row is one of a single-choice list; true draws the blue check at the end of the row. */
   readonly checked?: boolean;
+  /**
+   * How `checked` reads to assistive technology: one of a single-choice list (`radio`, the default) or an on/off state
+   * of the row's own (`checkbox`: Bold in the rich text toolbar's More menu). The check is drawn the same either way.
+   */
+  readonly checkRole?: 'radio' | 'checkbox';
   /** A small filled label beside the title ("Recommended"). */
   readonly pill?: string;
   /** Explains the row in an info mark at the end of it. */

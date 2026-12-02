@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'קוד בתוך שורה',
   'ui.htmlToolbar.italic': 'נטוי',
   'ui.htmlToolbar.link': 'קישור',
+  'ui.htmlToolbar.more': 'עוד עיצוב',
   'ui.htmlToolbar.numberedList': 'רשימה ממוספרת',
   'ui.htmlToolbar.paragraph': 'פסקה',
   'ui.htmlToolbar.quote': 'ציטוט',

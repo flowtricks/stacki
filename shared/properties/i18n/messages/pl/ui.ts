@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'Kod w wierszu',
   'ui.htmlToolbar.italic': 'Kursywa',
   'ui.htmlToolbar.link': 'Link', // same
+  'ui.htmlToolbar.more': 'Więcej formatowania',
   'ui.htmlToolbar.numberedList': 'Lista numerowana',
   'ui.htmlToolbar.paragraph': 'Akapit',
   'ui.htmlToolbar.quote': 'Cytat',

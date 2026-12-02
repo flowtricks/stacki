@@ -85,6 +85,7 @@ export const messages = {
   'ui.htmlToolbar.inlineCode': 'Встроенный код',
   'ui.htmlToolbar.italic': 'Курсив',
   'ui.htmlToolbar.link': 'Ссылка',
+  'ui.htmlToolbar.more': 'Другое форматирование',
   'ui.htmlToolbar.numberedList': 'Нумерованный список',
   'ui.htmlToolbar.paragraph': 'Абзац',
   'ui.htmlToolbar.quote': 'Цитата',
