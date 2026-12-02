@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from './assert.mts';
+import { canSkipCheck, readCheckMarker, toolDigest, writeCheckMarker } from './checkMarker.mts';
 import { runChild, type ChildResult } from './child.mts';
 import { checkStudio, studioAffected } from './studioChecks.mts';
 import { POLICY_LIMITS } from './limits.mts';
@@ -25,16 +26,6 @@ export type FormatMode = 'write' | 'check';
 const LINTED_EXTENSIONS = new Set(['.cjs', '.js', '.jsx', '.mjs', '.mts', '.ts', '.tsx']);
 // Each build target has its own module and library settings. The broad root
 // program alone cannot catch an import that fails the Electron build.
-const TYPE_PROJECTS = [
-  'tsconfig.json',
-  'scripts/tsconfig.json',
-  'scripts/tsconfig.build.json',
-  'shared/tsconfig.json',
-  'electron/tsconfig.json',
-  'electron/tsconfig.morph.json',
-  'electron/tsconfig.preload.json',
-] as const;
-
 // The dist/ roots the test tree loads through the `#dist/*` import map in
 // package.json. The root program includes test/**/*, so a missing root turns
 // into thousands of TS2307 lines that describe the checkout, not the change
@@ -87,6 +78,12 @@ function checkBatch(root: string, files: readonly string[], format: FormatMode):
 
 export function checkChanged(root: string): CheckOutcome {
   const files = changedFiles(root);
+  // Nothing changed since a passing check on this HEAD with this toolchain:
+  // there is nothing new to learn (dx-plan.md A1). check:local and CI do not
+  // take this path.
+  if (files.length === 0 && checkoutPassedRecently(root)) {
+    return { kind: 'pass' };
+  }
   const fileOutcome = checkFiles(root, files, { format: 'check' });
   const sections = fileOutcome.kind === 'fail' ? [fileOutcome.report] : [];
   // Config edits and deleted modules can break compilation without leaving a
@@ -104,7 +101,35 @@ export function checkChanged(root: string): CheckOutcome {
   if (paths.status !== 0) {
     sections.push(section('Test source paths', paths.stdout + paths.stderr));
   }
-  return outcome(sections);
+  const result = outcome(sections);
+  if (files.length === 0 && result.kind === 'pass') {
+    rememberCheckoutPass(root);
+  }
+  return result;
+}
+
+// The marker names HEAD, the toolchain, and dist's roots. dist's content is not
+// keyed: a rebuild from a dirty tree that is then reverted leaves the marker
+// valid while the compiler reads the rebuilt output. check:local and CI run
+// everything, so the hole costs one local answer, never a released one.
+function checkoutPassedRecently(root: string): boolean {
+  const tools = toolDigest(root);
+  if (tools === undefined) {
+    return false;
+  }
+  return canSkipCheck(readCheckMarker(root), headCommit(root), tools, missingDistRoots(root));
+}
+
+function rememberCheckoutPass(root: string): void {
+  const tools = toolDigest(root);
+  if (tools === undefined) {
+    return;
+  }
+  writeCheckMarker(root, { head: headCommit(root), tools });
+}
+
+function headCommit(root: string): string {
+  return git(root, ['rev-parse', 'HEAD']).trim();
 }
 
 // dist/ roots the type checker needs and the checkout does not have.
@@ -172,22 +197,17 @@ export function runTypeCheck(root: string): ChildResult {
   if (missingDist.length > 0) {
     return { status: 1, stdout: '', stderr: distAdvice(missingDist) };
   }
-  const compiler = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
-  const cache = path.join(root, 'node_modules', '.cache', 'tsc');
-  for (const project of TYPE_PROJECTS) {
-    const cacheName = project.replaceAll('/', '-').replace('.json', '.tsbuildinfo');
-    const result = runChild(process.execPath, [compiler, '--project', project, '--noEmit', '--incremental', '--tsBuildInfoFile', path.join(cache, cacheName)], {
-      cwd: root,
-    });
-    if (result.status !== 0) {
-      const advice = unbuiltDistAdvice(root, result.stdout);
-      if (advice !== undefined) {
-        return { status: 1, stdout: '', stderr: advice };
-      }
-      return result;
+  // The pool runs the seven programs three at a time and stops at the first
+  // failure; this call stays synchronous for the hook, so the concurrency lives
+  // in that child process.
+  const result = runChild(process.execPath, [path.join(root, 'scripts', 'policy', 'typeCheckPool.mts')], { cwd: root });
+  if (result.status !== 0) {
+    const advice = unbuiltDistAdvice(root, result.stdout);
+    if (advice !== undefined) {
+      return { status: 1, stdout: '', stderr: advice };
     }
   }
-  return { status: 0, stdout: '', stderr: '' };
+  return result;
 }
 
 export function runSourcePathCheck(root: string): ChildResult {

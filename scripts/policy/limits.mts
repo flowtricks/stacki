@@ -13,6 +13,8 @@ export const POLICY_LIMITS = {
   childOutputBytesMax: 8_000_000,
   /** Files handed to one per-edit check. An edit touches a handful. */
   filesPerCheckMax: 200,
+  /** Type programs run at once; three keeps the largest program's peak bounded. */
+  typeCheckConcurrency: 3,
   /** Wall-clock budget for one child process (ESLint, tsc, Prettier). */
   childTimeoutMsMax: 300_000,
   /** Bytes accepted on a hook's stdin. Hook payloads are a few kilobytes. */
