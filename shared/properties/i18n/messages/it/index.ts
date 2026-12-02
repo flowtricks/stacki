@@ -27,6 +27,7 @@ import { messages as elements } from './elements';
 import { messages as emdash } from './emdash';
 import { messages as error } from './error';
 import { messages as fonts } from './fonts';
+import { messages as frontmatter } from './frontmatter';
 import { messages as git } from './git';
 import { messages as history } from './history';
 import { messages as instructionsPanel } from './instructionsPanel';
@@ -85,6 +86,7 @@ export const messages = {
   ...emdash,
   ...error,
   ...fonts,
+  ...frontmatter,
   ...git,
   ...history,
   ...instructionsPanel,

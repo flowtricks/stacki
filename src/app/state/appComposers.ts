@@ -5,6 +5,7 @@
 import { useMemo } from 'react';
 import { classNamesIn, classSourceKind } from '../../../shared/page/classNames';
 import { useCoreState } from './appLifecycle';
+import { useFrontmatterManagerEdits } from './frontmatterManagerEdits';
 import { useLifecycle } from './appNavigation';
 import { useNavigation } from './appHistory';
 import { useHistory } from './appNodeEdits';
@@ -81,6 +82,7 @@ export function usePropertyEdits(
   const branchEdits = useBranchEdits(coreState, history);
   const loopEdits = useLoopEdits(coreState, history);
   const contentEdits = useContentEdits(coreState, history);
+  const frontmatterManager = useFrontmatterManagerEdits(coreState, history);
   return {
     ...comment,
     ...classEdits,
@@ -92,6 +94,7 @@ export function usePropertyEdits(
     ...branchEdits,
     ...loopEdits,
     ...contentEdits,
+    ...frontmatterManager,
   };
 }
 

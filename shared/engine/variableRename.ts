@@ -35,7 +35,7 @@ export interface VariableRename {
 }
 
 /** Bytes to change, in the file's UTF-16 offsets. */
-interface TextChange {
+export interface TextChange {
   readonly from: number;
   readonly to: number;
   readonly text: string;
@@ -105,6 +105,10 @@ export interface FileRead {
   readonly exported: ReadonlySet<string>;
   /** Names used as a component tag. */
   readonly tags: ReadonlySet<string>;
+  /** Where a modelled component's tag spells a file's name: its open and close tags, the name's root alone. */
+  readonly tagSites: readonly TagSite[];
+  /** Names used as a tag inside code the template keeps as code, where no site is placed. */
+  readonly codeTags: ReadonlySet<string>;
   /** Code no reader could follow, which a name may or may not be in. */
   readonly unreadable: readonly string[];
   /** Whether a node had no source range, so the walk could not cover it. */
@@ -113,6 +117,15 @@ export interface FileRead {
   readonly around: ReadonlyMap<string, ReadonlySet<string>>;
   /** Where the frontmatter stops in the file: a use from here on is the template's. */
   readonly frontmatterEnd: number;
+}
+
+/** The name's root in a component's open or close tag: `Card` in `<Card.Body>` and in `</Card.Body>`. */
+export interface TagSite {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  /** The node the tag opens or closes. */
+  readonly nodeId: string;
 }
 
 const IDENTIFIER_RE = /^[\p{ID_Start}$_][\p{ID_Continue}$‌‍]*$/u;
@@ -200,6 +213,47 @@ export function planVariableRename(file: FileCode, rename: VariableRename): Rena
     return { ok: false, ...problem };
   }
   return writtenRename(file.source, read, rename);
+}
+
+/**
+ * The rename of an import or a variable that may also be a component's tag: the same checks and writes as
+ * planVariableRename, and every `<From …>` and `</From>` of a modelled component renamed with it. A name a
+ * tag reads inside code the template keeps as code has no placed site, so it is refused as used-as-tag, as
+ * is a tag site that could not be read where its node says it is.
+ */
+export function planBindingRename(file: FileCode, rename: VariableRename): RenamePlan {
+  const planned = bindingRenameChanges(file, rename);
+  if (!planned.ok) {
+    return planned;
+  }
+  const text = applied(file.source, planned.changes);
+  const patch = diffCodePatch(file.source, text);
+  return patch.ok ? { ok: true, text, hunks: patch.value } : { ok: false, ...refusal({ code: 'too-large' }) };
+}
+
+/** A binding rename as the bytes it replaces, ascending and disjoint, or why it cannot be made (planBindingRename). */
+export function bindingRenameChanges(
+  file: FileCode,
+  rename: VariableRename,
+): { readonly ok: true; readonly changes: readonly TextChange[] } | ({ readonly ok: false } & RenameRefusal) {
+  assert(rename.from !== rename.to, 'A rename changes the name');
+  assert(rename.from !== '', 'A rename names what it renames');
+  const read = readFile(file);
+  const sites = read.tagSites.filter((site) => site.name === rename.from);
+  const placed = !read.codeTags.has(rename.from) && sites.length > 0;
+  const checked = placed ? { ...read, tags: new Set([...read.tags].filter((name) => name !== rename.from)) } : read;
+  const problem = renameProblem(checked, rename, { around: new Set(), choose: 'none' });
+  if (problem !== undefined) {
+    return { ok: false, ...problem };
+  }
+  assertSpelled(file.source, read, rename);
+  for (const site of sites) {
+    assert(file.source.slice(site.from, site.to) === rename.from, 'A tag site replaced is spelled as the old name');
+  }
+  const tagChanges = placed ? sites.map((site) => ({ from: site.from, to: site.to, text: rename.to })) : [];
+  const changes = [...renameChanges(read.definitions, read.uses, rename), ...tagChanges].sort((first, second) => first.from - second.from);
+  assert(changes.length > 0, 'A declared name is at least declared');
+  return { ok: true, changes };
 }
 
 /** Why a head cannot be written, whether it renames a variable, or neither. */
@@ -475,6 +529,8 @@ interface Walk {
   readonly source: string;
   readonly uses: FileUse[];
   readonly tags: Set<string>;
+  readonly tagSites: TagSite[];
+  readonly codeTags: Set<string>;
   readonly unreadable: string[];
   readonly around: Map<string, ReadonlySet<string>>;
   /** Nodes the walk could not place in the text. */
@@ -490,7 +546,17 @@ export function readFile(file: FileCode, options: { readonly leaving?: string } 
   assert(at.to <= file.source.length, 'The frontmatter ends inside the file');
   const analysis = readModuleScope(file.source.slice(at.from, at.to));
   const top = frontmatterRead(analysis, at.from);
-  const walk: Walk = { source: file.source, uses: [...top.uses], tags: new Set(), unreadable: [], around: new Map(), unplaced: [], leaving: options.leaving };
+  const walk: Walk = {
+    source: file.source,
+    uses: [...top.uses],
+    tags: new Set(),
+    tagSites: [],
+    codeTags: new Set(),
+    unreadable: [],
+    around: new Map(),
+    unplaced: [],
+    leaving: options.leaving,
+  };
   walkNodes(file.model.nodes, new Set(), { walk, depth: 0 });
   return {
     frontmatterValid: analysis.valid,
@@ -499,6 +565,8 @@ export function readFile(file: FileCode, options: { readonly leaving?: string } 
     uses: walk.uses,
     exported: analysis.exported,
     tags: walk.tags,
+    tagSites: walk.tagSites,
+    codeTags: walk.codeTags,
     unreadable: walk.unreadable,
     partial: walk.unplaced.length > 0,
     around: walk.around,
@@ -706,6 +774,7 @@ function collectUses(analysis: JsAnalysis, offset: number, around: ReadonlySet<s
     if (bindingScope(tag.scope, tag.name) === undefined) {
       if (!around.has(tag.name)) {
         walk.tags.add(tag.name);
+        walk.codeTags.add(tag.name);
       }
     }
   }
@@ -726,6 +795,7 @@ function readTag(node: Extract<PageNode, { readonly kind: 'element' | 'component
     if (node.kind === 'component' || node.dynamicTag === true || root !== node.name) {
       if (!around.has(root)) {
         walk.tags.add(root);
+        walk.tagSites.push(...tagSitesOf(walk.source, { node, root, range }));
       }
     }
   }
@@ -741,6 +811,30 @@ function readTag(node: Extract<PageNode, { readonly kind: 'element' | 'component
     assert(next > at, 'Every pass over a tag moves forward');
     at = next;
   }
+}
+
+// The root of the name where the open tag spells it, and where a close tag does, read from the bytes: a tag
+// whose spelling is not where the range says is left out, and its name then has fewer sites than uses, which
+// the rename that needs them refuses (tagRenameProblem).
+function tagSitesOf(
+  source: string,
+  tag: { readonly node: Extract<PageNode, { readonly kind: 'element' | 'component' }>; readonly root: string; readonly range: Range },
+): readonly TagSite[] {
+  const { node, root, range } = tag;
+  assert(root !== '', 'A tag has a name');
+  assert(range.from < range.to, 'A tag spans its own bytes');
+  const sites: TagSite[] = [];
+  const open = range.from + 1;
+  if (source.startsWith(node.name, open)) {
+    sites.push({ name: root, from: open, to: open + root.length, nodeId: node.id });
+  }
+  const closing = `</${node.name}`;
+  const close = source.lastIndexOf(closing, range.to);
+  // A close tag of this node ends the node: nothing but `>` and spaces after its name.
+  if (close > open && source.slice(close + closing.length, range.to).trim() === '>') {
+    sites.push({ name: root, from: close + 2, to: close + 2 + root.length, nodeId: node.id });
+  }
+  return sites;
 }
 
 function readTagPart(char: string, at: number, context: { readonly range: Range; readonly around: ReadonlySet<string>; readonly walk: Walk }): number {
