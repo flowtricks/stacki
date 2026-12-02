@@ -22,6 +22,9 @@ import { sequence } from '../../editor/editGestures';
 import { saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
 import type { Digest } from '../../../shared/core/brand';
 import { cleanError } from '../../lib/cleanError';
+import { noteToastEvent } from '../../ui/toastRelevance';
+import type { ToastOptions } from '../../ui/errorNotices';
+import { TOAST_KEYS } from '../model/toastKeys';
 import { sourceNodeAtOffset } from '../../features/code/codePanelModel';
 import { type EditsEntry, type HistoryEntry, type StepFiles, type UndoCommand } from '../appTypes';
 import { stepWithFiles, type PageStep } from '../model/componentCreation';
@@ -85,6 +88,8 @@ export function useHistoryPush(coreState: ReturnType<typeof useCoreState>, lifec
       const now = Date.now();
       const previous = history.past[history.past.length - 1];
       const placement = editStepPlacement(history, coalesceKey, files, now);
+      // Every recorded edit, a continued step too: a toast about an earlier step no longer describes the page.
+      noteToastEvent('edit');
       history.future = [];
       history.lastKey = coalesceKey;
       history.lastPush = now;
@@ -112,6 +117,7 @@ export function useHistoryPush(coreState: ReturnType<typeof useCoreState>, lifec
       const history = historyRef.current;
       const now = Date.now();
       const previous = history.past[history.past.length - 1];
+      noteToastEvent('edit');
       const coalesce =
         cmd.coalesceKey !== undefined &&
         cmd.coalesceKey === history.lastKey &&
@@ -274,7 +280,7 @@ export function useStepEdits(lifecycle: ReturnType<typeof useLifecycle>, coreSta
         // an inverse names the bytes its write left, and the page is not there.
         // Declined, not failed: the step waits until the page is saved.
         back(entry);
-        showToast(translate(direction === 'undo' ? 'shell.history.unsavedUndo' : 'shell.history.unsavedRedo'), 'warning');
+        showToast(translate(direction === 'undo' ? 'shell.history.unsavedUndo' : 'shell.history.unsavedRedo'), 'warning', { key: TOAST_KEYS.historyStep });
         return;
       }
       // Both halves of a partly reverted step keep the files: their calls are
@@ -371,6 +377,8 @@ export function useUndoRedo(
     if (!entry) {
       return;
     }
+    // Every route to undo comes here (⌘Z, Edit > Undo, a toast's Undo, the History): a toast about the step is now untrue.
+    noteToastEvent('undo');
     if (entry.kind === 'cmd') {
       history.future.push(entry);
       try {
@@ -411,6 +419,7 @@ export function useUndoRedo(
     if (!entry) {
       return;
     }
+    noteToastEvent('redo');
     if (entry.kind === 'cmd') {
       history.past.push(entry);
       try {
@@ -448,12 +457,18 @@ function commandName(entry: UndoCommand, translateRef: ReturnType<typeof useTran
 
 // A step an app named (docs/apps.md, "Undo labels") says which one went, as
 // History would: the app's own words, not "an attribute edit".
-function noteNamedStep(entry: EditsEntry, direction: 'undo' | 'redo', translate: Translator, showToast: (message: string, kind: 'info') => void): void {
+function noteNamedStep(
+  entry: EditsEntry,
+  direction: 'undo' | 'redo',
+  translate: Translator,
+  showToast: (message: string, kind: 'info', options: ToastOptions) => void,
+): void {
   if (entry.label === undefined) {
     return;
   }
   assert(entry.label.length > 0, 'A step label has words');
-  showToast(translate(direction === 'undo' ? 'shell.history.undid' : 'shell.history.redid', { label: entry.label }), 'info');
+  // Only the latest step taken is news: each one replaces the one before (toastKeys.ts).
+  showToast(translate(direction === 'undo' ? 'shell.history.undid' : 'shell.history.redid', { label: entry.label }), 'info', { key: TOAST_KEYS.historyStep });
 }
 
 // Scheduling saves, and reviewing a conflict in code.
@@ -493,7 +508,7 @@ export function useScheduleSave(
         saveTimer.current = undefined;
         autosave().catch((error: unknown) => {
           if (pageStateRef.current.pageState?.save.tag !== 'failed') {
-            showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error');
+            showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error', { key: TOAST_KEYS.pageSave });
           }
         });
       }, plan.delayMs);

@@ -69,7 +69,8 @@ async function main() {
   // The app shows the refusal with the kind it carries, never a fixed red.
   const history = fs.readFileSync(repoPath('src/app/state/appHistory.ts'), 'utf8');
   assert.match(history, /\{ message: reverted\.refusal\.message \}\),\s+reverted\.refusal\.kind,?\s*\)/);
-  assert.match(history, /'shell\.history\.unsavedUndo' : 'shell\.history\.unsavedRedo'\), 'warning'\)/);
+  // The key only makes a newer undo's toast replace this one (toastKeys.ts); the kind is what is pinned.
+  assert.match(history, /'shell\.history\.unsavedUndo' : 'shell\.history\.unsavedRedo'\), 'warning', \{ key: TOAST_KEYS\.historyStep \}\)/);
   console.log('undo refusal kinds: ok');
 }
 

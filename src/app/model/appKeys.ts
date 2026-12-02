@@ -16,6 +16,8 @@ import { type InsertPlace, insertGesture } from '../../editor/editGestures';
 import type { PageEditError, PageEdited } from '../../../shared/ipc/pageSave';
 import { loopVarsAt, strippedBindings } from '../../editor/loopBindings';
 import { cleanError } from '../../lib/cleanError';
+import type { ToastOptions } from '../../ui/errorNotices';
+import { TOAST_KEYS } from './toastKeys';
 import { focusedMenuEditTarget } from '../../ui/menuEditTarget';
 import { menuPasteClaimed } from '../../ui/menuPasteClaim';
 import { inspectorTabOfKey } from '../inspectorTabKeys';
@@ -433,13 +435,13 @@ export async function savedForNavigation(
   translate: Translator,
   flushSave: () => Promise<void>,
   latestRequest: () => boolean,
-  showToast: (message: string, kind?: ToastKind) => void,
+  showToast: (message: string, kind: ToastKind, options: ToastOptions) => void,
 ): Promise<boolean> {
   try {
     await flushSave();
   } catch (error: unknown) {
     if (latestRequest()) {
-      showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error');
+      showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error', { key: TOAST_KEYS.pageSave });
     }
     return false;
   }

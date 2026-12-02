@@ -9,6 +9,7 @@ import { addCause, causeFromServerError, type AttentionCause } from './attention
 import { parseMessageRef } from '../../../vendor/stacki/shared/core/i18n/messageReference';
 import { receiveSharedPublish } from '../publishing/sharedPublish';
 import { reportActionToast } from '../../../vendor/stacki/src/ui/errorNotices';
+import { noteToastEvent } from '../../../vendor/stacki/src/ui/toastRelevance';
 import { getEditorRole, getStudioRole, subscribeRole } from '../roles/roleStore';
 import { assertClientEditorEdit, clientActionRefusal } from '../roles/clientEditorGate';
 import { assertClientAction, assertClientSourceChange } from '../roles/clientPolicy';
@@ -389,6 +390,10 @@ export class SharedDocument {
     }
     this.page = page;
     this.occurrence = occurrence;
+    if (selection !== this.selected) {
+      // A toast about a field of the element that was selected leaves with it (toastRelevance.ts).
+      noteToastEvent('selection');
+    }
     this.selection = this.selected = selection;
     this.selectedOccurrence = occurrence;
     this.send({
@@ -553,6 +558,8 @@ export class SharedDocument {
     }
   }
   close() {
+    // The document's toasts (an Undo for one of its steps) end with it (toastRelevance.ts).
+    noteToastEvent('document');
     this.cursors.reset();
     this.stopRoleCapture();
     this.closed = true;

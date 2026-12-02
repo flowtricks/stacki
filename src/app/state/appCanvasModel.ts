@@ -29,6 +29,7 @@ import type { CanvasNoticeEvent } from '../../features/preview/canvasClickRetry'
 import type { CanvasNotice } from '../../features/preview/canvasClickRecovery';
 import { canvasClickLogText } from '../../features/preview/canvasClickLog';
 import { dismissErrorToast, reportActionToast } from '../../ui/errorNotices';
+import { TOAST_KEYS } from '../model/toastKeys';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { trailOf } from '../model/pageGestures';
 import { emptyNodeIdsOf } from '../model/pageQueries';
@@ -156,10 +157,15 @@ export function useCanvasNotices(
       if (event.kind === 'recovered') {
         return;
       }
-      noticeId.current = reportActionToast(describeCanvasNotice(event.notice, translate), 'warning', [
-        { label: translate('shell.canvas.reload'), run: () => setRefreshKey((count) => count + 1) },
-        { label: translate('shell.canvas.copyDetails'), run: () => navigator.clipboard.writeText(canvasClickLogText()) },
-      ]);
+      noticeId.current = reportActionToast(
+        describeCanvasNotice(event.notice, translate),
+        'warning',
+        [
+          { label: translate('shell.canvas.reload'), run: () => setRefreshKey((count) => count + 1) },
+          { label: translate('shell.canvas.copyDetails'), run: () => navigator.clipboard.writeText(canvasClickLogText()) },
+        ],
+        { key: TOAST_KEYS.canvasClick },
+      );
     },
     [setRefreshKey, translate],
   );
