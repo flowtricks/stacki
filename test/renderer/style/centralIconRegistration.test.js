@@ -39,6 +39,7 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['arrowRotateCounterClockwise', 'arrow-rotate-counter-clockwise'],
     ['pieChartOne', 'pie-chart-1'],
     ['homeRoundDoor', 'homeRoundDoor'],
+    ['mathScientific', 'math-scientific'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];

@@ -6384,3 +6384,38 @@ const brandNetlifyDrawing = (
 );
 // Figma component 14699:27765 ("netify").
 export const brandNetlify = { name: 'brand-netlify', compact: brandNetlifyDrawing, standard: brandNetlifyDrawing };
+
+export const mathScientific = {
+  name: 'math-scientific',
+  // Figma variant 11191:25803 ("math-scientific, function"), a value that is a function.
+  compact: (
+    <>
+      <path
+        d="M7.25 5.75C5.99971 5.75 4.93268 6.61915 4.72714 7.80499L3.27286 16.195C3.06732 17.3809 2.00029 18.25 0.75 18.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M2.5 10.5H6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M11 7C9.66667 10.4489 9.66667 13.5511 11 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M22 7C23.3333 10.4489 23.3333 13.5511 22 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.5 9.5L18.5 14.5M18.5 9.5L14.5 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Figma variant 11191:25853.
+  standard: (
+    <>
+      <path
+        d="M8 5.5C6.74971 5.5 5.68268 6.40391 5.47714 7.63719L4.02286 16.3628C3.81732 17.5961 2.75029 18.5 1.5 18.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M3.5 10.5H7.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 7C10.6667 10.4489 10.6667 13.5511 12 17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 7C22.3333 10.4489 22.3333 13.5511 21 17" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.5 9.5L18.5 14.5M18.5 9.5L14.5 14.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
