@@ -1,7 +1,7 @@
 // The upload half of "Add a font": drop files or choose them, then check each face. Every file is checked by
 // the host first (its contents, not its name); a refused one is a toast with the reason and the others carry
 // on. Each row shows what the file says about itself and lets the person correct its weight or style.
-import { useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { FontInspection, FontsResult, FontStyle } from '../../../shared/properties/fonts/fontsContract';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
@@ -81,10 +81,22 @@ function FaceRow({ face, update }: { readonly face: DraftFace; readonly update: 
   );
 }
 
-export function UploadFaces({ host, draft, update }: { readonly host: FontsHost; readonly draft: AddDraft; readonly update: Update }) {
+export function UploadFaces({
+  host,
+  draft,
+  update,
+  files,
+}: {
+  readonly host: FontsHost;
+  readonly draft: AddDraft;
+  readonly update: Update;
+  /** Font files already in the project to check first (a "not set up" row's Set up), project-relative. */
+  readonly files: readonly string[];
+}) {
   const translate = useTranslate();
   const [checking, setChecking] = useState(0);
   const [over, setOver] = useState(false);
+  const asked = useRef(false);
 
   const take = async (ask: () => Promise<FontsResult<FontInspection>>): Promise<void> => {
     setChecking((value) => value + 1);
@@ -107,6 +119,16 @@ export function UploadFaces({ host, draft, update }: { readonly host: FontsHost;
       setChecking((value) => value - 1);
     }
   };
+
+  // The project's own files are checked once, as the window opens, through the same reader as a drop.
+  useEffect(() => {
+    if (asked.current || files.length === 0) {
+      return;
+    }
+    asked.current = true;
+    void take(() => host.inspect({ paths: [], projectFiles: files }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per window: `take` is remade each draw.
+  }, [files, host]);
 
   const drop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault();

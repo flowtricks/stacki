@@ -25,6 +25,7 @@ import { PackageList, type ListFilter } from './PackageList';
 import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';
 import { ProjectHealth } from './ProjectHealth';
 import { usePackages, type PackagesScreen as Screen } from './usePackages';
+import '../../ui/rowSurface.css';
 import './packages.css';
 
 const PackagesIcon = centralIcon(centralBox);

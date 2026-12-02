@@ -91,8 +91,8 @@ function PackageLine({
   const latest = row.latest.kind === 'checked' ? row.latest.version : undefined;
   const canUpdate = latest !== undefined && row.latest.kind === 'checked' && (row.latest.update === 'small' || row.latest.update === 'major');
   return (
-    <div className="packages-row" data-package={row.name} data-open={open ? 'true' : 'false'}>
-      <button type="button" className="packages-row-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="ui-row packages-row" data-package={row.name} data-open={open ? 'true' : 'false'}>
+      <button type="button" className="ui-row-trigger packages-row-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <OpenIcon size={12} /> : <ClosedIcon size={12} />}
         <span className="packages-name">{row.name}</span>
         <span className="packages-version">{row.installed === undefined ? translate('packages.notInstalledShort') : shortVersion(row.installed)}</span>

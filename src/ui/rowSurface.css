@@ -1,0 +1,46 @@
+/* One list row, one surface. A row (`.ui-row`) is a rounded fill; the button that opens it (`.ui-row-trigger`)
+   draws nothing of its own, so hovering, pressing or focusing it lights the whole row, edge to edge, at the row's
+   own radius. Why: the app's base button rule gives every button a hover fill, and a trigger inset in a padded
+   card drew a second, smaller rounded fill inside the card that clipped the last line of text. The states are
+   defined here once (fills only, never a border) and shared by the Fonts, Packages and "not set up" rows. A tile
+   inside a row (`.ui-row-tile`) is darker than every row state, so it never blends into the hover fill. */
+.ui-row {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.ui-row-trigger,
+.ui-row-trigger:hover:not(:disabled),
+.ui-row-trigger:active:not(:disabled) {
+  min-width: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.ui-row-trigger:focus-visible {
+  outline: none;
+}
+.ui-row:has(> .ui-row-trigger:hover:not(:disabled)),
+.ui-row:has(> .ui-row-main > .ui-row-trigger:hover:not(:disabled)) {
+  background: var(--bg-active);
+}
+.ui-row:has(> .ui-row-trigger:active:not(:disabled)),
+.ui-row:has(> .ui-row-main > .ui-row-trigger:active:not(:disabled)) {
+  background: var(--bg-pressed);
+}
+.ui-row[data-selected='true'] {
+  background: var(--accent-soft);
+}
+/* The app's focus ring, on the row rather than the transparent button inside it. */
+.ui-row:has(> .ui-row-trigger:focus-visible),
+.ui-row:has(> .ui-row-main > .ui-row-trigger:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ui-row .ui-row-tile {
+  background: rgba(0, 0, 0, 0.35);
+}

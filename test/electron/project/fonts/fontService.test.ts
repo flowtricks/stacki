@@ -183,7 +183,6 @@ test('an upload repairs FontFamilyNotFound: files, config and tag written, then 
           await service.inspect(
             root,
             {
-              projectFiles: [],
               paths: [
                 chosen(root, 'Clash-Regular.woff2', woff2({ family: 'Clash Display', weight: 400 })),
                 chosen(root, 'Clash-Italic.ttf', sfnt({ family: 'Clash Display', weight: 400, italic: true })),

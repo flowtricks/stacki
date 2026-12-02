@@ -19,15 +19,17 @@ import { ChangeDialog } from './ChangeDialog';
 import { ADD_NEW, type FontAction } from './fontActions';
 import { FontCard, type CardContext } from './FontCard';
 import { FontProblems } from './FontProblems';
-import { hasOnlineConsent, loadSampleText, saveSampleText } from './fontsMemory';
+import { hasOnlineConsent, loadOpenFont, loadSampleSize, loadSampleText, saveOpenFont, saveSampleSize, saveSampleText } from './fontsMemory';
 import { OtherSetups } from './OtherSetups';
 import { RecoveryBar } from './RecoveryBar';
 import { RenameDialog } from './RenameDialog';
 import { blockText, lookOnlyText } from './fontsText';
 import { useCatalog } from './useCatalog';
 import { useFontsScreen } from './useFontsScreen';
+import '../../ui/rowSurface.css';
 import './fonts.css';
 import './fontsCards.css';
+import './fontsRows.css';
 
 const FontIcon = centralIcon(centralFont);
 
@@ -67,6 +69,21 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
     },
     [host.project],
   );
+  const [sampleSize, setSize] = useState(() => loadSampleSize(host.project));
+  const setSampleSize = useCallback(
+    (size: number): void => {
+      setSize(size);
+      saveSampleSize(host.project, size);
+    },
+    [host.project],
+  );
+  // One card open at a time, remembered per project: opening one closes the other.
+  const [openFont, setOpen] = useState(() => loadOpenFont(host.project));
+  const toggleFont = (cssVariable: string): void => {
+    const next = openFont === cssVariable ? undefined : cssVariable;
+    setOpen(next);
+    saveOpenFont(host.project, next);
+  };
   // A window closes only itself: one that opened another in its place leaves that one open.
   const closeOnly = (which: FontAction | undefined) => (): void => setAction((current) => (current === which ? undefined : current));
   if (screen.load.kind === 'loading') {
@@ -96,7 +113,10 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
     catalog: catalog.load.kind === 'ready' ? catalog.load.catalog.families : undefined,
     sampleText,
     setSampleText,
+    sampleSize,
+    setSampleSize,
     act: setAction,
+    notify,
   };
   const version = state.support.version === undefined ? undefined : translate('fonts.astroVersionHelp', { version: state.support.version });
   return (
@@ -125,14 +145,22 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
         {families.length === 0 ? (
           <div className="seo-empty-line">{translate('fonts.none')}</div>
         ) : (
-          <div className="seo-list">
+          <div className="fonts-list">
             {families.map((family, index) => (
-              <FontCard key={family.kind === 'family' ? family.cssVariable : `code-${index}`} family={family} context={context} />
+              <FontCard
+                key={family.kind === 'family' ? family.cssVariable : `code-${index}`}
+                family={family}
+                context={context}
+                opening={{
+                  open: family.kind === 'family' && openFont === family.cssVariable,
+                  onToggle: () => (family.kind === 'family' ? toggleFont(family.cssVariable) : undefined),
+                }}
+              />
             ))}
           </div>
         )}
       </SeoSection>
-      <OtherSetups state={state} canMove={canChange} act={setAction} />
+      <OtherSetups context={context} />
       {action?.kind === 'add' && (
         <AddFontDialog
           host={host}

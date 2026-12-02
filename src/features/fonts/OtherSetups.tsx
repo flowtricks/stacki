@@ -1,56 +1,40 @@
-// "Set up another way": fonts found outside Astro's font system (`@font-face` rules, Google Fonts links,
-// Fontsource packages, a Tailwind config, font files nothing names). Shown as they are; nothing is rewritten
-// unless the person asks. "Move to Astro fonts" (Astro 7.3+) sets one family up in Astro's system, keeping the
-// original, with Review changes and one undo; the rest say why in a tip.
-import type { FontsState, OtherSetup } from '../../../shared/properties/fonts/fontsContract';
+// "Not set up yet": fonts the site has that Astro's font setup does not manage. Font files nothing names are
+// grouped into families (shared/properties/fonts/looseFiles.ts), each a row drawn in its own files with a
+// visible "Set up"; `@font-face` rules, Google Fonts links, Fontsource imports and Tailwind themes are rows with
+// "Move to Astro fonts" and their code behind `{}`. A button that cannot act is off, with the reason in its tip.
+// The heading's explanation is the heading's own tip: one help affordance, no info icon. After a setup or a
+// move, the next description lists the font under "Your site's fonts" and the row is gone.
+import { groupLooseFiles } from '../../../shared/properties/fonts/looseFiles';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import TipAnchor from '../../ui/TipAnchor';
-import { SeoSection } from '../../ui/seo/SeoFrame';
-import type { FontAction } from './fontActions';
-import { OTHER_KEYS } from './fontsText';
+import type { CardContext } from './card/cardContext';
+import { LooseGroupRow } from './other/LooseGroupRow';
+import { OtherSetupRow } from './other/OtherSetupRow';
 
-export function OtherSetups({ state, canMove, act }: { readonly state: FontsState; readonly canMove: boolean; readonly act: (action: FontAction) => void }) {
+export function OtherSetups({ context }: { readonly context: CardContext }) {
   const translate = useTranslate();
+  const state = context.state;
   if (state.other.length === 0) {
     return undefined;
   }
-  const move = (setup: OtherSetup, family: string): void =>
-    act({
-      kind: 'review',
-      title: translate('fonts.change.moveTitle', { family }),
-      deleteSwitch: false,
-      state,
-      changeOf: (current) => ({
-        kind: 'migrate',
-        revision: current.revision,
-        setup: { kind: setup.kind, file: setup.file, family },
-        head: current.heads[0]?.file,
-        connectRoles: true,
-      }),
-    });
+  const groups = groupLooseFiles(state.other);
+  const others = state.other.filter((each) => each.kind !== 'loose-file');
+  const title = translate('fonts.other');
   return (
-    <SeoSection title={translate('fonts.other')} help={translate('fonts.otherHelp')}>
-      <div className="seo-list">
-        {state.other.map((each) => {
-          const family = each.family;
-          return (
-            <div key={`${each.kind}:${family ?? ''}:${each.file}`} className="seo-row fonts-other" data-other={each.kind}>
-              <span className="seo-row-name">
-                <TipAnchor text={`${translate(OTHER_KEYS[each.kind])} · ${each.file}`} className="seo-row-text">
-                  {family ?? translate(OTHER_KEYS[each.kind])}
-                </TipAnchor>
-              </span>
-              {canMove && each.movable && family !== undefined ? (
-                <button type="button" className="seo-button" data-action="move" onClick={() => move(each, family)}>
-                  {translate('fonts.other.move')}
-                </button>
-              ) : (
-                <span className="fonts-use-file">{each.file.split('/').at(-1)}</span>
-              )}
-            </div>
-          );
-        })}
+    <section className="seo-section" aria-label={title} data-other-section="">
+      <div className="seo-section-head">
+        <TipAnchor text={translate('fonts.otherHelp')} className="fonts-section-title">
+          <h4 tabIndex={0}>{title}</h4>
+        </TipAnchor>
       </div>
-    </SeoSection>
+      <div className="fonts-list">
+        {groups.map((group) => (
+          <LooseGroupRow key={`${group.family}:${group.files[0]?.file ?? ''}`} context={context} group={group} />
+        ))}
+        {others.map((each) => (
+          <OtherSetupRow key={`${each.kind}:${each.family ?? ''}:${each.file}`} context={context} setup={each} />
+        ))}
+      </div>
+    </section>
   );
 }
