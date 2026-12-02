@@ -14,7 +14,7 @@ import { loadProjectPreference, saveProjectPreference, type PreferenceStorage, t
 
 /** The Settings panel's root is a short list of these; each opens its own view in place of the list. */
 /** `roles` is listed only by a host that passes a Roles view (hosted Studio); Desktop's Roles live in its Settings dialog. */
-export const SETTINGS_VIEW_IDS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'roles'] as const;
+export const SETTINGS_VIEW_IDS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts', 'roles'] as const;
 export type SettingsViewId = (typeof SETTINGS_VIEW_IDS)[number];
 
 export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKey>> = {
@@ -24,6 +24,7 @@ export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKe
   agents: 'settings.section.agents',
   robots: 'seo.robots.title',
   sitemap: 'seo.sitemap.title',
+  fonts: 'fonts.title',
   roles: 'roles.studio.title',
 };
 
@@ -56,7 +57,15 @@ export function viewOfTarget(target: SettingsFocusTarget): {
   readonly open: readonly SettingsSectionId[];
   readonly scrollTo: SettingsSectionId | undefined;
 } {
-  if (target === 'secrets' || target === 'mcp' || target === 'agents' || target === 'robots' || target === 'sitemap' || target === 'roles') {
+  if (
+    target === 'secrets' ||
+    target === 'mcp' ||
+    target === 'agents' ||
+    target === 'robots' ||
+    target === 'sitemap' ||
+    target === 'fonts' ||
+    target === 'roles'
+  ) {
     return { view: target, open: [], scrollTo: undefined };
   }
   if (target === 'instructions') {

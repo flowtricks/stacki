@@ -112,6 +112,12 @@ export const ACCESS_FEATURES = [
    * also need `code:edit`. A role without code permission can reach nothing else through it.
    */
   'panel:searchFiles',
+  /**
+   * The Settings panel's Fonts screen: the site's fonts, where they are used and what is wrong with them. Adding a
+   * font also needs `code:edit` and `panel:assets`, since it adds files and changes code; without them the screen
+   * only looks. Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:fonts',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -401,6 +407,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:audits', label: 'Audits', labelRef: messageRef('roles.feature.panelAudits') },
       { feature: 'panel:projectSettings', label: 'Project settings (secrets, MCP servers)', labelRef: messageRef('roles.feature.panelProjectSettings') },
       { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
+      { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
     ],
   },
   {

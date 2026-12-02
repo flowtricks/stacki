@@ -177,6 +177,7 @@ const CHORDS = {
   agents: '⌥Q',
   robots: '⌥T',
   sitemap: '⌥X',
+  fonts: '⌥Y',
 };
 
 test('no two chords are the same, the preview toggle among them', () => {

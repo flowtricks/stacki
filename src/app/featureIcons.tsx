@@ -1,5 +1,5 @@
 import { centralIcon } from '../ui/central/CentralIcon';
-import { gauge as centralGauge, roles as centralRoles, codeBrackets as centralCodeBrackets } from '../ui/central/centralGeometry';
+import { gauge as centralGauge, roles as centralRoles, codeBrackets as centralCodeBrackets, font as centralFont } from '../ui/central/centralGeometry';
 // One icon per access feature (shared/properties/projectRoles.ts), so a panel
 // looks the same wherever Stacki names it: its left-rail button, the Settings
 // tab list and the Roles permission grid. A panel's icon is the one its rail
@@ -43,6 +43,7 @@ export type FeatureIconComponent = ComponentType<Pick<IconProps, 'size'>>;
 
 // Two people: the Roles tab and the roles feature.
 const RolesIcon = centralIcon(centralRoles);
+const FontIcon = centralIcon(centralFont);
 
 // A check in a circle: the Audits panel's findings and fixes. Central has no clipboard-with-check glyph yet.
 // A gauge: audits score a page, and a plain check circle read like a done marker.
@@ -71,6 +72,7 @@ export const FEATURE_ICONS: Readonly<Record<StaticAccessFeature, FeatureIconComp
   'panel:audits': AuditsIcon,
   'panel:projectSettings': GearIcon,
   'panel:searchFiles': SearchIcon,
+  'panel:fonts': FontIcon,
   // The right panels' tabs are text; these are the closest icons.
   'panel:style': DropletIcon,
   'panel:settings': GearIcon,
