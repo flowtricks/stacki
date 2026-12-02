@@ -1,0 +1,66 @@
+/* A rich-text value on one line (RichPreview.tsx). Inline, so its container
+   clips and ellipsizes it as it does plain words. Nothing here may change the
+   line's height: raised and lowered words and the marks sit inside it, and
+   code and chips are fills, never borders. */
+.rich-preview {
+  display: inline;
+  white-space: nowrap;
+}
+.rich-preview-italic {
+  font-style: italic;
+}
+.rich-preview-bold {
+  font-weight: 600;
+}
+.rich-preview-underline {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-preview-strike {
+  text-decoration: line-through;
+}
+.rich-preview-code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--bg-active);
+}
+.rich-preview-sup,
+.rich-preview-sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+.rich-preview-sup {
+  vertical-align: super;
+}
+.rich-preview-sub {
+  vertical-align: sub;
+}
+.rich-preview-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-preview-break,
+.rich-preview-image {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline: 2px;
+  color: var(--text-faint);
+  line-height: 0;
+}
+.rich-preview-image {
+  color: var(--text-dim);
+}
+.rich-preview-chip {
+  display: inline-block;
+  vertical-align: baseline;
+  margin-inline: 1px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-active);
+  color: var(--text-dim);
+  font-size: 0.92em;
+  line-height: 1.4;
+}

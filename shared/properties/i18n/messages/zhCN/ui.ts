@@ -124,6 +124,8 @@ export const messages = {
   'ui.resetLabel.toDefault': '重置为默认属性值',
   'ui.retry': '重试',
   'ui.richPaste.imagesFailed': { other: '有 {count} 张粘贴的图片无法添加。' },
+  'ui.richPreview.image': '图片',
+  'ui.richPreview.lineBreak': '换行',
   'ui.search': '搜索…',
   'ui.shortcutRecorder.pressKeys': '请按键…',
   'ui.shortcutTip': '{label}（{shortcut}）',

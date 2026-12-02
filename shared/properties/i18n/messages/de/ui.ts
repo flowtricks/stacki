@@ -127,6 +127,8 @@ export const messages = {
     one: '{count} eingefügtes Bild konnte nicht hinzugefügt werden.',
     other: '{count} eingefügte Bilder konnten nicht hinzugefügt werden.',
   },
+  'ui.richPreview.image': 'Bild',
+  'ui.richPreview.lineBreak': 'Zeilenumbruch',
   'ui.search': 'Suchen …',
   'ui.shortcutRecorder.pressKeys': 'Tasten drücken …',
   'ui.shortcutTip': '{label} ({shortcut})', // same

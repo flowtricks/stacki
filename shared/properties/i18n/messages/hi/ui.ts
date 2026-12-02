@@ -124,6 +124,8 @@ export const messages = {
   'ui.resetLabel.toDefault': 'प्रॉपर्टी के डिफ़ॉल्ट मान पर रीसेट करें',
   'ui.retry': 'फिर कोशिश करें',
   'ui.richPaste.imagesFailed': { one: 'पेस्ट की गई {count} इमेज जोड़ी नहीं जा सकी।', other: 'पेस्ट की गई {count} इमेज जोड़ी नहीं जा सकीं।' },
+  'ui.richPreview.image': 'इमेज',
+  'ui.richPreview.lineBreak': 'लाइन ब्रेक',
   'ui.search': 'खोजें…',
   'ui.shortcutRecorder.pressKeys': 'कुंजियाँ दबाएँ…',
   'ui.shortcutTip': '{label} ({shortcut})', // same
