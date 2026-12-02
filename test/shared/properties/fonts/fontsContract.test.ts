@@ -63,7 +63,16 @@ test('each bad setup request is refused', () => {
 });
 
 test('inspect and revert requests take only what they need', () => {
-  assert.deepEqual(parseFontInspectRequest({ paths: ['/Users/me/Inter.woff2', 'C:\\Fonts\\a.ttf'] }), { paths: ['/Users/me/Inter.woff2', 'C:\\Fonts\\a.ttf'] });
+  assert.deepEqual(parseFontInspectRequest({ paths: ['/Users/me/Inter.woff2', 'C:\\Fonts\\a.ttf'] }), {
+    paths: ['/Users/me/Inter.woff2', 'C:\\Fonts\\a.ttf'],
+    projectFiles: [],
+  });
+  assert.deepEqual(parseFontInspectRequest({ paths: [], projectFiles: ['src/assets/fonts/inter.woff2'] }), {
+    paths: [],
+    projectFiles: ['src/assets/fonts/inter.woff2'],
+  });
+  assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: ['../inter.woff2'] }));
+  assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: Array.from({ length: 21 }, (_, index) => `f/${index}.woff2`) }));
   assert.throws(() => parseFontInspectRequest({ paths: ['relative.woff2'] }));
   assert.throws(() => parseFontInspectRequest({ paths: Array.from({ length: 81 }, () => '/a.ttf') }));
   assert.throws(() => parseFontInspectRequest({ paths: ['/a\0b.ttf'] }));
@@ -89,10 +98,23 @@ const STATE = {
       faces: [{ file: 'src/assets/fonts/inter.woff2', weight: '400', style: 'normal', bytes: 1000 }],
       uses: [{ kind: 'tag', file: 'src/layouts/Base.astro', line: 8 }],
       roles: ['--primary-family'],
+      advanced: {
+        fallbacks: { kind: 'value', value: ['sans-serif'] },
+        optimizedFallbacks: { kind: 'unset' },
+        display: { kind: 'value', value: 'swap' },
+        subsets: { kind: 'unset' },
+        formats: { kind: 'unset' },
+        unicodeRange: { kind: 'unset' },
+        featureSettings: { kind: 'code' },
+        variationSettings: { kind: 'unset' },
+        stretch: { kind: 'unset' },
+        variableAxis: { kind: 'unset' },
+      },
+      code: "{\n  name: 'Inter',\n}",
     },
     { kind: 'code', position: 1 },
   ],
-  other: [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false }],
+  other: [{ kind: 'loose-file', family: undefined, file: 'public/fonts/old.woff', movable: false, code: undefined, bytes: 2048 }],
   heads: [{ file: 'src/layouts/Base.astro', pages: 3, hasFontTag: true }],
   problems: [{ code: 'tag-not-configured', subject: '--font-clash', file: 'src/layouts/Base.astro', line: 9, suggestion: undefined }],
   folder: 'src/assets/fonts',

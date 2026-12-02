@@ -2,7 +2,7 @@
 // (src/ipc/fontsBridge.ts). The screen knows nothing else about its host. What the person may do arrives here
 // too, from their role; the host's own checks are what hold.
 import type { FontCatalog, OnlinePreviewRequest } from '../../shared/properties/fonts/fontCatalog';
-import type { FontChangeRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../shared/properties/fonts/fontChanges';
+import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../shared/properties/fonts/fontChanges';
 import type {
   FontInspection,
   FontInspectRequest,
@@ -48,6 +48,10 @@ export interface FontsHost {
   readonly onlinePreview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
   /** A configured font's own files, to draw it in itself. */
   readonly sample: (request: FontSampleRequest) => Promise<FontsResult<FontSample>>;
+  /** A font file in the project that is not set up yet, read by the separate reading process, to draw it in itself. */
+  readonly fileSample: (request: FontFileSampleRequest) => Promise<FontsResult<FontSample>>;
+  /** Shows a project file in the Files panel, at a line when given; undefined where the host has no Files panel. */
+  readonly openFile: ((file: string, line: number | undefined) => void) | undefined;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: FontsUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

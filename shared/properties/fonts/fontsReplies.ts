@@ -2,6 +2,7 @@
 // lists bounded, before the screen draws it.
 import { assert } from '../../core/assert';
 import { boolean, count, digest, optional, record, text } from '../../core/boundary';
+import { ADVANCED_LIMITS, parseFontAdvancedView } from './fontAdvanced';
 import { FONT_LIMITS } from './fontLimits';
 import {
   bounded,
@@ -72,7 +73,17 @@ function parseFamily(input: unknown): FontFamilyView {
     faces: bounded(FONT_LIMITS.facesMax, parseFace)(value['faces']),
     uses: bounded(FONT_LIMITS.usesMax, parseUse)(value['uses']),
     roles: bounded(FONT_LIMITS.usesMax, text)(value['roles']),
+    advanced: parseFontAdvancedView(value['advanced']),
+    code: optional(codeText)(value['code']),
   };
+}
+
+function codeText(input: unknown): string {
+  const value = text(input);
+  if (value.length > ADVANCED_LIMITS.entryCodeCharsMax) {
+    throw new Error('Code shown is bounded');
+  }
+  return value;
 }
 
 function parseOther(input: unknown): OtherSetup {
@@ -82,6 +93,8 @@ function parseOther(input: unknown): OtherSetup {
     family: maybeText(value['family']),
     file: projectFile(value['file']),
     movable: boolean(value['movable']),
+    code: optional(codeText)(value['code']),
+    bytes: maybeCount(value['bytes']),
   };
 }
 

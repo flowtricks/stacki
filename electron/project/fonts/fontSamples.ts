@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { catalogFamilyNamed } from '../../../shared/properties/fonts/fontCatalog';
 import { SAMPLE_LIMITS, type FontSample, type FontSampleRequest, type SampleFace, type SampleMissing } from '../../../shared/properties/fonts/fontChanges';
-import { formatOfName } from '../../../shared/properties/fonts/fontFormat';
+import { formatOfName, formatsAgree } from '../../../shared/properties/fonts/fontFormat';
 import type { FontFamilyView, FontStyle } from '../../../shared/properties/fonts/fontsContract';
 import { projectPath } from '../seo/seoFiles';
 import type { OnlineFonts } from './fontOnline';
@@ -191,4 +191,77 @@ export async function sampleOf(context: SampleContext, family: Family, request: 
   }
   const previews = await previewFaces(context, family);
   return previews.length > 0 ? { kind: 'faces', faces: previews } : { kind: 'missing', reason: 'not-downloaded' };
+}
+
+// ---------------------------------------------------------------------------
+// A font file not set up yet (a loose file's row), drawn in itself before the person sets it up
+// ---------------------------------------------------------------------------
+
+export const FILE_SAMPLE_LIMITS = {
+  /** Files read at once: each is a trip to the separate reading process. */
+  concurrentMax: 2,
+  /** Reads waiting their turn; past this a preview is refused rather than queued without end. */
+  waitingMax: 64,
+} as const satisfies Record<string, number>;
+
+/** A small bounded queue: at most `concurrentMax` reads at once, at most `waitingMax` waiting. */
+export class SampleQueue {
+  private running = 0;
+  private readonly waiting: (() => void)[] = [];
+
+  async run(read: () => Promise<FontSample>): Promise<FontSample> {
+    if (this.running >= FILE_SAMPLE_LIMITS.concurrentMax) {
+      if (this.waiting.length >= FILE_SAMPLE_LIMITS.waitingMax) {
+        // Too much asked at once: the row keeps its plain "Aa" and may ask again when scrolled back into view.
+        return { kind: 'missing', reason: 'unreadable' };
+      }
+      await new Promise<void>((resolve) => {
+        this.waiting.push(resolve);
+      });
+    }
+    this.running += 1;
+    assert(this.running <= FILE_SAMPLE_LIMITS.concurrentMax, 'File previews stay within their concurrency');
+    try {
+      return await read();
+    } finally {
+      this.running -= 1;
+      assert(this.running >= 0, 'A finished read was running');
+      this.waiting.shift()?.();
+    }
+  }
+}
+
+export async function fileSampleOf(context: Pick<SampleContext, 'root' | 'reader'>, file: string): Promise<FontSample> {
+  const format = formatOfName(file);
+  if (format === undefined || format === 'collection') {
+    return { kind: 'missing', reason: 'unreadable' };
+  }
+  const absolute = projectPath(context.root, file);
+  if (absolute === undefined) {
+    return { kind: 'missing', reason: 'no-file' };
+  }
+  let size: number;
+  try {
+    const status = fs.lstatSync(absolute);
+    if (!status.isFile()) {
+      return { kind: 'missing', reason: 'no-file' };
+    }
+    size = status.size;
+  } catch {
+    return { kind: 'missing', reason: 'no-file' };
+  }
+  if (size > SAMPLE_LIMITS.faceBytesMax) {
+    return { kind: 'missing', reason: 'too-large' };
+  }
+  const bytes = readBounded(absolute);
+  if (bytes === undefined) {
+    return { kind: 'missing', reason: 'unreadable' };
+  }
+  const read = await context.reader(bytes);
+  if (read.kind !== 'font' || !formatsAgree(format, read.metadata.format)) {
+    return { kind: 'missing', reason: 'unreadable' };
+  }
+  const face: SampleFace = { weight: rangeOf(read), style: read.metadata.style === 'italic' ? 'italic' : 'normal', bytes };
+  assert(face.bytes.length <= SAMPLE_LIMITS.faceBytesMax, 'A preview face is within its bound');
+  return { kind: 'faces', faces: [face] };
 }

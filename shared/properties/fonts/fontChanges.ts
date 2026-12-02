@@ -5,6 +5,7 @@
 // change is previewed first (`Review changes`) and written as one undo step.
 import { boolean, digest, optional, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
+import { entryCodeText, parseAdvancedEdit, type AdvancedEdit } from './fontAdvanced';
 import { CATALOG_LIMITS } from './fontCatalog';
 import { FONT_LIMITS } from './fontLimits';
 import { FALLBACKS, type Fallback } from './fontNames';
@@ -53,6 +54,10 @@ export type FontChangeRequest =
   | { readonly kind: 'tag'; readonly revision: Digest; readonly cssVariable: string; readonly head: string }
   /** Points a role variable (`--primary-family`) at a configured font, keeping its backup list. */
   | { readonly kind: 'connect'; readonly revision: Digest; readonly role: string; readonly cssVariable: string }
+  /** One advanced setting of a configured font set, or removed so Astro's default applies (fontAdvanced.ts). */
+  | { readonly kind: 'advanced'; readonly revision: Digest; readonly cssVariable: string; readonly edit: AdvancedEdit }
+  /** The entry's code as edited in the code view: written only when it reads back as a plain entry of the same font. */
+  | { readonly kind: 'entry-code'; readonly revision: Digest; readonly cssVariable: string; readonly code: string }
   /** Sets up a family loaded some other way in Astro's font system; the original stays where it is. */
   | {
       readonly kind: 'migrate';
@@ -87,7 +92,7 @@ function roleVariable(input: unknown): string {
 
 export function parseFontChangeRequest(input: unknown): FontChangeRequest {
   const value = record(input);
-  const kind = oneOf(['rename', 'styles', 'faces', 'replace', 'remove', 'tag', 'connect', 'migrate'])(value['kind']);
+  const kind = oneOf(['rename', 'styles', 'faces', 'replace', 'remove', 'tag', 'connect', 'advanced', 'entry-code', 'migrate'])(value['kind']);
   const revision = digest(value['revision']);
   switch (kind) {
     case 'rename':
@@ -118,6 +123,10 @@ export function parseFontChangeRequest(input: unknown): FontChangeRequest {
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), head: projectFile(value['head']) };
     case 'connect':
       return { kind, revision, role: roleVariable(value['role']), cssVariable: cssVariable(value['cssVariable']) };
+    case 'advanced':
+      return { kind, revision, cssVariable: cssVariable(value['cssVariable']), edit: parseAdvancedEdit(value['edit']) };
+    case 'entry-code':
+      return { kind, revision, cssVariable: cssVariable(value['cssVariable']), code: entryCodeText(value['code']) };
     case 'migrate': {
       const setup = record(value['setup']);
       return {
@@ -171,6 +180,15 @@ export interface FontSampleRequest {
   readonly cssVariable: string;
   /** Whether the person agreed to contact Fontsource; without it an online font is drawn only from Astro's cache. */
   readonly online: boolean;
+}
+
+/** A font file already in the project, drawn in itself before it is set up (a loose file's row). */
+export interface FontFileSampleRequest {
+  readonly file: string;
+}
+
+export function parseFontFileSampleRequest(input: unknown): FontFileSampleRequest {
+  return { file: projectFile(record(input)['file']) };
 }
 
 export function parseFontSampleRequest(input: unknown): FontSampleRequest {

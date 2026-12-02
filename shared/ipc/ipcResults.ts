@@ -809,6 +809,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'fonts:catalog': FontsResult<FontCatalog>;
   readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
   readonly 'fonts:sample': FontsResult<FontSample>;
+  readonly 'fonts:fileSample': FontsResult<FontSample>;
   readonly 'site:read': SiteResult<SiteSettingsState>;
   readonly 'site:preview': SiteResult<SitePlan>;
   readonly 'site:change': SiteResult<SiteChanged>;

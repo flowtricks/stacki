@@ -55,6 +55,9 @@ function readChosen(file: string, remaining: number): Read {
   }
 }
 
+/** A file to inspect: a path on this computer, or a project file that could not be reached (missing, outside, a link). */
+export type ChosenFile = { readonly kind: 'path'; readonly path: string; readonly name: string } | { readonly kind: 'unreachable'; readonly name: string };
+
 /** Project font files by digest, to say "already added" for identical bytes. Sizes are compared first. */
 export type ExistingFonts = readonly { readonly file: string; readonly bytes: number; readonly digest: () => Digest | undefined }[];
 
@@ -81,20 +84,32 @@ export class FontStaging {
   }
 
   async inspect(paths: readonly string[], existing: ExistingFonts): Promise<FontInspection> {
+    return this.inspectChosen(
+      paths.map((file) => ({ kind: 'path', path: file, name: path.basename(file) })),
+      existing,
+    );
+  }
+
+  /** Files in order: a path to read, or one already refused (a project file that cannot be reached). */
+  async inspectChosen(chosen: readonly ChosenFile[], existing: ExistingFonts): Promise<FontInspection> {
     this.forgetOld();
     let remaining: number = FONT_LIMITS.batchBytesMax;
     const files: FontFileInspection[] = [];
-    for (const [index, file] of paths.entries()) {
-      const name = path.basename(file).slice(0, FONT_LIMITS.nameCharsMax);
+    for (const [index, each] of chosen.entries()) {
+      const name = each.name.slice(0, FONT_LIMITS.nameCharsMax);
       if (index >= FONT_LIMITS.batchFilesMax) {
         files.push({ kind: 'refused', name, reason: 'batch-full' });
         continue;
       }
-      const inspected = await this.inspectOne(file, name, remaining, existing);
+      if (each.kind === 'unreachable') {
+        files.push({ kind: 'refused', name, reason: 'unreadable' });
+        continue;
+      }
+      const inspected = await this.inspectOne(each.path, name, remaining, existing);
       remaining -= inspected.kind === 'ready' ? inspected.bytes : 0;
       files.push(inspected);
     }
-    assert(files.length === paths.length, 'Every chosen file gets an answer');
+    assert(files.length === chosen.length, 'Every chosen file gets an answer');
     return { files };
   }
 

@@ -356,6 +356,7 @@ function pageBridge() {
     fontCatalog: invoke('fonts:catalog'),
     previewOnlineFont: invoke('fonts:onlinePreview'),
     fontSample: invoke('fonts:sample'),
+    fontFileSample: invoke('fonts:fileSample'),
     readSiteSettings: invoke('site:read'),
     previewSiteSettings: invoke('site:preview'),
     changeSiteSettings: invoke('site:change'),

@@ -5,10 +5,12 @@
 // already there must be written out, so a new CSS variable is known not to clash with one built by code.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
+import { ADVANCED_LIMITS, type FontAdvancedView } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_PROVIDERS, type FontProvider } from '../../../shared/properties/fonts/fontsContract';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { effectiveProperty, hasSpread, literalOf, propertyName, readConfigTree, settingOf, type ConfigTree, type Literal } from './configAst';
 import { applied, lineIndent, quoted, styleOf, type TextEdit, type TextStyle } from './configEdit';
+import { isAdvancedEntryKey, readAdvanced } from './configFontAdvanced';
 
 export interface ConfigFontVariant {
   readonly weight: string | undefined;
@@ -29,6 +31,10 @@ export type ConfigFont =
       readonly fallbacks: readonly string[] | undefined;
       /** Local fonts' files; empty for an online provider. */
       readonly variants: readonly ConfigFontVariant[];
+      /** Each advanced setting as data, code or not written (configFontAdvanced.ts). */
+      readonly advanced: FontAdvancedView;
+      /** The entry as written, its later lines without the indentation of the line it starts on; undefined past the bound. */
+      readonly code: string | undefined;
     }
   | { readonly kind: 'code' };
 
@@ -116,8 +122,22 @@ function variantsOf(options: Literal | undefined): readonly ConfigFontVariant[] 
   });
 }
 
-/** One entry of the list, when every key Astro reads is written as data and its provider is a known call. */
-function fontOf(element: ts.Expression, providers: string | undefined): ConfigFont {
+/** An entry's code as the screens show it: its later lines without the indentation of the line it starts on. */
+export function entryCode(source: ts.SourceFile, element: ts.Node): string {
+  const base = lineIndent(source.text, element.getStart(source));
+  return element
+    .getText(source)
+    .split(/\r?\n/)
+    .map((line, index) => (index > 0 && line.startsWith(base) ? line.slice(base.length) : line))
+    .join('\n');
+}
+
+/**
+ * One entry of the list, when every key Astro reads is written as data and its provider is a known call. An
+ * advanced setting written as code is code for that setting only (configFontAdvanced.ts); so are an online
+ * font's `options`, which only hold provider options such as `variableAxis`.
+ */
+function fontOf(element: ts.Expression, providers: string | undefined, source: ts.SourceFile): ConfigFont {
   if (!ts.isObjectLiteralExpression(element) || hasSpread(element)) {
     return { kind: 'code' };
   }
@@ -133,16 +153,25 @@ function fontOf(element: ts.Expression, providers: string | undefined): ConfigFo
       continue;
     }
     const value = literalOf(property.initializer);
-    if (value === undefined) {
+    if (value !== undefined) {
+      fields.set(key, value.value);
+    } else if (!isAdvancedEntryKey(key) && key !== 'options') {
       return { kind: 'code' };
+    } else {
+      fields.delete(key);
     }
-    fields.set(key, value.value);
   }
   const name = fields.get('name');
   const cssVariable = fields.get('cssVariable');
   if (provider === undefined || typeof name !== 'string' || typeof cssVariable !== 'string') {
     return { kind: 'code' };
   }
+  // A local font's files are its options: they must be data for the entry to be.
+  const optionsWritten = element.properties.some((property) => propertyName(property) === 'options');
+  if (provider === 'local' && optionsWritten && !fields.has('options')) {
+    return { kind: 'code' };
+  }
+  const code = entryCode(source, element);
   return {
     kind: 'plain',
     name,
@@ -153,6 +182,8 @@ function fontOf(element: ts.Expression, providers: string | undefined): ConfigFo
     subsets: textList(fields.get('subsets')),
     fallbacks: textList(fields.get('fallbacks')),
     variants: variantsOf(fields.get('options')),
+    advanced: readAdvanced(element),
+    code: code.length <= ADVANCED_LIMITS.entryCodeCharsMax ? code : undefined,
   };
 }
 
@@ -167,7 +198,7 @@ export function arrayOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, ke
 
 function listOf(tree: ConfigTree, array: ts.ArrayLiteralExpression, where: 'fonts' | 'experimental'): ConfigFonts {
   const providers = providersName(tree);
-  const entries = array.elements.slice(0, FONT_LIMITS.familiesMax).map((element) => fontOf(element, providers));
+  const entries = array.elements.slice(0, FONT_LIMITS.familiesMax).map((element) => fontOf(element, providers, tree.source));
   return { kind: 'list', where, entries };
 }
 

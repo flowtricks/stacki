@@ -5,11 +5,12 @@
 // roles) and its screen offers only what a previewed role allows; a host that serves others passes theirs.
 // Searching the online catalog and drawing previews need only the Fonts permission: they change nothing.
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import type { Digest } from '../../../shared/core/brand';
 import { err, ok } from '../../../shared/core/result';
 import type { FontCatalog, OnlinePreviewRequest } from '../../../shared/properties/fonts/fontCatalog';
-import type { FontChangeRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../../shared/properties/fonts/fontChanges';
+import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../../shared/properties/fonts/fontChanges';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type {
   FontInspection,
@@ -30,10 +31,10 @@ import { planMigration } from './fontMigrate';
 import type { OnlineFonts } from './fontOnline';
 import type { FontReader } from './fontReader';
 import { recoverUnfinished } from './fontRecovery';
-import { sampleOf, type CachedFace } from './fontSamples';
+import { fileSampleOf, SampleQueue, sampleOf, type CachedFace } from './fontSamples';
 import { scanFonts, type FontScan } from './fontScan';
 import { planFontSetup, type SetupContext, type SetupPlan } from './fontSetup';
-import { bytesDigest, FontStaging, type ExistingFonts } from './fontStaging';
+import { bytesDigest, FontStaging, type ChosenFile, type ExistingFonts } from './fontStaging';
 import { describeFonts } from './fontState';
 import { applyStep, FontUndoStore, revertStep, type FontFileChange, type FontFilePort } from './fontStore';
 
@@ -86,6 +87,8 @@ export class FontService {
   private readonly staging: FontStaging;
   private readonly undo = new FontUndoStore();
   private readonly memo = new Map<string, CachedFace | undefined>();
+  /** Loose files' previews: a few read at once, the rest wait their turn, and the queue itself is bounded. */
+  private readonly fileSamples = new SampleQueue();
 
   constructor(private readonly host: FontHost) {
     this.staging = new FontStaging(host.reader);
@@ -107,7 +110,24 @@ export class FontService {
     if (!caller.fonts || !caller.assets) {
       return err({ code: 'needs-permission' });
     }
-    return ok(await this.staging.inspect(request.paths, existingFonts(root, scanFonts(root))));
+    // Project files are resolved inside the project only: no `..`, no symbolic link on the way.
+    const inProject = request.projectFiles.map((file): ChosenFile => {
+      const absolute = projectPath(root, file);
+      const name = path.posix.basename(file);
+      return absolute === undefined ? { kind: 'unreachable', name } : { kind: 'path', path: absolute, name };
+    });
+    const dropped = request.paths.map((file): ChosenFile => ({ kind: 'path', path: file, name: path.basename(file) }));
+    const chosen = [...dropped, ...inProject];
+    assert(chosen.length === request.paths.length + request.projectFiles.length, 'Every requested file is inspected');
+    return ok(await this.staging.inspectChosen(chosen, existingFonts(root, scanFonts(root))));
+  }
+
+  /** A font file in the project not set up yet, drawn in itself: read in the separate process, bounded, never sent elsewhere. */
+  async fileSample(root: string, request: FontFileSampleRequest, caller: FontCaller): Promise<FontsResult<FontSample>> {
+    if (!caller.fonts) {
+      return err({ code: 'needs-permission' });
+    }
+    return ok(await this.fileSamples.run(() => fileSampleOf({ root, reader: this.host.reader }, request.file)));
   }
 
   private setupContext(root: string, scan: FontScan): SetupContext {

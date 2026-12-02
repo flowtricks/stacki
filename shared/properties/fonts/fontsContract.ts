@@ -6,6 +6,7 @@
 import { boolean, count, digest, list, optional, pathText, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
+import type { FontAdvancedView } from './fontAdvanced';
 import { FONT_FORMATS, type FontFormat } from './fontFormat';
 import { FONT_LIMITS } from './fontLimits';
 import { FALLBACKS, isCssVariable, isFamilyName, type Fallback } from './fontNames';
@@ -56,6 +57,10 @@ export type FontFamilyView =
       readonly uses: readonly FontUse[];
       /** CSS variables that point at this font, the "roles" it plays (`--primary-family`). */
       readonly roles: readonly string[];
+      /** The advanced settings, each as data, code or not written (fontAdvanced.ts). */
+      readonly advanced: FontAdvancedView;
+      /** The entry's own code in astro.config, as the code view shows it; undefined when it is too long to show. */
+      readonly code: string | undefined;
     }
   /** An entry built by code: nothing in it can be checked without running the project. */
   | { readonly kind: 'code'; readonly position: number };
@@ -84,6 +89,10 @@ export interface OtherSetup {
   readonly file: string;
   /** Whether "Move to Astro fonts" can set this one up (fontMigrate.ts); the rest stay look-only. */
   readonly movable: boolean;
+  /** The code that loads it (the `@font-face` rule, the `<link>`, the import), for the code view; undefined for a loose file. */
+  readonly code: string | undefined;
+  /** A loose file's size; undefined for the other kinds or when it cannot be read. */
+  readonly bytes: number | undefined;
 }
 
 export const ROLE_PURPOSES = ['heading', 'body', 'code', 'display', 'other'] as const;
@@ -296,6 +305,8 @@ export interface FontsChanged {
 export interface FontInspectRequest {
   /** Files the person dropped or chose, as absolute paths on this computer. */
   readonly paths: readonly string[];
+  /** Font files already in the project (a loose file's "Set up"), project-relative; the host resolves them. */
+  readonly projectFiles: readonly string[];
 }
 
 export interface FontRevertRequest {
@@ -433,7 +444,12 @@ function absolutePath(input: unknown): string {
 export function parseFontInspectRequest(input: unknown): FontInspectRequest {
   const value = record(input);
   const paths = bounded(FONT_LIMITS.batchFilesMax * 4, absolutePath)(value['paths']);
-  return { paths };
+  // Older callers send only paths: no project files.
+  const projectFiles = value['projectFiles'] === undefined ? [] : bounded(FONT_LIMITS.batchFilesMax, projectFile)(value['projectFiles']);
+  if (paths.length + projectFiles.length > FONT_LIMITS.batchFilesMax * 4) {
+    throw new Error('Too many files at once');
+  }
+  return { paths, projectFiles };
 }
 
 export function parseFontRevertRequest(input: unknown): FontRevertRequest {

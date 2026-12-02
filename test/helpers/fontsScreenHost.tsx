@@ -42,6 +42,25 @@ const samples = new Map<string, FontSample>(
   ]),
 );
 const previewBytes = bytesOf(given.get('preview'));
+// Loose files' samples as the real service answered them in Node: one face's bytes, or the reason there is none.
+const fileSamplesInput: unknown = given.get('fileSamples');
+const fileSamples = new Map<string, FontSample>(
+  Object.entries(typeof fileSamplesInput === 'object' && fileSamplesInput !== null ? fileSamplesInput : {}).map(
+    ([file, value]: [string, unknown]): [string, FontSample] => {
+      const entry = new Map<string, unknown>(Object.entries(typeof value === 'object' && value !== null ? value : {}));
+      const reason = entry.get('reason');
+      if (reason === 'no-file' || reason === 'too-large' || reason === 'unreadable') {
+        return [file, { kind: 'missing', reason }];
+      }
+      const weight = entry.get('weight');
+      const style = entry.get('style') === 'italic' ? 'italic' : 'normal';
+      return [file, { kind: 'faces', faces: [{ weight: typeof weight === 'string' ? weight : '400', style, bytes: bytesOf(entry.get('bytes')) }] }];
+    },
+  ),
+);
+// Files the screen asked to show, for the test to read back.
+const opened: string[] = [];
+Reflect.set(window, 'fontsOpenedFiles', opened);
 
 function hostOf(state: unknown, access: FontsAccess): FontsHost {
   const parsed = parseFontsState(state);
@@ -61,6 +80,10 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
     catalog: () => Promise.resolve({ ok: true, value: catalog }),
     onlinePreview: () => Promise.resolve({ ok: true, value: { bytes: previewBytes } }),
     sample: (request) => Promise.resolve({ ok: true, value: samples.get(request.cssVariable) ?? { kind: 'missing', reason: 'online-off' } }),
+    fileSample: (request) => Promise.resolve({ ok: true, value: fileSamples.get(request.file) ?? { kind: 'missing', reason: 'no-file' } }),
+    openFile: (file, line) => {
+      opened.push(`${file}:${String(line ?? '')}`);
+    },
     record: () => undefined,
     watch: () => () => undefined,
   };
@@ -68,12 +91,21 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
 
 function Panels() {
   return (
-    <div style={{ display: 'flex', gap: 24, padding: 16, alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, padding: 16, alignItems: 'flex-start' }}>
       {panelList.map((entry, index) => {
         const panel = new Map(Object.entries(typeof entry === 'object' && entry !== null ? entry : {}));
         const access: FontsAccess = panel.get('look') === true ? { kind: 'look', missing: 'code' } : { kind: 'change' };
         return (
-          <div key={index} data-panel={String(panel.get('name'))} style={{ width: 320, padding: 12, background: 'var(--bg-panel, #1b1b1b)', borderRadius: 8 }}>
+          <div
+            key={index}
+            data-panel={String(panel.get('name'))}
+            style={{
+              width: typeof panel.get('width') === 'number' ? Number(panel.get('width')) : 320,
+              padding: 12,
+              background: 'var(--bg-panel, #1b1b1b)',
+              borderRadius: 8,
+            }}
+          >
             <FontsScreen host={hostOf(panel.get('state'), access)} notify={() => undefined} />
           </div>
         );

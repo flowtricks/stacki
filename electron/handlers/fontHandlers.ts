@@ -75,7 +75,7 @@ export function registerFontHandlers(host: Host, services: FontServices): void {
     if (chosen.canceled || chosen.filePaths.length === 0) {
       return ok({ files: [] });
     }
-    return service.inspect(projectRoot, { paths: chosen.filePaths }, DESKTOP_CALLER);
+    return service.inspect(projectRoot, { paths: chosen.filePaths, projectFiles: [] }, DESKTOP_CALLER);
   });
   host.ipcMain.handle('fonts:preview', (_event, input) => service.preview(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:setUp', (_event, input) => service.setUp(root(input.projectPath), input.request, DESKTOP_CALLER));
@@ -93,4 +93,5 @@ export function registerFontHandlers(host: Host, services: FontServices): void {
     return service.onlinePreview(input.request, DESKTOP_CALLER);
   });
   host.ipcMain.handle('fonts:sample', (_event, input) => service.sample(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('fonts:fileSample', (_event, input) => service.fileSample(root(input.projectPath), input.request, DESKTOP_CALLER));
 }

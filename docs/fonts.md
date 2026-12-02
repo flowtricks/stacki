@@ -61,13 +61,8 @@ template's inline style.
 
 - A header line ("3 fonts set up", the installed Astro in its tip) and a plain "Add a font". The blue primary is only
   the last button of a window ("Add font", "Make changes").
-- A card per font: "Aa" and the name drawn in the font itself, its weights as names ("Regular, Semibold · Italic")
-  and one quiet line: where it comes from and what it is used for ("Used for headings, body text", from the role
-  variables that point at it; else "Used in 6 places"). Opened: an editable sample (kept per project in this
-  person's storage), weight chips 100–900 and Italic each drawn in its own weight (loaded ones filled; ones the
-  provider lacks faint, when the catalog is known; a chip's tip says how often the site's styles ask for it), then
-  Replace…, Rename (uploaded fonts), Use for… (point a role at it) and Remove, then the CSS variable, roles and
-  every place that uses it.
+- One row per font, one card open at a time, flat sections, Advanced settings, the `{}` code view and the "not set
+  up" rows: `docs/fonts-screen.md`.
 - Drawing a font in itself never loads a remote stylesheet or font into the page: the host hands checked bytes —
   an uploaded font's own files; an online font's copies in Astro's cache (`.astro/fonts`,
   `node_modules/.astro/fonts`, matched by the family name inside each file); a Fontsource preview only after the

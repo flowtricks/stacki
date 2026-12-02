@@ -1100,9 +1100,13 @@ Settings > Fonts on Desktop, behind `panel:fonts` (not in the client defaults). 
 
 - **Contracts.** `shared/properties/fonts/fontsContract.ts` (state, setup requests), `fontChanges.ts` (change,
   recovery and sample requests; sample replies), `fontCatalog.ts` (the Fontsource catalog, its parser and bounds,
-  preview requests), `fontsReplies.ts` (reply parsers). Bounds: `fontLimits.ts`, `CATALOG_LIMITS`, `SAMPLE_LIMITS`.
-- **Channels** (`electron/handlers/fontHandlers.ts`), twelve: `fonts:read`, `:inspect`, `:choose`, `:preview`,
-  `:setUp`, `:revert`, `:previewChange`, `:change`, `:recover`, `:catalog`, `:onlinePreview`, `:sample`. Every payload
+  preview requests), `fontsReplies.ts` (reply parsers), `looseFiles.ts` (font files nothing sets up, grouped by
+  family, and why one cannot be set up). Bounds: `fontLimits.ts`, `CATALOG_LIMITS`, `SAMPLE_LIMITS`, `LOOSE_LIMITS`.
+- **Channels** (`electron/handlers/fontHandlers.ts`), thirteen: `fonts:read`, `:inspect`, `:choose`, `:preview`,
+  `:setUp`, `:revert`, `:previewChange`, `:change`, `:recover`, `:catalog`, `:onlinePreview`, `:sample`,
+  `:fileSample` (a project font file not set up yet, read in the reading process, two at a time, 64 waiting).
+  `fonts:inspect` takes dropped `paths` and `projectFiles` (project-relative, resolved inside the project with no
+  symbolic link on the way; one that cannot be reached is refused as unreadable). Every payload
   names the open project (`assertInProject`) and is parsed by the request parsers above; every reply is parsed in
   `src/ipc/fontsBridge.ts` before the screen sees it.
 - **Requests.** A change names a font by its CSS variable and carries the `revision` it was made from; which files

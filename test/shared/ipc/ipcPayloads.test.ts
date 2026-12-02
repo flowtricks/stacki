@@ -301,6 +301,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'fonts:catalog': { projectPath: '/site' },
   'fonts:onlinePreview': { projectPath: '/site', request: { id: 'inter', subset: 'latin', weight: 400, style: 'normal' } },
   'fonts:sample': { projectPath: '/site', request: { cssVariable: '--font-inter', online: false } },
+  'fonts:fileSample': { projectPath: '/site', request: { file: 'src/assets/fonts/inter-regular.woff2' } },
   'site:read': { projectPath: '/site' },
   'site:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ field: 'base', value: '/docs' }] } },
   'site:change': {

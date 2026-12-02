@@ -65,7 +65,7 @@ test('FontFamilyNotFound is found, repaired by an upload, and the repaired site 
   );
   const chosen = path.join(parent, 'Clash-Regular.woff2');
   fs.copyFileSync(INTER, chosen);
-  const inspected = await service.inspect(project, { paths: [chosen] }, ALL);
+  const inspected = await service.inspect(project, { paths: [chosen], projectFiles: [] }, ALL);
   assert.ok(inspected.ok);
   const file = inspected.value.files[0];
   assert.ok(file?.kind === 'ready');

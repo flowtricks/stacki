@@ -74,6 +74,8 @@ function familyView(scan: FontScan, font: ConfigFont, position: number): FontFam
     faces: faces.slice(0, FONT_LIMITS.facesMax),
     uses: usesOf(scan, font.cssVariable, roles),
     roles: roles.slice(0, FONT_LIMITS.usesMax),
+    advanced: font.advanced,
+    code: font.code,
   };
 }
 
@@ -172,20 +174,20 @@ function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly Othe
   const movable = (family: string | undefined): boolean => family !== undefined && isFamilyName(family) && !configured.has(family.toLowerCase());
   for (const face of scan.css.fontFaces) {
     const local = face.sources.length > 0 && face.sources.every((source) => /^[^:?#]+\.(woff2?|ttf|otf)([?#].*)?$/i.test(source) && !source.startsWith('//'));
-    other.push({ kind: 'font-face', family: face.family, file: face.file, movable: local && movable(face.family) });
+    other.push({ kind: 'font-face', family: face.family, file: face.file, movable: local && movable(face.family), code: face.code, bytes: undefined });
   }
   for (const each of scan.linked) {
-    other.push({ kind: each.kind, family: each.family, file: each.file, movable: movable(each.family) });
+    other.push({ kind: each.kind, family: each.family, file: each.file, movable: movable(each.family), code: each.code, bytes: undefined });
   }
   for (const each of scan.css.imports) {
     const google = /googleapis/.test(each.url);
     const families = google ? googleFamilies(each.url) : [fontsourceFamily(each.url)].flatMap((family) => (family === undefined ? [] : [family]));
     for (const family of families.length === 0 ? [undefined] : families) {
-      other.push({ kind: google ? 'google-link' : 'fontsource-package', family, file: each.file, movable: movable(family) });
+      other.push({ kind: google ? 'google-link' : 'fontsource-package', family, file: each.file, movable: movable(family), code: each.code, bytes: undefined });
     }
   }
   for (const each of scan.tailwind) {
-    other.push({ kind: 'tailwind-theme', family: each.family, file: each.file, movable: false });
+    other.push({ kind: 'tailwind-theme', family: each.family, file: each.file, movable: false, code: undefined, bytes: undefined });
   }
   // A font file nothing names: by its file name, since `@font-face` URLs are written relative to many places.
   const named = new Set([
@@ -194,7 +196,7 @@ function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly Othe
   ]);
   for (const file of scan.fontFiles) {
     if (!named.has(path.posix.basename(file.file))) {
-      other.push({ kind: 'loose-file', family: undefined, file: file.file, movable: false });
+      other.push({ kind: 'loose-file', family: undefined, file: file.file, movable: false, code: undefined, bytes: file.bytes });
     }
   }
   const unique = new Map(other.map((each) => [`${each.kind}\0${each.family ?? ''}\0${each.file}`, each]));

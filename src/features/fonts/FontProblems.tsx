@@ -22,7 +22,7 @@ function fixOf(problem: FontProblem, state: FontsState, translate: ReturnType<ty
     case 'tag-not-configured':
       return {
         label: 'fonts.problem.fix',
-        run: () => act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: problem.subject, tag: 'exists', search: undefined } }),
+        run: () => act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: problem.subject, tag: 'exists', search: undefined, files: [] } }),
       };
     case 'no-tag': {
       const head = state.heads[0]?.file;
@@ -54,6 +54,7 @@ function fixOf(problem: FontProblem, state: FontsState, translate: ReturnType<ty
                   cssVariable: undefined,
                   tag: 'exists',
                   search: undefined,
+                  files: [],
                 },
               }),
           };
@@ -61,7 +62,7 @@ function fixOf(problem: FontProblem, state: FontsState, translate: ReturnType<ty
     case 'name-not-loaded':
       return {
         label: 'fonts.problem.fixAdd',
-        run: () => act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: problem.subject } }),
+        run: () => act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: problem.subject, files: [] } }),
       };
     case 'variable-undefined': {
       const role = state.roles.find((each) => each.variable === problem.subject);

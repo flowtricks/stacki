@@ -140,7 +140,7 @@ export function AddFontDialog({
                   />
                 )}
                 {draft.source === 'upload' ? (
-                  <UploadFaces host={host} draft={draft} update={update} />
+                  <UploadFaces host={host} draft={draft} update={update} files={start.files} />
                 ) : (
                   <OnlineFields host={host} draft={draft} update={update} catalog={catalog} sampleText={sampleText} />
                 )}

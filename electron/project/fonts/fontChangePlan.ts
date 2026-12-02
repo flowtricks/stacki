@@ -8,6 +8,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
+import { advancedKeysFor } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontChangeView, FontError, FontFamilyView, FontNote } from '../../../shared/properties/fonts/fontsContract';
 import { editFontEntry, type EntryEdit } from '../astroConfig/configFontEdit';
@@ -291,6 +292,23 @@ function planConnect(context: ChangeContext, plan: Builder, request: Extract<Fon
   return ok(undefined);
 }
 
+function planAdvanced(
+  context: ChangeContext,
+  plan: Builder,
+  family: Family,
+  request: Extract<FontChangeRequest, { readonly kind: 'advanced' }>,
+): Result<void, FontError> {
+  const key = request.edit.key;
+  if (!advancedKeysFor(family.provider).includes(key)) {
+    return refuse('invalid');
+  }
+  if (family.advanced[key].kind === 'code') {
+    return refuse('set-in-code');
+  }
+  assert(family.provider !== 'other', 'A provider Stacki cannot name has no advanced settings offered');
+  return editConfig(context, plan, family.cssVariable, { kind: 'advanced', edit: request.edit });
+}
+
 function planTag(context: ChangeContext, plan: Builder, family: Family, head: string): Result<void, FontError> {
   if (!context.state.heads.some((each) => each.file === head)) {
     return refuse('invalid');
@@ -342,6 +360,12 @@ export function planFontChange(context: ChangeContext, request: Exclude<FontChan
       break;
     case 'connect':
       planned = planConnect(context, plan, request);
+      break;
+    case 'advanced':
+      planned = planAdvanced(context, plan, family, request);
+      break;
+    case 'entry-code':
+      planned = editConfig(context, plan, family.cssVariable, { kind: 'entry-code', code: request.code });
       break;
     default: {
       const exhaustive: never = request;
