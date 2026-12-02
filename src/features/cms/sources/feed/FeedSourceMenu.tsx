@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { assert } from '../../../../../shared/core/assert';
 import type { WebSourceInfo } from '../../../../../shared/properties/cmsSources/collectionSource';
 import { canChangeSources } from '../../../../../shared/properties/cmsSources/sourcePermissions';
-import { openExternalURL } from '../../../../ipc/appBridge';
 import { canFetchWebSources } from '../../../../ipc/editorEnvironment';
+import { openFeedInBrowser } from '../../../../ipc/feedSource';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import { useCurrentRole } from '../../../../lib/useCurrentRole';
 import { reportErrorToast } from '../../../../ui/errorNotices';
@@ -31,7 +31,7 @@ export function FeedSourceMenu(props: { readonly projectPath: string; readonly c
       icon: <ExternalIcon size={13} />,
       label: translate('cmsFeed.menu.open'),
       onSelect: () => {
-        openExternalURL(props.web.url).catch((error: unknown) => reportErrorToast(String(error)));
+        openFeedInBrowser(props.web.url).catch((error: unknown) => reportErrorToast(String(error)));
       },
     },
     ...(canFetchWebSources && changes

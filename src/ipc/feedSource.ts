@@ -2,6 +2,8 @@
 // step's preview of a pasted link, adding the source and replacing its link as their reviewed plans said, and
 // Refresh. They ride the content collections' calls like every other source change (remoteSource.ts), so Desktop's
 // handlers and Studio's server answer them the same way; only Desktop can fetch.
+import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import type { RemoteResult } from '../../shared/properties/cmsRemote';
 import { parseSourceStep, type SourceStep } from '../../shared/properties/cmsSources/csvSourceContract';
 import {
@@ -32,4 +34,9 @@ export function replaceFeedLink(projectPath: string, collection: string, url: st
 /** Fetches a feed source's posts again (Desktop only). */
 export function refreshFeedSource(projectPath: string, collection: string): Promise<RemoteResult<FeedRefreshAnswer>> {
   return edit(projectPath, { operation: 'feed', request: { kind: 'refresh', collection } }, parseFeedRefreshAnswer);
+}
+
+/** Opens a feed source's https address in the person's own browser (the host's safe external opener). */
+export async function openFeedInBrowser(url: string): Promise<void> {
+  parseOkResult(await window.avb.openExternal(parseIpcPayload('shell:openExternal', url)));
 }
