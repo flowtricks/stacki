@@ -35,6 +35,13 @@ const TYPE_PROJECTS = [
   'electron/tsconfig.preload.json',
 ] as const;
 
+// The dist/ roots the test tree loads through the `#dist/*` import map in
+// package.json. The root program includes test/**/*, so a missing root turns
+// into thousands of TS2307 lines that describe the checkout, not the change
+// (corrections.md C-02). The dist-paths test pins this list against the imports
+// the tests actually write.
+export const DIST_ROOTS = ['electron', 'scripts', 'shared'] as const;
+
 export function repositoryRoot(): string {
   return path.resolve(import.meta.dirname, '..', '..');
 }
@@ -84,15 +91,66 @@ export function checkChanged(root: string): CheckOutcome {
   const sections = fileOutcome.kind === 'fail' ? [fileOutcome.report] : [];
   // Config edits and deleted modules can break compilation without leaving a
   // changed TypeScript file. Incremental checks make unconditional coverage cheap.
-  const types = runTypeCheck(root);
-  if (types.status !== 0) {
-    sections.push(section('TypeScript', types.stdout + types.stderr));
+  const missingDist = missingDistRoots(root);
+  if (missingDist.length > 0) {
+    sections.push(distAdvice(missingDist));
+  } else {
+    const types = runTypeCheck(root);
+    if (types.status !== 0) {
+      sections.push(section('TypeScript', types.stdout + types.stderr));
+    }
   }
   const paths = runSourcePathCheck(root);
   if (paths.status !== 0) {
     sections.push(section('Test source paths', paths.stdout + paths.stderr));
   }
   return outcome(sections);
+}
+
+// dist/ roots the type checker needs and the checkout does not have.
+export function missingDistRoots(root: string): readonly string[] {
+  assert(path.isAbsolute(root), 'missingDistRoots: the root is absolute');
+  return DIST_ROOTS.filter((name) => {
+    const status = fs.statSync(path.join(root, 'dist', name), { throwIfNoEntry: false });
+    return status === undefined || !status.isDirectory();
+  });
+}
+
+// One line, with the one command that fixes it.
+export function distAdvice(missing: readonly string[]): string {
+  assert(missing.length > 0, 'distAdvice: something is missing');
+  const names = missing.map((name) => `dist/${name}`).join(', ');
+  const verb = missing.length === 1 ? 'is' : 'are';
+  return `The type checker reads ${names}, which ${verb} missing. Run \`npm run build:runtime\` to build dist/.`;
+}
+
+// A partial dist/ (a module moved or a build interrupted) resolves some imports
+// and not others; the compiler output then names the unbuilt module. Only a
+// module whose source exists is a build prerequisite — a test importing a
+// module with no source is a defect the rebuild would not fix, so its TS2307 is
+// reported unchanged.
+export function unbuiltDistAdvice(root: string, compilerOutput: string): string | undefined {
+  assert(path.isAbsolute(root), 'unbuiltDistAdvice: the root is absolute');
+  const specifiers = new Set([...compilerOutput.matchAll(/Cannot find module '(#dist\/[^']+)'/g)].map((match) => match[1]));
+  const unbuilt = [...specifiers].filter((specifier): specifier is string => specifier !== undefined && sourceExists(root, specifier)).sort();
+  if (unbuilt.length === 0) {
+    return undefined;
+  }
+  const first = unbuilt[0];
+  assert(first !== undefined, 'unbuiltDistAdvice: a first module exists');
+  const more = unbuilt.length - 1;
+  const rest = more === 0 ? '' : ` and ${more} more`;
+  return `The type checker cannot resolve ${first}${rest} under dist/; run \`npm run build:runtime\` to rebuild it.`;
+}
+
+function sourceExists(root: string, specifier: string): boolean {
+  assert(specifier.startsWith('#dist/'), 'sourceExists: a #dist/ specifier');
+  assert(specifier.endsWith('.js'), 'sourceExists: a compiled JavaScript specifier');
+  const modulePath = path.posix.normalize(specifier.slice('#dist/'.length, -'.js'.length));
+  if (modulePath.startsWith('..')) {
+    return false;
+  }
+  return ['.ts', '.tsx', '.mts'].some((extension) => fs.existsSync(path.join(root, modulePath + extension)));
 }
 
 // Files that differ from HEAD — staged, unstaged, or new and not ignored —
@@ -110,6 +168,10 @@ export function stagedFiles(root: string): readonly string[] {
 }
 
 export function runTypeCheck(root: string): ChildResult {
+  const missingDist = missingDistRoots(root);
+  if (missingDist.length > 0) {
+    return { status: 1, stdout: '', stderr: distAdvice(missingDist) };
+  }
   const compiler = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   const cache = path.join(root, 'node_modules', '.cache', 'tsc');
   for (const project of TYPE_PROJECTS) {
@@ -118,6 +180,10 @@ export function runTypeCheck(root: string): ChildResult {
       cwd: root,
     });
     if (result.status !== 0) {
+      const advice = unbuiltDistAdvice(root, result.stdout);
+      if (advice !== undefined) {
+        return { status: 1, stdout: '', stderr: advice };
+      }
       return result;
     }
   }
