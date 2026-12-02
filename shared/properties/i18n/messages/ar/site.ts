@@ -48,6 +48,7 @@ export const messages = {
   'site.facts.noEnv': 'لم يُعلَن أي متغير',
   'site.facts.noIntegrations': 'لا يوجد',
   'site.facts.noRedirects': 'لا شيء في astro.config',
+  'site.facts.openPackages': 'الإدارة في الحزم',
   'site.facts.openRedirects': 'فتح',
   'site.facts.output': 'وضع الاستضافة',
   'site.facts.redirectCount': {

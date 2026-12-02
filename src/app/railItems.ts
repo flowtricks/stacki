@@ -19,6 +19,7 @@ import {
   font as centralFont,
   globe as centralGlobe,
   listMenu as centralList,
+  box as centralBox,
 } from '../ui/central/centralGeometry';
 
 // A folder at the rail's size: the Files panel lists the project's folders. Central's own drawing (docs/central-icons.md).
@@ -27,6 +28,8 @@ const FontIcon = centralIcon(centralFont);
 // A globe for the site as a whole; an arrow for a redirect, one address sent on to another.
 const SiteIcon = centralIcon(centralGlobe);
 const RedirectsIcon = centralIcon(centralArrowRight);
+// A box for the packages a site is built from.
+const PackagesIcon = centralIcon(centralBox);
 
 export const RAIL_PANEL_TABS = [
   // Add elements is gated by `panel:elements` (shared/properties/projectRoles.ts); inserting through the palette (⌘K) is not.
@@ -60,6 +63,7 @@ export const RAIL_SETTINGS_VIEWS = [
   'fonts',
   'site',
   'redirects',
+  'packages',
 ] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
 
@@ -73,6 +77,7 @@ const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconCompon
   fonts: FontIcon,
   site: SiteIcon,
   redirects: RedirectsIcon,
+  packages: PackagesIcon,
 };
 
 /** What a drawn item needs, whichever kind it is and wherever it lives. */

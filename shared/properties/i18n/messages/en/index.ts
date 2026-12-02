@@ -30,6 +30,7 @@ import { messages as git } from './git';
 import { messages as history } from './history';
 import { messages as instructionsPanel } from './instructionsPanel';
 import { messages as menu } from './menu';
+import { messages as packages } from './packages';
 import { messages as pages } from './pages';
 import { messages as palette } from './palette';
 import { messages as preview } from './preview';
@@ -85,6 +86,7 @@ export const messages = {
   ...history,
   ...instructionsPanel,
   ...menu,
+  ...packages,
   ...pages,
   ...palette,
   ...preview,

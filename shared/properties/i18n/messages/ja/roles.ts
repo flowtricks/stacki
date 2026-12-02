@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'robots.txt とサイトマップ',
   'roles.feature.panelFonts': 'フォント',
   'roles.feature.panelSiteSettings': 'サイト設定とリダイレクト',
+  'roles.feature.panelPackages': 'パッケージ',
   'roles.feature.panelStyle': 'スタイルパネル',
   'roles.feature.panelSettings': '設定パネル',
   'roles.feature.pageCreate': 'ページの作成',

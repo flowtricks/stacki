@@ -38,8 +38,8 @@ export interface SiteSettingsHost {
   readonly watch: (changed: () => void) => () => void;
   /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
   readonly openFile: ((file: string) => void) | undefined;
-  /** Opens another Settings view (Redirects, from the redirect count). */
-  readonly openView: (view: 'redirects') => void;
+  /** Opens another Settings view (Redirects, from the redirect count; Packages, from the add-ons). */
+  readonly openView: (view: 'redirects' | 'packages') => void;
 }
 
 export function siteAccessOf(permissions: { readonly code: boolean }): SiteAccess {

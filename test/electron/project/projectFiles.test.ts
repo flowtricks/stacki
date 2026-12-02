@@ -88,13 +88,16 @@ test('the package manager comes from the nearest field or lockfile, looking thro
     'ws/pnpm-workspace.yaml': 'packages: []',
     'ws/apps/web/package.json': '{}',
     'mono/package.json': '{"packageManager":"pnpm@9.1.0"}',
+    // A repository's top folder: detection looks up to it, and no further.
+    'mono/.git/HEAD': 'ref: refs/heads/main\n',
+    'lone/package.json': '{}',
     'mono/packages/site/yarn.lock': '',
     'mono/packages/other/package.json': '{}',
     'broken/package.json': '{ nope',
     'broken/yarn.lock': '',
     'none/package.json': '{}',
-    // Detection looks through every parent: this one keeps a stray lockfile above the temp folder out of the answers.
-    'package-lock.json': '{}',
+    // A stray lockfile above every project: outside each one's workspace and repository, it never decides.
+    'yarn.lock': '',
   });
   context.after(() => removeProject(built.root));
   const manager = (folder: string) => detectPackageManager(path.join(built.root, folder));
@@ -108,6 +111,7 @@ test('the package manager comes from the nearest field or lockfile, looking thro
   assert.equal(manager('mono/packages/site'), 'yarn', 'a nearer lockfile beats a farther field');
   assert.equal(manager('mono/packages/other'), 'pnpm', 'a farther field applies when nothing is nearer');
   assert.equal(manager('broken'), 'yarn', 'an unreadable package.json falls back to the lockfile');
+  assert.equal(manager('lone'), 'npm', 'a lockfile in a folder above, outside any workspace or repository, is not the project’s');
   assert.equal(manager('none'), 'npm');
 });
 

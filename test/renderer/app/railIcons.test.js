@@ -28,9 +28,9 @@ test('every panel and More use a distinct outline on the rail', async () => {
     .filter(([key]) => key.startsWith('panel:') && key !== 'panel:style' && key !== 'panel:settings')
     .map(([, Icon]) => Icon);
   icons.push(RailMoreIcon);
-  // 20: every panel feature (Robots.txt and sitemap, Fonts, and Site settings among them: Settings views with
-  // outlines of their own) and More.
-  assert.equal(icons.length, 20);
+  // 21: every panel feature (Robots.txt and sitemap, Fonts, Site settings and Packages among them: Settings views
+  // with outlines of their own) and More.
+  assert.equal(icons.length, 21);
   const rail = icons.map((Icon) => renderToStaticMarkup(createElement(Icon, { size: 20 })));
   assert.equal(new Set(rail).size, rail.length);
   for (const markup of rail) {

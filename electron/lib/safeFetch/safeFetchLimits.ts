@@ -3,6 +3,8 @@
 export const SAFE_FETCH_LIMITS = {
   /** Decoded bytes of one reply, after gzip/deflate/br: the largest data file Stacki reads (matches the CMS sources). */
   bodyBytesMax: 8 * 1024 * 1024,
+  /** Bytes of a POST's JSON body: the advisory question for a large site's few thousand installed versions. */
+  postBodyBytesMax: 1024 * 1024,
   /** Decoded bytes per encoded byte, checked once a reply passes `ratioCheckBytesMin`: a decompression bomb. */
   decodeRatioMax: 200,
   ratioCheckBytesMin: 1024 * 1024,

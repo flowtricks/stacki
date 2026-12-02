@@ -1,5 +1,5 @@
 // What the screen shows but does not change: how the site is hosted (changing it belongs to publishing), its
-// adapter, its add-ons by package name (adding or removing them waits for package support), the environment
+// adapter, its add-ons by package name (added and removed on the Packages screen, linked here), the environment
 // variables it declares, and how many redirects astro.config lists, with the way to the Redirects screen.
 import type { ReadOnlySetting, SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -32,7 +32,15 @@ function hostingText(translate: Translator, output: ReadOnlySetting): string {
   return translate('site.facts.static');
 }
 
-export function SiteFacts({ state, onRedirects }: { readonly state: SiteSettingsState; readonly onRedirects: () => void }) {
+export function SiteFacts({
+  state,
+  onRedirects,
+  onPackages,
+}: {
+  readonly state: SiteSettingsState;
+  readonly onRedirects: () => void;
+  readonly onPackages: () => void;
+}) {
   const translate = useTranslate();
   const env = state.envNames;
   return (
@@ -60,6 +68,9 @@ export function SiteFacts({ state, onRedirects }: { readonly state: SiteSettings
               ))}
             </div>
           )}
+          <button type="button" className="site-link" data-open="packages" onClick={onPackages}>
+            {translate('site.facts.openPackages')}
+          </button>
         </div>
         <div className="site-fact site-fact-list" data-fact="env">
           <span className="seo-row-name">{translate('site.facts.env')}</span>

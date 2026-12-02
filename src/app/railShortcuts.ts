@@ -64,6 +64,8 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   // W for the Web address the Site screen starts with; L for the old Links Redirects send on.
   { action: 'site', letter: 'w', alt: true, shift: false },
   { action: 'redirects', letter: 'l', alt: true, shift: false },
+  // H for project Health, the top of the Packages screen.
+  { action: 'packages', letter: 'h', alt: true, shift: false },
 ];
 
 /** The interactive preview's toggle: not a rail action, but written here so the table's test holds it apart. */

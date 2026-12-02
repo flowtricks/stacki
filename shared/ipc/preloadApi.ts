@@ -183,6 +183,15 @@ interface InvokeChannels {
   readonly revertRedirects: 'redirects:revert';
   readonly readRedirectsSource: 'redirects:readSource';
   readonly saveRedirectsSource: 'redirects:saveSource';
+  readonly readPackages: 'packages:read';
+  readonly consentPackages: 'packages:consent';
+  readonly checkPackages: 'packages:check';
+  readonly searchPackages: 'packages:search';
+  readonly packageDetails: 'packages:details';
+  readonly planPackageChange: 'packages:plan';
+  readonly startPackageChange: 'packages:start';
+  readonly packageJob: 'packages:job';
+  readonly cancelPackageChange: 'packages:cancel';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';

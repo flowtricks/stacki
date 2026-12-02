@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'Robots.txt en sitemap',
   'roles.feature.panelFonts': 'Lettertypen',
   'roles.feature.panelSiteSettings': 'Site-instellingen en omleidingen',
+  'roles.feature.panelPackages': 'Pakketten',
   'roles.feature.panelStyle': 'Stijlpaneel',
   'roles.feature.panelSettings': 'Instellingenpaneel',
   'roles.feature.pageCreate': 'Pagina’s maken',

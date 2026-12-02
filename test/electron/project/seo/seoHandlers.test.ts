@@ -64,18 +64,25 @@ test('the channels read, change, undo and save the open project, and no other', 
   assert.equal(fs.readFileSync(path.join(other, 'public/robots.txt'), 'utf8'), 'untouched\n');
 });
 
-test('a failed install through Desktop restores the manifest and lockfile', async () => {
-  const { installPackage, addPackageArguments } = await import('#dist/electron/project/seo/seoInstall.js');
+test('a failed install through Desktop restores the manifest and lockfile, with install scripts blocked', async () => {
+  const { installPackage } = await import('#dist/electron/project/seo/seoInstall.js');
   const root = seoProject({ 'package.json': '{"name":"a"}\n', 'package-lock.json': '{"lock":1}\n' });
+  const calls: string[][] = [];
   const result = await installPackage(root, '@astrojs/sitemap', async (program, args, cwd) => {
     assert.equal(program, 'npm');
-    assert.deepEqual(args, addPackageArguments('npm', '@astrojs/sitemap'));
-    fs.writeFileSync(path.join(cwd, 'package.json'), 'half written');
-    fs.writeFileSync(path.join(cwd, 'package-lock.json'), 'half written');
-    throw new Error('offline');
+    calls.push([...args]);
+    if (calls.length === 1) {
+      fs.writeFileSync(path.join(cwd, 'package.json'), 'half written');
+      fs.writeFileSync(path.join(cwd, 'package-lock.json'), 'half written');
+      throw new Error('offline');
+    }
+    return '';
   });
   assert.equal(result.ok, false);
   assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), '{"name":"a"}\n');
   assert.equal(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'), '{"lock":1}\n');
-  assert.throws(() => addPackageArguments('npm', 'left-pad'));
+  assert.deepEqual(calls[0], ['install', '@astrojs/sitemap', '--save-prod', '--save-prefix=^', '--no-audit', '--no-fund', '--ignore-scripts']);
+  // node_modules is put back in line with the restored files, scripts still blocked.
+  assert.deepEqual(calls[1], ['install', '--prefer-offline', '--no-audit', '--no-fund', '--ignore-scripts']);
+  await assert.rejects(installPackage(root, 'left-pad', async () => ''));
 });

@@ -274,8 +274,15 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 1, reason: 'the exclusive temporary copy of robots.txt, a sitemap file or the Astro config the SEO editors change' },
     renameSync: { count: 1, reason: 'puts that file in place whole (atomic save)' },
   },
-  'electron/project/seo/seoInstall.ts': {
-    writeFileSync: { count: 1, reason: "puts package.json and the lockfiles back as they were when the sitemap package's install fails" },
+  // The one safe package installer (the Packages screen, the sitemap setup): package.json and lockfiles are written
+  // by the package manager itself; Stacki only puts its kept copies back after a failed run or for an undo.
+  'electron/project/packages/packageInstaller.ts': {
+    writeFileSync: { count: 1, reason: 'the exclusive temporary copy of package.json or a lockfile being put back after a failed install or an undo' },
+    renameSync: { count: 1, reason: 'puts that file in place whole (atomic save)' },
+  },
+  'electron/project/packages/packagesMemory.ts': {
+    writeFileSync: { count: 1, reason: 'the per-project record of online-check consent and results, in app data, never in the project' },
+    renameSync: { count: 1, reason: 'puts that record in place whole' },
   },
   'electron/project/starter.ts': {
     writeFileSync: { count: 1, reason: 'package.json of a new project from a starter' },

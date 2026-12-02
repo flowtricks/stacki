@@ -131,7 +131,7 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
               )}
             </SeoSection>
           ))}
-          <SiteFacts state={state} onRedirects={() => host.openView('redirects')} />
+          <SiteFacts state={state} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
         </>
       )}
       <SiteReviewDialog

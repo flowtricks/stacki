@@ -197,6 +197,6 @@ export function newSitemapConfig(site: string): string {
 
 /** Switches `sitemap()` on, and writes `site` when the config names none and one is given. */
 export function addSitemapIntegration(text: string, site: string | undefined): string | undefined {
-  const written = addIntegration(text, { module: SITEMAP_PACKAGE, name: 'sitemap', site });
+  const written = addIntegration(text, { module: SITEMAP_PACKAGE, name: 'sitemap', site, needsSite: true });
   return written !== undefined && locate(written) !== undefined ? written : undefined;
 }

@@ -49,6 +49,7 @@ export const messages = {
   'site.facts.noEnv': 'Tidak ada yang dideklarasikan',
   'site.facts.noIntegrations': 'Tidak ada',
   'site.facts.noRedirects': 'Tidak ada di astro.config',
+  'site.facts.openPackages': 'Kelola di Paket',
   'site.facts.openRedirects': 'Buka',
   'site.facts.output': 'Mode hosting',
   'site.facts.redirectCount': { other: '{count} di astro.config' },

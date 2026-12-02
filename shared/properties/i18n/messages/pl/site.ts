@@ -48,6 +48,7 @@ export const messages = {
   'site.facts.noEnv': 'Nie zadeklarowano',
   'site.facts.noIntegrations': 'Brak',
   'site.facts.noRedirects': 'Brak w astro.config',
+  'site.facts.openPackages': 'Zarządzaj w Pakietach',
   'site.facts.openRedirects': 'Otwórz',
   'site.facts.output': 'Tryb hostingu',
   'site.facts.redirectCount': { one: '{count} w astro.config', few: '{count} w astro.config', many: '{count} w astro.config', other: '{count} w astro.config' },

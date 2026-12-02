@@ -61,7 +61,7 @@ the service takes the caller's permissions, so a host that serves others passes 
 
 ## Not built yet
 
-Studio (the screen is Desktop only; its contract files are in Studio's shared sources), editing add-ons (packages
-stage), changing hosting mode or adapter (publishing), locale objects, routing beyond the default-prefix switch,
+Studio (the screen is Desktop only; its contract files are in Studio's shared sources), editing add-ons here (they
+are added and switched on from Settings > Packages, which the add-ons row links to; docs/packages.md), changing hosting mode or adapter (publishing), locale objects, routing beyond the default-prefix switch,
 domains and fallbacks (shown as code), `image.remotePatterns`, `server.host` as a host name, and Astro majors other
 than 7 (look-only).

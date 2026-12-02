@@ -1,79 +1,39 @@
-// Adding a package to the project with its own package manager, for the sitemap setup. The command is a fixed
-// program and an argument list made here: no shell string, and no value from a screen or from project files.
-// package.json and the lockfiles are copied first and put back if the command fails, so a failed install leaves
-// the project's own files as they were.
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+// Adding a package to the project for the sitemap setup, through the one safe installer the Packages screen uses
+// too (packages/packageInstaller.ts): a fixed program and argument list made from a fixed name, install scripts
+// blocked, and on failure package.json, the lockfiles and node_modules put back as they were. Before it shared
+// that path, this installer restored only package.json and the lockfiles, and let install scripts run.
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
-import type { PackageManager } from '../../../shared/properties/packageManager';
-import { ancestorsOf, detectPackageManager, PNPM_TOLERATE_IGNORED_BUILDS } from '../packageManager';
+import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
+import { packageManagerOf } from '../packageManager';
+import { installTarget } from '../packages/packageCommands';
+import { runInstall, type CommandRunner } from '../packages/packageInstaller';
 
 export const SEO_INSTALL_LIMITS = {
   runMsMax: 5 * 60_000,
-  /** Folders searched upward for a workspace's lockfile. */
-  ancestorsMax: 12,
-  snapshotBytesMax: 64 * 1024 * 1024,
 } as const satisfies Record<string, number>;
 
-const SNAPSHOT_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'] as const;
 const PACKAGES: ReadonlySet<string> = new Set(['@astrojs/sitemap']);
 
-export function addPackageArguments(manager: PackageManager, name: string): readonly string[] {
+export async function installPackage(root: string, name: string, run: CommandRunner): Promise<Result<void, string>> {
   assert(PACKAGES.has(name), 'Only the packages the editors set up are installed');
-  switch (manager) {
-    case 'npm':
-      return ['install', name, '--no-audit', '--no-fund'];
-    case 'pnpm':
-      return ['add', name, PNPM_TOLERATE_IGNORED_BUILDS];
-    case 'yarn':
-    case 'bun':
-      return ['add', name];
+  assert(SEO_INSTALL_LIMITS.runMsMax <= PACKAGES_LIMITS.installMsMax, 'The sitemap install stays within the installer bound');
+  const manager = packageManagerOf(root).manager;
+  const outcome = await runInstall(
+    { root, manager, run, onLog: () => undefined },
+    { kind: 'add', targets: [installTarget(name, undefined)], section: 'dependencies', exact: false },
+    { scripts: 'blocked', signal: AbortSignal.timeout(SEO_INSTALL_LIMITS.runMsMax), timeoutMs: SEO_INSTALL_LIMITS.runMsMax },
+  );
+  switch (outcome.kind) {
+    case 'done':
+      return ok(undefined);
+    case 'refused':
+      return err(`The project's package files could not be read (${outcome.reason}).`);
+    case 'failed':
+      return err(outcome.restore.kind === 'restored' ? `Installing ${name} failed (${outcome.reason}).` : `Installing ${name} failed and some files differ.`);
     default: {
-      const exhaustive: never = manager;
+      const exhaustive: never = outcome;
       return exhaustive;
     }
-  }
-}
-
-type Run = (program: string, args: readonly string[], cwd: string, timeoutMs: number) => Promise<unknown>;
-
-// The project's own manifest and lockfiles, and those of the workspace folders above it.
-function snapshot(root: string): () => void {
-  const kept: { readonly file: string; readonly bytes: Buffer | undefined }[] = [];
-  let total = 0;
-  for (const [depth, folder] of ancestorsOf(root).slice(0, SEO_INSTALL_LIMITS.ancestorsMax).entries()) {
-    for (const name of SNAPSHOT_FILES) {
-      const file = path.join(folder, name);
-      const exists = fs.existsSync(file);
-      // A missing file is only remembered in the project itself: nothing above it is ever removed.
-      if (exists || depth === 0) {
-        const bytes = exists ? fs.readFileSync(file) : undefined;
-        total += bytes?.length ?? 0;
-        assert(total <= SEO_INSTALL_LIMITS.snapshotBytesMax, 'Lockfiles stay within the snapshot limit');
-        kept.push({ file, bytes });
-      }
-    }
-  }
-  return () => {
-    for (const { file, bytes } of kept) {
-      if (bytes === undefined) {
-        fs.rmSync(file, { force: true });
-      } else if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) {
-        fs.writeFileSync(file, bytes);
-      }
-    }
-  };
-}
-
-export async function installPackage(root: string, name: string, run: Run): Promise<Result<void, string>> {
-  const manager = detectPackageManager(root);
-  const restore = snapshot(root);
-  try {
-    await run(manager, addPackageArguments(manager, name), root, SEO_INSTALL_LIMITS.runMsMax);
-    return ok(undefined);
-  } catch (failure: unknown) {
-    restore();
-    return err(failure instanceof Error ? failure.message : String(failure));
   }
 }

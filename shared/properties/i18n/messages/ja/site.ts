@@ -49,6 +49,7 @@ export const messages = {
   'site.facts.noEnv': '宣言なし',
   'site.facts.noIntegrations': 'なし',
   'site.facts.noRedirects': 'astro.config にはありません',
+  'site.facts.openPackages': 'パッケージで管理',
   'site.facts.openRedirects': '開く',
   'site.facts.output': 'ホスティングモード',
   'site.facts.redirectCount': { other: 'astro.config に {count} 件' },
