@@ -1,7 +1,7 @@
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { GitPullControl } from './GitPullControl';
 import type { GitIncomingState } from './useGitIncoming';
-import { commitReminderText, type CommitReminder, type GitHost } from './useGitSession';
+import { commitReminderDotLabel, commitReminderHint, commitReminderText, type CommitReminder, type GitHost } from './useGitSession';
 import React from 'react';
 import { gitBranchColors, gitBranchColor } from '../../lib/gitBranchColors';
 import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
@@ -293,15 +293,36 @@ export function CommitReminderNote({ reminder }: { readonly reminder: CommitRemi
 }
 
 /**
- * The rail's Git tab once the reminder is due, in Desktop and in Studio: the rail's dot, with the panel's sentence for a
- * screen reader. Nothing while it is quiet, or where there is no reminder (a role without the Git panel).
+ * The rail's Git tab dot, in Desktop and in Studio (commitReminderDot.ts): grey and small from the first uncommitted
+ * change, the accent colour at the usual size once the reminder to commit is due. The size and the name a screen reader
+ * hears change with it, so the state never rests on colour alone. Nothing without changes, or where there is no reminder
+ * (a role without the Git panel).
  */
 export function CommitReminderRailDot({ reminder }: { readonly reminder: CommitReminder | undefined }) {
   const translate = useTranslate();
   const format = useFormat();
-  const text = reminder === undefined ? undefined : commitReminderText(reminder, translate, format);
-  if (text === undefined) {
+  const label = reminder === undefined ? undefined : commitReminderDotLabel(reminder, translate, format);
+  if (reminder === undefined || label === undefined) {
     return undefined;
   }
-  return <span className="rail-badge" role="status" aria-label={text} />;
+  const { kind } = reminder.dot;
+  return <span className={kind === 'grey' ? 'rail-badge is-pending' : 'rail-badge'} data-state={kind} role="status" aria-label={label} />;
+}
+
+/**
+ * A rail tooltip's words, in Desktop and in Studio: the button's name and key, and for the Git tab, while its dot shows,
+ * one more sentence on what the dot's grey or colour means (commitReminderHint).
+ */
+export function CommitReminderRailTip({ label, reminder }: { readonly label: string; readonly reminder: CommitReminder | undefined }) {
+  const translate = useTranslate();
+  const hint = reminder === undefined ? undefined : commitReminderHint(reminder, translate);
+  if (hint === undefined) {
+    return label;
+  }
+  return (
+    <span className="rail-tooltip-noted">
+      {label}
+      <span className="rail-tooltip-note">{hint}</span>
+    </span>
+  );
 }

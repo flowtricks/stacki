@@ -7,7 +7,8 @@ import { shownSettingsView, subscribeShownSettingsView, type SettingsFocusTarget
 import { shortcutOf, railActionOf, type RailAction } from './railShortcuts';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { AppsRailBadge } from '../features/apps/appUpdates';
-import { CommitReminderRailBadge, useCommitReminderHint } from './shell/DesktopGitPull';
+import { CommitReminderRailBadge, useRailCommitReminder } from './shell/DesktopGitPull';
+import { CommitReminderRailTip } from '../features/git/GitChipView';
 import { AppTile } from '../features/apps/AppTile';
 import { RailAppFace, openPinnedApp, railAppId, usePinnedRailApps, useShownPinnedApp } from './railApps';
 import { useAppsRuntime } from '../features/apps/appsRuntime';
@@ -423,26 +424,19 @@ export default function LeftRail({
 }
 
 /**
- * A rail tooltip's words: the button's name and key, and for the Git tab, while changes wait and its dot does not show
- * yet, one more sentence on when the dot will appear. Exported so a test can pin it.
+ * A rail tooltip's words: the button's name and key, and for the Git tab, while its dot shows, one more sentence on what
+ * the dot's grey or colour means. Exported so a test can pin it.
  */
 export function RailTipText({ id, label }: { readonly id: string; readonly label: string }) {
   // Called for every tip, so the hooks run in the same order whichever button is hovered.
-  const hint = useCommitReminderHint();
-  if (id !== 'history' || hint === undefined) {
-    return label;
-  }
-  return (
-    <span className="rail-tooltip-noted">
-      {label}
-      <span className="rail-tooltip-note">{hint}</span>
-    </span>
-  );
+  const reminder = useRailCommitReminder();
+  return <CommitReminderRailTip label={label} reminder={id === 'history' ? reminder : undefined} />;
 }
 
 /**
- * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab a due reminder to
- * commit, except while the Git panel is open, where the reminder's note already shows. Exported so a test can pin that.
+ * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab its grey or coloured
+ * dot for uncommitted work, except while the Git panel is open, whose Changes list and note already show it. Exported so a
+ * test can pin that.
  */
 export function railBadge(id: RailPanelId, { admin, pressed }: { readonly admin: boolean; readonly pressed: boolean }): ReactNode {
   if (id === 'apps') {

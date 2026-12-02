@@ -5,6 +5,8 @@
 // ones Git makes by itself for a lazy fetch. Counts are asserted, never wall time. The same fixture
 // checks what must not change: unchanged files are left alone, a failed download changes no file,
 // and a submitted review never needs the workspace to download through its own, unauthorized, fetch.
+// Counting changed lines for the reminder to commit takes one request for the contents a change lacks, none once
+// they are local, never counts files outside the editor's snapshot, and gives no count (never a wrong one) offline.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chmod, mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
@@ -30,6 +32,7 @@ import { capturePublishSource } from '../src/features/publishing/publishSource';
 import { published } from '../src/features/publishing/publishFailure';
 import { RepositorySync } from '../src/features/github/sync';
 import { createRooms } from '../src/features/collaboration/rooms';
+import { CHANGED_LINES_FILES_MAX, changedObjects } from '../src/features/history/gitWorkspaceChanges';
 
 const DOCUMENTS = 25;
 
@@ -96,6 +99,69 @@ test('listing missing contents downloads nothing, and downloading them takes one
   } finally {
     await rm(fixture.setup.parent, { recursive: true, force: true });
   }
+});
+
+test('counting changed lines takes one request for missing contents, none after, and nothing outside the snapshot', async () => {
+  const fixture = await blobless();
+  try {
+    const { workspace, root } = fixture.setup;
+    // The first status read: until now, no content of the commit's pages is in the workspace. One line replaced and one added (3 lines), a binary file (a change with no lines), and generated or ignored
+    // files the editor never snapshots, however large.
+    await writeFile(path.join(root, 'src/pages/about.astro'), '<h1>Edited</h1>\n<p>New</p>\n');
+    await mkdir(path.join(root, 'public'), { recursive: true });
+    await writeFile(path.join(root, 'public/logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]));
+    await mkdir(path.join(root, '.stacki/preview'), { recursive: true });
+    await writeFile(path.join(root, '.stacki/preview/page.html'), 'line\n'.repeat(400));
+    await mkdir(path.join(root, 'dist'), { recursive: true });
+    await writeFile(path.join(root, 'dist/index.html'), 'line\n'.repeat(400));
+    const info = await workspace.info(await workspace.load());
+    assert.deepEqual([...(info.dirtyFiles ?? [])].sort(), ['public/logo.png', 'src/pages/about.astro'], 'only the editor files changed');
+    assert.equal(info.changedLines, 3, 'the binary file adds no lines, the generated files none');
+    assert.equal(await fixture.connections(), 1, 'the commit side of the edited page, in one request');
+    assert.equal((await workspace.info(await workspace.load())).changedLines, 3);
+    assert.equal(await fixture.connections(), 1, 'a second read finds the contents local');
+    // Back to the commit: nothing changed, no lines, nothing asked for.
+    await writeFile(path.join(root, 'src/pages/index.astro'), '<h1>Original</h1>');
+    await writeFile(path.join(root, 'src/pages/about.astro'), '<h1>About</h1>');
+    await rm(path.join(root, 'public/logo.png'));
+    await fixture.reset();
+    const clean = await workspace.info(await workspace.load());
+    assert.equal(clean.dirty, false);
+    assert.equal(clean.changedLines, 0, 'nothing changed: no lines');
+    assert.equal(await fixture.connections(), 0, 'and nothing to download');
+  } finally {
+    await rm(fixture.setup.parent, { recursive: true, force: true });
+  }
+});
+
+test('offline, a change whose commit side is not local gives no line count, and the status still reads', async () => {
+  const fixture = await blobless();
+  try {
+    const { workspace, root } = fixture.setup;
+    await fixture.run(['config', 'remote.origin.url', pathToFileURL(path.join(fixture.setup.parent, 'gone')).href]);
+    await writeFile(path.join(root, 'src/pages/about.astro'), '<h1>Edited</h1>');
+    const offline = await workspace.info(await workspace.load());
+    assert.equal(offline.dirty, true);
+    assert.deepEqual(offline.dirtyFiles, ['src/pages/about.astro']);
+    assert.equal(offline.changedLines, undefined, 'no count rather than a wrong one: the reminder counts time alone');
+  } finally {
+    await rm(fixture.setup.parent, { recursive: true, force: true });
+  }
+});
+
+test('the contents a change names are read from git without fetching, within their bound', () => {
+  const before = 'a'.repeat(40);
+  const after = 'b'.repeat(40);
+  const empty = '0'.repeat(40);
+  const record = (from: string, to: string, status: string, file: string) => `:100644 100644 ${from} ${to} ${status}\0${file}\0`;
+  assert.deepEqual(changedObjects(''), []);
+  assert.deepEqual(changedObjects(record(before, after, 'M', 'src/a.astro') + record(empty, after, 'A', 'src/b.astro')), [before, after]);
+  assert.deepEqual(changedObjects(record(before, empty, 'D', 'src/c.astro')), [before], 'a deleted file names only its commit side');
+  assert.throws(() => changedObjects(':100644 100644 nothex M\0src/a.astro\0'), /invalid changed file/);
+  assert.throws(() => changedObjects(record(before, after, 'M', '')), /invalid changed file/);
+  const many = Array.from({ length: CHANGED_LINES_FILES_MAX + 1 }, (_, index) => record(before, after, 'M', `src/${index}.astro`)).join('');
+  assert.equal(changedObjects(many), undefined, 'past the bound: no count, never a partial one that reads as small');
+  assert.ok(CHANGED_LINES_FILES_MAX * 2 <= HYDRATE_LIMITS.batchObjects, 'every content a counted change needs fits one request');
 });
 
 test('a large repository downloads in bounded batches', async () => {

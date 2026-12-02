@@ -307,7 +307,14 @@ function check(output) {
   const environment = { ...process.env };
   delete environment.ELECTRON_RUN_AS_NODE;
   environment.NODE_OPTIONS = `${environment.NODE_OPTIONS ?? ''} --require ${JSON.stringify(repoPath('test/helpers/hideDockPreload.js'))}`.trim();
-  const run = spawnSync(electronPath, [probe], { encoding: 'utf8', timeout: 120_000, env: environment, maxBuffer: 64 * 1024 * 1024 });
+  // A mock keychain and a throwaway profile (inside the cleared test folder), so the probe never reaches the login keychain
+  // or the person's own Electron profile.
+  const run = spawnSync(electronPath, [probe, '--use-mock-keychain', `--user-data-dir=${path.join(directory, 'user-data')}`], {
+    encoding: 'utf8',
+    timeout: 120_000,
+    env: environment,
+    maxBuffer: 64 * 1024 * 1024,
+  });
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures =
     line === undefined ? [`the browser probe ran\n    ${(run.stderr || run.stdout || '').slice(0, 1500)}`] : check(JSON.parse(line.slice('RESULT '.length)));

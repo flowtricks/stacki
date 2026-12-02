@@ -2147,6 +2147,7 @@
     "src/features/git/MergeResultEditor.tsx",
     "src/features/git/SwitchBranchModal.tsx",
     "src/features/git/branchName.ts",
+    "src/features/git/commitReminderDot.ts",
     "src/features/git/commitType.ts",
     "src/features/git/commitTypePreference.ts",
     "src/features/git/conflictDraft.ts",

@@ -111,24 +111,24 @@ export async function hydrateGitTrees(git: PublishGit, revisions: readonly strin
   const missing = await missingGitObjects(run, revisions);
   for (let start = 0; start < missing.length; start += HYDRATE_LIMITS.batchObjects) {
     const batch = missing.slice(start, start + HYDRATE_LIMITS.batchObjects);
-    await run(
-      [
-        // Nothing to negotiate: these are named objects, not history.
-        '-c',
-        'fetch.negotiationAlgorithm=noop',
-        'fetch',
-        '--quiet',
-        '--no-tags',
-        '--no-write-fetch-head',
-        '--recurse-submodules=no',
-        '--filter=blob:none',
-        '--stdin',
-        'origin',
-      ],
-      batch.map((object) => object + '\n').join(''),
-    );
+    await run(GIT_OBJECTS_FETCH, batch.map((object) => object + '\n').join(''));
   }
 }
+
+/** One request to GitHub for the named objects on standard input (at most HYDRATE_LIMITS.batchObjects), as Git's lazy fetch. */
+export const GIT_OBJECTS_FETCH: readonly string[] = [
+  // Nothing to negotiate: these are named objects, not history.
+  '-c',
+  'fetch.negotiationAlgorithm=noop',
+  'fetch',
+  '--quiet',
+  '--no-tags',
+  '--no-write-fetch-head',
+  '--recurse-submodules=no',
+  '--filter=blob:none',
+  '--stdin',
+  'origin',
+];
 
 async function missingGitObjects(run: GitWorkspaceRun, revisions: readonly string[]): Promise<readonly string[]> {
   // `^{tree}` limits the listing to these snapshots: a commit alone would walk its history.
