@@ -21,7 +21,7 @@
   padding-inline: 8px;
 }
 
-/* A row: grip, leading visual, name and file, usage count, menu. A fill, a lift on hover and focus. */
+/* A row: grip, leading visual, name and file, menu. A fill, a lift on hover and focus. */
 .fm-row {
   display: flex;
   align-items: center;
@@ -111,26 +111,26 @@
   font-size: 11.5px;
   block-size: 24px;
 }
-.fm-row-usage-anchor {
-  display: inline-flex;
-}
-.fm-row-usage {
-  min-inline-size: 18px;
-  padding-inline: 5px;
-  border-radius: 9px;
-  background: var(--bg-active);
-  color: var(--text-dim);
-  font-size: 10.5px;
-  line-height: 18px;
-  text-align: center;
-}
-.fm-row-usage.is-unused {
+/* The row's `⋯`: a compact square ghost button, the size of the Fonts cards' own (26px), so it never grows the row. The base
+   button rule gives every button a 6px 12px pad and a fill, which made it a wide pill; this restates the rest state, and the
+   hover fill is the row-action one. */
+.fm-row .fm-row-menu {
+  opacity: 0;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-faint);
 }
-.fm-row-menu {
-  opacity: 0;
-  flex-shrink: 0;
+.fm-row .fm-row-menu:hover:not(:disabled),
+.fm-row .fm-row-menu:focus-visible,
+.fm-row .fm-row-menu.is-open {
+  background: var(--bg-active);
+  color: var(--text);
 }
 .fm-row:hover .fm-row-menu,
 .fm-row:focus-within .fm-row-menu,

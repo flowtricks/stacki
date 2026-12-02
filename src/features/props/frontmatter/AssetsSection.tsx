@@ -8,7 +8,7 @@ import { uniqueBindingName, takenNames } from '../../../../shared/engine/frontma
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
 import { requestAsset } from '../../../ui/assetPick';
 import { mediaKindFor } from '../../../ui/AssetThumb';
-import { ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
+import { AssetManagerIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import AssetPreview from './AssetPreview';
 import ManagedRow from './ManagedRow';
@@ -75,6 +75,7 @@ export default function AssetsSection({
     <ManagedSection
       id="frontmatter-assets"
       title={translate('frontmatter.section.assets')}
+      icon={<AssetManagerIcon size={12} />}
       rows={rows}
       shownMax={FRONTMATTER_MANAGER_LIMITS.thumbnailsVisibleMax}
       omitted={0}

@@ -205,6 +205,9 @@ test('an empty project shows each section’s empty state', async () => {
   assert.match(section('Skills').textContent, /No skills yet\. Create your first skill to give AI the context it needs to do its best work\./);
   assert.match(section('Rules').textContent, /No rules yet\./);
   assert.match(section('Docs').textContent, /No other Markdown files/);
+  for (const name of ['Skills', 'Rules', 'Docs']) {
+    assert.ok(section(name).querySelector('.panel-block-icon svg'), `${name} header carries its icon`);
+  }
   await unmount();
 });
 
