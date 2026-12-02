@@ -86,8 +86,9 @@ the rules that remain for review.
   because config changes and deleted files can break unchanged callers.
 - Git hooks check staged files, commit messages, and pushes. Never skip them
   (`--no-verify`); the agent hooks refuse it, and CI runs the same checks.
-- Pushes run the full clean-build and regression gate locally so passing
-  TypeScript alone cannot send a known test failure to GitHub.
+- Pushes to `main` and version tags run the full clean-build and regression gate locally, so passing
+  TypeScript alone cannot send a known test failure to GitHub. A feature-branch push type-checks the
+  Desktop targets (`check:local --types`); the pull request's CI runs the full gate on that exact commit.
 - The files that define the gates (this file, lint and compiler configs,
   `scripts/{eslintPlugin,policy,agent}/`, hook configs, `shared/core/limits.ts`)
   change only with a human's approval.

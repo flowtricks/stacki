@@ -48,6 +48,7 @@ decision, with the reason in `dx-plan.md` §6.
 | 5 | **F2** Desktop platforms per PR | **done** | `check.yml` shard matrix; `checkShards --event`; `shardOperatingSystemsFor` | A pull request runs Linux and Windows shards; the matrix leaves macOS out and `test (macos-latest)` reports why. A push to main still runs all three; the tag proof (`checkJobProblems`) still requires every shard. |
 | 6 | **E1** issue template | **todo** | — | S; independent. |
 | 7 | **P1** gate heartbeat and phase timings | **done** | `scripts/gate/progress.ts`, `test/scripts/gate/progress.test.ts`; the gate prints a line every 20 s and each phase's duration | No trust change. A silent phase is now distinguishable from a hung one; the static phase also prints its own total. |
+| 7 | **P6** feature-branch push runs the fast checks | **done** | `scripts/policy/pushChecks.mts`, `test/scripts/policy/pushChecks.test.ts`; AGENTS and `docs/enforcement.md` | A branch push compiles and runs `check:local --types` (~65 s); `main` and tags keep the full gate, marker and tag proof. The pull request's CI runs the full gate on the commit; this is the end-to-end path. |
 | 7 | **P2** docs-only push fast path | **blocked** | — | On D6; a docs commit would push in ≤ 7 min instead of ~21. |
 | 7 | **P3** overlap static checks with suites | **todo** | — | Safe; ~5 min off the push gate. |
 | 7 | **P4** local shard orchestrator | **todo** | — | ~11 min; needs the cross-shard shared-state audit (ports, fixtures, Electron). |
@@ -69,7 +70,7 @@ decision, with the reason in `dx-plan.md` §6.
 | D3 | Studio verify: drop macOS, keep Linux + Windows | **settled — D** | Approved 2026-12-02; `check.yml`'s Studio matrix and `studioJobsFor` in `releaseStatus.mts` carry it. |
 | D4 | Desktop per PR: Linux + Windows; macOS on `main` and nightly | **settled — C** | Approved 2026-12-02, after F1; the shard matrix expression and `checkShards`'s `--event` carry it. macOS on a nightly awaits N1. |
 | D5 | Owner of the p99 tail and the red nightly | **open** | N1 needs a name before it lands. |
-| D6 | May the local push marker certify a partial proof (docs-only or affected suites)? | **open** | `push-gate.md` §6; decides P2/P5 versus P3/P4. |
+| D6 | May the local push marker certify a partial proof (docs-only or affected suites)? | **settled yes** | P6 landed; P2/P5 make the local proof cheap now that a branch push already leaves the full gate to CI. |
 | D7 | Is Windows Studio on every PR worth 16.7 min? | **open** | After the first PR run; a D3 revisit. |
 | D8 | Target for a code push | **open** | Sets P4/P5 acceptance; for example ≤ 10 min. |
 | — | A2 acceptance: 8.4 s vs ≤ 8 s | **open** | Accept the machine's floor, or split the root program as a separate item. |

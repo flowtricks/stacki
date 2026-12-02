@@ -98,6 +98,19 @@ export function parsePushedRefs(pushedRefs: string): readonly PushedRef[] {
 export type PushGateDecision = { readonly kind: 'full'; readonly reason: string } | { readonly kind: 'skip'; readonly reasons: readonly string[] };
 
 /**
+ * A push whose every object is a feature branch: not `main`, not a tag. The pull request's CI runs
+ * the full gate on exactly this commit, so the local hook runs the fast repository checks instead of
+ * repeating it on a machine that can be short of memory. `main` and release tags keep the full gate.
+ */
+export function isBranchPush(pushedRefs: string): boolean {
+  const refs = parsePushedRefs(pushedRefs);
+  if (refs.length === 0) {
+    return false;
+  }
+  return refs.every((ref) => ref.remoteRef.startsWith('refs/heads/') && ref.remoteRef !== 'refs/heads/main');
+}
+
+/**
  * The full gate is skipped only when every pushed object is already proven: its tree has a valid
  * marker, or it is a tag on a commit that origin/main already holds and check.yml passed. One
  * unproven object, or nothing to judge (a hand-run hook), runs the full gate as before.
@@ -199,10 +212,16 @@ function runCommands(root: string, environment: NodeJS.ProcessEnv, commands: rea
 export function runPushChecks(root: string, pushedRefs: string, evidence?: PushEvidence): number {
   const environment = cleanEnvironment();
   const releaseTag = RELEASE_TAG_LINE.test(pushedRefs);
-  // The runner is compiled first in every case: the marker check runs the compiled gate code.
+  // The runner is compiled first in every case: the marker check needs the compiled gate, and the
+  // fast checks read the scripts' build. Compiling is seconds; the three minutes to the gate were the
+  // suites.
   const compile = [path.join(root, 'node_modules/typescript/bin/tsc'), '--project', 'scripts/tsconfig.build.json'];
   if (runCommands(root, environment, [compile]) !== 0) {
     return 1;
+  }
+  if (isBranchPush(pushedRefs)) {
+    console.log('pre-push: feature branch: type-checking the Desktop targets; the full gate runs in CI on the pull request.');
+    return runCommands(root, environment, [[path.join(root, 'scripts/policy/checkLocal.mts'), '--types']]);
   }
   const decision = decidePushGate(pushedRefs, evidence ?? systemPushEvidence(root, environment));
   if (decision.kind === 'skip') {

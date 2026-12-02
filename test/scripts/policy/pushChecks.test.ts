@@ -3,14 +3,23 @@
 // programs, checking order, failure propagation, and isolation from hook environment variables.
 // The ref cases feed lines in git's pre-push format, so a change to which field is read fails here.
 // The skip cases inject the evidence (a gate marker, a tag on green main) so no test reads git or
-// GitHub, and pin that one unproven ref, or nothing pushed, still runs the full gate.
+// GitHub, and pin that one unproven ref, or nothing pushed, still runs the full gate. A feature
+// branch runs the fast repository checks instead: the full gate is the pull request's CI verdict.
 import assert from 'node:assert/strict';
 import { closeSync, mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { POLICY_LIMITS } from '../../../scripts/policy/limits.mts';
-import { decidePushGate, NO_PUSH_EVIDENCE, parsePushedRefs, readPushedRefs, runPushChecks, type PushEvidence } from '../../../scripts/policy/pushChecks.mts';
+import {
+  decidePushGate,
+  isBranchPush,
+  NO_PUSH_EVIDENCE,
+  parsePushedRefs,
+  readPushedRefs,
+  runPushChecks,
+  type PushEvidence,
+} from '../../../scripts/policy/pushChecks.mts';
 
 const OBJECT = 'a'.repeat(40);
 const OBJECT_ZERO = '0'.repeat(40);
@@ -128,7 +137,7 @@ test('a release tag runs the Linux preflight after the gate', () => {
 test('the remote ref decides, whatever the local ref is called', () => {
   assert.equal(pushTrace(`HEAD ${OBJECT} refs/tags/v1.0.15 ${OBJECT_ZERO}\n`), TRACE_PREFLIGHT);
   assert.equal(pushTrace(`HEAD^{/a fix} ${OBJECT} refs/tags/v1.0.15 ${OBJECT_ZERO}\n`), TRACE_PREFLIGHT);
-  assert.equal(pushTrace(`refs/tags/v1.0.15 ${OBJECT} refs/heads/v1 ${OBJECT_ZERO}\n`), TRACE_GATE);
+  assert.equal(pushTrace(`refs/tags/v1.0.15 ${OBJECT} refs/heads/main ${OBJECT_ZERO}\n`), TRACE_GATE);
 });
 
 test('a release tag among other refs still runs the preflight', () => {
@@ -138,8 +147,36 @@ test('a release tag among other refs still runs the preflight', () => {
   assert.equal(pushTrace(`${tag}\n${branch}\n`), TRACE_PREFLIGHT);
 });
 
-test('a branch push runs the gate alone', () => {
+test('a main push runs the gate alone', () => {
   assert.equal(pushTrace(`refs/heads/main ${OBJECT} refs/heads/main ${OBJECT}\n`), TRACE_GATE);
+});
+
+test('a feature-branch push runs the fast checks, not the gate', () => {
+  const root = pushFixture({ compilerStatus: 0, gateStatus: 0 });
+  try {
+    mkdirSync(path.join(root, 'scripts/policy'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'scripts/policy/checkLocal.mts'),
+      `import fs from 'node:fs';\nfs.appendFileSync('trace', 'fast checks ' + process.argv.slice(2).join(' ') + '\\n');`,
+    );
+    assert.equal(runPushChecks(root, `refs/heads/dx ${OBJECT} refs/heads/dx ${OBJECT_ZERO}\n`, NO_PUSH_EVIDENCE), 0);
+    assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), 'compile\nfast checks --types\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a feature branch is a branch push only when every ref is one', () => {
+  const branch = `refs/heads/dx ${OBJECT} refs/heads/dx ${OBJECT_ZERO}`;
+  const main = `refs/heads/main ${OBJECT} refs/heads/main ${OBJECT_ZERO}`;
+  const tag = `refs/tags/v1.0.15 ${OBJECT} refs/tags/v1.0.15 ${OBJECT_ZERO}`;
+  assert.equal(isBranchPush(`${branch}\n`), true);
+  assert.equal(isBranchPush(`${branch}\n${main}\n`), false);
+  assert.equal(isBranchPush(`${branch}\n${tag}\n`), false);
+  assert.equal(isBranchPush(`${main}\n`), false);
+  assert.equal(isBranchPush(`${tag}\n`), false);
+  assert.equal(isBranchPush(`(delete) ${OBJECT_ZERO} refs/heads/dx ${OBJECT}\n`), false, 'a deletion carries no object');
+  assert.equal(isBranchPush(''), false, 'a hand-run hook keeps the full gate');
 });
 
 test('deleting a release tag runs the gate alone', () => {
