@@ -5,7 +5,9 @@
 // scoping). Values inside `var(…)` (fallbacks included), variable definitions
 // (`--x: 1rem`), keywords, the project's allowed raw values and units, and calc()
 // whose parts are all variables are left alone. An allowed unit is judged token
-// by token: `calc(1em + 2px)` still flags the 2px.
+// by token: `calc(1em + 2px)` still flags the 2px. Units are matched without case
+// (`12PX` is px), quoted strings (`content: "10px"`) are text, not values, and a
+// colour function built from a variable (`rgb(var(--r) 0 0)`) is not a raw colour.
 import { assert } from '../core/assert';
 
 /** The rules the linter applies; `.stacki/audits.json` supplies them (shared/properties/auditIgnores.ts TokenRules has this shape). */
@@ -55,48 +57,65 @@ export interface TokenIssue {
 const DECLARATIONS_MAX = 20_000;
 const TOKEN_ISSUES_MAX = 2_000;
 
-const COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)/g;
-const NUMBER_RE = /(?<![\w#.-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vh|vw|vmin|vmax|ch|ex|pt|svh|dvh|lvh|cqw|cqh)?(?![\w.%])/g;
+// CSS units and function names are case-insensitive (`12PX`, `RGB()`), so both patterns are too.
+const COLOR_RE = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)/gi;
+const NUMBER_RE = /(?<![\w#.-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vh|vw|vmin|vmax|ch|ex|pt|svh|dvh|lvh|cqw|cqh)?(?![\w.%])/gi;
 
 /** Every raw value in `text` (a stylesheet, a style block's inside, or an inline style's value) the rules flag. */
 export function lintCss(text: string, settings: TokenRules): readonly TokenIssue[] {
   assert(text.length <= 10_000_000, 'lintCss: the text is inside the source bound');
+  // `clean` is what a finding shows (comments blanked); `scan` also blanks every quoted string, so a `;`, a brace or a unit
+  // inside `content: "a;b 10px"` is text, never a declaration or a value. Both keep the original offsets.
   const clean = blankComments(text);
+  const scan = blankStrings(clean);
   const issues: TokenIssue[] = [];
   const declaration = /([A-Za-z-][\w-]*)\s*:\s*([^;{}]+?)\s*(?=;|}|$)/g;
   let count = 0;
-  for (const match of clean.matchAll(declaration)) {
+  for (const match of scan.matchAll(declaration)) {
     count += 1;
     if (count > DECLARATIONS_MAX || issues.length >= TOKEN_ISSUES_MAX) {
       break;
     }
     const property = match[1] ?? '';
-    const value = match[2] ?? '';
-    const valueOffset = (match.index ?? 0) + match[0].indexOf(value, property.length);
-    if (property.startsWith('--') || !looksLikeDeclaration(clean, match.index ?? 0)) {
+    const scanned = match[2] ?? '';
+    const valueOffset = (match.index ?? 0) + match[0].indexOf(scanned, property.length);
+    if (property.startsWith('--') || !looksLikeDeclaration(scan, match.index ?? 0)) {
       continue; // A variable definition is where raw values belong; anything else is a selector's colon.
     }
-    issues.push(...declarationIssues({ property, value, valueOffset, selector: selectorAt(clean, match.index ?? 0) }, settings));
+    const value = clean.slice(valueOffset, valueOffset + scanned.length);
+    assert(value.length === scanned.length, 'lintCss: the shown value and the scanned one line up');
+    issues.push(...declarationIssues({ property, value, scanned, valueOffset, selector: selectorAt(clean, match.index ?? 0) }, settings));
   }
   assert(issues.length <= TOKEN_ISSUES_MAX + 64, 'lintCss: issues are bounded');
   return issues;
 }
 
-// A declaration starts a statement: after `{`, `;` or the start of the text, not inside a selector.
+// A declaration starts a statement: after `{`, `;`, the `}` of a nested rule before it (`.a { &:hover { … } padding: 2em }`) or
+// the start of the text, not inside a selector. A selector after `}` never reaches here: the pattern needs its value to end at
+// `;` or `}`, and a selector ends at `{`.
 function looksLikeDeclaration(text: string, at: number): boolean {
   const before = text.slice(Math.max(0, at - 200), at).replace(/\s+$/, '');
-  return before.length === 0 || before.endsWith('{') || before.endsWith(';');
+  return before.length === 0 || before.endsWith('{') || before.endsWith(';') || before.endsWith('}');
 }
 
 function declarationIssues(
-  declaration: { readonly property: string; readonly value: string; readonly valueOffset: number; readonly selector: string },
+  declaration: {
+    readonly property: string;
+    /** As written, comments blanked: what the finding shows and a fix rewrites. */
+    readonly value: string;
+    /** The same with quoted strings blanked too: what is searched for raw values. */
+    readonly scanned: string;
+    readonly valueOffset: number;
+    readonly selector: string;
+  },
   settings: TokenRules,
 ): readonly TokenIssue[] {
-  const { property, value, valueOffset, selector } = declaration;
+  const { property, value, scanned, valueOffset, selector } = declaration;
   if (settings.allowed.includes(value.trim().toLowerCase())) {
     return [];
   }
-  const outside = blankVariables(blankUrls(value));
+  const urlFree = blankUrls(scanned);
+  const outside = blankVariables(urlFree);
   const issues: TokenIssue[] = [];
   const taken: [number, number][] = [];
   const push = (kind: TokenIssueKind, token: string, at: number): void => {
@@ -107,8 +126,13 @@ function declarationIssues(
     issues.push({ kind, property, value, token, offset: valueOffset + at, selector });
   };
   if (settings.colors) {
-    for (const match of outside.matchAll(COLOR_RE)) {
-      push('token-color', match[0], match.index ?? 0);
+    // Matched before variables are blanked, so `rgb(var(--r) 0 0)`, which holds a variable, is never cut down to a bogus
+    // `rgb(   0 0)`; a colour that is itself inside a var() (a fallback, `var(--c, #fff)`) is blanked in `outside` and skipped.
+    for (const match of urlFree.matchAll(COLOR_RE)) {
+      const at = match.index ?? 0;
+      if (outside.slice(at, at + match[0].length) === match[0]) {
+        push('token-color', value.slice(at, at + match[0].length), at);
+      }
     }
   }
   const size = SIZE_PROPERTIES.has(property.toLowerCase());
@@ -129,11 +153,12 @@ function declarationIssues(
     if (allowedUnit(settings, token)) {
       continue; // The project writes this unit as is: `padding-inline-end: 3em` is fine.
     }
+    const unit = token.toLowerCase();
     if (covered) {
       push('token-value', token, at);
-    } else if (settings.px && token.endsWith('px')) {
+    } else if (settings.px && unit.endsWith('px')) {
       push('token-unit', token, at);
-    } else if (settings.remOutsideVariables && token.endsWith('rem')) {
+    } else if (settings.remOutsideVariables && unit.endsWith('rem')) {
       push('token-unit', token, at);
     }
   }
@@ -198,6 +223,18 @@ export function selectorAt(text: string, at: number): string {
 /** `text` with every comment blanked, so offsets still index the original. */
 export function blankComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, (comment) => ' '.repeat(comment.length));
+}
+
+/**
+ * `text` with the inside of every quoted string blanked (the quotes kept), so offsets still index the original. A string ends at
+ * its closing quote, an escape skipping the next character, or, unterminated, at the end of its line, as CSS ends a bad string.
+ */
+export function blankStrings(text: string): string {
+  const out = text.replace(/(["'])((?:\\.|(?!\1)[^\\\n])*)(\1?)/g, (_quoted: string, quote: string, inner: string, close: string) => {
+    return `${quote}${' '.repeat(inner.length)}${close}`;
+  });
+  assert(out.length === text.length, 'blankStrings: offsets are kept');
+  return out;
 }
 
 // A url() names a file or an element (`url(#add)`): nothing inside it is a colour or a size. Offsets are kept.

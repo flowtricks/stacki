@@ -8,7 +8,9 @@
 // Method: lint small stylesheets under the default rules and variations, then
 // check the static pass's style-block, inline-style and placeholder findings,
 // the site's launch findings, and the performance report's parser, score and
-// findings, each with a passing and a failing case.
+// findings, each with a passing and a failing case. The CSS a designer writes is
+// pinned too: upper-case units, a declaration after a nested rule, quoted strings
+// that spell units or hold a `;`, and colour functions built from a variable.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankVariables, lintCss, tokenVariables, variablesFor } from '#dist/shared/page/auditTokens.js';
@@ -250,4 +252,39 @@ test('only root and theme variables in stylesheets are offered as tokens; privat
 test('a url() is never a colour or a size, whatever its fragment or file name spells', () => {
   assert.deepEqual(kinds('.a { fill: url(#add); filter: url("a.svg#face"); background: url( \'(#bad).png\' ) #fff; }'), ['token-color:#fff']);
   assert.deepEqual(kinds('.a { mask: url(#bed), linear-gradient(#000, #111); }'), ['token-color:#000', 'token-color:#111']);
+});
+
+test('units are matched without case: 12PX is px and 2EM is em', () => {
+  assert.deepEqual(kinds('.a { padding: 12PX; gap: 2EM; color: #FFF; }'), ['token-value:12PX', 'token-value:2EM', 'token-color:#FFF']);
+  assert.deepEqual(kinds('.a { transform: translateX(10PX); }'), ['token-unit:10PX'], 'the px rule reads the unit, not its case');
+  assert.deepEqual(kinds('.a { gap: 2EM; }', { ...rules, allowedUnits: ['em'] }), [], 'an allowed unit is allowed in any case');
+  assert.deepEqual(kinds('.a { border-width: 1PX; }'), [], 'one px is a hairline in any case');
+});
+
+test('a declaration after a nested rule is still read', () => {
+  assert.deepEqual(kinds('.a { &:hover { color: #fff; } padding: 12px; }'), ['token-color:#fff', 'token-value:12px']);
+  const [issue] = lintCss('.a { &:hover { color: red; } padding: 12px; }', rules);
+  assert.equal(issue?.selector, '.a', 'the declaration belongs to the outer rule');
+  assert.deepEqual(
+    kinds('.a { & .b { gap: 1rem } } .c:hover { margin: 2px }'),
+    ['token-value:1rem', 'token-value:2px'],
+    'a selector after } is never a declaration',
+  );
+});
+
+test('a quoted string is text: its units, colours, colons and semicolons are never values', () => {
+  assert.deepEqual(kinds('.a::before { content: "10px #fff"; }'), []);
+  assert.deepEqual(kinds(".a::before { content: 'a;b: 12px'; padding: 2em; }"), ['token-value:2em'], 'a ; inside a string ends nothing');
+  assert.deepEqual(kinds('.a { font-family: "Inter #1", sans-serif; margin: 12px; }'), ['token-value:12px']);
+  const [issue] = lintCss('.a { grid-template-areas: "a b"; padding: 12px "x"; }', rules);
+  assert.equal(issue?.value, '12px "x"', 'the finding shows the value as written, string and all');
+});
+
+test('a colour function built from a variable is not a raw colour, and is never shown cut down', () => {
+  assert.deepEqual(kinds('.a { color: rgb(var(--r) 0 0); background: rgb(0 0 0 / var(--alpha)); }'), []);
+  assert.deepEqual(
+    kinds('.a { color: RGB(0 0 0); border-color: var(--line, #ddd); }'),
+    ['token-color:RGB(0 0 0)'],
+    'upper case is a colour; a fallback is not',
+  );
 });
