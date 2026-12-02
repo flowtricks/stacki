@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/cmsSheet';
 
 export const messages = {
   'cmsSheet.link.credentials': 'Rimuovi nome utente e password dal link. Qui funzionano solo link pubblici.',
-  'cmsSheet.link.empty': 'Incolla un link a un foglio Google o a un file CSV.',
+  'cmsSheet.link.empty': 'Incolla un link a un Google Sheet o a un file CSV.',
   'cmsSheet.link.lookalike': 'Quell’indirizzo somiglia soltanto a Google Sheets. Copia il link da Condividi in Google Sheets.',
   'cmsSheet.link.notALink': 'Questo non è un indirizzo web completo. Controlla il link e incollalo di nuovo.',
   'cmsSheet.link.notASheet': 'È un link di Google, ma non a un foglio. Apri il foglio e copia il suo link.',
@@ -30,14 +30,14 @@ export const messages = {
   'cmsSheet.settings.columnsInSheet': 'Le colonne di questa collezione arrivano dal foglio. Modificale lì, poi aggiorna.',
   'cmsSheet.step.csvLink': 'File CSV su {host}',
   'cmsSheet.step.firstTab': 'Prima scheda',
-  'cmsSheet.step.googleSheet': 'Foglio Google',
+  'cmsSheet.step.googleSheet': 'Google Sheet', // same
   'cmsSheet.step.link': 'Link', // same
   'cmsSheet.step.linkPlaceholder': 'Incolla un link di Google Sheets o CSV',
   'cmsSheet.step.linkTip':
     'Condividi il foglio con “Chiunque abbia il link” (lettore), oppure pubblicalo sul web, poi incolla il suo link. Funziona anche qualsiasi link CSV pubblico. Solo dati pubblici: niente accesso, niente chiavi.',
   'cmsSheet.step.load': 'Carica',
   'cmsSheet.step.loadAgain': 'Carica di nuovo',
-  'cmsSheet.step.publishedSheet': 'Foglio Google pubblicato',
+  'cmsSheet.step.publishedSheet': 'Google Sheet pubblicato',
   'cmsSheet.step.snapshot': 'Salva una copia nel progetto',
   'cmsSheet.step.snapshotTip':
     'Conserva le righe in {file}, così il tuo sito si compila anche quando il foglio non è raggiungibile. Stacki aggiorna la copia a ogni aggiornamento.',

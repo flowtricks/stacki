@@ -67,11 +67,14 @@ default.
 
 ## Refresh, cache and Studio
 
+The limit, the "Not updated" state and the saved-copy fallback are shared by every web source: `docs/cms-sources.md`.
+
 - Refresh (Desktop): safeFetch, the rows file rewritten (snapshot when kept, else the preview cache), the dev
-  server asked to reload the `stacki-feed` loader. At most once per 30 s per source; a failure keeps the rows and
-  toasts the reason.
+  server asked to reload the `stacki-feed` loader. At most once per 30 s per source; a failure keeps the rows, marks
+  them stale (a note beside the rows file) and toasts the reason.
 - Studio: the same handlers with no network. It lists the posts its snapshot holds; the feed step, Refresh and
-  Replace link are not offered, and a direct request is refused with "Feeds are fetched in Stacki Desktop".
+  Replace link are off, and a direct request is refused with "Works in Stacki Desktop" (`cmsSources.web.desktopOnly`,
+  the sentence every web source uses).
 
 ## Decisions taken here
 

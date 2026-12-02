@@ -8,7 +8,7 @@ import { assert } from '../../shared/core/assert';
 import { parseValidationResult, parseContentConfig, parseSampleEntry, parseSampleValue } from '../app/mainValidation';
 import { resolveImport } from '../content/cmsRefs';
 import { readContentConfig, runCollectionParser, validateEntry } from '../content/contentConfig';
-import { safeFetch } from '../lib/safeFetch/safeFetch';
+import type { SafeFetch } from '../lib/safeFetch/safeFetch';
 import { listEntriesSliced, writeEntry, countEntriesSliced, coveredPathsSliced } from '../content/contentEntries';
 import { createSliceClock } from '../lib/slicedWork';
 import { planRename, applyRename } from '../content/contentRefs';
@@ -31,6 +31,9 @@ export interface ContentPreview {
   readonly devUrlOf?: (projectPath: string) => string | undefined;
   /** Fetching feeds for a project's feed sources: Desktop only. Studio's server passes none and shows saved posts. */
   readonly feedNetwork?: ((projectPath: string) => FeedNetwork) | undefined;
+  /** The guarded fetch a sheet source's preview and Refresh use: Desktop only. Studio's server passes none, so it never
+   *  reaches the web and shows each sheet's saved rows (plan decision 7). */
+  readonly sheetFetch?: SafeFetch | undefined;
 }
 
 export function registerContentHandlers(host: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>, preview: ContentPreview): void {
@@ -52,7 +55,7 @@ function registerContentRemoteHandlers(
       readConfig: async () => parseContentConfig(await readContentConfig(projectPath)),
       trash: (file) => shell.trashItem(file),
       runParser: (collection, text) => runCollectionParser(projectPath, { collection, text }),
-      sheetFetch: safeFetch,
+      sheetFetch: preview.sheetFetch,
       refreshDevServer: (loaders) => refreshDevLoaders(preview.devUrlOf?.(projectPath), loaders),
       feedNetwork: preview.feedNetwork?.(projectPath),
     });

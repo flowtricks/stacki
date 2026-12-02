@@ -12,7 +12,9 @@ Callers today:
 | Packages screen registry client (docs/packages.md) | `electron/project/packages/registryClient.ts` | `json` | `public` |
 | RSS/Atom feed source (docs/cms-sources-feed.md) | `electron/content/sources/feed/feedFetch.ts` | `feed` | `public` |
 
-The other CMS data sources (Google Sheet or CSV link, REST API) use it too, with `reach: 'public'`.
+The three web CMS sources (docs/cms-sources.md) call it too, with `reach: 'public'`: the Google Sheet or CSV link
+(`electron/content/sources/sheet/sheetFetch.ts`), the REST API (`electron/content/sources/rest/restFetch.ts`) and the feed
+above. Their generated loaders run in the site, not through safeFetch (see the end of this page).
 
 A link someone pasted is hostile until proven otherwise: in hosted Studio the server shares a machine and network
 with other services, and on Desktop a link can point at a router, a cloud metadata service or a developer's own

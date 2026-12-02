@@ -2,6 +2,7 @@
 
 Stage S4 of the CMS data-sources plan. A web address that returns JSON becomes a **read-only** content collection:
 the site's build fetches it with a loader Stacki writes into the project, and Stacki's CMS table shows the same rows.
+Index and the Refresh, stale and saved-copy rules every web source shares: `docs/cms-sources.md`.
 Facts it builds on: `docs/cms-sources-astro-facts.md`. Wire shapes: `docs/contracts.md`, "CMS sources: an API that
 returns JSON". Guarded fetch: `docs/safe-fetch.md`.
 

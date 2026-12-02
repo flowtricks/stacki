@@ -1,5 +1,6 @@
 # CMS sources: Astro facts (stage S0)
 
+This page records what was true when the design was made; the sources that followed are described in `docs/cms-sources.md`.
 Verified facts the CMS data-sources plan (CSV/TSV file, Sheet link, REST, RSS) builds on.
 Every row below was checked by a real run unless the "How" column says "source read".
 Why this page exists: Astro's loader and env APIs differ across majors, and several of the
@@ -103,7 +104,7 @@ export function tableFile(fileName: string, options: TableOptions) {
 | Custom loader in dev | Runs once at dev start; an API change does **not** show until refreshed | Dev + `curl` | 5, 6, 7 |
 | `refreshContent` | Given to integrations in `astro:server:setup`; `refreshContent({ loaders: ['stacki-rest'] })` re-runs only loaders with that `name` and the page shows new data on the next request. No args = every loader | Dev + request log | 5.0.0 (source), 5, 6, 7 |
 | Separate `astro sync` while dev runs | **No effect** on the dev server (it writes the build store, dev reads `.astro/`) | Dev + `curl` | 5, 6, 7 |
-| Stacki today | `electron/preview/markerConfig.ts` already adds `POST /__avb/refresh` → `refreshContent({ context: { source: 'stacki' } })` (all loaders) | Source read | — |
+| Stacki today | `electron/preview/markerConfig.ts` adds `POST /__avb/refresh`. It first refreshed every loader; it now takes an optional `{ "loaders": ["stacki-rest"] }` (at most 16 names of 64 characters, body up to 4 KB) and passes it to `refreshContent`, so one source's Refresh does not refetch the others. No body: every loader, as before | Source read | — |
 
 ## 4. What `getCollection` returns, and what Stacki's scan sees
 
@@ -122,19 +123,19 @@ What Stacki's scan reports for the same fixture (Stacki's `readContentConfig` + 
 | `teamStrict` (wrapper) | `kind: 'file', parser: true` (tag survives the spread) | 3 rows / exit 1 past the cap |
 | `products` (custom) | `kind: 'custom', name: 'stacki-rest'`, read-only, 0 entries, reason "built by a loader in this project" | 2 or 3 rows |
 
-**Exact gaps** (feed into R1/R2):
+**Exact gaps** (found at S0; the Status column was checked against the code after the sources merged):
 
-| # | Gap | Where |
-|---|---|---|
-| G1 | The `file()` stub keeps only `parser: true`; a `source` descriptor on the parser function is lost, so Stacki cannot tell its own CSV parser from anyone else's | `electron/content/workers/stubAstroLoaders.mjs` `file()` |
-| G2 | A custom loader is described as `{ kind: 'custom', name }`; any `source` descriptor on the loader object is dropped | `electron/content/workers/introspect.mjs` `describeLoader` |
-| G3 | `.csv` entries are read by Stacki's line-based CSV: a multi-line cell becomes two records (4 vs 3) | `electron/content/formats/csv.ts`, `contentEntries.ts` `fileEntries` |
-| G4 | Array ids: Stacki uses `id` (strings only) else the **row index**; Astro uses `(id ?? slug).toString()`. Mismatch for slug-only and numeric ids, CSV and JSON alike | `contentEntries.ts` `locateRecords` |
-| G5 | A parser that throws: Stacki lists editable rows while the build has none | `contentEntries.ts` (never runs the parser) |
-| G6 | Custom-loader collections: `listEntries` returns none with the "built by a loader" reason; `astroRemoteService.ts` `inFiles()` drops `custom`, so they never reach the CMS table; `content:collections` counts 0; the loop picker lists the name and schema fields, entries only via the dev server's `/__avb/data` | `contentEntries.ts`, `astroRemoteService.ts`, `electron/handlers/contentHandlers.ts` |
-| G7 | The config reader cannot evaluate top-level `import.meta.env` or a static `astro:env/*` import (`astro:*` is external) | `electron/content/contentConfig.ts` bundling |
-| G8 | `/__avb/refresh` refreshes every loader; it should accept loader names so one source refresh does not refetch all remotes | `electron/preview/markerConfig.ts` |
-| G9 | Config file search order differs: Stacki tries `.ts` first, Astro `.mjs` first (only matters with two config files). Stacki also reads `src/content/config.*`, which 6/7 refuse | `contentConfig.ts` `CONFIG_FILES` |
+| # | Gap | Where | Status |
+|---|---|---|---|
+| G1 | The `file()` stub keeps only `parser: true`; a `source` descriptor on the parser function is lost, so Stacki cannot tell its own CSV parser from anyone else's | `electron/content/workers/stubAstroLoaders.mjs` `file()` | Closed: Stacki's own parser is recognised by its marker line and `source` descriptor (`cmsSources/loaderRecognition.ts`) |
+| G2 | A custom loader is described as `{ kind: 'custom', name }`; any `source` descriptor on the loader object is dropped | `electron/content/workers/introspect.mjs` `describeLoader` | Closed: the descriptor of a custom loader is read (`loaderRecognition.ts`), so `stacki-sheet`, `stacki-rest` and `stacki-feed` are known sources |
+| G3 | `.csv` entries are read by Stacki's line-based CSV: a multi-line cell becomes two records (4 vs 3) | `electron/content/formats/csv.ts`, `contentEntries.ts` `fileEntries` | Closed for a CSV source Stacki added: its rows are read with the codec its loader uses (`sources/csvTable.ts`). Another project's own `.csv` collection still goes through the line-based reader |
+| G4 | Array ids: Stacki uses `id` (strings only) else the **row index**; Astro uses `(id ?? slug).toString()`. Mismatch for slug-only and numeric ids, CSV and JSON alike | `contentEntries.ts` `locateRecords` | Not changed here: for a collection Stacki did not add, ids still follow the old rule. A source Stacki added lists the ids its loader makes |
+| G5 | A parser that throws: Stacki lists editable rows while the build has none | `contentEntries.ts` (never runs the parser) | Closed for a CSV source Stacki added (a file the codec refuses is read-only with the reason). Not changed for another project's parser |
+| G6 | Custom-loader collections: `listEntries` returns none with the "built by a loader" reason; `astroRemoteService.ts` `inFiles()` drops `custom`, so they never reach the CMS table; `content:collections` counts 0; the loop picker lists the name and schema fields, entries only via the dev server's `/__avb/data` | `contentEntries.ts`, `astroRemoteService.ts`, `electron/handlers/contentHandlers.ts` | Closed for Stacki's own sources: the table lists the cache or saved copy (`sheetListing.ts`, `restRowsOf`, `feedRowsOf`). Another project's custom loader still lists nothing |
+| G7 | The config reader cannot evaluate top-level `import.meta.env` or a static `astro:env/*` import (`astro:*` is external) | `electron/content/contentConfig.ts` bundling | Avoided by design: generated loaders read `import.meta.env[name]` inside `load()` only, and the config reader never runs `load()` |
+| G8 | `/__avb/refresh` refreshes every loader; it should accept loader names so one source refresh does not refetch all remotes | `electron/preview/markerConfig.ts` | Closed: `/__avb/refresh` accepts loader names (see the "Stacki today" row in section 3) |
+| G9 | Config file search order differs: Stacki tries `.ts` first, Astro `.mjs` first (only matters with two config files). Stacki also reads `src/content/config.*`, which 6/7 refuse | `contentConfig.ts` `CONFIG_FILES` | Not changed here |
 
 ## 5. Astro version differences
 
@@ -153,8 +154,7 @@ What Stacki's scan reports for the same fixture (Stacki's `readContentConfig` + 
 **Older Astro (< 5):** refuse. Add-source rows are disabled with the tooltip **"Needs Astro 5 or later."**
 No fallback path. Why: 4.16 `file()` takes no options (JSON only), the content layer is behind
 `experimental.contentLayer`, and `refreshContent` does not exist (4.16.19 tarball, source read).
-The version comes from the project's installed `astro/package.json` (today `astroMajor` in
-`electron/content/pageTemplatePlan.ts`, moving to `astroVersion.ts` per R7).
+The version comes from the project's installed `astro/package.json` (`electron/content/sources/astroInstalled.ts`).
 
 ## Fixtures
 
