@@ -2,6 +2,7 @@ import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } 
 import type { FontCatalog } from '../properties/fonts/fontCatalog';
 import type { FontSample } from '../properties/fonts/fontChanges';
 import type { SiteChanged, SitePlan, SiteResult, SiteSettingsState, SiteSource } from '../properties/siteSettings/siteSettingsContract';
+import type { LiteralChanged, LiteralPlan, SettingTrace, TraceResult } from '../properties/settingTrace/settingTraceContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
 import type { ConfigChanged, ConfigOptionsState, ConfigPlan, ConfigResult, ConfigSource } from '../properties/configOptions/configOptionsContract';
 import type { JobStatus, PackageDetails, PackageFlag, PackagesPlan, PackagesResult, PackagesState, SearchHit } from '../properties/packages/packagesContract';
@@ -823,6 +824,10 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'redirects:revert': RedirectsResult<RedirectsChanged>;
   readonly 'redirects:readSource': RedirectsResult<RedirectsSource>;
   readonly 'redirects:saveSource': RedirectsResult<RedirectsChanged>;
+  readonly 'trace:read': TraceResult<SettingTrace>;
+  readonly 'trace:preview': TraceResult<LiteralPlan>;
+  readonly 'trace:change': TraceResult<LiteralChanged>;
+  readonly 'trace:revert': TraceResult<LiteralChanged>;
   readonly 'config:read': ConfigResult<ConfigOptionsState>;
   readonly 'config:preview': ConfigResult<ConfigPlan>;
   readonly 'config:change': ConfigResult<ConfigChanged>;

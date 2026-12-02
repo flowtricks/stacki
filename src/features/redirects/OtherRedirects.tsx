@@ -3,6 +3,7 @@
 import type { OtherRedirects as Other } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { BracesIcon } from '../../ui/Icons';
+import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
 import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
 import { RedirectRow } from './RedirectRow';
 import { OTHER_SOURCE_KEYS } from './redirectsText';
@@ -11,6 +12,7 @@ const SHOWN_MAX = 20;
 
 export function OtherRedirects({ others, openFile }: { readonly others: readonly Other[]; readonly openFile: ((file: string) => void) | undefined }) {
   const translate = useTranslate();
+  const openSetting = useOpenSetting();
   return (
     <>
       {others.map((other) => (
@@ -20,7 +22,12 @@ export function OtherRedirects({ others, openFile }: { readonly others: readonly
           help={translate(OTHER_SOURCE_KEYS[other.source].help, { file: other.file })}
           action={
             openFile === undefined ? undefined : (
-              <button type="button" className="redirects-open" onClick={() => openFile(other.file)}>
+              <button
+                type="button"
+                className="redirects-open"
+                // astro.config's rules open at their own lines; another file opens at its top.
+                onClick={() => (other.source === 'astro-config' ? openSetting(['redirects'], () => openFile(other.file)) : openFile(other.file))}
+              >
                 <BracesIcon size={12} />
                 {translate('redirects.openCode')}
               </button>

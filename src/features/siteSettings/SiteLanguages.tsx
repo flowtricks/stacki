@@ -4,7 +4,7 @@
 // the default, and turning languages off takes the setup out. Pages are never created, moved or translated here.
 // Custom routing and per-domain setups stay in code (one read-only row).
 import { useEffect, useState } from 'react';
-import { parseFieldValue, type SiteChange, type SiteFieldView } from '../../../shared/properties/siteSettings/siteSettingsContract';
+import { fieldSpec, parseFieldValue, type SiteChange, type SiteFieldView } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
@@ -115,7 +115,9 @@ export function SiteLanguages({
         label={label}
         help={codeStateHelp(translate, byCode, help)}
         attributes={{ 'data-field': 'i18nLocales', 'data-state': byCode.state }}
-        control={<CodeStateValue written={byCode.state === 'unsupported' ? byCode.written : undefined} openCode={openCode} />}
+        control={
+          <CodeStateValue path={fieldSpec(byCode.field).path} written={byCode.state === 'unsupported' ? byCode.written : undefined} openCode={openCode} />
+        }
       />
     ) : undefined;
   }

@@ -103,6 +103,19 @@ export function settingAt(tree: ConfigTree | undefined, path: ConfigPath): PathS
  * written decides it. Shown to people ("Set in code" and the `{}` view); never parsed again or rewritten.
  */
 export function sourceAt(tree: ConfigTree | undefined, path: ConfigPath): string | undefined {
+  const deciding = decidingNodeAt(tree, path);
+  return tree === undefined || deciding === undefined ? undefined : deciding.node.getText(tree.source);
+}
+
+/**
+ * The node `sourceAt` shows, and how many segments of `path` it already passed: the property of the last
+ * segment (`passed` is the whole path), or the property or spread that stands in the way (fewer). Where a step
+ * is code (`vite: viteConfig`), the rest of the path is what remains to follow inside its value.
+ */
+export function decidingNodeAt(
+  tree: ConfigTree | undefined,
+  path: ConfigPath,
+): { readonly node: ts.ObjectLiteralElementLike; readonly passed: number } | undefined {
   checkPath(path);
   let object = tree?.options;
   if (tree === undefined || object === undefined) {
@@ -115,14 +128,15 @@ export function sourceAt(tree: ConfigTree | undefined, path: ConfigPath): string
     const after = property === undefined ? object.properties : object.properties.slice(object.properties.indexOf(property) + 1);
     const spread = after.find((each) => ts.isSpreadAssignment(each) || (each.name !== undefined && ts.isComputedPropertyName(each.name)));
     if (spread !== undefined) {
-      return spread.getText(tree.source);
+      return { node: spread, passed: index };
     }
     if (property === undefined) {
       return undefined;
     }
     const inner = ts.isPropertyAssignment(property) ? innermost(property.initializer) : undefined;
     if (index === path.length - 1 || inner === undefined || !ts.isObjectLiteralExpression(inner)) {
-      return property.getText(tree.source);
+      assert(index < path.length, 'A deciding property is on the path');
+      return { node: property, passed: index + 1 };
     }
     object = inner;
   }

@@ -50,9 +50,23 @@ export function SiteField(props: SiteFieldProps) {
   const attributes = { 'data-field': view.field, 'data-state': view.state };
   switch (view.state) {
     case 'code':
-      return <SettingsRow label={label} help={help} attributes={attributes} control={<CodeStateValue written={undefined} openCode={openCode} />} />;
+      return (
+        <SettingsRow
+          label={label}
+          help={help}
+          attributes={attributes}
+          control={<CodeStateValue path={fieldSpec(view.field).path} written={undefined} openCode={openCode} />}
+        />
+      );
     case 'unsupported':
-      return <SettingsRow label={label} help={help} attributes={attributes} control={<CodeStateValue written={view.written} openCode={openCode} />} />;
+      return (
+        <SettingsRow
+          label={label}
+          help={help}
+          attributes={attributes}
+          control={<CodeStateValue path={fieldSpec(view.field).path} written={view.written} openCode={openCode} />}
+        />
+      );
     case 'value':
     case 'unset':
       if (fieldSpec(view.field).kind === 'prefetch') {

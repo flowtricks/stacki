@@ -28,6 +28,7 @@ import { useCoreState } from './appLifecycle';
 import { useLifecycle } from './appNavigation';
 import { useNavigation } from './appHistory';
 import { useHistory } from './appNodeEdits';
+import type { CodeReveal } from '../../lib/codeReveal';
 import { useNodeEdits } from './appShortcuts';
 import {
   useShortcuts,
@@ -389,7 +390,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
   // opens astro.config and the content config this way.
   // With a line (an audit finding in a stylesheet), the window opens scrolled to it with it selected.
   const openProjectFile = useCallback(
-    async (rel: string, at?: { readonly line: number }) => {
+    async (rel: string, at?: CodeReveal) => {
       const projectPath = projectRef.current?.path;
       if (!projectPath) {
         return;
@@ -403,7 +404,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           title: rel,
           language: editorLanguageFor(rel),
           ...fileWindowIndentation(rel),
-          ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now() }),
+          ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now(), ...(at.lineLast === undefined ? {} : { revealLineLast: at.lineLast }) }),
         });
       } catch (error: unknown) {
         showToast(cleanError(error), 'error');

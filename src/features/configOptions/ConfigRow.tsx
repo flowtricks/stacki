@@ -15,6 +15,8 @@ import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
 import { BracesIcon, ResetIcon } from '../../ui/Icons';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
+import { SettingCodeValue } from '../../ui/settingTrace/SettingCodeValue';
+import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
 import { SettingsAction, SettingsChangedDot, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import { ChipsControl } from './ConfigChips';
 import { ChoiceControl, SuggestedTextControl, SwitchControl, TextControl, type ControlProps } from './ConfigControls';
@@ -82,7 +84,14 @@ function ownerAction(translate: Translator, props: ConfigRowProps): ReactNode {
     return <SettingsAction label={translate('config.openPackages')} onClick={() => props.openView('packages')} />;
   }
   const open = props.openCode;
-  return open === undefined || props.row.view.state === 'unset' ? undefined : <SettingsAction label={translate('config.openCode')} onClick={open} />;
+  return open === undefined || props.row.view.state === 'unset' ? undefined : <OpenOptionAction path={props.row.option.path} openCode={open} />;
+}
+
+/** "Open as code" at the option's own lines in astro.config (key through value), not the top of the file. */
+function OpenOptionAction({ path, openCode }: { readonly path: readonly string[]; readonly openCode: () => void }) {
+  const translate = useTranslate();
+  const openSetting = useOpenSetting();
+  return <SettingsAction label={translate('config.openCode')} onClick={() => openSetting(path, openCode)} />;
 }
 
 /** The control of an option the screen edits; a `code` option never reaches here (ConfigRow shows it read-only). */
@@ -118,10 +127,23 @@ function editor(props: ConfigRowProps, { disabled }: { readonly disabled: boolea
 }
 
 // The value of a row the screen only shows, in the control's place: the code as written, or "Not set".
-function shownValue(translate: Translator, row: ConfigRowModel): ReactNode {
-  const { view } = row;
+function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() => void) | undefined): ReactNode {
+  const { view, option } = row;
   if (view.state === 'unset') {
     return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
+  }
+  // Written as code: the value it really has and where it comes from (src/ui/settingTrace). The row's own action opens it.
+  if (view.state === 'code' && option.readOnly === undefined) {
+    return (
+      <SettingCodeValue
+        path={option.path}
+        fallback={oneLine(view.code)}
+        tone="code"
+        openLabel={translate('config.openCode')}
+        openCode={openCode}
+        openPlace="row"
+      />
+    );
   }
   return <SettingsReadOnly tone="code">{oneLine(view.code)}</SettingsReadOnly>;
 }
@@ -189,7 +211,7 @@ export function ConfigRow(props: ConfigRowProps) {
         controlKind: 'field',
       }
     : shownOnly
-      ? { control: shownValue(translate, props.row), controlKind: 'field' }
+      ? { control: shownValue(translate, props.row, props.openCode), controlKind: 'field' }
       : editor(props, { disabled: !props.editable || !supported });
   const listed = codeOn || !shownOnly ? undefined : readOnlyBelow(translate, props.row, props.state);
   return (

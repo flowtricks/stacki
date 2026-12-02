@@ -1096,6 +1096,35 @@ defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
   Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
 - **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
 
+## Settings: where a setting written as code comes from
+
+The "Set in code" rows of Settings > Site, Config and Redirects (and their `{}` / "Open as code") on Desktop.
+
+- **Contracts.** `shared/properties/settingTrace/settingTraceContract.ts` (requests, the trace's shape, the
+  secret-name rule), `settingTraceReplies.ts` (reply parsers; a reply carrying a secret's value is refused),
+  `settingTraceLimits.ts` (bounds: names followed, files read, file size, path depth, value and label lengths).
+- **Channels** (`electron/handlers/settingTraceHandlers.ts`), four: `trace:read { path }` (where astro.config
+  writes the setting, key through value, the names followed to its value and what it is), `trace:preview` and
+  `trace:change { site, value }` (one literal the trace found, replaced as one token), `trace:revert { token,
+  direction }`. Every payload names the open project (`assertInProject`); every reply is parsed in the renderer
+  (`src/ipc/settingTraceBridge.ts`).
+- **Reading.** `electron/project/settingTrace/`: astro.config and the files it imports are parsed as text by
+  TypeScript's parser, never run. Followed: `const` names, imports with relative or root paths (.ts/.mts/.js/.mjs
+  /.json, `with { type: 'json' }`), re-exports, namespace imports, keys of objects and items of lists written as
+  data, `process.env.NAME` / `import.meta.env.NAME` in the project's .env files. Not followed (a reason, never an
+  exception): calls, operators, templates with parts, `let`/`var`, destructuring, packages and path aliases,
+  cycles, chains past `hopsMax`, files past `sourceCharsMax`. An environment value whose name looks secret
+  (`secretLooking`) never leaves the main process.
+- **Writes.** A literal edit names the file, its digest, the token's offsets and the token as shown; the host
+  refuses `changed` if any differs, `not-literal` for anything but one string, number or boolean token in a project
+  script or JSON file (never a package or an .env file), and `invalid` for a value of another kind or a result that
+  does not read back. One step through `textSteps.ts`, 32 undo tokens kept.
+- **Permissions.** Every channel needs `code:edit`: a trace shows the project's code. Desktop passes it; the
+  screens offer the trace only where the role may open code (`SettingTraceContext`, given in
+  `src/app/shell/DesktopSettings.tsx`).
+- **Studio** has neither the screens nor the channels; the contract files reach it because the shared IPC types
+  import them, and the code window's reveal band (`src/ui/codeRevealFlash.ts`) is shared with its CodeEditor.
+
 ## Settings panel: Config
 
 Settings > Config (⌥J) on Desktop, behind `panel:config` (not in the client defaults). Feature map:

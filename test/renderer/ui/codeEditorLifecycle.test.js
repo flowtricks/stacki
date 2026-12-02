@@ -1,4 +1,4 @@
-// Goal: the shared CodeEditor reveals the requested line, marks component
+// Goal: the shared CodeEditor reveals the requested line (a cursor and a fading band), marks component
 // links, positions selected code on opening, reports clicks, and emits each
 // user edit exactly once — never echoing an external reload or an app undo.
 // Method: the component is bundled with esbuild, mounted into jsdom through
@@ -96,7 +96,12 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
     const view = EditorView.findFromDOM(document.querySelector('.cm-editor'));
     assert.ok(highlightingFor(view.state, [tags.keyword]), 'JavaScript keeps its syntax colors');
     assert.equal(view.state.selection.main.anchor, 4, 'initial reveal starts at the requested line');
-    assert.equal(view.state.selection.main.head, 7, 'and selects its text to the end of the line (the selection is the highlight)');
+    assert.equal(view.state.selection.main.head, 4, 'and leaves a cursor there, not a selection (the band is the highlight, and it fades)');
+    assert.deepEqual(
+      [...document.querySelectorAll('.cm-line.cm-reveal-flash')].map((line) => line.textContent),
+      ['two'],
+      'the revealed line is banded',
+    );
     assert.ok(document.querySelector('.cm-code-muted'), 'code outside the selected range is dimmed');
     assert.ok(document.querySelector('.cm-component-link'), 'component names receive link marks');
     view.posAtCoords = () => 1;
@@ -128,8 +133,8 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
     assert.equal(changes.length, 1, 'neither echoes as an edit');
     await render('external\nupdated\nsource');
     await render('external\nupdated\nsource', { revealLine: 3 });
-    assert.equal(view.state.selection.main.anchor, view.state.doc.line(3).from, 'a new reveal request still moves the selection');
-    assert.equal(view.state.selection.main.head, view.state.doc.line(3).to, 'to the end of the new line');
+    assert.equal(view.state.selection.main.anchor, view.state.doc.line(3).from, 'a new reveal request still moves the cursor');
+    assert.equal(view.state.selection.main.empty, true, 'to the new line, selecting nothing');
     const astroSource = '<Heading tag="h1" maxWidth={17}>Find hope.</Heading>';
     const astroOptions = { revealLine: undefined, ranges: false, language: 'astro' };
     // Highlighting runs in the background and is bounded per line (Shiki's
