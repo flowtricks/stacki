@@ -6,12 +6,15 @@
 // Goal: in real layout at the Settings panel's width, the Site screen shows each setting in its state (a value set
 // by code is read-only with "Open as code", a plain one editable, one written another way shown as written), a
 // look-only role gets disabled controls and says why, and a change opens a review of the exact lines and example
-// addresses before anything is written. The screen is drawn as calm lists (docs/site-settings-screen.md): every
-// group heading and row has its Central icon, each row ends with the right control (dropdown, switch, small input, a
-// wide input for lists), help is a tip on the label (no info marks, no card per row, one shared fill per group), the
-// Hosting and add-ons rows use the same design (Page settings' mode words, the adapter's mark, counted variables,
-// quiet chips, one quiet line when empty), and the keyboard walks the rows in order, shows the focused row's tip and
-// turns a switch with Space. The Redirects screen lists the rules with their problems (a loop, a page
+// addresses before anything is written. The screen is drawn as calm, plain lists (docs/site-settings-screen.md):
+// three groups (Basics open; More options and Hosting folded), one distinct Central icon per group heading and none
+// on rows, help as the label's tip (no info marks, no cards, no fills), dropdowns showing the value in effect (never
+// "Default:", never cut short), a dot on changed settings, and one layout measured in Chromium: at 380px every field
+// control shares one left edge and one width under its label (a switch beside it), and from 560px labels and
+// controls are two aligned columns. A search leaves the matching rows (marked, folded groups opened, one quiet line
+// when nothing matches) and "Changed" leaves the changed ones. The Hosting rows read in Page settings' words with
+// the adapter's mark. The keyboard walks the rows in order, shows the focused row's tip and turns a switch with
+// Space. The Redirects screen lists the rules with their problems (a loop, a page
 // with no page behind it), says honestly that astro.config's redirects are forwarding pages, lists another hosting
 // file's rules read-only, and its add window reviews the change before saving. Nothing on these screens draws a
 // border (blocks are set apart by fills), and nothing scrolls sideways.
@@ -146,17 +149,53 @@ app.whenReady().then(async () => { try {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
     const box = selector === undefined ? undefined : await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()');
-    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG());
+    // A panel past the window's edge cannot be captured; the screenshots are a convenience, never a check.
+    try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + String(error)); }
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   await until('document.querySelectorAll("[data-site-screen]").length === 3 && document.querySelectorAll("[data-redirects-screen]").length === 2');
   await wait(300);
-  const screen = await js('(() => { const site = document.querySelector("[data-panel=site]"); const look = document.querySelector("[data-panel=site-look]"); const states = Object.fromEntries([...site.querySelectorAll("[data-field]")].map((f) => [f.dataset.field, f.dataset.state])); return { states, openCode: !!site.querySelector("[data-field=site] .settings-icon-action[data-presence=always]"), lookDisabled: [...look.querySelectorAll("input, .ui-switch")].every((e) => e.disabled), lookText: look.querySelector(".seo-chips").textContent, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()');
+  // Folded at first: More options and Hosting draw no rows until opened.
+  const folded = await js('(() => { const site = document.querySelector("[data-panel=site]"); return Object.fromEntries([...site.querySelectorAll("[data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length])); })()');
+  await js('document.querySelectorAll("[data-panel^=site] .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
+  // Panels keep their own widths (the page scrolls instead), so widening one never squeezes another.
+  await js('document.querySelectorAll("[data-panel]").forEach((p) => { p.style.flex = "0 0 auto"; })');
+  await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "380px"; p.style.flex = "0 0 auto"; })');
+  await wait(300);
+  const screen = await js('(() => { const site = document.querySelector("[data-panel=site]"); const look = document.querySelector("[data-panel=site-look]"); const states = Object.fromEntries([...site.querySelectorAll("[data-field]")].map((f) => [f.dataset.field, f.dataset.state])); return { states, openCode: !!site.querySelector("[data-field=site] .settings-read-only .settings-icon-action[data-presence=always]"), lookDisabled: [...look.querySelectorAll(".settings-row input, .ui-switch")].every((e) => e.disabled), lookText: look.querySelector("[data-site-source]").textContent, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()');
   await shot('site-settings', '[data-panel=site]');
   await shot('site-settings-look-only', '[data-panel=site-look]');
   await shot('site-settings-hosting', '[data-panel=site-hosting]');
-  const design = await js('(() => { const site = document.querySelector("[data-panel=site]"); const groups = [...site.querySelectorAll("[data-settings-group]")]; const rows = [...site.querySelectorAll(".settings-row:not([data-tone=follow])")]; const control = (field, selector) => !!site.querySelector("[data-field=" + field + "] " + selector); return { groups: groups.map((g) => g.dataset.settingsGroup), groupIcons: groups.filter((g) => g.querySelector(".settings-group-icon svg[data-central-icon]")).length, rowsWithoutIcon: rows.filter((r) => !r.querySelector(".settings-row-icon svg[data-central-icon]")).map((r) => r.textContent), rowsWithoutHelp: rows.filter((r) => !r.getAttribute("aria-describedby")).map((r) => r.textContent), infoMarks: site.querySelectorAll(".settings-info").length, cards: site.querySelectorAll(".site-field, .seo-card, .seo-section").length, rowFills: [...site.querySelectorAll(".settings-row")].filter((r) => getComputedStyle(r).backgroundColor !== "rgba(0, 0, 0, 0)").length, groupFills: groups.filter((g) => getComputedStyle(g.querySelector(".settings-group-body")).backgroundColor !== "rgba(0, 0, 0, 0)").length, controls: { choice: control("trailingSlash", ".settings-row-control .dd-trigger"), toggle: control("devToolbar", ".settings-row-control .ui-switch"), port: control("serverPort", ".settings-row-control input"), domains: control("imageDomains", ".settings-row-wide input"), codeChip: control("site", ".settings-row-control .settings-chip"), written: control("serverHost", ".settings-row-below .code-inline, .settings-row-below code"), strategy: !!site.querySelector("[data-part=prefetchStrategy] .dd-trigger") }, unsetQuiet: !!site.querySelector("[data-field=buildFormat] .dd-label.dim"), redirects: site.querySelector("[data-fact=redirects]").textContent }; })()');
-  const hosting = await js('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: h.querySelector("[data-fact=adapter] .settings-row-icon svg").dataset.centralIcon, env: text("env"), envChips: h.querySelectorAll("[data-fact=env] .settings-chip").length, addOns: h.querySelectorAll("[data-fact=integrations] .settings-row-below .settings-chip").length, packages: !!h.querySelector("[data-fact=integrations] .settings-row-control [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
+  const LAYOUT = '(() => { const site = document.querySelector("[data-panel=site]"); const box = (e) => e.getBoundingClientRect(); const fields = [...site.querySelectorAll(".settings-row[data-control=field]")]; const switches = [...site.querySelectorAll(".settings-row[data-control=switch]")]; return { fieldLefts: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], fieldWidths: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).width)))], labelLefts: [...new Set([...fields, ...switches].map((r) => Math.round(box(r.querySelector(".settings-row-label")).left)))], switchLefts: [...new Set(switches.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], switchesBeside: switches.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), fieldsBelow: fields.every((r) => box(r.querySelector(".settings-row-control")).top >= box(r.querySelector(".settings-row-head")).bottom - 1), fieldsBeside: fields.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8) }; })()';
+  const narrow = await js(LAYOUT);
+  const design = await js('(() => { const site = document.querySelector("[data-panel=site]"); const groups = [...site.querySelectorAll("[data-settings-group]")]; const rows = [...site.querySelectorAll(".settings-row[data-field], .settings-row[data-fact]")]; const control = (field, selector) => !!site.querySelector("[data-field=" + field + "] " + selector); return { groups: groups.map((g) => g.dataset.settingsGroup), groupIcons: [...new Set(groups.map((g) => { const icon = g.querySelector(".settings-group-icon svg[data-central-icon]"); return icon ? icon.dataset.centralIcon : ""; }))].filter(Boolean).length, rowIcons: site.querySelectorAll(".settings-row-label svg, .settings-row > svg").length, rowsWithoutHelp: rows.filter((r) => !r.getAttribute("aria-describedby")).map((r) => r.textContent), infoMarks: site.querySelectorAll(".settings-info").length, cards: site.querySelectorAll(".site-field, .seo-card, .seo-section").length, groupFills: groups.filter((g) => getComputedStyle(g.querySelector(".settings-group-body")).backgroundColor !== "rgba(0, 0, 0, 0)").length, rowFills: [...site.querySelectorAll(".settings-row")].filter((r) => getComputedStyle(r).backgroundColor !== "rgba(0, 0, 0, 0)").length, defaultPrefix: site.textContent.includes("Default:"), truncated: [...site.querySelectorAll(".dd-label")].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent), controls: { choice: control("trailingSlash", ".settings-row-control .dd-trigger"), toggle: control("devToolbar", ".settings-row-control .ui-switch"), port: control("serverPort", ".settings-row-control input"), domains: control("imageDomains", ".settings-row-control input"), codeValue: control("site", ".settings-row-control .settings-read-only[data-tone=quiet]"), written: control("serverHost", ".settings-row-control .settings-read-only[data-tone=code]"), strategy: !!site.querySelector("[data-part=prefetchStrategy] .dd-trigger") }, defaultShown: site.querySelector("[data-field=buildFormat] .dd-label").textContent, changedDot: control("trailingSlash", ".settings-changed-dot"), unchangedDot: control("buildFormat", ".settings-changed-dot"), redirects: site.querySelector("[data-fact=redirects]").textContent }; })()');
+  await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "720px"; p.style.flex = "0 0 auto"; })');
+  await wait(300);
+  const wide = await js(LAYOUT);
+  await shot('site-settings-wide', '[data-panel=site]');
+  await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "380px"; p.style.flex = "0 0 auto"; })');
+  await wait(300);
+  const hosting = await js('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: h.querySelector("[data-fact=adapter] .settings-read-only-lead svg").dataset.centralIcon, env: text("env"), addOns: text("integrations"), packages: !!h.querySelector("[data-fact=integrations] .settings-row-actions [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
+  // Finding a setting: a search leaves the matching rows, marks the match and opens a folded group that holds one.
+  await js('document.querySelector("[data-panel=site] [data-settings-group=more] .settings-group-fold").click()');
+  await wait(100);
+  await type('[data-panel=site] .site-search input', 'slash');
+  await wait(150);
+  const searchSlash = await js('(() => { const site = document.querySelector("[data-panel=site]"); return { rows: [...site.querySelectorAll(".settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact), mark: [...site.querySelectorAll("mark.settings-match")].map((m) => m.textContent), groups: [...site.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup) }; })()');
+  await type('[data-panel=site] .site-search input', 'port');
+  await wait(150);
+  const searchPort = await js('[...document.querySelectorAll("[data-panel=site] .settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact)');
+  await type('[data-panel=site] .site-search input', 'zzzz');
+  await wait(150);
+  const searchNone = await js('document.querySelector("[data-panel=site] .site-no-match") && document.querySelector("[data-panel=site] .site-no-match").textContent');
+  await type('[data-panel=site] .site-search input', '');
+  await wait(150);
+  await js('document.querySelector("[data-panel=site] .site-changed-filter").click()');
+  await wait(150);
+  const changedOnly = await js('[...document.querySelectorAll("[data-panel=site] .settings-row[data-field]")].map((r) => r.dataset.state)');
+  await js('document.querySelector("[data-panel=site] .site-changed-filter").click()');
+  await js('document.querySelector("[data-panel=site] [data-settings-group=more] .settings-group-fold").click()');
+  await wait(200);
   // The label's tip: a resting pointer on "Ending slash" shows its explanation.
   const labelBox = await js('(() => { const r = document.querySelector("[data-panel=site] [data-field=trailingSlash] .settings-help-anchor").getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
   win.webContents.sendInputEvent({ type: 'mouseMove', x: labelBox.x, y: labelBox.y });
@@ -208,7 +247,7 @@ app.whenReady().then(async () => { try {
   await wait(600);
   await shot('redirects-review', '.redirects-dialog');
   const redirectBorders = await js('[...document.querySelectorAll("[data-redirects-screen] *, .redirects-dialog-body *")].filter((e) => !e.closest("button, input, .dd-trigger, .u-segmented")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  console.log('RESULT ' + JSON.stringify({ screen, design, hosting, hoverTip, walk, order, focusTip, spaceReview, review, siteBorders, redirects, redirectReview, redirectBorders }));
+  console.log('RESULT ' + JSON.stringify({ folded, narrow, wide, searchSlash, searchPort, searchNone, changedOnly, screen, design, hosting, hoverTip, walk, order, focusTip, spaceReview, review, siteBorders, redirects, redirectReview, redirectBorders }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -277,26 +316,62 @@ app.whenReady().then(async () => { try {
       check('a plain setting is editable', states.trailingSlash === 'value' && states.prefetch === 'value', JSON.stringify(states));
       check('a host name is shown as written', states.serverHost === 'unsupported', JSON.stringify(states));
       check('a setting not written is Astro’s default', states.base === 'unset' && states.devToolbar === 'unset', JSON.stringify(states));
-      const design = seen.design;
       check(
-        'every group is there, the hosting one last',
-        JSON.stringify(design.groups) === JSON.stringify(['address', 'urls', 'languages', 'images', 'speed', 'preview', 'security', 'hosting']),
-        JSON.stringify(design.groups),
+        'More options and Hosting start folded, Basics open',
+        seen.folded.basics.startsWith('true:') && seen.folded.more === 'false:0' && seen.folded.hosting === 'false:0',
+        JSON.stringify(seen.folded),
       );
-      check('every group heading has its icon', design.groupIcons === design.groups.length, String(design.groupIcons));
-      check('every row has its icon', design.rowsWithoutIcon.length === 0, JSON.stringify(design.rowsWithoutIcon));
+      const design = seen.design;
+      check('three groups in order of need', JSON.stringify(design.groups) === JSON.stringify(['basics', 'more', 'hosting']), JSON.stringify(design.groups));
+      check('each group heading has its own distinct icon', design.groupIcons === design.groups.length, String(design.groupIcons));
+      check('rows carry no icons', design.rowIcons === 0, String(design.rowIcons));
       check('every row carries its explanation as a tip', design.rowsWithoutHelp.length === 0, JSON.stringify(design.rowsWithoutHelp));
       check('no info mark is drawn', design.infoMarks === 0, String(design.infoMarks));
-      check('no card per setting', design.cards === 0, String(design.cards));
+      check('no card per setting or group', design.cards === 0 && design.groupFills === 0, JSON.stringify([design.cards, design.groupFills]));
       check('rows are not filled one by one', design.rowFills === 0, String(design.rowFills));
-      check('each group shares one fill', design.groupFills === design.groups.length, String(design.groupFills));
+      check('no dropdown reads "Default:"', !design.defaultPrefix);
+      check('no dropdown value is cut short at 380px', design.truncated.length === 0, JSON.stringify(design.truncated));
+      check('a setting not written shows the value in effect as plain words', design.defaultShown === 'Folders (about/index.html)', design.defaultShown);
+      check('a changed setting is marked, an unchanged one is not', design.changedDot && !design.unchangedDot, JSON.stringify(design));
       check(
-        'each row ends with the right control',
+        'each row has the right control',
         Object.values(design.controls).every((present) => present === true),
         JSON.stringify(design.controls),
       );
-      check('a setting not written shows Astro’s default quietly', design.unsetQuiet);
       check('the redirects row counts and opens', design.redirects.includes('4 in astro.config') && design.redirects.includes('Open'), design.redirects);
+      const narrow = seen.narrow;
+      check('at 380px every control shares one left edge', narrow.fieldLefts.length === 1, JSON.stringify(narrow));
+      check('at 380px every control has one width', narrow.fieldWidths.length === 1, JSON.stringify(narrow));
+      check(
+        'at 380px labels share one left edge, the controls’ own',
+        narrow.labelLefts.length === 1 && narrow.labelLefts[0] === narrow.fieldLefts[0],
+        JSON.stringify(narrow),
+      );
+      check('at 380px a field sits under its label, a switch beside it', narrow.fieldsBelow && narrow.switchesBeside, JSON.stringify(narrow));
+      const wide = seen.wide;
+      check(
+        'wide, labels and controls are two aligned columns',
+        wide.fieldsBeside &&
+          wide.fieldLefts.length === 1 &&
+          wide.fieldWidths.length === 1 &&
+          wide.switchLefts.length === 1 &&
+          wide.switchLefts[0] === wide.fieldLefts[0],
+        JSON.stringify(wide),
+      );
+      check('a search leaves the matching rows', JSON.stringify(seen.searchSlash.rows) === JSON.stringify(['trailingSlash']), JSON.stringify(seen.searchSlash));
+      check('…marks the match', JSON.stringify(seen.searchSlash.mark) === JSON.stringify(['slash']), JSON.stringify(seen.searchSlash));
+      check(
+        '…and shows only the groups that hold one',
+        JSON.stringify(seen.searchSlash.groups) === JSON.stringify(['basics']),
+        JSON.stringify(seen.searchSlash),
+      );
+      check('a match inside a folded group opens it', seen.searchPort.includes('serverPort'), JSON.stringify(seen.searchPort));
+      check('no match is one quiet line', seen.searchNone === 'No settings match', String(seen.searchNone));
+      check(
+        '"Changed" leaves only changed settings',
+        seen.changedOnly.length > 0 && seen.changedOnly.every((state) => state === 'value'),
+        JSON.stringify(seen.changedOnly),
+      );
       const hosting = seen.hosting;
       check('the hosting mode reads in Page settings’ words', hosting.output.includes('Build on each visit (SSR)'), hosting.output);
       check(
@@ -304,8 +379,8 @@ app.whenReady().then(async () => { try {
         hosting.adapterIcon === 'brand-vercel' && hosting.adapter.includes('@astrojs/vercel'),
         JSON.stringify(hosting),
       );
-      check('declared variables are counted and named', hosting.env.includes('2 declared') && hosting.envChips === 2, JSON.stringify(hosting));
-      check('add-ons are quiet chips with the way to Packages', hosting.addOns === 1 && hosting.packages, JSON.stringify(hosting));
+      check('declared variables are named', hosting.env.includes('PUBLIC_API_URL') && hosting.env.includes('2 declared'), JSON.stringify(hosting));
+      check('add-ons are listed with the way to Packages', hosting.addOns.includes('@astrojs/sitemap') && hosting.packages, JSON.stringify(hosting));
       check('no redirects is one quiet line', hosting.redirects.includes('None in astro.config') && hosting.paragraphs === 0, JSON.stringify(hosting));
       check('a resting pointer on a label shows its tip', typeof seen.hoverTip === 'string' && seen.hoverTip.length > 0, String(seen.hoverTip));
       const walked = seen.walk.filter((row) => row !== 'none' && row !== '');

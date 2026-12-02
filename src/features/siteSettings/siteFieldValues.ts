@@ -67,9 +67,3 @@ export function prefetchOf(mode: PrefetchMode, strategy: PrefetchStrategy | unde
 export function isPrefetch(value: SiteValue): value is PrefetchValue {
   return typeof value === 'boolean' || (typeof value === 'object' && !Array.isArray(value));
 }
-
-/** How a typed setting's input sits in its row: small at the line's end, or wide (beside or under the label). */
-export function inputWidthOf(view: SiteFieldView): 'small' | 'wide' {
-  const kind = fieldSpec(view.field).kind;
-  return kind === 'port' || kind === 'basePath' || kind === 'locale' ? 'small' : 'wide';
-}
