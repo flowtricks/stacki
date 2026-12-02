@@ -11,7 +11,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
-const { revealPathOf, treePaths, IMPORTS_SECTION } = loadRenderer('src/features/props/dataPickerReveal.ts');
+const { revealPathOf, treePaths } = loadRenderer('src/features/props/dataPickerReveal.ts');
+const { IMPORTS_PART } = loadRenderer('src/editor/dataParts.ts');
 const { withImportRoots, pickerTree, IMPORT_ROWS_MAX } = loadRenderer('src/features/props/pickerImports.ts');
 const { pagesOfPath, isSourceSection, sectionHeading } = loadRenderer('src/features/props/dataPickerModel.ts');
 const { chipValueOfNode } = loadRenderer('src/ui/chipKind/chipScope.ts');
@@ -45,7 +46,7 @@ const TREE = [
   { path: 'species', key: 'species', kind: 'list', preview: '5 items', section: 'frontmatter', children: undefined },
   { path: 'heading', key: 'heading', kind: 'string', preview: '', section: 'props', children: undefined },
   { path: 'item', key: 'item', kind: 'object', preview: '', section: 'loop', children: [leaf('item.title')] },
-  { path: 'inline1', key: 'inline1', kind: 'image', preview: 'inline-1.webp', section: IMPORTS_SECTION, children: undefined },
+  { path: 'inline1', key: 'inline1', kind: 'image', preview: 'inline-1.webp', section: 'frontmatter', part: IMPORTS_PART, children: undefined },
 ];
 
 test('a plain path reveals the row it names, however it is written', () => {
@@ -128,13 +129,13 @@ test('image imports become rows after the frontmatter, before the groups the fil
   ];
   const out = withImportRoots(tree, imports);
   assert.deepEqual(
-    out.map((node) => [node.path, node.section]),
+    out.map((node) => [node.path, node.section, node.part]),
     [
-      ['heading', 'props'],
-      ['title', 'frontmatter'],
-      ['inline1', IMPORTS_SECTION],
-      ['hero', IMPORTS_SECTION],
-      ['blog', 'collections'],
+      ['heading', 'props', undefined],
+      ['title', 'frontmatter', undefined],
+      ['inline1', 'frontmatter', IMPORTS_PART],
+      ['hero', 'frontmatter', IMPORTS_PART],
+      ['blog', 'collections', undefined],
     ],
     'components, ?raw text, named and type imports, unnamed ones and taken names are left out',
   );
@@ -142,8 +143,7 @@ test('image imports become rows after the frontmatter, before the groups the fil
   assert.equal(inline1.kind, 'image');
   assert.equal(inline1.preview, 'inline-1.webp', 'the file it reads, as the value');
   assert.equal(inline1.children, undefined);
-  assert.equal(isSourceSection(IMPORTS_SECTION), false, 'the file reads its imports already');
-  assert.equal(sectionHeading(IMPORTS_SECTION, undefined), 'Imports');
+  assert.equal(isSourceSection(inline1.section), false, 'the file reads its imports already');
   // Without a source group, the imports end the list.
   assert.deepEqual(
     withImportRoots(tree.slice(0, 2), imports.slice(0, 1)).map((node) => node.path),
@@ -164,10 +164,10 @@ test('pickerTree lists the frontmatter, then its image imports', () => {
     imports: [{ name: 'inline1', path: '@/assets/inline-1.webp' }],
   });
   assert.deepEqual(
-    tree.map((node) => [node.path, node.section]),
+    tree.map((node) => [node.path, node.section, node.part]),
     [
-      ['species', 'frontmatter'],
-      ['inline1', IMPORTS_SECTION],
+      ['species', 'frontmatter', undefined],
+      ['inline1', 'frontmatter', IMPORTS_PART],
     ],
   );
   assert.deepEqual(pickerTree(undefined), []);

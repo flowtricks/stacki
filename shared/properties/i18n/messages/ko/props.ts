@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': '코드',
   'props.dataPicker.section.collections': '콘텐츠 컬렉션',
   'props.dataPicker.section.imports': '가져오기',
+  'props.dataPicker.section.importedFiles': '가져온 파일',
+  'props.dataPicker.section.projectFiles': '프로젝트 데이터(가져오지 않음)',
+  'props.dataPicker.section.projectFilesHint': '이 페이지가 아직 가져오지 않은 이 프로젝트의 데이터 파일입니다. 하나를 선택하면 해당 import가 추가됩니다.',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} prop',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

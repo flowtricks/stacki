@@ -5,6 +5,7 @@
 import { toRecord, toArray } from '../../shared/core/record';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import { englishText, messageRef, type MessageKey, type Translator, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
+import type { FrontmatterPart } from './dataParts';
 import { isImageMetadata } from './imageValue';
 import { parseDeclarations, firstObjectIn, objectEntries, kindOf, parseDestructures, referenceCallIn } from './dataSource';
 
@@ -336,6 +337,11 @@ export interface TreeNode {
   image?: string;
   /** The module an imported image is read from (`../assets/hero.webp`): the picker draws its picture in the row's icon. */
   importSpec?: string;
+  /**
+   * The part of its group a root is listed under: `imports` for the file's asset imports, `imported-files` for the data
+   * and code modules it imports (dataParts.ts). A root with none is the file's own variable or function.
+   */
+  part?: FrontmatterPart;
 }
 
 // A web address that names an image by its extension, or Sanity's image CDN.

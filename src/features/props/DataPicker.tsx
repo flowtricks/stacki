@@ -13,7 +13,6 @@ import {
   entryPath,
   dataFileOfSection,
   isComponentSection,
-  isSourceSection,
   PROJECT_DATA_SECTION,
   sectionHeads,
   missingLabel,
@@ -34,7 +33,9 @@ import { chipValueOfNode } from '../../ui/chipKind/chipScope';
 import { useAssetEntries } from '../../ui/AssetField';
 import { ImportedImageContext, ImportedThumb, type ImportedImageSite } from '../../ui/importedImage';
 import { IMPORT_PICTURE_ROWS_MAX, rowMayDrawPicture } from '../../ui/importedImagePicture';
-import { IMPORTS_SECTION, revealPathOf } from './dataPickerReveal';
+import { revealPathOf } from './dataPickerReveal';
+import type { FrontmatterPart } from '../../editor/dataParts';
+import { PROJECT_FILES_GROUP, foldKeysOf, orderFrontmatterParts, partContext, partHeading, rootCountOf, slotOf, startOpenKeys } from './dataPickerParts';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
 
@@ -197,6 +198,8 @@ export interface PickerNode {
   readonly image?: string;
   /** The module an imported image is read from; the row's icon becomes the picture. */
   readonly importSpec?: string;
+  /** The part of its group the root is listed under (dataParts.ts): the frontmatter's Imports or Imported files. */
+  readonly part?: FrontmatterPart;
 }
 export interface DataPickerProps {
   readonly tree?: readonly PickerNode[] | undefined;
@@ -321,9 +324,18 @@ function DataPickerResults({
         <div className="dp-list" ref={listRef}>
           {/* Search uses full paths because the flattened rows lose their parents. */}
           {matches ? (
-            matches.map((match) => (
-              <DataRow key={match.node.path} node={match.node} depth={0} showPath root={match.root} state={state} onPick={onPick} onStepItem={onStepItem} />
-            ))
+            matches.map((match, index) => {
+              // A result keeps the part it lives in: "Frontmatter › Imports" is said where that part's results start.
+              const context = partContext(match.root, origin, translate);
+              const previous = matches[index - 1];
+              const heading = context !== undefined && (previous === undefined || partContext(previous.root, origin, translate) !== context);
+              return (
+                <React.Fragment key={match.node.path}>
+                  {heading && <DataSubsection heading={context} />}
+                  <DataRow node={match.node} depth={0} showPath root={match.root} state={state} onPick={onPick} onStepItem={onStepItem} />
+                </React.Fragment>
+              );
+            })
           ) : (
             <DataRoots nodes={tree} origin={origin} folding={folding} state={state} onPick={onPick} onStepItem={onStepItem} />
           )}
@@ -368,7 +380,7 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
   const [sections, setSections] = useState<ReadonlySet<string>>(() => sectionsHolding(rawTree ?? [], current));
   const [query, setQuery] = useState('');
   const [settingsKey, setSettingsKey] = useState<string | undefined>(undefined);
-  const tree = useMemo(() => withCurrent(rawTree ?? [], current, translate), [rawTree, current, translate]);
+  const tree = useMemo(() => orderFrontmatterParts(withCurrent(rawTree ?? [], current, translate)), [rawTree, current, translate]);
   // Which entry each list of entries shows: the one the binding names, else the first.
   const [pages, setPages] = useState<EntryPages>(() => pagesOfPath(current));
   const [open, setOpen] = useState(() => {
@@ -529,13 +541,15 @@ type PickerState = ReturnType<typeof useDataPicker>;
 interface RowProps {
   readonly node: PickerNode;
   readonly depth: number;
+  /** Extra left padding for a root inside a nested part of its group, carried down to its rows. */
+  readonly inset?: number;
   readonly showPath: boolean;
   readonly root: PickerNode | undefined;
   readonly state: PickerState;
   readonly onPick: DataPickerProps['onPick'];
   readonly onStepItem: DataPickerProps['onStepItem'];
 }
-function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: RowProps) {
+function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStepItem }: RowProps) {
   const translate = useTranslate();
   const translateRef = useTranslateRef();
   assert(depth <= LIMITS.treeDepthMax, 'DataPicker: render depth limit exceeded');
@@ -552,6 +566,7 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
     <React.Fragment key={node.path}>
       <DataTreeRow
         depth={depth}
+        inset={inset}
         label={showPath ? node.path : node.key}
         title={`${node.path} — ${node.unbindableRef !== undefined ? translateRef(node.unbindableRef) : (node.unbindable ?? treeKindLabel(node.kind, translate))}`}
         detail={node.detailRef !== undefined ? translateRef(node.detailRef) : node.detail}
@@ -592,20 +607,40 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
         (shown !== undefined ? (
           <>
             {shown.rows.map((child) => (
-              <DataRow key={child.path} node={child} depth={depth + 1} showPath={false} root={from} state={state} onPick={onPick} onStepItem={onStepItem} />
+              <DataRow
+                key={child.path}
+                node={child}
+                depth={depth + 1}
+                inset={inset}
+                showPath={false}
+                root={from}
+                state={state}
+                onPick={onPick}
+                onStepItem={onStepItem}
+              />
             ))}
             {shown.unread && (
-              <div className="dp-loading" style={{ paddingInlineStart: dataRowIndentPx(depth + 1) }}>
+              <div className="dp-loading" style={{ paddingInlineStart: dataRowIndentPx(depth + 1) + inset }}>
                 {translate('props.dataPicker.reading')}
               </div>
             )}
           </>
         ) : node.children?.length ? (
           node.children.map((child) => (
-            <DataRow key={child.path} node={child} depth={depth + 1} showPath={false} root={from} state={state} onPick={onPick} onStepItem={onStepItem} />
+            <DataRow
+              key={child.path}
+              node={child}
+              depth={depth + 1}
+              inset={inset}
+              showPath={false}
+              root={from}
+              state={state}
+              onPick={onPick}
+              onStepItem={onStepItem}
+            />
           ))
         ) : node.lazy ? (
-          <div className="dp-loading" style={{ paddingInlineStart: dataRowIndentPx(depth + 1) }}>
+          <div className="dp-loading" style={{ paddingInlineStart: dataRowIndentPx(depth + 1) + inset }}>
             {translate('props.dataPicker.reading')}
           </div>
         ) : undefined)}
@@ -686,13 +721,27 @@ function DataRoots({
 }) {
   const translate = useTranslate();
   let section: string | undefined;
+  let group: string | undefined;
+  let part: string | undefined;
   return (nodes || []).map((node) => {
-    const heads = node.section && node.section !== section ? sectionHeads(node.section, section, origin, translate) : [];
+    const slot = slotOf(node);
+    const previousSection = section;
+    const sectionChanged = node.section !== undefined && node.section !== section;
     section = node.section || section;
-    const folds = foldsSection(section, folding);
+    // A group's heading is drawn where the group starts. Every project data file shares one group.
+    const groupChanged = slot.group !== undefined && slot.group !== group;
+    const heads = groupChanged ? groupHeads(node, previousSection, origin, translate) : [];
+    if (sectionChanged || groupChanged) {
+      part = undefined;
+    }
+    group = slot.group ?? group;
+    const keys = foldKeysOf(node, folding);
     // A folded group's rows are not drawn at all, so nothing in it can be reached until it is opened.
-    const shown = !folds || (section !== undefined && state.sections.has(section));
-    const key = section;
+    const groupShown = keys.group === undefined || state.sections.has(keys.group);
+    const partChanged = slot.part !== undefined && slot.part !== part;
+    part = slot.part;
+    const partShown = keys.part === undefined || state.sections.has(keys.part);
+    const shown = groupShown && partShown;
     return (
       <React.Fragment key={`s:${node.path}`}>
         {heads.map((head) =>
@@ -704,38 +753,70 @@ function DataRoots({
               heading={head.heading}
               tone={isComponentSection(head.section, origin) ? 'component' : 'source'}
               icon={<SectionIcon section={head.section} />}
-              collapse={folds && key !== undefined ? { open: shown, onToggle: () => state.toggleSection(key) } : undefined}
+              collapse={keys.group === undefined ? undefined : { open: groupShown, onToggle: () => state.toggleSection(keys.group ?? '') }}
+              count={slot.group === PROJECT_FILES_GROUP ? rootCountOf(state.tree, PROJECT_FILES_GROUP) : undefined}
+              title={slot.group === PROJECT_FILES_GROUP ? translate('props.dataPicker.section.projectFilesHint') : undefined}
             />
           ),
         )}
-        {shown && <DataRow node={node} depth={0} showPath={false} root={undefined} state={state} onPick={onPick} onStepItem={onStepItem} />}
+        {groupShown && partChanged && slot.part !== undefined && (
+          <DataSection
+            key={`p:${slot.part}`}
+            nested
+            heading={partHeading(node, translate) ?? slot.part}
+            tone="source"
+            icon={slot.partKind === 'file' ? <FileIcon size={11} className="dp-section-icon" /> : undefined}
+            collapse={keys.part === undefined ? undefined : { open: partShown, onToggle: () => state.toggleSection(keys.part ?? '') }}
+            count={rootCountOf(state.tree, slot.part)}
+          />
+        )}
+        {shown && (
+          <DataRow
+            node={node}
+            depth={0}
+            inset={slot.part === undefined ? 0 : NESTED_INSET_PX}
+            showPath={false}
+            root={undefined}
+            state={state}
+            onPick={onPick}
+            onStepItem={onStepItem}
+          />
+        )}
       </React.Fragment>
     );
   });
 }
 
-export { isSourceSection } from './dataPickerModel';
+/** How far a root inside a nested part steps in from the group's own rows. */
+const NESTED_INSET_PX = 10;
 
-// Whether a group folds under its heading: the data the file does not read yet
-// (where the picker folds those), and the file's imports, which are quiet and
-// open only when they hold what the chip reads.
-function foldsSection(section: string | undefined, folding: 'folded' | 'open'): boolean {
-  if (section === IMPORTS_SECTION) {
-    return true;
+// The headings a group starts with. The project's unimported data files are one group under their own label,
+// whichever file a root is in; every other group is headed by where its data lives (dataPickerModel.ts).
+function groupHeads(node: PickerNode, section: string | undefined, origin: DataOrigin | undefined, translate: Translator): ReturnType<typeof sectionHeads> {
+  if (slotOf(node).group === PROJECT_FILES_GROUP) {
+    return [{ kind: 'group', heading: translate('props.dataPicker.section.projectFiles'), section: PROJECT_FILES_GROUP }];
   }
-  return folding === 'folded' && isSourceSection(section);
+  return node.section === undefined ? [] : sectionHeads(node.section, section, origin, translate);
 }
 
-// The source groups that hold the binding the picker opens on: its root's group.
+export { isSourceSection } from './dataPickerModel';
+
+// The groups and parts that hold the binding the picker opens on start open, and the frontmatter's imported
+// files start open because the page reads them already (dataPickerParts.ts).
 function sectionsHolding(tree: readonly PickerNode[], current: string | undefined): ReadonlySet<string> {
   const steps = current === undefined ? [] : [...ancestorsOf(current), current];
-  const sections = new Set<string>();
+  const sections = new Set<string>(startOpenKeys(tree));
   for (const node of tree) {
-    if (node.section !== undefined && foldsSection(node.section, 'folded') && steps.includes(node.path)) {
-      sections.add(node.section);
+    if (steps.includes(node.path)) {
+      const keys = foldKeysOf(node, 'folded');
+      for (const key of [keys.group, keys.part]) {
+        if (key !== undefined) {
+          sections.add(key);
+        }
+      }
     }
   }
-  assert(sections.size <= tree.length, 'sectionsHolding: one group per root at most');
+  assert(sections.size <= tree.length * 2 + 1, 'sectionsHolding: a group and a part per root at most');
   return sections;
 }
 
@@ -749,7 +830,7 @@ function SectionIcon({ section }: { readonly section: string | undefined }) {
   if (section === 'collections') {
     return <ContentCollectionIcon size={11} className="dp-section-icon" />;
   }
-  if (section === PROJECT_DATA_SECTION) {
+  if (section === PROJECT_DATA_SECTION || section === PROJECT_FILES_GROUP) {
     return <FileIcon size={11} className="dp-section-icon" />;
   }
   // A project data file is a file, marked as the Pages panel marks one; the

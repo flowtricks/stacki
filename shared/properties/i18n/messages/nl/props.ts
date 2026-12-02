@@ -228,6 +228,9 @@ export const messages = {
   'props.dataPicker.section.code': 'Code', // same
   'props.dataPicker.section.collections': 'Contentcollecties',
   'props.dataPicker.section.imports': 'Importen',
+  'props.dataPicker.section.importedFiles': 'Geïmporteerde bestanden',
+  'props.dataPicker.section.projectFiles': 'Projectdata (niet geïmporteerd)',
+  'props.dataPicker.section.projectFilesHint': 'Databestanden in dit project die deze pagina nog niet importeert. Een bestand kiezen voegt de import toe.',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter van {file}',
   'props.dataPicker.section.fileProps': 'Props van {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

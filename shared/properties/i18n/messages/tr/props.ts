@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': 'Kod',
   'props.dataPicker.section.collections': 'İçerik koleksiyonları',
   'props.dataPicker.section.imports': 'İçe aktarılanlar',
+  'props.dataPicker.section.importedFiles': 'İçe aktarılan dosyalar',
+  'props.dataPicker.section.projectFiles': 'Proje verileri (içe aktarılmadı)',
+  'props.dataPicker.section.projectFilesHint': 'Bu projedeki, bu sayfanın henüz içe aktarmadığı veri dosyaları. Birini seçmek içe aktarmasını ekler.',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter’ı',
   'props.dataPicker.section.fileProps': '{file} prop’ları',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

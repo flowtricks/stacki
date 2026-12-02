@@ -1,5 +1,6 @@
-// Goal: in the binding picker, groups of data the file does not read yet (a
-// project data file such as consts.ts, the content collections) fold under
+// Goal: in the binding picker, groups of data the file does not read yet (the
+// project's data files, one group "Project data (not imported)" with a part
+// per file such as consts.ts, and the content collections) fold under
 // their headings: closed by default, opened and closed by a click, Enter or
 // Space on the heading, which says so in aria-expanded; a search still reaches
 // into a folded group, and clearing it leaves each group as it was. Data in
@@ -64,6 +65,7 @@ const EXPORTS = dataFileExports([{ rel: 'consts.ts#*general', data: { SITE: { na
 const projectSources = projectSourceNodes({ exports: EXPORTS, config: undefined, style: { kind: 'alias' }, file: PAGE, frontmatter: '', imports: [] });
 const TREE = dataTree({ frontmatter: "const title = 'Home';", collections: [{ name: 'stats', count: 2 }], projectSources });
 
+const PROJECT = 'Project data (not imported)';
 const headings = () => [...document.querySelectorAll('.dp-section')];
 const heading = (text) => headings().find((element) => element.querySelector('.dp-section-heading')?.textContent === text);
 const rowPaths = () => [...document.querySelectorAll('.dp-row')].map((row) => row.getAttribute('title').split(' — ')[0]);
@@ -89,18 +91,22 @@ test('source groups start folded with a chevron; data in scope is open with none
   const root = await mount({ current: undefined });
   assert.equal(heading('index.astro frontmatter').querySelector('.dp-twist') ?? undefined, undefined, 'the frontmatter has no chevron');
   assert.equal(heading('index.astro frontmatter').hasAttribute('aria-expanded'), false);
-  for (const text of ['consts.ts', 'Content Collections']) {
+  for (const text of [PROJECT, 'Content Collections']) {
     assert.ok(heading(text).querySelector('.dp-twist'), `${text} has a chevron`);
     assert.equal(heading(text).getAttribute('aria-expanded'), 'false', `${text} starts closed`);
   }
+  assert.equal(heading('consts.ts'), undefined, 'a file is not listed until its group is open');
   assert.deepEqual(rowPaths(), ['title'], 'only data in scope is drawn');
   await act(async () => root.unmount());
 });
 
-test('a click, Enter or Space toggles a group, and only that group', async () => {
+test('a click, Enter or Space toggles a group or a file, and only that one', async () => {
   const root = await mount({ current: undefined });
+  await click(heading(PROJECT));
+  assert.equal(heading(PROJECT).getAttribute('aria-expanded'), 'true');
+  assert.equal(heading('consts.ts').getAttribute('aria-expanded'), 'false', 'each file is its own fold, closed at first');
+  assert.deepEqual(rowPaths(), ['title']);
   await click(heading('consts.ts'));
-  assert.equal(heading('consts.ts').getAttribute('aria-expanded'), 'true');
   assert.ok(heading('consts.ts').querySelector('.dp-twist.open'), 'the chevron turns as a row’s does');
   assert.deepEqual(rowPaths(), ['title', 'SITE'], 'the collections stay folded');
   await press(heading('consts.ts'), 'Enter');
@@ -117,32 +123,40 @@ test('a search reaches into folded groups, and clearing it leaves each group as 
   await click(heading('Content Collections'));
   await search('acme');
   assert.deepEqual(rowPaths(), ['SITE.name', 'SITE.url'], 'matches in a folded group are shown');
+  assert.ok(
+    [...document.querySelectorAll('.dp-subsection')].some((node) => node.textContent === `${PROJECT} › consts.ts`),
+    'the results keep the group and file they live in',
+  );
   await search('');
-  assert.equal(heading('consts.ts').getAttribute('aria-expanded'), 'false', 'still folded');
+  assert.equal(heading(PROJECT).getAttribute('aria-expanded'), 'false', 'still folded');
   assert.equal(heading('Content Collections').getAttribute('aria-expanded'), 'true', 'still open');
   await act(async () => root.unmount());
 });
 
 test('a picker opened on a binding inside a folded group opens that group; the Source picker folds nothing', async () => {
   const root = await mount({ current: 'SITE.name' });
-  assert.equal(heading('consts.ts').getAttribute('aria-expanded'), 'true');
+  assert.equal(heading(PROJECT).getAttribute('aria-expanded'), 'true');
+  assert.equal(heading('consts.ts').getAttribute('aria-expanded'), 'true', 'and the file holding it');
   assert.equal(heading('Content Collections').getAttribute('aria-expanded'), 'false');
   await act(async () => root.unmount());
   const open = await mount({ current: undefined, sources: 'open' });
+  assert.equal(heading(PROJECT).querySelector('.dp-twist') ?? undefined, undefined);
   assert.equal(heading('consts.ts').querySelector('.dp-twist') ?? undefined, undefined);
   assert.ok(rowPaths().includes('SITE'));
   await act(async () => open.unmount());
 });
 
-test('a data file is headed by the file icon; the collections keep Astro’s mark, never the CMS one', async () => {
+test('the project data group is headed by the file icon; the collections keep Astro’s mark, never the CMS one', async () => {
   const root = await mount({ current: undefined });
+  await click(heading(PROJECT));
   // Compared by drawing: the live DOM and static markup write the style attribute differently.
   const drawing = (html) => [...html.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]).join('|');
   const icon = (text) => drawing(heading(text).querySelector('.dp-section-icon').outerHTML);
   const markup = (Icon) => drawing(renderToStaticMarkup(React.createElement(Icon, { size: 11 })));
+  assert.equal(icon(PROJECT), markup(FileIcon));
   assert.equal(icon('consts.ts'), markup(FileIcon));
   assert.equal(icon('Content Collections'), markup(AstroIcon));
-  assert.notEqual(icon('consts.ts'), markup(CmsIcon));
+  assert.notEqual(icon(PROJECT), markup(CmsIcon));
   await act(async () => root.unmount());
 });
 

@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': 'कोड',
   'props.dataPicker.section.collections': 'कंटेंट कलेक्शन',
   'props.dataPicker.section.imports': 'इंपोर्ट',
+  'props.dataPicker.section.importedFiles': 'आयात की गई फ़ाइलें',
+  'props.dataPicker.section.projectFiles': 'प्रोजेक्ट डेटा (आयात नहीं किया गया)',
+  'props.dataPicker.section.projectFilesHint': 'इस प्रोजेक्ट की वे डेटा फ़ाइलें जिन्हें यह पेज अभी आयात नहीं करता। किसी एक को चुनने पर उसका आयात जुड़ जाता है।',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} प्रॉप',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

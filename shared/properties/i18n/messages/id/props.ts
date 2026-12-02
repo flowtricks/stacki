@@ -228,6 +228,9 @@ export const messages = {
   'props.dataPicker.section.code': 'Kode',
   'props.dataPicker.section.collections': 'Koleksi Konten',
   'props.dataPicker.section.imports': 'Impor',
+  'props.dataPicker.section.importedFiles': 'File yang diimpor',
+  'props.dataPicker.section.projectFiles': 'Data proyek (belum diimpor)',
+  'props.dataPicker.section.projectFilesHint': 'File data di proyek ini yang belum diimpor halaman ini. Memilih salah satunya menambahkan impornya.',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Prop {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

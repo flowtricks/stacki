@@ -258,10 +258,13 @@ test('the import and the binding are one gesture: one undo step with both change
   assert.equal(requests[1].tag, 'bound');
 });
 
-test('the picker heads each data file, shows no per-row frontmatter hint, and says what each pick needs', () => {
+test('the picker heads the project data group and each of its files, shows no per-row frontmatter hint, and says what each pick needs', () => {
   const { DataPicker, needOf } = loadPicker();
   const tree = dataTree({ frontmatter: "const title = 'Home';", collections: [{ name: 'stats', count: 2 }], projectSources: nodes({}) });
-  const markup = renderToStaticMarkup(React.createElement(DataPicker, { tree, current: undefined, origin: { file: PAGE, page: undefined }, onPick() {} }));
+  const markup = renderToStaticMarkup(
+    React.createElement(DataPicker, { tree, current: undefined, origin: { file: PAGE, page: undefined }, sources: 'open', onPick() {} }),
+  );
+  assert.match(markup, /dp-section-heading">Project data \(not imported\)</);
   assert.match(markup, /dp-section-heading">consts\.ts</);
   assert.match(markup, /dp-section-heading">data\/site-settings\.json</);
   assert.match(markup, /dp-section-heading">Content Collections</);

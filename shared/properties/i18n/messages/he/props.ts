@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': 'קוד',
   'props.dataPicker.section.collections': 'אוספי תוכן',
   'props.dataPicker.section.imports': 'ייבוא',
+  'props.dataPicker.section.importedFiles': 'קבצים מיובאים',
+  'props.dataPicker.section.projectFiles': 'נתוני הפרויקט (לא מיובאים)',
+  'props.dataPicker.section.projectFilesHint': 'קובצי נתונים בפרויקט הזה שהעמוד עדיין לא מייבא. בחירה באחד מהם מוסיפה את הייבוא שלו.',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter של {file}',
   'props.dataPicker.section.fileProps': 'Props של {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

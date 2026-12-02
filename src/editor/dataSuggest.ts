@@ -23,6 +23,7 @@ import {
 import { entrySampleKey, sampleAt, sampleKey, type TreeNode, sampleNode, literalNode, previewFields } from './dataSample';
 import { englishText, messageRef, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
 import { queriesInScope, namesInScope, type CollectionReader, type DataContext, type SchemaField, type ShapeMember, autoQueryName } from './dataScope';
+import { IMPORTED_FILES_PART } from './dataParts';
 import { loopSourcePath, parseLoopHead } from './loopSource';
 import { loopIndexesOfCopy } from './loopSelection';
 import type { LoopCopy } from './loopSelection';
@@ -481,7 +482,8 @@ function addImportNodes(
     const node = importNode(imp.name, imp, scope.importedValues[imp.name], scope.valueSamples[imp.name]);
     if (node !== undefined) {
       assert(node.path === imp.name, 'An import is named as the file names it');
-      addUnique(values, node, seen);
+      // Listed under the frontmatter's "Imported files", not among the file's own variables.
+      addUnique(values, { ...node, part: IMPORTED_FILES_PART }, seen);
     }
   }
   assert(values.length - before <= scope.imports.length, 'One node per import at most');
