@@ -9,7 +9,7 @@
 // drawn, so the document, a copy and a write-back are the CSS as written; and the "Show CSS chips in
 // code" setting removes them from an open editor at once and brings them back.
 // Method: the scanner (cssValueChips.ts) is checked on its own, over a stylesheet and over markup's
-// `<style>` blocks, with the negative space beside each positive: selectors with colons, comments,
+// `<style>` blocks and quoted `style` attributes (never its frontmatter, scripts or expressions), with the negative space beside each positive: selectors with colons, comments,
 // strings, unclosed calls, keywords no editor shows, a gradient the editor cannot hold, colours inside
 // comments, strings, urls and variable fallbacks, vendor prefixes and `!important`. Create chips are
 // checked as a declaration is typed (an empty value, an unfinished word, a declaration with no `;`
@@ -171,10 +171,21 @@ test('a reference inside a fallback is part of one chip, and a gradient inside a
   assert.deepEqual(summary(chips.cssValueChips(text, 'stylesheet')), ['variable:var(--a, var(--b))', 'variable:var(--bg, linear-gradient(red, blue))']);
 });
 
-test('markup has chips only inside its style blocks', () => {
+test('markup has chips only inside its style blocks and quoted style attributes', () => {
   const text =
     '<div style="gap: var(--a)">var(--b)</div>\n<style is:global>\n  .a { gap: var(--c) !important; }\n</style>\n<styles>.b { gap: var(--d); }</styles>';
-  assert.deepEqual(summary(chips.cssValueChips(text, 'markup')), ['variable:var(--c)']);
+  assert.deepEqual(summary(chips.cssValueChips(text, 'markup')), ['variable:var(--a)', 'variable:var(--c)']);
+  // A whole Astro component: frontmatter and script strings, an expression, `data-style` and text are not CSS.
+  const component = [
+    '---',
+    'const style = "gap: var(--front)";',
+    '---',
+    '<p data-style="gap: var(--data)" style={`gap: var(--expr)`}>style="gap: var(--text)"</p>',
+    '<span class="a" style=\'color: var(--single); width: 3rem\'></span>',
+    '<script>el.setAttribute("x", " style=\\"gap: var(--script)\\""); const style = "gap: var(--js)";</script>',
+    '<style>.b { gap: var(--block, 1rem); }</style>',
+  ].join('\n');
+  assert.deepEqual(summary(chips.cssValueChips(component, 'markup')), ['variable:var(--single)', 'variable:var(--block, 1rem)']);
   assert.deepEqual(chips.styleBlocks('<style>.a{}'), [{ from: 7, to: 11 }], 'an unclosed block runs to the end');
   assert.deepEqual(chips.styleBlocks('<p>no styles</p>'), []);
 });
@@ -698,6 +709,11 @@ test('every CSS code surface carries the chips', () => {
     'the CSS Code section',
   );
   assert.match(read('src/app/shell/AppPanes.tsx'), /useCodeChips\(codeChipTextOf\(codeWin\?\.language\)\)/, 'the code window: CSS files and <style> nodes');
+  // A file window's language is its file's own, so an .astro file is markup and its <style> blocks have chips.
+  const viewModel = read('src/app/state/appViewModel.ts');
+  assert.equal((viewModel.match(/language: editorLanguageFor\(/g) ?? []).length, 3, 'every file window opens in its file’s language');
+  assert.doesNotMatch(viewModel, /\? 'css' : 'javascript'/, 'no file window opens as JavaScript by default');
+  assert.match(read('studio/src/features/code/CodePopup.tsx'), /useCodeChips\(codeChipTextOf\(current\?\.language\)\)/, 'Studio’s code window');
   assert.match(read('src/app/shell/AppShell.tsx'), /useCodeChips\('markup'\)/, 'the page code panel’s <style> blocks');
   assert.match(read('src/app/settings/StyleTagSettings.tsx'), /useCodeChips\('markup'\)/, 'the style tag setting');
   for (const file of ['src/features/code/CodeWindow.tsx', 'src/features/code/CodePanel.tsx']) {

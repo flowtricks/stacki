@@ -17,6 +17,9 @@ import type { DataContext } from '../../editor/dataScope';
 import type { EditorNode } from '../../editor/pageView';
 import { templateCodeNamesIn } from '../../editor/templateCodeRow';
 import type { TagOption } from '../../features/props/propNodeEditors';
+// A file window opens in its file's own grammar, the Files editor's table: an `.astro` file is markup, so its
+// `<style>` blocks get the CSS chips (codeChipTextOf). Every file but a stylesheet once opened as JavaScript.
+import { editorLanguageFor } from '../../features/files/fileLanguage';
 import { codeWindowFor, fileWindowIndentation, FRONTMATTER_SUBJECT, type CodeSubject, type CodeWindowState } from '../../features/code/codeWindowTarget';
 import { toEditorPageState } from '../../editor/pageState';
 import { readDynamicPaths, readProjectAsset } from '../../ipc/appBridge';
@@ -317,7 +320,7 @@ export function useCodeWindow(
           kind: 'file',
           rel,
           title: name,
-          language: /\.css$/i.test(name) ? 'css' : 'javascript',
+          language: editorLanguageFor(name),
           ...fileWindowIndentation(rel),
         });
       } catch (error: unknown) {
@@ -370,7 +373,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           area: 'src',
           rel: symbol.rel,
           title: symbol.rel,
-          language: /\.css$/i.test(symbol.rel) ? 'css' : 'javascript',
+          language: editorLanguageFor(symbol.rel),
           ...fileWindowIndentation(symbol.rel),
           revealLine: symbol.line,
         });
@@ -398,7 +401,7 @@ export function useSymbolFile(coreState: ReturnType<typeof useCoreState>, pageOp
           area: 'src',
           rel,
           title: rel,
-          language: /\.css$/i.test(rel) ? 'css' : 'javascript',
+          language: editorLanguageFor(rel),
           ...fileWindowIndentation(rel),
           ...(at === undefined ? {} : { revealLine: at.line, revealSerial: Date.now() }),
         });

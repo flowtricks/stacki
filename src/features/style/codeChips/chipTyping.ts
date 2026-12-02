@@ -3,7 +3,7 @@ import { EditorView, ViewPlugin } from '@codemirror/view';
 import { assert } from '../../../../shared/core/assert';
 import { codeTypedVariableAt, type CodeTypedVariable } from '../model/codeVariableScope';
 import type { ProjectVariable } from '../model/webflow';
-import { styleBlocks, type CssChipRange, type CssChipText, type CssValueChip } from './cssValueChips';
+import { markupCssRegions, type CssChipRange, type CssChipText, type CssValueChip } from './cssValueChips';
 
 // Variables typed into a code window's CSS, and which references are drawn as purple chips.
 //
@@ -79,7 +79,7 @@ export function chipTypingExtension(handlersRef: { readonly current: ChipTypingH
 /**
  * The reference being typed at `caret` in `text` read as `kind`: `--`, `var(`, `var(--` or `var(--na`
  * in a declaration's value. Undefined in a selector, a property name (`--brand:` being declared), a
- * comment, a string, outside markup's `<style>` blocks, and for a bare `--` that starts a line, which
+ * comment, a string, outside markup's CSS (markupCssRegions.ts), and for a bare `--` that starts a line, which
  * is a custom property's name being typed even when the declaration above it has no `;` yet.
  */
 export function chipTypedVariableAt(text: string, kind: CssChipText, caret: number): CodeTypedVariable | undefined {
@@ -88,7 +88,7 @@ export function chipTypedVariableAt(text: string, kind: CssChipText, caret: numb
   if (caret > text.length) {
     return undefined;
   }
-  const region = kind === 'stylesheet' ? { from: 0, to: text.length } : styleBlocks(text).find((block) => block.from <= caret && caret <= block.to);
+  const region = kind === 'stylesheet' ? { from: 0, to: text.length } : markupCssRegions(text).find((block) => block.from <= caret && caret <= block.to);
   if (region === undefined) {
     return undefined;
   }
