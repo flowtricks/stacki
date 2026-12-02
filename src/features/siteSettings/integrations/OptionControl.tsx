@@ -1,9 +1,10 @@
 // One option of an add-on, as a small row: its name (friendly when integrationLook.ts knows it, else the key as
 // written) and its value. Plain data gets a real control (text, number, switch, a list of text as chips); each
 // control proposes an edit that replaces only that literal, reviewed first. Code is shown highlighted and read-only,
-// marked "Set in code", with its value when the file writes it plainly and `{}` to its line.
+// marked "Set in code", with the value the shared setting trace follows it to and `{}` to its lines.
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { IntegrationOption, OptionValue } from '../../../../shared/properties/siteIntegrations';
+import type { CodeReveal } from '../../../lib/codeReveal';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
 import { reportErrorToast } from '../../../ui/errorNotices';
@@ -18,7 +19,7 @@ export interface OptionControlProps {
   readonly packageName: string | undefined;
   /** Undefined when nothing may be changed here (the reason is the row's tip). */
   readonly propose: ((path: readonly string[], value: OptionValue) => void) | undefined;
-  readonly openAt: ((line: number) => void) | undefined;
+  readonly openAt: ((at: CodeReveal) => void) | undefined;
 }
 
 export function OptionControl(props: OptionControlProps) {
@@ -63,7 +64,12 @@ function OptionValueControl({ option, packageName, propose, openAt, label }: Opt
           )}
           <SettingsChip tip={translate('siteIntegrations.codeHelp')}>{translate('site.setInCode')}</SettingsChip>
           {openAt !== undefined && (
-            <SettingsIconAction label={translate('site.openCode')} icon={<BracesIcon size={12} />} presence="always" onClick={() => openAt(option.line)} />
+            <SettingsIconAction
+              label={translate('site.openCode')}
+              icon={<BracesIcon size={12} />}
+              presence="always"
+              onClick={() => openAt({ line: option.line, lineLast: option.lineLast })}
+            />
           )}
         </span>
       );

@@ -6,6 +6,7 @@
 // screen already read, as chips, never as a box that reads like a switched-off field.
 import type { OptionValue } from '../../../../shared/properties/siteIntegrations';
 import type { SiteSettingsState } from '../../../../shared/properties/siteSettings/siteSettingsContract';
+import type { CodeReveal } from '../../../lib/codeReveal';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { SiteIntegrationsHost } from '../../../lib/siteIntegrationsHost';
 import { BrandLogo } from '../../../ui/brandLogos/BrandLogo';
@@ -42,7 +43,8 @@ export function AddOnsRow({
   const integrations = useIntegrations(host, state.revision);
   const view = integrations.view;
   const file = view?.file;
-  const openAt = host?.openAt === undefined || file === undefined ? undefined : (line: number) => host.openAt?.(file, line);
+  // `{}` opens astro.config at the lines a block or option covers, banded the way every "open at a place" is.
+  const openAt = host?.openFile === undefined || file === undefined ? undefined : (at: CodeReveal) => host.openFile?.(file, at);
   const reason = lock ?? (host === undefined ? translate('siteHosting.unavailable') : undefined);
   const busy = integrations.review.kind !== 'none';
   const actions = <SettingsAction label={translate('site.facts.openPackages')} attributes={{ 'data-open': 'packages' }} onClick={onPackages} />;
@@ -95,7 +97,7 @@ export function AddOnsRow({
                           label={translate('site.openCode')}
                           icon={<BracesIcon size={12} />}
                           presence="hover"
-                          onClick={() => openAt(entry.line)}
+                          onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })}
                         />
                       )}
                       {editable && (

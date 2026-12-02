@@ -1,6 +1,6 @@
 // Settings > Site's Add-ons channels on Desktop: the `integrations` array read statically
-// (../project/siteSettings/integrationOptions.ts), the review of one edit (an option's literal, or an entry taken out),
-// and its write. The write goes through the page settings store as one undo step (`page:revertSettings`), as the
+// (../project/siteSettings/integrationOptions.ts, its code values followed by the shared setting trace through the
+// project's files), the review of one edit (an option's literal, or an entry taken out), and its write. The write goes through the page settings store as one undo step (`page:revertSettings`), as the
 // Hosting rows' does (siteHostingHandlers.ts). A package the person asked to remove goes last, after the config no
 // longer imports it, and only when it is one of the project's dependencies.
 import fs from 'node:fs';
@@ -13,6 +13,7 @@ import { desktopRenameWriter } from '../project/pageRenameDesktop';
 import { applyRelocationStep, type RelocationStore } from '../project/pageRelocationWrite';
 import { readRenderingConfig, stepOf } from '../project/rendering/renderingSteps';
 import { projectText, textDigest } from '../project/seo/seoFiles';
+import { projectTraceFiles } from '../project/settingTrace/settingTraceService';
 import { editIntegrations, readIntegrations } from '../project/siteSettings/integrationOptions';
 import type { MainHost } from './mainHost';
 import { desktopRemove, type PackageStep } from './siteHostingHandlers';
@@ -39,7 +40,7 @@ export function readIntegrationsView(root: string): IntegrationsView {
   if (config === undefined) {
     return { revision: textDigest(''), file: undefined, entries: [], more: 0 };
   }
-  const read = readIntegrations(config.text);
+  const read = readIntegrations(config, projectTraceFiles(root));
   return { revision: textDigest(config.text), file: config.file, entries: read.entries, more: read.more };
 }
 
@@ -49,7 +50,7 @@ export function planIntegration(root: string, edit: IntegrationEdit): Result<Int
   if (config === undefined) {
     return err({ code: 'no-config', ...described('siteHosting.error.noConfig') });
   }
-  const entry = readIntegrations(config.text).entries.find((each) => each.index === edit.index);
+  const entry = readIntegrations(config, projectTraceFiles(root)).entries.find((each) => each.index === edit.index);
   if (entry === undefined || !entry.direct) {
     return err({ code: 'not-direct', ...described('siteIntegrations.error.code') });
   }

@@ -137,6 +137,8 @@ app.whenReady().then(async () => { try {
   await js('(() => { const input = document.querySelector("[data-panel=server] [data-option=changefreq] input"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "daily"); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
   result.optionReview = await until('(() => { const d = document.querySelector("[data-integration-review]"); return d && d.querySelector(".source-lines-added") ? d.querySelector(".source-lines-added").textContent : undefined; })()');
   await cancel('.site-review-dialog');
+  // The add-on's {} action: astro.config opened at the block's lines, first through last, so the window bands all of them.
+  await js('(() => { document.querySelector("[data-panel=server] .site-addon-head button").click(); return true; })()');
   result.calls = await js('window.siteHostingCalls.slice()');
   result.borders = await js('[...document.querySelectorAll("[data-fact=integrations] *, [data-fact=output] *, [data-fact=adapter] *")].filter((e) => !e.closest("button, input, .dd-trigger")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
   console.log('RESULT ' + JSON.stringify(result));
@@ -239,6 +241,13 @@ app.whenReady().then(async () => { try {
         JSON.stringify(seen.optionReview),
       );
       const calls = seen.calls ?? [];
+      const opened = calls.find((call) => call.startsWith('open:'));
+      const lines = opened === undefined ? [] : opened.split(':').at(-1).split('-').map(Number);
+      check(
+        'the add-on’s {} opens astro.config at its lines, first through last',
+        opened !== undefined && opened.startsWith('open:astro.config.') && lines.length === 2 && lines[0] >= 1 && lines[1] > lines[0],
+        JSON.stringify(calls),
+      );
       check(
         'the option edit names its add-on and key',
         calls.some((call) => call.startsWith('planIntegration:') && call.includes('"changefreq"')),

@@ -1,8 +1,8 @@
 // Settings > Site's Add-ons rows: astro.config's `integrations` array read statically (parsed, never run) into one
 // entry per add-on with its options. An option written as plain data (text, a number, a switch, a list of text) can
 // be changed: the edit replaces only that literal, after a review, as one undo step. Anything else (a name, a
-// `settings.extraUrls`, a function) is code: shown highlighted and read-only, with its value when the file itself
-// says it plainly, and the way to the line in the code window. An entry can be taken out of the array; its package is
+// `settings.extraUrls`, a function) is code: shown highlighted and read-only, with its value when the shared setting
+// trace (electron/project/settingTrace/) can follow it to plain data, and the way to its lines in the code window. An entry can be taken out of the array; its package is
 // kept unless the person asks to remove it too. Installing an add-on stays in Packages.
 import { assert } from '../core/assert';
 import { boolean, count, digest, list, optional, record, text } from '../core/boundary';
@@ -35,8 +35,9 @@ export type IntegrationOption =
       readonly key: string;
       /** Keys from the options object down to this one. */
       readonly path: readonly string[];
-      /** 1-based line in the config. */
+      /** 1-based lines in the config, key through value. */
       readonly line: number;
+      readonly lineLast: number;
       readonly value: OptionValue;
     }
   | {
@@ -44,12 +45,20 @@ export type IntegrationOption =
       readonly key: string;
       readonly path: readonly string[];
       readonly line: number;
+      readonly lineLast: number;
       /** The expression as written (clipped). */
       readonly code: string;
-      /** Its value as JSON, when the config file itself writes it plainly (a top-level `const`); else undefined. */
+      /** Its value as JSON (clipped), when the setting trace follows it to data without running code; else undefined. */
       readonly resolved: string | undefined;
     }
-  | { readonly kind: 'group'; readonly key: string; readonly path: readonly string[]; readonly line: number; readonly options: readonly IntegrationOption[] };
+  | {
+      readonly kind: 'group';
+      readonly key: string;
+      readonly path: readonly string[];
+      readonly line: number;
+      readonly lineLast: number;
+      readonly options: readonly IntegrationOption[];
+    };
 
 export interface IntegrationEntry {
   /** Position in the `integrations` array; only a direct entry is changed. */
@@ -60,10 +69,12 @@ export interface IntegrationEntry {
   readonly name: string;
   /** A plain item of the array that Astro sees; false behind a condition or in an array built by code. */
   readonly direct: boolean;
+  /** 1-based lines of the item in the array. */
   readonly line: number;
+  readonly lineLast: number;
   readonly options: readonly IntegrationOption[];
   /** The call's first argument when it is not an options object written out (`sitemap(settings)`). */
-  readonly optionsCode: { readonly code: string; readonly line: number } | undefined;
+  readonly optionsCode: { readonly code: string; readonly line: number; readonly lineLast: number } | undefined;
 }
 
 export interface IntegrationsView {
@@ -134,6 +145,16 @@ function line(input: unknown): number {
   return value;
 }
 
+/** A first and last line, 1-based and inclusive. */
+function lines(value: Readonly<Record<string, unknown>>): { readonly line: number; readonly lineLast: number } {
+  const first = line(value['line']);
+  const last = line(value['lineLast']);
+  if (last < first) {
+    throw new Error('Integration: lines end on or after the first');
+  }
+  return { line: first, lineLast: last };
+}
+
 function boundedText(input: unknown, max: number): string {
   const value = text(input);
   if (value.length > max) {
@@ -165,7 +186,7 @@ export function parseOptionValue(input: unknown): OptionValue {
 function parseOption(input: unknown, depth: number): IntegrationOption {
   assert(depth <= SITE_INTEGRATIONS_LIMITS.depthMax, 'Integration option: nesting is bounded');
   const value = record(input);
-  const base = { key: key(value['key']), path: optionPath(value['path']), line: line(value['line']) };
+  const base = { key: key(value['key']), path: optionPath(value['path']), ...lines(value) };
   switch (value['kind']) {
     case 'value':
       return { kind: 'value', ...base, value: parseOptionValue(value['value']) };
@@ -203,12 +224,12 @@ function parseEntry(input: unknown): IntegrationEntry {
     packageName: optional(packageName)(value['packageName']),
     name: key(value['name']),
     direct: boolean(value['direct']),
-    line: line(value['line']),
+    ...lines(value),
     options: parseOptions(value['options'], 0),
     optionsCode:
       optionsCode === undefined
         ? undefined
-        : { code: boundedText(record(optionsCode)['code'], SITE_INTEGRATIONS_LIMITS.codeCharsMax), line: line(record(optionsCode)['line']) },
+        : { code: boundedText(record(optionsCode)['code'], SITE_INTEGRATIONS_LIMITS.codeCharsMax), ...lines(record(optionsCode)) },
   };
 }
 

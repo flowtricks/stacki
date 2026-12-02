@@ -87,7 +87,7 @@ function integrationsHost(): SiteIntegrationsHost {
       calls.push(`applyIntegration:${JSON.stringify(request)}`);
       return ok({ undo: 'step-2', packageRemoved: false });
     },
-    openAt: (file, line) => calls.push(`open:${file}:${line}`),
+    openFile: (file, at) => calls.push(`open:${file}:${at.line}-${at.lineLast ?? at.line}`),
   };
 }
 

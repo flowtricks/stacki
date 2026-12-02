@@ -67,7 +67,7 @@ export function DesktopSiteSettings({
       record: (step) => recordRef.current(step),
       notify: (message) => notifyRef.current(message),
       changed: () => listeners.forEach((listener) => listener()),
-      openAt: canOpen ? (file, line) => openRef.current?.(file, { line }) : undefined,
+      openFile: canOpen ? (file, at) => openRef.current?.(file, at) : undefined,
     });
     return {
       ...base,

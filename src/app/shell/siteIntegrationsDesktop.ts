@@ -1,8 +1,9 @@
 // Desktop's side of Settings > Site's Add-ons rows (src/lib/siteIntegrationsHost.ts): the add-ons read and edited
 // through main (src/ipc/siteIntegrationsBridge.ts), each write recorded on the app's undo as one entry (undone by
-// `page:revertSettings`, like the Hosting rows'), and an option's line opened in the code window.
+// `page:revertSettings`, like the Hosting rows'), and an option's lines opened and banded in the code window.
 import { revertPageSettings } from '../../ipc/pageSettingsBridge';
 import { applySiteIntegration, planSiteIntegration, readSiteIntegrations } from '../../ipc/siteIntegrationsBridge';
+import type { CodeReveal } from '../../lib/codeReveal';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { SiteIntegrationsHost } from '../../lib/siteIntegrationsHost';
 import type { SiteUndo } from '../../lib/siteSettingsHost';
@@ -15,7 +16,7 @@ export function desktopSiteIntegrationsHost(options: {
   readonly notify: (message: string) => void;
   /** Tells the Site screen to read the config again (after a write, an undo or a redo). */
   readonly changed: () => void;
-  readonly openAt: ((file: string, line: number) => void) | undefined;
+  readonly openFile: ((file: string, at: CodeReveal) => void) | undefined;
 }): SiteIntegrationsHost {
   const { projectPath, translate } = options;
   return {
@@ -44,6 +45,6 @@ export function desktopSiteIntegrationsHost(options: {
       options.changed();
       return applied;
     },
-    openAt: options.openAt,
+    openFile: options.openFile,
   };
 }

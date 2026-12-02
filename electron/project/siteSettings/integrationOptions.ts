@@ -3,8 +3,9 @@
 // when nothing else uses it). Every edit touches only the bytes it owns, is read back, and is refused (undefined)
 // when it cannot be confirmed. Generic config reading is ../astroConfig/configAst.ts; this file only knows add-ons.
 //
-// A value written as code is traced only inside this file and only as far as plain data goes: `settings.extraUrls`
-// resolves when `const settings = { extraUrls: [...] }` is a top-level declaration written as data.
+// A value written as code is traced by the shared setting trace (../settingTrace/traceResolve.ts), the same one
+// Settings rows use: names, imports, keys and .env files, never run. This file keeps only what is add-on specific:
+// which options are plain data Stacki may rewrite, and the shape the Add-ons rows read.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import { packageNameOf } from '../../../shared/properties/packages/packageNames';
@@ -15,18 +16,13 @@ import {
   type IntegrationOption,
   type OptionValue,
 } from '../../../shared/properties/siteIntegrations';
-import {
-  ASTRO_CONFIG_LIMITS,
-  effectiveProperty,
-  identifierUses,
-  literalOf,
-  propertyName,
-  readConfigTree,
-  type ConfigTree,
-  type Literal,
-} from '../astroConfig/configAst';
+import type { TraceValue } from '../../../shared/properties/settingTrace/settingTraceContract';
+import { effectiveProperty, identifierUses, literalOf, propertyName, readConfigTree, type ConfigTree } from '../astroConfig/configAst';
 import { applied, quoted, styleOf, type TextEdit } from '../astroConfig/configEdit';
 import { innermost } from '../astroConfig/configPaths';
+import { textDigest } from '../seo/seoFiles';
+import { traceExpression } from '../settingTrace/traceResolve';
+import { spanOf, type TraceFiles, type TraceModule } from '../settingTrace/traceModules';
 
 interface ArrayOf {
   readonly array: ts.ArrayLiteralExpression;
@@ -45,7 +41,18 @@ function integrationsArray(tree: ConfigTree): ArrayOf | undefined {
   return array !== undefined && ts.isArrayLiteralExpression(array) ? { array, effective: true } : undefined;
 }
 
-const lineOf = (tree: ConfigTree, node: ts.Node): number => tree.source.getLineAndCharacterOfPosition(node.getStart(tree.source)).line + 1;
+/** What reading the options needs: the config as a syntax tree and as the trace's module, and the project's files. */
+interface Reading {
+  readonly tree: ConfigTree;
+  readonly module: TraceModule;
+  readonly files: TraceFiles;
+}
+
+/** The lines a node covers, 1-based and inclusive: what `{}` opens and bands. */
+function linesOf(reading: Reading, node: ts.Node): { readonly line: number; readonly lineLast: number } {
+  const span = spanOf(reading.module, node);
+  return { line: span.line, lineLast: span.lineLast };
+}
 
 function clipped(code: string): string {
   const flat = code.replace(/\s+/g, ' ');
@@ -69,49 +76,37 @@ function optionValueOf(expression: ts.Expression): OptionValue | undefined {
   return undefined;
 }
 
-// A top-level `const name = <data>` of this file, followed through property names: the value a code option holds
-// when the file itself says it plainly. Undefined for anything else (an import, a function, a `let`).
-function resolvedOf(tree: ConfigTree, expression: ts.Expression): string | undefined {
-  const names: string[] = [];
-  let current = innermost(expression);
-  for (let depth = 0; depth < ASTRO_CONFIG_LIMITS.depthMax && ts.isPropertyAccessExpression(current); depth += 1) {
-    names.unshift(current.name.text);
-    current = innermost(current.expression);
-  }
-  if (!ts.isIdentifier(current)) {
+// The value code leads to, as the shared trace finds it: shown beside the code only when following it reached
+// somewhere else (a name, an import, a key), since code with no hop already shows its own value.
+function resolvedOf(reading: Reading, expression: ts.Expression): string | undefined {
+  const outcome = traceExpression(reading.files, reading.module, expression, [], textDigest);
+  if (outcome.hops.length === 0) {
     return undefined;
   }
-  const root = current.text;
-  let value: Literal | undefined;
-  for (const statement of tree.source.statements) {
-    if (!ts.isVariableStatement(statement) || (statement.declarationList.flags & ts.NodeFlags.Const) === 0) {
-      continue;
-    }
-    for (const declaration of statement.declarationList.declarations) {
-      if (ts.isIdentifier(declaration.name) && declaration.name.text === root && declaration.initializer !== undefined) {
-        value = literalOf(declaration.initializer)?.value;
-      }
-    }
-  }
-  for (const name of names) {
-    value = memberOf(value, name);
-  }
-  if (value === undefined) {
-    return undefined;
-  }
-  return clipped(JSON.stringify(value));
+  return shownOf(outcome.value);
 }
 
-// A plain object's own member; undefined for anything else.
-function memberOf(value: Literal | undefined, name: string): Literal | undefined {
-  if (value === undefined || typeof value !== 'object' || Array.isArray(value)) {
-    return undefined;
+function shownOf(value: TraceValue): string | undefined {
+  switch (value.kind) {
+    case 'literal':
+      return clipped(JSON.stringify(value.value));
+    case 'data':
+      return clipped(value.summary);
+    case 'env':
+      // Unset, or a name that looks secret: the trace sends no value, and the code already names the variable.
+      return value.value === undefined ? undefined : clipped(JSON.stringify(value.value));
+    case 'unresolved':
+      return undefined;
+    default: {
+      const exhaustive: never = value;
+      return exhaustive;
+    }
   }
-  return Object.entries(value).find(([key]) => key === name)?.[1];
 }
 
 // `take` counts every option read against the add-on's `optionsMax`, nested ones included; false once it is spent.
-function optionsOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, path: readonly string[], take: () => boolean): readonly IntegrationOption[] {
+function optionsOf(reading: Reading, object: ts.ObjectLiteralExpression, path: readonly string[], take: () => boolean): readonly IntegrationOption[] {
+  const tree = reading.tree;
   const depth = path.length;
   assert(depth < SITE_INTEGRATIONS_LIMITS.depthMax, 'Integration options: nesting is bounded');
   const found: IntegrationOption[] = [];
@@ -122,20 +117,21 @@ function optionsOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, path: r
     const name = propertyName(property);
     const key = name ?? clipped(property.getText(tree.source));
     const at = [...path, key.slice(0, SITE_INTEGRATIONS_LIMITS.keyCharsMax)];
-    const line = lineOf(tree, property);
-    // A spread, a method or a shorthand is code: shown as written.
+    const lines = linesOf(reading, property);
+    // A spread, a method or a shorthand is code: shown as written; a shorthand's name is traced like any other.
     if (name === undefined || !ts.isPropertyAssignment(property)) {
-      found.push({ kind: 'code', key: at.at(-1) ?? key, path: at, line, code: clipped(property.getText(tree.source)), resolved: undefined });
+      const resolved = ts.isShorthandPropertyAssignment(property) ? resolvedOf(reading, property.name) : undefined;
+      found.push({ kind: 'code', key: at.at(-1) ?? key, path: at, ...lines, code: clipped(property.getText(tree.source)), resolved });
       continue;
     }
     const initializer = innermost(property.initializer);
     const value = optionValueOf(initializer);
     if (value !== undefined) {
-      found.push({ kind: 'value', key: name, path: at, line, value });
+      found.push({ kind: 'value', key: name, path: at, ...lines, value });
     } else if (ts.isObjectLiteralExpression(initializer) && at.length < SITE_INTEGRATIONS_LIMITS.depthMax) {
-      found.push({ kind: 'group', key: name, path: at, line, options: optionsOf(tree, initializer, at, take) });
+      found.push({ kind: 'group', key: name, path: at, ...lines, options: optionsOf(reading, initializer, at, take) });
     } else {
-      found.push({ kind: 'code', key: name, path: at, line, code: clipped(initializer.getText(tree.source)), resolved: resolvedOf(tree, initializer) });
+      found.push({ kind: 'code', key: name, path: at, ...lines, code: clipped(initializer.getText(tree.source)), resolved: resolvedOf(reading, initializer) });
     }
   }
   return found;
@@ -152,13 +148,20 @@ function budgetOf(max: number): () => boolean {
   };
 }
 
-/** One entry per item of the written-out `integrations` array, at most `entriesMax`. */
-export function readIntegrations(text: string): { readonly entries: readonly IntegrationEntry[]; readonly more: number } {
-  const tree = readConfigTree(text);
+/**
+ * One entry per item of the written-out `integrations` array of `config` (its project-relative file and text), at
+ * most `entriesMax`. `files` is the project as the setting trace reads it, for the values code options lead to.
+ */
+export function readIntegrations(
+  config: { readonly file: string; readonly text: string },
+  files: TraceFiles,
+): { readonly entries: readonly IntegrationEntry[]; readonly more: number } {
+  const tree = readConfigTree(config.text);
   const found = tree === undefined ? undefined : integrationsArray(tree);
   if (tree === undefined || found === undefined) {
     return { entries: [], more: 0 };
   }
+  const reading: Reading = { tree, module: { file: config.file, text: config.text, source: tree.source, json: undefined }, files };
   const modules = new Map(tree.imports.map((each) => [each.local, each.module]));
   const entries: IntegrationEntry[] = [];
   const elements = found.array.elements.slice(0, SITE_INTEGRATIONS_LIMITS.entriesMax);
@@ -170,17 +173,17 @@ export function readIntegrations(text: string): { readonly entries: readonly Int
     const first = ts.isCallExpression(call) ? call.arguments[0] : undefined;
     const object = first === undefined ? undefined : innermost(first);
     const options =
-      object !== undefined && ts.isObjectLiteralExpression(object) ? optionsOf(tree, object, [], budgetOf(SITE_INTEGRATIONS_LIMITS.optionsMax)) : [];
+      object !== undefined && ts.isObjectLiteralExpression(object) ? optionsOf(reading, object, [], budgetOf(SITE_INTEGRATIONS_LIMITS.optionsMax)) : [];
     const optionsCode =
       first !== undefined && (object === undefined || !ts.isObjectLiteralExpression(object))
-        ? { code: clipped(first.getText(tree.source)), line: lineOf(tree, first) }
+        ? { code: clipped(first.getText(tree.source)), ...linesOf(reading, first) }
         : undefined;
     entries.push({
       index,
       packageName: module === undefined ? undefined : packageNameOf(module),
       name: name.slice(0, SITE_INTEGRATIONS_LIMITS.keyCharsMax),
       direct,
-      line: lineOf(tree, element),
+      ...linesOf(reading, element),
       options,
       optionsCode,
     });
