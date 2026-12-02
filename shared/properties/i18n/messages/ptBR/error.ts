@@ -43,9 +43,11 @@ export const messages = {
   'error.componentRename.same': 'Escolha outro nome ou outra pasta.',
   'error.componentRename.unreadable':
     '{file} menciona este componente mas não pode ser lido com segurança, então nada foi alterado. Corrija esse arquivo primeiro.',
+  'error.documents.changedWhileSaving': '{name} mudou em outro programa durante o salvamento, então sua alteração não foi gravada.',
   'error.documents.createFailed': 'Não foi possível criar {file}',
   'error.documents.createRaced': '{file} mudou enquanto era criado',
   'error.documents.exists': '{file} já existe',
+  'error.documents.fileInUse': 'Outro programa está usando {name}. Tente de novo em instantes.',
   'error.documents.flushFailed': '{file} foi salvo, mas a pasta não pôde ser sincronizada: {reason}',
   'error.documents.lockFailed': 'Não foi possível bloquear {file}: {reason}',
   'error.documents.lockHeld': '{file} está sendo salvo por outro programa',

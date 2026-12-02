@@ -42,9 +42,11 @@ export const messages = {
   'error.componentRename.same': 'Pilih nama atau folder yang berbeda.',
   'error.componentRename.unreadable':
     '{file} menyebut komponen ini tetapi tidak dapat dibaca dengan aman, jadi tidak ada yang diubah. Perbaiki file itu terlebih dahulu.',
+  'error.documents.changedWhileSaving': '{name} berubah di program lain saat disimpan, jadi perubahan Anda tidak ditulis.',
   'error.documents.createFailed': 'Tidak dapat membuat {file}',
   'error.documents.createRaced': '{file} berubah saat dibuat',
   'error.documents.exists': '{file} sudah ada',
+  'error.documents.fileInUse': 'Program lain sedang menggunakan {name}. Coba lagi sebentar lagi.',
   'error.documents.flushFailed': '{file} telah disimpan, tetapi foldernya tidak dapat di-flush: {reason}',
   'error.documents.lockFailed': 'Tidak dapat mengunci {file}: {reason}',
   'error.documents.lockHeld': '{file} sedang disimpan oleh program lain',
