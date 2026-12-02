@@ -2,8 +2,12 @@
 // options, attributes, code, a slot, or words. One mapping, read by a prop
 // field's label (PropFieldLabel.tsx) and by a conditional's property menu
 // (ConditionalValue.tsx), so a prop wears the same icon wherever it is named.
+// The kinds a chip can also show (words, a number, a switch, attributes, code)
+// come from the chips' own table (src/ui/chipKind/chipIcons.tsx), so a field's label
+// and a chip bound into it agree.
 
-import { BracesIcon, CodeIcon, ComponentPropertiesIcon, ElementSlotIcon, FieldNumberIcon, FieldSwitchIcon, VariableTextSizeIcon } from '../../ui/Icons';
+import { ComponentPropertiesIcon, ElementSlotIcon } from '../../ui/Icons';
+import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
 
 export function FieldTypeIcon({ type, name, size = 12 }: { readonly type: string; readonly name: string; readonly size?: number }) {
   // The type rides on the class too, so what an icon stands for can be read back.
@@ -12,20 +16,30 @@ export function FieldTypeIcon({ type, name, size = 12 }: { readonly type: string
     return <ElementSlotIcon size={size} className={className} />;
   }
   switch (type) {
-    case 'number':
-      return <FieldNumberIcon size={size} className={className} />;
-    case 'boolean':
-      return <FieldSwitchIcon size={size} className={className} />;
+    case 'number': {
+      const Icon = CHIP_KIND_ICONS.number;
+      return <Icon size={size} className={className} />;
+    }
+    case 'boolean': {
+      const Icon = CHIP_KIND_ICONS.boolean;
+      return <Icon size={size} className={className} />;
+    }
     case 'enum':
       return <ComponentPropertiesIcon size={size} className={className} />;
-    case 'attrs':
-      return <BracesIcon size={size} className={className} />;
+    case 'attrs': {
+      const Icon = CHIP_KIND_ICONS.object;
+      return <Icon size={size} className={className} />;
+    }
     case 'code':
-    case 'style':
-      return <CodeIcon size={size} className={className} />;
+    case 'style': {
+      const Icon = CHIP_KIND_ICONS.expression;
+      return <Icon size={size} className={className} />;
+    }
     case 'string':
-    case 'other':
-      return <VariableTextSizeIcon size={size} className={className} />;
+    case 'other': {
+      const Icon = CHIP_KIND_ICONS.text;
+      return <Icon size={size} className={className} />;
+    }
     default:
       return undefined;
   }
