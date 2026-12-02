@@ -41,6 +41,18 @@ export const SOURCE_REPOSITORY = 'flowtricks/stacki';
 export const CHECK_OPERATING_SYSTEMS = ['ubuntu-latest', 'macos-latest', 'windows-latest'] as const;
 export const REQUIRED_CHECK_JOBS = ['policy', ...CHECK_OPERATING_SYSTEMS.map((os) => `test (${os})` as const)] as const;
 
+// The events check.yml distinguishes for the desktop suites (D4): every platform on a push to main;
+// Linux and Windows on a pull request, where macOS is the queue and the slow job without carrying a
+// platform-specific verdict (dx-decisions.md D4).
+export const CHECK_EVENTS = ['pull_request', 'push'] as const;
+export type CheckEvent = (typeof CHECK_EVENTS)[number];
+export const PR_DESKTOP_OPERATING_SYSTEMS = ['ubuntu-latest', 'windows-latest'] as const;
+
+/** The platforms whose desktop suites run for an event. */
+export function shardOperatingSystemsFor(event: CheckEvent): readonly string[] {
+  return event === 'pull_request' ? PR_DESKTOP_OPERATING_SYSTEMS : CHECK_OPERATING_SYSTEMS;
+}
+
 // check.yml splits each platform's suites into this many shards (`npm test -- --shard=k/n`), and
 // one `test (<os>)` job per platform aggregates its shards. A run that has shard jobs must have all
 // of them green: the aggregate already checks this (checkShards.mts), and checking it here too
@@ -67,9 +79,18 @@ export function staticJobsFor(os: string): readonly string[] {
   return STATIC_CHECK_OPERATING_SYSTEMS.some((candidate) => candidate === os) ? [staticJobName(os)] : [];
 }
 
-// Studio's verify runs as its own job per platform (`npm test -- --checks=studio`).
+// Studio's verify runs as its own job per platform (`npm test -- --checks=studio`), on Linux and
+// Windows only (D3): no Studio suite asserts macOS behaviour outside a Chrome path this job never
+// runs, and the Windows suites cover the CRLF/win32 branches.
+export const STUDIO_OPERATING_SYSTEMS = ['ubuntu-latest', 'windows-latest'] as const;
+
 export function studioJobName(os: string): string {
   return `test studio (${os})`;
+}
+
+/** Studio's verify job a platform must have: none on macOS. */
+export function studioJobsFor(os: string): readonly string[] {
+  return STUDIO_OPERATING_SYSTEMS.some((candidate) => candidate === os) ? [studioJobName(os)] : [];
 }
 
 // The files a release bump rewrites, from the one manifest prepare.mts writes them from.
@@ -247,7 +268,7 @@ function shardProblems(jobs: readonly CheckJob[]): readonly string[] {
         problems.push(`${job.name}: ${job.conclusion ?? job.status}`);
       }
     }
-    for (const name of [...staticJobsFor(os), studioJobName(os)]) {
+    for (const name of [...staticJobsFor(os), ...studioJobsFor(os)]) {
       const checks = jobs.find((job) => job.name === name);
       if (checks === undefined) {
         problems.push(`${name}: missing from the run`);

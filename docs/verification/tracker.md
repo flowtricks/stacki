@@ -44,8 +44,8 @@ decision, with the reason in `dx-plan.md` §6.
 | 4 | **V1** `npm run verify --feature=` | **blocked** | — | On M1. |
 | 4 | **M1** five-journey map | **todo** | — | Prerequisite for V1. |
 | 5 | **D4** one tolerated-failure ledger | **ready** | — | C1's report supplies the observations; the ledger is a decision plus a mechanism. |
-| 5 | **F5** drop macOS from Studio verify | **blocked** | — | On D3. Release contract. |
-| 5 | **F2** Desktop platforms per PR | **blocked** | — | On D4 (F1 is done). Release contract. |
+| 5 | **F5** drop macOS from Studio verify | **done** | `check.yml` Studio matrix; `STUDIO_OPERATING_SYSTEMS`/`studioJobsFor`; `checkShards`/`checkJobProblems` updated | One matrix entry gone; Windows keeps the 18 CRLF/`win32` suites. The macOS aggregate expects no Studio job and says so. |
+| 5 | **F2** Desktop platforms per PR | **done** | `check.yml` shard matrix; `checkShards --event`; `shardOperatingSystemsFor` | A pull request runs Linux and Windows shards; the matrix leaves macOS out and `test (macos-latest)` reports why. A push to main still runs all three; the tag proof (`checkJobProblems`) still requires every shard. |
 | 6 | **E1** issue template | **todo** | — | S; independent. |
 | 6 | **B5** advisory shape report | **todo** | — | S; independent. |
 | — | A4 grants | **declined** | `dx-decisions.md` §4 | Batched prompt first (D2-D, done); grants only if a policy-heavy week repeats. |
@@ -61,8 +61,8 @@ decision, with the reason in `dx-plan.md` §6.
 |---|---|---|---|
 | D1 | Tool-call guard: snapshot, **ask**, deny nothing | **settled** | Confirmed by the owner; A0b still waits for the observation. |
 | D2 | Grants: none now; batch the prompt and show the diff | **settled, done** | D2-D landed; intent grants not proposed. |
-| D3 | Studio verify: drop macOS, keep Linux + Windows | **open** | Release contract; needs the owner's written call in `dx-decisions.md`. |
-| D4 | Desktop per PR: Linux + Windows; macOS on `main` and nightly | **open** | Needs D3-style decision and F1 first. |
+| D3 | Studio verify: drop macOS, keep Linux + Windows | **settled — D** | Approved 2026-12-02; `check.yml`'s Studio matrix and `studioJobsFor` in `releaseStatus.mts` carry it. |
+| D4 | Desktop per PR: Linux + Windows; macOS on `main` and nightly | **settled — C** | Approved 2026-12-02, after F1; the shard matrix expression and `checkShards`'s `--event` carry it. macOS on a nightly awaits N1. |
 | D5 | Owner of the p99 tail and the red nightly | **open** | N1 needs a name before it lands. |
 | — | A2 acceptance: 8.4 s vs ≤ 8 s | **open** | Accept the machine's floor, or split the root program as a separate item. |
 
@@ -73,7 +73,7 @@ decision, with the reason in `dx-plan.md` §6.
 | C-01 | A gate file changed by a command that names no file | **open** — A0a observes, A0b closes it. |
 | C-02 | A fresh checkout reports type errors that are not code defects | **closed** — P1 preflight, pinned by `test/scripts/policy/distPreflight.test.ts`. |
 | C-03 | An ambient timer with a comment justifying it | **closed** — `stacki/no-ambient-timer`; 248/177 frozen until 2027-05-31. |
-| C-04 | The gate report existed only as a compiled artifact | **open** — recovery is durable in `scripts/gate/recovery/`; C1 adds the source and parse test. |
+| C-04 | The gate report existed only as a compiled artifact | **open** — recovery landed in `scripts/gate/gateReport.ts` with its parse test; the class is still unguarded (a guard is a new blocking step). |
 | C-05 | A soak skips and the run records a pass | **open** — N1 and V1 are its mechanism. |
 
 ## 4. Loop numbers
@@ -130,12 +130,9 @@ name the suite.
 
 ## 6. Next
 
-1. **D3 and D4 decisions** (F5, F2), with §5 as the evidence; C1 and F1 are in place, so both are now
-   only the contract call. The measured case: macOS shards wait 10.1 min and then run 12.5–15.5 min;
-   the macOS Studio job is 15.3 min and no Studio suite asserts macOS outside a Chrome path the job
-   never runs.
-2. **F0, F4, F6, F7** after the contract calls (F7 touches which check a docs PR satisfies): runner-minute
-   hygiene, ~1 min of wall clock.
-3. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
+1. **F0, F4, F6, F7**: runner-minute hygiene (~26 job-minutes a run, ~1 min of wall clock); F7 touches
+   which check a docs PR satisfies. F5 and F2 are done; D4's macOS-on-nightly half waits for N1.
+2. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
    an unexplained line, then A0b (with the ≤ 10 ms redesign and the M6 test matrix).
-4. Answer the A2 acceptance call (accept 8.4 s or split the root program).
+3. Answer the A2 acceptance call (accept 8.4 s or split the root program). D5 (nightly owner) still
+   blocks N1.

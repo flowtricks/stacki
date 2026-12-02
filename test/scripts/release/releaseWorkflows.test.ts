@@ -2,7 +2,8 @@
 // `node --experimental-strip-types scripts/...mts`; the controller and the post chain run nothing
 // else, and never interpolate an input into a shell line; the gates are wired as documented (the
 // approval environment, the concurrency group, the dry-run default, the plan output that is the
-// only switch for skipping tests, the shard matrix the release scripts count on).
+// only switch for skipping tests, the event-dependent shard matrix the release scripts count on,
+// and the Studio matrix the platform coverage was decided on).
 // Methodology: parse the real workflow files with the YAML parser and assert on their structure,
 // plus negative checks (each forbidden shape is described by the assertion that would catch it).
 // actionlint is the syntax check; this test pins the repository's own rules.
@@ -15,8 +16,10 @@ import {
   CHECK_SHARD_COUNT,
   REQUIRED_CHECK_JOBS,
   shardJobName,
+  shardOperatingSystemsFor,
   STATIC_CHECK_OPERATING_SYSTEMS,
   staticJobName,
+  STUDIO_OPERATING_SYSTEMS,
   studioJobName,
 } from '../../../scripts/release/releaseStatus.mts';
 
@@ -232,7 +235,16 @@ test('check.yml: the shard matrix is the count the release scripts expect, under
     matrix['shard'],
     Array.from({ length: CHECK_SHARD_COUNT }, (_, index) => index + 1),
   );
-  assert.deepEqual(matrix['os'], [...CHECK_OPERATING_SYSTEMS]);
+  const matrixExpression = String(matrix['os']);
+  const matrixMatch = /github\.event_name == 'pull_request' && fromJSON\('(\[[^']*\])'\) \|\| fromJSON\('(\[[^']*\])'\)/.exec(matrixExpression);
+  assert.ok(matrixMatch !== null, `the shard matrix switches on the event (got ${matrixExpression})`);
+  const pullRequestPlatforms = matrixMatch[1];
+  const pushPlatforms = matrixMatch[2];
+  assert.ok(pullRequestPlatforms !== undefined && pushPlatforms !== undefined);
+  const pullRequestList: unknown = JSON.parse(pullRequestPlatforms);
+  const pushList: unknown = JSON.parse(pushPlatforms);
+  assert.deepEqual(pullRequestList, [...shardOperatingSystemsFor('pull_request')], 'a pull request runs Linux and Windows (D4)');
+  assert.deepEqual(pushList, [...shardOperatingSystemsFor('push')], 'a push to main runs every platform');
   assert.equal(String(shard['name']).replace('${{ matrix.os }}', 'ubuntu-latest').replace('${{ matrix.shard }}', '2'), shardJobName('ubuntu-latest', 2));
   const checks = asNode(check['static'], 'static');
   assert.equal(String(checks['name']).replace('${{ matrix.os }}', 'ubuntu-latest'), staticJobName('ubuntu-latest'));
@@ -244,6 +256,7 @@ test('check.yml: the shard matrix is the count the release scripts expect, under
   assert.ok(steps(checks).some((step) => String(step['run'] ?? '').endsWith('npm test -- --checks=desktop')));
   const studio = asNode(check['studio'], 'studio');
   assert.equal(String(studio['name']).replace('${{ matrix.os }}', 'windows-latest'), studioJobName('windows-latest'));
+  assert.deepEqual(asNode(asNode(studio['strategy'], 'strategy')['matrix'], 'matrix')['os'], [...STUDIO_OPERATING_SYSTEMS], 'Studio verify on Linux and Windows only (D3)');
   assert.ok(steps(studio).some((step) => String(step['run'] ?? '').endsWith('npm test -- --checks=studio')));
   assert.ok(Number(studio['timeout-minutes']) >= 25, 'Studio verify has room above its 25-minute gate limit');
   const aggregate = asNode(check['test'], 'test');
@@ -252,6 +265,10 @@ test('check.yml: the shard matrix is the count the release scripts expect, under
   assert.equal(aggregate['if'], '${{ !cancelled() }}');
   assert.deepEqual(asNode(asNode(aggregate['strategy'], 'strategy')['matrix'], 'matrix')['os'], [...CHECK_OPERATING_SYSTEMS]);
   assert.deepEqual(REQUIRED_CHECK_JOBS, ['policy', ...CHECK_OPERATING_SYSTEMS.map((os) => `test (${os})`)]);
+  assert.ok(
+    steps(aggregate).some((step) => String(step['run'] ?? '').includes('--event=${{ github.event_name }}')),
+    'the platform aggregate is told which event it is judging',
+  );
   const shardRuns = steps(shard).map((step) => String(step['run'] ?? ''));
   assert.ok(shardRuns.some((run) => run.endsWith('npm test -- --shard=${{ matrix.shard }}/4')));
   assert.equal(CHECK_SHARD_COUNT, 4, 'the `/4` in check.yml and this count change together');

@@ -114,6 +114,8 @@ D is worth stating plainly because it is a fifth of the work: a prompt that show
 
 **Recommendation: D.** It needs no event-dependent logic, it removes the slowest and least informative job, and it keeps the platform where a real defect was recorded. C is the better answer if Windows minutes matter; it is strictly more complex for one job's worth of minutes, so start with D and revisit if the Windows job is slow.
 
+**Decision (2026-12-02): D.** Studio's verify runs on Linux and Windows; the macOS matrix entry is gone. Implemented in `check.yml`, `STUDIO_OPERATING_SYSTEMS` and `studioJobsFor`.
+
 The evidence for D over B is narrow and worth stating: 18 of 216 suites assert CRLF or `win32` behaviour, and `cmsConnections.test.ts` skips a case on Windows — so Windows coverage carries information Linux cannot. No Studio suite asserts macOS behaviour outside the Chrome path that this job never executes.
 
 **Reversal condition:** a Studio defect found on macOS after D lands, or a `studio/test/*.test.ts` that asserts macOS behaviour.
@@ -132,6 +134,8 @@ The evidence for D over B is narrow and worth stating: 18 of 216 suites assert C
 | **D.** Three platforms on PR with 2 shards on macOS and Windows | Complete | 0 jobs, half the per-job work | Nothing — but the shard holding the soaks still sets the wall clock until F1 |
 
 **Recommendation: C, and only after F1.** The order matters: dropping the macOS shards makes the remaining platforms the critical path, and with a hash-balanced shard set the Windows shard can inherit the soaks and stay slow. F1 first, then C.
+
+**Decision (2026-12-02): C, after F1** (F1 landed the same day). A pull request runs Linux and Windows shards; the matrix leaves macOS out and `test (macos-latest)` says why; a push to main still runs all three. Implemented with the shard job's event condition and `checkShards --event`; the nightly half waits for N1.
 
 B is the cheapest and the option to refuse: 131 desktop test files branch on platform, 33 source files branch, and the only recorded platform-specific product failure is on Windows. Proving one platform per PR would replace a real check with a guess.
 
