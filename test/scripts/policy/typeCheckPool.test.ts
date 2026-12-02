@@ -19,7 +19,8 @@ test('every item runs, and no more than the concurrency are in flight', async ()
     async (item) => {
       active += 1;
       maximum = Math.max(maximum, active);
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      // A task boundary, not a pause: the scan is right to count a timed sleep.
+      await new Promise((resolve) => setImmediate(resolve));
       active -= 1;
       return item;
     },

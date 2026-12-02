@@ -42,6 +42,8 @@ import { repositoryRoot } from '../lib/repoRoot';
 export const TEST_TIMING_LIMITS = {
   entriesMax: 1000,
   countMax: 500,
+  // entriesMax × countMax: the largest total the format can express.
+  totalCountMax: 500_000,
   daysMax: 190,
   textCharsMax: 500,
   fileCharsMax: 1024 * 1024,
@@ -71,8 +73,6 @@ export interface TestTimingEntry {
 export interface TestTimingVerdict {
   /** Each fails the gate. */
   readonly problems: readonly string[];
-  /** Entries above what their file now holds: lower them. */
-  readonly lowerable: readonly string[];
 }
 
 const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
@@ -185,6 +185,11 @@ function parseEntry(value: unknown, today: number): { readonly entry: TestTiming
 /**
  * Judge what the scan found against the allowlist. `found` maps a repository-relative,
  * `/`-separated file to its findings; `today` is a YYYY-MM-DD day. Pure.
+ *
+ * The allowlist holds `occurrencesMax` as well as the entries. Each entry must hold
+ * exactly what its file now has — a higher or lower count fails, so a fixed site lowers
+ * the entry in the same change — and the counts must sum to `occurrencesMax`. A new site
+ * therefore needs another entry lowered to pay for it (dx-plan.md A5).
  */
 export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFinding[]>, allowlistText: string, today: string): TestTimingVerdict {
   const todayNumber = dayNumber(today);
@@ -192,21 +197,27 @@ export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFi
     throw new Error('Assertion failed: judgeTestTiming takes today as a YYYY-MM-DD day');
   }
   if (allowlistText.length > TEST_TIMING_LIMITS.fileCharsMax) {
-    return { problems: [`the allowlist is larger than ${TEST_TIMING_LIMITS.fileCharsMax} characters`], lowerable: [] };
+    return { problems: [`the allowlist is larger than ${TEST_TIMING_LIMITS.fileCharsMax} characters`] };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(allowlistText);
   } catch (error: unknown) {
-    return { problems: [`the allowlist is not JSON: ${String(error)}`], lowerable: [] };
+    return { problems: [`the allowlist is not JSON: ${String(error)}`] };
   }
-  const entriesValue: unknown =
-    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? Object.fromEntries(Object.entries(parsed))['entries'] : undefined;
+  const record: Readonly<Record<string, unknown>> =
+    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? Object.fromEntries(Object.entries(parsed)) : {};
+  const entriesValue = record['entries'];
+  const occurrencesMax = record['occurrencesMax'];
   if (!Array.isArray(entriesValue) || entriesValue.length > TEST_TIMING_LIMITS.entriesMax) {
-    return { problems: [`the allowlist is { "entries": [...] } with at most ${TEST_TIMING_LIMITS.entriesMax} entries`], lowerable: [] };
+    return { problems: [`the allowlist is { "occurrencesMax": N, "entries": [...] } with at most ${TEST_TIMING_LIMITS.entriesMax} entries`] };
+  }
+  if (typeof occurrencesMax !== 'number' || !Number.isSafeInteger(occurrencesMax) || occurrencesMax < 0 || occurrencesMax > TEST_TIMING_LIMITS.totalCountMax) {
+    return {
+      problems: [`occurrencesMax is a whole number from 0 to ${TEST_TIMING_LIMITS.totalCountMax}; it holds the total the allowlist permits`],
+    };
   }
   const problems: string[] = [];
-  const lowerable: string[] = [];
   const allowed = new Map<string, TestTimingEntry>();
   for (const value of entriesValue) {
     const outcome = parseEntry(value, todayNumber);
@@ -221,6 +232,16 @@ export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFi
     }
     allowed.set(key, outcome.entry);
   }
+  const allowedTotal = [...allowed.values()].reduce((total, entry) => total + entry.count, 0);
+  if (allowedTotal > occurrencesMax) {
+    problems.push(
+      `the allowlist allows ${allowedTotal} site(s), occurrencesMax is ${occurrencesMax}: a new or raised entry must be paid for by lowering another in the same change`,
+    );
+  } else if (allowedTotal < occurrencesMax) {
+    problems.push(
+      `the allowlist allows ${allowedTotal} site(s), occurrencesMax is ${occurrencesMax}: lower occurrencesMax to ${allowedTotal}, so the total only falls`,
+    );
+  }
   const seen = new Set<string>();
   for (const [file, findings] of found) {
     for (const rule of TEST_TIMING_RULES) {
@@ -233,17 +254,17 @@ export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFi
         const where = sites.map((site) => `    ${file}:${site.line}  ${site.text.slice(0, 160)}`).join('\n');
         problems.push(`${file}: ${sites.length} ${rule} site(s), ${allowedCount} allowed. ${remedy(rule)}\n${where}`);
       } else if (sites.length < allowedCount) {
-        lowerable.push(`${file} (${rule}): ${sites.length} site(s) now, the allowlist says ${allowedCount}; lower it`);
+        problems.push(`${file} (${rule}): ${sites.length} site(s) now, the allowlist says ${allowedCount}: lower the entry and occurrencesMax`);
       }
     }
   }
   for (const [key, entry] of allowed) {
     if (!seen.has(key)) {
-      lowerable.push(`${entry.file} (${entry.rule}): no such test file any more; remove the entry`);
+      problems.push(`${entry.file} (${entry.rule}): no such test file any more: remove the entry and lower occurrencesMax`);
     }
   }
-  assert(problems.length + lowerable.length >= 0, 'judgeTestTiming: a verdict lists what it found');
-  return { problems, lowerable };
+  assert(problems.length >= 0, 'judgeTestTiming: a verdict lists what it found');
+  return { problems };
 }
 
 function remedy(rule: TestTimingRule): string {
@@ -311,7 +332,8 @@ function main(): void {
           : [{ file, rule, count, reason: 'Predates the test-timing scan; replace with a wait on state (docs/test-timing-audit.md).', added: day, expires }];
       }),
     );
-    console.log(JSON.stringify({ entries }, undefined, 2));
+    const occurrencesMax = entries.reduce((total, entry) => total + entry.count, 0);
+    console.log(JSON.stringify({ occurrencesMax, entries }, undefined, 2));
     return;
   }
   const allowlistPath = path.join(root, TEST_TIMING_ALLOWLIST);
@@ -320,16 +342,13 @@ function main(): void {
     fs.existsSync(allowlistPath) ? fs.readFileSync(allowlistPath, 'utf8') : '{"entries":[]}',
     new Date().toISOString().slice(0, 10),
   );
-  for (const note of verdict.lowerable) {
-    console.log(`test-timing: ${note}`);
-  }
   if (verdict.problems.length > 0) {
     console.error(`test-timing: ${verdict.problems.length} problem(s) (${TEST_TIMING_ALLOWLIST}):\n  ${verdict.problems.join('\n  ')}`);
     process.exitCode = 1;
     return;
   }
   const sites = [...found.values()].reduce((total, findings) => total + findings.length, 0);
-  console.log(`test-timing: ${sites} allowed site(s) in ${found.size} file(s); nothing new`);
+  console.log(`test-timing: ${sites} site(s) in ${found.size} file(s), exactly what occurrencesMax permits`);
 }
 
 if (require.main === module) {

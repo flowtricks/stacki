@@ -63,12 +63,22 @@ const ENTRY = {
 };
 const sites = (count: number, rule: TestTimingFinding['rule'] = 'fixed-pause'): readonly TestTimingFinding[] =>
   Array.from({ length: count }, (_, index) => ({ rule, line: index + 1, text: 'await wait(50);' }));
-const judge = (found: ReadonlyMap<string, readonly TestTimingFinding[]>, entries: readonly unknown[], today = '2026-11-20') =>
-  judgeTestTiming(found, JSON.stringify({ entries }), today);
+// Entries are written with the total they permit unless a case is testing that total.
+const sumCounts = (entries: readonly unknown[]): number =>
+  entries.reduce<number>((total, entry) => {
+    const count: unknown = typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'count') : undefined;
+    return total + (typeof count === 'number' && Number.isSafeInteger(count) ? count : 0);
+  }, 0);
+const judge = (
+  found: ReadonlyMap<string, readonly TestTimingFinding[]>,
+  entries: readonly unknown[],
+  today = '2026-11-20',
+  occurrencesMax = sumCounts(entries),
+) => judgeTestTiming(found, JSON.stringify({ occurrencesMax, entries }), today);
 
 test('a file within its entry passes; above it, or with none, it fails naming every site and the cure', () => {
   const file = ENTRY.file;
-  assert.deepEqual(judge(new Map([[file, sites(2)]]), [ENTRY]), { problems: [], lowerable: [] });
+  assert.deepEqual(judge(new Map([[file, sites(2)]]), [ENTRY]), { problems: [] });
   const above = judge(new Map([[file, sites(3)]]), [ENTRY]).problems.join('\n');
   assert.match(above, /3 fixed-pause site\(s\), 2 allowed/);
   assert.match(above, /example\.test\.js:3 {2}await wait\(50\);/);
@@ -78,13 +88,50 @@ test('a file within its entry passes; above it, or with none, it fails naming ev
   assert.match(unlisted, /measureSpeedFactor/);
 });
 
-test('fewer sites than allowed, or a file that is gone, asks for the entry to be lowered without failing', () => {
+test('a count below what the file holds fails, and a file that is gone fails', () => {
   const fewer = judge(new Map([[ENTRY.file, sites(1)]]), [ENTRY]);
-  assert.deepEqual(fewer.problems, []);
-  assert.match(fewer.lowerable.join(), /1 site\(s\) now, the allowlist says 2; lower it/);
+  assert.match(fewer.problems.join(), /1 site\(s\) now, the allowlist says 2: lower the entry and occurrencesMax/);
   const gone = judge(new Map(), [ENTRY]);
-  assert.deepEqual(gone.problems, []);
-  assert.match(gone.lowerable.join(), /no such test file any more/);
+  assert.match(gone.problems.join(), /no such test file any more: remove the entry and lower occurrencesMax/);
+});
+
+test('a new site is paid for by lowering another; lowering one with the total passes', () => {
+  const other = { ...ENTRY, file: 'test/renderer/style/other.test.js', count: 1 };
+  const paid = judge(
+    new Map([
+      [ENTRY.file, sites(2)],
+      [other.file, sites(1)],
+    ]),
+    [ENTRY, other],
+  );
+  assert.deepEqual(paid.problems, []);
+  const fresh = { ...ENTRY, file: 'test/renderer/style/new.test.js', count: 1 };
+  const unpaid = judge(
+    new Map([
+      [ENTRY.file, sites(2)],
+      [other.file, sites(1)],
+      [fresh.file, sites(1)],
+    ]),
+    [ENTRY, other, fresh],
+    '2026-11-20',
+    3,
+  );
+  assert.match(unpaid.problems.join(), /allows 4 site\(s\), occurrencesMax is 3: a new or raised entry must be paid for/);
+  // Fixing one site lowers its entry and the total in the same change.
+  assert.deepEqual(judge(new Map([[ENTRY.file, sites(1)]]), [{ ...ENTRY, count: 1 }]), { problems: [] });
+  // Lowering the entry without lowering the total leaves slack and fails, naming the number.
+  const slack = judge(new Map([[ENTRY.file, sites(1)]]), [{ ...ENTRY, count: 1 }], '2026-11-20', 2);
+  assert.match(slack.problems.join(), /lower occurrencesMax to 1, so the total only falls/);
+});
+
+test('occurrencesMax is required and bounded', () => {
+  const found = new Map([[ENTRY.file, sites(2)]]);
+  const missing = judgeTestTiming(found, JSON.stringify({ entries: [ENTRY] }), '2026-11-20');
+  assert.match(missing.problems.join(), /occurrencesMax is a whole number/);
+  for (const bad of [-1, 1.5, '2']) {
+    const verdict = judgeTestTiming(found, JSON.stringify({ occurrencesMax: bad, entries: [ENTRY] }), '2026-11-20');
+    assert.match(verdict.problems.join(), /occurrencesMax is a whole number/, String(bad));
+  }
 });
 
 test('each broken allowlist rule fails with its own problem', () => {
