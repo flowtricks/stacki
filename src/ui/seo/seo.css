@@ -243,6 +243,58 @@ input.seo-commit {
   height: 100%;
 }
 
+/* The status line's quiet tag: where a result made by code came from. */
+.seo-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-tag-warn {
+  background: color-mix(in srgb, #f5a623 18%, transparent);
+  color: var(--text);
+}
+.seo-status-tip {
+  display: inline-flex;
+}
+.seo-status-warn .settings-info {
+  color: #f5a623;
+}
+.seo-generated-actions .seo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seo-generated-actions .dd-trigger.seo-result-picker {
+  flex: 0 1 160px;
+  width: 160px;
+  min-width: 0;
+}
+.seo-generated-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.seo-generated-text {
+  max-height: clamp(220px, 52vh, 560px);
+}
+.seo-generated-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seo-nothing-why {
+  display: inline-flex;
+}
+
 /* Fingers and small windows: every control is at least 44px to touch. */
 @media (pointer: coarse), (max-width: 760px) {
   .seo button:not(.ui-switch):not(.settings-info),

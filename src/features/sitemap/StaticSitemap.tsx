@@ -86,7 +86,6 @@ export function StaticSitemap({ context, view }: { readonly context: SitemapCont
           items={model.items}
           base={state.base}
           choose={controls}
-          action={<span className="seo-muted">{translate('seo.sitemap.count', { count: view.total })}</span>}
           details={(page) => {
             const entry = model.entries.get(page.path);
             return entry === undefined ? undefined : <EntryDetails context={context} entry={entry} />;

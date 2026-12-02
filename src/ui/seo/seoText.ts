@@ -63,3 +63,11 @@ export function madeByText(translate: Translator, source: SeoSource | undefined)
     }
   }
 }
+
+/** The status line's own words for how the file is made: short, with where in the tip (`madeByText`). */
+export function statusText(translate: Translator, source: SeoSource | undefined): string {
+  if (source?.kind === 'endpoint') {
+    return translate('seo.made.code');
+  }
+  return madeByText(translate, source);
+}

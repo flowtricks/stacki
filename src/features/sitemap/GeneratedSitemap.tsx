@@ -1,26 +1,117 @@
-// A sitemap @astrojs/sitemap builds: which pages it will list, the extra addresses, and its plain options.
-// What code decides is shown as such and left to `{}`.
-import { useMemo } from 'react';
+// A sitemap an integration builds (@astrojs/sitemap): its pages are the main thing, each with whether it is
+// listed and, when the setup lets editors choose safely, a switch. Files that make many pages are grouped under
+// what they are made from. One quiet action switches a site to choosing pages here, only where that can be done
+// without touching the site's own code; everything code decides stays read only, with why in a tip. Search
+// engine hints sit under Advanced, folded, and only where they can be changed.
+import { useMemo, useState } from 'react';
 import type { IntegrationView } from '../../../shared/properties/seo/seoContract';
+import type { GeneratedReply } from '../../../shared/properties/seo/seoGenerated';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import InfoHint from '../../ui/InfoHint';
-import { CloseIcon } from '../../ui/Icons';
-import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
+import { ChevronDownIcon, ChevronRightIcon, CloseIcon } from '../../ui/Icons';
+import TipAnchor from '../../ui/TipAnchor';
+import { SeoSection } from '../../ui/seo/SeoFrame';
 import { SitemapAddresses } from './SitemapAddresses';
 import { confirmLeavingOut, sendSitemap, type SitemapContext } from './sitemapChanges';
 import { FrequencyChoice, PriorityChoice } from './SitemapHints';
 import { SitemapPages, type SitemapPagesProps } from './SitemapPages';
+import { previewItems, resultUrls } from './sitemapRows';
 import { SitemapSetupButton } from './SitemapStart';
-import { coveringRule, folderRules, otherRules, pageRules, pathOf, treeRows, type PageItem, type RuleChange } from './sitemapTree';
+import { coveringRule, folderRules, otherRules, pageRules, treeRows, type PageItem, type RuleChange } from './sitemapTree';
 
-function itemsOf(view: IntegrationView): readonly PageItem[] {
-  return view.preview.flatMap((row) => (row.from === 'extra' ? [] : [{ path: pathOf(row.url), url: row.url, listed: row.state, kind: row.from }]));
+function configWritable(context: SitemapContext): boolean {
+  return context.state.codeFiles.some((file) => /astro\.config\./.test(file.file) && file.writable);
 }
 
-function PageChoices({ context, view }: { readonly context: SitemapContext; readonly view: IntegrationView }) {
+function OtherRules({ context, rules, editable }: { readonly context: SitemapContext; readonly rules: readonly string[]; readonly editable: boolean }) {
   const translate = useTranslate();
-  const items = useMemo(() => itemsOf(view), [view]);
+  if (rules.length === 0) {
+    return undefined;
+  }
+  return (
+    <SeoSection title={translate('seo.sitemap.otherRules')}>
+      <div className="seo-card seo-list">
+        {rules.map((rule) => (
+          <div className="seo-row" key={rule}>
+            <span className="seo-row-name">
+              <span className="seo-link">{rule}</span>
+            </span>
+            {editable && (
+              <button
+                type="button"
+                className="seo-icon-button"
+                aria-label={translate('seo.remove', { name: rule })}
+                onClick={() => void sendSitemap(context, { op: 'rules', add: [], remove: [rule] })}
+              >
+                <CloseIcon size={12} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </SeoSection>
+  );
+}
+
+// How often pages change and how important they are: folded, and drawn only where they can be changed here.
+function Advanced({ context, view }: { readonly context: SitemapContext; readonly view: IntegrationView }) {
+  const translate = useTranslate();
+  const [open, setOpen] = useState(false);
+  const { changefreq, priority } = view;
+  if (!context.host.code || !context.host.write || !configWritable(context) || (changefreq.kind === 'code' && priority.kind === 'code')) {
+    return undefined;
+  }
+  return (
+    <section className="seo-section sitemap-advanced" aria-label={translate('seo.sitemap.advanced')} data-sitemap-advanced>
+      <TipAnchor text={translate('seo.sitemap.optionsHelp')}>
+        <button type="button" className="sitemap-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+          {translate('seo.sitemap.advanced')}
+        </button>
+      </TipAnchor>
+      {open && (
+        <div className="seo-card">
+          {changefreq.kind !== 'code' && (
+            <FrequencyChoice
+              value={changefreq.kind === 'value' ? changefreq.value : ''}
+              disabled={false}
+              onChange={(value) => void sendSitemap(context, { op: 'option', name: 'changefreq', value })}
+            />
+          )}
+          {priority.kind !== 'code' && (
+            <PriorityChoice
+              value={priority.kind === 'value' ? priority.value.toFixed(1) : ''}
+              disabled={false}
+              onChange={(value) => void sendSitemap(context, { op: 'option', name: 'priority', value: value === undefined ? undefined : Number(value) })}
+            />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function GeneratedSitemap({
+  context,
+  view,
+  reply,
+}: {
+  readonly context: SitemapContext;
+  readonly view: IntegrationView;
+  readonly reply: GeneratedReply;
+}) {
+  const translate = useTranslate();
   const { host, state } = context;
+  const items = useMemo(
+    () =>
+      previewItems(translate, {
+        view,
+        site: state.site,
+        routes: reply.routes,
+        noindex: new Set(reply.noindex),
+        built: resultUrls(reply.result ?? reply.lastBuild),
+      }),
+    [translate, view, state.site, reply],
+  );
   const apply = async (change: RuleChange, leaving: readonly PageItem[]): Promise<void> => {
     if (await confirmLeavingOut(translate, { base: state.base, items }, leaving)) {
       await sendSitemap(context, { op: 'rules', ...change });
@@ -39,111 +130,18 @@ function PageChoices({ context, view }: { readonly context: SitemapContext; read
         lockedBy: (page) => coveringRule(view.rules, page.path),
       }
     : undefined;
-  const others = otherRules(view.rules, treeRows(items, state.base));
-  const listed = view.preview.filter((row) => row.state === 'in').length;
+  // Switching to choosing pages here adds a few lines to astro.config; offered only where that is safe.
+  const canManage = state.setups.includes('sitemap-connect') && host.code && host.write && view.exclude !== 'ready';
+  const manage = canManage ? (
+    <TipAnchor text={translate('seo.sitemap.manageHelp')}>
+      <SitemapSetupButton context={context} setup="sitemap-connect" label={translate('seo.sitemap.manage')} quiet />
+    </TipAnchor>
+  ) : undefined;
+  const extraEditable = host.write && (view.extra === 'settings' || (view.extra === 'config' && host.code && configWritable(context)));
   return (
     <>
-      <SitemapPages
-        items={items}
-        base={state.base}
-        choose={choose}
-        action={view.exclude === 'custom' ? undefined : <span className="seo-muted">{translate('seo.sitemap.count', { count: listed })}</span>}
-      />
-      {others.length > 0 && (
-        <SeoSection title={translate('seo.sitemap.otherRules')}>
-          {others.map((rule) => (
-            <div className="seo-card" key={rule}>
-              <div className="seo-row">
-                <span className="seo-row-name">
-                  <span className="seo-link">{rule}</span>
-                </span>
-                {editable && (
-                  <button
-                    type="button"
-                    className="seo-icon-button"
-                    aria-label={translate('seo.remove', { name: rule })}
-                    onClick={() => void sendSitemap(context, { op: 'rules', add: [], remove: [rule] })}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </SeoSection>
-      )}
-    </>
-  );
-}
-
-// Options of astro.config itself: for people who may change code, where the host can save the config.
-function Options({ context, view }: { readonly context: SitemapContext; readonly view: IntegrationView }) {
-  const translate = useTranslate();
-  const configWritable = context.state.codeFiles.some((file) => /astro\.config\./.test(file.file) && file.writable);
-  if (!context.host.code || !configWritable) {
-    return undefined;
-  }
-  const { changefreq, priority } = view;
-  return (
-    <SeoSection title={translate('seo.sitemap.options')} help={translate('seo.sitemap.optionsHelp')}>
-      <div className="seo-card">
-        {changefreq.kind === 'code' ? (
-          <SeoChip label={translate('seo.sitemap.custom')} help={translate('seo.sitemap.customHelp', { names: 'changefreq' })} />
-        ) : (
-          <FrequencyChoice
-            value={changefreq.kind === 'value' ? changefreq.value : ''}
-            disabled={!context.host.write}
-            onChange={(value) => void sendSitemap(context, { op: 'option', name: 'changefreq', value })}
-          />
-        )}
-        {priority.kind === 'code' ? undefined : (
-          <PriorityChoice
-            value={priority.kind === 'value' ? priority.value.toFixed(1) : ''}
-            disabled={!context.host.write}
-            onChange={(value) => void sendSitemap(context, { op: 'option', name: 'priority', value: value === undefined ? undefined : Number(value) })}
-          />
-        )}
-      </div>
-    </SeoSection>
-  );
-}
-
-export function GeneratedSitemap({ context, view }: { readonly context: SitemapContext; readonly view: IntegrationView }) {
-  const translate = useTranslate();
-  const { host, state } = context;
-  const connectable = state.setups.includes('sitemap-connect');
-  const canConnect = connectable && host.code && host.write;
-  const configWritable = state.codeFiles.some((file) => /astro\.config\./.test(file.file) && file.writable);
-  const extraEditable = host.write && (view.extra === 'settings' || (view.extra === 'config' && host.code && configWritable));
-  return (
-    <>
-      <div className="seo-chips">
-        <SeoChip
-          label={translate(view.accuracy === 'exact' ? 'seo.sitemap.exact' : 'seo.sitemap.estimate')}
-          help={translate(view.accuracy === 'exact' ? 'seo.sitemap.exactHelp' : 'seo.sitemap.estimateHelp')}
-        />
-        {view.exclude === 'custom' && <SeoChip label={translate('seo.sitemap.byCode')} help={translate('seo.sitemap.byCodeHelp')} />}
-        {view.custom.some((name) => name !== 'filter') && (
-          <SeoChip label={translate('seo.sitemap.custom')} help={translate('seo.sitemap.customHelp', { names: view.custom.join(', ') })} />
-        )}
-        {view.exclude === 'connectable' && !canConnect && (
-          <SeoChip label={translate('seo.sitemap.needsSetup')} help={translate('seo.sitemap.needsSetupHelp')} />
-        )}
-      </div>
-      {canConnect && view.exclude !== 'ready' && (
-        <div className="seo-card sitemap-connect">
-          <SitemapSetupButton
-            context={context}
-            setup="sitemap-connect"
-            label={translate(view.exclude === 'connectable' ? 'seo.sitemap.manage' : 'seo.sitemap.manageExtra')}
-            primary
-          />
-          <span className="seo-muted sitemap-connect-help">
-            <InfoHint text={translate('seo.sitemap.manageHelp')} />
-          </span>
-        </div>
-      )}
-      <PageChoices context={context} view={view} />
+      <SitemapPages items={items} base={state.base} choose={choose} action={manage} />
+      <OtherRules context={context} rules={otherRules(view.rules, treeRows(items, state.base))} editable={editable} />
       {view.extra !== 'code' && (extraEditable || view.extraUrls.length > 0) && (
         <SitemapAddresses
           title={translate('seo.sitemap.extra')}
@@ -159,7 +157,7 @@ export function GeneratedSitemap({ context, view }: { readonly context: SitemapC
           }
         />
       )}
-      <Options context={context} view={view} />
+      <Advanced context={context} view={view} />
     </>
   );
 }

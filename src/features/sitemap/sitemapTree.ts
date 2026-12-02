@@ -11,6 +11,19 @@ export interface PageItem {
   readonly url: string;
   readonly listed: 'in' | 'out' | 'unknown';
   readonly kind: 'page' | 'dynamic';
+  /** Why it is listed, left out or decided elsewhere, in plain words for its row's tip. */
+  readonly why?: string | undefined;
+  /** The hints the sitemap gives for it (how often it changes, how important it is), shown only when set. */
+  readonly hints?: string | undefined;
+  /** For a file that makes many pages: what they are made from, and the pages when they are known. */
+  readonly route?: RouteItem | undefined;
+}
+
+export interface RouteItem {
+  /** "Made from your Locations collection", or the file's route when no collection is named. */
+  readonly label: string;
+  readonly total: number | undefined;
+  readonly pages: readonly PageItem[];
 }
 
 export interface FolderRow {

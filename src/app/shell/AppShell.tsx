@@ -2,6 +2,8 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { PREVIEW_SHORTCUT, railShortcutLabel } from '../railShortcuts';
 import { FilesTab, useGitChangesHost } from './DesktopFiles';
+import { revealInFiles } from '../../features/files/fileEditorControl';
+import { parseExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { FilesKeeper } from '../../features/files/FilesKeeper';
 import { DesktopPageSettings } from './PageSettingsDesktop';
 import { CanvasTextFormatBar } from './CanvasTextFormatBar';
@@ -653,6 +655,11 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           onOpenPanel={(panel) => app.setLeftTab(panel)}
           componentOpen={app.componentPropertiesOpen}
           pushCommand={app.pushCommand}
+          previewKey={app.devStatus === 'on' ? `on:${app.devUrl}` : app.devStatus}
+          onOpenFile={(file) => {
+            app.setLeftTab('files');
+            revealInFiles(app.project.path, parseExplorerPath(file), 'file');
+          }}
         />
       )}
       {tab === 'ai' && <AiTab app={app} />}
