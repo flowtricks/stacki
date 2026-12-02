@@ -5,6 +5,7 @@
 // Bounded: at most PREVIEW_FRAMES_MAX frames are held (the all-breakpoints canvas draws a handful; one past the cap
 // is not asked), and every question is given up after a stated wait, with its listener and timer removed.
 import { assert } from '../../../shared/core/assert';
+import { CANVAS_CONTEXT_LIMITS, CANVAS_CONTEXT_MESSAGE, parseCanvasContextReply, type CanvasPageContext } from '../../../shared/properties/canvasPageContext';
 
 export const PREVIEW_FRAMES_MAX = 16;
 /** How long a frame has to answer. A busy page takes a while; a dead one never does. */
@@ -72,4 +73,46 @@ function isAliveReply(data: unknown, id: number): boolean {
     return false;
   }
   return 'type' in data && data.type === 'avb:alive-reply' && 'id' in data && data.id === id;
+}
+
+/**
+ * The page context of the first frame that has a page (shared/properties/canvasPageContext.ts), or undefined when none
+ * answers in time: the component canvas then opens with the layout's context read from source alone.
+ */
+export async function askPreviewContext(): Promise<CanvasPageContext | undefined> {
+  const target = firstFrameWindow();
+  if (target === undefined) {
+    return undefined;
+  }
+  asked += 1;
+  const id = asked;
+  return new Promise((resolve) => {
+    const finish = (context: CanvasPageContext | undefined): void => {
+      window.removeEventListener('message', receive);
+      window.clearTimeout(timer);
+      resolve(context);
+    };
+    const receive = (event: MessageEvent<unknown>): void => {
+      if (event.source !== target) {
+        return;
+      }
+      const context = parseCanvasContextReply(event.data, id);
+      if (context !== undefined) {
+        finish(context);
+      }
+    };
+    window.addEventListener('message', receive);
+    const timer = window.setTimeout(() => finish(undefined), CANVAS_CONTEXT_LIMITS.answerMsMax);
+    target.postMessage({ type: CANVAS_CONTEXT_MESSAGE.ask, id }, '*');
+  });
+}
+
+function firstFrameWindow(): Window | undefined {
+  for (const element of frames.values()) {
+    const target = element()?.contentWindow;
+    if (target) {
+      return target;
+    }
+  }
+  return undefined;
 }

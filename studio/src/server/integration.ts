@@ -32,6 +32,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { markSourceFile } from '../../vendor/stacki/electron/previewServer/previewMarkers';
 import { componentPreviewPlugin, previewSupportFiles, renderComponentPreviewPage } from '../../vendor/stacki/electron/previewServer/componentPreview';
+import { CANVAS_ROUTE_FILE, CANVAS_ROUTE_PATTERN } from '../../vendor/stacki/electron/previewServer/canvasRoute';
 import { createRooms } from '../features/collaboration/rooms';
 import { assert } from '../../vendor/stacki/shared/core/assert';
 import { safePath, preparePath, readSource } from '../features/project/projectServer';
@@ -124,6 +125,8 @@ function studioIntegration(options: Options): AstroIntegration {
             await writeFile(path.join(path.dirname(entrypoint), name), text);
           }
           injectRoute({ pattern: '/__avb/preview', entrypoint });
+          // Canvas pages render on a route of their own, its page written beside (previewServer/canvasRoute.ts).
+          injectRoute({ pattern: CANVAS_ROUTE_PATTERN, entrypoint: path.join(path.dirname(entrypoint), CANVAS_ROUTE_FILE) });
         }
         addMiddleware({
           entrypoint: path.join(options.assets, 'previewMiddleware.mjs'),

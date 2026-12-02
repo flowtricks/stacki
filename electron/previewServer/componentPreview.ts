@@ -5,6 +5,7 @@ import { assert } from '../../shared/core/assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { componentPreviewStylesModule, componentPreviewStyleText } from './componentPreviewStyles';
+import { CANVAS_ROUTE_FILE, canvasRouteMiddleware, renderComponentCanvasPage } from './canvasRoute';
 import { readPropModel } from '../parse/propModel/readPropModel';
 import { previewRendersNoContent, previewRendersOnlyName } from '../../shared/properties/previewSnapshot';
 import { ATTEMPT_LIMITS, buildPreviewAttempts, previewDependencySources, previewKey, type PreviewAttempt } from './previewAttempts';
@@ -204,6 +205,10 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
     resolveId(id: string): string | undefined {
       return PREVIEW_VIRTUAL_MODULES.includes(id) ? '\0' + id : undefined;
     },
+    // A canvas page asked for at the preview route renders on the canvas route (canvasRoute.ts).
+    configureServer(server: { readonly middlewares: { readonly use: (handler: typeof canvasRouteMiddleware) => void } }): void {
+      server.middlewares.use(canvasRouteMiddleware);
+    },
     watchChange(id: string): void {
       if (id.endsWith('.astro')) {
         index = undefined;
@@ -363,6 +368,8 @@ export function previewSupportFiles(): Readonly<Record<string, string>> {
     [PREVIEW_RECIPE_FILE]: renderComponentPreviewRecipe(),
     [PREVIEW_ATTEMPT_FILE]: renderComponentPreviewAttempt(),
     [PREVIEW_GUARD_FILE]: renderComponentPreviewGuard(),
+    // The canvas route's page (canvasRoute.ts): each host injects it at /__avb/canvas from beside the preview route's.
+    [CANVAS_ROUTE_FILE]: renderComponentCanvasPage(),
   };
 }
 
@@ -461,11 +468,8 @@ import Attempt from './__STACKI_PREVIEW_ATTEMPT__';
 const mods = {
   ...import.meta.glob(__STACKI_PREVIEW_GLOBS__), ...packageModules,
 };
-const canvasId = Astro.url.searchParams.get('defaults') || '';
-const canvasKey = '/.stacki/canvas/' + canvasId + '.astro';
-// Resolve on demand: a new canvas can be created after this route was compiled.
-const DefaultCanvas = /^[a-f0-9-]{36}$/.test(canvasId)
-  ? (await import(/* @vite-ignore */ canvasKey)).default : null;
+// A canvas page (\`?defaults=<id>\`) never reaches this page: the plugin's middleware hands it to the canvas route
+// (canvasRoute.ts), whose styles are the canvas page's own rather than every component's.
 const inputs = { ...import.meta.glob(__STACKI_PREVIEW_GLOBS__, {
   query: '?raw&stacki-preview-props', import: 'default',
 }), ...packageInputs };
@@ -506,7 +510,7 @@ if (selected) {
   }
 }
 ---
-{DefaultCanvas ? <DefaultCanvas /> : <html {...htmlAttributes} class={[htmlAttributes.class, 'stacki-designer'].filter(Boolean).join(' ')}>
+<html {...htmlAttributes} class={[htmlAttributes.class, 'stacki-designer'].filter(Boolean).join(' ')}>
   <head>
     <meta charset="utf-8" />
     <meta name="avb-layout" content={layout} />
@@ -800,7 +804,7 @@ if (selected) {
       })();
     </script>
   </body>
-</html>}
+</html>
 `;
 
 // One node of a component's insertion recipe, rendered as the insert would write it: a literal is

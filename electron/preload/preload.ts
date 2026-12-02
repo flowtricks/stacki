@@ -12,6 +12,7 @@ import { renderToken } from './frameRegions';
 // everything a frame does starts from the calls below, so the app's window
 // runs none of the frame half and a preview frame none of the bridge.
 import { answerAliveChecks } from './frameAlive';
+import { answerCanvasContext } from './frameCanvasContext';
 import { installCanvasText } from './frameText';
 import { installCanvasImage } from './frameImage';
 import { canvasSelects } from './frameInteraction';
@@ -33,6 +34,7 @@ if (location.protocol === 'stacki-app:') {
   const post = (message: unknown) => window.parent.postMessage(message, '*');
   // First, so a frame can say it is there whatever happens to the rest (frameAlive.ts).
   answerAliveChecks();
+  answerCanvasContext();
   // Registered first, so a double click on an image is heard before text editing (which takes the nearest words of a
   // stretched link) and before the one that opens a component.
   installCanvasImage(post, canvasSelects);
