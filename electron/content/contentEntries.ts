@@ -20,6 +20,7 @@ import * as tsvFormat from './formats/tsv';
 import * as ndjsonFormat from './formats/ndjson';
 import type { BuildCheck } from './sources/buildCheck';
 import { astroArrayIds } from '../../shared/properties/cmsSources/astroEntryIds';
+import { cellKinds, csvSourceEntries, csvSourceOptions, readCsvSource, type CsvSourceOptions } from './sources/csvTable';
 
 // Finding, reading and writing the entries of a content collection.
 //
@@ -411,7 +412,8 @@ function fileEntries(projectPath: string, collection: ContentCollection): ListRe
       ...reasonFields(described('cmsSources.backend.parserFailed', { collection: collection.name, detail: build.detail })),
     };
   }
-  const own = ownFileEntries(projectPath, collection, rel);
+  const csv = csvSourceOptions(collection.loader);
+  const own = csv === undefined ? ownFileEntries(projectPath, collection, rel) : csvSourceListing(projectPath, collection, { rel, options: csv });
   if (build?.kind !== 'rows') {
     return own;
   }
@@ -446,6 +448,38 @@ function sameRows(entries: readonly Entry[], rows: readonly { readonly id: strin
     return false;
   }
   return entries.every((entry, index) => entry.id === rows[index]?.id);
+}
+
+// A CSV source's rows read the way its generated loader reads them (sources/csvTable.ts): the ids, field keys and
+// left-out empty cells the build makes, so the build check finds the same rows and the table stays editable. A row's
+// locator is its place among the table's rows; writes go through the CSV source's own gestures, never the format.
+function csvSourceListing(
+  projectPath: string,
+  collection: ContentCollection,
+  source: { readonly rel: string; readonly options: CsvSourceOptions },
+): ListResult {
+  const read = readCsvSource(projectPath, source.rel, source.options);
+  if (!read.ok) {
+    return { entries: [], readOnly: true, ...reasonFields(described('cmsBackend.data.parseFailed', { file: source.rel, detail: read.error.message })) };
+  }
+  const entries = csvSourceEntries(read.value, source.options, cellKinds(collection.schema, read.value.keys));
+  if (!entries.ok) {
+    return { entries: [], readOnly: true, ...reasonFields(described('cmsBackend.data.parseFailed', { file: source.rel, detail: entries.error.message })) };
+  }
+  const titleFields = titleFieldsOf(collection.schema);
+  return {
+    entries: entries.value.map((entry) => ({
+      id: entry.id,
+      file: source.rel,
+      format: formatName(source.rel),
+      locator: [entry.row],
+      data: entry.data,
+      title: entryTitleOf(entry.data, { id: entry.id, fields: titleFields }),
+    })),
+    readOnly: false,
+    shape: 'array',
+    skippedRows: 0,
+  };
 }
 
 function ownFileEntries(projectPath: string, collection: ContentCollection, rel: string): ListResult {

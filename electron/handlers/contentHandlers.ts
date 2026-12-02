@@ -65,6 +65,12 @@ function readRemote(service: AstroRemoteService, request: AstroRemoteRead): Prom
       return service.template(request.collection);
     case 'settings':
       return service.settings(request.collection);
+    case 'sourceStart':
+      return service.sourceStart();
+    case 'tablePreview':
+      return service.tablePreview(request.preview);
+    case 'sourcePlan':
+      return service.sourcePlan(request.plan);
     default: {
       const exhaustive: never = request;
       return exhaustive;
@@ -86,6 +92,14 @@ function editRemote(service: AstroRemoteService, request: AstroRemoteEdit): Prom
       return service.createCollection(request.name);
     case 'settings':
       return service.changeSettings(request.collection, request.change);
+    case 'sourceAdd':
+      return service.sourceAdd(request.spec, request.revision);
+    case 'sourceRemove':
+      return service.sourceRemove(request.collection, request.revision);
+    case 'tableEdit':
+      return service.tableEdit(request.collection, request.gesture);
+    case 'sourceRevert':
+      return service.sourceRevert(request.token, request.direction);
     default: {
       const exhaustive: never = request;
       return exhaustive;

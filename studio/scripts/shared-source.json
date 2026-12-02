@@ -37,6 +37,13 @@
     "electron/content/media/mediaService.ts",
     "electron/content/media/mediaStore.ts",
     "electron/content/media/sigV4.ts",
+    "electron/content/sources/csvConfigPatch.ts",
+    "electron/content/sources/csvProjectFiles.ts",
+    "electron/content/sources/csvSourcePlan.ts",
+    "electron/content/sources/csvSourceService.ts",
+    "electron/content/sources/csvTable.ts",
+    "electron/content/sources/csvTableEdits.ts",
+    "electron/content/sources/sourceSteps.ts",
     "electron/lib/pasteImages/importImages.ts",
     "electron/lib/pasteImages/rasterImage.ts",
     "electron/lib/pasteImages/remoteImage.ts",
@@ -340,6 +347,15 @@
     "shared/page/paste/wordPictures.ts",
     "shared/properties/astroConfigText.ts",
     "shared/properties/astroSourceDirectory.ts",
+    "shared/properties/cmsSources/changedLines.ts",
+    "shared/properties/cmsSources/csvFields.ts",
+    "shared/properties/cmsSources/csvSourceContract.ts",
+    "shared/properties/dataSources/csv/csvColumnTypes.ts",
+    "shared/properties/dataSources/csv/csvDecode.ts",
+    "shared/properties/dataSources/csv/csvEntries.ts",
+    "shared/properties/dataSources/csv/csvFieldKeys.ts",
+    "shared/properties/dataSources/csv/csvFormulaCells.ts",
+    "shared/properties/dataSources/csv/csvLoaderSource.ts",
     "shared/properties/i18n/messages/ar/seo.ts",
     "shared/properties/i18n/messages/de/seo.ts",
     "shared/properties/i18n/messages/en/seo.ts",
@@ -2743,6 +2759,9 @@
     },
     "electron/documents/editPreview.ts": {
       "./documentDisk": "src/features/source/documentHost"
+    },
+    "electron/content/sources/sourceSteps.ts": {
+      "../../documents/documentWrites": "src/features/cms/cmsHost"
     }
   },
   "modules": {
