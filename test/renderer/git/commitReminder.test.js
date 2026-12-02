@@ -368,7 +368,7 @@ test('on Desktop, the Git tab carries a dot while the reminder is due, says why,
   const { createRoot } = require('react-dom/client');
   const { DesktopGitContext, railBadge } = require(outfile);
   const reminder = (state) => ({ state, nowMs: HOUR_MS });
-  const git = (value, access = 'allowed') => ({ session: { reminder: value }, incoming: 0, access, shortcut: undefined });
+  const git = (value, access = 'allowed') => ({ session: { host: { reminder: value } }, incoming: 0, access, shortcut: undefined });
   const root = createRoot(document.getElementById('root'));
   const render = (value, { pressed = false, access = 'allowed' } = {}) =>
     act(async () =>

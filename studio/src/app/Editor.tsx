@@ -33,6 +33,7 @@ import { PreviewCanvas } from '../features/preview/PreviewCanvas';
 import { Settings } from '../features/settings/Settings';
 import { EditorSidebar } from './EditorSidebar';
 import { EditorRail } from './EditorRail';
+import { StudioGitProvider } from '../features/history/GitPanel';
 import type { useEditorView } from './useEditorView';
 import type { Session } from '../features/auth/useSession';
 import type { ComponentFocus, OpenFile } from '../features/project/editorNavigation';
@@ -113,23 +114,25 @@ export function Editor(props: EditorProps) {
         <DefaultsCanvasBar canvas={defaultsCanvas} />
         <CanvasContextMenu props={props} model={scopedModel} defaultsCanvas={defaultsCanvas} />
         <SyncNotice refresh={props.refresh} report={props.report} />
-        <PreviewWorkspace
-          preview={interactivePreview}
-          size={{ projectName: props.project.name, device: props.view.device, dimensions: props.view.dimensions, onDevice: props.view.setDevice }}
-        >
-          <EditorRail
-            componentOpen={componentOpen}
-            projectPath={props.project.name}
-            panel={panel}
-            toggle={(next) => {
-              setPanel(next);
-              setMobileSettings(false);
-            }}
-          />
-          <Sidebar props={titledProps} model={scopedModel} defaultsCanvas={defaultsCanvas} />
-          <EditorContent props={titledProps} model={scopedModel} mobileSettings={mobileSettings} setMobileSettings={setMobileSettings} />
-          <StudioAppsHost props={titledProps} model={scopedModel} />
-        </PreviewWorkspace>
+        <StudioGitProvider project={props.project}>
+          <PreviewWorkspace
+            preview={interactivePreview}
+            size={{ projectName: props.project.name, device: props.view.device, dimensions: props.view.dimensions, onDevice: props.view.setDevice }}
+          >
+            <EditorRail
+              componentOpen={componentOpen}
+              projectPath={props.project.name}
+              panel={panel}
+              toggle={(next) => {
+                setPanel(next);
+                setMobileSettings(false);
+              }}
+            />
+            <Sidebar props={titledProps} model={scopedModel} defaultsCanvas={defaultsCanvas} />
+            <EditorContent props={titledProps} model={scopedModel} mobileSettings={mobileSettings} setMobileSettings={setMobileSettings} />
+            <StudioAppsHost props={titledProps} model={scopedModel} />
+          </PreviewWorkspace>
+        </StudioGitProvider>
       </div>
     </CodeAccess.Provider>
   );
