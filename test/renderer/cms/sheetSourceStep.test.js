@@ -22,6 +22,7 @@ const { SHEET_LOADER_SOURCE } = require('#dist/shared/properties/cmsSources/shee
 const { replayStep } = require('#dist/electron/content/sources/sourceSteps.js');
 // The sheet stand-in is a TypeScript module; Node loads it with its types stripped.
 const { scratchFolder, sheetFetch, startSheetServer } = require('../../helpers/sheetServer.ts');
+const { waitFor: waitForState } = require('../../helpers/waitFor.js');
 const output = path.resolve('node_modules/.stacki-test/sheet-source-step.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 buildSync({
@@ -256,15 +257,17 @@ test.afterEach(async () => {
   document.body.innerHTML = '';
   toasts.length = 0;
 });
-async function waitFor(read, what) {
-  for (let poll = 0; poll < 200; poll += 1) {
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 25)));
-    const value = read();
-    if (value !== undefined && value !== null && value !== false) {
-      return value;
-    }
-  }
-  return assert.fail(`timed out waiting for ${what}`);
+// The shared bounded poll (test/helpers/waitFor.js); each read first lets one task run inside act, so the sheet
+// server's answer and its render land where React expects them.
+function waitFor(read, what) {
+  return waitForState({
+    what,
+    read: async () => {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+      return read();
+    },
+    until: (value) => value !== undefined && value !== null && value !== false,
+  });
 }
 const click = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const buttonNamed = (name) => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === name);

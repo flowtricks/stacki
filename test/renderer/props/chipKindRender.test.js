@@ -21,6 +21,7 @@ const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { installPopupDOM } = require('../../helpers/popupDom.js');
+const { waitForSteady } = require('../../helpers/waitFor.js');
 
 const directory = repoPath('node_modules/.stacki-test/chip-kind-render');
 fs.mkdirSync(directory, { recursive: true });
@@ -71,6 +72,19 @@ const { act } = React;
 const { createRoot } = require('react-dom/client');
 const { renderToStaticMarkup } = require('react-dom/server');
 const modules = require(output);
+
+// The tooltip opens after its own rest delay, a product timer: wait until a tip is drawn and the tips stop changing
+// (so a second, later tip would still be seen) instead of guessing that delay. Each poll is one task boundary inside
+// act, so the timer's render lands where React expects it.
+const waitForTooltip = () =>
+  waitForSteady({
+    what: 'the tooltips to open after the rest delay and stay put',
+    read: async () => {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      return [...document.querySelectorAll('[role="tooltip"]')].map((tip) => tip.textContent);
+    },
+    until: (tips) => tips.length > 0,
+  });
 
 const FRONTMATTER = [
   'import inline1 from "@/assets/images/home/inline-1.webp";',
@@ -193,7 +207,7 @@ test('a Navigator chip draws the icon too, and its own tooltip leads with the ki
   assert.equal(chip.textContent, 'species');
   await act(async () => chip.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
   await act(async () => chip.dispatchEvent(new dom.window.MouseEvent('mouseenter', { bubbles: false })));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 650)));
+  await waitForTooltip();
   const tips = [...document.querySelectorAll('[role="tooltip"]')].map((tip) => tip.textContent);
   assert.deepEqual(tips, ['List of 5 items · species = 5 items'], 'one tip, the chip’s own, with the kind first');
   await act(async () => root.unmount());
@@ -207,7 +221,7 @@ test('resting on a field chip shows the kind in designer words', async () => {
     [list, 'List of 5 items'],
   ]) {
     await act(async () => chip.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 650)));
+    await waitForTooltip();
     assert.equal(document.querySelector('[role="tooltip"]')?.textContent, words);
     await act(async () => chip.dispatchEvent(new dom.window.MouseEvent('mouseout', { bubbles: true })));
     assert.equal(document.querySelectorAll('[role="tooltip"]').length, 0, 'leaving the chip hides the tip');

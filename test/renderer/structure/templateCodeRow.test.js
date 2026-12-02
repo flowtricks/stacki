@@ -17,7 +17,8 @@ const { parsePage } = require('#dist/electron/parse/astroParser.js');
 const { repoPath } = require('../../helpers/sources.js');
 
 const buildDirectory = repoPath('node_modules/.stacki-test');
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+// One task boundary: the render and its effects land inside act; the panels draw synchronously, so nothing is timed.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const PAGE = [
   '---',
@@ -208,7 +209,7 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
   // A row inside the loop is selected, so the loop is open.
   await act(async () => {
     reactRoot.render(render(loop.children[0].id));
-    await settle(20);
+    await settle();
   });
   const rows = () => [...container.querySelectorAll('.structure-node.is-code')];
   assert.equal(rows().length, 1, 'only the open declaring loop draws a Code row');
@@ -226,20 +227,20 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
   await act(async () => {
     row.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     row.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
-    await settle(10);
+    await settle();
   });
   assert.deepEqual(selected, [codeId]);
   assert.deepEqual(opened, [codeId]);
   await act(async () => {
     reactRoot.render(render(codeId));
-    await settle(20);
+    await settle();
   });
   assert.ok(rows()[0].classList.contains('selected'), 'the selected Code row reads as selected');
   assert.ok(!loopRow.classList.contains('selected'), 'its loop is not the selection');
   // Every loop open: the plain loop and the nested one inside the expression stay without a row.
   await act(async () => {
     container.querySelector('.panel-header button').click();
-    await settle(20);
+    await settle();
   });
   // A function the template calls is a Code block with a Code row of its own, nested ones too.
   const iife = byClass(page.nodes, 'iife').children[0];
@@ -289,7 +290,7 @@ async function checkPanel(TemplateCodePanel, selection) {
   let opened = 0;
   await act(async () => {
     reactRoot.render(React.createElement(TemplateCodePanel, { selection, onOpenCodePanel: () => (opened += 1) }));
-    await settle(20);
+    await settle();
   });
   assert.equal(container.querySelector('.panel-header h2').textContent, 'Code');
   assert.equal(container.querySelector('.panel-header h2').title, 'Code that runs before this loop’s items are drawn');
@@ -302,7 +303,7 @@ async function checkPanel(TemplateCodePanel, selection) {
   assert.equal(container.querySelectorAll('textarea, input, [contenteditable]').length, 0, 'nothing in the panel edits the code');
   await act(async () => {
     container.querySelector('button.primary').click();
-    await settle(5);
+    await settle();
   });
   assert.equal(opened, 1, 'Edit code opens the Code panel');
   await act(async () => reactRoot.unmount());
@@ -319,7 +320,7 @@ async function checkFunctionPanel(FunctionCodePanel, node) {
   let opened = 0;
   await act(async () => {
     reactRoot.render(React.createElement(FunctionCodePanel, { node, onOpenCodePanel: () => (opened += 1) }));
-    await settle(20);
+    await settle();
   });
   assert.equal(container.querySelector('.panel-header h2').textContent, 'Code block');
   assert.equal(container.querySelector('.panel-header h2').title, 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
@@ -327,7 +328,7 @@ async function checkFunctionPanel(FunctionCodePanel, node) {
   assert.equal(container.querySelectorAll('textarea, input, [contenteditable]').length, 0, 'nothing in the panel edits the code');
   await act(async () => {
     container.querySelector('button.primary').click();
-    await settle(5);
+    await settle();
   });
   assert.equal(opened, 1, 'Edit code opens the Code panel');
   await act(async () => reactRoot.unmount());

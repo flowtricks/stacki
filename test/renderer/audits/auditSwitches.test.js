@@ -117,9 +117,21 @@ const SETTINGS = {
   customAudits: [ALIGN, TODO],
 };
 
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
-// Past the rule's leaving animation (AuditsPanel.tsx RULE_LEAVE_MS) and the write after it.
-const leave = () => act(async () => new Promise((resolve) => setTimeout(resolve, 260)));
+// One task boundary inside act: the queued writes and their renders land, without guessing a duration.
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+// Past the rule's leaving animation (AuditsPanel.tsx RULE_LEAVE_MS) and the write after it: waits on the write itself,
+// so a slow runner gets the time it needs and a fast one moves on at once.
+const leave = async (writes, writeCount) => {
+  await waitFor({
+    what: `write ${writeCount} after the rule leaves`,
+    read: async () => {
+      await settle();
+      return writes.length;
+    },
+    until: (count) => count >= writeCount,
+  });
+  await settle();
+};
 
 test('turnedOffAudits lists built-in checks in Stacki order, then custom audits; nothing off is an empty list', () => {
   assert.deepEqual(audits.turnedOffAudits(audits.EMPTY_AUDIT_IGNORES), []);
@@ -322,7 +334,7 @@ test('the panel: a row’s switch turns its audit back on; a rule’s ⋯ turns 
   await waitFor({
     what: 'the rule to start leaving',
     read: async () => {
-      await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+      await settle();
       return altRule.classList.contains('leaving');
     },
     until: (leaving) => leaving,
@@ -330,7 +342,7 @@ test('the panel: a row’s switch turns its audit back on; a rule’s ⋯ turns 
   assert.equal(writes.length, 1, 'the row plays its leaving animation before the write');
   window.matchMedia = reduced;
   assert.equal(altRule.getAttribute('aria-hidden'), 'true', 'and is out of the accessibility tree while it goes');
-  await leave();
+  await leave(writes, 2);
   assert.equal(writes.length, 2);
   assert.deepEqual(audits.parseAuditIgnoresSource(writes[1]).checks['img-alt'], { enabled: false, priority: undefined });
   assert.equal(ruleTitles(container).includes('Missing alt text'), false, 'gone from the list');
@@ -347,7 +359,7 @@ test('the panel: a row’s switch turns its audit back on; a rule’s ⋯ turns 
   const alignRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Hard-coded text-align');
   await act(async () => alignRule.querySelector('.audits-row .more-menu-button').click());
   await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((row) => row.textContent === 'Turn off').click());
-  await leave();
+  await leave(writes, 4);
   assert.deepEqual(
     audits.parseAuditIgnoresSource(writes[3]).customAudits.map((audit) => [audit.id, audit.enabled]),
     [

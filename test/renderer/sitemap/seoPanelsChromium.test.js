@@ -295,15 +295,31 @@ window.steps = (() => {
   return {
     async ready(name) {
       const drawn = await window.until(() => document.documentElement.lang === 'en' && document.querySelector('[data-seo-editor]') !== null && document.querySelector('[data-seo-skeleton]') === null && document.querySelector('[data-seo-status]') !== null && document.querySelector('[data-seo-editor]').getAttribute('aria-busy') === 'false');
-      // The generated read starts in an effect after the first frame: wait for it to begin and settle.
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      await window.until(() => document.querySelector('[data-seo-editor]')?.getAttribute('aria-busy') === 'false');
+      // The generated read starts in an effect after the first frame: wait until the editor has been idle and
+      // unchanged for six drawn frames in a row (at most 600 frames), so a read that began and finished is over and
+      // one about to begin has begun. It waits on the editor itself, not a guessed pause.
+      const steady = await new Promise((resolve) => {
+        let last;
+        let same = 0;
+        let frames = 0;
+        const frame = () => {
+          const editor = document.querySelector('[data-seo-editor]');
+          const now = editor === null ? undefined : editor.getAttribute('aria-busy') + editor.innerHTML;
+          if (editor !== null && editor.getAttribute('aria-busy') === 'false' && now === last) { same += 1; } else { same = 0; }
+          last = now;
+          frames += 1;
+          if (same >= 6) { resolve(true); return; }
+          if (frames > 600) { resolve(false); return; }
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
       window.foldedAtStart = document.querySelectorAll('.sitemap-route button[aria-expanded="false"]').length;
       // Open every closed group so the photograph shows the pages made from content too.
       for (const button of [...document.querySelectorAll('.sitemap-route button[aria-expanded="false"]')]) { button.click(); }
       for (const button of [...document.querySelectorAll('.sitemap-disclosure[aria-expanded="false"]')]) { button.click(); }
       await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-      return { drawn: Boolean(drawn), name };
+      return { drawn: Boolean(drawn) && steady, name };
     },
     measure() {
       const editor = document.querySelector('[data-seo-editor]');

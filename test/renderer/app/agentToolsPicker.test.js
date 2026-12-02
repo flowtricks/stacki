@@ -15,6 +15,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
 const { toastMessages } = require('../../helpers/toastCapture');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const output = repoPath('node_modules/.stacki-test/agent-tools-picker.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -232,7 +233,15 @@ test('the dialog closes on Escape and Cancel when nothing was edited, and asks f
   await settle();
   const escape = () => act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
   await escape();
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+  // The dialog plays its closing before it leaves the DOM: wait on it leaving, not on a guess at that duration.
+  await waitFor({
+    what: 'the untouched dialog to close on Escape',
+    read: async () => {
+      await settle();
+      return document.querySelector('form.agents-dialog-form') === null;
+    },
+    until: (closed) => closed,
+  });
   assert.equal(document.querySelector('form.agents-dialog-form') ?? undefined, undefined, 'Escape closes an untouched dialog');
 
   await act(async () => button('New agent').click());

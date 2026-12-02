@@ -53,7 +53,8 @@ const container = () => {
   document.body.append(element);
   return element;
 };
-const settle = (milliseconds = 0) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+// One task boundary: the stubbed bridge settles in microtasks, so its results land before the next task.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const type = (input, text) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);
@@ -131,7 +132,7 @@ test('a failed write leaves the file closed and says so in a toast', async () =>
     await act(async () => {
       // The preload rejects a write the disk refused.
       state.writes[0].reject(new Error('The disk is full'));
-      await settle(10);
+      await settle();
     });
     assert.deepEqual(state.opened, []);
     assert.deepEqual(state.toasts, [{ message: 'The disk is full', kind: 'error' }], 'the failure is reported in a toast');
@@ -204,7 +205,7 @@ async function mountContent(entries, { offered = true } = {}) {
         ...(offered ? { onOpenAsCode: (file) => opened.push(file) } : {}),
       }),
     );
-    await settle(20);
+    await settle();
   });
   return { root, writes, opened };
 }

@@ -28,6 +28,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { build } = require('esbuild');
 const { repoPath, stubSources } = require('../../helpers/sources.js');
+const { measureSpeedFactor } = require('../../helpers/rendererModule')('test/helpers/scaleFixtures.ts');
 
 const FILE = 'src/components/content/ReviewCloud.astro';
 // The project's variables: the ones a Lumos component references. `--_size` is the component's own,
@@ -203,8 +204,9 @@ app.whenReady().then(async () => {
     output.large = await waitForSteady({ what: 'the large file drawn', read: () => host('window.read()'), until: (state) => state.mounted && state.tokens.length > 0 });
     output.largeMs = Date.now() - started;
   } catch (error) { output.error = String((error && error.stack) || error); }
-  console.log('RESULT ' + JSON.stringify(output));
-  win.destroy(); server.close(); app.quit();
+  // The result runs to hundreds of kilobytes, and a pipe takes it in pieces: quit only once it is all written, or the
+  // runner reads a cut line (seen as "Unterminated string in JSON" under load).
+  process.stdout.write('RESULT ' + JSON.stringify(output) + '\\n', () => { win.destroy(); server.close(); app.quit(); });
 });
 `;
 
@@ -253,7 +255,9 @@ function check(output) {
   const { large } = output;
   expect('the large file finds every reference', large.found > 1_666, large.found);
   expect('the large file draws only the chips near the viewport', large.tokens.length > 0 && large.tokens.length <= LARGE_DRAWN_MAX, large.tokens.length);
-  expect('the large file opens promptly', output.largeMs < 5_000, output.largeMs);
+  // 5 s on the reference machine, scaled by how much slower this runner measured the same fixed workload in this run.
+  const largeMsMax = 5_000 * measureSpeedFactor();
+  expect('the large file opens promptly', output.largeMs < largeMsMax, [output.largeMs, Math.round(largeMsMax)]);
   return failures;
 }
 

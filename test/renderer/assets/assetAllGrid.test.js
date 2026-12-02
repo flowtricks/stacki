@@ -101,7 +101,9 @@ async function mount() {
   const { createRoot } = require('react-dom/client');
   const { act } = React;
   const { AssetsPanel, ConfirmHost } = require(bundle);
-  const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+  // One task boundary inside act: the stubbed bridge answers in microtasks, so its results and their renders land
+  // before the next task, with no duration to guess.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const container = document.getElementById('root');
   const root = createRoot(container);
   const toasts = [];
@@ -122,14 +124,14 @@ async function mount() {
           React.createElement(ConfirmHost),
         ),
       );
-      await settle(60);
+      await settle();
     });
   };
   const fire = async (element, event) => {
     assert.ok(element, `there is something to receive ${event.type}`);
     await act(async () => {
       element.dispatchEvent(event);
-      await settle(25);
+      await settle();
     });
   };
   const click = (element) => fire(element, new dom.window.MouseEvent('click', { bubbles: true }));
@@ -147,7 +149,7 @@ async function mount() {
       const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
       setter.call(input, text);
       input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-      await settle(30);
+      await settle();
     });
   };
   return {
