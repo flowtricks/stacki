@@ -91,9 +91,9 @@ is covered by rule 2. A restart reloads the preview frame only: it never takes t
 
 ## What the person sees
 
-- Automatic restart: a quiet info toast, "Restarting the preview…", and the canvas's placeholder shapes over the frame
-  (`ServerRestartCover.tsx`, the same skeleton as the supervisor's cover; never a spinner or a line of text) until a
-  frame loads again, at most 10 seconds after the server answers.
+- Automatic restart: a quiet info toast, "Restarting the preview…". Nothing covers the frame: the page last drawn stays
+  on show until the restarted server's page has painted, then swaps in at once (`PreviewFrame.tsx`; never a skeleton,
+  a spinner or a line of text, docs/ui-loading.md).
 - Back on the same page (the route is app state), the same selection (editor state), and the same scroll: each
   canvas frame's last reported scroll is asked for again (`placeRestore.ts`), at most 20 times over 6 seconds, and the
   help stops the moment the person presses, types, scrolls the app or scrolls the page the other way.

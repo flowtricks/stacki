@@ -38,7 +38,7 @@ project.
   picture) while each element is nearest the middle, and writes it on the copy only, never over a value changed
   since. Every copy is taken with the page at its top, and the canvas is put back where it was scrolled. The
   canvas is never walked while the pointer button shows it, nor is the person's own preview before the copy opens
-  (a new session's first frame is a skeleton until the copy's own picture arrives).
+  (a new session's first frame shows its plain page background until the copy's own picture arrives).
   What a still frame shows instead of motion: a pinned sequence (`.pin-spacer`) appears once, as it starts,
   without its scroll room; an endless animation or marquee at a still point; a canvas or video as one picture
   (an `<img>` stands for a canvas, which Chromium collapses where scripts are off, so a rule that names the

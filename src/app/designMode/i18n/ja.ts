@@ -17,7 +17,6 @@ export const designModeJa: DesignCatalog = {
   'frame.renameLabel': 'フレーム名',
   'frame.width': 'フレームの幅（ピクセル）',
   'board.title': 'フレーム',
-  'frame.loading': 'このフレームを描画中',
   'menu.duplicate': '複製',
   'menu.label': 'フレームの操作',
   'toast.lastFrame': 'キャンバスには少なくとも1つのフレームが残ります。',

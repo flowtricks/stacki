@@ -17,7 +17,6 @@ export const designModeZhTW: DesignCatalog = {
   'frame.renameLabel': '框架名稱',
   'frame.width': '框架寬度（像素）',
   'board.title': '框架',
-  'frame.loading': '正在繪製此畫框',
   'menu.duplicate': '複製一份',
   'menu.label': '畫框操作',
   'toast.lastFrame': '畫布至少保留一個畫框。',

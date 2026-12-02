@@ -89,7 +89,6 @@ export const messages = {
   'preview.overlay.editComponent': '编辑 {name} 组件',
   'preview.overlay.editTip': '编辑组件',
   'preview.pane.empty': '未选择要预览的内容。请在左侧选择一个页面。',
-  'preview.pane.starting': '正在启动 Astro 开发服务器…',
   'preview.pane.title': '站点预览',
   'preview.phone.confirm.body': '开启期间，同一 Wi-Fi 中扫描过二维码的设备可以打开此网站。',
   'preview.phone.confirm.title': '在局域网中打开预览？',

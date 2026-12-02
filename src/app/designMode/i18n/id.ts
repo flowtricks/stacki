@@ -17,7 +17,6 @@ export const designModeId: DesignCatalog = {
   'frame.renameLabel': 'Nama frame',
   'frame.width': 'Lebar frame dalam piksel',
   'board.title': 'Frame',
-  'frame.loading': 'Menggambar bingkai ini',
   'menu.duplicate': 'Duplikat',
   'menu.label': 'Tindakan bingkai',
   'toast.lastFrame': 'Kanvas menyimpan setidaknya satu bingkai.',

@@ -105,10 +105,14 @@ test('an astro.config edit restarts the preview once, back on the same page, scr
 
   app.writeFile('astro.config.mjs', config({ '/old': '/about' }));
   await waitFor({ what: 'the restart began', read: app.begunCount, until: (count) => count === before + 1, pollCountMax: app.RESTART_POLLS_MAX });
-  const covered = await window.locator('[data-preview-cover="server-restart"]').count();
+  const covered = await window.locator('.preview-frame-wrap .preview-cover, .preview-frame-wrap .ui-skeleton').count();
+  const shown = await window.evaluate(
+    () => [...document.querySelectorAll('.preview-frame-wrap iframe')].filter((frame) => getComputedStyle(frame).visibility !== 'hidden').length,
+  );
   const toasts = await app.toastTexts();
-  await shot('restarting-skeleton', (file) => app.shot(file));
-  assert.equal(covered, 1, 'placeholder shapes over the canvas, never a spinner');
+  await shot('restarting-previous-page', (file) => app.shot(file));
+  assert.equal(covered, 0, 'nothing covers the canvas while the server restarts: no skeleton, never a spinner');
+  assert.equal(shown, 1, 'the page last drawn stays on show until the new one paints');
   assert.ok(
     toasts.some((text) => text.includes('Restarting the preview')),
     'the quiet toast',
@@ -124,7 +128,7 @@ test('an astro.config edit restarts the preview once, back on the same page, scr
   await waitFor({ what: 'the same scroll', read: frameScroll, until: (top) => Math.abs(top - SCROLL_PX) <= 2 });
   assert.match(await app.address(), /\/about$/);
   assert.equal(await crumb(), selected, 'the same selection');
-  await waitFor({ what: 'the cover gone', read: () => window.locator('[data-preview-cover="server-restart"]').count(), until: (count) => count === 0 });
+  assert.equal(await window.locator('.preview-frame-wrap .preview-cover, .preview-frame-wrap .ui-skeleton').count(), 0, 'no placeholder after it either');
   const redirect = await fetch(`${await origin()}/old`, { redirect: 'manual' });
   assert.ok(redirect.status >= 300 && redirect.status < 400, `the new config is served (${redirect.status})`);
   await sleep(3_000);

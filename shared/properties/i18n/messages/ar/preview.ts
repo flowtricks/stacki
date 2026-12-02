@@ -89,7 +89,6 @@ export const messages = {
   'preview.overlay.editComponent': 'تعديل المكوّن {name}',
   'preview.overlay.editTip': 'تعديل المكوّن',
   'preview.pane.empty': 'لم يتم تحديد شيء للمعاينة. اختر صفحة من القائمة.',
-  'preview.pane.starting': 'جارٍ تشغيل خادم تطوير Astro…',
   'preview.pane.title': 'معاينة الموقع',
   'preview.phone.confirm.body': 'لا يمكن فتح هذا الموقع أثناء تشغيل هذا الخيار إلا للأجهزة التي تمسح الرمز على شبكة Wi-Fi لديك.',
   'preview.phone.confirm.title': 'هل تريد فتح المعاينة على شبكتك المحلية؟',

@@ -90,7 +90,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Editar o componente {name}',
   'preview.overlay.editTip': 'Editar componente',
   'preview.pane.empty': 'Nada selecionado para visualizar. Escolha uma página à esquerda.',
-  'preview.pane.starting': 'Iniciando o servidor de desenvolvimento do Astro…',
   'preview.pane.title': 'Visualização do site',
   'preview.phone.confirm.body': 'Enquanto estiver ativado, os dispositivos no seu Wi-Fi que escanearem o código podem abrir este site.',
   'preview.phone.confirm.title': 'Abrir a prévia na sua rede local?',

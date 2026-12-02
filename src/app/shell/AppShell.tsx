@@ -86,6 +86,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { rootSwatchScope, SwatchScopeContext } from '../../features/style/model/computedColor';
 import { useSharedVars } from '../../features/style/sharedVars';
 import { PreviewModeStage } from '../../features/preview/SizedFrame';
+import { PreviewModeFrame } from './PreviewModeFrame';
 import { PreviewCover } from '../../features/preview/PreviewCover';
 import { ServerStatusDot } from '../../features/preview/server/ServerStatusDot';
 import { previewReloadAsked, useSupervision } from '../../features/preview/previewSupervisorBus';
@@ -274,12 +275,12 @@ function PreviewModeView({ app, source }: { readonly app: ShellView; readonly so
   const translate = useTranslate();
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(app.project.path);
   const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx }, app.setDevice);
-  // A new document after the preview was recovered (previewSupervisor.ts): the old one holds nothing.
+  // A new document after the preview was recovered (previewSupervisor.ts); the old one stays on show until it loads.
   const { reloads } = useSupervision();
   return (
     <>
       <PreviewModeStage sizing={sizing}>
-        <iframe key={reloads} ref={app.previewIframeRef} src={source} title={translate('shell.preview.interactiveTitle')} />
+        <PreviewModeFrame reloads={reloads} source={source} title={translate('shell.preview.interactiveTitle')} frameRef={app.previewIframeRef} />
       </PreviewModeStage>
       <PreviewCover />
     </>

@@ -47,7 +47,7 @@ and its own Style panel writing inline styles. That code is in git history: `src
   - Fix: capture only while the board is closed, never from inside it.
   - Better: drop pictures entirely (see the recommendation).
 - **"Original copy" is a blank grey box:** a duplicated frame gets a picture only once it has been shown and left. A
-  frame never shown has no picture, and the skeleton stays until it is opened.
+  frame never shown has no picture, and its plain page background stays until it is opened.
   - Fix: copy the source frame's picture on duplicate (done for the in-memory map, but lost after a reload).
   - Better: render frames live, as below.
 

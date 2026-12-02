@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Komponente {name} bearbeiten',
   'preview.overlay.editTip': 'Komponente bearbeiten',
   'preview.pane.empty': 'Nichts zur Vorschau ausgewählt. Wähle links eine Seite.',
-  'preview.pane.starting': 'Astro-Dev-Server wird gestartet …',
   'preview.pane.title': 'Website-Vorschau',
   'preview.phone.confirm.body': 'Solange das an ist, können Geräte in deinem WLAN, die den Code scannen, diese Website öffnen.',
   'preview.phone.confirm.title': 'Vorschau im lokalen Netzwerk öffnen?',

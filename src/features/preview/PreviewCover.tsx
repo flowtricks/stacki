@@ -1,10 +1,10 @@
-// What stands over the canvas while the preview is not there (previewSupervisor.ts): placeholder shapes while it is
-// started again, and when that did not work, what happened and the button that tries again. The canvas is never left
-// blank without either.
+// What stands over the canvas when the preview could not be brought back (previewSupervisor.ts): what happened and the
+// button that tries again. While the supervisor restarts a server nothing covers the canvas: the page last drawn stays
+// on show and the new one swaps in once it has painted (PreviewFrame.tsx keeps the old document until then). Never a
+// placeholder shape, a spinner or a line of loading text over the frame (docs/ui-loading.md).
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { RefreshIcon } from '../../ui/Icons';
-import { SkeletonRows, Skeleton } from '../../ui/Skeleton';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { restartPreview, useSupervision } from './previewSupervisorBus';
 import './previewCover.css';
@@ -13,18 +13,9 @@ export function PreviewCover() {
   const translate = useTranslate();
   const { state, failure } = useSupervision();
   switch (state.kind) {
-    case 'ok': {
-      return undefined;
-    }
+    case 'ok':
     case 'restarting': {
-      return (
-        <div className="preview-cover" data-preview-cover="restarting">
-          <div className="preview-cover-skeleton">
-            <Skeleton height="40%" radius="10px" />
-            <SkeletonRows count={5} />
-          </div>
-        </div>
-      );
+      return undefined;
     }
     case 'stopped': {
       return (

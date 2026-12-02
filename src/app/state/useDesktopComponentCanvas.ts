@@ -58,7 +58,6 @@ import {
   canvasPageFile,
   COMPONENT_SCOPE,
   isCanvasRoot,
-  noteCanvasDrawing,
   noteComponentCanvas,
   PROJECT_SCOPE,
   registerCanvasInstanceOpener,
@@ -138,7 +137,6 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
   const shell = useRef(app);
   shell.current = app;
   noteComponentCanvas(state);
-  useDrawingBound(state);
 
   const saveSettings = useCallback(async (): Promise<void> => {
     const held = writes.current;
@@ -209,8 +207,8 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
       if (kept === undefined) {
         tellPreviewScroll('stash');
       }
-      // The canvas pane shows the canvas's placeholder in this frame, until its page has drawn (ComponentCanvasCover.tsx).
-      noteCanvasDrawing('drawing');
+      // Nothing covers the frame while the canvas page renders: the page on show stays until the canvas page has
+      // painted, then swaps in at once (PreviewFrame.tsx, docs/ui-loading.md).
       void (kept === undefined ? Promise.resolve() : retire(current))
         .then(() => openCanvas(app, component, { translate, context: keptContext }))
         .then(
@@ -230,7 +228,6 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
           },
           (error: unknown) => {
             setState({ kind: 'idle' });
-            noteCanvasDrawing('drawn');
             app.showToast(translate('componentCanvas.error.open', { message: cleanError(error) }), 'error');
           },
         );
@@ -1004,7 +1001,6 @@ function useCanvasMessages(
         const scale = message.scale * previewScale();
         setState((current) => (current.kind === 'open' && current.scale !== scale ? { ...current, scale } : current));
       } else if (message.event === 'ready') {
-        noteCanvasDrawing('drawn');
         setState((current) => {
           if (current.kind === 'open') {
             postToCanvas(current.id, selectionOf(current));
@@ -1254,23 +1250,6 @@ function withGroupPicked(current: CanvasState, key: string): CanvasState {
   }
   // Every section edits the group: that is what selecting it says.
   return { ...current, frame, scopes: { props: key, frame: key }, subject: 'frame', picked: { kind: 'group', key } };
-}
-
-// The placeholder over the canvas (ComponentCanvasCover.tsx) goes when the canvas page says it is ready, when the open
-// fails, or when no canvas is open; and, whatever happens to the page, after a bounded wait, so a page that never says
-// it is ready (a render error the dev server shows in its overlay) is never hidden behind it.
-const DRAWING_MS_MAX = 20_000;
-function useDrawingBound(state: CanvasState): void {
-  const kind = state.kind;
-  useEffect(() => {
-    if (kind === 'idle') {
-      noteCanvasDrawing('drawn');
-      return undefined;
-    }
-    assert(kind === 'opening' || kind === 'open', 'A canvas is opening or open');
-    const timer = setTimeout(() => noteCanvasDrawing('drawn'), DRAWING_MS_MAX);
-    return () => clearTimeout(timer);
-  }, [kind]);
 }
 
 // The breakpoint devices do not apply to the canvas (its toolbar hides them), so their number keys do nothing there:

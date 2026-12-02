@@ -8,10 +8,8 @@ import { useCanvasInteraction } from './useCanvasInteraction';
 import { usePreviewSource } from './usePreviewSource';
 import { PreviewFrame } from './PreviewFrame';
 import { PreviewCover } from './PreviewCover';
-import { ComponentCanvasCover } from './componentCanvas/ComponentCanvasCover';
 import { componentCanvasShown } from './componentCanvas/componentCanvasSession';
 import { defaultsPreviewTransition } from '../../../shared/properties/previewRoute';
-import { ServerRestartCover } from './server/ServerRestartCover';
 import { useCanvasWidthRequest, usePreviewDimensions, usePreviewSizing, type CanvasWidthRequest, type PreviewDimensions } from './usePreviewSizing';
 import { SizedFrame } from './SizedFrame';
 import CanvasView from './CanvasView';
@@ -192,9 +190,7 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
           desktopFramePx={desktopFramePx}
           shownGuide={columnGuide.shown}
         />
-        <ComponentCanvasCover />
         <PreviewCover />
-        <ServerRestartCover />
       </div>
     </>
   );
@@ -338,14 +334,14 @@ function PreviewPlaceholder({ props }: { readonly props: PreviewPaneProps }) {
   if (props.coveredByBusyOverlay) {
     return undefined;
   }
+  // A server on its way shows the canvas's own background until the page paints: never a spinner, a line of loading
+  // text or a page-shaped placeholder (docs/ui-loading.md). The address bar's status dot says so after a while.
+  if (props.devStatus === 'starting') {
+    return undefined;
+  }
   return (
     <div className="preview-placeholder">
-      {props.devStatus === 'starting' ? (
-        <>
-          <div className="spinner" />
-          <div>{translate('preview.pane.starting')}</div>
-        </>
-      ) : props.devStatus === 'on' ? (
+      {props.devStatus === 'on' ? (
         <div className="offline-title">{translate('preview.pane.empty')}</div>
       ) : (
         <DevOffline

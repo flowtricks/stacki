@@ -17,7 +17,6 @@ export const designModeHe: DesignCatalog = {
   'frame.renameLabel': 'שם הפריים',
   'frame.width': 'רוחב הפריים בפיקסלים',
   'board.title': 'פריימים',
-  'frame.loading': 'המסגרת בציור',
   'menu.duplicate': 'שכפול',
   'menu.label': 'פעולות למסגרת',
   'toast.lastFrame': 'בקנבס נשארת לפחות מסגרת אחת.',

@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Sunting komponen {name}',
   'preview.overlay.editTip': 'Sunting komponen',
   'preview.pane.empty': 'Tidak ada yang dipilih untuk dipratinjau. Pilih halaman di sebelah kiri.',
-  'preview.pane.starting': 'Memulai server pengembangan Astro…',
   'preview.pane.title': 'Pratinjau situs',
   'preview.phone.confirm.body': 'Selama ini aktif, perangkat di Wi-Fi Anda yang memindai kode dapat membuka situs ini.',
   'preview.phone.confirm.title': 'Buka pratinjau di jaringan lokal Anda?',

@@ -17,7 +17,6 @@ export const designModePtBR: DesignCatalog = {
   'frame.renameLabel': 'Nome do frame',
   'frame.width': 'Largura do frame em pixels',
   'board.title': 'Frames',
-  'frame.loading': 'Desenhando este quadro',
   'menu.duplicate': 'Duplicar',
   'menu.label': 'Ações do quadro',
   'toast.lastFrame': 'A tela mantém pelo menos um quadro.',

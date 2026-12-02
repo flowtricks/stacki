@@ -17,7 +17,6 @@ export const designModeTr: DesignCatalog = {
   'frame.renameLabel': 'Çerçeve adı',
   'frame.width': 'Piksel cinsinden çerçeve genişliği',
   'board.title': 'Çerçeveler',
-  'frame.loading': 'Bu çerçeve çiziliyor',
   'menu.duplicate': 'Çoğalt',
   'menu.label': 'Çerçeve işlemleri',
   'toast.lastFrame': 'Tuvalde en az bir çerçeve kalır.',

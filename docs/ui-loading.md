@@ -44,6 +44,23 @@ no field for a value, and a test holds that.
   in the real row layout on the first load, error notice over kept names on a failed refresh.
 - `src/features/apps/marketplace/MarketplaceView.tsx`: placeholder rows shaped like app rows.
 
+## The canvas: never a placeholder page
+
+The preview frame and every canvas (the page canvas, the breakpoint canvas, the component canvas, preview mode and
+design mode's frames) never draw a skeleton, a spinner or a line of loading text in place of the page. A page-shaped
+placeholder reads as a broken page, and the person's site is the one thing in the window Stacki must not draw for it.
+
+- **A reload, a restart or a switch to another page** keeps the page last drawn on show until the new document has
+  painted, then swaps it in at once (`src/features/preview/PreviewFrame.tsx` holds the old document; preview mode's
+  `src/app/shell/PreviewModeFrame.tsx` does the same). An automatic server restart says so in a quiet toast; nothing
+  covers the frame.
+- **A first load** with no page to keep shows the frame's own background until the page paints, then the page, with
+  no fade.
+- **A preview that stopped and could not be started again** is not a loading state: the canvas says so and offers
+  Restart (`src/features/preview/PreviewCover.tsx`).
+
+`test/renderer/preview/frameNoSkeleton.test.js` holds this.
+
 ## Not covered by this rule
 
 Progress for work that is genuinely running and has no content to preview (an export, an install, a

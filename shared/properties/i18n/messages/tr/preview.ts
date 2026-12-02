@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': '{name} bileşenini düzenle',
   'preview.overlay.editTip': 'Bileşeni düzenle',
   'preview.pane.empty': 'Önizlenecek bir şey seçilmedi. Soldan bir sayfa seçin.',
-  'preview.pane.starting': 'Astro geliştirme sunucusu başlatılıyor…',
   'preview.pane.title': 'Site önizlemesi',
   'preview.phone.confirm.body': 'Bu açıkken, Wi-Fi ağınızda kodu tarayan cihazlar bu siteyi açabilir.',
   'preview.phone.confirm.title': 'Önizleme yerel ağınızda açılsın mı?',

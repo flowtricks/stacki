@@ -91,7 +91,6 @@ export const messages = {
   'preview.overlay.editComponent': 'Modifier le composant {name}',
   'preview.overlay.editTip': 'Modifier le composant',
   'preview.pane.empty': 'Rien n’est sélectionné à prévisualiser. Choisissez une page à gauche.',
-  'preview.pane.starting': 'Démarrage du serveur de développement Astro…',
   'preview.pane.title': 'Aperçu du site',
   'preview.phone.confirm.body': 'Tant que cette option est active, les appareils de votre Wi-Fi qui scannent le code peuvent ouvrir ce site.',
   'preview.phone.confirm.title': 'Ouvrir l’aperçu sur votre réseau local ?',

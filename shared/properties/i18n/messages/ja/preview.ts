@@ -90,7 +90,6 @@ export const messages = {
   'preview.overlay.editComponent': '{name} コンポーネントを編集',
   'preview.overlay.editTip': 'コンポーネントを編集',
   'preview.pane.empty': 'プレビューする項目が選択されていません。左側でページを選んでください。',
-  'preview.pane.starting': 'Astro 開発サーバーを起動中…',
   'preview.pane.title': 'サイトのプレビュー',
   'preview.phone.confirm.body': 'オンの間は、同じ Wi-Fi でコードを読み取った端末がこのサイトを開けます。',
   'preview.phone.confirm.title': 'プレビューをローカルネットワークで開きますか？',
