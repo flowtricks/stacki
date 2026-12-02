@@ -12,7 +12,7 @@ import { CloseIcon, ChevronDownIcon, ChevronRightIcon } from '../../ui/Icons';
 import ListFieldRow from '../../ui/ListFieldRow';
 import type { PickedAsset } from '../../ui/AssetField';
 import { allowDragEffect } from '../../editor/dragState';
-import { arrayItems, arrayText, blankLike, itemLabel, moveItem, nestedItems } from './arrayValue';
+import { arrayItems, arrayText, blankLike, moveItem, nestedItems } from './arrayValue';
 import type { SourceContext } from './bindingTypes';
 import ListScalarItem from './ListScalarItem';
 import { defaultItemOf, kindOfItem, listItemKindOf, type DeclaredItemType, type ListItemKind } from './listItemType';
@@ -24,7 +24,7 @@ import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
 import { useAssetEntries } from '../../ui/AssetField';
 import ListAddButton from './ListAddButton';
 import ItemKindSwitch from './ItemKindSwitch';
-import { RowLeading, RowWords, type RowAssetContext } from './ListRowLook';
+import { RowLabel, RowLeading, RowWords, rowLabelPlain, type RowAssetContext } from './ListRowLook';
 import { blankItemOfVariant, editableShape, listVariantsOf, variantOfItem, type ItemVariant } from './listItemVariants';
 
 // A prop that takes a list, edited as a list.
@@ -694,16 +694,12 @@ function ListRow({ item, index, state }: { readonly item: Item; readonly index: 
       expanded={open}
       disabled={state.disabled}
       removeDisabled={state.disabled || state.items.length <= state.itemsMin}
-      removeLabel={translate('props.list.removeItem', { item: itemLabel(item) || translate('props.list.item') })}
+      removeLabel={translate('props.list.removeItem', { item: rowLabelPlain(item) || translate('props.list.item') })}
       icon={variant === undefined ? undefined : <RowLeading item={item} variant={variant} assets={state.assets} />}
       onOpen={(event) => toggleListRow(event, state, index, item)}
       onRemove={() => remove(index)}
     >
-      {state.variants.length > 0 ? (
-        <RowWords item={item} variant={variant} />
-      ) : (
-        itemLabel(item) || <span className="list-field-blank">{translate('props.conditional.empty')}</span>
-      )}
+      {state.variants.length > 0 ? <RowWords item={item} variant={variant} /> : <RowLabel item={item} />}
     </ListFieldRow>
   );
 }
