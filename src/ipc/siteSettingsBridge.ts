@@ -16,7 +16,7 @@ export function desktopSiteSettingsHost(options: {
   readonly access: SiteAccess;
   readonly record: (step: SiteUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
-  readonly openView: (view: 'redirects') => void;
+  readonly openView: (view: 'redirects' | 'packages') => void;
 }): SiteSettingsHost {
   const { projectPath } = options;
   return {

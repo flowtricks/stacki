@@ -50,6 +50,7 @@ export const messages = {
   'site.facts.noEnv': 'Tanımlı değil',
   'site.facts.noIntegrations': 'Yok',
   'site.facts.noRedirects': 'astro.config içinde yok',
+  'site.facts.openPackages': 'Paketler’de yönet',
   'site.facts.openRedirects': 'Aç',
   'site.facts.output': 'Barındırma modu',
   'site.facts.redirectCount': { one: 'astro.config içinde {count}', other: 'astro.config içinde {count}' },

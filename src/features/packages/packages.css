@@ -1,0 +1,366 @@
+/* The Packages screen, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css) and the Site screen's
+   controls (src/features/siteSettings/siteSettings.css). Rows and blocks are set apart by background fills, as
+   across the app; nothing draws a border or a divider. It lives in the Settings panel's width (260px and up), so
+   every row wraps rather than scrolls sideways; the windows scroll inside themselves with a stable gutter. */
+.packages-health {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.packages-calm,
+.packages-health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 12px;
+}
+.packages-calm {
+  color: var(--text-dim);
+}
+.packages-health-row[data-tone='problem'] {
+  background: color-mix(in srgb, #f5a623 14%, var(--bg-hover));
+}
+.packages-health-row[data-tone='update'] {
+  background: color-mix(in srgb, var(--accent, #3b82f6) 12%, var(--bg-hover));
+}
+.packages-health-row[data-tone='offer'] {
+  color: var(--text-dim);
+}
+.packages-health-icon {
+  flex: 0 0 auto;
+}
+.packages-health-text {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.packages-health-action {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.packages-checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.packages-steps {
+  max-width: 280px;
+  padding: 10px 12px;
+}
+.packages-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 12px;
+}
+.packages-job {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.packages-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.packages-job-title {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.packages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.packages-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.packages-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.packages-group-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.packages-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.packages-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: start;
+}
+.packages-name {
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.packages-version {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.packages-warn-icon {
+  color: #f5a623;
+}
+.packages-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #3b82f6) 18%, transparent);
+  color: var(--text);
+  font-size: 10px;
+}
+.packages-tag-major {
+  background: color-mix(in srgb, #f5a623 22%, transparent);
+}
+.packages-description,
+.packages-uses,
+.packages-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.packages-uses,
+.packages-meta {
+  color: var(--text-faint);
+}
+.packages-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 4px;
+}
+.packages-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 10px;
+  min-width: 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.packages-fact-name {
+  color: var(--text-faint);
+}
+.packages-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.packages-file {
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-input);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+.packages-file:hover {
+  background: var(--bg-active);
+}
+.packages-warning {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, #f5a623 14%, transparent);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.packages-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.packages-actions button {
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.packages-remove {
+  background: var(--bg-input);
+  color: var(--text);
+}
+.packages-review-dialog,
+.packages-add-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.packages-review-body,
+.packages-add-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(64vh, 600px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.packages-review-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.packages-review-steps {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 12px;
+}
+.packages-review-command {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* The command wraps rather than scrolling sideways: every flag stays readable at the window's width. */
+.packages-review-command .code-block {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.packages-scripts,
+.packages-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 6px 10px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.packages-scripts-label {
+  display: inline-flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.packages-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.packages-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+  color: var(--text);
+  text-align: start;
+}
+.packages-result:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+.packages-result:disabled {
+  opacity: 0.6;
+}
+.packages-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.packages-add-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.packages-add-name {
+  font-size: 13px;
+}
+.packages-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.packages-consent-names {
+  display: block;
+  max-height: 120px;
+  margin-top: 4px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  color: var(--text-dim);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+/* The switch ends the row, wherever its label wraps. */
+.packages-scripts .ui-switch {
+  margin-inline-start: auto;
+}

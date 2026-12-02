@@ -180,6 +180,7 @@ const CHORDS = {
   fonts: '⌥Y',
   site: '⌥W',
   redirects: '⌥L',
+  packages: '⌥H',
 };
 
 test('no two chords are the same, the preview toggle among them', () => {

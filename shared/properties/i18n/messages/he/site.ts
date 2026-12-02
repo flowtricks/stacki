@@ -48,6 +48,7 @@ export const messages = {
   'site.facts.noEnv': 'לא הוגדרו',
   'site.facts.noIntegrations': 'ללא',
   'site.facts.noRedirects': 'אין ב-astro.config',
+  'site.facts.openPackages': 'ניהול בחבילות',
   'site.facts.openRedirects': 'פתיחה',
   'site.facts.output': 'מצב אחסון',
   'site.facts.redirectCount': { one: '{count} ב-astro.config', two: '{count} ב-astro.config', other: '{count} ב-astro.config' },

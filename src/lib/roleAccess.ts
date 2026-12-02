@@ -37,7 +37,7 @@ export function canSettingsTab(role: RoleView, tab: string): boolean {
  * The views the Settings panel's root lists for `role`, in order. Secrets and MCP need `panel:projectSettings`;
  * Instructions needs `panel:instructions`, the access the Instructions panel had before it moved into Settings,
  * so a role granted only that sees Settings with just that link. robots.txt and Sitemap need `panel:searchFiles`;
- * Fonts needs `panel:fonts`; Site and Redirects need `panel:siteSettings`.
+ * Fonts needs `panel:fonts`; Site and Redirects need `panel:siteSettings`; Packages needs `panel:packages`.
  */
 export function settingsViewsOf(role: RoleView): readonly SettingsViewId[] {
   const project: readonly SettingsViewId[] = can(role, 'panel:projectSettings') ? ['secrets', 'mcp'] : [];
@@ -46,7 +46,8 @@ export function settingsViewsOf(role: RoleView): readonly SettingsViewId[] {
   const searchFiles: readonly SettingsViewId[] = can(role, 'panel:searchFiles') ? ['robots', 'sitemap'] : [];
   const fonts: readonly SettingsViewId[] = can(role, 'panel:fonts') ? ['fonts'] : [];
   const site: readonly SettingsViewId[] = can(role, 'panel:siteSettings') ? ['site', 'redirects'] : [];
-  return [...project, ...instructions, ...searchFiles, ...fonts, ...site];
+  const packages: readonly SettingsViewId[] = can(role, 'panel:packages') ? ['packages'] : [];
+  return [...project, ...instructions, ...searchFiles, ...fonts, ...site, ...packages];
 }
 
 /** Whether the rail's Settings button shows for `role`: it has at least one view to list. */

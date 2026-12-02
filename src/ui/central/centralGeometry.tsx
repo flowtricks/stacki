@@ -580,6 +580,32 @@ export const bookmark = {
   ),
 };
 
+export const box = {
+  name: 'box',
+  // Figma variant 6100:49480.
+  compact: (
+    <>
+      <path
+        d="M8.75 3.75V7.75C8.75 8.57843 9.42157 9.25 10.25 9.25H13.75C14.5784 9.25 15.25 8.57843 15.25 7.75V3.75M13.75 16.25H16.25M3.75 5.75V18.25C3.75 19.3546 4.64543 20.25 5.75 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V5.75C20.25 4.64543 19.3546 3.75 18.25 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  // Figma variant 6100:49500.
+  standard: (
+    <>
+      <path
+        d="M8.5 3.5V8C8.5 8.82843 9.17157 9.5 10 9.5H14C14.8284 9.5 15.5 8.82843 15.5 8V3.5M14 16.5H16.5M3.5 5.5V18.5C3.5 19.6046 4.39543 20.5 5.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V5.5C20.5 4.39543 19.6046 3.5 18.5 3.5H5.5C4.39543 3.5 3.5 4.39543 3.5 5.5Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};
+
 export const braces = {
   name: 'braces',
   // Figma variant 6615:54928.

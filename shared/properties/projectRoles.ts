@@ -125,6 +125,13 @@ export const ACCESS_FEATURES = [
    * code). Left out of the client defaults, like every new code-adjacent screen.
    */
   'panel:siteSettings',
+  /**
+   * The Settings panel's Packages screen: the project's packages, its health (Node.js, Astro, the package
+   * manager, updates, security) and one change at a time. Any change also needs `code:edit`, since it rewrites
+   * package.json, the lockfile and sometimes astro.config. Left out of the client defaults, like every new
+   * code-adjacent screen.
+   */
+  'panel:packages',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -416,6 +423,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
       { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
       { feature: 'panel:siteSettings', label: 'Site settings and redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
+      { feature: 'panel:packages', label: 'Packages', labelRef: messageRef('roles.feature.panelPackages') },
     ],
   },
   {

@@ -49,6 +49,7 @@ export const messages = {
   'site.facts.noEnv': '선언된 것 없음',
   'site.facts.noIntegrations': '없음',
   'site.facts.noRedirects': 'astro.config에 없음',
+  'site.facts.openPackages': '패키지에서 관리',
   'site.facts.openRedirects': '열기',
   'site.facts.output': '호스팅 모드',
   'site.facts.redirectCount': { other: 'astro.config에 {count}개' },

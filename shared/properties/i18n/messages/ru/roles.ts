@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'Robots.txt и карта сайта',
   'roles.feature.panelFonts': 'Шрифты',
   'roles.feature.panelSiteSettings': 'Настройки сайта и редиректы',
+  'roles.feature.panelPackages': 'Пакеты',
   'roles.feature.panelStyle': 'Панель стилей',
   'roles.feature.panelSettings': 'Панель настроек',
   'roles.feature.pageCreate': 'Создание страниц',

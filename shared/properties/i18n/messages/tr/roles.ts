@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'Robots.txt ve site haritası',
   'roles.feature.panelFonts': 'Yazı tipleri',
   'roles.feature.panelSiteSettings': 'Site ayarları ve yönlendirmeler',
+  'roles.feature.panelPackages': 'Paketler',
   'roles.feature.panelStyle': 'Stil paneli',
   'roles.feature.panelSettings': 'Ayarlar paneli',
   'roles.feature.pageCreate': 'Sayfa oluştur',

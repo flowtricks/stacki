@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'Robots.txt dan sitemap',
   'roles.feature.panelFonts': 'Font',
   'roles.feature.panelSiteSettings': 'Pengaturan situs dan pengalihan',
+  'roles.feature.panelPackages': 'Paket',
   'roles.feature.panelStyle': 'Panel gaya',
   'roles.feature.panelSettings': 'Panel pengaturan',
   'roles.feature.pageCreate': 'Membuat halaman',

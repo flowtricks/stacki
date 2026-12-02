@@ -39,6 +39,7 @@ export const messages = {
   'roles.feature.panelSearchFiles': 'Robots.txt ומפת אתר',
   'roles.feature.panelFonts': 'גופנים',
   'roles.feature.panelSiteSettings': 'הגדרות האתר והפניות',
+  'roles.feature.panelPackages': 'חבילות',
   'roles.feature.panelStyle': 'חלונית סגנון',
   'roles.feature.panelSettings': 'חלונית הגדרות',
   'roles.feature.pageCreate': 'יצירת דפים',

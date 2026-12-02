@@ -48,6 +48,7 @@ export const messages = {
   'site.facts.noEnv': '未声明',
   'site.facts.noIntegrations': '无',
   'site.facts.noRedirects': 'astro.config 中没有',
+  'site.facts.openPackages': '在“软件包”中管理',
   'site.facts.openRedirects': '打开',
   'site.facts.output': '托管模式',
   'site.facts.redirectCount': { other: 'astro.config 中有 {count} 个' },
