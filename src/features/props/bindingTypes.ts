@@ -106,6 +106,12 @@ export interface BindFieldProps extends BindingContextProps {
   readonly elementName?: string | undefined;
   readonly apiRef?: MutableRefObject<InsertAPI | undefined>;
   readonly onChange: ValueChange;
+  /**
+   * Writes one of the values the field's own control takes in place of the
+   * expression, and gives the field back its control. A host that passes it
+   * has the chip's menu list those values (BoundValueChoices.tsx).
+   */
+  readonly onLiteral?: ((value: Attr) => void) | undefined;
 }
 export interface ValueCodeEditorProps extends BindingContextProps {
   readonly pos: FieldPosition;

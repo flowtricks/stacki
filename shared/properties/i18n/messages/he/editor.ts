@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': 'אין פריטים',
   'editor.dataTree.noSample': 'אין דוגמה',
   'editor.dataTree.notSet': 'לא הוגדר',
+  'editor.dataTree.optionsFrom': 'מתוך {component}: {options}',
   'editor.dataTree.unbindable': '{name} היא פונקציה: יש לקרוא לה ב־frontmatter (const value = {name}(…)) ולקשור למה שהיא מחזירה',
   'editor.extract.astroMember.component': 'הוא קורא את Astro.{member} של רכיב האב, שהרכיב החדש לא רואה.',
   'editor.extract.astroMember.page': 'הוא קורא את Astro.{member} של הדף הזה, שהרכיב החדש לא רואה.',

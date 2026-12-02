@@ -58,6 +58,7 @@ export const messages = {
   'editor.dataTree.noItems': 'لا عناصر',
   'editor.dataTree.noSample': 'لا عيّنة',
   'editor.dataTree.notSet': 'غير معيّن',
+  'editor.dataTree.optionsFrom': 'من {component}: {options}',
   'editor.dataTree.unbindable': '{name} دالة: استدعها في frontmatter (const value = {name}(…)) واربط بما ترجعه',
   'editor.extract.astroMember.component': 'يقرأ Astro.{member} الخاص بالمكوّن الأب، ولا يستطيع المكوّن الجديد رؤيته.',
   'editor.extract.astroMember.page': 'يقرأ Astro.{member} الخاص بهذه الصفحة، ولا يستطيع المكوّن الجديد رؤيته.',

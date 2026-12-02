@@ -191,7 +191,13 @@ Closed by Phase 2's instance-side UX (the Settings panel, `src/features/props/`)
 the overridden label and Reset to default are held by `test/renderer/props/propInstanceUX.test.js`
 and `test/renderer/app/propReset.test.js`.
 
-Still open: `ComponentProps<typeof X>` (PassThrough) and an "Edit in code" button on the code row.
+Closed by forwarded prop types (`shared/properties/propForwarding.ts`): the scan follows
+`ComponentProps<typeof X>`, `Pick`/`Omit` of it and an imported `Props`, and types a vague prop
+handed straight to a child by the child's prop, so PassThrough's `variant` and `label` are
+detected with StringUnion's controls (`test/electron/properties/scanForwarding.test.js`). The
+Properties panel still lists only the props this file declares (`PassThrough.*.panel`).
+
+Still open: an "Edit in code" button on the code row.
 
 ## Not covered
 

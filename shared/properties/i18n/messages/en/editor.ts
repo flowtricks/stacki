@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': 'no items',
   'editor.dataTree.noSample': 'no sample',
   'editor.dataTree.notSet': 'not set',
+  'editor.dataTree.optionsFrom': 'From {component}: {options}',
   'editor.dataTree.unbindable': '{name} is a function: call it in the frontmatter (const value = {name}(…)) and bind to what it returns',
   'editor.extract.astroMember.component': 'It reads the parent component’s Astro.{member}, which the new component can’t see.',
   'editor.extract.astroMember.page': 'It reads this page’s Astro.{member}, which the new component can’t see.',

@@ -105,6 +105,11 @@ export function BindingControl({ state }: { readonly state: PropControlState }) 
           setCustom(true);
           onChange(next, immediate);
         }}
+        // A value the control takes, picked from the chip's menu: the field goes back to its control, holding it.
+        onLiteral={(next) => {
+          setCustom(false);
+          onChange(next, true);
+        }}
       />
     </div>
   );

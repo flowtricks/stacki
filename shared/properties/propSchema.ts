@@ -116,6 +116,9 @@ export interface PropField {
   readonly deprecated?: string;
   // 'unread' when the component never reads the prop (the "Not used" tag); absent when it does or cannot tell.
   readonly usage?: PropFieldUsage;
+  // The component this prop is handed to and takes its type from (`<Section theme={theme}>`): its name, as
+  // the scan lists it. Absent when the prop's own type is what the field shows (propForwarding.ts).
+  readonly forwardedFrom?: string;
 }
 /** Whether a component reads a prop, as the prop model states it (propModel.ts PROP_USAGES). */
 export const PROP_FIELD_USAGES = ['read', 'unread', 'unknown'] as const;
@@ -140,6 +143,7 @@ export function parseField(input: unknown, where: string): PropField {
       itemKind: schemaOptional(value, 'itemKind', where, schemaItemKind),
       itemVariants: schemaOptional(value, 'itemVariants', where, schemaItemVariants),
       usage: schemaOptional(value, 'usage', where, schemaUsage),
+      forwardedFrom: schemaOptional(value, 'forwardedFrom', where, schemaComponentName),
       computedDefault: schemaOptional(value, 'computedDefault', where, schemaComputedDefault),
       shape: schemaOptional(value, 'shape', where, (input, at) => schemaShape(input, at, 1, shapeBudget())),
       unions: schemaOptional(value, 'unions', where, (input, at) => schemaArray(input, at, LIMITS.propOptionsMax).map((union) => schemaUnion(union, at))),
@@ -317,6 +321,18 @@ function schemaVariantTag(input: unknown, where: string): PropVariantTag {
     fail(`${where}.key`, 'expected non-empty string');
   }
   return { key, value: schemaText(value['value'], `${where}.value`) };
+}
+// A component's name as the scan lists it: a file's base name, one line.
+const COMPONENT_NAME_RE = /^[^\u0000-\u001f\u007f]+$/;
+function schemaComponentName(input: unknown, where: string): string {
+  const name = schemaText(input, where);
+  if (name.length > LIMITS.tagNameCharsMax) {
+    fail(where, `exceeds ${LIMITS.tagNameCharsMax} characters`);
+  }
+  if (!COMPONENT_NAME_RE.test(name)) {
+    fail(where, 'expected a component name');
+  }
+  return name;
 }
 function schemaUsage(input: unknown, where: string): PropFieldUsage {
   const usage = PROP_FIELD_USAGES.find((candidate) => candidate === input);

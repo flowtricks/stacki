@@ -779,6 +779,10 @@ How the scan reads the disk:
   plain words or an object `shape` with an optional `tag` (the member typed as one literal word,
   which must name a member of that shape); a shape member declared with `?` carries `optional`.
   The model's list control holds the same kinds as `variants` (text or group controls only).
+  A field may carry `forwardedFrom`: the name of the component whose prop it is handed to and
+  whose type, options, literal default and doc it shows (`shared/properties/propForwarding.ts`;
+  a one-line name of at most `LIMITS.tagNameCharsMax` characters). The scan adds it after every
+  component is read; the links themselves stay in the producer and never cross the boundary.
   A field may carry a `computedDefault`: the code of a default the component computes from
   other props (`label ?? named[variant]`, a destructure default reading another prop), the
   prop each destructured local holds and the lookup tables the code reaches, each entry as

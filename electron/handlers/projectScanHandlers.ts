@@ -17,7 +17,10 @@ import { configWarnings, dependencyWarning, stepFailedWarning, walkWarnings } fr
 import type { ScanComponentUse, ScanPage, ScanWarning } from '../../shared/properties/projectScan';
 import { pageTitlesSliced } from '../properties/pageTitles';
 import { safeSchema } from '../properties/propDefaults';
+import { forwardedSchemas } from '../properties/scanForwarding';
+import type { PropForwards } from '../../shared/properties/propForwarding';
 import type { MainHost } from './mainHost';
+import type { SchemaField } from '../parse/astroParserTypes';
 import { packageComponentFilesSliced, packageComponentImport } from '../lib/componentSources';
 import { runSliced, type SlicedWork } from '../lib/slicedWork';
 import { packageOf } from '../lib/installedPackages';
@@ -75,6 +78,13 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
   // "layouts/marketing"); components are relative to their component folder,
   // whose own root is the ungrouped case (componentGroup in projectFolders.ts).
   const layoutFiles = yield* run.filesUnder(projectPath, layoutFolders);
+  // Where each entry's props go, by its path; read with its schema, resolved once every entry is read.
+  const links = new Map<string, PropForwards | undefined>();
+  const readSchema = (filePath: string) => {
+    const { forwards, ...read } = safeSchema(filePath, projectPath);
+    links.set(filePath, forwards);
+    return read;
+  };
   const layouts = [];
   for (const filePath of layoutFiles) {
     layouts.push({
@@ -84,7 +94,7 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
       folder: toPosix(path.relative(sourceDirectory, path.dirname(filePath))),
       instances: 0,
       isLayout: true,
-      ...safeSchema(filePath, projectPath),
+      ...readSchema(filePath),
     });
     yield;
   }
@@ -100,7 +110,7 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
       name: path.basename(filePath, '.astro'),
       folder: componentGroup(componentFolders, file),
       instances: 0,
-      ...safeSchema(filePath, projectPath),
+      ...readSchema(filePath),
     });
     yield;
   }
@@ -113,7 +123,7 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
       // Relative to src/components, as a package component always has been.
       folder: toPosix(path.relative(path.join(sourceDirectory, 'components'), path.dirname(filePath))),
       instances: 0,
-      ...safeSchema(filePath, projectPath),
+      ...readSchema(filePath),
       ...scanComponentOrigin(projectPath, filePath),
     });
     yield;
@@ -156,10 +166,13 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
     run.add(dependencyWarning(manager ?? 'npm'));
   }
 
+  // A prop handed straight to another component takes that one's type; one pass over schemas already read.
+  const entries = [...layouts, ...components];
+  const typed = run.step<ReadonlyMap<string, readonly SchemaField[]>>('forwarded props', new Map(), () => forwardedSchemas(projectPath, entries, links));
   return {
     pages: yield* run.guard<readonly ScanPage[]>('page titles', pages, () => pageTitlesSliced(pages, allSources, importAliases)),
-    layouts,
-    components,
+    layouts: layouts.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
+    components: components.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
     pageFolders,
     lengthUnit: run.step<ReturnType<typeof readLengthUnit>>('length unit', { kind: 'px' }, () => readLengthUnit(projectPath)),
     // Shown in Settings → Folders; pages are read from this folder (docs/contracts.md).

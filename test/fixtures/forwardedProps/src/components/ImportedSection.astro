@@ -1,0 +1,13 @@
+---
+// Section's own Props, imported under another name, less the one prop this one decides.
+import Section from './Section.astro';
+import type { Props as SectionProps } from './Section.astro';
+
+type Props = Omit<SectionProps, 'fullHeight'> & { title?: string };
+
+const props = Astro.props;
+---
+
+<Section {...props} fullHeight>
+  <h2>{props.title}</h2>
+</Section>

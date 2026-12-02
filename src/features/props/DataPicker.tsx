@@ -194,6 +194,8 @@ export interface PickerNode {
   readonly noteRef?: TypedMessageRef | undefined;
   /** A muted line under the name: where the row lives, when two rows could be mistaken for each other. */
   readonly detail?: string;
+  /** The detail as a message reference, said in the active language; it is drawn in place of `detail`. */
+  readonly detailRef?: TypedMessageRef | undefined;
   readonly lazy?: boolean;
   readonly pickable?: boolean;
   readonly missing?: boolean;
@@ -496,7 +498,7 @@ function DataRow({ node, depth, showPath, root, state, onPick, onStepItem }: Row
         depth={depth}
         label={showPath ? node.path : node.key}
         title={`${node.path} — ${node.unbindableRef !== undefined ? translateRef(node.unbindableRef) : (node.unbindable ?? treeKindLabel(node.kind, translate))}`}
-        detail={node.detail}
+        detail={node.detailRef !== undefined ? translateRef(node.detailRef) : node.detail}
         expandable={expandable === true}
         open={isOpen}
         selected={isCurrent}

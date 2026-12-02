@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'डेटा डालें — कंपोनेंट प्रॉप, CMS फ़ील्ड',
   'props.binding.newProperty': 'नई {kind} प्रॉपर्टी',
   'props.binding.openDefinition': 'जहाँ {name} परिभाषित है, उसे खोलें',
+  'props.binding.setValue': 'मान सेट करें',
+  'props.binding.setValueTip': '{expression} की जगह आपका चुना हुआ मान लिखता है।',
   'props.bounds.accepts': '{parts} स्वीकार करता है',
   'props.bounds.greaterThan': '{min} से अधिक',
   'props.bounds.lessThan': '{max} से कम',
@@ -262,6 +264,7 @@ export const messages = {
   'props.field.deprecatedNote': 'अप्रचलित: {note}',
   'props.field.ignored': 'अनदेखा',
   'props.field.notSet': '(सेट नहीं)',
+  'props.field.optionsFrom': '{component} के विकल्पों का उपयोग करता है।',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'ओवरराइड — रीसेट करने के लिए क्लिक करें, तुरंत रीसेट के लिए ⌥-क्लिक',
   'props.field.publicAsIs': 'public/ की फ़ाइलें जैसी हैं वैसी परोसी जाती हैं — ऑप्टिमाइज़ करने के लिए src/assets से import करें।',

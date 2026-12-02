@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': '項目なし',
   'editor.dataTree.noSample': 'サンプルなし',
   'editor.dataTree.notSet': '未設定',
+  'editor.dataTree.optionsFrom': '{component}より：{options}',
   'editor.dataTree.unbindable': '{name} は関数です：frontmatter で呼び出し（const value = {name}(…)）、その戻り値にバインドしてください',
   'editor.extract.astroMember.component': '親コンポーネントの Astro.{member} を読み取っていますが、新しいコンポーネントからは参照できません。',
   'editor.extract.astroMember.page': 'このページの Astro.{member} を読み取っていますが、新しいコンポーネントからは参照できません。',

@@ -1,0 +1,15 @@
+---
+// Props made of Section's props, all handed on with one spread.
+import type { ComponentProps } from 'astro/types';
+import Section from './Section.astro';
+
+interface Props extends ComponentProps<typeof Section> {
+  heading: string;
+}
+
+const { heading } = Astro.props;
+---
+
+<Section {...Astro.props}>
+  <h2>{heading}</h2>
+</Section>

@@ -179,6 +179,8 @@ export interface SchemaField {
   readonly default?: unknown;
   readonly shape?: readonly ShapeMember[];
   readonly shapeIsList?: boolean;
+  /** The component the prop is handed to and takes its options from (shared/properties/propForwarding.ts). */
+  readonly forwardedFrom?: string;
 }
 
 export interface ScopeChip {

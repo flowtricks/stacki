@@ -1,0 +1,8 @@
+---
+// Two hops: theme goes to FaqSection, which hands it to Section.
+import FaqSection from './FaqSection.astro';
+
+const { theme, faqs = [] } = Astro.props;
+---
+
+<FaqSection theme={theme} faqs={faqs} />

@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': 'нет элементов',
   'editor.dataTree.noSample': 'нет примера',
   'editor.dataTree.notSet': 'не задано',
+  'editor.dataTree.optionsFrom': 'Из {component}: {options}',
   'editor.dataTree.unbindable': '{name} — функция: вызовите её во frontmatter (const value = {name}(…)) и привяжите результат',
   'editor.extract.astroMember.component': 'Используется Astro.{member} родительского компонента, недоступный новому компоненту.',
   'editor.extract.astroMember.page': 'Используется Astro.{member} этой страницы, недоступный новому компоненту.',

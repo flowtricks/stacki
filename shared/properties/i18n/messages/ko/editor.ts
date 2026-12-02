@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': '항목 없음',
   'editor.dataTree.noSample': '샘플 없음',
   'editor.dataTree.notSet': '설정 안 됨',
+  'editor.dataTree.optionsFrom': '{component}에서: {options}',
   'editor.dataTree.unbindable': '{name}은(는) 함수입니다. frontmatter에서 호출(const value = {name}(…))한 후 반환값에 바인딩하세요',
   'editor.extract.astroMember.component': '상위 컴포넌트의 Astro.{member}을(를) 읽는데, 새 컴포넌트에서는 이를 볼 수 없습니다.',
   'editor.extract.astroMember.page': '이 페이지의 Astro.{member}을(를) 읽는데, 새 컴포넌트에서는 이를 볼 수 없습니다.',

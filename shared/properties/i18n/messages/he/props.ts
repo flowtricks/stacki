@@ -43,6 +43,8 @@ export const messages = {
   'props.binding.insertDataTitle': 'הוספת נתונים — prop של רכיב, שדה CMS',
   'props.binding.newProperty': 'מאפיין חדש מסוג {kind}',
   'props.binding.openDefinition': 'פתיחת המקום שבו {name} מוגדר',
+  'props.binding.setValue': 'הגדרת ערך',
+  'props.binding.setValueTip': 'כותב את הערך שבחרת במקום {expression}.',
   'props.bounds.accepts': 'מקבל {parts}',
   'props.bounds.greaterThan': 'גדול מ-{min}',
   'props.bounds.lessThan': 'קטן מ-{max}',
@@ -260,6 +262,7 @@ export const messages = {
   'props.field.deprecatedNote': 'מיושן: {note}',
   'props.field.ignored': 'מתעלם',
   'props.field.notSet': '(לא הוגדר)',
+  'props.field.optionsFrom': 'משתמש באפשרויות של {component}.',
   'props.field.noteWithType': '{note}: {type}', // same
   'props.field.overridden': 'נדרס — לחיצה לאיפוס, ⌥-לחיצה מאפסת מיד',
   'props.field.publicAsIs': 'קבצים ב-public/ מוגשים כמות שהם — יש לייבא מ-src/assets כדי לבצע אופטימיזציה.',

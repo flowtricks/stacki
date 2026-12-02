@@ -30,6 +30,7 @@ export const messages = {
   'editor.dataTree.noItems': '无项目',
   'editor.dataTree.noSample': '无示例',
   'editor.dataTree.notSet': '未设置',
+  'editor.dataTree.optionsFrom': '来自 {component}：{options}',
   'editor.dataTree.unbindable': '{name} 是函数：请在 frontmatter 中调用它（const value = {name}(…)），然后绑定到其返回值',
   'editor.extract.astroMember.component': '它读取父组件的 Astro.{member}，而新组件无法访问。',
   'editor.extract.astroMember.page': '它读取此页面的 Astro.{member}，而新组件无法访问。',
