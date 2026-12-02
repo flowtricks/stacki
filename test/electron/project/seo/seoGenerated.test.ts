@@ -411,7 +411,7 @@ test('a failed, slow or cancelled build reports why and still removes its folder
 
   const empty = standInBuild('');
   const nothing = await new SeoGenerated().build(root, 'robots', access(undefined, true), empty);
-  assert.equal(nothing.problem, 'not-served', 'a build that wrote no robots.txt says so');
+  assert.equal(nothing.problem, 'not-built', 'a build that wrote no robots.txt says so');
   assert.deepEqual(leftovers(empty), []);
 });
 

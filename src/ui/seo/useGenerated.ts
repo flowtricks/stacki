@@ -35,6 +35,7 @@ export const GENERATED_PROBLEM_KEYS: Readonly<Record<GeneratedProblem, MessageKe
   unreadable: 'seo.generated.problem.unreadable',
   'build-failed': 'seo.generated.problem.buildFailed',
   'build-slow': 'seo.generated.problem.buildSlow',
+  'not-built': 'seo.generated.problem.notBuilt',
   busy: 'seo.error.busy',
 };
 

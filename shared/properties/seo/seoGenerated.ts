@@ -28,6 +28,7 @@ export const GENERATED_PROBLEMS = [
   'unreadable',
   'build-failed',
   'build-slow',
+  'not-built',
   'cancelled',
   'busy',
 ] as const;

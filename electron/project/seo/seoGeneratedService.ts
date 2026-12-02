@@ -39,7 +39,8 @@ export class SeoGenerated {
         const read = builtReader({ kind: 'folder', folder: built.value.out }, model.base);
         const gathered = target === 'robots' ? await gatherRobots(first, read) : await gatherSitemap(first, read);
         const result = asResult(gathered, 'built', undefined);
-        return { ...reply, result, problem: gathered.kind === 'problem' ? 'not-served' : undefined };
+        // A build that made no such file (or not one these parsers read) says so in its own words.
+        return { ...reply, result: result ?? reply.result, problem: gathered.kind === 'problem' ? 'not-built' : undefined };
       } finally {
         await built.value.done();
       }
