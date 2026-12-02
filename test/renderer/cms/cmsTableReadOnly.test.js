@@ -6,6 +6,7 @@
 // toasts. An errored source (its parser throws) marks the marker. The same table with edit access still edits.
 // Method: CmsTable is bundled with esbuild and mounted in jsdom on the fixed adapter in helpers/readOnlyTableHost.tsx,
 // which records every call that would change the source; toasts are read through helpers/toastCapture.
+// A choice cell's dropdown chevron is asserted here too: present on editable choice cells (empty ones included), absent elsewhere.
 const { toastMessages, toastNotices } = require('../../helpers/toastCapture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -208,7 +209,7 @@ test('an API source’s Refresh is off where the window has no channel for it (S
     const anchor = refresh.closest('.tip-anchor');
     const tip = document.getElementById(anchor?.getAttribute('aria-describedby') ?? '')?.textContent;
     assert.equal(tip, 'Not fetched yet. Works in Stacki Desktop');
-    assert.equal(refresh.getAttribute('title'), null);
+    assert.equal(refresh.getAttribute('title') === null, true);
     assert.equal(refresh.disabled, true);
     assert.equal(document.querySelector('button[aria-label="Source options"]') === null, true, 'no Edit connection or Remove without the channel');
   } finally {
@@ -228,6 +229,51 @@ test('the same table with edit access still edits and offers New item', async ()
     await choose(0, 1);
     await press('Enter');
     assert.equal(editorOpen(), true, 'Enter opens the cell');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+// A choice cell hints that it is a dropdown with a chevron, only where the cell can be edited. Column 3 is the choice
+// column (Moss, empty, Clay); columns 0 to 2 are text, number and switch.
+const chevronAt = (row, column) => cellAt(row, column).querySelector('.cms-table-choice-chevron') !== null;
+
+test('an editable table shows a chevron on every choice cell, empty ones included, and on no other cell', async () => {
+  const { root } = await mount({ kind: 'edit' });
+  try {
+    assert.deepEqual(
+      [0, 1, 2].map((row) => chevronAt(row, 3)),
+      [true, true, true],
+    );
+    assert.deepEqual(
+      [0, 1, 2].map((row) => chevronAt(row, 1)),
+      [false, false, false],
+      'a number cell has none',
+    );
+    assert.deepEqual(
+      [0, 1, 2].map((row) => chevronAt(row, 2)),
+      [false, false, false],
+      'a switch cell has none',
+    );
+    assert.equal(chevronAt(0, 0), false, 'the title cell has none');
+    await act(async () => {
+      cellAt(0, 3)
+        .querySelector('.cms-table-choice-chevron')
+        .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    });
+    assert.ok(document.querySelector('.cms-grid-choice'), 'a click on the chevron opens the same picker');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('a read-only table shows no chevron on its choice cells', async () => {
+  const { root } = await mount(READ('code-loader'));
+  try {
+    assert.deepEqual(
+      [0, 1, 2].map((row) => chevronAt(row, 3)),
+      [false, false, false],
+    );
   } finally {
     await act(async () => root.unmount());
   }
