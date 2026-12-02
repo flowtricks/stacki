@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Code, der einen Teil dieser Seite zeichnet. Bearbeitung im Code-Bereich.',
+  'structure.code.label': 'Code', // same
+  'structure.code.tip': 'Code, der ausgeführt wird, bevor die Elemente dieser Schleife gezeichnet werden',
+  'structure.code.tipAround': 'Code, der beim Zeichnen der Elemente dieser Schleife ausgeführt wird und bestimmt, was jedes zeigt',
   'structure.collapseAll': 'Alle einklappen',
   'structure.cond.and': 'und',
   'structure.cond.if': 'wenn {condition}',

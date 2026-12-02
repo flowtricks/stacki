@@ -208,6 +208,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 的 props',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': '迴圈程式碼',
   'props.dataPicker.section.loopItem': '迴圈項目',
   'props.dataPicker.section.onPage': '在此頁面上',
   'props.dataPicker.section.projectData': '專案資料',
@@ -640,5 +641,7 @@ export const messages = {
   'props.syntax.defaultSingle': '請輸入一個預設運算式，不含宣告。',
   'props.syntax.typeEmpty': '請輸入 TypeScript 類型。',
   'props.syntax.typeSingle': '請輸入一個 TypeScript 類型，不含宣告。',
+  'props.templateCode.declares': '宣告',
+  'props.templateCode.title': '程式碼',
   'props.textConnect.disconnectHint': '按一下以中斷連結，按住 ⌥ 並按一下可立即中斷',
 } as const satisfies CatalogOf<MessageKey>;

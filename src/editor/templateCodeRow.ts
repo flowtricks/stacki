@@ -11,7 +11,7 @@
 
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { readTemplateCode, type TemplateCode, type TemplateCodeName } from '../../shared/page/templateCode';
+import { TEMPLATE_CODE_LIMITS, readTemplateCode, type TemplateCode, type TemplateCodeName } from '../../shared/page/templateCode';
 import type { EditorNode } from './pageView';
 
 const CODE_ROW_SUFFIX = '#code';
@@ -106,4 +106,10 @@ function findNode(nodes: readonly EditorNode[], id: string): EditorNode | undefi
     pending.push(...(node.children ?? []));
   }
   return undefined;
+}
+
+/** Every name with the type it is written with: `label: string, href`. The Code row's tooltip and the panel. */
+export function templateCodeNamesText(names: readonly TemplateCodeName[]): string {
+  assert(names.length <= TEMPLATE_CODE_LIMITS.namesMax * (LIMITS.treeDepthMax + 1), 'templateCodeNamesText: names are bounded');
+  return names.map((entry) => (entry.type === undefined ? entry.name : `${entry.name}: ${entry.type}`)).join(', ');
 }

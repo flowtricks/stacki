@@ -17,6 +17,8 @@ import { assertPseudoLayerHost } from '../../../shared/page/pseudoElements';
 import { describeNode, truncate, type NodeDescription } from '../../ui/navigatorLabel';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { highlightSegments } from '../../lib/searchText';
+import { templateCodeOf, templateCodeRowId } from '../../editor/templateCodeRow';
+import { TemplateCodeRow } from './TemplateCodeRow';
 
 export interface StructureTreeContext {
   readonly clientMode?: boolean;
@@ -56,6 +58,8 @@ export interface StructureTreeContext {
   readonly onHoverPseudo?: (id: string, pseudo: PseudoKind) => void;
   readonly onOpenComponent?: (name: string, id: string) => void;
   readonly onOpenCode?: (id: string) => void;
+  /** Draws a Code row first inside each loop whose callback runs code before its markup (TemplateCodeRow.tsx). */
+  readonly templateCodeRows?: boolean;
   readonly toggleCollapse: (node: NavigatorNode) => void;
   readonly openContextMenu: (left: number, top: number, nodeId: string) => void;
 }
@@ -192,7 +196,9 @@ function TreeNode(props: TreeNodeProps) {
   // A ::before sits above an element's children and an ::after below them, as
   // the browser draws them: rows of their own, so an element with one opens.
   const pseudos = pseudoKindsOf(node, props.pseudoNodeIds);
-  const showChildren = listsChildren || pseudos.length > 0;
+  // The code a loop runs before its markup is the loop's first row, so a loop with it opens like one with children.
+  const code = props.templateCodeRows === true ? templateCodeOf(node) : undefined;
+  const showChildren = listsChildren || pseudos.length > 0 || code !== undefined;
   const view = nodeView(props, { children, host, showChildren, selected }, translate);
   const pseudoRow = (pseudo: PseudoKind): React.ReactNode =>
     pseudos.includes(pseudo) ? (
@@ -216,6 +222,17 @@ function TreeNode(props: TreeNodeProps) {
         <div className={subtreeClassName({ rowSelected, family: navigatorFamily(node, { componentRow: view.component }) })}>
           {/* The guide drops from the parent's chevron; CSS shows it while the pointer is over the tree. */}
           <span className="structure-guide" aria-hidden="true" style={{ insetInlineStart: navigatorGuideLeft(depth) }} />
+          {code !== undefined && (
+            <TemplateCodeRow
+              ownerId={node.id}
+              code={code}
+              depth={depth + 1}
+              indent={navigatorIndent(depth + 1)}
+              selected={props.selectedId === templateCodeRowId(node.id)}
+              onSelect={props.onSelect}
+              onOpenCode={props.onOpenCode}
+            />
+          )}
           {pseudoRow('before')}
           {listsChildren && <NodeList {...context} nodes={children} parentId={host.id} depth={depth + 1} />}
           {pseudoRow('after')}
@@ -311,6 +328,7 @@ function treeContextFromRow(props: TreeNodeProps): StructureTreeContext {
     ...(props.onHoverPseudo === undefined ? {} : { onHoverPseudo: props.onHoverPseudo }),
     ...(props.onOpenComponent === undefined ? {} : { onOpenComponent: props.onOpenComponent }),
     ...(props.onOpenCode === undefined ? {} : { onOpenCode: props.onOpenCode }),
+    ...(props.templateCodeRows === undefined ? {} : { templateCodeRows: props.templateCodeRows }),
     toggleCollapse: props.toggleCollapse,
     openContextMenu: props.openContextMenu,
   };

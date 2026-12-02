@@ -1,4 +1,5 @@
 import type { PropValuePolicy } from './propValuePolicy';
+import type { TemplateCodeSelection } from '../../editor/templateCodeRow';
 // The shapes the settings panel is built from: the selected node, the panel's
 // props, and the props each kind of node's panel takes (PropsPanel.tsx).
 
@@ -33,6 +34,10 @@ export type ElementNode = (PairedNode | ChunkGroupNode) & { readonly props?: Pro
 export interface PropsPanelProps {
   readonly valuePolicy?: PropValuePolicy;
   readonly node?: SelectedNode | undefined;
+  /** The selection is a loop's Code row (src/editor/templateCodeRow.ts): the panel shows that code. */
+  readonly templateCode?: TemplateCodeSelection | undefined;
+  /** Opens the Code panel, where the selection's lines are selected and editable. */
+  readonly onOpenCodePanel?: (() => void) | undefined;
   readonly focusClass?: number;
   readonly focusContent?: number;
   readonly isLayout?: boolean;

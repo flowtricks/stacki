@@ -1,6 +1,7 @@
 import { LIMITS } from '../../../shared/core/limits';
 import type { EditorModel, EditorNode } from '../../editor/pageView';
 import { rendersOwnElement } from '../../editor/liveClasses';
+import { templateCodeOwnerOf, templateCodeSelectionOf } from '../../editor/templateCodeRow';
 
 export interface SourceRange {
   readonly from: number;
@@ -28,6 +29,11 @@ export function sourceRangeForSelection(model: EditorModel | undefined, selected
       return { from: 0, to: end };
     }
     return undefined;
+  }
+  // A loop's Code row is the code before the loop's markup: those lines, not the loop's.
+  if (templateCodeOwnerOf(selectedId) !== undefined) {
+    const range = templateCodeSelectionOf(model.nodes, selectedId)?.range;
+    return range !== undefined && range.to <= sourceLength ? range : undefined;
   }
   const node = sourceNodeById(model.nodes, selectedId);
   return node ? sourceRangeForNode(node, sourceLength) : undefined;

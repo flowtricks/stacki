@@ -208,6 +208,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter’ı',
   'props.dataPicker.section.fileProps': '{file} prop’ları',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Döngü kodu',
   'props.dataPicker.section.loopItem': 'Döngü öğesi',
   'props.dataPicker.section.onPage': 'Bu sayfada',
   'props.dataPicker.section.projectData': 'Proje verileri',
@@ -654,5 +655,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Bildirim içermeyen tek bir varsayılan ifade girin.',
   'props.syntax.typeEmpty': 'Bir TypeScript türü girin.',
   'props.syntax.typeSingle': 'Bildirim içermeyen tek bir TypeScript türü girin.',
+  'props.templateCode.declares': 'Tanımlar',
+  'props.templateCode.title': 'Kod',
   'props.textConnect.disconnectHint': 'Bağlantıyı kesmek için tıklayın, ⌥ ile tıklamak hemen keser',
 } as const satisfies CatalogOf<MessageKey>;

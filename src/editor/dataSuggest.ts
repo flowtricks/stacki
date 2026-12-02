@@ -9,6 +9,7 @@ import { toRecord, toArray } from '../../shared/core/record';
 import {
   DATA_SUGGEST_LIMITS,
   parseDeclarations,
+  parseDeclarationTypes,
   type ImportLike,
   mayHoldData,
   NON_DATA_EXT,
@@ -26,6 +27,7 @@ import { loopSourcePath, parseLoopHead } from './loopSource';
 import { loopIndexesOfCopy } from './loopSelection';
 import type { LoopCopy } from './loopSelection';
 import type { ImportedValue } from './importedValues';
+import { TEMPLATE_CODE_LIMITS, type TemplateCodeName } from '../../shared/page/templateCodeTypes';
 export {
   QUERY_MARK,
   type MarkedQuery,
@@ -894,7 +896,13 @@ export function dataTree(context: DataContext | undefined): TreeNode[] {
     ),
   );
   const props = derived.props;
-  const values = [...derived.values, ...buildCollectionNodes(context?.collections ?? [], fm, imports, samples, seen)];
+  // A frontmatter value written with a type (`const items: Item[] = …`) carries it, as a loop's code names do.
+  const types = parseDeclarationTypes(fm);
+  const typedValues = derived.values.map((node) => {
+    const type = types.get(node.path);
+    return type === undefined ? node : { ...node, declaredType: type };
+  });
+  const values = [...typedValues, ...buildCollectionNodes(context?.collections ?? [], fm, imports, samples, seen)];
   // Data files last: each root already carries its own section and the name
   // the import will read it as; one whose name another root took is left out.
   for (const node of context?.projectSources ?? []) {
@@ -902,14 +910,35 @@ export function dataTree(context: DataContext | undefined): TreeNode[] {
     addUnique(values, node, seen);
   }
   const loops = buildLoopNodes(context?.ancestorHeads ?? [], props, values, context?.itemIndex, context?.selectedCopy, context?.selectedItems, seen);
+  const declared = buildCodeNodes(context?.ancestorCode ?? [], seen);
 
   // The loop item leads: inside a loop, it is what the markup is FOR — every
   // field in there is a field of that item. Then this file's props, then
   // everything else it holds. Each root says which of those it is, so the
   // picker can head each group with where its data lives (dataPickerModel.ts).
-  const tree = [...inSection(loops, 'loop'), ...inSection(props, 'props'), ...inSection(values, 'frontmatter')];
-  assert(tree.length === loops.length + props.length + values.length, 'Sectioning keeps every root');
+  // What a loop's own code declares sits right under its item: it is that item's data, worked on.
+  const tree = [...inSection(loops, 'loop'), ...inSection(declared, 'loop-code'), ...inSection(props, 'props'), ...inSection(values, 'frontmatter')];
+  assert(tree.length === loops.length + declared.length + props.length + values.length, 'Sectioning keeps every root');
   return tree;
+}
+
+// 3b. The names a loop's callback declares before its markup: `label` for `const label = item.title.toUpperCase()`.
+//     Innermost loop first, as the items are; a name an inner loop declares again hides the outer one. A literal
+//     shows its value, anything else what kind of value it is, since its value is only known when it runs.
+function buildCodeNodes(names: readonly TemplateCodeName[], seen: Set<string>): TreeNode[] {
+  assert(names.length <= TEMPLATE_CODE_LIMITS.namesMax * (LIMITS.treeDepthMax + 1), 'buildCodeNodes: names are bounded per loop');
+  const nodes: TreeNode[] = [];
+  for (const entry of [...names].reverse()) {
+    const read: TreeNode =
+      entry.value === undefined
+        ? { path: entry.name, key: entry.name, kind: entry.kind, preview: '', children: undefined }
+        : { ...literalNode(entry.name, entry.name, entry.value, 0), kind: entry.kind };
+    // The declared type, where one is written, is what the row says it holds when no value shows.
+    const node: TreeNode = entry.type === undefined ? read : { ...read, declaredType: entry.type, ...(read.preview === '' ? { note: entry.type } : {}) };
+    addUnique(nodes, node, seen);
+  }
+  assert(nodes.length <= names.length, 'buildCodeNodes: one row per name at most');
+  return nodes;
 }
 
 // Roots without a section of their own take `section`; a project collection

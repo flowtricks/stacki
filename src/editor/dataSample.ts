@@ -313,6 +313,11 @@ export interface TreeNode {
   unbindable?: string;
   /** `unbindable` as a reference the picker translates. */
   unbindableRef?: TypedMessageRef | undefined;
+  /**
+   * The type the value is declared with where the code writes one (`const label: string`, `x as Foo`), as written.
+   * It wins over a kind guessed from the value; a type icon can read it.
+   */
+  declaredType?: string;
   /** A muted word in the value column where there is no value to show: "not set". */
   note?: string;
   /** `note` as a reference the picker translates. */

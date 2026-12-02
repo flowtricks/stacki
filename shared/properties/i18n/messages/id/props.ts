@@ -209,6 +209,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Prop {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Kode loop',
   'props.dataPicker.section.loopItem': 'Item loop',
   'props.dataPicker.section.onPage': 'Di halaman ini',
   'props.dataPicker.section.projectData': 'Data proyek',
@@ -650,5 +651,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Masukkan satu ekspresi bawaan, tanpa deklarasi.',
   'props.syntax.typeEmpty': 'Masukkan tipe TypeScript.',
   'props.syntax.typeSingle': 'Masukkan satu tipe TypeScript, tanpa deklarasi.',
+  'props.templateCode.declares': 'Mendeklarasikan',
+  'props.templateCode.title': 'Kode',
   'props.textConnect.disconnectHint': 'Klik untuk memutuskan, ⌥-klik memutuskan seketika',
 } as const satisfies CatalogOf<MessageKey>;

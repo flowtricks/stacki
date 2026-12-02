@@ -211,6 +211,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter von {file}',
   'props.dataPicker.section.fileProps': 'Eigenschaften von {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Schleifencode',
   'props.dataPicker.section.loopItem': 'Schleifenelement',
   'props.dataPicker.section.onPage': 'Auf dieser Seite',
   'props.dataPicker.section.projectData': 'Projektdaten',
@@ -671,5 +672,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Gib genau einen Standardausdruck ohne Deklarationen ein.',
   'props.syntax.typeEmpty': 'Gib einen TypeScript-Typ ein.',
   'props.syntax.typeSingle': 'Gib genau einen TypeScript-Typ ohne Deklarationen ein.',
+  'props.templateCode.declares': 'Deklariert',
+  'props.templateCode.title': 'Code', // same
   'props.textConnect.disconnectHint': 'Klicken zum Trennen, ⌥-Klick trennt sofort',
 } as const satisfies CatalogOf<MessageKey>;

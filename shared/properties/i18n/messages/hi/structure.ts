@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'कोड जो इस पेज का एक हिस्सा बनाता है। इसे कोड पैनल में संपादित करें।',
+  'structure.code.label': 'कोड',
+  'structure.code.tip': 'कोड जो इस लूप के आइटम बनने से पहले चलता है',
+  'structure.code.tipAround': 'कोड जो इस लूप के अपने आइटम बनाते समय चलता है और तय करता है कि हर आइटम क्या दिखाए',
   'structure.collapseAll': 'सभी समेटें',
   'structure.cond.and': 'और',
   'structure.cond.if': 'यदि {condition}',

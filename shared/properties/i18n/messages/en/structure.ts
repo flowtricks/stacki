@@ -3,6 +3,10 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
+  'structure.code.expressionTip': 'Code that draws part of this page. Edit it in the Code panel.',
+  'structure.code.label': 'Code',
+  'structure.code.tip': 'Code that runs before this loop’s items are drawn',
+  'structure.code.tipAround': 'Code that runs as this loop draws its items, and chooses what each one shows',
   'structure.collapseAll': 'Collapse all',
   'structure.cond.and': 'and',
   'structure.cond.if': 'if {condition}',

@@ -1,0 +1,4 @@
+.structure-node .template-code-type {
+  /* A declared name's type, beside it in the Navigator's Code row (TemplateCodeRow.tsx): there to read, quieter than the name. */
+  color: var(--text-faint);
+}

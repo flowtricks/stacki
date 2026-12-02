@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Код, который рисует часть этой страницы. Измените его в панели кода.',
+  'structure.code.label': 'Код',
+  'structure.code.tip': 'Код, который выполняется до отрисовки элементов этого цикла',
+  'structure.code.tipAround': 'Код, который выполняется, пока цикл рисует свои элементы, и выбирает, что показывает каждый',
   'structure.collapseAll': 'Свернуть все',
   'structure.cond.and': 'и',
   'structure.cond.if': 'если {condition}',

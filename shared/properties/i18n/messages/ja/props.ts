@@ -209,6 +209,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file}のfrontmatter',
   'props.dataPicker.section.fileProps': '{file}のprops',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'ループのコード',
   'props.dataPicker.section.loopItem': 'ループの項目',
   'props.dataPicker.section.onPage': 'このページ',
   'props.dataPicker.section.projectData': 'プロジェクトデータ',
@@ -652,5 +653,7 @@ export const messages = {
   'props.syntax.defaultSingle': '宣言を含まない、デフォルトの式を1つ入力してください。',
   'props.syntax.typeEmpty': 'TypeScriptの型を入力してください。',
   'props.syntax.typeSingle': '宣言を含まない、TypeScriptの型を1つ入力してください。',
+  'props.templateCode.declares': '宣言',
+  'props.templateCode.title': 'コード',
   'props.textConnect.disconnectHint': 'クリックで接続を解除、⌥-クリックで即座に解除',
 } as const satisfies CatalogOf<MessageKey>;

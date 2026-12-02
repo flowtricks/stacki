@@ -208,6 +208,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Свойства {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Код цикла',
   'props.dataPicker.section.loopItem': 'Элемент цикла',
   'props.dataPicker.section.onPage': 'На этой странице',
   'props.dataPicker.section.projectData': 'Данные проекта',
@@ -695,5 +696,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Введите одно выражение по умолчанию, без объявлений.',
   'props.syntax.typeEmpty': 'Введите тип TypeScript.',
   'props.syntax.typeSingle': 'Введите один тип TypeScript, без объявлений.',
+  'props.templateCode.declares': 'Объявляет',
+  'props.templateCode.title': 'Код',
   'props.textConnect.disconnectHint': 'Нажмите, чтобы отключить, ⌥-щелчок отключает сразу',
 } as const satisfies CatalogOf<MessageKey>;
