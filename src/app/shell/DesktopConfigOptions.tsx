@@ -17,8 +17,8 @@ export function DesktopConfigOptions({
   readonly code: boolean;
   readonly record: (step: ConfigUndo) => void;
   readonly notify: (message: string) => void;
-  /** Opens a project file in the code window; undefined where the role has no code. */
-  readonly openFile: ((file: string) => void) | undefined;
+  /** Opens a project file in the code window, at a line when given; undefined where the role has no code. */
+  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
 }) {
   // The app's undo and file opener are read when used, so the host is not rebuilt on every render.
   const recordRef = useRef(record);
@@ -32,7 +32,7 @@ export function DesktopConfigOptions({
         projectPath,
         access: configAccessOf({ code }),
         record: (step) => recordRef.current(step),
-        openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+        openFile: canOpen ? (file, at) => openRef.current?.(file, at) : undefined,
         openView: (target) => requestSettingsSection(target),
       }),
     [projectPath, code, canOpen],

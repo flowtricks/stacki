@@ -31,8 +31,11 @@ export interface ConfigRowProps {
   /** The person may change options and the config may be written. */
   readonly editable: boolean;
   readonly propose: ControlProps['propose'];
+  /** Opens astro.config at this option's line; undefined where the host has no code editor. */
   readonly openCode: (() => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
+  /** The row "Find a setting" opened the dialog at: drawn marked for a moment. */
+  readonly found: boolean;
 }
 
 interface RowControl {
@@ -132,7 +135,8 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
   if (view.state === 'unset') {
     return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
   }
-  // Written as code: the value it really has and where it comes from (src/ui/settingTrace). The row's own action opens it.
+  // Written as code: the value it really has and where it comes from (src/ui/settingTrace), as Site settings rows show it.
+  // The row's own action opens it.
   if (view.state === 'code' && option.readOnly === undefined) {
     return (
       <SettingCodeValue
@@ -145,7 +149,11 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
       />
     );
   }
-  return <SettingsReadOnly tone="code">{oneLine(view.code)}</SettingsReadOnly>;
+  return (
+    <SettingsReadOnly tone="code">
+      <CodeInline text={oneLine(view.code)} language="typescript" className="config-read-only-code" />
+    </SettingsReadOnly>
+  );
 }
 
 function cuesOf(translate: Translator, props: ConfigRowProps, { shownOnly }: { readonly shownOnly: boolean }): ReactNode {
@@ -216,7 +224,7 @@ export function ConfigRow(props: ConfigRowProps) {
   const listed = codeOn || !shownOnly ? undefined : readOnlyBelow(translate, props.row, props.state);
   return (
     <SettingsRow
-      attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group }}
+      attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) }}
       label={label}
       help={optionHelp(translate, option)}
       cues={cuesOf(translate, props, { shownOnly })}

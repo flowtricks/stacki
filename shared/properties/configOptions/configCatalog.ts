@@ -1,6 +1,6 @@
 // The Config screen's one list of options: every option the installed Astro's schema names (generated) and the
 // curated Vite options, each with its curated words where it has them. Curated options come first in their
-// group; the schema's other options follow under "More options" (or "Experimental") by their raw key and type,
+// group; the schema's other options follow under "Other options" (or "Experimental") by their raw key and type,
 // so the screen shows everything Astro accepts. One list, built once, read by the host and the screen alike.
 import { assert } from '../../core/assert';
 import { ASTRO_CATALOG_VERSION, ASTRO_OPTIONS } from '../generated/astroConfigCatalog';

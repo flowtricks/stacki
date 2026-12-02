@@ -46,7 +46,7 @@ export const messages = {
   'config.group.imagesHelp': 'Hoe Astro afbeeldingen standaard schaalt en opmaakt.',
   'config.group.markdown': 'Markdown en MDX',
   'config.group.markdownHelp': 'Hoe Markdown-pagina’s en -inhoud in HTML worden omgezet.',
-  'config.group.more': 'Meer opties',
+  'config.group.more': 'Overige opties',
   'config.group.moreHelp': 'Elke andere optie die deze Astro accepteert, onder zijn naam in astro.config.',
   'config.group.prefetch': 'Prefetch', // same
   'config.group.prefetchHelp': 'De volgende pagina laden voordat een bezoeker klikt.',
@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'Opslaan',
   'config.review.title': 'Wijzigingen bekijken',
   'config.saved': 'Opgeslagen. Ongedaan maken draait het terug.',
-  'config.search': 'Opties zoeken',
+  'config.search': 'Een instelling zoeken',
   'config.setInCode': 'Ingesteld in code',
   'config.setInCodeHelp': 'Jouw astro.config bepaalt dit met code, dus Stacki toont het maar wijzigt het niet.',
   'config.title': 'Config', // same

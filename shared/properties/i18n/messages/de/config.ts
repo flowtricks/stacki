@@ -92,7 +92,7 @@ export const messages = {
   'config.review.save': 'Speichern',
   'config.review.title': 'Änderungen prüfen',
   'config.saved': 'Gespeichert. „Rückgängig“ macht es rückgängig.',
-  'config.search': 'Optionen suchen',
+  'config.search': 'Einstellung finden',
   'config.setInCode': 'Im Code gesetzt',
   'config.setInCodeHelp': 'Deine astro.config ermittelt das per Code, daher zeigt Stacki es an, ändert es aber nicht.',
   'config.title': 'Config', // same

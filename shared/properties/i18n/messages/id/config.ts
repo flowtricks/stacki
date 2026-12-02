@@ -46,7 +46,7 @@ export const messages = {
   'config.group.imagesHelp': 'Cara Astro mengubah ukuran dan menata gambar secara bawaan.',
   'config.group.markdown': 'Markdown dan MDX',
   'config.group.markdownHelp': 'Cara halaman dan konten Markdown diubah menjadi HTML.',
-  'config.group.more': 'Opsi lainnya',
+  'config.group.more': 'Opsi lain',
   'config.group.moreHelp': 'Semua opsi lain yang diterima Astro ini, dengan nama di astro.config.',
   'config.group.prefetch': 'Prefetch', // same
   'config.group.prefetchHelp': 'Memuat halaman berikutnya sebelum pengunjung mengklik.',
@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'Simpan',
   'config.review.title': 'Tinjau perubahan',
   'config.saved': 'Tersimpan. Urungkan akan membatalkannya.',
-  'config.search': 'Cari opsi',
+  'config.search': 'Cari pengaturan',
   'config.setInCode': 'Diatur di kode',
   'config.setInCodeHelp': 'astro.config Anda menentukannya dengan kode, jadi Stacki menampilkannya tetapi tidak akan mengubahnya.',
   'config.title': 'Konfigurasi',

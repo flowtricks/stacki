@@ -2,21 +2,24 @@
 //
 //   node test/renderer/configOptions/configOptionsScreen.test.js
 //
-// Goal: the Config screen is drawn in Site settings' design (docs/config-options.md, docs/site-settings-screen.md):
-// groups as small-caps headings set apart by whitespace (no cards, no fills, no borders), one distinct Central icon
-// per group heading and none on rows, dropdowns showing the value in effect (never "Default:"), a dot after a changed
-// option's label, and one row layout measured in Chromium: at 380px every field control shares one left edge and one
-// width under its label (a switch beside it), and at 720px labels and controls are two aligned columns;
-// at 240px (the app's own panel) no label is squeezed below its longest word by its cues and actions. Site and URLs
-// and Build and output start open and every other group folded; a fold is remembered per project under Config's own
-// key, and the Site settings link opens Config at "Site and URLs" even where the person folded it. The search finds
-// an option by its key as well as its label, marks the match and opens a folded group that holds one; "Changed"
-// leaves only what the config decides, with its count. A row set in code shows a "Set in code" cue, the code as
-// written read-only in the control's place and a way to the file; an option newer than the project's Astro shows
-// "Needs Astro x" after its label. A row's and a group's `{}` show their code, a change opens "Review changes", and
-// nothing scrolls sideways.
+// Goal: the Config screen is the calm index the owner asked for (docs/config-options.md): one row per section (twelve,
+// each its own Central icon, name, one-line summary of what the config sets in words or "Default", a changed dot only
+// where something is set, a chevron), no borders, nothing scrolled sideways, each summary one line even at the app's
+// 240px panel. A row opens the section in the app's own dialog (never native), focus inside it: the dialog leads with
+// at most five rows (Images: "Remote images" and "Layout and fit" as one row each, with a preview in words), folds the
+// rest under "More options" (an option at its default a muted line until opened), and from 560px draws label left,
+// control right. Edits are drafted: two edits in one dialog make no review until Done, then ONE review whose request
+// carries both; a row's reset drops its edit; "Reset section" drafts every plainly set option back to the default
+// and drops the edits made to options that were at it;
+// Cancel on the review keeps the draft; closing the dialog drops it. "Open as code" opens astro.config at the
+// section's first written line. "Find a setting" finds an option by key, label or section, folded ones too, and a
+// result opens its section's dialog with the cluster or fold that holds it open and the row marked; "Changed" lists
+// only what the config decides. A row set in code shows "Set in code" and its code highlighted, read-only; an option
+// newer than the project's Astro says "Needs Astro x" and is disabled; a look-only role gets disabled controls and no
+// resets; Site settings' "All config options" opens Config's "Site and URLs" dialog. A row's and a section's `{}`
+// show their code.
 // Methodology: a temporary project (a stand-in installed Astro 7.1.0, no network) is described by the real Config and
-// Site settings services in Node; the states and a real plan are handed to a host page
+// Site settings services in Node; the states, the file's text and a real plan are handed to a host page
 // (test/helpers/configOptionsScreenHost.tsx), bundled fresh from source and served from 127.0.0.1 to a hidden
 // Electron window with its own temporary user data. Set CONFIG_SHOTS to a folder to keep a screenshot of each step.
 // Every wait is a bounded poll. Nothing touches a real project and nothing leaves the computer.
@@ -46,6 +49,7 @@ const CONFIG = [
   "  compressHTML: 'jsx',",
   "  trailingSlash: 'always',",
   '  server: { allowedHosts: true },',
+  "  image: { domains: ['images.example.com', 'cdn.example.com'], layout: 'constrained' },",
   '  vite: {',
   '    plugins: [tailwindcss()],',
   "    resolve: { alias: { '@components': '/src/components' } },",
@@ -84,6 +88,7 @@ async function states() {
       { name: 'site', kind: 'site', state: site.value },
     ],
     configPlan: plan.value,
+    configSource: CONFIG,
   };
 }
 
@@ -130,69 +135,129 @@ app.whenReady().then(async () => { try {
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   const P = '[data-panel=config]';
-  const groupsOf = (panel) => 'Object.fromEntries([...document.querySelectorAll("[data-panel=' + panel + '] [data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length]))';
+  const D = '.config-section-dialog';
+  const click = (selector) => js('(() => { const e = document.querySelector(' + JSON.stringify(selector) + '); if (!e) { return false; } e.click(); return true; })()');
+  const dialogOpen = (group) => seek('(() => { const d = document.querySelector("' + D + ' [data-config-section]"); return d ? d.dataset.configSection : ""; })()', (open) => open === group);
+  const closeDialog = async () => { await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Close").click()'); await until('!document.querySelector("' + D + '")'); };
+  const optionRow = (id) => '[...document.querySelectorAll("' + D + ' [data-option]")].find((r) => r.dataset.option === ' + JSON.stringify(id) + ')';
   await until('document.querySelectorAll("[data-config-screen]").length === 3 && document.querySelectorAll("[data-site-screen]").length === 1');
-  const folded = await steady(groupsOf('config'));
-  const focus = await steady(groupsOf('config-focus'));
-  await shot('config-narrow', P);
-  const design = await js('(() => { const panel = document.querySelector("' + P + '"); const groups = [...panel.querySelectorAll("[data-settings-group]")]; const row = (id) => [...panel.querySelectorAll("[data-option]")].find((r) => r.dataset.option === id); const text = (e) => e ? e.textContent : ""; return { groups: groups.map((g) => g.dataset.settingsGroup), headingIcons: groups.map((g) => { const icon = g.querySelector(".settings-group-heading svg[data-central-icon]"); return icon ? icon.dataset.centralIcon : ""; }), rowIcons: panel.querySelectorAll(".settings-row-head svg:not(.settings-icon-action svg), .settings-row > svg").length, cards: panel.querySelectorAll(".seo-card, .seo-section").length, groupFills: groups.filter((g) => g.querySelector(".settings-group-body") && getComputedStyle(g.querySelector(".settings-group-body")).backgroundColor !== "rgba(0, 0, 0, 0)").length, defaultPrefix: panel.textContent.includes("Default:"), truncated: [...panel.querySelectorAll(".dd-label")].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent), siteCode: { cue: text(row("site") && row("site").querySelector(".settings-row-cues")), value: text(row("site") && row("site").querySelector(".settings-row-control .settings-read-only[data-tone=code]")), open: text(row("site") && row("site").querySelector(".settings-row-actions .settings-row-action")), input: !!(row("site") && row("site").querySelector(".settings-row-control input")) }, changedDot: !!(row("compressHTML") && row("compressHTML").querySelector(".settings-row-cues .settings-changed-dot")), unchangedDot: !!(row("base") && row("base").querySelector(".settings-changed-dot")), shownDefault: text(row("build.format") && row("build.format").querySelector(".dd-label")), siteCount: text(panel.querySelector("[data-settings-group=site] .settings-group-count")), changedCount: text(panel.querySelector(".config-filter-count")) }; })()');
-  const LAYOUT = '(() => { const panel = document.querySelector("' + P + '"); const box = (e) => e.getBoundingClientRect(); const fields = [...panel.querySelectorAll(".settings-row[data-control=field]")]; const switches = [...panel.querySelectorAll(".settings-row[data-control=switch]")]; return { fields: fields.length, switches: switches.length, fieldLefts: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], fieldWidths: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).width)))], labelLefts: [...new Set([...fields, ...switches].map((r) => Math.round(box(r.querySelector(".settings-row-label")).left)))], switchLefts: [...new Set(switches.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], switchesBeside: switches.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), fieldsBelow: fields.every((r) => box(r.querySelector(".settings-row-control")).top >= box(r.querySelector(".settings-row-head")).bottom - 1), fieldsBeside: fields.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()';
-  // Open every group, then measure the one layout at the panel's narrow width and at a wide one.
-  await js('document.querySelectorAll("' + P + ' .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
-  await seek(groupsOf('config'), (groups) => Object.values(groups).every((shape) => shape.startsWith('true:') && shape !== 'true:0'));
-  const remembered = await steady('(() => { const raw = localStorage.getItem("stacki.config.openGroups"); const stored = JSON.parse(raw || "[]"); const mine = stored.find((entry) => entry[0] === "project-config"); return { open: mine ? mine[1] : [], site: localStorage.getItem("stacki.site.openGroups") }; })()');
-  const version = await js('(() => { const row = [...document.querySelectorAll("' + P + ' [data-option]")].find((r) => r.dataset.option === "experimental.incrementalBuild"); return row ? { cue: row.querySelector(".settings-row-cues").textContent, disabled: !!row.querySelector(".ui-switch:disabled, .ui-switch[aria-disabled=true]") } : undefined; })()');
-  const written = await js('(() => { const row = [...document.querySelectorAll("' + P + ' [data-option]")].find((r) => r.dataset.option === "server.allowedHosts"); return row ? { cue: row.querySelector(".settings-row-cues").textContent, value: row.querySelector(".settings-row-control .settings-read-only").textContent } : undefined; })()');
-  const narrow = await js(LAYOUT);
-  await shot('config-narrow-open', P);
-  await js('document.querySelector("' + P + '").style.width = "720px"');
-  const wide = await steady(LAYOUT);
-  await shot('config-wide', P);
-  // The app's own Settings panel is narrower still: no label may be squeezed below its longest word by its cues.
-  await js('document.querySelector("' + P + '").style.width = "240px"');
-  const squeezed = await steady('(() => { const context = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("' + P + ' .settings-row-label")].filter((label) => { context.font = getComputedStyle(label).font; const longest = Math.max(...label.textContent.split(" ").map((word) => context.measureText(word).width)); return label.getBoundingClientRect().width + 1 < Math.min(longest, label.parentElement.getBoundingClientRect().width); }).map((label) => label.textContent); })()');
-  await shot('config-panel-width', P);
-  await js('document.querySelector("' + P + '").style.width = "380px"');
-  // Fold everything again, then find: a key finds its option, marks nothing it does not show, and opens its group.
-  await js('document.querySelectorAll("' + P + ' .settings-group-fold[aria-expanded=true]").forEach((b) => b.click())');
-  await seek(groupsOf('config'), (groups) => Object.values(groups).every((shape) => shape === 'false:0'));
-  await type(P + ' .config-search input', 'csstarget');
-  const byKey = await steady('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), groups: [...panel.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup + ":" + g.dataset.open) }; })()');
-  await type(P + ' .config-search input', 'compress');
-  const byLabel = await steady('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), marks: [...panel.querySelectorAll("mark.settings-match")].map((m) => m.textContent.toLowerCase()) }; })()');
-  await type(P + ' .config-search input', 'zzzz');
-  const none = await steady('document.querySelector("' + P + ' .config-no-match") && document.querySelector("' + P + ' .config-no-match").textContent');
-  await type(P + ' .config-search input', '');
-  await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.option)');
-  await js('document.querySelector("' + P + ' .config-filter").click()');
-  const changedOnly = await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.state)');
-  await shot('config-changed', P);
-  await js('document.querySelector("' + P + ' .config-filter").click()');
-  await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.state)');
-  // The "{}" of a row and of a group show their code.
-  await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=site] .settings-group-fold").click()');
-  await seek('document.querySelector("' + P + ' [data-settings-group=site]").dataset.open', (open) => open === 'true');
-  await js('[...document.querySelectorAll("' + P + ' [data-option=compressHTML] .settings-row-actions .settings-icon-action")].pop().click()');
-  const rowCode = await until('(() => { const c = document.querySelector("' + P + ' [data-option=compressHTML] .settings-row-control .config-code"); return c && c.textContent; })()');
-  await js('[...document.querySelectorAll("' + P + ' [data-option=compressHTML] .settings-row-actions .settings-icon-action")].pop().click()');
-  await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-head .settings-icon-action").click()');
-  const groupCode = await until('(() => { const c = document.querySelector("' + P + ' [data-settings-group=site] .config-group-code"); return c && c.textContent; })()');
-  await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-head .settings-icon-action").click()');
-  await until('!document.querySelector("' + P + ' [data-settings-group=site] .config-group-code")');
-  // A change opens its review before anything is written.
-  await js('document.querySelector("' + P + ' [data-settings-group=build] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=build] .settings-group-fold").click()');
-  await js('document.querySelector("' + P + ' [data-settings-group=server] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=server] .settings-group-fold").click()');
-  await seek('["build", "server"].map((group) => document.querySelector("' + P + ' [data-settings-group=" + group + "]").dataset.open)', (open) => open.every((each) => each === 'true'));
-  const toolbar = await js('(() => { const toolbarRow = [...document.querySelectorAll("[data-panel=config] [data-option]")].find((r) => r.dataset.option === "devToolbar.enabled"); const s = toolbarRow && toolbarRow.querySelector(".ui-switch"); if (!s) { return false; } s.click(); return true; })()');
+  // The Site settings link asked for "Site and URLs": the first panel opened that section's dialog.
+  const linked = await dialogOpen('site');
+  await motionSettled();
+  const focusInside = await js('!!document.activeElement && !!document.activeElement.closest("' + D + '")');
+  await shot('config-linked-dialog', D);
+  await closeDialog();
+  // The index.
+  const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
+  await shot('config-index', P);
+  const BORDERS = '[...document.querySelectorAll("[data-config-screen] *, ' + D + ' *")].filter((e) => !e.closest("button, input, .dd-trigger, .search-field, .ui-switch")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)';
+  const indexBorders = await js(BORDERS);
+  // Images: a calm dialog that leads with two rows.
+  await click(P + ' .config-index-row[data-section=images]');
+  await dialogOpen('images');
+  await motionSettled();
+  const images = await steady('(() => { const d = document.querySelector("' + D + '"); const body = d.querySelector(".config-section-body"); return { lead: [...body.children].filter((c) => c.matches(".settings-row, .config-disclosure")).map((c) => c.dataset.cluster || c.dataset.option), previews: [...body.querySelectorAll(":scope > .config-disclosure .config-disclosure-preview")].map((p) => p.textContent), more: (d.querySelector(".config-more-head") || {}).ariaExpanded, controls: body.querySelectorAll("input, .ui-switch, .dd-trigger").length, native: d.querySelectorAll("select").length + document.querySelectorAll("dialog:not(.popup-dialog)").length, foot: [...d.querySelectorAll(".config-section-foot button")].map((b) => b.textContent), role: d.closest("dialog").getAttribute("role"), label: d.closest("dialog").getAttribute("aria-label"), gutter: getComputedStyle(body).scrollbarGutter }; })()');
+  await shot('config-images', D);
+  // Layout and fit opens into its rows: label left, control right at the dialog's width.
+  await click(D + ' [data-cluster=layoutFit] .config-disclosure-head');
+  await until(optionRow('image.responsiveStyles'));
+  const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' [data-cluster=layoutFit] .settings-row")]; const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return control.left > label.right && Math.abs(control.top - label.top) < 12; }); })()');
+  await shot('config-images-layout', D);
+  // Two edits, no review yet.
+  await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; r.querySelector(".ui-switch").click(); return true; })()');
+  await click(D + ' .config-more-head');
+  await click(D + ' [data-cluster="image.dangerouslyProcessSVG"] .config-disclosure-head');
+  await until(optionRow('image.dangerouslyProcessSVG'));
+  await js('(() => { const r = ' + optionRow('image.dangerouslyProcessSVG') + '; r.querySelector(".ui-switch").click(); return true; })()');
+  const drafted = await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return { pending: p ? p.textContent : "", review: !!document.querySelector(".config-review-dialog"), previews: window.configPreviews.length }; })()', (seen) => seen.pending.startsWith('2'));
+  await shot('config-images-drafted', D);
+  // Done: one review whose request carries both.
+  await click(D + ' .config-section-foot button.primary');
   const review = await until('document.querySelector(".config-review-dialog .source-lines-added") && document.querySelectorAll(".config-review-dialog .source-lines-added, .config-review-dialog .source-lines-removed").length');
+  const batch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
   await shot('config-review', '.config-review-dialog');
   await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
   await until('!document.querySelector(".config-review-dialog")');
-  const look = await js('(() => { const panel = document.querySelector("[data-panel=config-look]"); return { disabled: [...panel.querySelectorAll(".settings-row input, .ui-switch")].every((e) => e.disabled), resets: [...panel.querySelectorAll(".settings-icon-action")].filter((b) => b.getAttribute("aria-label") === "Use Astro’s default").length }; })()');
-  const borders = await js('[...document.querySelectorAll("[data-config-screen] *")].filter((e) => !e.closest("button, input, .dd-trigger, .search-field")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
+  const kept = await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()');
+  // A row's reset drops its edit.
+  await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; [...r.querySelectorAll(".settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Use Astro’s default").click(); return true; })()');
+  const afterReset = await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('1'));
+  // Reset section drafts the plainly set options back.
+  await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent === "Reset section").click()');
+  await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('2'));
+  await click(D + ' .config-section-foot button.primary');
+  await until('document.querySelector(".config-review-dialog .source-lines-added")');
+  const resetBatch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
+  await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
+  await until('!document.querySelector(".config-review-dialog")');
+  // Open as code: astro.config at the section's first written line.
+  await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent.includes("Open as code")).click()');
+  const openedAt = await seek('window.configOpened.slice()', (list) => list.some((entry) => entry.startsWith('file:astro.config.mjs@')));
+  const dialogBorders = await js(BORDERS);
+  // Closing drops the draft.
+  await closeDialog();
+  await click(P + ' .config-index-row[data-section=images]');
+  await dialogOpen('images');
+  const reopened = await js('!document.querySelector("' + D + ' .config-foot-pending")');
+  await closeDialog();
+  // Site and URLs: a row set in code, a changed row's and the section's {}.
+  await click(P + ' .config-index-row[data-section=site]');
+  await dialogOpen('site');
+  const siteCode = await js('(() => { const r = ' + optionRow('site') + '; return r ? { cue: r.querySelector(".settings-row-cues").textContent, value: r.querySelector(".settings-row-control .settings-read-only[data-tone=code]").textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()');
+  await click(D + ' .config-more-head');
+  await until(optionRow('compressHTML'));
+  await js('[...' + optionRow('compressHTML') + '.querySelectorAll(".settings-row-actions .settings-icon-action")].pop().click()');
+  const rowCode = await until('(() => { const r = ' + optionRow('compressHTML') + '; const c = r && r.querySelector(".config-code"); return c && c.textContent; })()');
+  await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Show as code").click()');
+  const sectionCode = await until('(() => { const c = document.querySelector("' + D + ' .config-group-code"); return c && c.textContent; })()');
+  await closeDialog();
+  // Server and preview: written another way; Experimental: a version gate.
+  await click(P + ' .config-index-row[data-section=server]');
+  await dialogOpen('server');
+  await click(D + ' .config-more-head');
+  const written = await until('(() => { const r = ' + optionRow('server.allowedHosts') + '; return r && { cue: r.querySelector(".settings-row-cues").textContent, value: r.querySelector(".settings-row-control .settings-read-only").textContent }; })()');
+  await closeDialog();
+  await click(P + ' .config-index-row[data-section=experimental]');
+  await dialogOpen('experimental');
+  const version = await until('(() => { const r = ' + optionRow('experimental.incrementalBuild') + '; return r && { cue: r.querySelector(".settings-row-cues").textContent, disabled: !!r.querySelector(".ui-switch:disabled") }; })()');
+  await closeDialog();
+  // Find a setting: a folded option opens its dialog at the row, marked.
+  await type(P + ' .config-search input', 'svg');
+  const svgResults = await steady('[...document.querySelectorAll("' + P + ' .config-result")].map((r) => r.dataset.result)');
+  await shot('config-find', P);
+  await click(P + ' .config-result[data-result="image.dangerouslyProcessSVG"]');
+  await dialogOpen('images');
+  const found = await until('(() => { const r = ' + optionRow('image.dangerouslyProcessSVG') + '; return r && { found: r.dataset.found, more: document.querySelector("' + D + ' .config-more-head").ariaExpanded }; })()');
+  await shot('config-found', D);
+  await closeDialog();
+  await type(P + ' .config-search input', 'csstarget');
+  const byKey = await steady('[...document.querySelectorAll("' + P + ' .config-result")].map((r) => r.dataset.result)');
+  await click(P + ' .config-result[data-result="vite.build.cssTarget"]');
+  await dialogOpen('vite');
+  const byKeyOpen = await until('(() => { const r = ' + optionRow('vite.build.cssTarget') + '; return r && r.dataset.found; })()');
+  await closeDialog();
+  await type(P + ' .config-search input', 'compress');
+  const marks = await steady('[...document.querySelectorAll("' + P + ' mark.settings-match")].map((m) => m.textContent.toLowerCase())');
+  await type(P + ' .config-search input', 'zzzz');
+  const none = await steady('document.querySelector("' + P + ' .config-no-match") && document.querySelector("' + P + ' .config-no-match").textContent');
+  await type(P + ' .config-search input', '');
+  await until('document.querySelector("' + P + ' .config-index")');
+  await click(P + ' .config-filter');
+  const changedOnly = await steady('[...document.querySelectorAll("' + P + ' .config-result")].map((r) => r.dataset.state)');
+  const changedCount = await js('document.querySelector("' + P + ' .config-filter-count").textContent');
+  await click(P + ' .config-filter');
+  // A look-only role: disabled controls, no reset.
+  await click('[data-panel=config-look] .config-index-row[data-section=site]');
+  await dialogOpen('site');
+  const look = await js('(() => { const d = document.querySelector("' + D + '"); return { disabled: [...d.querySelectorAll(".settings-row input, .ui-switch, .dd-trigger")].every((e) => e.disabled), resets: [...d.querySelectorAll(".settings-icon-action")].filter((b) => b.getAttribute("aria-label") === "Use Astro’s default").length, resetSection: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent === "Reset section"), openCode: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent.includes("Open as code")) }; })()');
+  await closeDialog();
+  // The app's 240px panel: summaries stay one line, nothing scrolls sideways.
+  await js('document.querySelector("' + P + '").style.width = "240px"');
+  const narrow = await steady('(() => ({ oneLine: [...document.querySelectorAll("' + P + ' .config-index-summary")].every((s) => s.getBoundingClientRect().height < 20), sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }))()');
+  await shot('config-panel-width', P);
   await js('document.querySelector("[data-panel=site] .site-all-options").click()');
   const link = await js('window.configOpened.slice()');
-  console.log('RESULT ' + JSON.stringify({ folded, focus, design, remembered, version, written, narrow, wide, squeezed, byKey, byLabel, none, changedOnly, rowCode, groupCode, toolbar, review, look, borders, link }));
+  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, sectionCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -257,103 +322,133 @@ app.whenReady().then(async () => { try {
     if (seen.error !== undefined) {
       check('the host page drew', false, `${seen.error}\n${seen.logs.join('\n').slice(0, 2000)}`);
     } else {
-      const folded = seen.folded;
       check(
-        'Site and URLs and Build and output start open, every other group folded',
-        Object.entries(folded).every(([group, shape]) =>
-          group === 'site' || group === 'build' ? shape.startsWith('true:') && shape !== 'true:0' : shape === 'false:0',
-        ),
-        JSON.stringify(folded),
+        'Site settings’ link opened the "Site and URLs" dialog, focus inside it',
+        seen.linked === 'site' && seen.focusInside,
+        JSON.stringify([seen.linked, seen.focusInside]),
+      );
+      const index = seen.index;
+      check('the index: twelve sections, one row each', index.length === 12, JSON.stringify(index.map((row) => row.section)));
+      check(
+        'each section row has its own distinct Central icon and a chevron',
+        index.every((row) => row.icon !== '' && row.chevron) && new Set(index.map((row) => row.icon)).size === 12,
+        JSON.stringify(index.map((row) => row.icon)),
+      );
+      const row = (section) => index.find((each) => each.section === section) || {};
+      check(
+        'a section the config leaves alone reads "Default", no dot',
+        row('prefetch').summary === 'Default' && !row('prefetch').dot,
+        JSON.stringify(row('prefetch')),
       );
       check(
-        'the Site settings link opens "Site and URLs" though it was folded',
-        seen.focus.site.startsWith('true:') && seen.focus.build === 'false:0',
-        JSON.stringify(seen.focus),
+        'Images summarises in words, with a dot',
+        row('images').summary === 'Remote images from 2 sites · Image layout: Constrained' && row('images').dot,
+        JSON.stringify(row('images')),
       );
-      const design = seen.design;
-      check('twelve groups', design.groups.length === 12, JSON.stringify(design.groups));
+      check('code is summarised as "set in code"', row('site').summary.includes('set in code') && row('site').dot, JSON.stringify(row('site')));
       check(
-        'each group heading has its own distinct icon',
-        design.headingIcons.every((icon) => icon !== '') && new Set(design.headingIcons).size === design.headingIcons.length,
-        JSON.stringify(design.headingIcons),
+        'every summary is one line',
+        index.every((each) => each.oneLine),
+        JSON.stringify(index.filter((each) => !each.oneLine)),
       );
-      check('rows carry no icons', design.rowIcons === 0, String(design.rowIcons));
-      check('no card per group, no fill behind a group', design.cards === 0 && design.groupFills === 0, JSON.stringify([design.cards, design.groupFills]));
-      check('no dropdown reads "Default:"', !design.defaultPrefix);
-      check('no dropdown value is cut short at 380px', design.truncated.length === 0, JSON.stringify(design.truncated));
+      check('the index draws no border', seen.indexBorders.length === 0, JSON.stringify(seen.indexBorders));
+      const images = seen.images;
       check(
-        'an option not set shows the value in effect as plain words',
-        design.shownDefault !== '' && !design.shownDefault.includes(':'),
-        design.shownDefault,
+        'Images leads with two rows: remote images, layout and fit',
+        JSON.stringify(images.lead) === JSON.stringify(['remoteImages', 'layoutFit']),
+        JSON.stringify(images.lead),
       );
-      check('a changed option is marked, an unchanged one is not', design.changedDot && !design.unchangedDot, JSON.stringify(design));
-      check('a group counts what the config decides in it', design.siteCount === '3', design.siteCount);
-      check('"Changed" says how many', Number(design.changedCount) >= 5, design.changedCount);
-      const code = design.siteCode;
       check(
-        'a row set in code: a "Set in code" cue, the code read-only in the control’s place, a way to the file',
-        code.cue.includes('Set in code') && code.value === 'site: SITE_URL' && code.open.length > 0 && !code.input,
+        'a cluster previews what it says in words',
+        images.previews[0] === 'Remote images from 2 sites' && images.previews[1] === 'Image layout: Constrained',
+        JSON.stringify(images.previews),
+      );
+      check('More options starts folded and no control is drawn until asked', images.more === 'false' && images.controls === 0, JSON.stringify(images));
+      check(
+        'the app’s own dialog, named, no native select',
+        images.role === 'dialog' && images.label === 'Images' && images.native === 0,
+        JSON.stringify(images),
+      );
+      check('the dialog body keeps a stable scrollbar gutter', images.gutter === 'stable', images.gutter);
+      check(
+        'the footer: Open as code, Reset section, Done',
+        ['Open as code', 'Reset section', 'Done'].every((label) => images.foot.some((text) => text.includes(label))),
+        JSON.stringify(images.foot),
+      );
+      check('a cluster opens into rows, label left, control right', seen.columns.length === 4 && seen.columns.every(Boolean), JSON.stringify(seen.columns));
+      check(
+        'two edits make no review until Done',
+        seen.drafted.pending.startsWith('2') && !seen.drafted.review && seen.drafted.previews === 0,
+        JSON.stringify(seen.drafted),
+      );
+      check('Done opens one review', Number(seen.review) > 0, String(seen.review));
+      check(
+        'the one review carries both edits',
+        seen.batch ===
+          JSON.stringify([
+            { id: 'image.responsiveStyles', value: true },
+            { id: 'image.dangerouslyProcessSVG', value: true },
+          ]),
+        seen.batch,
+      );
+      check('Cancel on the review keeps the draft', seen.kept.startsWith('2'), seen.kept);
+      check('a row’s reset drops its edit', seen.afterReset.startsWith('1'), seen.afterReset);
+      const resetBatch = JSON.parse(seen.resetBatch);
+      check(
+        'Reset section drafts every plainly set option back to the default and drops edits to default ones',
+        resetBatch.length === 2 && ['image.domains', 'image.layout'].every((id) => resetBatch.some((change) => change.id === id && change.value === undefined)),
+        seen.resetBatch,
+      );
+      check(
+        'Open as code opens astro.config at the section’s first written line',
+        seen.openedAt.includes('file:astro.config.mjs@11'),
+        JSON.stringify(seen.openedAt),
+      );
+      check('the dialog draws no border', seen.dialogBorders.length === 0, JSON.stringify(seen.dialogBorders));
+      check('closing the dialog drops its draft', seen.reopened === true);
+      const code = seen.siteCode;
+      check(
+        'a row set in code: "Set in code", the code highlighted and read-only, a way to the file',
+        code && code.cue.includes('Set in code') && code.value === 'site: SITE_URL' && code.highlighted && code.open.includes('Open as code') && !code.input,
         JSON.stringify(code),
       );
+      check('a row’s {} shows its code', typeof seen.rowCode === 'string' && seen.rowCode.includes("compressHTML: 'jsx'"), String(seen.rowCode));
+      check('a section’s {} shows its code', typeof seen.sectionCode === 'string' && seen.sectionCode.includes('site: SITE_URL'), String(seen.sectionCode));
       check(
         'a row written another way is shown as written',
         seen.written && seen.written.cue.includes('Written another way') && seen.written.value.includes('allowedHosts: true'),
         JSON.stringify(seen.written),
       );
       check(
-        'an option newer than the project’s Astro says so after its label',
+        'an option newer than the project’s Astro says so and is disabled',
         seen.version && seen.version.cue.includes('Needs Astro 7.2') && seen.version.disabled,
         JSON.stringify(seen.version),
       );
+      check('Find a setting finds a folded option', seen.svgResults.includes('image.dangerouslyProcessSVG'), JSON.stringify(seen.svgResults));
       check(
-        'a fold is remembered per project under Config’s own key',
-        seen.remembered.open.length === 12 && seen.remembered.site === null,
-        JSON.stringify(seen.remembered),
+        'a result opens its dialog with More options open and the row marked',
+        seen.found && seen.found.found === 'true' && seen.found.more === 'true',
+        JSON.stringify(seen.found),
       );
-      const narrow = seen.narrow;
-      check('at 380px there are field and switch rows', narrow.fields > 20 && narrow.switches > 5, JSON.stringify([narrow.fields, narrow.switches]));
-      check('at 380px every control shares one left edge', narrow.fieldLefts.length === 1, JSON.stringify(narrow));
-      check('at 380px every control has one width', narrow.fieldWidths.length === 1, JSON.stringify(narrow));
-      check(
-        'at 380px labels share one left edge, the controls’ own',
-        narrow.labelLefts.length === 1 && narrow.labelLefts[0] === narrow.fieldLefts[0],
-        JSON.stringify(narrow),
-      );
-      check('at 380px a field sits under its label, a switch beside it', narrow.fieldsBelow && narrow.switchesBeside, JSON.stringify(narrow));
-      check('at 240px no label is squeezed below its longest word', seen.squeezed.length === 0, JSON.stringify(seen.squeezed));
-      const wide = seen.wide;
-      check(
-        'at 720px labels and controls are two aligned columns',
-        wide.fieldsBeside &&
-          wide.fieldLefts.length === 1 &&
-          wide.fieldWidths.length === 1 &&
-          wide.switchLefts.length === 1 &&
-          wide.switchLefts[0] === wide.fieldLefts[0] &&
-          wide.labelLefts.length === 1,
-        JSON.stringify(wide),
-      );
-      check('nothing scrolls sideways', narrow.sideways.length === 0 && wide.sideways.length === 0, JSON.stringify([narrow.sideways, wide.sideways]));
-      check(
-        'a search finds an option by its key and opens its folded group',
-        JSON.stringify(seen.byKey.rows) === JSON.stringify(['vite.build.cssTarget']) && JSON.stringify(seen.byKey.groups) === JSON.stringify(['vite:true']),
-        JSON.stringify(seen.byKey),
-      );
-      check(
-        'a search by label marks the match',
-        seen.byLabel.rows.includes('compressHTML') && seen.byLabel.marks.length > 0 && seen.byLabel.marks.every((mark) => mark === 'compress'),
-        JSON.stringify(seen.byLabel),
-      );
+      check('a search finds an option by its key', JSON.stringify(seen.byKey) === JSON.stringify(['vite.build.cssTarget']), JSON.stringify(seen.byKey));
+      check('a result inside a cluster opens the cluster at the row', seen.byKeyOpen === 'true', String(seen.byKeyOpen));
+      check('a search by label marks the match', seen.marks.length > 0 && seen.marks.every((mark) => mark === 'compress'), JSON.stringify(seen.marks));
       check('no match is one quiet line', typeof seen.none === 'string' && seen.none.includes('zzzz'), String(seen.none));
       check(
-        '"Changed" leaves only what the config decides',
-        seen.changedOnly.length === Number(design.changedCount) && seen.changedOnly.every((state) => state !== 'unset'),
-        JSON.stringify(seen.changedOnly),
+        '"Changed" lists only what the config decides, with its count',
+        seen.changedOnly.length === Number(seen.changedCount) && seen.changedOnly.length >= 6 && seen.changedOnly.every((state) => state !== 'unset'),
+        JSON.stringify([seen.changedOnly, seen.changedCount]),
       );
-      check('a row’s {} shows its code', typeof seen.rowCode === 'string' && seen.rowCode.includes("compressHTML: 'jsx'"), String(seen.rowCode));
-      check('a group’s {} shows its code', typeof seen.groupCode === 'string' && seen.groupCode.includes('site: SITE_URL'), String(seen.groupCode));
-      check('a change opens its review', seen.toolbar === true && Number(seen.review) > 0, JSON.stringify([seen.toolbar, seen.review]));
-      check('a look-only role gets disabled controls and no reset', seen.look.disabled && seen.look.resets === 0, JSON.stringify(seen.look));
-      check('the Config screen draws no border', seen.borders.length === 0, JSON.stringify(seen.borders));
+      check(
+        'a look-only role gets disabled controls, no reset and no code',
+        seen.look.disabled && seen.look.resets === 0 && !seen.look.resetSection && !seen.look.openCode,
+        JSON.stringify(seen.look),
+      );
+      check(
+        'at 240px every summary stays one line and nothing scrolls sideways',
+        seen.narrow.oneLine && seen.narrow.sideways.length === 0,
+        JSON.stringify(seen.narrow),
+      );
       check('Site settings’ "All config options" opens Config at "Site and URLs"', seen.link.includes('config:site'), JSON.stringify(seen.link));
     }
   }

@@ -1,6 +1,6 @@
 // The Config screen's groups, in the order Astro's configuration reference presents them, each with its words and
-// its heading's icon (rows draw none). Options without curated words land in "More options", by their raw key, so
-// nothing the installed Astro accepts is hidden. Icons are named here and drawn by the screen from the Central set
+// its heading's icon (rows draw none). Options without curated words land in "Other options", by their raw key, so
+// nothing the installed Astro accepts is hidden. What each group's dialog leads with is configSections.ts. Icons are named here and drawn by the screen from the Central set
 // (src/ui/central).
 import type { MessageKey } from '../i18n/messageRef';
 
@@ -31,9 +31,6 @@ export const CONFIG_GROUP_WORDS: Readonly<Record<ConfigGroupId, GroupWords>> = {
   vite: { label: 'config.group.vite', help: 'config.group.viteHelp', icon: 'code' },
   more: { label: 'config.group.more', help: 'config.group.moreHelp', icon: 'more' },
 };
-
-/** Groups open until folded: the options most sites set. Every other group starts folded (configFolds.ts). */
-export const OPEN_GROUPS: readonly ConfigGroupId[] = ['site', 'build'];
 
 /** The group an uncurated option of Astro's schema belongs to, by its first key. */
 export function groupOfUncurated(path: string): ConfigGroupId {

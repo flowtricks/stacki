@@ -18,8 +18,11 @@ export const CONFIG_OPTIONS_LIMITS = {
   pathCharsMax: 128,
   /** The code shown for one option or group ("Set in code" and the `{}` view): longer code is cut with "…". */
   snippetCharsMax: 4000,
-  /** Options changed by one request: a language setup writes its default and its list together. */
-  changesMax: 8,
+  /**
+   * Options changed by one request. A section dialog sends every edit made in it, or its "Reset section", as one
+   * request (one review, one undo step); the largest section, Vite, has 17 options the screen writes.
+   */
+  changesMax: 24,
   /** Vite plugin calls listed by name. */
   pluginsMax: 64,
   /** Environment variable names listed from `env.schema`. */

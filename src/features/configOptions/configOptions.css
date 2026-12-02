@@ -174,3 +174,291 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* The index: one row per section, a button set apart by a hover fill only. The summary is one line, cut with "…";
+   the dialog shows all of it. */
+.config-index,
+.config-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.config-index-row,
+.config-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.config-index-row:hover,
+.config-result:hover {
+  background: var(--bg-hover);
+}
+.config-index-row:focus-visible,
+.config-result:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.config-index-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.config-index-text,
+.config-result {
+  min-width: 0;
+}
+.config-index-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+}
+.config-result {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+.config-index-name,
+.config-result-label {
+  font-size: 12px;
+}
+.config-index-summary,
+.config-result-detail {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-index-dot {
+  flex: 0 0 auto;
+}
+.config-index-chevron {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+/* A section's dialog: sized for a form, its body scrolled inside under a header and over a footer that stay put. Its
+   body is the settings list's width container, so from 560px a row is label left, control right. */
+.popup-surface.config-section-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  border: 0;
+}
+.config-section-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.config-section-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding-block-end: 4px;
+}
+.config-section-icon {
+  display: flex;
+  color: var(--text-dim);
+}
+.config-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+.config-section-body {
+  flex: 1 1 auto;
+  gap: 2px;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  container: settings-group / inline-size;
+}
+.config-section-foot {
+  flex: 0 0 auto;
+  align-items: center;
+  border-top: 0;
+  background: var(--bg-input);
+}
+.config-foot-space {
+  flex: 1 1 auto;
+}
+.config-foot-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.config-foot-action:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.config-foot-action:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.config-foot-pending {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+/* A cluster (or a default option under "More options") as one line: its name, what it says in words, a chevron. */
+.config-disclosure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 6px;
+}
+.config-disclosure[data-open='true'] {
+  background: var(--bg-hover);
+}
+.config-disclosure-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.config-disclosure-head {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  justify-content: flex-start;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.config-disclosure-head:hover {
+  background: var(--bg-hover);
+}
+.config-disclosure-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.config-disclosure-label {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.config-disclosure-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-disclosure-chevron {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.config-disclosure-dot {
+  flex: 0 0 auto;
+}
+.config-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-block-end: 4px;
+}
+.config-disclosure-body .settings-row:hover,
+.config-disclosure-body .settings-row:focus-within {
+  background: var(--bg-active);
+}
+
+/* "More options": a quiet fold after the settings a section leads with. */
+.config-more {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-block-start: 10px;
+}
+.config-more-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  text-align: start;
+}
+.config-more-head:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.config-more-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.config-more-chevron {
+  display: flex;
+  color: var(--text-faint);
+}
+.config-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The row "Find a setting" opened the dialog at: an accent fill that fades. */
+.settings-row[data-found='true'] {
+  animation: config-found 2.4s ease-out 1;
+}
+@keyframes config-found {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-row[data-found='true'] {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+}
+
+/* Code set in astro.config, highlighted, in a read-only value's place. */
+.config-read-only-code {
+  padding: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}

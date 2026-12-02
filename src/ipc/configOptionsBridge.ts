@@ -14,7 +14,7 @@ export function desktopConfigOptionsHost(options: {
   readonly projectPath: string;
   readonly access: ConfigAccess;
   readonly record: (step: ConfigUndo) => void;
-  readonly openFile: ((file: string) => void) | undefined;
+  readonly openFile: ((file: string, at?: { readonly line: number }) => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
 }): ConfigOptionsHost {
   const { projectPath } = options;

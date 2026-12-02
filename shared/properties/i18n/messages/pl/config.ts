@@ -46,7 +46,7 @@ export const messages = {
   'config.group.imagesHelp': 'Jak Astro domyślnie zmienia rozmiar i stylizuje obrazy.',
   'config.group.markdown': 'Markdown i MDX',
   'config.group.markdownHelp': 'Jak strony i treści w Markdown zamieniane są na HTML.',
-  'config.group.more': 'Więcej opcji',
+  'config.group.more': 'Inne opcje',
   'config.group.moreHelp': 'Każda inna opcja, którą przyjmuje to Astro, pod nazwą z astro.config.',
   'config.group.prefetch': 'Prefetch', // same
   'config.group.prefetchHelp': 'Ładowanie następnej strony, zanim odwiedzający kliknie.',
@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'Zapisz',
   'config.review.title': 'Sprawdź zmiany',
   'config.saved': 'Zapisano. Cofnij to wycofuje.',
-  'config.search': 'Szukaj opcji',
+  'config.search': 'Znajdź ustawienie',
   'config.setInCode': 'Ustawione w kodzie',
   'config.setInCodeHelp': 'Twój astro.config ustala to kodem, więc Stacki to pokazuje, ale nie zmieni.',
   'config.title': 'Konfiguracja',

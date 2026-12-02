@@ -19,6 +19,7 @@ import { messages as componentCanvas } from './componentCanvas';
 import { messages as config } from './config';
 import { messages as configContent } from './configContent';
 import { messages as configExperimental } from './configExperimental';
+import { messages as configSection } from './configSection';
 import { messages as configServer } from './configServer';
 import { messages as configSite } from './configSite';
 import { messages as configVite } from './configVite';
@@ -86,6 +87,7 @@ export const messages = {
   ...config,
   ...configContent,
   ...configExperimental,
+  ...configSection,
   ...configServer,
   ...configSite,
   ...configVite,

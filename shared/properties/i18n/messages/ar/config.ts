@@ -90,7 +90,7 @@ export const messages = {
   'config.review.save': 'حفظ',
   'config.review.title': 'مراجعة التغييرات',
   'config.saved': 'تم الحفظ. يعكسه التراجع.',
-  'config.search': 'بحث في الخيارات',
+  'config.search': 'ابحث عن إعداد',
   'config.setInCode': 'مُحدَّد بالشيفرة',
   'config.setInCodeHelp': 'يحسب astro.config لديك هذا بالشيفرة، لذلك يعرضه Stacki لكنه لن يغيّره.',
   'config.title': 'الإعداد',
