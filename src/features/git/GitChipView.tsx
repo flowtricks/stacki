@@ -291,3 +291,17 @@ export function CommitReminderNote({ reminder }: { readonly reminder: CommitRemi
     </p>
   );
 }
+
+/**
+ * The rail's Git tab once the reminder is due, in Desktop and in Studio: the rail's dot, with the panel's sentence for a
+ * screen reader. Nothing while it is quiet, or where there is no reminder (a role without the Git panel).
+ */
+export function CommitReminderRailDot({ reminder }: { readonly reminder: CommitReminder | undefined }) {
+  const translate = useTranslate();
+  const format = useFormat();
+  const text = reminder === undefined ? undefined : commitReminderText(reminder, translate, format);
+  if (text === undefined) {
+    return undefined;
+  }
+  return <span className="rail-badge" role="status" aria-label={text} />;
+}

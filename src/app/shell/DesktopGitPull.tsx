@@ -5,12 +5,13 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { PullButton } from '../../features/git/PullButton';
 import { readIncomingGitCommits } from '../../features/git/gitChipBridge';
-import { useGitSession, type GitSession } from '../../features/git/useGitSession';
+import { useCommitReminder, useGitSession, type GitSession } from '../../features/git/useGitSession';
 import type { ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { commitReminderText } from '../../features/git/useGitSession';
+import { CommitReminderRailDot } from '../../features/git/GitChipView';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -54,7 +55,10 @@ export const DesktopGitContext = createContext<DesktopGit | undefined>(undefined
 
 export function useDesktopGit(app: DesktopGitSource, componentCanvas: ComponentCanvasControl): DesktopGit {
   const access = canRailTab(useCurrentRole(), 'history') ? 'allowed' : 'denied';
+  // The window keeps git status current with the panel closed, so the reminder's clock lives here too.
+  const reminder = useCommitReminder(app.gitInfo, app.project);
   const session = useGitSession({
+    reminder,
     info: app.gitInfo,
     refresh: app.refreshGit,
     busy: app.busy,
@@ -176,13 +180,10 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
 }
 
-/** The rail's Git tab once the reminder to commit is due: the rail's dot, with the branch chip's sentence for a screen reader. */
+/** The rail's Git tab once the reminder to commit is due, for a role with the Git panel. */
 export function CommitReminderRailBadge() {
-  const text = useCommitReminderText();
-  if (text === undefined) {
-    return undefined;
-  }
-  return <span className="rail-badge" role="status" aria-label={text} />;
+  const git = useContext(DesktopGitContext);
+  return <CommitReminderRailDot reminder={git?.access === 'allowed' ? git.session.host.reminder : undefined} />;
 }
 
 /**
@@ -196,7 +197,7 @@ export function useCommitReminderText(): string | undefined {
   if (git === undefined || git.access === 'denied') {
     return undefined;
   }
-  return commitReminderText(git.session.reminder, translate, format);
+  return commitReminderText(git.session.host.reminder, translate, format);
 }
 
 /** The title bar's button: absent without something to pull, or where pulling is refused. */

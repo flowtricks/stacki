@@ -7,6 +7,8 @@ import { useStudioRole } from '../features/roles/useEditorRole';
 import type { AppSummary } from '../../vendor/stacki/shared/properties/apps';
 import { FEATURE_ICONS } from '../../vendor/stacki/src/app/featureIcons';
 import { AppsRailBadge } from '../../vendor/stacki/src/features/apps/appUpdates';
+import { CommitReminderRailDot } from '../../vendor/stacki/src/features/git/GitChipView';
+import { useStudioGit } from '../features/history/GitPanel';
 import { AppTile } from '../../vendor/stacki/src/features/apps/AppTile';
 import { RailAppFace, openPinnedApp, railAppId, usePinnedRailApps, useShownPinnedApp } from '../../vendor/stacki/src/app/railApps';
 import { RailMore, type RailMoreItem } from '../../vendor/stacki/src/app/RailMore';
@@ -49,6 +51,7 @@ interface Props {
 export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props) {
   const translate = useTranslate();
   const role = useStudioRole();
+  const git = useStudioGit();
   const [tip, setTip] = useState<{ label: string; left: number; top: number }>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const railRef = useRef<HTMLElement>(null);
@@ -128,6 +131,8 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
         >
           <Icon size={20} />
           {id === 'apps' && <AppsRailBadge admin={role.isAdmin} />}
+          {/* The open Git panel shows the reminder's line instead. */}
+          {id === 'history' && activeId !== id && <CommitReminderRailDot reminder={git?.reminder} />}
         </button>
       ))}
       {visiblePanels.length > 0 && visibleApps.length > 0 && <div className="rail-separator" role="separator" />}
