@@ -95,6 +95,12 @@ function checkNode(text: string, node: ParserNode, where: string): number {
         assert.ok(node.kind === 'cond' && slice.startsWith(node.test), `${where}: nested condition`);
       }
       break;
+    case 'function':
+      // A function call that renders markup keeps its call text around the children: each part is verbatim.
+      for (const part of node.parts) {
+        assert.ok(slice.includes(part.trim()), `${where}: function part is verbatim`);
+      }
+      break;
     case 'branch':
     case 'chunk-group':
       break;

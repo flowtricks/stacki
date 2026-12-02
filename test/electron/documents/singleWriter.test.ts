@@ -85,22 +85,22 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 3, reason: 'runner scripts and the generated entry in the app work directory' },
   },
   'electron/content/sources/feed/feedSourceService.ts': {
-    writeFileSync: { count: 1, reason: 'the feed source\'s saved copy of its posts (a data file in the project, never a page), staged beside the target' },
+    writeFileSync: { count: 1, reason: "the feed source's saved copy of its posts (a data file in the project, never a page), staged beside the target" },
     renameSync: { count: 1, reason: 'puts that saved copy in place whole, so a reader never sees half a file' },
   },
   'electron/content/sources/rest/restSourceService.ts': {
-    writeFileSync: { count: 1, reason: 'the REST source\'s cache in Stacki\'s own ignored folder; its failure only loses a faster first frame' },
+    writeFileSync: { count: 1, reason: "the REST source's cache in Stacki's own ignored folder; its failure only loses a faster first frame" },
   },
   'electron/content/sources/sheet/sheetState.ts': {
-    writeFileSync: { count: 1, reason: 'the sheet source\'s refresh note in Stacki\'s own ignored folder, staged beside the target' },
+    writeFileSync: { count: 1, reason: "the sheet source's refresh note in Stacki's own ignored folder, staged beside the target" },
     renameSync: { count: 1, reason: 'puts that note in place whole' },
   },
   'electron/content/sources/webRefresh.ts': {
-    writeFileSync: { count: 1, reason: 'the web sources\' shared cache files (refresh time and rows) in Stacki\'s own ignored folder, staged beside the target' },
+    writeFileSync: { count: 1, reason: "the web sources' shared cache files (refresh time and rows) in Stacki's own ignored folder, staged beside the target" },
     renameSync: { count: 1, reason: 'puts that cache file in place whole' },
   },
   'electron/project/fonts/fontOnline.ts': {
-    writeFileSync: { count: 1, reason: 'the online font catalog cache in Stacki\'s own folder, never project text' },
+    writeFileSync: { count: 1, reason: "the online font catalog cache in Stacki's own folder, never project text" },
     renameSync: { count: 1, reason: 'puts that cache in place whole' },
   },
   'electron/project/seo/seoBuild.ts': {
@@ -495,7 +495,11 @@ test('the renderer and the shared contracts hold no file-writing API', () => {
       } else {
         const imported = [...text.matchAll(NODE_FS)].flatMap((match) => (match[1] ?? '').split(',').map((name) => name.trim()));
         assert.deepEqual(imported, [template], `${file} may import only ${template} from node:fs`);
-        assert.equal(/\b(writeFile|writeFileSync|appendFile|rename|copyFile|createWriteStream)\b/.test(text.replace(/\/\/.*$/gm, '')), false, `${file} holds a write API`);
+        assert.equal(
+          /\b(writeFile|writeFileSync|appendFile|rename|copyFile|createWriteStream)\b/.test(text.replace(/\/\/.*$/gm, '')),
+          false,
+          `${file} holds a write API`,
+        );
       }
     }
   }

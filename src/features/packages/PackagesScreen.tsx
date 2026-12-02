@@ -21,7 +21,7 @@ import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import TipAnchor from '../../ui/TipAnchor';
 import { healthChecks } from '../../../shared/properties/packages/healthChecks';
 import { AddPackageDialog } from './AddPackageDialog';
-import { ChangeReviewDialog } from './ChangeReview';
+import { ChangeReviewDialog } from './PackageChangeReview';
 import { HealthSummary } from './HealthSummary';
 import { PackageList } from './PackageList';
 import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';

@@ -865,6 +865,14 @@
       "expires": "2027-05-18"
     },
     {
+      "file": "test/integration/assetsExpandFlow.js",
+      "rule": "fixed-pause",
+      "count": 3,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
       "file": "test/integration/canvasCost.bench.js",
       "rule": "fixed-pause",
       "count": 3,
@@ -881,12 +889,44 @@
       "expires": "2027-05-18"
     },
     {
+      "file": "test/integration/canvasScrollReturnFlow.js",
+      "rule": "fixed-pause",
+      "count": 3,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "test/integration/cmsTableSteps.js",
+      "rule": "fixed-pause",
+      "count": 3,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "test/integration/componentCanvasStackedThemeFlow.js",
+      "rule": "fixed-pause",
+      "count": 5,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
       "file": "test/integration/devLifecycle.js",
       "rule": "fixed-pause",
       "count": 6,
       "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
+    },
+    {
+      "file": "test/integration/frontmatterManagerFlow.js",
+      "rule": "fixed-pause",
+      "count": 11,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
     },
     {
       "file": "test/integration/homeSwap.js",
@@ -911,6 +951,22 @@
       "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
+    },
+    {
+      "file": "test/integration/restSourceFlow.js",
+      "rule": "fixed-pause",
+      "count": 1,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "test/integration/singleBackFlow.js",
+      "rule": "fixed-pause",
+      "count": 1,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
     },
     {
       "file": "test/integration/styleDelete.js",

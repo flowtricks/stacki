@@ -100,7 +100,7 @@ interface Frame {
   readonly name: string;
   readonly mark: PreviewMark | undefined;
   readonly block: boolean;
-  readonly children: PreviewNode[];
+  readonly content: PreviewNode[];
 }
 
 interface FrameStart {
@@ -111,7 +111,7 @@ interface FrameStart {
 }
 
 export class PreviewTreeBuilder {
-  private readonly stack: Frame[] = [{ name: '', mark: undefined, block: false, children: [] }];
+  private readonly stack: Frame[] = [{ name: '', mark: undefined, block: false, content: [] }];
   private count = 0;
   private clippedByBound = false;
   /** Whether the last thing drawn ends in a space (or is the start), so the next run of spaces collapses into it. */
@@ -150,7 +150,7 @@ export class PreviewTreeBuilder {
     const root = this.stack[0];
     assert(root !== undefined, 'PreviewTreeBuilder.finish: the root frame outlives the tokens');
     assert(this.count <= RICH_PREVIEW_LIMITS.nodesMax + 2 * RICH_PREVIEW_LIMITS.depthMax + 1, 'PreviewTreeBuilder.finish: the node bound holds');
-    return { nodes: trimmedEnd(root.children), clipped: this.clippedByBound || this.full() };
+    return { nodes: trimmedEnd(root.content), clipped: this.clippedByBound || this.full() };
   }
 
   private open(token: Extract<PreviewToken, { kind: 'open' }>): void {
@@ -211,7 +211,7 @@ export class PreviewTreeBuilder {
       this.clippedByBound = true;
       return;
     }
-    this.stack.push({ name: start.name, mark: start.mark, block: start.block, children: [] });
+    this.stack.push({ name: start.name, mark: start.mark, block: start.block, content: [] });
     assert(this.stack.length <= RICH_PREVIEW_LIMITS.depthMax + 1, 'PreviewTreeBuilder.push: the depth bound holds');
   }
 
@@ -239,10 +239,10 @@ export class PreviewTreeBuilder {
     const parent = this.stack[this.stack.length - 1];
     assert(frame !== undefined, 'PreviewTreeBuilder.closeTop: a frame was open');
     assert(parent !== undefined, 'PreviewTreeBuilder.closeTop: a frame has a parent');
-    if (frame.mark !== undefined && frame.children.length > 0) {
-      parent.children.push({ kind: 'mark', mark: frame.mark, children: frame.children });
+    if (frame.mark !== undefined && frame.content.length > 0) {
+      parent.content.push({ kind: 'mark', mark: frame.mark, children: frame.content });
     } else {
-      parent.children.push(...frame.children);
+      parent.content.push(...frame.content);
     }
     if (frame.block) {
       this.addText(' ');
@@ -257,7 +257,7 @@ export class PreviewTreeBuilder {
   private addNode(node: PreviewNode): void {
     const top = this.stack[this.stack.length - 1];
     assert(top !== undefined, 'PreviewTreeBuilder.addNode: a frame is open');
-    top.children.push(node);
+    top.content.push(node);
     this.count += 1;
   }
 

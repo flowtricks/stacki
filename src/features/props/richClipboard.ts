@@ -176,15 +176,15 @@ function parseProps(input: unknown): Readonly<Record<string, Attr>> | undefined 
   if (record === undefined) {
     return undefined;
   }
-  const props: Record<string, Attr> = {};
+  const parsed: [string, Attr][] = [];
   for (const [key, entry] of Object.entries(record)) {
     const attribute = parseAttribute(key, entry);
     if (attribute === undefined) {
       return undefined;
     }
-    props[key] = attribute;
+    parsed.push([key, attribute]);
   }
-  return props;
+  return Object.fromEntries(parsed);
 }
 
 function parseAttribute(key: string, input: unknown): Attr | undefined {

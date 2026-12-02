@@ -85,7 +85,7 @@ parses). Site settings' "All config options" opens this screen at Site and URLs,
 `test/renderer/configOptions/configOptionsScreen.test.js` draws the screen in a hidden Electron window from a
 real service read (layout at 380px and 720px, icons, folds, search, Changed, set-in-code rows, `{}`, review, the
 Site settings link); `configModel.test.js` holds the folds parser and the search; the catalog, service and real
-Astro build tests are under `test/shared/configOptions/` and `test/electron/project/configOptions/`.
+Astro build tests are under `test/shared/properties/configOptions/` and `test/electron/project/configOptions/`.
 
 ## Not built yet
 

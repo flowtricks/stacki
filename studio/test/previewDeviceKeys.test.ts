@@ -128,7 +128,7 @@ test('select mode forwards a panel chord once; fields, interact mode and other ‚
   chord('KeyN');
   assert.deepEqual(posted, [{ type: 'studio:key', key: 'Dead', code: 'KeyN', altKey: true }]);
   chord('KeyN', new FakeElement(true));
-  chord('KeyJ');
+  chord('Digit7'); // Every letter now opens a panel (‚å•J is Config), so a digit stands for a key with none.
   interactive = true;
   chord('KeyN');
   assert.equal(posted.length, 1, 'a field, a letter with no panel and interact mode send nothing');
@@ -138,7 +138,7 @@ test('select mode forwards a panel chord once; fields, interact mode and other ‚
   };
   frameWindow.addEventListener('keydown', listener);
   receivePreviewKey(posted[0]);
-  receivePreviewKey({ type: 'studio:key', code: 'KeyJ', altKey: true });
+  receivePreviewKey({ type: 'studio:key', code: 'Digit7', altKey: true });
   receivePreviewKey({ type: 'studio:key', altKey: true });
   assert.deepEqual(codes, ['KeyN'], 'only a panel chord is replayed');
   frameWindow.removeEventListener('keydown', listener);
