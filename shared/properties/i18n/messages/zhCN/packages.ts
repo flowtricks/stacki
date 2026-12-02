@@ -36,6 +36,8 @@ export const messages = {
   'packages.add.title': '添加软件包',
   'packages.add.unknown': '未说明',
   'packages.add.version': '最新版本',
+  'packages.add.veryNew': '非常新',
+  'packages.add.veryNewHelp': { other: '首次发布不到 {count} 天。大多数有害的软件包会在发布后的头几天内被发现，所以在添加之前请先了解它由谁维护。' },
   'packages.add.weekly': '每周下载量',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': '来自 npm 的安全服务，为英文。受影响的版本：{range}',
@@ -269,6 +271,7 @@ export const messages = {
   'packages.summary.allGood': '一切正常',
   'packages.summary.problems': { other: '{count} 个问题' },
   'packages.summary.security': { other: '{count} 个安全问题' },
+  'packages.summary.toLookAt': { other: '{count} 项待查看' },
   'packages.summary.updates': { other: '{count} 个更新' },
   'packages.title': '软件包',
   'packages.undo.label': '对 {name} 的软件包更改',

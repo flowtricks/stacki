@@ -12,6 +12,7 @@ import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLim
 import {
   parseAdvisories,
   parseLatestManifest,
+  parsePackumentCreated,
   parseSearchPage,
   parseWeeklyDownloads,
   type LatestManifest,
@@ -46,7 +47,9 @@ async function getJson(fetch: SafeFetch, url: string, bytesMax: number): Promise
   const reply = await fetch({
     url,
     expect: 'json',
-    redirects: 'follow',
+    // The registry answers in place; a redirect (to another host or anywhere) is refused rather than followed, so a
+    // name is only ever sent to the two hosts this file names.
+    redirects: 'report',
     statuses: 'success',
     body: { mode: 'whole', bytesMax },
     secretHeaders: [],
@@ -55,6 +58,9 @@ async function getJson(fetch: SafeFetch, url: string, bytesMax: number): Promise
   });
   if (!reply.ok) {
     return err(failureOf(reply.error.code));
+  }
+  if (reply.value.status < 200 || reply.value.status > 299) {
+    return err('registry');
   }
   try {
     const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reply.value.body));
@@ -96,6 +102,35 @@ export class RegistryClient {
     }
   }
 
+  /**
+   * When the package was first published, from its full document (only that document has it). One request, for the
+   * one package about to be added; a document over its bound means a long history, so the answer is undefined.
+   */
+  async firstPublished(name: string, now: number): Promise<Result<string | undefined, RegistryFailure>> {
+    const reply = await this.fetch({
+      url: `${REGISTRY_ORIGIN}/${registryPath(name)}`,
+      expect: 'json',
+      redirects: 'report',
+      statuses: 'success',
+      body: { mode: 'whole', bytesMax: PACKAGES_LIMITS.packumentBytesMax },
+      secretHeaders: [],
+      reach: 'public',
+      timeoutMs: REGISTRY_LIMITS.requestMs,
+    });
+    if (!reply.ok) {
+      return reply.error.code === 'too-large' ? ok(undefined) : err(failureOf(reply.error.code));
+    }
+    if (reply.value.status < 200 || reply.value.status > 299) {
+      return err('registry');
+    }
+    try {
+      const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reply.value.body));
+      return ok(parsePackumentCreated(parsed, name, now));
+    } catch {
+      return err('registry');
+    }
+  }
+
   /** Downloads last week; undefined when the service has no count. */
   async weeklyDownloads(name: string): Promise<Result<number | undefined, RegistryFailure>> {
     const reply = await getJson(this.fetch, `${DOWNLOADS_ORIGIN}/downloads/point/last-week/${packageName(name)}`, 64 * 1024);
@@ -105,12 +140,15 @@ export class RegistryClient {
   /** Newest versions for many packages, a few at a time and within one overall bound; a miss is just left out. */
   async latestMany(
     names: readonly string[],
+    budgetMs: number = REGISTRY_LIMITS.checkMsMax,
     now: () => number = Date.now,
   ): Promise<{ readonly found: ReadonlyMap<string, LatestManifest>; readonly failed: ReadonlySet<string>; readonly offline: boolean }> {
     assert(names.length <= PACKAGES_LIMITS.latestChecksMax, 'An update check is bounded');
     const found = new Map<string, LatestManifest>();
     const failed = new Set<string>();
-    const deadline = now() + REGISTRY_LIMITS.checkMsMax;
+    assert(budgetMs > 0, 'latestMany: a check has time to run');
+    assert(budgetMs <= REGISTRY_LIMITS.checkMsMax, 'latestMany: no longer than an update check');
+    const deadline = now() + budgetMs;
     let offline = 0;
     let next = 0;
     const worker = async (): Promise<void> => {

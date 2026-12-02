@@ -36,6 +36,8 @@ export const messages = {
   'packages.add.title': '新增套件',
   'packages.add.unknown': '未說明',
   'packages.add.version': '最新版本',
+  'packages.add.veryNew': '非常新',
+  'packages.add.veryNewHelp': { other: '首次發布不到 {count} 天。大多數有害的套件會在發布後的頭幾天內被發現，所以在新增之前請先了解它由誰維護。' },
   'packages.add.weekly': '每週下載量',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': '來自 npm 的安全服務，為英文。受影響的版本：{range}',
@@ -269,6 +271,7 @@ export const messages = {
   'packages.summary.allGood': '一切正常',
   'packages.summary.problems': { other: '{count} 個問題' },
   'packages.summary.security': { other: '{count} 個安全問題' },
+  'packages.summary.toLookAt': { other: '{count} 項待查看' },
   'packages.summary.updates': { other: '{count} 個更新' },
   'packages.title': '套件',
   'packages.undo.label': '對 {name} 的套件變更',

@@ -50,6 +50,13 @@ export const PACKAGES_LIMITS = {
   versionMsMax: 10_000,
   /** One registry reply: a package's latest manifest or a search page. */
   registryReplyBytesMax: 2 * 1024 * 1024,
+  /**
+   * A package's full registry document, read only for the one package about to be added, for its first publish
+   * date: a young package's is small; past this the history is long, and the package is not "very new".
+   */
+  packumentBytesMax: 4 * 1024 * 1024,
+  /** Looking up the search results on screen (deprecated or not): past this the rest stay unknown. */
+  flagsMsMax: 10_000,
   /** The security service's reply for every package at once. */
   advisoryReplyBytesMax: 4 * 1024 * 1024,
   /** Packages changed by one gesture: an Astro integration brings a framework's own packages with it. */

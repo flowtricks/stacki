@@ -96,6 +96,7 @@ export function registerPackagesHandlers(host: Host, options: { readonly userDat
   host.ipcMain.handle('packages:check', (_event, input) => service.check(root(input.projectPath), DESKTOP_CALLER));
   host.ipcMain.handle('packages:search', (_event, input) => service.search(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('packages:details', (_event, input) => service.details(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('packages:flags', (_event, input) => service.flags(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('packages:plan', (_event, input) => service.plan(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('packages:start', (_event, input) => service.start(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('packages:job', (_event, input) => service.job(root(input.projectPath), DESKTOP_CALLER));

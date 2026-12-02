@@ -4,6 +4,7 @@ import {
   parseJobStarted,
   parseJobStatus,
   parsePackageDetails,
+  parsePackageFlags,
   parsePackagesPlan,
   parsePackagesResult,
   parsePackagesState,
@@ -32,6 +33,8 @@ export function desktopPackagesHost(options: {
     check: async () => parsePackagesResult(await window.avb.checkPackages(parseIpcPayload('packages:check', { projectPath })), parsePackagesState),
     search: async (text) =>
       parsePackagesResult(await window.avb.searchPackages(parseIpcPayload('packages:search', { projectPath, request: { text } })), parseSearchHits),
+    flags: async (names) =>
+      parsePackagesResult(await window.avb.packageFlags(parseIpcPayload('packages:flags', { projectPath, request: { names } })), parsePackageFlags),
     details: async (name) =>
       parsePackagesResult(await window.avb.packageDetails(parseIpcPayload('packages:details', { projectPath, request: { name } })), parsePackageDetails),
     plan: async (request) =>

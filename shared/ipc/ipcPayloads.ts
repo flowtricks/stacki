@@ -15,6 +15,7 @@ import {
   parsePackagesChangeRequest,
   parsePackagesConsentRequest,
   parsePackagesDetailsRequest,
+  parsePackagesFlagsRequest,
   parsePackagesSearchRequest,
   parsePackagesStartRequest,
 } from '../properties/packages/packagesContract';
@@ -790,6 +791,7 @@ export const IPC_PAYLOADS = {
   'packages:check': object({ ...project }),
   'packages:search': object({ ...project, request: parsePackagesSearchRequest }),
   'packages:details': object({ ...project, request: parsePackagesDetailsRequest }),
+  'packages:flags': object({ ...project, request: parsePackagesFlagsRequest }),
   'packages:plan': object({ ...project, request: parsePackagesChangeRequest }),
   'packages:start': object({ ...project, request: parsePackagesStartRequest }),
   'packages:job': object({ ...project }),

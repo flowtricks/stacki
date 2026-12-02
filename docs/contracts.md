@@ -1130,8 +1130,8 @@ Settings > Packages (⌥H) on Desktop, behind `panel:packages` (not in the clien
   (reply parsers), `packageNames.ts` (npm names; nothing that reads as an option or a path passes), `semver.ts`,
   `packageManifest.ts`, `registryReplies.ts` (registry and advisory replies), `projectHealth.ts` (the health rows,
   pure), `packageGlossary.ts`. Bounds: `packagesLimits.ts`.
-- **Channels** (`electron/handlers/packagesHandlers.ts`), nine: `packages:read`, `packages:consent { check, allow }`,
-  `packages:check`, `packages:search { text }`, `packages:details { name }`, `packages:plan { revision, change,
+- **Channels** (`electron/handlers/packagesHandlers.ts`), ten: `packages:read`, `packages:consent { check, allow }`,
+  `packages:check`, `packages:search { text }`, `packages:details { name }`, `packages:flags { names }` (1 to 20 search results: deprecated or not), `packages:plan { revision, change,
   scripts }`, `packages:start` (`{ kind: 'change', request, plan }` or `{ kind: 'revert', token, direction }`),
   `packages:job` and `packages:cancel`. Every payload names the open project and is parsed by the request parsers
   above; every reply is parsed in `src/ipc/packagesBridge.ts`.

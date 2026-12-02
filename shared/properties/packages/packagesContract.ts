@@ -228,6 +228,11 @@ export interface PackageDetails {
   readonly maintainers: readonly string[];
   readonly maintainersCount: number;
   readonly published: string | undefined;
+  /**
+   * When the package was first published (ISO 8601), from the registry's full document for the name, which only
+   * that document holds; undefined when it was not known or too large to read (a long history: never "very new").
+   */
+  readonly firstPublished: string | undefined;
   readonly downloadsWeekly: number | undefined;
   /** It runs a setup step of its own when installed (blocked unless allowed). */
   readonly installScripts: boolean;
@@ -375,4 +380,27 @@ export function parsePackagesSearchRequest(input: unknown): { readonly text: str
 
 export function parsePackagesDetailsRequest(input: unknown): { readonly name: string } {
   return { name: packageName(record(input)['name']) };
+}
+
+/** What the registry says about a search result once looked up: for now, whether its newest version is deprecated. */
+export interface PackageFlag {
+  readonly name: string;
+  readonly deprecated: boolean;
+}
+
+/** The search results on screen to look up: names only, at most one search page, no repeats. */
+export function parsePackagesFlagsRequest(input: unknown): { readonly names: readonly string[] } {
+  const value = record(input)['names'];
+  if (!Array.isArray(value)) {
+    throw new Error('Flags are asked for a list of names');
+  }
+  const items: readonly unknown[] = value;
+  if (items.length === 0 || items.length > PACKAGES_LIMITS.searchResultsMax) {
+    throw new Error('Flags are asked for 1 to 20 names');
+  }
+  const names = items.map(packageName);
+  if (new Set(names).size !== names.length) {
+    throw new Error('Each name is asked for once');
+  }
+  return { names };
 }

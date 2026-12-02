@@ -38,6 +38,12 @@ export const messages = {
   'packages.add.title': 'Een pakket toevoegen',
   'packages.add.unknown': 'Niet vermeld',
   'packages.add.version': 'Nieuwste versie',
+  'packages.add.veryNew': 'Heel nieuw',
+  'packages.add.veryNewHelp': {
+    one: 'Minder dan {count} dag geleden voor het eerst gepubliceerd. De meeste schadelijke pakketten worden in hun eerste dagen ontdekt, dus kijk wie het maakt voordat je het toevoegt.',
+    other:
+      'Minder dan {count} dagen geleden voor het eerst gepubliceerd. De meeste schadelijke pakketten worden in hun eerste dagen ontdekt, dus kijk wie het maakt voordat je het toevoegt.',
+  },
   'packages.add.weekly': 'Downloads per week',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Van de beveiligingsdienst van npm, in het Engels. Getroffen versies: {range}',
@@ -282,6 +288,7 @@ export const messages = {
   'packages.summary.allGood': 'Alles in orde',
   'packages.summary.problems': { one: '{count} probleem', other: '{count} problemen' },
   'packages.summary.security': { one: '{count} beveiligingsprobleem', other: '{count} beveiligingsproblemen' },
+  'packages.summary.toLookAt': { one: '{count} om te bekijken', other: '{count} om te bekijken' },
   'packages.summary.updates': { one: '{count} update', other: '{count} updates' },
   'packages.title': 'Pakketten',
   'packages.undo.label': 'Pakketwijziging van {name}',

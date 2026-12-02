@@ -38,6 +38,11 @@ export const messages = {
   'packages.add.title': 'Tambah paket',
   'packages.add.unknown': 'Tidak disebutkan',
   'packages.add.version': 'Versi terbaru',
+  'packages.add.veryNew': 'Sangat baru',
+  'packages.add.veryNewHelp': {
+    other:
+      'Pertama kali dipublikasikan kurang dari {count} hari lalu. Sebagian besar paket berbahaya terdeteksi di hari-hari pertamanya, jadi periksa siapa pembuatnya sebelum menambahkannya.',
+  },
   'packages.add.weekly': 'Unduhan per minggu',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Dari layanan keamanan npm, dalam bahasa Inggris. Versi terdampak: {range}',
@@ -275,6 +280,7 @@ export const messages = {
   'packages.summary.allGood': 'Semuanya baik',
   'packages.summary.problems': { other: '{count} masalah' },
   'packages.summary.security': { other: '{count} masalah keamanan' },
+  'packages.summary.toLookAt': { other: '{count} perlu dilihat' },
   'packages.summary.updates': { other: '{count} pembaruan' },
   'packages.title': 'Paket',
   'packages.undo.label': 'Perubahan paket pada {name}',

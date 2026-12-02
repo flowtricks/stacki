@@ -39,6 +39,12 @@ export const messages = {
   'packages.add.title': 'Ajouter un paquet',
   'packages.add.unknown': 'Non indiqué',
   'packages.add.version': 'Version la plus récente',
+  'packages.add.veryNew': 'Très récent',
+  'packages.add.veryNewHelp': {
+    one: 'Publié pour la première fois il y a moins de {count} jour. La plupart des paquets nuisibles sont repérés dans leurs premiers jours ; vérifiez qui le maintient avant de l’ajouter.',
+    other:
+      'Publié pour la première fois il y a moins de {count} jours. La plupart des paquets nuisibles sont repérés dans leurs premiers jours ; vérifiez qui le maintient avant de l’ajouter.',
+  },
   'packages.add.weekly': 'Téléchargements par semaine',
   'packages.advisory': '{severity} : {title}',
   'packages.advisoryHelp': 'Du service de sécurité de npm, en anglais. Versions concernées : {range}',
@@ -286,6 +292,7 @@ export const messages = {
   'packages.summary.allGood': 'Tout va bien',
   'packages.summary.problems': { one: '{count} problème', other: '{count} problèmes' },
   'packages.summary.security': { one: '{count} problème de sécurité', other: '{count} problèmes de sécurité' },
+  'packages.summary.toLookAt': { one: '{count} à examiner', other: '{count} à examiner' },
   'packages.summary.updates': { one: '{count} mise à jour', other: '{count} mises à jour' },
   'packages.title': 'Paquets',
   'packages.undo.label': 'Modification du paquet {name}',

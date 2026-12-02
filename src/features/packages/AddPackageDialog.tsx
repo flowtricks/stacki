@@ -18,7 +18,7 @@ import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { Switch } from '../../ui/Switch';
 import TipAnchor from '../../ui/TipAnchor';
 import { glossaryOf } from '../../../shared/properties/packages/packageGlossary';
-import { FEW_DOWNLOADS_WEEKLY_MAX, GROUP_KEYS, NEEDS_SETUP, suggestionsByGroup, type Suggestion } from './addSuggestions';
+import { FEW_DOWNLOADS_WEEKLY_MAX, GROUP_KEYS, isVeryNew, NEEDS_SETUP, suggestionsByGroup, VERY_NEW_DAYS, type Suggestion } from './addSuggestions';
 import { PackageLogo } from './PackageLogo';
 import { GLOSSARY_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
 import { plainDescription } from './plainDescription';
@@ -161,6 +161,9 @@ export function AddPackageDialog({
   const [hits, setHits] = useState<readonly SearchHit[] | 'searching' | undefined>(undefined);
   const [step, setStep] = useState<Step>({ kind: 'search' });
   const ticket = useRef(0);
+  const detailsTicket = useRef(0);
+  /** What the registry said about each result on screen, once looked up (deprecated or not); unknown until then. */
+  const [flags, setFlags] = useState<ReadonlyMap<string, boolean>>(new Map());
 
   useEffect(() => {
     const text = query.trim();
@@ -179,6 +182,18 @@ export function AddPackageDialog({
           }
           if (result.ok) {
             setHits(result.value);
+            setFlags(new Map());
+            if (result.value.length > 0) {
+              // Looked up after the list is drawn, never holding it back: a late or stale answer is dropped.
+              host.flags(result.value.map((hit) => hit.name)).then(
+                (looked) => {
+                  if (mine === ticket.current && looked.ok) {
+                    setFlags(new Map(looked.value.map((flag) => [flag.name, flag.deprecated])));
+                  }
+                },
+                () => undefined,
+              );
+            }
           } else {
             reportErrorToast(translate(PACKAGES_ERROR_KEYS[result.error.code]));
             setHits([]);
@@ -191,9 +206,14 @@ export function AddPackageDialog({
   }, [host, query, translate]);
 
   const open = (name: string): void => {
+    detailsTicket.current += 1;
+    const mine = detailsTicket.current;
     setStep({ kind: 'loading', name });
     host.details(name).then(
       (result) => {
+        if (mine !== detailsTicket.current) {
+          return; // Another package was opened, or the person went back: this answer is stale.
+        }
         if (!result.ok) {
           reportErrorToast(translate(PACKAGES_ERROR_KEYS[result.error.code]));
           setStep({ kind: 'search' });
@@ -210,8 +230,12 @@ export function AddPackageDialog({
           scripts: 'blocked',
         });
       },
-      () => setStep({ kind: 'search' }),
+      () => mine === detailsTicket.current && setStep({ kind: 'search' }),
     );
+  };
+  const back = (): void => {
+    detailsTicket.current += 1;
+    setStep({ kind: 'search' });
   };
 
   const title = translate('packages.add.title');
@@ -259,6 +283,9 @@ export function AddPackageDialog({
                           <>
                             {hit.integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
                             <Meta hit={hit} />
+                            {flags.get(hit.name) === true && (
+                              <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />
+                            )}
                             {hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
                               <Caution
                                 label={translate('packages.add.fewDownloads')}
@@ -300,6 +327,9 @@ export function AddPackageDialog({
                       label={translate('packages.add.fewDownloads')}
                       help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
                     />
+                  )}
+                  {isVeryNew(step.details.firstPublished, Date.now()) && (
+                    <Caution label={translate('packages.add.veryNew')} help={translate('packages.add.veryNewHelp', { count: VERY_NEW_DAYS })} />
                   )}
                 </div>
                 <Facts details={step.details} />
@@ -349,8 +379,8 @@ export function AddPackageDialog({
             )}
           </div>
           <div className="modal-footer">
-            {step.kind === 'details' ? (
-              <button type="button" onClick={() => setStep({ kind: 'search' })}>
+            {step.kind !== 'search' ? (
+              <button type="button" onClick={back}>
                 {translate('packages.back')}
               </button>
             ) : (

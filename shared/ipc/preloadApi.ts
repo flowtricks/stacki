@@ -192,6 +192,7 @@ interface InvokeChannels {
   readonly checkPackages: 'packages:check';
   readonly searchPackages: 'packages:search';
   readonly packageDetails: 'packages:details';
+  readonly packageFlags: 'packages:flags';
   readonly planPackageChange: 'packages:plan';
   readonly startPackageChange: 'packages:start';
   readonly packageJob: 'packages:job';

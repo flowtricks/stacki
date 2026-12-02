@@ -58,3 +58,22 @@ export const NEEDS_SETUP: ReadonlySet<string> = new Set(['sharp', 'esbuild', '@s
 
 /** Few weekly downloads: told as a quiet caution, never a block. */
 export const FEW_DOWNLOADS_WEEKLY_MAX = 500;
+
+/** First published less than this long ago: told as a quiet caution, never a block. */
+export const VERY_NEW_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** True when `firstPublished` (ISO 8601) is under VERY_NEW_DAYS before `now`; an unknown or unreadable date is not new. */
+export function isVeryNew(firstPublished: string | undefined, now: number): boolean {
+  assert(Number.isFinite(now), 'isVeryNew: now is a time');
+  if (firstPublished === undefined) {
+    return false;
+  }
+  const at = Date.parse(firstPublished);
+  if (Number.isNaN(at)) {
+    return false;
+  }
+  const ageMs = now - at;
+  assert(Number.isFinite(ageMs), 'isVeryNew: the age is a number');
+  return ageMs >= 0 && ageMs < VERY_NEW_DAYS * DAY_MS;
+}
