@@ -65,6 +65,7 @@ export const messages = {
   'studio.collab.takeOver': 'استلام التحكم',
   'studio.component.packageReadOnly': 'مكوّنات الحزم للقراءة فقط. عدّل خصائص النسخة في الصفحة.',
   'studio.components.createInSource': 'أنشئ قوالب المكوّنات في مصدر المشروع.',
+  'studio.dataFile.tooLarge': 'هذا الملف كبير جدًا للحفظ من Studio (الحد الأقصى {size} ميغابايت)',
   'studio.draft.queueFull': 'طابور حفظ المسودات ممتلئ. توقف عن الكتابة وأعد المحاولة.',
   'studio.gateway.unavailable': 'Studio غير متاح بعد. إعداد النشر لا يزال جاريًا.',
   'studio.header.backToPage': 'العودة إلى الصفحة',

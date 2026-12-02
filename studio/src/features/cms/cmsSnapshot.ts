@@ -5,6 +5,7 @@ import { walk, safePath, editableSource, listedPath, readListedSource } from '..
 import type { createRooms } from '../collaboration/rooms';
 import { batchedRead } from '../../shared/batchedRead';
 import { string } from '../../shared/validation';
+import { savedSource } from '../../shared/dataFileRefusal';
 import { stopServiceAndWait } from '../../../vendor/stacki/electron/content/contentConfig';
 import { createHash } from 'node:crypto';
 import { SerialQueue } from '../../shared/serialQueue';
@@ -25,7 +26,7 @@ export async function cmsSources(root: string, rooms?: ReturnType<typeof createR
       const source = (await editableSource(root, file))
         ? rooms
           ? await rooms.read(file)
-          : string(await readFile(await safePath(root, file), 'utf8'))
+          : savedSource(file, await readFile(await safePath(root, file), 'utf8'))
         : await readListedSource(root, file, SCAN_BYTES_MAX);
       size += Buffer.byteLength(source);
       if (size > SCAN_BYTES_MAX) {

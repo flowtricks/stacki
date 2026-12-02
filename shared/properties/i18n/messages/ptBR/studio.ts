@@ -68,6 +68,7 @@ export const messages = {
   'studio.collab.takeOver': 'Assumir',
   'studio.component.packageReadOnly': 'Componentes de pacotes são somente leitura. Edite as propriedades da instância na página.',
   'studio.components.createInSource': 'Crie modelos de componentes no código-fonte do projeto.',
+  'studio.dataFile.tooLarge': 'Este arquivo é grande demais para ser salvo pelo Studio (máximo de {size} MB)',
   'studio.draft.queueFull': 'A fila de salvamento do rascunho está cheia. Pare de digitar por um instante e tente de novo.',
   'studio.gateway.unavailable': 'O estúdio ainda não está disponível. A configuração da implantação ainda está em andamento.',
   'studio.header.backToPage': 'Voltar à página',

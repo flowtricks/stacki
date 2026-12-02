@@ -21,7 +21,9 @@ import { sourceRenderMode, type SourceRenderMode } from '../preview/sourceRender
 import type { CursorPacket } from './cursorPresence';
 import { writeFile, rename } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
-import { MAX_SOURCE, record, sourcePath, string, textChange } from '../../shared/validation';
+import { record, sourcePath, string, textChange } from '../../shared/validation';
+import { draftBytesMax, isDataFile, sourceFits } from '../../shared/dataFileLimit';
+import { dataFileTooLarge } from '../../shared/dataFileRefusal';
 import { pasteEdits } from '../source/paste';
 import { structuralEdits } from '../source/sourceOperations';
 import { applyEdits, parseAction } from '../source/source';
@@ -582,7 +584,11 @@ export class Room {
       if (probe.getMap('metadata').get('epoch') !== this.document.getMap('metadata').get('epoch')) {
         throw new Error('Invalid document identity');
       }
-      if (probe.getText('source').length > MAX_SOURCE || Y.encodeStateAsUpdate(probe).length > 8_000_000) {
+      // A data file holds up to the data-file limit, every other file MAX_SOURCE (dataFileLimit.ts).
+      if (!sourceFits(this.file, probe.getText('source').toString())) {
+        throw isDataFile(this.file) ? dataFileTooLarge() : new Error('Document exceeds collaboration limits');
+      }
+      if (Y.encodeStateAsUpdate(probe).length > draftBytesMax(this.file)) {
         throw new Error('Document exceeds collaboration limits');
       }
       // An update that waits for a change the room does not hold would apply later, judged under whoever sends that
@@ -640,8 +646,8 @@ export class Room {
     };
   }
   private async writeSnapshot(snapshot: SourceSnapshot) {
-    assert(snapshot.source.length <= MAX_SOURCE, 'Projected source stays within the source limit');
-    assert(snapshot.bytes.length <= 8_000_000, 'Projected document stays within the draft limit');
+    assert(sourceFits(this.file, snapshot.source), 'Projected source stays within the source limit');
+    assert(snapshot.bytes.length <= draftBytesMax(this.file), 'Projected document stays within the draft limit');
     const changed = await this.writeSource(snapshot.source, snapshot.scheduling);
     await this.storage.write(this.file, snapshot.bytes);
     if (changed) {

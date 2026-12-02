@@ -67,6 +67,7 @@ export const messages = {
   'studio.collab.takeOver': 'Devral',
   'studio.component.packageReadOnly': 'Paket bileşenleri salt okunurdur. Örnek özelliklerini sayfada düzenleyin.',
   'studio.components.createInSource': 'Bileşen şablonlarını proje kaynağında oluşturun.',
+  'studio.dataFile.tooLarge': 'Bu dosya Studio’dan kaydedilemeyecek kadar büyük (en fazla {size} MB)',
   'studio.draft.queueFull': 'Taslak kaydetme kuyruğu dolu. Yazmaya ara verip yeniden deneyin.',
   'studio.gateway.unavailable': 'Studio henüz kullanılamıyor. Dağıtım kurulumu hâlâ sürüyor.',
   'studio.header.backToPage': 'Sayfaya dön',
