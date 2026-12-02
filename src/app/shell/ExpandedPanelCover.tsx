@@ -13,6 +13,11 @@ export function ExpandedPanelCover({ label, onCollapse, children }: { readonly l
       role="region"
       aria-label={label}
       onKeyDown={(event) => {
+        // A key from a menu or dialog the panel opened reaches here through its portal, outside this box: that
+        // Escape closed the menu, and must not also return the panel.
+        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+          return;
+        }
         if (shouldEscapeExpanded(event)) {
           event.preventDefault();
           onCollapse();
