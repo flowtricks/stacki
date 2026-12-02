@@ -39,7 +39,7 @@ import {
 } from '../../ui/Icons';
 import MoreMenu from '../../ui/MoreMenu';
 import { centralIcon } from '../../ui/central/CentralIcon';
-import { roles as centralRoles } from '../../ui/central/centralGeometry';
+import { font as centralFont, roles as centralRoles } from '../../ui/central/centralGeometry';
 import { PanelSearch } from '../../ui/PanelSearch';
 import './projectSettings.css';
 import { PanelHeader } from '../../ui/PanelHeader';
@@ -67,6 +67,7 @@ export interface ProjectSettingsShellProps {
 }
 
 const RolesIcon = centralIcon(centralRoles);
+const FontIcon = centralIcon(centralFont);
 const LINK_ICONS = {
   secrets: LockIcon,
   mcp: PlugIcon,
@@ -74,6 +75,7 @@ const LINK_ICONS = {
   agents: AgentIcon,
   robots: RobotsIcon,
   sitemap: SitemapIcon,
+  fonts: FontIcon,
   roles: RolesIcon,
 } as const satisfies Record<SettingsViewId, typeof LockIcon>;
 

@@ -59,6 +59,8 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   // T for robots.txt, X for the sitemap's XML.
   { action: 'robots', letter: 't', alt: true, shift: false },
   { action: 'sitemap', letter: 'x', alt: true, shift: false },
+  // Y for tYpe: F is the Files panel's.
+  { action: 'fonts', letter: 'y', alt: true, shift: false },
 ];
 
 /** The interactive preview's toggle: not a rail action, but written here so the table's test holds it apart. */

@@ -10,6 +10,8 @@ export const messages = {
   'dialog.open.cmsFile.title': '選擇檔案',
   'dialog.open.cmsImage.filter': '圖片',
   'dialog.open.cmsImage.title': '選擇圖片',
+  'dialog.open.fonts.filter': '字型',
+  'dialog.open.fonts.title': '選擇字型檔案',
   'dialog.open.mediaUpload.title': '上傳媒體',
   'dialog.open.project.title': '開啟 Astro 專案',
   'dialog.open.projectFile.title': '選擇此專案中的檔案',

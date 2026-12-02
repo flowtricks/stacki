@@ -461,7 +461,7 @@ test('Settings shows the Sidebar icon order row: absent at the default, live aft
 // The Settings panel's root as a third container
 // ---------------------------------------------------------------------------
 
-const DEFAULT_SETTINGS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap'];
+const DEFAULT_SETTINGS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts'];
 let shownViews = [];
 let openedPanels = [];
 async function mountWithSettings(options = {}) {
@@ -523,7 +523,7 @@ test('dragging a Settings row up or down reorders the rows, with a line at the s
   assert.equal(row('agents').dataset.dragging, 'true');
   assert.ok(document.querySelector('.rail-ghost'), 'the row has a ghost');
   await rowPointer('agents', 'pointerup', 100, 120);
-  assert.deepEqual(rows(), ['agents', 'secrets', 'mcp', 'instructions', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['agents', 'secrets', 'mcp', 'instructions', 'robots', 'sitemap', 'fonts']);
   assert.ok(document.querySelector('.rail-ghost') === null);
   assertWhole();
   await unmount();
@@ -558,7 +558,7 @@ test('a rail button dropped between Settings rows lands there; resting on Settin
   await move('assets', 120, 150);
   assert.equal(row('mcp').dataset.dropLine, 'before');
   await up('assets', 120, 150);
-  assert.deepEqual(rows(), ['secrets', 'assets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['secrets', 'assets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   assertWhole();
   await act(async () => context.mock.timers.tick(10));
   context.mock.timers.reset();
@@ -586,7 +586,7 @@ test('a Settings row dragged out onto the rail becomes a button there that opens
   assert.equal(document.querySelector('.rail').dataset.dropReady, 'true', 'the rail is lit as the place to drop');
   assert.ok(document.querySelector('.rail-drop-line'), 'the rail draws its line for a row dragged from Settings');
   await rowPointer('secrets', 'pointerup', 20, 50);
-  assert.deepEqual(rows(), ['mcp', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   assert.equal(ids('top')[1], 'secrets', 'it is a rail button, before Pages');
   assert.match(button('secrets').getAttribute('aria-label'), /Secrets/);
   await act(async () => button('secrets').click());
@@ -599,13 +599,13 @@ test('the keyboard moves Settings rows: Alt+arrows reorder, Alt+Left moves out',
   await mountWithSettings();
   row('secrets').focus();
   await press(row('secrets'), 'ArrowDown', { altKey: true });
-  assert.deepEqual(rows(), ['mcp', 'secrets', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['mcp', 'secrets', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   assert.equal(document.activeElement, row('secrets'), 'focus stays on the moved row');
-  assert.match(document.querySelector('.settings-rail-list .rail-live').textContent, /^Secrets: Settings, position 2 of 6$/);
+  assert.match(document.querySelector('.settings-rail-list .rail-live').textContent, /^Secrets: Settings, position 2 of 7$/);
   await press(row('secrets'), 'ArrowUp', { altKey: true });
   assert.deepEqual(rows(), DEFAULT_SETTINGS);
   await press(row('mcp'), 'ArrowLeft', { altKey: true });
-  assert.deepEqual(rows(), ['secrets', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['secrets', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   assert.deepEqual(ids('bottom'), ['selectors', 'audits', 'mcp', 'projectSettings', 'ai'], 'out onto the rail, right above Settings');
   assert.equal(document.activeElement, button('mcp'), 'focus follows it onto the rail');
   await act(async () => row('instructions').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
@@ -670,7 +670,7 @@ test('a rail icon dropped on the top half of the first row lands first too; a Se
   await rowPointer('agents', 'pointermove', 100, 101);
   assert.equal(row('code').dataset.dropLine, 'before');
   await rowPointer('agents', 'pointerup', 100, 101);
-  assert.deepEqual(rows(), ['agents', 'code', 'secrets', 'mcp', 'instructions', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['agents', 'code', 'secrets', 'mcp', 'instructions', 'robots', 'sitemap', 'fonts']);
   assertWhole();
   await unmount();
 });
@@ -680,7 +680,7 @@ test('a rail icon dropped between two Settings rows lands between them', async (
   await dragRailIconTo('cms', 120, 225);
   assert.equal(row('agents').dataset.dropLine, 'before');
   await up('cms', 120, 225);
-  assert.deepEqual(rows(), ['secrets', 'mcp', 'instructions', 'cms', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['secrets', 'mcp', 'instructions', 'cms', 'agents', 'robots', 'sitemap', 'fonts']);
   assertWhole();
   await unmount();
 });
@@ -688,7 +688,7 @@ test('a rail icon dropped between two Settings rows lands between them', async (
 test('a rail icon dropped in the empty area under the last row is appended, with the line under the last row', async () => {
   await mountWithSettings();
   await dragRailIconTo('variables', 120, 380);
-  assert.equal(row('sitemap').dataset.dropLine, 'after');
+  assert.equal(row('fonts').dataset.dropLine, 'after');
   await up('variables', 120, 380);
   assert.deepEqual(rows(), [...DEFAULT_SETTINGS, 'variables']);
   assertWhole();
@@ -714,7 +714,7 @@ test('the keyboard and the menu move a row to the first place', async () => {
   await act(async () => row('mcp').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
   const up = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === 'Move up');
   await act(async () => up.click());
-  assert.deepEqual(rows(), ['mcp', 'secrets', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(rows(), ['mcp', 'secrets', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   await act(async () => row('mcp').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
   assert.ok(![...document.querySelectorAll('[role="menuitem"]')].some((item) => item.textContent === 'Move up'), 'the first row offers no Move up');
   await press(row('secrets'), 'ArrowUp', { altKey: true });

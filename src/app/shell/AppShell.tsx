@@ -92,6 +92,8 @@ import { useCurrentRole } from '../../lib/useCurrentRole';
 import { usePasteImportHost } from '../../ui/pasteImportSlot';
 import { canPanel, canRailTab } from '../../lib/roleAccess';
 import { requestSettingsSection } from '../../lib/settingsSections';
+import { setFontsOpener, setSiteFontReader } from '../../lib/siteFonts';
+import { desktopSiteFonts } from '../../ipc/fontsBridge';
 import { can } from '../../../shared/properties/projectRoles';
 import { ViewAsChip } from '../roles/ViewAsChip';
 import { AppsTab, DesktopAppsHost } from './DesktopApps';
@@ -114,6 +116,19 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   // The style selectors check reads every project file and installed package;
   // done once in the background, opening its panel shows a finished report.
   useEffect(() => prewarmSelectorReport(projectPath), [projectPath]);
+  // The style panel's font picker lists astro.config's fonts and offers "Add a font" (src/lib/siteFonts.ts).
+  const { setLeftTab } = app;
+  useEffect(() => {
+    setSiteFontReader(desktopSiteFonts);
+    setFontsOpener(() => {
+      requestSettingsSection('fonts');
+      setLeftTab('projectSettings');
+    });
+    return () => {
+      setSiteFontReader(undefined);
+      setFontsOpener(undefined);
+    };
+  }, [setLeftTab]);
   // The other panels' chunks and first reads, so each opens on its content the first time.
   useEffect(() => prefetchPanels({ projectPath, preloadChunks: preloadPanels, hostReads: desktopPanelReads(projectPath) }), [projectPath]);
   // The component pictures of the insert palette, made in the background once the dev server is up, so the palette opens on them.

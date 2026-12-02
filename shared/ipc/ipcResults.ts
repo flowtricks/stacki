@@ -1,3 +1,4 @@
+import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
 import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
@@ -784,6 +785,12 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'seo:revert': SeoResult<SeoChanged>;
   readonly 'seo:readSource': SeoResult<SeoSourceText>;
   readonly 'seo:saveSource': SeoResult<SeoChanged>;
+  readonly 'fonts:read': FontsResult<FontsState>;
+  readonly 'fonts:inspect': FontsResult<FontInspection>;
+  readonly 'fonts:choose': FontsResult<FontInspection>;
+  readonly 'fonts:preview': FontsResult<FontPlan>;
+  readonly 'fonts:setUp': FontsResult<FontsChanged>;
+  readonly 'fonts:revert': FontsResult<FontsChanged>;
   readonly 'emdash:installPlan': EmDashInstallPlan;
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };

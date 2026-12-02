@@ -106,8 +106,9 @@ export const varKind = (name: string, value: string): string => {
     return 'Number';
   }
   // Nothing in the value to go on — a font stack has no distinguishing syntax, so the
-  // last hint is the name it was given.
-  if (/font-?family/i.test(name)) {
+  // last hint is the name it was given: `--h1-font-family`, or a role such as Lumos's
+  // `--primary-family`, which points at the font astro.config loads (`var(--font-inter), sans-serif`).
+  if (/font-?family|(?:^|-)family$/i.test(name)) {
     return 'FontFamily';
   }
   return 'String';

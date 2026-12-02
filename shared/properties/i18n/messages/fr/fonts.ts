@@ -1,0 +1,187 @@
+// French `fonts` strings (Settings > Fonts). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/fonts';
+
+export const messages = {
+  'fonts.add': 'Ajouter une police',
+  'fonts.addDialog.choose': 'Choisir des fichiers',
+  'fonts.addDialog.confirm': 'Ajouter la police',
+  'fonts.addDialog.drop': 'Déposez les fichiers de police ici',
+  'fonts.addDialog.formats': 'WOFF2, WOFF, TTF ou OTF, jusqu’à 20 MB chacun',
+  'fonts.addDialog.licenseHelp':
+    'Importez uniquement des polices que vous avez le droit d’utiliser sur des sites web. Si le code de votre projet est public, tout le monde peut télécharger ces fichiers. Stacki ne vérifie pas les licences.',
+  'fonts.addDialog.online': 'Police en ligne',
+  'fonts.addDialog.review': 'Vérifier les modifications',
+  'fonts.addDialog.reviewTitle': 'Ces modifications seront effectuées',
+  'fonts.addDialog.source': 'D’où vient la police',
+  'fonts.addDialog.title': 'Ajouter une police',
+  'fonts.addDialog.upload': 'Importer des fichiers',
+  'fonts.added': '{family} ajoutée. Annuler défait toutes les modifications.',
+  'fonts.astroVersion': 'Astro {version}', // same
+  'fonts.astroVersionHelp': 'La version installée dans ce projet. La configuration des polices en dépend.',
+  'fonts.attention': 'À vérifier',
+  'fonts.back': 'Retour',
+  'fonts.block.configCode': 'Polices définies par du code',
+  'fonts.block.configCodeHelp':
+    'Votre astro.config construit sa liste de polices avec du code, donc Stacki ne peut pas y ajouter de police en toute sécurité. Modifiez-la comme du code.',
+  'fonts.block.configMissing': 'Pas d’astro.config',
+  'fonts.block.configMissingHelp': 'Ce projet n’a pas de fichier astro.config, donc les polices ne peuvent être que listées ici.',
+  'fonts.block.configUnreadable': 'Impossible de lire astro.config',
+  'fonts.block.configUnreadableHelp':
+    'Votre astro.config est trop volumineux ou contient une erreur, donc Stacki ne le modifiera pas. Corrigez-le d’abord comme du code.',
+  'fonts.block.missing': 'Astro n’est pas installé',
+  'fonts.block.missingHelp': 'Installez d’abord les paquets du projet. D’ici là, les polices ne peuvent être que listées.',
+  'fonts.block.untested': 'Lecture seule',
+  'fonts.block.untestedHelp':
+    'Stacki n’a pas testé l’ajout de polices avec Astro {version}, il se contente donc de les lister. On peut ajouter des polices avec Astro 7.3 ou une version ultérieure.',
+  'fonts.cancel': 'Annuler',
+  'fonts.card.cantCheck': 'Vérification impossible',
+  'fonts.card.code': 'Une police définie par du code',
+  'fonts.card.codeHelp':
+    'Cette entrée d’astro.config est construite par du code, donc Stacki ne sait pas de quelle police il s’agit. Ouvrez le code pour le voir.',
+  'fonts.card.italic': 'Italique',
+  'fonts.card.more': { one: '{count} de plus', other: '{count} de plus' },
+  'fonts.card.noTag': 'Chargée sur aucune page',
+  'fonts.card.noTagHelp':
+    'Aucune balise <Font> ne charge cette police, donc les pages utilisent la police de secours. Ajoutez la balise là où vos pages construisent leur head.',
+  'fonts.card.noUses': 'Aucune utilisation trouvée',
+  'fonts.card.online': 'Téléchargée à la compilation',
+  'fonts.card.onlineHelp':
+    'L’ordinateur qui compile votre site télécharge cette police la première fois, il lui faut donc une connexion à ce moment-là. Votre site sert les fichiers depuis sa propre adresse.',
+  'fonts.card.useCss': 'Style', // same
+  'fonts.card.useTag': 'Chargée',
+  'fonts.card.usedAs': 'Utilisée comme',
+  'fonts.card.weights': 'Graisses {weights}',
+  'fonts.draft.family': 'Donnez un nom à la police : lettres, chiffres et espaces.',
+  'fonts.draft.noFiles': 'Ajoutez au moins un fichier de police.',
+  'fonts.draft.noWeights': 'Choisissez au moins une graisse.',
+  'fonts.draft.sameFace': 'Deux fichiers ont la même graisse et le même style. Modifiez-en un ou supprimez-le.',
+  'fonts.draft.variable': 'La variable CSS doit commencer par -- et ne contenir que des lettres, des chiffres et des tirets.',
+  'fonts.draft.variableTaken': 'Une autre police utilise déjà cette variable CSS. Choisissez-en une autre dans Avancé.',
+  'fonts.error.blocked': 'Les polices ne peuvent pas encore être ajoutées à ce projet.',
+  'fonts.error.changed': 'Votre projet a changé ailleurs. Vérifiez-le et réessayez.',
+  'fonts.error.exists': 'Un fichier portant ce nom existe déjà.',
+  'fonts.error.filesystem': 'La modification n’a pas pu être enregistrée. Rien n’a été laissé à moitié fait.',
+  'fonts.error.invalid': 'Cela ne peut pas être configuré. Vérifiez et réessayez.',
+  'fonts.error.needsPermission': 'Votre rôle ne permet pas de modifier les polices.',
+  'fonts.error.notFound': 'Un fichier nécessaire n’existe plus.',
+  'fonts.error.stagedGone': 'Les fichiers importés ont expiré. Ajoutez-les de nouveau.',
+  'fonts.error.undoGone': 'Cette modification ne peut plus être annulée ici.',
+  'fonts.error.unreadable': 'Un fichier n’a pas pu être lu.',
+  'fonts.error.unusualConfig': 'Votre astro.config est écrit d’une façon que Stacki ne peut pas modifier en toute sécurité. Ajoutez la police comme du code.',
+  'fonts.error.unusualHead': 'Stacki n’a pas trouvé d’endroit sûr pour la balise <Font> dans ce fichier. Choisissez-en un autre ou n’ajoutez pas de balise.',
+  'fonts.error.variableTaken': 'Une autre police utilise déjà cette variable CSS.',
+  'fonts.face.existing': 'Déjà ajouté',
+  'fonts.face.existingHelp': 'Ce fichier exact est déjà dans votre projet, à l’emplacement {file}. Il sera utilisé sans être copié de nouveau.',
+  'fonts.face.fileSays': 'Le fichier indique : {family}, {weight}, {style}.',
+  'fonts.face.italic': 'Italique',
+  'fonts.face.large': 'Fichier volumineux',
+  'fonts.face.largeHelp': 'Les gros fichiers de police ralentissent les pages. Une version WOFF2 ou moins de caractères le rendraient plus léger.',
+  'fonts.face.license': 'Licence dans le fichier : {license}',
+  'fonts.face.noName': 'sans nom',
+  'fonts.face.normal': 'Normal', // same
+  'fonts.face.notWoff2': 'Pas en WOFF2',
+  'fonts.face.notWoff2Help': 'Une version WOFF2 serait probablement plus légère. Importez-en une si votre licence en fournit une.',
+  'fonts.face.range': 'Graisses {range}',
+  'fonts.face.remove': 'Retirer {name}',
+  'fonts.face.skipped': 'Ignoré',
+  'fonts.face.skippedHelp': 'Un fichier WOFF2 de même graisse et de même style a été ajouté. Les navigateurs n’ont besoin que de celui-là.',
+  'fonts.face.style': 'Style', // same
+  'fonts.face.weight': 'Graisse',
+  'fonts.loadFailed': 'Impossible de lire les polices de ce projet',
+  'fonts.lookOnly': 'Lecture seule',
+  'fonts.lookOnly.assets': 'Ajouter des polices ajoute des fichiers, ce que votre rôle ne permet pas. Demandez l’autorisation Ressources.',
+  'fonts.lookOnly.both': 'Ajouter des polices ajoute des fichiers et modifie du code, ce que votre rôle ne permet pas.',
+  'fonts.lookOnly.code': 'Ajouter des polices modifie du code, ce que votre rôle ne permet pas. Demandez l’autorisation Code.',
+  'fonts.lookOnly.studio': 'Modifiez les polices dans l’application de bureau.',
+  'fonts.none': 'Aucune police n’est encore configurée dans astro.config.',
+  'fonts.online.family': 'Nom de la police',
+  'fonts.online.familyHelp': 'Saisissez le nom exactement comme le fournisseur le liste, par exemple Inter ou Playfair Display.',
+  'fonts.online.familyPlaceholder': 'Inter', // same
+  'fonts.online.italic': 'Inclure l’italique',
+  'fonts.online.privacy':
+    'Stacki ne contacte aucun fournisseur ici. Quand votre site est compilé, l’ordinateur de compilation télécharge la police chez le fournisseur, qui peut voir son adresse réseau. Les visiteurs reçoivent les fichiers depuis votre propre site.',
+  'fonts.online.provider': 'Fournisseur',
+  'fonts.online.subsets': 'Jeux de caractères',
+  'fonts.online.subsetsHelp': 'Les alphabets dont votre site a besoin. Chaque jeu supplémentaire alourdit le téléchargement.',
+  'fonts.online.weights': 'Graisses',
+  'fonts.online.weightsHelp': 'Chaque graisse supplémentaire alourdit le téléchargement. Normal et Gras couvrent la plupart des textes.',
+  'fonts.other': 'Configurées autrement',
+  'fonts.other.fontFace': 'Règle @font-face',
+  'fonts.other.fontsource': 'Paquet Fontsource',
+  'fonts.other.googleLink': 'Lien Google Fonts',
+  'fonts.other.looseFile': 'Fichier de police non configuré',
+  'fonts.other.where': '{kind} · {file}', // same
+  'fonts.otherHelp': 'Des polices chargées en dehors de la configuration des polices d’Astro. Elles sont affichées telles quelles ; Stacki ne les modifie pas.',
+  'fonts.problem.configCode': 'Liste de polices définie par du code',
+  'fonts.problem.configCodeHelp':
+    'Certaines polices d’astro.config sont construites par du code, donc Stacki ne peut pas vérifier chaque page par rapport à elles.',
+  'fonts.problem.configUnreadable': 'Impossible de lire astro.config',
+  'fonts.problem.configUnreadableHelp': 'Le fichier est trop volumineux ou contient une erreur, donc ses polices ne sont pas vérifiées.',
+  'fonts.problem.duplicate': 'Deux polices partagent {subject}',
+  'fonts.problem.duplicateHelp':
+    'Deux polices différentes utilisent la variable CSS {subject}. Astro utilise la dernière, donc la première ne s’affiche jamais.',
+  'fonts.problem.fileMissing': 'Fichier de police manquant',
+  'fonts.problem.fileMissingHelp': 'astro.config pointe vers {subject}, qui n’est pas dans le projet. Remettez le fichier ou remplacez-le.',
+  'fonts.problem.fix': 'Configurer',
+  'fonts.problem.nameNotLoaded': '{subject} ne fonctionne peut-être que sur certains ordinateurs',
+  'fonts.problem.nameNotLoadedHelp':
+    'Vos styles citent {subject}, mais rien dans le site ne la charge. Elle ne s’affiche que là où elle est installée. Ajoutez-la comme police pour la charger partout.',
+  'fonts.problem.noTag': '{subject} n’est chargée sur aucune page',
+  'fonts.problem.noTagHelp':
+    'La police est configurée, mais aucune balise <Font> ne la charge, donc les pages affichent la police de secours. Ajoutez la balise là où vos pages construisent leur head.',
+  'fonts.problem.suggestion': 'Vouliez-vous dire {name} ?',
+  'fonts.problem.tagComputed': 'Une balise <Font> que Stacki ne peut pas vérifier',
+  'fonts.problem.tagComputedHelp': 'Sa variable est construite par du code, donc Stacki ne sait pas quelle police elle demande.',
+  'fonts.problem.tagNotConfigured': 'Une page demande {subject}, qui n’est pas configurée',
+  'fonts.problem.tagNotConfiguredHelp':
+    'Cette balise <Font> cite une police absente d’astro.config, donc la page ne compile pas. Configurez-la ou modifiez la balise.',
+  'fonts.problem.variableUndefined': '{subject} n’a pas de police',
+  'fonts.problem.variableUndefinedHelp':
+    'Vos styles utilisent {subject} pour une police, mais rien ne la définit, donc la police par défaut du navigateur s’affiche.',
+  'fonts.provider.adobe': 'Adobe Fonts', // same
+  'fonts.provider.bunny': 'Bunny Fonts', // same
+  'fonts.provider.fontshare': 'Fontshare', // same
+  'fonts.provider.fontsource': 'Fontsource', // same
+  'fonts.provider.google': 'Google Fonts', // same
+  'fonts.provider.local': 'Importée',
+  'fonts.provider.npm': 'Depuis un paquet',
+  'fonts.provider.other': 'Fournisseur personnalisé',
+  'fonts.refused.batchFull': '{name} n’a pas été ajouté : ajoutez au plus 20 fichiers, 100 MB au total, à la fois.',
+  'fonts.refused.collection': '{name} est une collection de polices, ce qui n’est pas pris en charge. Utilisez un fichier par police.',
+  'fonts.refused.damaged': '{name} est endommagé et ne peut pas être lu.',
+  'fonts.refused.mismatch': '{name} n’est pas le type de police que son nom indique.',
+  'fonts.refused.notFont': '{name} n’est pas un fichier de police.',
+  'fonts.refused.tooLarge': '{name} dépasse 20 MB.',
+  'fonts.refused.unreadable': '{name} n’a pas pu être lu.',
+  'fonts.retry': 'Réessayer',
+  'fonts.review.addFile': 'Ajouter {file}',
+  'fonts.review.buildHelp': 'Le site n’est pas encore compilé. Une compilation ou l’aperçu montre si tout se charge.',
+  'fonts.review.editConfig': 'Ajouter la police à {file}',
+  'fonts.review.editHead': 'La charger dans {file}',
+  'fonts.review.intro': 'Une seule annulation les défait tous.',
+  'fonts.setup.advanced': 'Avancé',
+  'fonts.setup.fallback': 'Police de secours',
+  'fonts.setup.fallbackHelp':
+    'Affichée pendant le chargement de la police ou si celui-ci échoue. Astro l’ajuste à la même taille, pour que les pages bougent moins.',
+  'fonts.setup.family': 'Nom de la police',
+  'fonts.setup.familyHelp': 'Le nom que les styles utilisent pour cette police. Il vient des fichiers ; modifiez-le si vous le souhaitez.',
+  'fonts.setup.head': 'La charger dans',
+  'fonts.setup.headHelp': 'Le fichier qui construit le head de vos pages. La balise <Font> qui charge la police y est placée.',
+  'fonts.setup.headPages': { one: 'Utilisée par {count} page', other: 'Utilisée par {count} pages' },
+  'fonts.setup.mono': 'Monospace', // same
+  'fonts.setup.noTag': 'Ne pas la charger pour l’instant',
+  'fonts.setup.noTagHelp': 'Configure la police sans balise <Font> ; les pages ne l’utiliseront pas tant qu’on n’en ajoute pas une.',
+  'fonts.setup.preload': 'Charger en priorité',
+  'fonts.setup.preloadHelp':
+    'Pour la police du texte que les gens voient en premier. Seul son style normal est chargé en priorité ; charger beaucoup de polices en priorité ralentit la page.',
+  'fonts.setup.sans': 'Sans serif', // same
+  'fonts.setup.serif': 'Serif', // same
+  'fonts.setup.variable': 'Variable CSS',
+  'fonts.setup.variableHelp': 'Le nom que les styles utilisent pour choisir cette police, sous la forme var(--name).',
+  'fonts.summary': { one: '{count} police configurée', other: '{count} polices configurées' },
+  'fonts.title': 'Polices',
+  'fonts.undo.label': 'Ajouter une police',
+  'fonts.yours': 'Les polices de votre site',
+  'fonts.yoursHelp': 'Polices configurées dans astro.config. Ouvrez-en une pour voir où elle est utilisée.',
+} as const satisfies CatalogOf<MessageKey>;

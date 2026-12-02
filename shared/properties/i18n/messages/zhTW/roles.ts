@@ -37,6 +37,7 @@ export const messages = {
   'roles.feature.panelAudits': '稽核',
   'roles.feature.panelProjectSettings': '專案設定（機密、MCP 伺服器）',
   'roles.feature.panelSearchFiles': 'Robots.txt 與網站地圖',
+  'roles.feature.panelFonts': '字型',
   'roles.feature.panelStyle': '樣式面板',
   'roles.feature.panelSettings': '設定面板',
   'roles.feature.pageCreate': '建立頁面',

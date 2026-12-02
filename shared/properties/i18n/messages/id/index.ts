@@ -20,6 +20,7 @@ import { messages as editor } from './editor';
 import { messages as elements } from './elements';
 import { messages as emdash } from './emdash';
 import { messages as error } from './error';
+import { messages as fonts } from './fonts';
 import { messages as git } from './git';
 import { messages as history } from './history';
 import { messages as instructionsPanel } from './instructionsPanel';
@@ -66,6 +67,7 @@ export const messages = {
   ...elements,
   ...emdash,
   ...error,
+  ...fonts,
   ...git,
   ...history,
   ...instructionsPanel,

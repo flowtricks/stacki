@@ -7,6 +7,7 @@
 import { settingsViewsOf } from '../../lib/roleAccess';
 import { can } from '../../../shared/properties/projectRoles';
 import { DesktopSearchFiles } from './DesktopSearchFiles';
+import { DesktopFonts } from './DesktopFonts';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
 import { shortcutOf } from '../railShortcuts';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -23,7 +24,7 @@ export default function DesktopSettings({
   componentOpen,
   pushCommand,
 }: {
-  /** The app's undo, which the robots.txt and sitemap changes join. */
+  /** The app's undo, which the robots.txt, sitemap and font changes join. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
   readonly showToast: (message: string, kind?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -50,6 +51,7 @@ export default function DesktopSettings({
         agents: shortcutOf('agents'),
         robots: shortcutOf('robots'),
         sitemap: shortcutOf('sitemap'),
+        fonts: shortcutOf('fonts'),
       }}
       renderSearchFiles={(view) => (
         <DesktopSearchFiles
@@ -59,6 +61,15 @@ export default function DesktopSettings({
           write={can(role, 'panel:searchFiles')}
           code={can(role, 'code:edit')}
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+        />
+      )}
+      renderFonts={() => (
+        <DesktopFonts
+          projectPath={projectPath}
+          code={can(role, 'code:edit')}
+          assets={can(role, 'panel:assets')}
+          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+          notify={(message) => showToast(message, 'success')}
         />
       )}
       renderInstructions={(context) => <InstructionsSections projectPath={projectPath} context={context} showToast={showToast} />}

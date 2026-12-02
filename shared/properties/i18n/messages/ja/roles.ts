@@ -37,6 +37,7 @@ export const messages = {
   'roles.feature.panelAudits': '監査',
   'roles.feature.panelProjectSettings': 'プロジェクト設定（シークレット、MCPサーバー）',
   'roles.feature.panelSearchFiles': 'robots.txt とサイトマップ',
+  'roles.feature.panelFonts': 'フォント',
   'roles.feature.panelStyle': 'スタイルパネル',
   'roles.feature.panelSettings': '設定パネル',
   'roles.feature.pageCreate': 'ページの作成',

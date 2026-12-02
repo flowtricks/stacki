@@ -306,15 +306,15 @@ export const messages = {
   'style.flexChildSection.sizing': 'Größe', // review
   'style.flexChildSection.start': 'Start', // same
   'style.flexChildSection.stretch': 'Strecken',
+  'style.fontFields.addFont': 'Schrift hinzufügen …',
   'style.fontFields.custom': 'Benutzerdefiniert …',
-  'style.fontFields.customFonts': 'Eigene Schriften',
   'style.fontFields.default': 'Standard',
   'style.fontFields.font': 'Schrift',
   'style.fontFields.fontFamily': 'Schriftfamilie',
   'style.fontFields.fontWeight': 'Schriftstärke',
-  'style.fontFields.googleFonts': 'Google-Schriften',
   'style.fontFields.searchFonts': 'Schriften suchen …',
-  'style.fontFields.webFonts': 'Web-Schriften',
+  'style.fontFields.siteFonts': 'In dieser Website',
+  'style.fontFields.systemFonts': 'Systemschriften',
   'style.fontFields.weight': 'Stärke',
   'style.fontFields.weightDefault': 'Standard',
   'style.gapControl.columnGap': 'Spaltenabstand',

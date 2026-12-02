@@ -37,6 +37,7 @@ export const messages = {
   'roles.feature.panelAudits': 'Audits', // same
   'roles.feature.panelProjectSettings': 'Projekteinstellungen (Secrets, MCP-Server)',
   'roles.feature.panelSearchFiles': 'Robots.txt und Sitemap',
+  'roles.feature.panelFonts': 'Schriften',
   'roles.feature.panelStyle': 'Stil-Bereich',
   'roles.feature.panelSettings': 'Einstellungs-Bereich',
   'roles.feature.pageCreate': 'Seiten erstellen',

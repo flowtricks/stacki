@@ -10,6 +10,8 @@ export const messages = {
   'dialog.open.cmsFile.title': 'Scegli un file',
   'dialog.open.cmsImage.filter': 'Immagini',
   'dialog.open.cmsImage.title': 'Scegli un’immagine',
+  'dialog.open.fonts.filter': 'Font',
+  'dialog.open.fonts.title': 'Scegli i file dei font',
   'dialog.open.mediaUpload.title': 'Carica contenuti multimediali',
   'dialog.open.project.title': 'Apri un progetto Astro',
   'dialog.open.projectFile.title': 'Scegli un file in questo progetto',

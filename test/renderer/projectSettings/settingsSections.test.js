@@ -50,11 +50,14 @@ const roles = model.parseProjectRoles({
 });
 
 test('the root lists the views a role may open, and the rail button follows', () => {
-  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap']);
+  assert.deepEqual(model.settingsViewsOf(model.ADMIN_VIEW), ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts']);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'ops')), ['secrets', 'mcp']);
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'docs')), ['instructions', 'agents']);
   // The built-in client manages what search engines see, and nothing else in Settings.
+  // Fonts is not among the client defaults: it is a code-adjacent screen, given only by choice.
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), ['robots', 'sitemap']);
+  const typographer = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:fonts'] }] });
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(typographer, 'client')), ['fonts']);
   assert.equal(model.canRailTab(model.roleViewOf(roles, 'docs'), 'projectSettings'), true);
   assert.equal(model.canRailTab(model.roleViewOf(roles, 'client'), 'projectSettings'), true);
   // A saved roles file keeps what it states: this client's list was written without the editors, so it gains none.

@@ -10,6 +10,8 @@ export const messages = {
   'dialog.open.cmsFile.title': 'Dosya seç',
   'dialog.open.cmsImage.filter': 'Görseller',
   'dialog.open.cmsImage.title': 'Görsel seç',
+  'dialog.open.fonts.filter': 'Yazı tipleri',
+  'dialog.open.fonts.title': 'Yazı tipi dosyalarını seç',
   'dialog.open.mediaUpload.title': 'Medya yükle',
   'dialog.open.project.title': 'Astro projesi aç',
   'dialog.open.projectFile.title': 'Bu projeden bir dosya seç',

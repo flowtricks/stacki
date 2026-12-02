@@ -21,6 +21,8 @@ export interface ProjectSettingsPanelProps {
   readonly renderInstructions: (context: SettingsSectionsContext) => ReactNode;
   /** Draws the robots.txt and sitemap editors (their own features, from the app layer); called only for those views. */
   readonly renderSearchFiles?: ((view: 'robots' | 'sitemap') => ReactNode) | undefined;
+  /** Draws the Fonts screen (its own feature, from the app layer); called only for that view. */
+  readonly renderFonts?: (() => ReactNode) | undefined;
   /** Draws the Agents view (Settings > Agents, from the app layer); called only for that view. */
   readonly renderAgents?: (() => ReactNode) | undefined;
   /** Draws the root's rows (the app layer's reorderable list); the plain list of `views` when absent. */
@@ -33,6 +35,7 @@ export default function ProjectSettingsPanel({
   renderInstructions,
   renderAgents,
   renderSearchFiles,
+  renderFonts,
   renderRoot,
   onLeaveView,
   shortcuts,
@@ -60,6 +63,8 @@ export default function ProjectSettingsPanel({
           case 'robots':
           case 'sitemap':
             return renderSearchFiles?.(view);
+          case 'fonts':
+            return renderFonts?.();
           case 'roles':
             // Desktop's Roles are in its Settings dialog; its root never lists this view.
             return undefined;
