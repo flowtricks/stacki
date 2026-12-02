@@ -3,7 +3,7 @@
 // tab-separated rules spreadsheets use; the keyboard moves as in one; a pasted
 // block lands where the selection says, refuses values its cells cannot take
 // (and repeated unique values) one by one; a sort is a view that keeps empty
-// values last; local and connected-CMS cells read text as values only where it
+// values last (view/viewQuery.ts, tested whole in cmsTableViews.test.js); local and connected-CMS cells read text as values only where it
 // converts without guessing, and hold every value to the field's own rules; a
 // local change set leaves untouched items as the very same values and never
 // writes over code; a run of CMS writes stops after repeated failures and
@@ -24,10 +24,9 @@ const modules = [
   'tsv',
   'gridSelection',
   'gridKeys',
-  'gridOrder',
+  'view/viewQuery',
   'tablePaste',
   'useVirtualRows',
-  'columnWidths',
   'viewPreference',
   'local/localCells',
   'local/localEdits',
@@ -174,15 +173,14 @@ test('a paste refuses what its cells cannot take, one value at a time', () => {
 
 test('a sort is a view: numbers as numbers, names as read, empty values last', () => {
   const rows = ['Item 10', 'item 2', '', 'Item 1'].map((title, index) => ({ key: String(index), index, title }));
-  const prices = ['3', '', '10', '2'];
-  const columns = [{ key: 'price' }];
-  const source = { rows, columns, cell: (row) => ({ text: prices[row] }) };
-  assert.deepEqual(table.shownOrder(source, '', undefined), [0, 1, 2, 3]);
-  assert.deepEqual(table.shownOrder(source, '', { column: 'price', direction: 'ascending' }), [3, 0, 2, 1]);
-  assert.deepEqual(table.shownOrder(source, '', { column: 'price', direction: 'descending' }), [2, 0, 3, 1]);
-  assert.deepEqual(table.shownOrder(source, 'ITEM', undefined), [0, 1, 3]);
-  assert.deepEqual(table.nextGridSort(undefined, 'price'), { column: 'price', direction: 'ascending' });
-  assert.equal(table.nextGridSort({ column: 'price', direction: 'descending' }, 'price'), undefined);
+  const prices = [3, undefined, 10, 2];
+  const columns = [{ key: 'price', kind: 'number' }];
+  const source = { rows, columns, valueOf: (row) => (prices[row] === undefined ? { kind: 'empty' } : { kind: 'number', number: prices[row] }) };
+  const view = (sorts, search = '') => ({ search, searchColumns: [], sorts, filter: { conjunction: 'and', conditions: [] }, group: undefined });
+  assert.deepEqual(table.queryRows(source, view([])).order, [0, 1, 2, 3]);
+  assert.deepEqual(table.queryRows(source, view([{ field: 'price', direction: 'ascending' }])).order, [3, 0, 2, 1]);
+  assert.deepEqual(table.queryRows(source, view([{ field: 'price', direction: 'descending' }])).order, [2, 0, 3, 1]);
+  assert.deepEqual(table.queryRows(source, view([], 'ITEM')).order, [0, 1, 3]);
 });
 
 test('local cells take text only where it converts without guessing', () => {
@@ -301,16 +299,13 @@ test('a run of CMS writes goes in order, stops after repeated failures and count
   assert.deepEqual(log, ['first', 'second'], 'a run waits for the one before it');
 });
 
-test('the row window stays bounded; stored widths and views are read defensively', () => {
+test('the row window stays bounded; a stored list or table choice is read defensively', () => {
   const window = table.rowWindow({ scrollTopPx: 36_000, heightPx: 700, rowHeightPx: 36, count: 2_000 });
   assert.ok(window.first > 900 && window.end < 1_040, `window ${window.first}..${window.end}`);
   assert.ok(window.end - window.first <= 160);
   const tall = table.rowWindow({ scrollTopPx: 0, heightPx: 100_000, rowHeightPx: 36, count: 2_000 });
   assert.equal(tall.end - tall.first, 160, 'a very tall screen still draws a bounded number of rows');
   assert.deepEqual(table.rowWindow({ scrollTopPx: 500, heightPx: 700, rowHeightPx: 36, count: 0 }), { first: 0, end: 0 });
-  assert.deepEqual(table.parseWidths('{"a": 5, "b": 9000, "c": "wide", "d": 220.4}'), { a: 72, b: 800, d: 220 });
-  assert.deepEqual(table.parseWidths('not json'), {});
-  assert.deepEqual(table.parseWidths('[1,2]'), {});
   assert.equal(table.readItemsView('table'), 'table');
   assert.equal(table.readItemsView('grid'), 'list');
   assert.equal(table.readItemsView(undefined), 'list');

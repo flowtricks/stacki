@@ -23,6 +23,8 @@
   --cms-table-fill-pinned: color-mix(in srgb, var(--bg-panel), #fff 3.5%);
   --cms-table-chosen: color-mix(in srgb, var(--accent) 18%, transparent);
   --cms-table-lead: 36px;
+  /* Where pinned columns start: after the box column and the notch. Each pinned cell adds its offset inline. */
+  --cms-table-pin-start: calc(var(--cms-table-lead) + env(safe-area-inset-left));
   --cms-table-title-max: none;
   position: relative;
   display: flex;
@@ -104,6 +106,8 @@
 }
 
 .cms-table-head {
+  /* Sticky, so also the box the drop bar is placed in. As tall as a short row whatever the view's row height. */
+  height: var(--cms-table-short, var(--cms-table-row));
   position: sticky;
   top: 0;
   z-index: 3;
@@ -142,25 +146,128 @@
   box-sizing: content-box;
   background: var(--cms-table-fill-pinned);
 }
+/* Pinned columns (the title always, and any field a view pins) stay put as the table scrolls sideways, each at its
+   offset after the ones before it. They carry an opaque fill so cells passing under them never show through. */
+.cms-table-pinned,
 .cms-table-title {
   position: sticky;
-  inset-inline-start: calc(var(--cms-table-lead) + env(safe-area-inset-left));
+  inset-inline-start: var(--cms-table-pin-start);
   z-index: 2;
-  max-width: var(--cms-table-title-max);
   background-color: var(--cms-table-fill-pinned);
+}
+.cms-table-title {
+  max-width: var(--cms-table-title-max);
   font-weight: 500;
   color: var(--text);
-  /* A shadow, not a line: it shows only while columns pass under the title. */
+}
+/* A shadow, not a line, at the last pinned column: it shows only while columns pass under it. */
+.cms-table-cell.is-pin-edge {
   box-shadow: 8px 0 12px -10px rgba(0, 0, 0, 0.6);
 }
 .cms-table-head .cms-table-lead,
+.cms-table-head .cms-table-pinned,
 .cms-table-head .cms-table-title {
   z-index: 4;
   background-color: var(--cms-table-fill-head);
 }
 .cms-table-row.is-checked .cms-table-lead,
-.cms-table-row.is-checked .cms-table-title {
+.cms-table-row.is-checked .cms-table-pinned {
   background-image: linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+}
+
+/* A group's heading: its value and how many rows it holds; it folds the rows under it. Short in every view. */
+.cms-table-group {
+  height: var(--cms-table-short, var(--cms-table-row));
+  background: var(--cms-table-fill-head);
+}
+.cms-table-group-button {
+  position: sticky;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 max(12px, env(safe-area-inset-left));
+  color: var(--text);
+  font-weight: 500;
+}
+.cms-table-group-label {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-table-group-count {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+/* Medium and tall rows: values start at the top; text wraps over the lines the row has, as Airtable's do. The box
+   and the open button stay level with the first line. */
+.cms-table-view.is-rows-medium .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-check,
+.cms-table-view.is-rows-tall .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-check {
+  height: var(--cms-table-short);
+  align-self: flex-start;
+}
+.cms-table-view.is-rows-medium .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-lead,
+.cms-table-view.is-rows-tall .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-lead {
+  align-items: flex-start;
+}
+.cms-table-view.is-rows-medium .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-cell,
+.cms-table-view.is-rows-tall .cms-table-row:not(.cms-table-head):not(.cms-table-group) .cms-table-cell {
+  align-items: flex-start;
+  padding-top: 9px;
+}
+.cms-table-view.is-rows-medium .cms-table-text,
+.cms-table-view.is-rows-tall .cms-table-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cms-table-view.is-rows-medium .cms-table-text {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.cms-table-view.is-rows-tall .cms-table-text {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.cms-table-view.is-rows-medium .cms-table-chips,
+.cms-table-view.is-rows-tall .cms-table-chips {
+  flex-wrap: wrap;
+}
+
+/* A header being dragged dims; a filled bar marks where it lands; its name follows the pointer. */
+.cms-table-heading.is-dragging {
+  opacity: 0.4;
+}
+.cms-table-drop-bar {
+  position: absolute;
+  top: 0;
+  z-index: 6;
+  width: 3px;
+  height: 100%;
+  margin-inline-start: -1px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.cms-table-drag-label {
+  position: fixed;
+  z-index: 400;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(10px, -50%);
+}
+.cms-table-cell.is-edited {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .cms-table-check {
@@ -381,6 +488,7 @@
   justify-content: flex-end;
 }
 .cms-table-heading-button {
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -527,6 +635,10 @@
   }
   .cms-table-resize {
     display: none;
+  }
+  /* A finger holds a field's header to drag it; a swipe on the rows still scrolls. */
+  .cms-table-heading:not(.cms-table-title) .cms-table-heading-button {
+    touch-action: none;
   }
   .cms-table-bulk button,
   .cms-table-toolbar button,

@@ -1,52 +1,102 @@
-// The rows on screen and their cells. A row's box chooses it for a bulk set;
-// its title cell carries a button that opens the item in the full editor,
-// always shown, since a finger cannot hover to find it. A cell shows its
-// preview, a skeleton while its item is read, or the in-cell editor.
-import { useRef, type ReactNode } from 'react';
-import { ChevronRightIcon } from '../../../ui/Icons';
+// The lines on screen: group headings and rows. A row's box chooses it for a bulk set; its title cell carries a
+// button that opens the item in the full editor, always shown, since a finger cannot hover to find it. A cell shows
+// its preview, a skeleton while its item is read, or the in-cell text editor; a switch flips on a click, as
+// Airtable's checkbox does. Pinned cells stay at the start edge as the table scrolls sideways.
+import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { ChevronDownIcon, ChevronRightIcon } from '../../../ui/Icons';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { inRange, type GridPoint, type GridRange } from './gridSelection';
 import { cellOf, NAME_COLUMN } from './tableColumns';
 import type { TableAdapter, TableColumn, TableRow } from './tableTypes';
-import { InlineEditor, type InlineFinish } from './InlineEditor';
+import { InlineEditor } from './InlineEditor';
 import { TableCheck } from './TableCheck';
+import type { CellFinish } from './useTableGrid';
+import type { TableLine } from './view/viewLayout';
 
 export interface BodyProps {
   readonly adapter: TableAdapter;
   readonly columns: readonly TableColumn[];
   readonly widthOf: (column: TableColumn) => number;
+  readonly pinnedLeft: (index: number) => number | undefined;
+  readonly pinnedCount: number;
+  readonly lines: readonly TableLine[];
+  /** Source indices of the drawn rows, in drawn order. */
   readonly order: readonly number[];
   readonly first: number;
   readonly end: number;
-  readonly rowHeightPx: number;
+  /** Each line's top, and one past the last line's bottom (useVirtualRows.ts lineOffsets). */
+  readonly offsets: readonly number[];
   readonly active: GridPoint;
   readonly range: GridRange;
   /** The cell being typed into, with the text it started from. */
-  readonly inline: { readonly at: GridPoint; readonly initial: string } | undefined;
+  readonly inline: { readonly at: GridPoint; readonly initial: string; readonly edit: 'text' | 'number' } | undefined;
+  /** The cell an editor panel is open over: it keeps its ring while the panel is up. */
+  readonly edited: GridPoint | undefined;
   readonly checked: ReadonlySet<string>;
   readonly cellId: (row: number, column: number) => string;
   readonly onCheck: (row: TableRow) => void;
   readonly onCellPointer: (at: GridPoint, extend: boolean) => void;
   readonly onCellOpen: (at: GridPoint) => void;
-  readonly onFinishInline: (finish: InlineFinish) => void;
+  readonly onToggle: (at: GridPoint) => void;
+  readonly onFinishInline: (finish: CellFinish) => void;
+  readonly onFold: (label: string) => void;
+  /** A group's heading words for its value ('' is the empty group). */
+  readonly groupLabel: (label: string) => string;
 }
 
 export function TableBody(props: BodyProps) {
-  const rows: ReactNode[] = [];
-  for (let shown = props.first; shown < props.end; shown++) {
-    const index = props.order[shown];
+  const lines: ReactNode[] = [];
+  for (let line = props.first; line < props.end; line++) {
+    const entry = props.lines[line];
+    if (entry === undefined) {
+      continue;
+    }
+    if (entry.kind === 'group') {
+      lines.push(
+        <GroupLine
+          key={`group:${entry.label}`}
+          label={entry.label}
+          shown={props.groupLabel(entry.label)}
+          count={entry.count}
+          folded={entry.folded}
+          onFold={props.onFold}
+        />,
+      );
+      continue;
+    }
+    const index = props.order[entry.shown];
     const row = index === undefined ? undefined : props.adapter.rows[index];
     if (row !== undefined) {
-      rows.push(<BodyRow key={row.key} {...props} row={row} shown={shown} />);
+      lines.push(<BodyRow key={row.key} {...props} row={row} shown={entry.shown} />);
     }
   }
   return (
     <>
-      <div aria-hidden="true" style={{ height: props.first * props.rowHeightPx }} />
-      {rows}
-      <div aria-hidden="true" style={{ height: (props.order.length - props.end) * props.rowHeightPx }} />
+      <div aria-hidden="true" style={{ height: props.offsets[props.first] ?? 0 }} />
+      {lines}
+      <div aria-hidden="true" style={{ height: (props.offsets[props.lines.length] ?? 0) - (props.offsets[props.end] ?? 0) }} />
     </>
+  );
+}
+
+function GroupLine(props: {
+  readonly label: string;
+  readonly shown: string;
+  readonly count: number;
+  readonly folded: boolean;
+  readonly onFold: (label: string) => void;
+}) {
+  const translate = useTranslate();
+  const label = props.shown;
+  return (
+    <div className="cms-table-row cms-table-group" role="row">
+      <button type="button" className="ghost cms-table-group-button" aria-expanded={!props.folded} onClick={() => props.onFold(props.label)}>
+        {props.folded ? <ChevronRightIcon size={12} /> : <ChevronDownIcon size={12} />}
+        <span className="cms-table-group-label">{label}</span>
+        <span className="cms-table-group-count">{translate('cmsGrid.group.count', { count: props.count })}</span>
+      </button>
+    </div>
   );
 }
 
@@ -83,26 +133,36 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
   const active = props.active.row === at.row && props.active.column === at.column;
   const chosen = inRange(props.range, at.row, at.column);
   const inline = props.inline !== undefined && props.inline.at.row === at.row && props.inline.at.column === at.column ? props.inline : undefined;
+  const edited = props.edited !== undefined && props.edited.row === at.row && props.edited.column === at.column;
   const title = at.column === 0;
+  const left = props.pinnedLeft(at.column);
   // A finger taps a cell to choose it, and taps it again to edit it.
   const tapToEdit = useRef(false);
   const className = [
     'cms-table-cell',
     title ? 'cms-table-title' : '',
+    left !== undefined ? 'cms-table-pinned' : '',
+    at.column === props.pinnedCount - 1 ? 'is-pin-edge' : '',
     active ? 'is-active' : '',
+    edited ? 'is-edited' : '',
     chosen ? 'is-chosen' : '',
     `is-${state.edit}`,
     column.align === 'end' ? 'is-end' : '',
   ].join(' ');
+  const style: CSSProperties = {
+    width: props.widthOf(column),
+    ...(left === undefined ? {} : { insetInlineStart: `calc(var(--cms-table-pin-start) + ${left}px)` }),
+  };
   return (
     <span
       id={props.cellId(at.row, at.column)}
+      data-column={column.key}
       role="gridcell"
       aria-colindex={at.column + 2}
       aria-selected={chosen}
       aria-readonly={state.edit === 'locked' || undefined}
       className={className}
-      style={{ width: props.widthOf(column) }}
+      style={style}
       onPointerDown={(event) => {
         tapToEdit.current = event.pointerType !== 'mouse' && active;
         if (event.button === 0) {
@@ -110,15 +170,21 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
         }
       }}
       onDoubleClick={() => props.onCellOpen(at)}
-      onClick={() => {
+      onClick={(event) => {
+        // A switch flips where it is clicked, as Airtable's checkbox does; the rest of the cell just chooses it.
+        if (state.edit === 'toggle' && event.target instanceof Element && event.target.closest('.cms-table-switch') !== null) {
+          tapToEdit.current = false;
+          props.onToggle(at);
+          return;
+        }
         if (tapToEdit.current) {
           tapToEdit.current = false;
           props.onCellOpen(at);
         }
       }}
     >
-      {inline !== undefined && (state.edit === 'text' || state.edit === 'number') ? (
-        <InlineEditor initial={inline.initial} edit={state.edit} label={`${column.label}, ${row.title}`} onFinish={props.onFinishInline} />
+      {inline !== undefined ? (
+        <InlineEditor initial={inline.initial} edit={inline.edit} label={`${column.label}, ${row.title}`} onFinish={props.onFinishInline} />
       ) : state.loading ? (
         <Skeleton width="70%" height="10px" />
       ) : (

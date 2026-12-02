@@ -46,6 +46,8 @@ export const METADATA_ACCESS: Readonly<Record<MetadataKind, readonly AccessFeatu
   audits: ['panel:audits', 'settings:audits'],
   breakpoints: ['settings:breakpoints'],
   breakpointSync: ['settings:breakpoints'],
+  // Saved table views are part of working in the CMS panel, as the list of items is.
+  cmsViews: ['panel:cms'],
   pages: ['panel:pages'],
   publish: ['publish'],
   publishDestinations: ['publish'],

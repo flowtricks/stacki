@@ -10,6 +10,7 @@ import { messages as auditsUi } from './auditsUi';
 import { messages as cms } from './cms';
 import { messages as cmsBackend } from './cmsBackend';
 import { messages as cmsConnections } from './cmsConnections';
+import { messages as cmsGrid } from './cmsGrid';
 import { messages as cmsRemote } from './cmsRemote';
 import { messages as componentCanvas } from './componentCanvas';
 import { messages as componentProps } from './componentProps';
@@ -57,6 +58,7 @@ export const messages = {
   ...cms,
   ...cmsBackend,
   ...cmsConnections,
+  ...cmsGrid,
   ...cmsRemote,
   ...componentCanvas,
   ...componentProps,

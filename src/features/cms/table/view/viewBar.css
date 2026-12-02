@@ -1,0 +1,463 @@
+/* The view bar and its panels (ViewBar.tsx), and the editors that open over a cell (edit/). Buttons and rows read
+   apart by fills, never lines: a button that is doing something (a filter on, fields hidden) takes a tint fill, the
+   one whose panel is open a stronger one. Panels are the app's raised surface, with no backdrop. */
+
+/* It wraps rather than scrolls: on a phone Save and Revert take a second line instead of hiding off the edge. */
+.cms-grid-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  row-gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 0 max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+  background: var(--cms-table-fill);
+}
+.cms-grid-bar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.cms-grid-bar-button:hover,
+.cms-grid-bar-button.is-open {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.cms-grid-bar-button.is-on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+.cms-grid-bar-button.is-on:hover,
+.cms-grid-bar-button.is-on.is-open {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.cms-grid-view-button {
+  font-weight: 500;
+  color: var(--text);
+  max-width: 220px;
+}
+.cms-grid-view-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cms-grid-bar-gap {
+  flex: none;
+  width: 6px;
+}
+.cms-grid-bar-partial {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  color: var(--amber);
+}
+.cms-grid-unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  flex: none;
+}
+.cms-grid-unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cms-grid-unsaved button {
+  height: 26px;
+  padding: 0 10px;
+}
+
+/* A narrow table keeps the buttons' icons and drops their words; each keeps its name as a tooltip. */
+@container (max-width: 640px) {
+  .cms-grid-bar-label {
+    display: none;
+  }
+  .cms-grid-view-button {
+    max-width: 140px;
+  }
+}
+
+/* A panel below a bar button, or an editor over a cell. */
+.cms-grid-panel {
+  z-index: 300;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--menu-surface, var(--color-bg-surface-raised, #3b3b3b));
+  color: var(--text);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.cms-grid-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cms-grid-panel-heading {
+  padding: 2px 4px;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+.cms-grid-panel-empty {
+  padding: 4px;
+  color: var(--text-faint);
+}
+.cms-grid-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A narrow screen: a condition's parts wrap onto a second line instead of running past the panel. */
+.cms-grid-panel-row.is-filter {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.cms-grid-panel-row > .dd,
+.cms-grid-field-dropdown {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.cms-grid-direction-dropdown,
+.cms-grid-operator-dropdown {
+  flex: 0 1 140px;
+  min-width: 0;
+}
+.cms-grid-conjunction {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 64px;
+  color: var(--text-dim);
+}
+.cms-grid-condition-value {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.cms-grid-condition-value > * {
+  flex: 1;
+  min-width: 0;
+}
+.cms-grid-value-input {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}
+.cms-grid-panel-actions {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.cms-grid-icon-button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--text-faint);
+}
+.cms-grid-add {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--text-dim);
+}
+.cms-grid-panel-search,
+.cms-grid-choice-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-faint);
+}
+.cms-grid-panel-search input,
+.cms-grid-choice-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 5px 0;
+  font: inherit;
+}
+.cms-grid-panel-foot {
+  display: flex;
+  gap: 6px;
+}
+.cms-grid-panel-foot button {
+  flex: 1;
+  height: 28px;
+}
+
+/* The Fields panel's rows: a handle, the type's icon, the name, a pin mark and the switch. */
+.cms-grid-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: min(60vh, 440px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.cms-grid-field-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 8px;
+}
+.cms-grid-field-row:hover {
+  background: var(--bg-active);
+}
+.cms-grid-field-row.is-dragging {
+  opacity: 0.45;
+}
+/* Where a dragged field will land: a filled bar between two rows. */
+.cms-grid-field-row.is-drop-before::before,
+.cms-grid-field-row.is-drop-after::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.cms-grid-field-row.is-drop-before::before {
+  top: -1px;
+}
+.cms-grid-field-row.is-drop-after::after {
+  bottom: -1px;
+}
+.cms-grid-field-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  color: var(--text-faint);
+  cursor: grab;
+  touch-action: none;
+}
+.cms-grid-field-handle.is-fixed {
+  cursor: default;
+}
+.cms-grid-field-icon,
+.cms-grid-field-pin {
+  display: flex;
+  flex: none;
+  color: var(--text-faint);
+}
+.cms-grid-field-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-grid-field-row.is-title .cms-grid-field-label {
+  color: var(--text-dim);
+}
+
+/* The view menu. */
+.cms-grid-views {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.cms-grid-view-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+.cms-grid-view-row:hover,
+.cms-grid-view-row.is-current {
+  background: var(--bg-active);
+}
+.cms-grid-view-choose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  text-align: start;
+}
+.cms-grid-view-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-grid-view-rename,
+.cms-grid-view-add input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}
+.cms-grid-view-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--text-faint);
+}
+
+/* Long text growing over the cell and its neighbours. */
+.cms-grid-panel.cms-grid-longtext {
+  padding: 0;
+  overflow: hidden;
+}
+.cms-grid-longtext-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  max-height: min(60vh, 480px);
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* A choice list dropped from the cell. */
+.cms-grid-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.cms-grid-choice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+.cms-grid-choice-row.is-highlighted {
+  background: var(--bg-active);
+}
+.cms-grid-choice-row.is-clear {
+  color: var(--text-dim);
+}
+.cms-grid-choice-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The field's own editor over the cell. */
+.cms-grid-panel.cms-grid-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(560px, calc(100vw - 16px));
+}
+.cms-grid-draft-body {
+  min-width: 0;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.cms-grid-draft-body .cms-field:last-child,
+.cms-grid-draft-body .remote-cms-field:last-child {
+  margin-bottom: 0;
+}
+.cms-grid-draft-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cms-grid-draft-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+@media (pointer: coarse), (hover: none) {
+  .cms-grid-bar-button,
+  .cms-grid-icon-button,
+  .cms-grid-add,
+  .cms-grid-view-choose,
+  .cms-grid-choice-row,
+  .cms-grid-field-row {
+    min-height: 44px;
+  }
+  .cms-grid-icon-button,
+  .cms-grid-field-handle {
+    width: 44px;
+    height: 44px;
+  }
+  .cms-grid-panel-foot button,
+  .cms-grid-unsaved button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-grid-bar-button {
+    transition: none;
+  }
+}

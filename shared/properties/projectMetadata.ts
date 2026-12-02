@@ -16,11 +16,14 @@ import { BREAKPOINTS_FILE, parseBreakpointsSource } from './projectBreakpoints';
 import { BREAKPOINT_SYNC_FILE, parseBreakpointSyncSource } from './breakpointSyncRecord';
 import { VARIABLE_VISIBILITY_FILE, parseVariableVisibilitySource } from './variableVisibility';
 import { COMPONENT_CANVAS_FILE, parseComponentCanvasSource } from './componentCanvas';
+import { CMS_VIEWS_FILE } from './cmsViews';
+import { parseCmsViewsSource } from './cmsViewsParse';
 
 export const METADATA_FILES = {
   audits: AUDIT_IGNORES_FILE,
   breakpoints: BREAKPOINTS_FILE,
   breakpointSync: BREAKPOINT_SYNC_FILE,
+  cmsViews: CMS_VIEWS_FILE,
   componentCanvas: COMPONENT_CANVAS_FILE,
   componentSources: COMPONENT_SOURCE_FILE,
   components: '.stacki/components.json',
@@ -55,6 +58,7 @@ export function metadataKind(input: unknown): MetadataKind {
     input === 'audits' ||
     input === 'breakpoints' ||
     input === 'breakpointSync' ||
+    input === 'cmsViews' ||
     input === 'variables'
   ) {
     return input;
@@ -113,6 +117,14 @@ export function validateMetadata(kind: MetadataKind, source: string): void {
   }
   if (kind === 'componentCanvas') {
     const parsed = parseComponentCanvasSource(source);
+    if (!parsed.ok) {
+      throw new Error(parsed.error.message);
+    }
+    return;
+  }
+  if (kind === 'cmsViews') {
+    // Saved table views: a file the parser refuses never reaches disk, as with every other kind.
+    const parsed = parseCmsViewsSource(source);
     if (!parsed.ok) {
       throw new Error(parsed.error.message);
     }

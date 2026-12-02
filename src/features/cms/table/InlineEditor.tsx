@@ -3,21 +3,19 @@
 // cell keeps what it held, so a typo never reaches the file. Escape puts the
 // value back without saving.
 import { useEffect, useRef, useState } from 'react';
-import type { CellEdit } from './tableTypes';
-
-export type InlineFinish = { readonly kind: 'save'; readonly text: string; readonly then: 'down' | 'next' | 'previous' | 'stay' } | { readonly kind: 'cancel' };
+import type { CellFinish } from './useTableGrid';
 
 export function InlineEditor(props: {
   readonly initial: string;
-  readonly edit: Extract<CellEdit, 'text' | 'number'>;
+  readonly edit: 'text' | 'number';
   readonly label: string;
-  readonly onFinish: (finish: InlineFinish) => void;
+  readonly onFinish: (finish: CellFinish) => void;
 }) {
   const [text, setText] = useState(props.initial);
   const input = useRef<HTMLInputElement>(null);
   // Finished once: a blur that follows Enter (the input unmounting) must not save again.
   const done = useRef(false);
-  const finish = (result: InlineFinish) => {
+  const finish = (result: CellFinish) => {
     if (done.current) {
       return;
     }

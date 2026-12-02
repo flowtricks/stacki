@@ -23,6 +23,13 @@ export const TABLE_LIMITS = {
   /** Row height with a mouse, and with a finger (44px targets plus room). */
   rowHeightPx: 36,
   rowHeightTouchPx: 48,
+  /** A view's medium and tall rows (Airtable's row heights); tall rows wrap long text over several lines. */
+  rowHeightMediumPx: 60,
+  rowHeightTallPx: 100,
+  /** Items a source that reads them one by one reads for a view that sorts or filters by field values. */
+  readsForViewMax: 500,
+  /** Cells one double click on a column's edge measures to fit the column: the drawn ones, at most. */
+  fitCellsMax: 400,
   /** Reads of whole items in flight at once, for a source that reads them one by one. */
   readsInFlightMax: 4,
   /** Items one source reads ahead of the screen before waiting for a scroll. */
