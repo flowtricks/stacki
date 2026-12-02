@@ -247,11 +247,7 @@ export const messages = {
   'git.pull.unavailable': 'GitHub जाँचा नहीं जा सका। अपने आप फिर कोशिश हो रही है। {message}',
   'git.pull.upToDate': 'GitHub के साथ पहले से अप-टू-डेट है',
   'git.reminder.chip': '{duration} से बदलाव कमिट नहीं हुए',
-  'git.reminder.dot.due': 'कमिट करने का समय: {reason}',
-  'git.reminder.dot.pending': 'बदलाव अभी किसी वर्शन में सेव नहीं हुए',
-  'git.reminder.hint.due': 'रंगीन बिंदु: काफ़ी काम जमा हो गया है। इसे वर्शन के रूप में कमिट करने पर विचार करें।',
-  'git.reminder.hint.pending':
-    'ग्रे बिंदु: आपके कुछ बदलाव अभी किसी वर्शन में सेव नहीं हुए हैं। एक घंटे बाद, या {lines} बदली हुई लाइनें होने पर इसका रंग बदल जाता है।',
+  'git.reminder.hint': 'कमिट न हुए बदलावों के एक घंटे बाद, या {lines} बदली हुई लाइनें होते ही, यहाँ एक बिंदु दिखता है।',
   'git.reminder.lines': { one: '{count} बदली हुई लाइन अभी कमिट नहीं हुई', other: '{count} बदली हुई लाइनें अभी कमिट नहीं हुईं' },
   'git.restore.fileBodyFinal': 'यह वैसी हो जाती है जैसी “{subject}” में थी। फ़ाइल का आपका मौजूदा वर्शन बदल दिया जाता है, और इसे पूर्ववत नहीं किया जा सकता।',
   'git.studio.branchExists': 'यह ब्रांच पहले से मौजूद है।',

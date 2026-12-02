@@ -2732,15 +2732,6 @@ html[data-platform='win32'] .titlebar {
   background: var(--accent);
   pointer-events: none;
 }
-/* The Git tab's dot while changes only wait (DesktopGitPull.tsx): grey and a size smaller, so the accent dot it turns into
-   when the reminder to commit is due reads as a change without colour too. */
-.rail-badge.is-pending {
-  top: 6px;
-  inset-inline-end: 6px;
-  width: 5px;
-  height: 5px;
-  background: var(--text-faint);
-}
 /* The line between the panels and the apps a role pinned (railOverflow.ts counts its height). */
 .rail-separator {
   flex: none;

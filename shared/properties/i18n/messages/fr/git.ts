@@ -252,11 +252,7 @@ export const messages = {
   'git.pull.unavailable': 'Impossible de joindre GitHub. Nouvelle tentative automatique. {message}',
   'git.pull.upToDate': 'Déjà à jour avec GitHub',
   'git.reminder.chip': 'Modifications non enregistrées depuis {duration}',
-  'git.reminder.dot.due': 'Il est temps d’enregistrer : {reason}',
-  'git.reminder.dot.pending': 'Modifications pas encore enregistrées dans une version',
-  'git.reminder.hint.due': 'Point coloré : beaucoup de travail s’est accumulé. Pensez à l’enregistrer comme version.',
-  'git.reminder.hint.pending':
-    'Point gris : vous avez des modifications pas encore enregistrées dans une version. Il change de couleur après une heure, ou à partir de {lines} lignes modifiées.',
+  'git.reminder.hint': 'Un point apparaît ici après une heure de modifications non enregistrées, ou plus tôt à partir de {lines} lignes modifiées.',
   'git.reminder.lines': { one: '{count} ligne modifiée non enregistrée', other: '{count} lignes modifiées non enregistrées' },
   'git.restore.fileBodyFinal': 'Il revient à son état dans « {subject} ». Votre version actuelle du fichier est remplacée, et cette action est irréversible.',
   'git.studio.branchExists': 'Cette branche existe déjà.',

@@ -1,8 +1,7 @@
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { GitPullControl } from './GitPullControl';
 import type { GitIncomingState } from './useGitIncoming';
-import { commitReminderDot, commitReminderText, type CommitReminder, type GitHost } from './useGitSession';
-import { assert } from '../../../shared/core/assert';
+import { commitReminderText, type CommitReminder, type GitHost } from './useGitSession';
 import React from 'react';
 import { gitBranchColors, gitBranchColor } from '../../lib/gitBranchColors';
 import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
@@ -294,31 +293,15 @@ export function CommitReminderNote({ reminder }: { readonly reminder: CommitRemi
 }
 
 /**
- * The rail's Git tab dot, in Desktop and in Studio (commitReminderDot): grey and small while changes wait, the accent
- * colour at the usual size once the reminder to commit is due. The size and the name a screen reader hears change with
- * it, so the state never rests on colour alone; the due name carries the panel's sentence, which says why. Nothing with
- * nothing to commit, or where there is no reminder (a role without the Git panel).
+ * The rail's Git tab once the reminder is due, in Desktop and in Studio: the rail's dot, with the panel's sentence for a
+ * screen reader. Nothing while it is quiet, or where there is no reminder (a role without the Git panel).
  */
 export function CommitReminderRailDot({ reminder }: { readonly reminder: CommitReminder | undefined }) {
   const translate = useTranslate();
   const format = useFormat();
-  if (reminder === undefined) {
+  const text = reminder === undefined ? undefined : commitReminderText(reminder, translate, format);
+  if (text === undefined) {
     return undefined;
   }
-  const dot = commitReminderDot(reminder.state);
-  switch (dot) {
-    case 'none':
-      return undefined;
-    case 'pending':
-      return <span className="rail-badge is-pending" data-state="pending" role="status" aria-label={translate('git.reminder.dot.pending')} />;
-    case 'due': {
-      const text = commitReminderText(reminder, translate, format);
-      assert(text !== undefined, 'Commit reminder: a due dot has a sentence to say');
-      return <span className="rail-badge" data-state="due" role="status" aria-label={translate('git.reminder.dot.due', { reason: text })} />;
-    }
-    default: {
-      const exhaustive: never = dot;
-      return exhaustive;
-    }
-  }
+  return <span className="rail-badge" role="status" aria-label={text} />;
 }

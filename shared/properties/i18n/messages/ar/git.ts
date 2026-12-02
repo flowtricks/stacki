@@ -296,10 +296,7 @@ export const messages = {
   'git.pull.unavailable': 'تعذّر فحص GitHub. تتم إعادة المحاولة تلقائيًا. {message}',
   'git.pull.upToDate': 'محدّث بالفعل مع GitHub',
   'git.reminder.chip': 'تغييرات بلا commit منذ {duration}',
-  'git.reminder.dot.due': 'وقت الـ commit: {reason}',
-  'git.reminder.dot.pending': 'تغييرات لم تُحفظ بعد في إصدار',
-  'git.reminder.hint.due': 'نقطة ملوّنة: تراكم الكثير من العمل. فكّر في حفظه كإصدار عبر commit.',
-  'git.reminder.hint.pending': 'نقطة رمادية: لديك تغييرات لم تُحفظ بعد في إصدار. يتغيّر لونها بعد ساعة، أو عند {lines} سطر متغيّر.',
+  'git.reminder.hint': 'ستظهر نقطة هنا بعد ساعة من التغييرات بلا commit، أو أسرع عند {lines} سطر متغيّر.',
   'git.reminder.lines': {
     zero: '{count} سطر معدّل بلا commit',
     one: 'سطر معدّل واحد بلا commit',

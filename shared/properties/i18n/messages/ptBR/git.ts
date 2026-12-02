@@ -249,11 +249,7 @@ export const messages = {
   'git.pull.unavailable': 'Não foi possível consultar o GitHub. Tentando novamente de forma automática. {message}',
   'git.pull.upToDate': 'Já está em dia com o GitHub',
   'git.reminder.chip': 'Alterações não salvas há {duration}',
-  'git.reminder.dot.due': 'Hora de salvar uma versão: {reason}',
-  'git.reminder.dot.pending': 'Alterações ainda não salvas em uma versão',
-  'git.reminder.hint.due': 'Ponto colorido: muito trabalho se acumulou. Considere salvá-lo como uma versão.',
-  'git.reminder.hint.pending':
-    'Ponto cinza: você tem alterações ainda não salvas em uma versão. Ele muda de cor após uma hora, ou a partir de {lines} linhas alteradas.',
+  'git.reminder.hint': 'Um ponto aparece aqui após uma hora de alterações não salvas, ou antes, a partir de {lines} linhas alteradas.',
   'git.reminder.lines': { one: '{count} linha alterada não salva', other: '{count} linhas alteradas não salvas' },
   'git.restore.fileBodyFinal': 'Ele volta a ser como em “{subject}”. Sua versão atual do arquivo é substituída, e isso não pode ser desfeito.',
   'git.studio.branchExists': 'Este branch já existe.',

@@ -7,8 +7,7 @@
 // MAIN_LIMITS, a number past the cap is the cap, and anything git prints that is not a count fails loudly instead of
 // producing a plausible wrong number. A failure of the read as a whole is "not counted" (undefined), never zero.
 // Methodology: the pure parsers first, on hand-written output, then real repositories (staged, unstaged, new, binary,
-// huge, before the first commit, in a subfolder, ignored and generated) with the same git runner shape the app uses.
-// No timing is involved.
+// huge, before the first commit, in a subfolder) with the same git runner shape the app uses. No timing is involved.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -143,21 +142,4 @@ test('a project inside a larger repository counts only its own folder', async (c
   write(directory, 'other/b.astro', linesOf(50));
   write(directory, 'other/new.txt', linesOf(50));
   assert.equal(await readChangedLines(git, path.join(directory, 'site'), { born: true }), 3);
-});
-
-test('ignored and generated files are neither a change nor a line, so they never light the dot', async (context) => {
-  const { ensureExcluded } = loadRenderer('electron/lib/projectExclusions.ts');
-  const directory = await repository(context, 'ignored');
-  write(directory, '.gitignore', 'dist/\n');
-  write(directory, 'src/a.astro', linesOf(2));
-  await commitAll(directory);
-  assert.equal(ensureExcluded(directory), true, 'the generated folders are excluded, as on opening a project');
-  write(directory, '.stacki/preview/page.html', linesOf(400));
-  write(directory, 'dist/index.html', linesOf(400));
-  // The same status read git:info makes for `dirty` (electron/handlers/gitHandlers.ts).
-  assert.equal(await sh(directory, 'status', '--porcelain=v1', '-z', '--', '.'), '', 'nothing to commit: no dot');
-  assert.equal(await readChangedLines(git, directory, { born: true }), 0, 'and no lines');
-  write(directory, 'src/a.astro', linesOf(3));
-  assert.notEqual(await sh(directory, 'status', '--porcelain=v1', '-z', '--', '.'), '', 'one real change: a change');
-  assert.equal(await readChangedLines(git, directory, { born: true }), 1, 'one line: the grey dot, not the coloured one');
 });
