@@ -410,6 +410,21 @@ export function agentNameProblem(name: string): AgentFieldProblem['code'] | unde
 }
 
 /**
+ * Why one entry of a paired agent's tool list cannot be written, or undefined: the rule the save checks, so
+ * the form's tool picker refuses exactly what a save would. Empty and over-long entries are refused, and only
+ * the characters a tool name or rule uses (`Read`, `mcp__server__tool`, `Bash(git status:*)`) are allowed.
+ */
+export function agentToolProblem(tool: string): Extract<AgentFieldProblem['code'], 'empty' | 'too-long' | 'format'> | undefined {
+  if (tool.trim() === '') {
+    return 'empty';
+  }
+  if (tool.length > PROJECT_AGENT_LIMITS.toolCharsMax) {
+    return 'too-long';
+  }
+  return TOOL_FORMAT.test(tool) ? undefined : 'format';
+}
+
+/**
  * Every problem with the fields, for a new agent (`taken` lists the names already used by any agent of
  * either CLI, compared ignoring case, so the pair never shadows a definition written by hand) or for an
  * edit of an existing pair (`taken` then leaves out its own name).
@@ -426,9 +441,9 @@ export function agentFieldProblems(fields: AgentFields, taken: readonly string[]
   textProblem(problems, 'instructions', fields.instructions, PROJECT_AGENT_LIMITS.instructionsCharsMax);
   if (fields.tools.length > PROJECT_AGENT_LIMITS.toolsMax) {
     problems.push({ field: 'tools', code: 'too-many' });
-  } else if (fields.tools.some((tool) => tool.length > PROJECT_AGENT_LIMITS.toolCharsMax)) {
+  } else if (fields.tools.some((tool) => agentToolProblem(tool) === 'too-long')) {
     problems.push({ field: 'tools', code: 'too-long' });
-  } else if (fields.tools.some((tool) => tool.trim() === '' || !TOOL_FORMAT.test(tool))) {
+  } else if (fields.tools.some((tool) => agentToolProblem(tool) !== undefined)) {
     problems.push({ field: 'tools', code: 'format' });
   }
   modelProblem(problems, 'claudeModel', fields.claudeModel);

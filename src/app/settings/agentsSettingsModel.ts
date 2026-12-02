@@ -15,12 +15,12 @@ import {
 } from '../../../shared/properties/projectAgents';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 
-/** What the form holds while it is typed: text as typed, the tools as one comma-separated line. */
+/** What the form holds while it is typed: text as typed, the tools as the picker's chips, in the order they were chosen. */
 export interface AgentDraft {
   readonly name: string;
   readonly description: string;
   readonly instructions: string;
-  readonly tools: string;
+  readonly tools: readonly string[];
   readonly claudeModel: string;
   readonly codexModel: string;
 }
@@ -34,19 +34,23 @@ export function newAgentDraft(template: { readonly role: string; readonly steps:
     name: '',
     description: '',
     instructions: `${template.role}\n\n${template.steps}\n\n${template.output}\n`,
-    tools: '',
+    tools: [],
     claudeModel: '',
     codexModel: '',
   };
 }
 
-/** A pair's fields as the form edits them. */
+/**
+ * A pair's fields as the form edits them. Every stored tool becomes a chip as it is spelled, a name the picker does not
+ * list included, so an edit never drops a tool someone wrote by hand.
+ */
 export function draftOfFields(fields: AgentFields): AgentDraft {
+  assert(fields.tools.length <= PROJECT_AGENT_LIMITS.toolsMax, 'draftOfFields: stored tools are within the limit');
   return {
     name: fields.name,
     description: fields.description,
     instructions: fields.instructions,
-    tools: fields.tools.join(', '),
+    tools: [...fields.tools],
     claudeModel: fields.claudeModel ?? '',
     codexModel: fields.codexModel ?? '',
   };
@@ -54,18 +58,16 @@ export function draftOfFields(fields: AgentFields): AgentDraft {
 
 /** The draft as fields, tidied as main will tidy them, so the form checks what will be written. */
 export function fieldsOfDraft(draft: AgentDraft): AgentFields {
-  const tools = draft.tools
-    .split(',')
-    .map((tool) => tool.trim())
-    .filter((tool) => tool !== '');
-  return normalizeAgentFields({
+  const fields = normalizeAgentFields({
     name: draft.name.trim(),
     description: draft.description,
     instructions: draft.instructions,
-    tools,
+    tools: draft.tools,
     claudeModel: draft.claudeModel === '' ? undefined : draft.claudeModel,
     codexModel: draft.codexModel === '' ? undefined : draft.codexModel,
   });
+  assert(fields.tools.length <= draft.tools.length, 'fieldsOfDraft: tidying never adds a tool');
+  return fields;
 }
 
 /**

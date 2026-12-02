@@ -1,0 +1,76 @@
+/* The agent form's Tools picker (AgentToolsPicker.tsx, AgentToolsMenu.tsx). The field is MultiSelect's
+   (multiSelect.css) and the menu is Dropdown's (.dd-popup, .dd-option); this adds the caution mark, the
+   quick-choice toggles and the tool names. Backgrounds, never borders; logical properties for right-to-left. */
+.agent-tools-field[data-invalid] {
+  background: rgba(255, 69, 58, 0.18);
+}
+.agent-tools-chip {
+  gap: 3px;
+}
+.agent-tools-chip-name,
+.agent-tools-name {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+.agent-tools-chip > button:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.agent-tools-caution {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--warning, #e5a23a);
+}
+.agent-tools-chip .agent-tools-caution {
+  margin-inline-start: -2px;
+}
+.agent-tools-option .agent-tools-caution {
+  margin-inline-start: 6px;
+}
+.agent-tools-option.highlight .agent-tools-caution {
+  color: inherit;
+}
+.agent-tools-menu {
+  min-width: 280px;
+}
+/* The quick choices: one row of toggles at the top. A chosen one is filled with the accent and checked; one partly
+   chosen keeps a soft fill, so its state reads without a word. */
+.agent-tools-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-block: 2px 6px;
+  padding-inline: 4px;
+}
+.agent-tools-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.agent-tools-preset-some {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.agent-tools-preset-on {
+  background: var(--accent);
+  color: white;
+}
+.agent-tools-preset.highlight:not(.agent-tools-preset-on) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* The highlighted toggle that is on stays blue, a shade lighter, so the keyboard's place shows without a ring. */
+.agent-tools-preset-on.highlight {
+  filter: brightness(1.15);
+}
+.agent-tools-option .dd-hint.agent-tools-name {
+  font-size: 11px;
+}
