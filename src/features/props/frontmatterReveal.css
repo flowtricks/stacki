@@ -1,0 +1,12 @@
+/* The variable a data picker's "Edit … in Frontmatter" asked for (FrontmatterReveal.tsx): marked by a tinted fill, never
+   a border, with logical spacing so it reads the same right to left. */
+.frontmatter-reveal {
+  margin-block-start: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.frontmatter-reveal .code-block {
+  margin: 0;
+}

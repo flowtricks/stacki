@@ -1,3 +1,4 @@
+import type { DataHomeHost } from './dataHome/dataHomeHost';
 import type { PropValuePolicy } from './propValuePolicy';
 import type { TemplateCodeSelection } from '../../editor/templateCodeRow';
 // The shapes the settings panel is built from: the selected node, the panel's
@@ -113,6 +114,8 @@ export interface PropsPanelProps {
   /** Renames a list setting's property, or changes its tooltip; resolves with why it could not. */
   readonly onEditLoopProperty?: (key: string, edit: { readonly name: string; readonly description: string }) => Promise<string | undefined>;
   readonly onOpenSymbol?: (name: string) => void;
+  /** Where a bound value is kept and how to open it there; absent, a picker's Edit row opens the code. */
+  readonly dataHomes?: DataHomeHost | undefined;
   readonly onToggleElse?: (value: boolean) => void;
   readonly projectPath?: string | undefined;
   readonly filePath?: string | undefined;

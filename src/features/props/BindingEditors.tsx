@@ -54,7 +54,7 @@ export function referencedName(expr: unknown) {
   return match?.[1] ?? '';
 }
 
-export function symbolTarget(name: string, dataContext: SourceContext | undefined) {
+export function symbolTarget(name: string, dataContext: SourceContext | undefined): 'local' | 'file' | undefined {
   if (!name || !dataContext) {
     return undefined;
   }

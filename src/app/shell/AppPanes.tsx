@@ -972,6 +972,7 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
       selectedId ? app.setLoopHead(selectedId, value, renames) : translate('shell.loop.selectFirst'),
     onRenameVariable: app.renameVariable,
     onOpenSymbol: app.onOpenSymbol,
+    dataHomes: app.dataHomes,
     onToggleElse: (want: boolean) => {
       if (selectedId) {
         app.toggleElseBranch(selectedId, want);

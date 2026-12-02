@@ -87,6 +87,18 @@ export default function CmsPanel(props: CmsPanelProps) {
 function ProjectCmsPanel(props: CmsPanelProps) {
   const connections = useCmsConnections(props.project.path, props.refreshKey);
   const [remote, setRemote] = useState<CmsSource | undefined>(props.selectedRemote?.connection);
+  // A selection made from outside the panel (a data picker's "Edit services in Content Collections") can name another
+  // source than the one shown: the list follows it in the same render, so the open collection is highlighted at once.
+  const [seen, setSeen] = useState(props.selectedRemote);
+  if (props.selectedRemote !== seen) {
+    setSeen(props.selectedRemote);
+    const asked = props.selectedRemote?.connection;
+    if (asked !== undefined) {
+      if (asked.id !== remote?.id) {
+        setRemote(asked);
+      }
+    }
+  }
   if (remote) {
     return (
       <RemoteCmsBrowser

@@ -1,0 +1,64 @@
+/* The data picker's Edit row (DataEditRow.tsx): set apart from the list by a panel fill, not a rule, and laid out with
+   logical properties so a right-to-left language mirrors it. */
+.dp-edit {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 2px;
+  padding-block: 3px;
+  padding-inline: 4px;
+  background: var(--bg-panel-2);
+}
+
+.dp-edit .dp-edit-tip {
+  display: flex;
+  min-width: 0;
+}
+
+.dp-edit .dp-edit-tip-main {
+  flex: 1;
+}
+
+.dp-edit-main,
+.dp-edit-code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 5px;
+  padding-inline: 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dp-edit-main {
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.dp-edit-main:hover,
+.dp-edit-code:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.dp-edit-main:focus-visible,
+.dp-edit-code:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-border-focus, var(--accent));
+}
+
+.dp-edit-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dp-edit-code {
+  flex: none;
+}

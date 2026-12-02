@@ -21,6 +21,7 @@ import { pureBindingPath } from '../../editor/bindingPath';
 import TextConnectField, { type TextConnectFieldProps } from './TextConnectField';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { PanelHeader } from '../../ui/PanelHeader';
+import { FrontmatterReveal } from './FrontmatterReveal';
 
 // Edits the props of the selected node. Fields come from the component's
 // prop schema (interface Props / Astro.props destructure), plus any props
@@ -44,6 +45,7 @@ export function panelDataContext(props: PropsPanelProps): SourceContext {
     onSetFrontmatter: props.onSetFrontmatter,
     onRenameVariable: props.onRenameVariable,
     onOpenSymbol: props.onOpenSymbol,
+    dataHomes: props.dataHomes,
   };
 }
 
@@ -123,6 +125,7 @@ export function FrontmatterPanel(props: NodePanelProps<'frontmatter'>) {
           <CodeIcon size={13} /> {translate('props.sources.editCode')}
         </button>
         <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5 }}>{translate('props.sources.frontmatterNote')}</div>
+        <FrontmatterReveal frontmatter={props.frontmatterSource ?? ''} />
       </div>
     </div>
   );
