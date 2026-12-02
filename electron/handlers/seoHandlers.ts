@@ -27,11 +27,12 @@ export function registerSeoHandlers(host: Host): void {
         return Promise.resolve();
       },
     }),
+    // The one safe installer the Packages screen uses too: scripts blocked, everything put back on failure.
     install: (root, name) =>
-      installPackage(root, name, (program, args, cwd, timeoutMs) => {
+      installPackage(root, name, (program, args, cwd, onLog, options) => {
         // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
         ensureToolPath();
-        return runCreateCommand(program, args, cwd, undefined, { timeoutMs });
+        return runCreateCommand(program, args, cwd, onLog, options);
       }),
   });
   // The canonical project, checked to be the one the app has open.

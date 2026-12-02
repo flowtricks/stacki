@@ -53,6 +53,8 @@ export const RUN_CANCELLED = 'The command was cancelled.';
 interface RunOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  /** Variables added for this run only (a package manager's own switches, such as Yarn's scripts setting). */
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 const run = (cmd: string, args: readonly string[], cwd: string, onLog?: OnLog, options: RunOptions = {}): Promise<string> =>
@@ -67,6 +69,7 @@ const run = (cmd: string, args: readonly string[], cwd: string, onLog?: OnLog, o
         detached: !isWin,
         env: {
           ...process.env,
+          ...options.env,
           GIT_TERMINAL_PROMPT: '0',
           FORCE_COLOR: '0',
           NO_COLOR: '1',
