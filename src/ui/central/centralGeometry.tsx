@@ -4581,6 +4581,68 @@ export const search = {
   ),
 };
 
+// Central's "shield-search, safety, privacy, security, scan" (set 15110:27742): robots.txt decides what
+// search crawlers may read, so a search inside a shield.
+export const shieldSearch = {
+  name: 'shield-search',
+  // Figma variant 15110:27791.
+  compact: (
+    <>
+      <path
+        d="M3.75 13V7.07405C3.75 6.27134 4.22993 5.54639 4.9689 5.23289L11.2189 2.58138C11.7181 2.36959 12.2819 2.36959 12.7811 2.58138L19.0311 5.23289C19.7701 5.54639 20.25 6.27134 20.25 7.07405V13C20.25 17.5563 16.5563 21.25 12 21.25C7.44365 21.25 3.75 17.5563 3.75 13Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="11" cy="11" r="3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M13.5 13.5L15.5 15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </>
+  ),
+  // Figma variant 15110:27821.
+  standard: (
+    <>
+      <path
+        d="M3.5 13V6.83939C3.5 6.02894 3.9891 5.29861 4.7385 4.99003L11.2385 2.31356C11.7263 2.1127 12.2737 2.1127 12.7615 2.31356L19.2615 4.99003C20.0109 5.29861 20.5 6.02894 20.5 6.83939V13C20.5 17.6944 16.6944 21.5 12 21.5C7.30558 21.5 3.5 17.6944 3.5 13Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="11" cy="11" r="3.5" stroke="currentColor" strokeLinecap="round" />
+      <path d="M13.5 13.5L15.5 15.5" stroke="currentColor" strokeLinecap="round" />
+    </>
+  ),
+};
+
+// Central's "agent, flow, diagram, org" (set 13850:26468): one node branching to two, the shape of a site's
+// page tree, which is what a sitemap lists.
+export const flowDiagram = {
+  name: 'flow-diagram',
+  // Figma variant 13850:26525.
+  compact: (
+    <>
+      <circle cx="12" cy="6" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="6" cy="18" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="18" cy="18" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M12 9V12M12 12H8C6.89543 12 6 12.8954 6 14V15M12 12H16C17.1046 12 18 12.8954 18 14V15"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 13850:26560.
+  standard: (
+    <>
+      <circle cx="12" cy="6" r="3" stroke="currentColor" />
+      <circle cx="6.5" cy="18" r="3" stroke="currentColor" />
+      <circle cx="17.5" cy="18" r="3" stroke="currentColor" />
+      <path d="M12 9V12M12 12H8.5C7.39543 12 6.5 12.8954 6.5 14V15M12 12H15.5C16.6046 12 17.5 12.8954 17.5 14V15" stroke="currentColor" />
+    </>
+  ),
+};
+
 export const sectionRows = {
   name: 'sectionRows',
   // Figma variant 10805:25711.

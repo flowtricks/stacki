@@ -26,10 +26,20 @@ import {
   type SettingsViewId,
 } from '../../lib/settingsSections';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { ChevronRightIcon, CollapseVerticalIcon, ExpandVerticalIcon, AgentIcon, InstructionsIcon, LockIcon, PlugIcon, SearchIcon } from '../../ui/Icons';
+import {
+  ChevronRightIcon,
+  CollapseVerticalIcon,
+  ExpandVerticalIcon,
+  AgentIcon,
+  InstructionsIcon,
+  LockIcon,
+  PlugIcon,
+  RobotsIcon,
+  SitemapIcon,
+} from '../../ui/Icons';
 import MoreMenu from '../../ui/MoreMenu';
 import { centralIcon } from '../../ui/central/CentralIcon';
-import { listMenu as centralList, roles as centralRoles } from '../../ui/central/centralGeometry';
+import { roles as centralRoles } from '../../ui/central/centralGeometry';
 import { PanelSearch } from '../../ui/PanelSearch';
 import './projectSettings.css';
 import { PanelHeader } from '../../ui/PanelHeader';
@@ -57,14 +67,12 @@ export interface ProjectSettingsShellProps {
 }
 
 const RolesIcon = centralIcon(centralRoles);
-// The app's list glyph: a sitemap is the list of the site's pages.
-const SitemapIcon = centralIcon(centralList);
 const LINK_ICONS = {
   secrets: LockIcon,
   mcp: PlugIcon,
   instructions: InstructionsIcon,
   agents: AgentIcon,
-  robots: SearchIcon,
+  robots: RobotsIcon,
   sitemap: SitemapIcon,
   roles: RolesIcon,
 } as const satisfies Record<SettingsViewId, typeof LockIcon>;
