@@ -26,7 +26,8 @@ import Dropdown from '../../ui/Dropdown';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { NoticeToast } from '../../ui/NoticeToast';
 import TipAnchor from '../../ui/TipAnchor';
-import { AstroIcon, BracesIcon, CmsIcon, PlusIcon, RefreshIcon, SanityIcon, TrashIcon } from '../../ui/Icons';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
+import { BracesIcon, CmsIcon, PlusIcon, RefreshIcon, SanityIcon, TrashIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import { SkeletonRows } from '../../ui/Skeleton';
 import { useSettledMessage } from '../../ui/useSettledMessage';
@@ -335,7 +336,7 @@ function SourceKindField({ form, set }: { readonly form: TemplateForm; readonly 
         livePreview={false}
         value={form.kind}
         options={[
-          { value: 'content-collection', label: translate('pages.template.source.collection'), icon: <AstroIcon size={13} /> },
+          { value: 'content-collection', label: translate('pages.template.source.collection'), icon: <ContentCollectionIcon size={13} /> },
           // i18n-ignore: Sanity is a product name.
           { value: 'sanity', label: 'Sanity', icon: <SanityIcon size={13} /> },
           { value: 'http-json', label: translate('pages.template.source.link'), icon: <CmsIcon size={13} /> },
