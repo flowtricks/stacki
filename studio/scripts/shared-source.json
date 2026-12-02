@@ -455,6 +455,7 @@
     "shared/page/richPaste.ts",
     "shared/page/snapshot.ts",
     "shared/page/sourceProjection.ts",
+    "shared/page/templateCode.ts",
     "shared/page/variantOverride.ts",
     "shared/properties/agentTask.ts",
     "shared/properties/ai/agentIds.ts",
