@@ -230,6 +230,7 @@ function fakeMain({ agent = 'claude', options = CLAUDE_OPTIONS, remembered = { c
       aiTrackChanges: true,
       aiReviewChanges: false,
       codeChips: true,
+      showServerStatus: false,
     })),
     listAgents: record('listAgents', () => ({ agents: [], paired: [], truncated: false })),
     onInstructionsChanged: () => () => undefined,
