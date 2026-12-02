@@ -26,30 +26,13 @@ import {
   type SettingsViewId,
 } from '../../lib/settingsSections';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import {
-  ChevronRightIcon,
-  CollapseVerticalIcon,
-  ExpandVerticalIcon,
-  AgentIcon,
-  InstructionsIcon,
-  LockIcon,
-  PlugIcon,
-  RobotsIcon,
-  SitemapIcon,
-} from '../../ui/Icons';
+import { ChevronRightIcon, CollapseVerticalIcon, ExpandVerticalIcon } from '../../ui/Icons';
 import MoreMenu from '../../ui/MoreMenu';
-import { centralIcon } from '../../ui/central/CentralIcon';
-import {
-  arrowRight as centralArrowRight,
-  font as centralFont,
-  globe as centralGlobe,
-  listMenu as centralList,
-  roles as centralRoles,
-  box as centralBox,
-} from '../../ui/central/centralGeometry';
+import { PanelHeader } from '../../ui/PanelHeader';
 import { PanelSearch } from '../../ui/PanelSearch';
 import './projectSettings.css';
-import { PanelHeader } from '../../ui/PanelHeader';
+import { SETTINGS_VIEW_ICONS } from '../../ui/settingsViewIcons';
+import { SettingsSubHeader } from './SettingsSubHeader';
 import { useShortcutTip } from '../../ui/shortcutTip';
 
 export interface ProjectSettingsShellProps {
@@ -72,25 +55,6 @@ export interface ProjectSettingsShellProps {
    */
   readonly renderRoot?: ((show: (view: SettingsViewId) => void) => ReactNode) | undefined;
 }
-
-const RolesIcon = centralIcon(centralRoles);
-const FontIcon = centralIcon(centralFont);
-const SiteIcon = centralIcon(centralGlobe);
-const RedirectsIcon = centralIcon(centralArrowRight);
-const PackagesIcon = centralIcon(centralBox);
-const LINK_ICONS = {
-  secrets: LockIcon,
-  mcp: PlugIcon,
-  instructions: InstructionsIcon,
-  agents: AgentIcon,
-  robots: RobotsIcon,
-  sitemap: SitemapIcon,
-  fonts: FontIcon,
-  site: SiteIcon,
-  redirects: RedirectsIcon,
-  packages: PackagesIcon,
-  roles: RolesIcon,
-} as const satisfies Record<SettingsViewId, typeof LockIcon>;
 
 const NO_REPORTS: Readonly<Partial<Record<SettingsSectionId, number | undefined>>> = {};
 
@@ -227,8 +191,9 @@ export default function ProjectSettingsShell({ projectKey, views, renderView, re
         }
       }}
     >
-      <PanelHeader
-        back={{ label: translate('settings.back'), onBack: leave }}
+      <SettingsSubHeader
+        onBack={leave}
+        Icon={SETTINGS_VIEW_ICONS[view]}
         title={translate(SETTINGS_VIEW_TITLE_KEYS[view])}
         actions={
           sections.length > 0 && (
@@ -276,7 +241,7 @@ function SettingsLink({
   readonly onShow: (id: SettingsViewId) => void;
 }) {
   const translate = useTranslate();
-  const Icon = LINK_ICONS[id];
+  const Icon = SETTINGS_VIEW_ICONS[id];
   const label = translate(SETTINGS_VIEW_TITLE_KEYS[id]);
   const { props, tip } = useShortcutTip(label, shortcut);
   return (
