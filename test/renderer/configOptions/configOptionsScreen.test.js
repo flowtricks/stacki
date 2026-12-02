@@ -203,7 +203,7 @@ app.whenReady().then(async () => { try {
   // Site and URLs: a row set in code, a changed row's and the section's {}.
   await click(P + ' .config-index-row[data-section=site]');
   await dialogOpen('site');
-  const siteCode = await js('(() => { const r = ' + optionRow('site') + '; return r ? { cue: r.querySelector(".settings-row-cues").textContent, value: r.querySelector(".settings-row-control .settings-read-only[data-tone=code]").textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()');
+  const siteCode = await seek('(() => { const r = ' + optionRow('site') + '; return r ? { cue: r.querySelector(".settings-row-cues").textContent, value: (r.querySelector(".settings-row-control .settings-read-only[data-tone=code] .config-read-only-code") || {}).textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()', (code) => code !== undefined && code.highlighted);
   await click(D + ' .config-more-head');
   await until(optionRow('compressHTML'));
   await js('[...' + optionRow('compressHTML') + '.querySelectorAll(".settings-row-actions .settings-icon-action")].pop().click()');

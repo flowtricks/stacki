@@ -141,7 +141,7 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
     return (
       <SettingCodeValue
         path={option.path}
-        fallback={oneLine(view.code)}
+        fallback={<CodeInline text={oneLine(view.code)} language="typescript" className="config-read-only-code" />}
         tone="code"
         openLabel={translate('config.openCode')}
         openCode={openCode}
