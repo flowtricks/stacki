@@ -1,0 +1,16 @@
+/* Data chips in the Content field take part in a selection (richChipSelection.ts): the global
+   chip rule makes them unselectable, which stopped a drag or Shift+click short of them. A chip
+   inside the selection shows a fill, the chip's purple made solid; the browser's own highlight
+   on its letters is hidden, so the chip reads as one selected thing, not tinted text. */
+.rich-content .expr-chip {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+.rich-content .expr-chip::selection {
+  background: transparent;
+}
+.rich-content .expr-chip.is-selected,
+.rich-content .expr-chip.is-selected:hover {
+  background: rgba(146, 116, 255, 0.85);
+  color: #fff;
+}

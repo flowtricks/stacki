@@ -19,6 +19,9 @@ import type { DataContext } from '../../editor/dataSuggest';
 import type { ImportNeed } from '../../editor/dataSample';
 import { resolvePick } from '../../editor/bindings';
 import { deleteChipAtCaret } from './chipKeys';
+import { richCopySelection, richPasteChips } from './richChipClipboard';
+import { markSelectedChips, richChipPress } from './richChipSelection';
+import './richChipSelection.css';
 import { insertAtRange } from './fieldFocus';
 import { CARET_BREAK_ATTRIBUTE, LITERAL_ATTRIBUTE, isDOMElement, nodesToHtml, isChippable, withoutTrailingBreaks } from './richContentModel';
 import type { InlineNode } from './richContentModel';
@@ -87,8 +90,24 @@ export default function RichContent({ nodes, onChange, bindContext, insertRef }:
           event.preventDefault();
           const plain = plainPaste.current;
           plainPaste.current = false;
-          pasteInline(event.clipboardData, { plain, translate });
+          // A paste of words copied from a Content field brings its chips back (richChipClipboard.ts).
+          if (plain || !richPasteChips(event.clipboardData)) {
+            pasteInline(event.clipboardData, { plain, translate });
+          }
           emit();
+        }}
+        // A copy or cut writes each chip as its {expression}, and Stacki's own payload beside it, so the chips come along.
+        onCopy={(event) => {
+          if (hostRef.current !== null && richCopySelection(hostRef.current, event.clipboardData)) {
+            event.preventDefault();
+          }
+        }}
+        onCut={(event) => {
+          if (hostRef.current !== null && richCopySelection(hostRef.current, event.clipboardData)) {
+            event.preventDefault();
+            document.execCommand('delete');
+            emit();
+          }
         }}
         onMouseDown={onChipMouseDown}
         onKeyDown={(event) => {
@@ -321,7 +340,12 @@ function useRichCaret(state: RichState): void {
     const onSelectionChange = () => {
       const element = hostRef.current;
       const selection = window.getSelection();
-      if (!element || !selection?.rangeCount) {
+      if (!element) {
+        return;
+      }
+      // Chips inside the selection show a fill; they are unmarked as soon as it leaves them.
+      markSelectedChips(element);
+      if (!selection?.rangeCount) {
         return;
       }
       const range = selection.getRangeAt(0);
@@ -429,20 +453,18 @@ function richApplyLinkField(state: RichState, emit: () => void): void {
 }
 function richChipActions(state: RichState, emit: () => void) {
   const { chipMenu, setChipMenu } = state;
-  // Clicking a chip offers the other values in scope. mousedown rather than
-  // click, and preventDefault, so the caret never lands inside the chip.
+  // Clicking a chip offers the other values in scope. A press that moves instead selects from
+  // the chip, and a Shift, double or triple click is a selection too (richChipSelection.ts).
   const onChipMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-    const ElementType = event.currentTarget.ownerDocument.defaultView?.Element;
-    const chip = ElementType && event.target instanceof ElementType ? event.target.closest('.expr-chip') : undefined;
-    if (!chip) {
-      return;
-    }
-    event.preventDefault();
-    const rect = chip.getBoundingClientRect();
-    setChipMenu({
-      chip,
-      ...dataPickerPosition(rect),
-      current: (chip.getAttribute('data-expr') || '').replace(/^\{|\}$/g, ''),
+    richChipPress(event.nativeEvent, event.currentTarget, {
+      onClick: (chip) => {
+        const rect = chip.getBoundingClientRect();
+        setChipMenu({
+          chip,
+          ...dataPickerPosition(rect),
+          current: (chip.getAttribute('data-expr') || '').replace(/^\{|\}$/g, ''),
+        });
+      },
     });
   };
 
