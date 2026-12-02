@@ -192,6 +192,9 @@ interface InvokeChannels {
   readonly startPackageChange: 'packages:start';
   readonly packageJob: 'packages:job';
   readonly cancelPackageChange: 'packages:cancel';
+  readonly readSeoGenerated: 'seo:generated';
+  readonly buildSeo: 'seo:build';
+  readonly cancelSeoBuild: 'seo:cancelBuild';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';

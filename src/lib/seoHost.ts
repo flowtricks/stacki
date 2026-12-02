@@ -13,6 +13,7 @@ import type {
   SeoState,
   SeoTarget,
 } from '../../shared/properties/seo/seoContract';
+import type { GeneratedReply, GeneratedRequest } from '../../shared/properties/seo/seoGenerated';
 
 /** A host's own plain reason for not describing a project, fit to show (the demo, a role refusal). */
 export class SeoRefusal extends Error {
@@ -39,6 +40,15 @@ export interface SeoHost {
   readonly revert: (request: SeoRevertRequest) => Promise<SeoResult<SeoChanged>>;
   readonly readSource: (request: { readonly target: SeoTarget; readonly file: string }) => Promise<SeoResult<SeoSourceText>>;
   readonly saveSource: (request: SeoSaveRequest) => Promise<SeoResult<SeoChanged>>;
+  /** What code makes of the file now: from the running preview, worked out from settings, or a last build. */
+  readonly generated: (request: GeneratedRequest) => Promise<GeneratedReply>;
+  /** Builds into a temporary folder to show the real file; undefined where the host cannot build. */
+  readonly build: ((request: GeneratedRequest) => Promise<GeneratedReply>) | undefined;
+  readonly cancelBuild: (() => Promise<void>) | undefined;
+  /** The project's preview, where the host has one: a key that changes when it starts, stops or restarts, and how to start it. */
+  readonly preview: { readonly key: string; readonly start: (() => void) | undefined } | undefined;
+  /** Opens a project file in the Files panel; undefined where there is none. */
+  readonly openFile: ((file: string) => void) | undefined;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: SeoUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

@@ -201,3 +201,22 @@ test('only search files and media are ever treated as uploads', () => {
     assert.throws(() => uploadedFile(file), Error, file);
   }
 });
+
+test('what code makes is worked out from the files alone: no preview is asked and nothing is built', async () => {
+  assert.ok(routeRule('POST', '/studio/api/seo/generated'));
+  await hosted(async (root, route) => {
+    await mkdir(path.join(root, 'src/pages/vets'), { recursive: true });
+    await writeFile(path.join(root, 'src/pages/vets/[slug].astro'), "---\nconst vets = await getCollection('vets');\n---\n");
+    await mkdir(path.join(root, 'src/content/vets'), { recursive: true });
+    await writeFile(path.join(root, 'src/content/vets/ann.md'), '');
+    const before = await contents(root);
+    const sitemap = await ask(route, 'acme', '/studio/api/seo/generated', { target: 'sitemap' });
+    assert.equal(sitemap.status, 200);
+    assert.deepEqual([sitemap.body['served'], sitemap.body['running'], sitemap.body['buildable']], [false, false, false]);
+    assert.deepEqual(sitemap.body['routes'], [{ file: 'src/pages/vets/[slug].astro', path: '/vets/[slug]/', collection: 'vets', total: 1 }]);
+    const robots = await ask(route, 'acme', '/studio/api/seo/generated', { target: 'robots' });
+    assert.equal(robots.body['result'], undefined, 'a public robots.txt is the editor’s own');
+    assert.equal((await ask(route, 'sam', '/studio/api/seo/generated', { target: 'robots' })).status, 403, 'a role without the panel reads nothing');
+    assert.deepEqual(await contents(root), before, 'reading changes nothing');
+  });
+});

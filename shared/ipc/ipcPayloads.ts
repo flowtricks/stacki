@@ -18,6 +18,7 @@ import {
   parsePackagesSearchRequest,
   parsePackagesStartRequest,
 } from '../properties/packages/packagesContract';
+import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
@@ -787,6 +788,10 @@ export const IPC_PAYLOADS = {
   'packages:start': object({ ...project, request: parsePackagesStartRequest }),
   'packages:job': object({ ...project }),
   'packages:cancel': object({ ...project }),
+  // What code makes of robots.txt or the sitemap (read only), a build into a temporary folder, and its cancel.
+  'seo:generated': object({ ...project, request: parseGeneratedRequest }),
+  'seo:build': object({ ...project, request: parseGeneratedRequest }),
+  'seo:cancelBuild': object({ ...project }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),

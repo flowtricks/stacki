@@ -5,6 +5,7 @@ import { useMemo, useRef } from 'react';
 import RobotsEditor from '../../features/robots/RobotsEditor';
 import SitemapEditor from '../../features/sitemap/SitemapEditor';
 import { desktopSeoHost } from '../../ipc/seoBridge';
+import { restartPreview } from '../../features/preview/previewSupervisorBus';
 import type { SeoUndo } from '../../lib/seoHost';
 
 export function DesktopSearchFiles({
@@ -13,7 +14,11 @@ export function DesktopSearchFiles({
   write,
   code,
   record,
+  previewKey,
+  onOpenFile,
 }: {
+  readonly previewKey: string;
+  readonly onOpenFile: ((file: string) => void) | undefined;
   readonly view: 'robots' | 'sitemap';
   readonly projectPath: string;
   readonly write: boolean;
@@ -23,6 +28,22 @@ export function DesktopSearchFiles({
   // The app's undo is read when a step is recorded, so the host is not rebuilt on every render.
   const recordRef = useRef(record);
   recordRef.current = record;
-  const host = useMemo(() => desktopSeoHost({ projectPath, write, code, record: (step) => recordRef.current(step) }), [projectPath, write, code]);
+  const openRef = useRef(onOpenFile);
+  openRef.current = onOpenFile;
+  const canOpen = onOpenFile !== undefined;
+  const host = useMemo(
+    () =>
+      desktopSeoHost({
+        projectPath,
+        write,
+        code,
+        record: (step) => recordRef.current(step),
+        previewKey,
+        // The supervisor's restart starts a stopped preview too (features/preview/previewSupervisorBus.ts).
+        startPreview: restartPreview,
+        openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+      }),
+    [projectPath, write, code, previewKey, canOpen],
+  );
   return view === 'robots' ? <RobotsEditor host={host} /> : <SitemapEditor host={host} />;
 }

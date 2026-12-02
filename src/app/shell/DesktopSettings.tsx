@@ -4,7 +4,7 @@
 // folding are the first feature's; this file only tells it which views the person's role may open and how to
 // draw the Instructions one. A role with only `panel:instructions` sees Settings with just that link.
 // The root's rows are the rail order's Settings list (SettingsRailRows.tsx): reorderable, and shared with the rail.
-import { settingsViewsOf } from '../../lib/roleAccess';
+import { canRailTab, settingsViewsOf } from '../../lib/roleAccess';
 import { can } from '../../../shared/properties/projectRoles';
 import { DesktopSearchFiles } from './DesktopSearchFiles';
 import { DesktopFonts } from './DesktopFonts';
@@ -26,9 +26,15 @@ export default function DesktopSettings({
   componentOpen,
   pushCommand,
   openFile,
+  previewKey,
+  onOpenFile,
 }: {
   /** Opens a project file in the code window (the Site and Redirects screens' "Open as code"). */
   readonly openFile?: ((file: string) => void) | undefined;
+  /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
+  readonly previewKey: string;
+  /** Opens a project file (project-relative) in the Files panel. */
+  readonly onOpenFile: (file: string) => void;
   /** The app's undo, which the robots.txt, sitemap, font, site setting, redirect and package changes join. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
@@ -69,6 +75,8 @@ export default function DesktopSettings({
           write={can(role, 'panel:searchFiles')}
           code={can(role, 'code:edit')}
           record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+          previewKey={previewKey}
+          onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
         />
       )}
       renderFonts={() => (

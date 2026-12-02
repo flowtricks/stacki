@@ -21,6 +21,8 @@ export function SitemapSetupButton(props: {
   readonly setup: SeoSetup;
   readonly label: string;
   readonly primary?: boolean;
+  /** A small secondary button beside a section's title, not a wide one. */
+  readonly quiet?: boolean;
   /** The site address typed for a project whose config has none; undefined refuses with a toast. */
   readonly site?: () => string | undefined;
 }) {
@@ -52,7 +54,8 @@ export function SitemapSetupButton(props: {
   return (
     <button
       type="button"
-      className={props.primary === true ? 'primary seo-wide-button' : 'seo-wide-button'}
+      className={props.quiet === true ? 'seo-button seo-quiet-button' : props.primary === true ? 'primary seo-wide-button' : 'seo-wide-button'}
+      data-sitemap-setup={setup}
       disabled={running || context.editor.busy}
       onClick={() => void start()}
     >
@@ -71,7 +74,11 @@ export function SitemapStart({ context }: { readonly context: SitemapContext }) 
   const typed = (): string | undefined => parsedOrToast(address, translate(address.trim() === '' ? 'seo.error.siteRequired' : 'seo.input.address'), webAddress);
   return (
     <>
-      <EmptyState icon={<SitemapIcon size={18} />} title={translate('seo.sitemap.none.title')} description={translate('seo.sitemap.none.body')} />
+      <EmptyState
+        icon={<SitemapIcon size={18} />}
+        title={translate('seo.sitemap.none.title')}
+        action={<InfoHint text={translate('seo.sitemap.none.body')} />}
+      />
       {(automatic || list) && state.site === undefined && (
         <label className="sitemap-site">
           <span className="seo-muted">{translate('seo.sitemap.site')}</span>

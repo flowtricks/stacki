@@ -1498,7 +1498,7 @@ registerInstructionHandlers(host);
 registerAgentHandlers(host);
 registerSecretsHandlers(host);
 registerMcpHandlers(host);
-registerSeoHandlers(host);
+registerSeoHandlers(host, { devServer: () => devServers.current() });
 registerFontHandlers(host, desktopFontServices(utilityProcess, app.getPath('userData')));
 registerSiteSettingsHandlers(host);
 registerPackagesHandlers(host, { userData: () => app.getPath('userData') });

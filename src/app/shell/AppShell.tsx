@@ -3,6 +3,8 @@ import { ChipKindBody } from '../../ui/chipKind/ChipKinds';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
 import { PREVIEW_SHORTCUT, railShortcutLabel } from '../railShortcuts';
 import { FilesTab, useGitChangesHost } from './DesktopFiles';
+import { revealInFiles } from '../../features/files/fileEditorControl';
+import { parseExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { FilesKeeper } from '../../features/files/FilesKeeper';
 import { DesktopPageSettings } from './PageSettingsDesktop';
 import { CanvasTextFormatBar } from './CanvasTextFormatBar';
@@ -686,6 +688,11 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
           componentOpen={app.componentPropertiesOpen}
           pushCommand={app.pushCommand}
           openFile={(file) => void app.openProjectFile(file)}
+          previewKey={app.devStatus === 'on' ? `on:${app.devUrl}` : app.devStatus}
+          onOpenFile={(file) => {
+            app.setLeftTab('files');
+            revealInFiles(app.project.path, parseExplorerPath(file), 'file');
+          }}
         />
       )}
       {tab === 'ai' && <AiTab app={app} />}

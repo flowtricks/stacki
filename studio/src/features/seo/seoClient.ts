@@ -1,5 +1,6 @@
 // Hosted Studio's door for the robots.txt and sitemap editors (src/lib/seoHost.ts in Desktop's tree): each
 // reply is parsed before use, and the person's role decides what the screens offer. The server enforces it.
+import { parseGeneratedReply } from '../../../vendor/stacki/shared/properties/seo/seoGenerated';
 import {
   parseSeoChanged,
   parseSeoResult,
@@ -51,6 +52,12 @@ export function studioSeoHost(options: { readonly write: boolean; readonly code:
     revert: (input) => write('/revert', input),
     readSource: async (input) => parseSeoResult(await send('/source', input), parseSeoSourceText),
     saveSource: (input) => write('/source/save', input),
+    generated: async (input) => parseGeneratedReply(await send('/generated', input)),
+    // Hosted Studio builds nothing and runs no preview of the site, and has no Files panel to open source in.
+    build: undefined,
+    cancelBuild: undefined,
+    preview: undefined,
+    openFile: undefined,
     // Another panel's save, or coming back to the window, reads the project again.
     watch: (changed) => {
       const stop = onWindowReturn(changed);

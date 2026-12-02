@@ -6,6 +6,9 @@
 // permission) one of the files the server itself listed.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SeoService } from '../../../vendor/stacki/electron/project/seo/seoService';
+import { readGenerated } from '../../../vendor/stacki/electron/project/seo/generatedResult';
+import { readSiteModel } from '../../../vendor/stacki/electron/project/seo/siteModel';
+import { parseGeneratedRequest } from '../../../vendor/stacki/shared/properties/seo/seoGenerated';
 import {
   parseSeoChangeRequest,
   parseSeoReadRequest,
@@ -43,6 +46,9 @@ async function post(service: SeoService, root: string, action: string, input: un
       return service.readSource(root, parseSeoSourceRequest(input), caller);
     case '/source/save':
       return service.saveSource(root, parseSeoSaveRequest(input), caller);
+    case '/generated':
+      // Hosted Studio runs no preview of the site and builds nothing: what can be worked out from the files is shown.
+      return readGenerated(readSiteModel(root), parseGeneratedRequest(input).target, { previewOrigin: undefined, ask: {}, canBuild: false });
     default:
       return undefined;
   }

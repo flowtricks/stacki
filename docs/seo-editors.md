@@ -9,6 +9,7 @@ Settings > Robots.txt and Settings > Sitemap, in Desktop and hosted Studio.
 | Parsers, structured edits, contract | `shared/properties/seo/` |
 | Reading and editing astro.config as text (generic, never run) | `electron/project/astroConfig/` |
 | Detection, preview, writes, undo, setup, install | `electron/project/seo/` (one `SeoService` for both hosts) |
+| What code makes (preview answer, worked-out preview, temporary build) | `electron/project/seo/generated*.ts`, `seoBuild.ts`, contract `shared/properties/seo/seoGenerated.ts` |
 | Screens | `src/features/robots/`, `src/features/sitemap/`, shared parts in `src/ui/seo/` |
 | Hosts | `electron/handlers/seoHandlers.ts`, `studio/src/features/seo/` |
 
@@ -41,13 +42,59 @@ Build scripts and host redirect rules are reported beside these, since they can 
 The filter is recognised by its code, whatever its formatting. Once someone changes what it does,
 it is the site's own code and is shown read-only.
 
+## The panels
+
+One status line says how the site makes the file (`Made by code`, `Made by @astrojs/sitemap · 7 pages`,
+`From public/robots.txt`), with one tip holding everything else: what the file is for, where it is made, the
+notes (a conflict, no site address, Cloudflare...) and what code decides. Its mark turns amber when a note needs
+a look. A quiet tag says where a result made by code came from. Nothing else is a badge.
+
+The sitemap's page list is the main thing. Every row says whether the page is in the sitemap: a switch where
+the setup lets it be changed safely (a plain XML file, or the managed settings), plain words otherwise
+(`In sitemap`, `Left out`, `Set by code`), and why in the row's tip. Folders carry their count; a file that makes
+many pages (`[slug].astro`) is one row, `Made from your Vets collection · 4 pages`, opening onto its pages when
+the running preview or a build knows them. `All / In sitemap / Left out` appears once something is left out.
+`Manage this list here` (the managed settings) is a quiet button, offered only where astro.config can take it
+without touching the site's own code. How often pages change and how important they are sit under a folded
+`Advanced`, only where they can be changed.
+
+## Made by code: what it produces
+
+When code makes the file, the panel shows what it produces, drawn as the editor draws a plain file with every
+control read only; `{}` shows the file's text and `Open the code` opens its source in Files.
+
+| How the file is made | What is shown | Tag |
+|---|---|---|
+| Endpoint in `src/pages` (`robots.txt.ts`, `sitemap*.xml.ts`), EmDash's routes | The running preview's answer, asked over loopback only (the dev server the canvas shows, at 127.0.0.1 even when it is open on the network), bounded in size, time and redirects; a sitemap index is followed into its sitemaps | Live |
+| `astro-robots-txt` with plain options | Its file, worked out from the options | Preview |
+| `@astrojs/sitemap` | The editor's page list, worked out from the pages | Preview, or Approximate when code changes the list |
+| Another sitemap integration (`astro-sitemap`...) | The static pages at the site's address | Approximate |
+| A build the person asks for | `astro build` of a copy of the project in a temporary folder outside it; node_modules is linked, `dist/` and adapter folders are never touched, the folder is removed however it ends; bounded, cancellable from its toast | Built just now |
+| The output folder from an earlier build | Offered beside the others in a picker, never instead of them unless nothing else can be shown | Last build, with its age |
+
+Refresh asks again; so does a saved file, coming back to the window, and the preview starting, stopping or
+restarting. While the preview is stopped, Refresh is off with the reason in its tip, and `Start the preview` runs
+the canvas's own restart. Failures are toasts, said once. The one empty state left is `Nothing to show yet`,
+when the preview is stopped and nothing else can show the file.
+
+Pages made from content are listed from the preview's own `/__avb/paths` route (the page's getStaticPaths, as
+the canvas's data picker runs it), or counted from their collection's entries when its code names one plainly.
+Pages whose own file asks not to be indexed (a robots meta tag, a `noindex` prop or frontmatter field) are listed
+as @astrojs/sitemap lists them, with a tip saying so; a layout that decides it is not seen.
+
+Hosted Studio has neither a preview of the site nor a build: it shows what the files alone can tell, and a tip
+says to open the project in the desktop app for the rest.
+
 ## What the preview can promise
 
 - Exact: static pages, extra addresses, the managed filter, plain `astro-robots-txt` options.
 - Estimate: pages from dynamic routes, a custom filter, `serialize`, `i18n`, or addresses set by code.
 - "Last build" is read from the output folder and is exact for that build.
-- Project code is never run.
+- Project code is never run to work out a preview. It runs only where the site runs it anyway: the
+  project's own preview, and a build the person asks for.
 
 The URL shapes were checked against builds with astro 7.4.13, `@astrojs/sitemap` 3.7.6 and
-`astro-robots-txt` 1.0.0. With a `base`, that sitemap version lists the homepage with a closing
+`astro-robots-txt` 1.0.0, and `test/electron/project/seo/seoGeneratedAstro.test.ts` checks them again with real
+builds when `STACKI_SEO_FIXTURE_MODULES` names a node_modules folder holding those two packages (an offline
+`npm install` from the npm cache is enough). With a `base`, that sitemap version lists the homepage with a closing
 slash even under `trailingSlash: 'never'`; the preview does the same.

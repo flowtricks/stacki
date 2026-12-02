@@ -158,7 +158,8 @@ test('the complete channel inventory matches real main and terminal registration
   // :recover, :catalog, :onlinePreview and :sample; electron/handlers/fontHandlers.ts), 383 in all.
   // The Packages screen adds nine (packages: read, consent, check, search, details, plan, start, job and cancel;
   // electron/handlers/packagesHandlers.ts), 392 in all.
-  assert.equal(harness.handlers.size, 392); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // What code makes of those files adds three (seo:generated, :build and :cancelBuild), 395 in all.
+  assert.equal(harness.handlers.size, 395); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
