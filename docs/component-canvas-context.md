@@ -37,7 +37,7 @@ markup `src/features/preview/componentCanvas/canvasContextMarkup.ts`):
 | A stylesheet only the layout or page imports (`import "./shapes.css"` outside `src/styles`), a layout's scoped `<style>` with `:global(.button)`, a page's `<style is:global>` | The rules were missing | Every dev server style module the page loads is linked by its address, in page order |
 | `<link rel="stylesheet">` in the layout's head (a file in `public/`, a font service) | Missing | Linked, same place in the order |
 | An SVG `<filter>`, `<clipPath>`, `<mask>`, gradient, pattern, marker or sprite `<symbol>` the layout's markup defines by id, used as `filter: url(#wobble)` | `url(#id)` resolved to nothing: no shape | Copied into a hidden `<svg>` first in the canvas body, without scripts, handlers, `foreignObject` or links out |
-| A CSS variable or inherited text property a wrapper sets (`<div style="--button-background: …">`) | Missing | Read from the parent of the selected instance (else the first instance on the page) and set on every frame |
+| A CSS variable or inherited text property a wrapper sets (`<div style="--button-background: …">`) | Missing | Read from the parent of the selected instance (else the first instance on the page) and set on every frame; while the canvas root has classes of the person's (a theme class), set as the root's weakest defaults instead, so the root's class decides what it sets |
 | The project's own module scripts the layout or page runs (a layout `<script>` that animates buttons) | Not run | Run, after the canvas's own script |
 
 A stylesheet the canvas page also loads itself (the component's, `src/styles`) is the live one, updated by the dev
@@ -65,6 +65,10 @@ on its next load, not live.
   Wrapper variables and inherited properties are carried; wrapper classes are not.
 - The wrapper of an instance other than the selected (or first) one: a canvas shows one context.
 - A canvas opened from a page that has no instance of the component carries no wrapper properties.
+- A class on the canvas root outranks the wrapper (`canvasContextMarkup.ts contextVariablesCss`). Why: the wrapper's
+  values are frozen at the page's theme, and a value set on a frame beats one the frame inherits from the root, so a
+  Button from a light section stayed light under a dark root. With a root class, a wrapper value survives only where
+  the site's own rules give the root none.
 
 ## 2. A route of its own
 

@@ -5,7 +5,7 @@
 // with what the boxes around it do not already say. Frames keep the order the split makes them in (each
 // prop's values in the order the component lists them). Pure; the canvas page and the Navigator both draw this tree.
 import { assert } from '../../../../shared/core/assert';
-import { CANVAS_LIMITS, frameKey, type CanvasFrame, type CanvasLevels, type FramePart } from '../../../../shared/properties/componentCanvas';
+import { CANVAS_LEVEL, CANVAS_LIMITS, frameKey, type CanvasFrame, type CanvasLevels, type FramePart } from '../../../../shared/properties/componentCanvas';
 
 export interface CanvasFrameLeaf {
   readonly kind: 'frame';
@@ -57,7 +57,7 @@ export function canvasLevels(items: readonly CanvasTreeItem[], frames: readonly 
 
 /**
  * The levels a Layout chosen for a set of frames arranges: every group of several whose frames are all in the set. The
- * canvas itself is not one: it is arranged only while it is selected. A set of one frame reaches none.
+ * canvas itself is not one: it is arranged only while it is selected (rootLayoutTargets). A set of one frame reaches none.
  */
 export function layoutTargets(items: readonly CanvasTreeItem[], reached: ReadonlySet<string>): readonly string[] {
   const targets: string[] = [];
@@ -77,6 +77,21 @@ export function layoutTargets(items: readonly CanvasTreeItem[], reached: Readonl
     }
   }
   assert(pending.length === 0, 'Every level is weighed');
+  return targets;
+}
+
+/**
+ * The levels the Layout of the canvas root (its <html>, selected) arranges: the whole canvas, which is its own level and
+ * every group of several in it. The root's Layout once arranged its own level alone; on a canvas with groups, whose top
+ * level already goes down the page, it then said Stacked while every group's frames sat side by side, and choosing
+ * Stacked changed nothing. Now it says what the whole canvas shows (Mixed while levels differ), and a choice lays out
+ * every level alike. A selected group, or a frame's scope, still arranges its own groups alone (layoutTargets).
+ */
+export function rootLayoutTargets(items: readonly CanvasTreeItem[]): readonly string[] {
+  const every = new Set(items.flatMap((entry) => (entry.kind === 'frame' ? [entry.key] : framesOf(entry))));
+  assert(every.size === leafCount(items), 'The root reaches every frame on the canvas');
+  const targets = [CANVAS_LEVEL, ...layoutTargets(items, every)];
+  assert(targets[0] === CANVAS_LEVEL, 'The canvas level comes first, where an edit starts');
   return targets;
 }
 

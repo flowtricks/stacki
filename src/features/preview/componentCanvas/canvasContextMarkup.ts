@@ -4,6 +4,7 @@
 // reads it through expressions, so nothing from the page is ever written into the canvas page as markup or code.
 import { assert } from '../../../../shared/core/assert';
 import { canvasVariableName, canvasVariableValue } from '../../../../shared/properties/canvasPageAssets';
+import { CHROME_LAYER } from './canvasChrome';
 
 /** The attribute a stylesheet copied from the page carries: the dev server's id of its module, when it is one. */
 export const CONTEXT_SHEET_ATTRIBUTE = 'data-stacki-context-sheet';
@@ -27,22 +28,46 @@ export const CONTEXT_BODY_START = `{pageContext.definitions.length > 0 && <svg a
 export const CONTEXT_BODY_END = `{pageContext.scripts.map((src) => <script is:inline type="module" src={src}></script>)}`;
 
 /**
- * The rule that gives every frame what the wrappers around the component's first instance give it on its page; `` when
+ * The rule that gives every frame what the wrappers around the component's instance give it on its page; `` when
  * they give it nothing. The parser admitted only plain names and one-declaration values (canvasPageAssets.ts).
+ *
+ * `rootClasses` are the classes the person put on the canvas root (componentCanvas.ts CanvasRoot.classes). With none,
+ * the values go on each frame, the instance's parent, so the instance inherits them as from its wrapper on the page. A
+ * class on the root is the person choosing the frames' context (a theme class, theme-dark): values written on a frame
+ * would hide it, since a value set on an element beats one inherited from the root, so a wrapper's light theme would
+ * keep every frame light under a dark root. They then become the root's defaults instead, in the canvas's own layer,
+ * the weakest: whatever the site's rules give the root under its classes wins, and only what they leave unset stays.
+ * Custom properties go on <html>, where theme classes set theme variables; the text properties on <body>, where the
+ * site's own body rule decides them from those variables, and where a font size leaves `rem` unchanged.
  */
-export function contextVariablesCss(variables: Readonly<Record<string, string>>): string {
-  const declarations = Object.entries(variables).map(([name, value]) => {
+export function contextVariablesCss(variables: Readonly<Record<string, string>>, rootClasses: readonly string[]): string {
+  const entries = Object.entries(variables);
+  for (const [name, value] of entries) {
     assert(canvasVariableName(name), 'A carried property has a plain name');
     assert(canvasVariableValue(value), 'A carried value is one declaration');
-    return `${name}: ${value};`;
-  });
-  if (declarations.length === 0) {
+  }
+  if (entries.length === 0) {
     return '';
   }
-  // On the frame, the instance's parent: the instance inherits them as from its wrapper on the page.
-  const css = `stacki-frame[data-frame] { ${declarations.join(' ')} }`;
+  const declared = (kind: 'all' | 'custom' | 'text'): string =>
+    entries
+      .filter(([name]) => kind === 'all' || name.startsWith('--') === (kind === 'custom'))
+      .map(([name, value]) => `${name}: ${value};`)
+      .join(' ');
+  const css = rootClasses.length === 0 ? `stacki-frame[data-frame] { ${declared('all')} }` : rootDefaults(declared);
   assert(!css.includes('</'), 'The carried properties never close their element');
+  assert(css.includes('stacki-frame') === (rootClasses.length === 0), 'The values sit on the frames only while the root has no classes');
   return css;
+}
+
+// The carried values as the canvas root's defaults, in the canvas's own (weakest) layer; an empty group is left out.
+function rootDefaults(declared: (kind: 'custom' | 'text') => string): string {
+  const rules = [
+    { selector: 'html', declarations: declared('custom') },
+    { selector: 'html > body', declarations: declared('text') },
+  ].filter((rule) => rule.declarations !== '');
+  assert(rules.length > 0, 'A carried value lands on the root or its body');
+  return `@layer ${CHROME_LAYER} { ${rules.map((rule) => `${rule.selector} { ${rule.declarations} }`).join(' ')} }`;
 }
 
 // A stylesheet the canvas page loads itself (the component's, the project's src/styles) is the live one: the dev server
