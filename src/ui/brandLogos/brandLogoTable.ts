@@ -3,7 +3,7 @@
 // (src/features/packages/packageLogoTable.ts). One set, one folder (resources/brandLogos/), one drawing rule; each
 // screen keeps only its own mapping from what it lists to a mark. Brand marks are an owner-approved exception to
 // "Central icons only": a company is named by its own mark, which Central does not have. The marks are simple-icons
-// 16.37.0 (CC0) and one owner-supplied file (Lenis), recorded in resources/brandLogos/NOTICE.md. Every mark sits on the
+// 16.37.0 (CC0) and three owner-supplied files (Lenis, Microsoft Bing, OpenAI), recorded in resources/brandLogos/NOTICE.md. Every mark sits on the
 // one dark tile and is drawn in the colour src/ui/logoTile.ts picks from its brand colour (brandLogos.test.js checks
 // each). Pure: the path data is in brandLogoPaths.ts, so tests and tools read this without a bundler.
 // i18n-ignore-file: brand names, spelled the same in every language.
@@ -15,6 +15,7 @@ export const BRAND_LOGOS = {
   astro: { title: 'Astro', hex: 'BC52EE' },
   autoprefixer: { title: 'Autoprefixer', hex: 'DD3735' },
   biome: { title: 'Biome', hex: '60A5FA' },
+  bing: { title: 'Microsoft Bing', hex: '26B8F4' },
   bun: { title: 'Bun', hex: '000000' },
   bytedance: { title: 'ByteDance', hex: '3C8CFF' },
   chartdotjs: { title: 'Chart.js', hex: 'FF6384' },
@@ -38,6 +39,7 @@ export const BRAND_LOGOS = {
   netlify: { title: 'Netlify', hex: '00C7B7' },
   nodedotjs: { title: 'Node.js', hex: '5FA04E' },
   npm: { title: 'npm', hex: 'CB3837' },
+  openai: { title: 'OpenAI', hex: 'FFFFFF' },
   perplexity: { title: 'Perplexity', hex: '1FB8CD' },
   pnpm: { title: 'pnpm', hex: 'F69220' },
   postcss: { title: 'PostCSS', hex: 'DD3A0A' },
@@ -68,15 +70,33 @@ export const BRAND_LOGOS = {
 export type BrandSlug = keyof typeof BRAND_LOGOS;
 
 /**
- * The drawing box of a mark that is not simple-icons' 24 x 24 (an owner-supplied file keeps its own box, so its path
- * data stays byte for byte as supplied).
+ * The drawing box (an SVG viewBox: x, y, width, height, always square) of a mark that is not simple-icons' 24 x 24. An
+ * owner-supplied file keeps its own coordinates, so its path data stays byte for byte as supplied; the box only frames
+ * it, centred: Bing's A4 page is cropped to its mark, OpenAI's taller-than-wide box is made square.
  */
-export const BRAND_LOGO_BOXES: Readonly<Partial<Record<BrandSlug, number>>> = {
-  lenis: 38,
+export const BRAND_LOGO_VIEW_BOXES: Readonly<Partial<Record<BrandSlug, string>>> = {
+  bing: '5649.47 1307.13 18400 18400',
+  lenis: '0 0 38 38',
+  openai: '1.68 1.675 16.65 16.65',
 };
 
-/** simple-icons' drawing box, the box of every mark not listed in BRAND_LOGO_BOXES. */
-export const BRAND_LOGO_BOX_DEFAULT = 24;
+/** simple-icons' drawing box, the box of every mark not listed in BRAND_LOGO_VIEW_BOXES. */
+export const BRAND_LOGO_VIEW_BOX_DEFAULT = '0 0 24 24';
+
+/** A two-stop linear gradient in the mark's own coordinates (SVG `gradientUnits="userSpaceOnUse"`). */
+export interface BrandLogoGradient {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  /** Six-digit hex colours, start and end; each is drawn in the colour the tile rule picks for it (logoTile.ts). */
+  readonly stops: readonly [string, string];
+}
+
+/** The marks drawn with their gradient rather than one colour: the owner's Bing mark keeps its blue fade. */
+export const BRAND_LOGO_GRADIENTS: Readonly<Partial<Record<BrandSlug, BrandLogoGradient>>> = {
+  bing: { x1: 9438.21, y1: 2509.42, x2: 9012.51, y2: 23085.06, stops: ['26B8F4', '1B48EF'] },
+};
 
 /** The bound on vendored marks: each is data in the app, so the set stays small (brandLogos.test.js). */
 export const BRAND_LOGOS_MAX = 64;

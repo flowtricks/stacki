@@ -1,6 +1,6 @@
 // Which mark each crawler row starts with (owner request, 2026-12-02): the company's brand mark where simple-icons
 // has one (src/ui/brandLogos/), else a Central icon in the same tile so rows align. Pure, so tests read it as data.
-// Misses in simple-icons 16.37.0: Microsoft Bing, OpenAI and Common Crawl (resources/brandLogos/NOTICE.md).
+// Bing and OpenAI are the owner's own files; Common Crawl has no mark anywhere we may use (resources/brandLogos/NOTICE.md).
 import { assert } from '../../../shared/core/assert';
 import { CRAWLERS, type CrawlerKind } from '../../../shared/properties/seo/robots/robotsCrawlers';
 import type { BrandSlug } from '../../ui/brandLogos/brandLogoTable';
@@ -16,18 +16,18 @@ type ListedAgent = (typeof CRAWLERS)[number]['agent'];
 /** Every listed crawler, by its robots.txt token. A record over the list, so a new crawler is a compile error here. */
 export const CRAWLER_LOOKS: Readonly<Record<ListedAgent, CrawlerLook>> = {
   Googlebot: { kind: 'mark', slug: 'google' },
-  Bingbot: { kind: 'icon', icon: 'search' },
+  Bingbot: { kind: 'mark', slug: 'bing' },
   DuckDuckBot: { kind: 'mark', slug: 'duckduckgo' },
   Applebot: { kind: 'mark', slug: 'apple' },
-  GPTBot: { kind: 'icon', icon: 'robot' },
+  GPTBot: { kind: 'mark', slug: 'openai' },
   ClaudeBot: { kind: 'mark', slug: 'anthropic' },
   'Google-Extended': { kind: 'mark', slug: 'googlegemini' },
   'Applebot-Extended': { kind: 'mark', slug: 'apple' },
   CCBot: { kind: 'icon', icon: 'globe' },
   'meta-externalagent': { kind: 'mark', slug: 'meta' },
   Bytespider: { kind: 'mark', slug: 'bytedance' },
-  'OAI-SearchBot': { kind: 'icon', icon: 'robot' },
-  'ChatGPT-User': { kind: 'icon', icon: 'robot' },
+  'OAI-SearchBot': { kind: 'mark', slug: 'openai' },
+  'ChatGPT-User': { kind: 'mark', slug: 'openai' },
   'Claude-SearchBot': { kind: 'mark', slug: 'claude' },
   'Claude-User': { kind: 'mark', slug: 'claude' },
   PerplexityBot: { kind: 'mark', slug: 'perplexity' },
