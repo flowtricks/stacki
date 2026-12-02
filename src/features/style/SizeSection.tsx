@@ -1,5 +1,10 @@
 import { centralIcon } from '../../ui/central/CentralIcon';
-import { crop as centralCrop, eye as centralEye, eyeOff as centralEyeOff } from '../../ui/central/centralGeometry';
+import {
+  arrowExpandVertical as centralArrowExpandVertical,
+  crop as centralCrop,
+  eye as centralEye,
+  eyeOff as centralEyeOff,
+} from '../../ui/central/centralGeometry';
 import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useHighlight } from './model/computedStyle';
@@ -29,20 +34,8 @@ export { RatioOtherInput } from './AspectRatioField';
 const ShowIcon = centralIcon(centralEye);
 const HideIcon = centralIcon(centralEyeOff);
 const CropIcon = centralIcon(centralCrop);
-const SCROLL_ICON_FOURTH_PATH = 'M12 11.2929L10.3536 9.64645L9.64645 10.3536L12.5 13.2071L15.3536 10.3536L14.6464 9.64645' + 'L13 11.2929V5H12V11.2929Z';
-
-function ScrollIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path opacity="0.3" d="M3 3H8V11H3V3Z" fill="currentColor" />
-      <g opacity="0.67">
-        <path d="M1 2H15V3L1 3V2Z" fill="currentColor" />
-        <path d="M1 11H8V12H1V11Z" fill="currentColor" />
-        <path d={SCROLL_ICON_FOURTH_PATH} fill="currentColor" />
-      </g>
-    </svg>
-  );
-}
+// Scroll always shows its bars: the up-and-down arrows, told apart from Auto's mouse wheel (shown only when needed).
+const ScrollIcon = centralIcon(centralArrowExpandVertical);
 
 // Icon segments matching Webflow's overflow control; Auto's icon is keywordIcons.tsx's, the one the
 // code editor's chip draws. Reuses the display control's segmented-bar CSS.
