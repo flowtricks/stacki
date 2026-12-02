@@ -1,0 +1,31 @@
+/* The sheet link step: the link field and what the link turned out to be. Fills, never borders (the app's rule); the
+   rest of the step is the CSV step's own layout (addSourceDialog.css). */
+.sheet-link-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sheet-link-field input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+.sheet-link-kind {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.sheet-link-tab {
+  color: var(--text-faint);
+}
+.sheet-step .sheet-snapshot {
+  display: block;
+}
+.sheet-step .sheet-snapshot .ui-switch-row {
+  min-height: 30px;
+}

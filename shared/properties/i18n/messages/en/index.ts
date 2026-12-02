@@ -12,6 +12,7 @@ import { messages as cmsBackend } from './cmsBackend';
 import { messages as cmsConnections } from './cmsConnections';
 import { messages as cmsGrid } from './cmsGrid';
 import { messages as cmsRemote } from './cmsRemote';
+import { messages as cmsSheet } from './cmsSheet';
 import { messages as cmsSources } from './cmsSources';
 import { messages as componentCanvas } from './componentCanvas';
 import { messages as componentProps } from './componentProps';
@@ -35,6 +36,7 @@ import { messages as publish } from './publish';
 import { messages as recovery } from './recovery';
 import { messages as rail } from './rail';
 import { messages as roles } from './roles';
+import { messages as safeFetch } from './safeFetch';
 import { messages as selectors } from './selectors';
 import { messages as seo } from './seo';
 import { messages as settings } from './settings';
@@ -60,6 +62,7 @@ export const messages = {
   ...cmsConnections,
   ...cmsGrid,
   ...cmsRemote,
+  ...cmsSheet,
   ...cmsSources,
   ...componentCanvas,
   ...componentProps,
@@ -83,6 +86,7 @@ export const messages = {
   ...recovery,
   ...rail,
   ...roles,
+  ...safeFetch,
   ...selectors,
   ...seo,
   ...settings,

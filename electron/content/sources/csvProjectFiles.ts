@@ -102,7 +102,11 @@ export function tablePreview(projectPath: string, request: TablePreviewRequest):
   if (!read.ok) {
     return { kind: 'problem', code: read.problem.code, line: read.problem.at?.line, field: read.problem.at?.field };
   }
-  const table = read.table;
+  return previewOfTable(read.table);
+}
+
+/** A read table as the dialog previews it; the sheet link step previews a fetched sheet the same way. */
+export function previewOfTable(table: ParsedTable): Extract<TablePreview, { readonly kind: 'table' }> {
   const keys = csvFieldKeys(table.columns.map((column) => column.name));
   const columns = table.columns.map((column, index): PreviewColumn => {
     const values = table.rows.map((row) => row.cells[index] ?? '');

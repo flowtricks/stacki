@@ -1,8 +1,10 @@
 // Goal: a template page is generated exactly, from a form's values alone, for each data
 // source; samples are bounded and parsed; a secret reaches .env and nowhere else; and a
 // content-collection template is created, read back as a template, and binds at once.
-// Method: generated source is compared as exact text; samples run against a local fake
-// server, Sanity's address rewritten onto it because no credentials exist here; .env rules
+// Method: generated source is compared as exact text; samples run through safeFetch with
+// test seams (test/helpers/safeFetchServer.ts): JSON links against a local fake server on
+// this computer (the loopback opt-in a developer's own API uses), Sanity's names resolved
+// onto a local HTTPS server because no credentials exist here; .env rules
 // run in throwaway Git repositories; the end-to-end test writes a temporary project with
 // its content config injected, then reads the page through the real parser and data tree.
 const test = require('node:test');
@@ -19,6 +21,10 @@ const { applyPageTemplate, planPageTemplate } = require('#dist/electron/content/
 const { envEntries, gitignoreWithEnv, readProjectEnv, withEnvValue, writeProjectSecret } = require('#dist/electron/content/projectEnv.js');
 const { parsePageSource } = require('#dist/electron/documents/pageRequests.js');
 const load = require('../../helpers/rendererModule');
+
+// safeFetch with test seams and the loopback opt-in, as Desktop has it for a developer's local API.
+const safeFetchHelpers = () => import('../../helpers/safeFetchServer.ts');
+const loopbackFetch = async () => (await safeFetchHelpers()).testFetch(0, { loopbackAllowed: true }).fetcher;
 
 const route = { file: 'blog/[slug].astro', param: 'slug' };
 const layout = { name: 'Base', importPath: '../../layouts/Base.astro' };
@@ -380,7 +386,7 @@ test('a sample finds every list in the reply and the fields of its items', async
       ],
     },
     {
-      fetch,
+      fetch: await loopbackFetch(),
       env: new Map([
         ['API_TOKEN', 'abc'],
         ['KEY', 'def'],
@@ -580,6 +586,7 @@ test('a failed sample says why in plain words, and sends no redirect a secret', 
         return json(response, []);
     }
   });
+  const fetch = await loopbackFetch();
   const sample = (url) => sampleData({ kind: 'http-json', url: `${base}${url}`, headers: [] }, { fetch, env: new Map() });
   await assert.rejects(sample('/moved'), /redirects to https:\/\/elsewhere\.example\/data\. Use that address instead/);
   await assert.rejects(sample('/html'), /didn’t return data Stacki can read/);
@@ -593,48 +600,43 @@ test('a failed sample says why in plain words, and sends no redirect a secret', 
     sampleData({ kind: 'http-json', url: `${base}/x`, headers: [{ name: 'X-Key', env: 'KEY', scheme: 'plain' }] }, { fetch, env: new Map() }),
     /Set KEY in \.env first/,
   );
-  const timedOut = async () => {
-    throw Object.assign(new Error('late'), { name: 'TimeoutError' });
-  };
+  const timedOut = async () => ({ ok: false, error: { code: 'timeout', timeoutMs: DATA_SAMPLE_FETCH.timeoutMs } });
   await assert.rejects(
     sampleData({ kind: 'http-json', url: `${base}/x`, headers: [] }, { fetch: timedOut, env: new Map() }),
     /did not answer within 15 seconds/,
   );
-  const offline = async () => {
-    throw new TypeError('fetch failed');
-  };
+  const offline = async () => ({ ok: false, error: { code: 'connect-failure' } });
   await assert.rejects(sampleData({ kind: 'http-json', url: `${base}/x`, headers: [] }, { fetch: offline, env: new Map() }), /Could not reach that address/);
 });
 
 test('Sanity samples read through a connection’s key, and learn if the dataset is public, against a fake API', async (context) => {
   let open = false;
-  const { base, requests } = await fakeServer(context, (request, response) => {
+  const { startTestServer, testFetch, PUBLIC_IPV4 } = await safeFetchHelpers();
+  const { port, requests } = await startTestServer(context, (request, response) => {
     if (request.headers.authorization === undefined && !open) {
       return json(response, { result: [] });
     }
-    const query = new URL(request.url, 'http://fake').searchParams.get('query');
+    const query = new URL(request.url, 'https://fake').searchParams.get('query');
     if (query === 'array::unique(*[]._type)') {
       return json(response, { result: ['sanity.imageAsset', 'post', 'system.group', 'author', 'bad name'] });
     }
     return json(response, { result: [{ _id: 'p1', title: 'Post', slug: { _type: 'slug', current: 'post' } }] });
   });
-  const seen = [];
-  const rewrite = (url, init) => {
-    seen.push(url);
-    const parsed = new URL(url);
-    return fetch(`${base}${parsed.pathname}${parsed.search}`, init);
-  };
-  const host = { fetch: rewrite, env: new Map(), sanityConnection: () => ({ projectId: 'abc123', dataset: 'production', token: 'sk' }) };
+  // Sanity's names resolve to a public address that the test seams dial onto the local server.
+  const { fetcher, lookups } = testFetch(port, { names: { 'abc123.api.sanity.io': [PUBLIC_IPV4], 'abc123.apicdn.sanity.io': [PUBLIC_IPV4] } });
+  const host = { fetch: fetcher, env: new Map(), sanityConnection: () => ({ projectId: 'abc123', dataset: 'production', token: 'sk' }) };
   const id = '00000000-0000-4000-8000-000000000000';
   assert.deepEqual(await sampleData({ kind: 'sanity-types', connectionId: id }, host), { kind: 'types', types: ['author', 'post'], access: 'private' });
-  assert.match(seen[0], /^https:\/\/abc123\.api\.sanity\.io\/v2025-02-19\/data\/query\/production\?query=/);
+  assert.equal(lookups[0], 'abc123.api.sanity.io');
+  assert.match(requests[0].url, /^\/v2025-02-19\/data\/query\/production\?query=/);
+  assert.equal(requests[0].headers.host, 'abc123.api.sanity.io');
   assert.equal(requests[0].headers.authorization, 'Bearer sk');
-  assert.match(seen[1], /^https:\/\/abc123\.apicdn\.sanity\.io\//);
+  assert.equal(lookups[1], 'abc123.apicdn.sanity.io');
   assert.equal(requests[1].headers.authorization, undefined, 'the access check asks as an anonymous site would');
   open = true;
   assert.equal((await sampleData({ kind: 'sanity-types', connectionId: id }, host)).access, 'public');
   const sample = await sampleData({ kind: 'sanity-documents', connectionId: id, documentType: 'post' }, host);
-  assert.equal(new URL(seen.at(-1)).searchParams.get('$type'), '"post"');
+  assert.equal(new URL(requests.at(-1).url, 'https://fake').searchParams.get('$type'), '"post"');
   assert.equal(requests.at(-1).headers.authorization, 'Bearer sk');
   assert.deepEqual(
     sample.lists[0].fields.map((field) => field.path),

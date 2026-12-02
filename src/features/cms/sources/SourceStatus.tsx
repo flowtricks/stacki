@@ -1,6 +1,7 @@
 // The read-only table's two quiet controls in its header: a Read-only marker whose tooltip says why in one sentence,
 // and Refresh, whose tooltip says when the rows were last fetched. Nothing here adds a paragraph to the panel:
 // explanations are tooltips and outcomes are toasts (useSourceRefresh.ts).
+import type { ComponentType } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import type { ReadOnlyReason } from '../../../../shared/properties/cmsSources/collectionSource';
 import { sourceDescriptor, type CmsSourceKind } from '../../../../shared/properties/cmsSources/sourceKinds';
@@ -30,15 +31,35 @@ export function readOnlyText(reason: ReadOnlyReason, detail: string, translate: 
   }
 }
 
+/** A kind's own header controls in place of the plain Refresh (a sheet's Refresh, stale tag and menu). */
+export type SourceTools = ComponentType<{ readonly projectPath: string; readonly collection: string }>;
+
+// Registered by each kind's module when the CMS panel loads (addSource/registeredSteps.ts), so this file names none.
+const kindTools = new Map<CmsSourceKind, SourceTools>();
+
+export function registerSourceTools(kind: CmsSourceKind, tools: SourceTools): void {
+  assert(!kindTools.has(kind), `A source kind registers its header controls once: ${kind}`);
+  kindTools.set(kind, tools);
+}
+
 /** A read-only table's header controls: why (a tooltip on the marker) and Refresh (its tooltip: the last fetch). */
 export function ReadOnlyTools(props: { readonly access: Extract<TableAccess, { readonly kind: 'read' }> }) {
-  const control = useSourceRefresh(props.access.refresh);
+  const Tools = kindTools.get(props.access.refresh.kind);
   return (
     <>
       <ReadOnlyBadge reason={props.access.reason} errored={props.access.errored} />
-      <SourceRefreshButton kind={props.access.refresh.kind} control={control} />
+      {Tools === undefined ? (
+        <PlainRefresh refresh={props.access.refresh} />
+      ) : (
+        <Tools projectPath={props.access.refresh.projectPath} collection={props.access.refresh.collection} />
+      )}
     </>
   );
+}
+
+function PlainRefresh(props: { readonly refresh: Extract<TableAccess, { readonly kind: 'read' }>['refresh'] }) {
+  const control = useSourceRefresh(props.refresh);
+  return <SourceRefreshButton kind={props.refresh.kind} control={control} />;
 }
 
 export function ReadOnlyBadge(props: { readonly reason: string; readonly errored: boolean }) {
