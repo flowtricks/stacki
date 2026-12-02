@@ -1,0 +1,1243 @@
+{
+  "entries": [
+    {
+      "file": "src/app/boot/useBootSnapshotWriter.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/DesignFrameDocument.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designCapture.ts",
+      "count": 4,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designCaptureQueue.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designFrameOps.ts",
+      "count": 4,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designLiveCanvas.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designReturn.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/designUnlink.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/designMode/useCanvasColumn.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/railDrag.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/settings/BreakpointAddCard.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/settings/BreakpointsSettings.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/settings/MemberPicker.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/settings/SettingsLayout.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/settings/StyleTagSettings.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/AppPanes.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/CanvasImagePopup.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/DesktopAi.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/DesktopPins.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/DesktopPublishButton.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/auditReveal.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/canvasFrameSettings.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/desktopPropPreview.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/panelPrefetch.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/shell/usePublishAvailability.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/startupMarks.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/appHistory.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/appNavigation.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/appPageOps.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/appShortcuts.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/componentStyleChoices.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/scopeSamples.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/app/state/useDesktopComponentCanvas.ts",
+      "count": 4,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/SignInCard.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/aiStore.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/composer/ChatComposer.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/composer/ComposerInput.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/mentions/MentionChipView.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/mentions/RelatedCssPopover.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/mentions/useChipCard.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/mentions/useMentionRows.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/pins/PinList.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/pins/PinOverlay.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/pins/PinPopover.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/pins/pinAnswer.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/pins/pinStore.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/screenshot/FramePicker.tsx",
+      "count": 5,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/screenshot/RecordScrim.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/screenshot/RecordingBar.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/screenshot/takeScreenshot.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/screenshot/useScreenshotCapture.tsx",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/transcript/ChatFindBar.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/transcript/ticker.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/useDictation.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/voice/audioLevels.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/voice/voiceEnvironment.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/ai/voice/whisperEngine.ts",
+      "count": 5,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/AppDetails.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/AppsHost.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/appFolderChanges.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/appOverrides.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/appRpcHost.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/appsRuntime.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/overlayMeasure.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/apps/uiKit/KitMenu.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/AuditsPanel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/CustomAuditDialog.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/FixesInfo.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/PerformanceBar.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/renderedDom.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/audits/useAuditRunner.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/cms/CmsView.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/cms/RemoteFieldInput.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/cms/cmsWriter.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/cmsConnections/EmDashCode.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/cmsConnections/SanitySignIn.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/codeIntel/codeIntelSignature.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/componentProperties/propertyAutosave.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/content/ContentView.tsx",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/files/FileTree.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/files/FilesPanel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/files/fileChangeMarkers.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/files/filesReader.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/git/useGitIncoming.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/git/useGitSession.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/history/HistoryTimeline.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/instructions/InstructionsView.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/notifications/useToastInteraction.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/notifications/useToastLayout.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/pages/EmDashTemplateDialog.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/pages/PageSwitcher.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/pages/PageTemplateDialog.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/AddElementsPanel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/ComponentPreviewPopup.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/PalettePanel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/RenameComponentDialog.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/paletteResize.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/previewTiles.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/palette/snapshotProducer.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/PageLoadLine.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/ToolbarTooltip.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/canvasRecovery.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/guidePersistence.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/phone/PhonePreviewMenu.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/previewFrames.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/previewRuntime.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/previewSupervisor.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/useCanvasInteraction.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/useCanvasText.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/preview/usePreviewSizing.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/props/PropTip.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/props/RichContent.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/publishing/PublishAccount.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/publishing/PublishControl.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/publishing/useConfirmedAvailability.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/selectors/SelectorsPanel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/selectors/deleteCleanup.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/selectors/selectorsBridge.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/selectors/useRowTransitions.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/structure/StructureContextMenu.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/structure/StructurePanel.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/studioSetup/InstallCommand.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/AlignControl.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/BackgroundKit.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/ClipPathRow.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/CustomValueEditor.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/DirectionControl.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/DisplayControl.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/EasingEditor.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/EffectsKit.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/ElementTokenPicker.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/GapControl.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/GradientControls.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/GridControls.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/LiveTextInput.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/ObjectFitFields.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/PositionSection.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/ShadowFields.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/SizeSegmentBar.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/SpacingEditor.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/SpacingFill.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/SpacingLabel.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/StylePanel.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/VariableConnect.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/VariablePicker.tsx",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/clipPath/clipPathEditActions.ts",
+      "count": 5,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/clipPath/clipPathShapeActions.ts",
+      "count": 3,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/clipPath/clipPathStyleRead.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/clipPath/clipPathWriteActions.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/clipPath/useSelectionSync.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/codeChips/CodeChips.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/CssCodeEditor.tsx",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/CssPropertyTip.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/DragSlider.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/LiveInput.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/SegmentPill.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/Select.tsx",
+      "count": 5,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/components/useScrub.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/AddProperty.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/InlineBranchEditor.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/QueryForms.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/useEditorElement.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/useEditorFoundation.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/useEditorResolution.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/useEditorScanning.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/embed/useOptimisticEdits.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/model/componentSourceCache.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/model/fieldHooks.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/model/projectResources.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/model/queryCache.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/style/useStyleFiles.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/terminal/TerminalDock.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/terminal/terminalAgent.ts",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/terminal/terminalRuntime.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/variables/VariablesView.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/welcome/FolderDropHost.tsx",
+      "count": 1,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    },
+    {
+      "file": "src/features/welcome/welcomeMotion.ts",
+      "count": 2,
+      "reason": "Predates the timer freeze (2026-12-02): time belongs behind one port for this feature. Convert the site with the feature it belongs to (docs/enforcement.md).",
+      "added": "2026-12-02",
+      "expires": "2027-05-31"
+    }
+  ]
+}

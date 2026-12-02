@@ -5,10 +5,13 @@
 // accept — including each documented exemption — and the negative space it
 // must reject, with the message id pinned so a changed diagnosis is a failure.
 // A rule's fixer, where it has one, is pinned by its output.
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import { rules } from '../../../scripts/eslintPlugin/index.mts';
+import { AMBIENT_TIMER_LIMITS } from '../../../scripts/eslintPlugin/noAmbientTimer.mts';
 
 // RuleTester registers through void-returning functions. node:test's return a promise the
 // runner itself awaits and reports on, so the adapters leave it to the runner.
@@ -450,6 +453,90 @@ tester.run('source-layers (areas)', rules['source-layers'], {
     {
       ...areaCase('electron/lib/sample.ts', "import { a } from '../../src/sample';"),
       errors: [{ messageId: 'outsideRoot' }],
+    },
+  ],
+});
+
+// The ambient-timer allowlist is a file, so the rule is tested against a
+// temporary tree laid out the way the real one is (the allowlist lives at
+// <root>/scripts/eslintPlugin/, entries name files relative to <root>).
+const timerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-ambient-'));
+const timerAllowlistDirectory = path.join(timerRoot, 'scripts', 'eslintPlugin');
+fs.mkdirSync(timerAllowlistDirectory, { recursive: true });
+fs.mkdirSync(path.join(timerRoot, 'src', 'features'), { recursive: true });
+const timerDay = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+const timerAllowlist = path.join(timerAllowlistDirectory, 'ambientTimers.json');
+const timerEntry = (file: string, count: number, added: number, expires: number): object => ({
+  file,
+  count,
+  reason: 'A product timer under test.',
+  added: timerDay(added),
+  expires: timerDay(expires),
+});
+fs.writeFileSync(
+  timerAllowlist,
+  JSON.stringify({
+    entries: [
+      timerEntry('src/features/one.ts', 1, 0, 180),
+      timerEntry('src/features/lower.ts', 2, 0, 180),
+      timerEntry('src/features/expired.ts', 1, -100, -1),
+      timerEntry('src/features/malformed.ts', 0, 0, 180),
+    ],
+  }),
+);
+const timerOptions = (allowlist: string): readonly [{ readonly allowlist: string }] => [{ allowlist }];
+const timerFile = (name: string): string => path.join(timerRoot, 'src', 'features', name);
+after(() => {
+  fs.rmSync(timerRoot, { recursive: true, force: true });
+});
+
+const timerError = (detail: string): { messageId: 'ambientTimer'; data: { detail: string } }[] => [{ messageId: 'ambientTimer', data: { detail } }];
+
+tester.run('no-ambient-timer', rules['no-ambient-timer'], {
+  valid: [
+    { code: 'setTimeout(() => {}, 1);', filename: timerFile('one.ts'), options: timerOptions(timerAllowlist) },
+    { code: 'window.setInterval(() => {}, 1);', filename: timerFile('one.ts'), options: timerOptions(timerAllowlist) },
+    { code: 'globalThis.requestAnimationFrame(() => {});', filename: timerFile('one.ts'), options: timerOptions(timerAllowlist) },
+    // A reference that is not a call schedules nothing.
+    { code: 'const later = setTimeout;', filename: timerFile('plain.ts'), options: timerOptions(timerAllowlist) },
+    { code: 'export const answer = 42;', filename: timerFile('plain.ts'), options: timerOptions(timerAllowlist) },
+  ],
+  invalid: [
+    {
+      code: 'setTimeout(() => {}, 1); setTimeout(() => {}, 2);',
+      filename: timerFile('one.ts'),
+      options: timerOptions(timerAllowlist),
+      errors: timerError('This file schedules 2 ambient timer sites, 1 allowed; remove another site in the same change.'),
+    },
+    {
+      code: 'setTimeout(() => {}, 1);',
+      filename: timerFile('new.ts'),
+      options: timerOptions(timerAllowlist),
+      errors: timerError('This file schedules 1 ambient timer site and has no allowlist entry; new timers are frozen.'),
+    },
+    {
+      code: 'setTimeout(() => {}, 1);',
+      filename: timerFile('lower.ts'),
+      options: timerOptions(timerAllowlist),
+      errors: timerError('This file schedules 1 ambient timer site, the allowlist says 2; lower the entry by 1.'),
+    },
+    {
+      code: 'setTimeout(() => {}, 1);',
+      filename: timerFile('expired.ts'),
+      options: timerOptions(timerAllowlist),
+      errors: timerError(`The allowlist entry expired on ${timerDay(-1)}; fix the site or renew the entry with a reason.`),
+    },
+    {
+      code: 'export const answer = 42;',
+      filename: timerFile('malformed.ts'),
+      options: timerOptions(timerAllowlist),
+      errors: timerError(`src/features/malformed.ts: count is a whole number from 1 to ${AMBIENT_TIMER_LIMITS.countMax}.`),
+    },
+    {
+      code: 'setTimeout(() => {}, 1);',
+      filename: timerFile('one.ts'),
+      options: timerOptions(path.join(timerRoot, 'missing.json')),
+      errors: [{ messageId: 'ambientTimer' }],
     },
   ],
 });

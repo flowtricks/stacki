@@ -7,6 +7,7 @@
 import { boundedRecursion } from './boundedRecursion.mts';
 import { commentSentence, requireDisableReason } from './comments.mts';
 import { naming } from './naming.mts';
+import { noAmbientTimer } from './noAmbientTimer.mts';
 import { noBooleanParameter } from './noBooleanParameter.mts';
 import { noNativeSelect } from './noNativeSelect.mts';
 import { noNull } from './noNull.mts';
@@ -20,6 +21,7 @@ export const rules = {
   'comment-sentence': commentSentence,
   'division-intent': divisionIntent,
   naming,
+  'no-ambient-timer': noAmbientTimer,
   'no-boolean-parameter': noBooleanParameter,
   'no-compound-assert': noCompoundAssert,
   'no-enum': noEnum,

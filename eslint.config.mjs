@@ -10,6 +10,7 @@
 //
 // Every rule is an error, and every run uses --max-warnings 0: a finding either
 // blocks the change or carries a stated reason in an eslint-disable comment.
+import path from 'node:path';
 import tsParser from '@typescript-eslint/parser';
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -491,6 +492,16 @@ export default [
     // studio/src and the demo to the same rule.
     files: ['src/**/*.{ts,tsx}'],
     rules: { 'stacki/source-layers': ['error', SOURCE_LAYERS], 'stacki/no-native-select': 'error' },
+  },
+  {
+    // T0: time belongs behind one port where features are written. Today's
+    // sites are frozen on an expiring per-file allowlist; a file may hold
+    // exactly its count, so a new timer must be paid for by removing another
+    // (docs/enforcement.md).
+    files: ['src/features/**/*.{ts,tsx}', 'src/app/**/*.{ts,tsx}'],
+    rules: {
+      'stacki/no-ambient-timer': ['error', { allowlist: path.join(import.meta.dirname, 'scripts', 'eslintPlugin', 'ambientTimers.json') }],
+    },
   },
   {
     files: ['electron/**/*.ts'],
