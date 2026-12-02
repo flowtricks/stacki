@@ -19,9 +19,10 @@ permissions:
   actions: read
 
 jobs:
-  # The fast lane: formatting, the repository policy scan, and both type-check
-  # programs finish in a few minutes and fail a pull request before the full
-  # suite does. docs/enforcement.md maps each check to the rule it holds.
+  # The fast lane and the desktop checks in one Linux job (F4): the builds and
+  # `--checks=desktop` (tsc, ESLint, Prettier, the policy scan, the adapter
+  # ratchet, the timing scan; platform-independent verdicts). One install, one
+  # compiler program. docs/enforcement.md maps each check to the rule it holds.
   policy:
     runs-on: ubuntu-latest
     steps:
@@ -30,42 +31,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          # setup-node hashes every listed lockfile, so the studio install is cache-served too (F6).
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
       - run: npm ci
       - run: npm --prefix studio ci
-      - run: npm run format:check
-      - run: npm run check:policy
-      - run: npm run typecheck
-
-  # The full gate, split so no job carries more than about a quarter of it.
-  # One Linux job runs the builds and the desktop static checks
-  # (`--checks=desktop`: tsc, ESLint, Prettier, the policy scan, the adapter
-  # ratchet; platform-independent verdicts). Per platform, four shards run the
-  # builds and their share of the suites (a measured assignment, with the
-  # suite's path hash as the fallback, scripts/gate/shardPlan.ts). Together they
-  # run exactly `npm test` on Linux and every build and suite everywhere.
-  # A push to main runs every platform; a pull request runs Linux and Windows
-  # shards, and the matrix leaves macOS out (D4). Studio's verify runs on
-  # Linux and Windows only (D3): no Studio suite asserts macOS behaviour
-  # outside a Chrome path that job never runs.
-  # Linux has no display, so the Electron probes run under a virtual one.
-  static:
-    name: test static (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # Linux only: tsc, ESLint, Prettier and the policy scan give the same verdict on every
-        # platform, and the shards below still build and test on all three
-        # (scripts/release/releaseStatus.mts, STATIC_CHECK_OPERATING_SYSTEMS).
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm --prefix studio ci
+      # Electron's own install script downloads the binary; the gate loads it even for --checks.
       - if: runner.os == 'Linux'
         run: |
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
@@ -74,6 +46,17 @@ jobs:
         run: xvfb-run --auto-servernum npm test -- --checks=desktop
       - if: runner.os != 'Linux'
         run: npm test -- --checks=desktop
+
+  # The full gate, split so no job carries more than a quarter of it. Per
+  # platform, four shards run the builds and their share of the suites (a
+  # measured assignment, with the suite's path hash as the fallback,
+  # scripts/gate/shardPlan.ts); with the desktop checks and Studio's verify,
+  # they run exactly `npm test` on Linux and every build and suite everywhere.
+  # A push to main runs every platform; a pull request runs Linux and Windows
+  # shards, and the matrix leaves macOS out (D4). Studio's verify runs on
+  # Linux and Windows only (D3): no Studio suite asserts macOS behaviour
+  # outside a Chrome path that job never runs.
+  # Linux has no display, so the Electron probes run under a virtual one.
 
   studio:
     name: test studio (${{ matrix.os }})
@@ -91,6 +74,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          # setup-node hashes every listed lockfile, so the studio install is cache-served too (F6).
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
       - run: npm ci
       - run: npm --prefix studio ci
       - if: runner.os == 'Linux'
@@ -118,6 +105,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          # setup-node hashes every listed lockfile, so the studio install is cache-served too (F6).
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
       - run: npm ci
       - run: npm --prefix studio ci
       # Electron's Linux browser probes require Chromium's setuid sandbox
@@ -137,7 +128,7 @@ jobs:
   # one failed, so the platform reports red instead of skipped.
   test:
     name: test (${{ matrix.os }})
-    needs: [static, studio, shard]
+    needs: [studio, shard]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false

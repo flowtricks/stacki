@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import type { CommandRunner } from '../../../scripts/release/releaseCommands.mts';
 import { decidePlan, parsePlanArguments, planTests } from '../../../scripts/release/releasePlan.mts';
 import { fail, ok } from '../../../scripts/release/releaseResult.mts';
-import { REQUIRED_CHECK_JOBS, shardJobName, staticJobsFor, studioJobsFor, type CheckJob, type RunEvidence } from '../../../scripts/release/releaseStatus.mts';
+import { REQUIRED_CHECK_JOBS, shardJobName, studioJobsFor, type CheckJob, type RunEvidence } from '../../../scripts/release/releaseStatus.mts';
 
 const SHA = 'a'.repeat(40);
 const green: readonly CheckJob[] = REQUIRED_CHECK_JOBS.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
@@ -22,7 +22,6 @@ function evidence(status: string, conclusion: string | undefined, jobs: readonly
 test('only a completed green run with every job skips the suite', () => {
   assert.deepEqual(decidePlan(ok(evidence('completed', 'success'))), { kind: 'skip-tests', url: 'https://example.test/run/1' });
   const shards = ['ubuntu-latest', 'macos-latest', 'windows-latest'].flatMap((os) => [
-    ...staticJobsFor(os).map((name) => ({ name, status: 'completed', conclusion: 'success' })),
     ...studioJobsFor(os).map((name) => ({ name, status: 'completed', conclusion: 'success' })),
     ...[1, 2, 3, 4].map((shard) => ({ name: shardJobName(os, shard), status: 'completed', conclusion: 'success' })),
   ]);

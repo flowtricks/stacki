@@ -28,10 +28,10 @@ decision, with the reason in `dx-plan.md` §6.
 | 1 | **A3** ESLint off the edit path | **done** | `9e63a504` | Edit round trip 2.30 s → **0.46 s**; stop and commit still refuse a lint finding. |
 | 1 | **A5** timing ratchet | **done** | `cbf31ced` | `occurrencesMax: 1102`; entries equal the tree; new entry paid by lowering another; below-count and stale entries fail. |
 | 1 | **D2-D** prompt shows the guarded diff stat | **done** | `f31e8b23` | Every guarded file the call touches, with its lines; a patch lists each file; a file with no change text is named without numbers. |
-| 2 | **F0** no build during install | **ready** | baseline §5 | `npm ci` 0.8–1.6 min, ~42 s of it the `postinstall` build, on every job; removes runner-minutes and makes an install failure an install failure. Wall clock gain ~1 min. |
-| 2 | **F4** `policy` + `static` one job | **ready** | baseline §5 | `policy` 4.2 min and `static` 6.8 min run in parallel today; one install and one job fewer. Wall clock gain 0. |
-| 2 | **F6** cache both lockfiles | **ready** | baseline §5 | `npm --prefix studio ci` is 22–30 s on Windows; cache both lockfiles. Wall clock gain ~0.3 min on a shard. |
-| 2 | **F7** classify job for docs PRs | **ready** | baseline §5 | Docs PRs still start 20 jobs; short-circuit the required checks. |
+| 2 | **F0** no build during install | **blocked** | install-script audit | `npm ci --ignore-scripts` also skips dependency install scripts: node-pty's Linux install is the only source of its spawn helper, and onnxruntime-node's postinstall fetches binaries. F0's acceptance is a CI log and a broken install would block every PR; needs one CI run or an explicit `npm rebuild` audit first. |
+| 2 | **F4** `policy` + `static` one job | **done** | `check.yml` (`policy` runs `--checks=desktop`; `static` is gone); `releaseStatus`/`checkShards`/tests | One install, one compiler program; the aggregates no longer expect a static job. Wall clock gain 0, runner-minutes saved. |
+| 2 | **F6** cache both lockfiles | **done** | `check.yml` `cache-dependency-path` on all three installing jobs; pinned by `releaseWorkflows.test.ts` | Both lockfiles are hashed, so the studio install is cache-served; wall clock gain ~0.3 min on a shard. |
+| 2 | **F7** classify job for docs PRs | **blocked** | branch-protection settings | The required-check set lives in GitHub branch protection, which the API refuses here, and the short-circuit needs one PR run to verify. |
 | 2 | **F3** build once per platform | **ready (may not help the clock)** | baseline §5 | Each shard builds ~60 s inside its gate step; a separate build job is serial before the shards, so it saves runner-minutes and may cost wall-clock minutes. Decide after F1. |
 | 3 | **C1** gate report source + `--report` | **done** | `scripts/gate/gateReport.ts`, `test/scripts/gate/gateReport.test.ts`; `npm test -- gateReport --report=/tmp/gate-report.json` wrote and parsed an 8-stage report | Recovery deleted; the parse test pins every malformed shape and bound, and a skipped stage round-trips as `skipped`. C-04's recovery is done; its recurrence guard is still a decision. |
 | 3 | **C2** upload the report | **ready** | — | C1 and CI access are in place; `check.yml` gains an upload and a job-summary line. Gate file, session-approved. |
@@ -130,8 +130,10 @@ name the suite.
 
 ## 6. Next
 
-1. **F0, F4, F6, F7**: runner-minute hygiene (~26 job-minutes a run, ~1 min of wall clock); F7 touches
-   which check a docs PR satisfies. F5 and F2 are done; D4's macOS-on-nightly half waits for N1.
+1. **F0 and F7 need a CI run or a settings decision.** F0's `--ignore-scripts` changes dependency
+   installs (node-pty, onnxruntime-node), and F7 changes which checks a docs PR satisfies; neither can
+   be verified from this local branch. F3 needs the call its row describes (a serial build job may cost
+   wall clock). F4 and F6 are done; F5/F2 are done, D4's nightly half waits for N1.
 2. **Start the A0a observation**: a fresh Pi/Claude/Codex session loads the new guard. Two days without
    an unexplained line, then A0b (with the ≤ 10 ms redesign and the M6 test matrix).
 3. Answer the A2 acceptance call (accept 8.4 s or split the root program). D5 (nightly owner) still

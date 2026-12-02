@@ -3,8 +3,8 @@
 //
 //   node --experimental-strip-types scripts/release/checkShards.mts --os=<ubuntu-latest|macos-latest|windows-latest> --event=<pull_request|push> --run-id=<id> --attempt=<n>
 //
-// check.yml runs each platform's suites as CHECK_SHARD_COUNT shard jobs and its static checks as
-// up to two more jobs (the desktop checks on Linux, Studio's verify on Linux and Windows). This job
+// check.yml runs each platform's suites as CHECK_SHARD_COUNT shard jobs and Studio's verify as one
+// more job on Linux and Windows; the desktop checks live in the Linux `policy` job (F4). This job
 // keeps the name branch protection and releaseStatus.mts have always read (`test (<os>)`), and
 // passes only when all of that platform's jobs in this run attempt passed. Reading the shard
 // results from the API, rather than from `needs`, is what makes the verdict per platform: `needs`
@@ -24,7 +24,6 @@ import {
   shardJobName,
   shardOperatingSystemsFor,
   SOURCE_REPOSITORY,
-  staticJobsFor,
   studioJobsFor,
   type CheckEvent,
   type CheckJob,
@@ -35,7 +34,7 @@ export type ShardVerdict = { readonly kind: 'green' } | { readonly kind: 'red'; 
 /** The jobs a platform must have in this event: its checks, and its shards when the event runs them. */
 export function expectedJobNames(os: string, event: CheckEvent): readonly string[] {
   const shards = shardOperatingSystemsFor(event).includes(os) ? Array.from({ length: CHECK_SHARD_COUNT }, (_, index) => shardJobName(os, index + 1)) : [];
-  return [...staticJobsFor(os), ...studioJobsFor(os), ...shards];
+  return [...studioJobsFor(os), ...shards];
 }
 
 /** The platform's expected jobs present once and successful; a shard that failed when none should run is red too. */
@@ -111,7 +110,7 @@ function main(argumentsList: readonly string[]): number {
       if (expectedJobNames(parsed.value.os, parsed.value.event).length === 0) {
         reporter.summary(`## test (${parsed.value.os}): no suites run for ${parsed.value.event}; the desktop suites run on main`);
       } else {
-        reporter.summary(`## test (${parsed.value.os}): the static checks and all ${CHECK_SHARD_COUNT} shards passed`);
+        reporter.summary(`## test (${parsed.value.os}): the expected checks and all ${CHECK_SHARD_COUNT} shards passed`);
       }
       return 0;
     case 'red':

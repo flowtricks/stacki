@@ -17,8 +17,6 @@ import {
   REQUIRED_CHECK_JOBS,
   shardJobName,
   shardOperatingSystemsFor,
-  STATIC_CHECK_OPERATING_SYSTEMS,
-  staticJobName,
   STUDIO_OPERATING_SYSTEMS,
   studioJobName,
 } from '../../../scripts/release/releaseStatus.mts';
@@ -246,21 +244,19 @@ test('check.yml: the shard matrix is the count the release scripts expect, under
   assert.deepEqual(pullRequestList, [...shardOperatingSystemsFor('pull_request')], 'a pull request runs Linux and Windows (D4)');
   assert.deepEqual(pushList, [...shardOperatingSystemsFor('push')], 'a push to main runs every platform');
   assert.equal(String(shard['name']).replace('${{ matrix.os }}', 'ubuntu-latest').replace('${{ matrix.shard }}', '2'), shardJobName('ubuntu-latest', 2));
-  const checks = asNode(check['static'], 'static');
-  assert.equal(String(checks['name']).replace('${{ matrix.os }}', 'ubuntu-latest'), staticJobName('ubuntu-latest'));
-  assert.deepEqual(
-    asNode(asNode(checks['strategy'], 'strategy')['matrix'], 'matrix')['os'],
-    [...STATIC_CHECK_OPERATING_SYSTEMS],
-    'static checks on Linux only',
+  assert.equal(check['static'], undefined, 'the desktop checks live in the policy job (F4)');
+  const policyJob = asNode(check['policy'], 'policy');
+  assert.ok(
+    steps(policyJob).some((step) => String(step['run'] ?? '').endsWith('npm test -- --checks=desktop')),
+    'the desktop gate runs in policy',
   );
-  assert.ok(steps(checks).some((step) => String(step['run'] ?? '').endsWith('npm test -- --checks=desktop')));
   const studio = asNode(check['studio'], 'studio');
   assert.equal(String(studio['name']).replace('${{ matrix.os }}', 'windows-latest'), studioJobName('windows-latest'));
   assert.deepEqual(asNode(asNode(studio['strategy'], 'strategy')['matrix'], 'matrix')['os'], [...STUDIO_OPERATING_SYSTEMS], 'Studio verify on Linux and Windows only (D3)');
   assert.ok(steps(studio).some((step) => String(step['run'] ?? '').endsWith('npm test -- --checks=studio')));
   assert.ok(Number(studio['timeout-minutes']) >= 25, 'Studio verify has room above its 25-minute gate limit');
   const aggregate = asNode(check['test'], 'test');
-  assert.deepEqual(aggregate['needs'], ['static', 'studio', 'shard'], 'the aggregate waits for the checks and every shard');
+  assert.deepEqual(aggregate['needs'], ['studio', 'shard'], 'the aggregate waits for Studio and every shard; the desktop checks are the policy job');
   assert.equal(aggregate['name'], 'test (${{ matrix.os }})');
   assert.equal(aggregate['if'], '${{ !cancelled() }}');
   assert.deepEqual(asNode(asNode(aggregate['strategy'], 'strategy')['matrix'], 'matrix')['os'], [...CHECK_OPERATING_SYSTEMS]);
@@ -269,6 +265,15 @@ test('check.yml: the shard matrix is the count the release scripts expect, under
     steps(aggregate).some((step) => String(step['run'] ?? '').includes('--event=${{ github.event_name }}')),
     'the platform aggregate is told which event it is judging',
   );
+  for (const name of ['policy', 'studio', 'shard']) {
+    const setup = steps(asNode(check[name], name)).find((step) => String(step['uses'] ?? '').startsWith('actions/setup-node@'));
+    assert.ok(setup !== undefined, `${name}: setup-node is present`);
+    const options = asNode(setup['with'], 'with');
+    assert.equal(options['cache'], 'npm', `${name}: the npm cache is on`);
+    const lockfiles = String(options['cache-dependency-path']);
+    assert.match(lockfiles, /package-lock\.json/, `${name}: the root lockfile is hashed`);
+    assert.match(lockfiles, /studio\/package-lock\.json/, `${name}: the studio lockfile is hashed too (F6)`);
+  }
   const shardRuns = steps(shard).map((step) => String(step['run'] ?? ''));
   assert.ok(shardRuns.some((run) => run.endsWith('npm test -- --shard=${{ matrix.shard }}/4')));
   assert.equal(CHECK_SHARD_COUNT, 4, 'the `/4` in check.yml and this count change together');
