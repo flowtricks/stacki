@@ -2,7 +2,7 @@
 
 **Status: temporary operating brief. Delete when wave 1 is green.**
 
-Read these first, in order: this page, then `README.md` (scope), `dx-plan.md` (order and acceptance), `dx-review.md` (evidence), `dx-decisions.md` (open calls), `corrections.md` (what “done” means).
+Read these first, in order: this page, then `README.md` (scope), `tracker.md` (state), `dx-plan.md` (order and acceptance), `dx-review.md` (evidence), `dx-decisions.md` (open calls), `corrections.md` (what “done” means).
 
 ## State
 

@@ -1,6 +1,6 @@
 # Verification: lean plan
 
-**Status: proposal, nothing here is built.** Cut down from cusable's original package so it never makes
+**Status: in progress; [tracker.md](./tracker.md) holds what is done and what is next.** Cut down from cusable's original package so it never makes
 a change slower to write, review or release. Ground rule: **no new required step for a contributor, and no
 new blocking CI job.** Anything below that would block a pull request or add paperwork stays out until it
 has run as report-only and proved it saves time.
@@ -24,6 +24,7 @@ The lean plan is the scope. These pages hold the evidence, the order and the led
 | [dx-plan.md](./dx-plan.md) | In what order do we build it, what ships together, and what measurement closes each wave? |
 | [dx-decisions.md](./dx-decisions.md) | Which option wins for each open call, on what criteria, and what would reverse it? |
 | [corrections.md](./corrections.md) | Which repeating mistake now has a mechanism, and what copies are left to delete? |
+| [tracker.md](./tracker.md) | What is done, what is blocked and why, and what evidence each item has? |
 
 `dx-plan.md` governs the execution order. It puts A0 first because the claim in Removed that
 `AGENTS.md` already protects the gate files does not hold for whole-tree commands (`dx-review.md`, M6);
@@ -31,7 +32,7 @@ the guard is fixed before anything that removes a check.
 
 The tables above keep one amendment. The timer row's own condition — reopen one if a specific bug class
 keeps escaping — is met: `corrections.md` C-03 reopens the timer **freeze**, an expiring allowlist of the
-565 existing sites with no new ones in `src/features/**` and `src/app/**`. The scheduler port stays declined.
+existing sites (248 measured in `src/features/**` and `src/app/**`) with no new ones. The scheduler port stays declined.
 
 ## Kept (each one saves time or is free)
 
