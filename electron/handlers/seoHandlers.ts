@@ -8,6 +8,7 @@ import { assert } from '../../shared/core/assert';
 import { ensureToolPath } from '../lib/nodeTools';
 import { writeProjectFile } from '../project/seo/seoFiles';
 import { installPackage } from '../project/seo/seoInstall';
+import { trackInstall } from '../preview/installActivity';
 import { projectFilePort, SeoService } from '../project/seo/seoService';
 import { runCreateCommand } from '../project/starter';
 import type { MainHost } from './mainHost';
@@ -28,11 +29,13 @@ export function registerSeoHandlers(host: Host): void {
       },
     }),
     install: (root, name) =>
-      installPackage(root, name, (program, args, cwd, timeoutMs) => {
-        // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
-        ensureToolPath();
-        return runCreateCommand(program, args, cwd, undefined, { timeoutMs });
-      }),
+      trackInstall(() =>
+        installPackage(root, name, (program, args, cwd, timeoutMs) => {
+          // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
+          ensureToolPath();
+          return runCreateCommand(program, args, cwd, undefined, { timeoutMs });
+        }),
+      ),
   });
   // The canonical project, checked to be the one the app has open.
   const root = (projectPath: string): string => {
