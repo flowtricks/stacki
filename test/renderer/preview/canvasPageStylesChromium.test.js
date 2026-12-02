@@ -101,7 +101,7 @@ import { contextVariablesCss, duplicateSheetScript } from ${JSON.stringify(repoP
 window.readContext = (instance) => {
   // Through structured data, as postMessage carries it, then the editor's parser.
   const context = parseCanvasPageContext(JSON.parse(JSON.stringify(pageContext(document, instance))));
-  return context === undefined ? undefined : { context, variablesCss: contextVariablesCss(context.variables), duplicate: duplicateSheetScript() };
+  return context === undefined ? undefined : { context, variablesCss: contextVariablesCss(context.variables, []), duplicate: duplicateSheetScript() };
 };
 `;
 

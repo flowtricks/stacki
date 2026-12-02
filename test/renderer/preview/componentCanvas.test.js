@@ -725,7 +725,40 @@ test('the page the canvas was opened from gives its <html>, <body>, styles, shee
 
 test('the wrapper rule refuses a property or value the parser would have refused', () => {
   const markup = loadRenderer('src/features/preview/componentCanvas/canvasContextMarkup.ts');
-  assert.equal(markup.contextVariablesCss({}), '', 'nothing to carry, no rule');
-  assert.throws(() => markup.contextVariablesCss({ display: 'none' }), /plain name/);
-  assert.throws(() => markup.contextVariablesCss({ '--a': 'red; } body { x' }), /one declaration/);
+  assert.equal(markup.contextVariablesCss({}, []), '', 'nothing to carry, no rule');
+  assert.throws(() => markup.contextVariablesCss({ display: 'none' }, []), /plain name/);
+  assert.throws(() => markup.contextVariablesCss({ '--a': 'red; } body { x' }, []), /one declaration/);
+  assert.throws(() => markup.contextVariablesCss({ display: 'none' }, ['theme-dark']), /plain name/, 'refused with root classes too');
+});
+
+// The owner's report: theme-dark on the canvas root, and the frames still drawn in the light theme of the section the
+// component sat in on its page. That section's values were written on every frame, and a value set on an element beats
+// one inherited from the root, so no class on the root could reach them. With a root class they are the root's
+// defaults, in the canvas's own (weakest) layer; without one they stay on the frames, as the page draws them.
+test('a class on the canvas root outranks what a wrapper gave the component on its page', () => {
+  const markup = loadRenderer('src/features/preview/componentCanvas/canvasContextMarkup.ts');
+  const light = { '--text': '#1f1d1e', '--background': '#d9d9d9', color: 'rgb(31, 29, 30)', 'font-size': '20px' };
+  assert.equal(
+    markup.contextVariablesCss(light, []),
+    'stacki-frame[data-frame] { --text: #1f1d1e; --background: #d9d9d9; color: rgb(31, 29, 30); font-size: 20px; }',
+    'no root class: on each frame, as the page gives them',
+  );
+  const themed = markup.contextVariablesCss(light, ['theme-dark']);
+  assert.equal(
+    themed,
+    '@layer stacki-canvas { html { --text: #1f1d1e; --background: #d9d9d9; } html > body { color: rgb(31, 29, 30); font-size: 20px; } }',
+    'a root class: the root’s defaults, custom properties on <html>, text properties on <body>',
+  );
+  assert.ok(!themed.includes('stacki-frame'), 'nothing is written on a frame, so the root’s theme reaches it');
+  assert.match(chrome.chromeStyles('dark'), /^@layer stacki-canvas \{/, 'the same layer as the chrome, declared first: the weakest');
+  assert.equal(markup.contextVariablesCss({ '--text': '#000' }, ['u-wide']), '@layer stacki-canvas { html { --text: #000; } }', 'an empty group is left out');
+  assert.equal(markup.contextVariablesCss({ color: 'red' }, ['u-wide']), '@layer stacki-canvas { html > body { color: red; } }');
+  assert.equal(markup.contextVariablesCss({}, ['theme-dark']), '', 'nothing to carry, no rule');
+  // The page writes the one that matches its root's classes.
+  const layout = model.buildCanvasLayout(button, undefined);
+  const context = { html: {}, body: {}, inlineStyles: [], sheets: [], definitions: [], scripts: [], variables: light };
+  const written = (rootClasses) => JSON.parse(/const contextVariables = (.*);\n/.exec(pageOf(layout, { context, rootClasses }))[1]);
+  assert.equal(written(['theme-dark']), themed);
+  assert.equal(written([]), markup.contextVariablesCss(light, []));
+  assert.equal(written(undefined), markup.contextVariablesCss(light, []), 'no root classes given: none');
 });

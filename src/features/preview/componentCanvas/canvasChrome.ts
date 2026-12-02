@@ -65,8 +65,11 @@ const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sa
 const HEADING_FONT = `600 13px/${String(CHROME_LIMITS.headingHeightPx)}px`;
 const SUBHEADING_FONT = `500 13px/${String(CHROME_LIMITS.headingHeightPx)}px`;
 
-/** The cascade layer the canvas's own rules are in (chromeStyles). */
-const CHROME_LAYER = 'stacki-canvas';
+/**
+ * The cascade layer the canvas's own rules are in (chromeStyles). Declared first, so for normal declarations it is the
+ * weakest: a value the canvas gives there is a default any rule of the site's overrides (canvasContextMarkup.ts).
+ */
+export const CHROME_LAYER = 'stacki-canvas';
 
 /** The message the page and the editor exchange; `canvas` names the page, so a stale page's messages are ignored. */
 export const CANVAS_MESSAGE = 'stacki:component-canvas';
