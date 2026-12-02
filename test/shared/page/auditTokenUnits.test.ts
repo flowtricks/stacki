@@ -21,11 +21,13 @@ import {
   unitGroupOf,
   withUnitGroup,
 } from '#dist/shared/properties/auditIgnores.js';
+import type { AuditTokenSettings } from '#dist/shared/properties/auditIgnores.js';
 import { auditFile } from '#dist/shared/page/auditStatic.js';
 import { parsePage } from '#dist/electron/parse/astroParser.js';
 import { parsePageResult } from '#dist/shared/page/pageNode.js';
 
-const rules = DEFAULT_TOKEN_SETTINGS;
+// Every unit flagged: what a project gets with Flag em turned on. The default (em allowed) is pinned in its own test.
+const rules: AuditTokenSettings = { ...DEFAULT_TOKEN_SETTINGS, allowedUnits: [] };
 const kinds = (css: string, settings = rules) => lintCss(css, settings).map((issue) => `${issue.kind}:${issue.token}`);
 // A field of a value read back from JSON or the parser, without trusting its shape.
 const field = (value: unknown, key: string): unknown => (typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined);
@@ -33,7 +35,8 @@ const withEm = { ...rules, allowedUnits: ['em'] as const };
 
 test('an allowed unit is fine on every property; other units still flag, token by token', () => {
   const select = '.form-select_field { padding-inline-end: 3em; gap: 0.5em; margin: 2em 12px; }';
-  assert.deepEqual(kinds(select), ['token-value:3em', 'token-value:0.5em', 'token-value:2em', 'token-value:12px'], 'em is flagged by default, as before');
+  assert.deepEqual(kinds(select), ['token-value:3em', 'token-value:0.5em', 'token-value:2em', 'token-value:12px'], 'with Flag em on, em is flagged');
+  assert.deepEqual(kinds(select, DEFAULT_TOKEN_SETTINGS), ['token-value:12px'], 'by default em is fine as written');
   assert.deepEqual(kinds(select, withEm), ['token-value:12px']);
   assert.deepEqual(kinds('.a { margin: calc(1em + 2px); padding: calc(2.75rem - var(--x)); }', withEm), ['token-value:2px', 'token-value:2.75rem']);
   assert.deepEqual(kinds('.a { padding: -1em; gap: 1EM; }', withEm), [], 'negative and upper-case em are em');
@@ -107,9 +110,14 @@ test('the unit groups: membership, allowing and flagging again, in a stable orde
 });
 
 test('audits.json: old files read as before, new fields read leniently and are written only when set', () => {
-  const old = parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], tokens: { px: true, allowed: ['0'] } }));
+  const old = parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], tokens: { px: false, allowed: ['0'] } }));
   assert.equal(old.tokens.sizes, false, 'an unset sizes reads as off');
-  assert.deepEqual(old.tokens.allowedUnits, [], 'an unset allowedUnits allows none');
+  assert.deepEqual(old.tokens.allowedUnits, ['em'], 'an unset allowedUnits reads as the default: em allowed');
+  assert.equal(old.tokens.px, false, 'the other saved rules are kept as written');
+  assert.deepEqual(old.tokens.allowed, ['0']);
+  assert.deepEqual(parseAuditIgnoresSource(undefined).tokens.allowedUnits, ['em'], 'no file: em allowed');
+  const flagged = parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], tokens: { allowedUnits: [] } }));
+  assert.deepEqual(flagged.tokens.allowedUnits, [], 'a saved empty list wins over the default: em is flagged');
   const loose = parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], tokens: { allowedUnits: ['EM', 'px', 'rem', 'furlong', 'em', '%'] } }));
   assert.deepEqual(loose.tokens.allowedUnits, ['em', '%'], 'case and repeats do not matter; unknown units, px and rem are dropped');
   assert.throws(() => parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], tokens: { allowedUnits: 'em' } })), /allowedUnits: expected an array/);
@@ -118,12 +126,16 @@ test('audits.json: old files read as before, new fields read leniently and are w
   const base = parseAuditIgnoresSource(undefined);
   assert.equal(serializeAuditIgnores(base).includes('tokens'), false, 'defaults write nothing');
   const offOnly = serializeAuditIgnores({ ...base, tokens: { ...base.tokens, px: false } });
-  assert.equal(offOnly.includes('allowedUnits'), false, 'an empty list is left out, so an older Stacki still reads the file');
+  assert.equal(offOnly.includes('allowedUnits'), false, 'the default list is left out, so an older Stacki still reads the file');
+  const emOn = { ...base, tokens: withUnitGroup(base.tokens, 'em', 'flagged') };
+  const emOnText = serializeAuditIgnores(emOn);
+  assert.deepEqual(field(field(JSON.parse(emOnText), 'tokens'), 'allowedUnits'), [], 'Flag em on is written as an empty list');
+  assert.deepEqual(parseAuditIgnoresSource(emOnText).tokens.allowedUnits, [], 'and reads back flagged, not as the default');
   assert.equal(offOnly.includes('sizes'), false, 'sizes off is left out');
-  const set = { ...base, tokens: { ...withUnitGroup(base.tokens, 'em', 'allowed'), sizes: true } };
+  const set = { ...base, tokens: { ...withUnitGroup(base.tokens, 'percent', 'allowed'), sizes: true } };
   const written = serializeAuditIgnores(set);
   const tokens: unknown = field(JSON.parse(written), 'tokens');
-  assert.deepEqual(field(tokens, 'allowedUnits'), ['em']);
+  assert.deepEqual(field(tokens, 'allowedUnits'), ['em', '%']);
   assert.equal(field(tokens, 'sizes'), true);
   assert.deepEqual(parseAuditIgnoresSource(written).tokens, set.tokens, 'what is written reads back');
 });

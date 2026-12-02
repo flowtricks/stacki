@@ -15,13 +15,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankVariables, lintCss, tokenVariables, variablesFor } from '#dist/shared/page/auditTokens.js';
 import { DEFAULT_PLACEHOLDERS, DEFAULT_TOKEN_SETTINGS } from '#dist/shared/properties/auditIgnores.js';
+import type { AuditTokenSettings } from '#dist/shared/properties/auditIgnores.js';
 import { auditFile, placeholderImage, placeholderPhrase } from '#dist/shared/page/auditStatic.js';
 import { auditSite } from '#dist/shared/page/auditSite.js';
 import { parseMeasurement, performanceFindings, performanceScore } from '#dist/shared/page/auditPerformance.js';
 import { parsePage } from '#dist/electron/parse/astroParser.js';
 import { parsePageResult } from '#dist/shared/page/pageNode.js';
 
-const rules = DEFAULT_TOKEN_SETTINGS;
+// Every unit flagged (Flag em on), so em cases read as raw values; em is allowed by default (auditTokenUnits.test.ts).
+const rules: AuditTokenSettings = { ...DEFAULT_TOKEN_SETTINGS, allowedUnits: [] };
 const kinds = (css: string, settings = rules) => lintCss(css, settings).map((issue) => `${issue.kind}:${issue.token}`);
 
 test('raw colours and sizes are flagged; variables, definitions, keywords and zeros are not', () => {

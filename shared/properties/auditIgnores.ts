@@ -88,7 +88,8 @@ export interface AuditTokenSettings {
   readonly allowed: readonly string[];
   /**
    * Units whose raw values are fine as written on every property (`padding-inline-end: 3em`), from AUDIT_ALLOWABLE_UNITS.
-   * Absent in the file reads as none, which is how audits behaved before the list existed: every unit is flagged.
+   * Absent in the file reads as the default, `["em"]`: em follows the font size, so it is fine without a variable unless the
+   * project turns Flag em on, which writes the list explicitly (an empty list flags every unit).
    */
   readonly allowedUnits: readonly AuditAllowableUnit[];
 }
@@ -166,7 +167,8 @@ export const DEFAULT_TOKEN_SETTINGS: AuditTokenSettings = {
   remOutsideVariables: false,
   sizes: false,
   allowed: ['0', 'auto', 'inherit', 'initial', 'unset', 'currentcolor', 'transparent', 'none', 'normal', '100%'],
-  allowedUnits: [],
+  // The em unit is relative to the font size by design (Lumos pads with it), so it is fine as written unless the project says otherwise.
+  allowedUnits: ['em'],
 };
 
 export const DEFAULT_PLACEHOLDERS: readonly string[] = [
@@ -452,13 +454,16 @@ function reasonField(reason: string | undefined): { readonly reason?: string } {
   return reason === undefined ? {} : { reason };
 }
 
-// The token rules as written: `sizes` off and an empty `allowedUnits` are left out (both read back as their defaults), so a
-// project that uses neither writes a file an older Stacki, whose parser does not know the fields, still reads.
+// The token rules as written: `sizes` off and `allowedUnits` at its default are left out (both read back as their defaults), so
+// a project that changes neither writes a file an older Stacki, whose parser does not know the fields, still reads. Any other
+// list is written as it is, an empty one included: an absent field reads as the default (em allowed), so "flag every unit"
+// must be said.
 function serializedTokens(
   tokens: AuditTokenSettings,
 ): Omit<AuditTokenSettings, 'allowedUnits' | 'sizes'> & { readonly sizes?: true; readonly allowedUnits?: readonly AuditAllowableUnit[] } {
   const { allowedUnits, sizes, ...rest } = tokens;
-  return { ...rest, ...(sizes ? { sizes: true } : {}), ...(allowedUnits.length === 0 ? {} : { allowedUnits }) };
+  const atDefault = JSON.stringify(allowedUnits) === JSON.stringify(DEFAULT_TOKEN_SETTINGS.allowedUnits);
+  return { ...rest, ...(sizes ? { sizes: true } : {}), ...(atDefault ? {} : { allowedUnits }) };
 }
 
 function serializedChecks(checks: Readonly<Record<string, AuditCheckSetting>>): Record<string, { enabled?: boolean; priority?: AuditSettingPriority }> {

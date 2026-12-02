@@ -1,7 +1,7 @@
 // Goal: Settings -> Audits -> Design tokens says what each unit switch does as it is set now, and the switch changes what the
-// audit reports. An On "Flag em" switch never sits beside words about Off (the owner read "Off: em values are fine" beside an
-// On switch and expected em to be fine); turning it off writes `allowedUnits: ["em"]` to `.stacki/audits.json`, hands the
-// saved file to the audit store and asks for a fresh run, and turning it on again removes the field.
+// audit reports. An On "Flag em" switch never sits beside words about Off. em is allowed by default (no file, or a file without
+// `allowedUnits`); turning Flag em on writes `allowedUnits: []`, hands the saved file to the audit store and asks for a fresh
+// run, and turning it off again removes the field. A saved choice wins over the default, and other saved rules are kept.
 // Method: bundle the real AuditsSettings with esbuild, mount it in jsdom over a fake main that holds the audit file in memory,
 // open the Design tokens section, read the em row's switch and description, click it, and read the file and the store.
 const test = require('node:test');
@@ -77,7 +77,7 @@ const rowState = () => {
       };
 };
 
-test('the em switch says what it does as set, and turning it off allows em in the file and the next audit', async () => {
+async function mountTokens() {
   const root = createRoot(document.getElementById('root'));
   await act(async () => root.render(React.createElement(settings.AuditsSettings, { projectPath: '/site' })));
   const tokens = await waitFor({
@@ -89,32 +89,52 @@ test('the em switch says what it does as set, and turning it off allows em in th
     until: (found) => found !== undefined,
   });
   await act(async () => tokens.click());
-  assert.deepEqual(rowState(), { checked: 'true', description: 'On: em values in the properties below need a variable' }, 'on by default, and said so');
+  return root;
+}
+const settledRow = (what, until) =>
+  waitFor({
+    what,
+    read: async () => {
+      await act(async () => undefined);
+      return rowState();
+    },
+    until,
+  });
+const OFF = 'Off: em values are fine without a variable';
+const ON = 'On: em values in the properties below need a variable';
+
+test('with no audit file em is allowed; turning Flag em on writes it and audits again, and off goes back to the default', async () => {
+  disk = undefined;
+  const root = await mountTokens();
+  assert.deepEqual(rowState(), { checked: 'false', description: OFF }, 'off by default, and said so');
 
   const requestBefore = settings.auditState().request;
   await act(async () => emRow().querySelector('[role="switch"]').click());
-  const off = await waitFor({
-    what: 'the em switch to turn off',
-    read: async () => {
-      await act(async () => undefined);
-      return rowState();
-    },
-    until: (state) => state?.checked === 'false',
-  });
-  assert.equal(off.description, 'Off: em values are fine without a variable');
-  assert.deepEqual(JSON.parse(disk).tokens.allowedUnits, ['em'], 'the project file allows em');
-  assert.deepEqual(settings.auditState().ignores.value.tokens.allowedUnits, ['em'], 'the audit store has the saved rules');
+  const on = await settledRow('the em switch to turn on', (state) => state?.checked === 'true');
+  assert.equal(on.description, ON);
+  assert.deepEqual(JSON.parse(disk).tokens.allowedUnits, [], 'the project file says em is flagged');
+  assert.deepEqual(settings.auditState().ignores.value.tokens.allowedUnits, [], 'the audit store has the saved rules');
   assert.equal(settings.auditState().request, requestBefore + 1, 'the panel audits again');
 
   await act(async () => emRow().querySelector('[role="switch"]').click());
-  await waitFor({
-    what: 'the em switch to turn on again',
-    read: async () => {
-      await act(async () => undefined);
-      return rowState();
-    },
-    until: (state) => state?.checked === 'true' && state.description.startsWith('On:'),
-  });
+  await settledRow('the em switch to turn off again', (state) => state?.checked === 'false' && state.description === OFF);
   assert.equal(JSON.parse(disk).tokens, undefined, 'back at the defaults, the file says nothing about tokens');
+  await act(async () => root.unmount());
+});
+
+test('a saved choice wins over the default in either direction, and other saved rules are kept', async () => {
+  disk = `${JSON.stringify({ version: 2, ignored: [], tokens: { px: false, allowedUnits: [] } })}\n`;
+  let root = await mountTokens();
+  assert.deepEqual(rowState(), { checked: 'true', description: ON }, 'a saved empty list keeps em flagged');
+  await act(async () => root.unmount());
+
+  disk = `${JSON.stringify({ version: 2, ignored: [], tokens: { px: false } })}\n`;
+  root = await mountTokens();
+  assert.deepEqual(rowState(), { checked: 'false', description: OFF }, 'a file without the field gets the default');
+  await act(async () => emRow().querySelector('[role="switch"]').click());
+  await settledRow('the em switch to turn on', (state) => state?.checked === 'true');
+  const tokens = JSON.parse(disk).tokens;
+  assert.equal(tokens.px, false, 'the other saved rule is untouched');
+  assert.deepEqual(tokens.allowedUnits, []);
   await act(async () => root.unmount());
 });

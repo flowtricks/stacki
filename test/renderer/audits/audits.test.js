@@ -866,9 +866,11 @@ test('the category is a dropdown remembered per project, and code-style rules sh
 
 // Editing a raw value in the review window: the same fix pipeline writes the one token.
 const SHEET = '.button_wrap {\n  gap: 0.5em !important;\n  padding: 0.5em;\n}\n.card { gap: 0.5em; }\n';
+// By default em is allowed; this project turned Flag em on, so its em values are raw values to review.
+const FLAG_EM = { ...audits.EMPTY_AUDIT_IGNORES, tokens: { ...audits.EMPTY_AUDIT_IGNORES.tokens, allowedUnits: [] } };
 async function sheetFindings() {
   const report = await audits.runAudit(
-    { settings: audits.EMPTY_AUDIT_IGNORES, scope: 'site', projectPath: PROJECT, scan, open: undefined },
+    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
     io({ styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }], readStyle: async () => SHEET }),
   );
   return report.findings.filter((entry) => entry.css !== undefined && entry.css.token === '0.5em');
@@ -903,7 +905,7 @@ test('a raw value typed over in the review window changes only its token; !impor
 
 test("a stylesheet's Use variable fix carries its words by reference, as a style block's does, so they follow the language", async () => {
   const report = await audits.runAudit(
-    { settings: audits.EMPTY_AUDIT_IGNORES, scope: 'site', projectPath: PROJECT, scan, open: undefined },
+    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
     io({
       styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }],
       readStyle: async () => SHEET,

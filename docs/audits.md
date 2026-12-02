@@ -60,7 +60,10 @@ The ids, titles, priorities and reasons live in `shared/page/auditFindings.ts` (
 | Raw values that are fine | — | — |
 | Phrases | Copy that matches is placeholder text | — |
 
-Each unit switch's description says what it does as it is set now ("On: …" or "Off: …"). The panel's **Allow em values**
+**Defaults:** em is allowed (Flag em is Off); %, viewport units and ch/ex are flagged. A file without `allowedUnits` gets
+the default; Flag em On writes `allowedUnits: []`, which wins over it. Only a list equal to the default is left out of the file.
+
+Each unit switch's description says what it does as it is set now ("On: …" or "Off: …"). The panel's **Allow … values**
 (a Raw value rule's ⋯) writes the same `allowedUnits` field and offers Undo.
 
 ## When results refresh
