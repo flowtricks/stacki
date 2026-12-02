@@ -44,6 +44,12 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['gridBox', 'gridBox'],
     ['kanbanView', 'kanbanView'],
     ['spacer', 'spacer'],
+    // The object-fit and overflow: auto icons of the same table.
+    ['arrowsShow', 'arrowsShow'],
+    ['downsize', 'downsize'],
+    ['minimize', 'minimize'],
+    ['mouseScrollDown', 'mouseScrollDown'],
+    ['squarePlaceholder', 'squarePlaceholder'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];
