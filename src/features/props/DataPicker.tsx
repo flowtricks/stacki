@@ -3,11 +3,11 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
 import {
   BracesIcon,
   ChevronRightIcon,
   ChevronLeftIcon,
-  AstroIcon,
   CmsIcon,
   ElementComponentIcon,
   FileIcon,
@@ -678,7 +678,7 @@ function SectionIcon({ section }: { readonly section: string | undefined }) {
     return <ElementComponentIcon size={11} className="dp-section-icon" />;
   }
   if (section === 'collections') {
-    return <AstroIcon size={11} className="dp-section-icon" />;
+    return <ContentCollectionIcon size={11} className="dp-section-icon" />;
   }
   if (section === PROJECT_DATA_SECTION) {
     return <FileIcon size={11} className="dp-section-icon" />;

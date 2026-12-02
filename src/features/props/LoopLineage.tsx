@@ -9,7 +9,8 @@ import type { ReactNode } from 'react';
 import { readSymbol } from '../../ipc/bridge';
 import { TRACE_HOPS_MAX, traceFunction, type TraceStep } from '../../editor/loopTrace';
 import type { LoopValueOrigin } from '../../editor/loopQueryRead';
-import { AstroIcon, BracesIcon, CodeIcon, LayersIcon, SanityIcon } from '../../ui/Icons';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
+import { BracesIcon, CodeIcon, LayersIcon, SanityIcon } from '../../ui/Icons';
 import { assert } from '../../../shared/core/assert';
 import type { CatalogField, LoopCatalog } from './loopCatalog';
 import { titled } from './loopCatalog';
@@ -166,7 +167,7 @@ function LineageStep(props: {
       return (
         <div className="loop-lineage-collection">
           <LineageRow
-            icon={step.source.kind === 'sanity' ? <SanityIcon size={12} /> : <AstroIcon size={12} />}
+            icon={step.source.kind === 'sanity' ? <SanityIcon size={12} /> : <ContentCollectionIcon size={12} />}
             name={title}
             // i18n-ignore: Sanity is a brand name.
             detail={step.source.kind === 'sanity' ? 'Sanity' : translate('props.loop.lineage.contentCollection')}

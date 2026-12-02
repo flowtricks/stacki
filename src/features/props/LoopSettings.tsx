@@ -17,7 +17,8 @@ import type { DescribedTranslator } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { Described, Translator } from '../../../shared/properties/i18n/messageRef';
-import { AstroIcon, SanityIcon, CmsIcon, TextIcon } from '../../ui/Icons';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
+import { SanityIcon, CmsIcon, TextIcon } from '../../ui/Icons';
 import type { TreeNode } from '../../editor/dataSample';
 import { treeListFields } from './loopProjectData';
 import { assert } from '../../../shared/core/assert';
@@ -956,7 +957,7 @@ function fieldListIcon(list: FieldList | undefined): ReactNode {
   if (list === undefined) {
     return undefined;
   }
-  return list.source.kind === 'astro' ? <AstroIcon size={13} /> : <SanityIcon size={13} />;
+  return list.source.kind === 'astro' ? <ContentCollectionIcon size={13} /> : <SanityIcon size={13} />;
 }
 
 // "Campus › Pastors": the collection, then the list inside its items.
@@ -998,7 +999,7 @@ function sourceOptions(
       value: sourceKey(collection.source),
       label: collection.title,
       group: astro ? translate('props.loop.source.contentCollections') : sanityLabel,
-      groupIcon: astro ? <AstroIcon size={12} /> : <SanityIcon size={12} />,
+      groupIcon: astro ? <ContentCollectionIcon size={12} /> : <SanityIcon size={12} />,
       hint,
       icon: <CmsIcon size={13} />,
       dim: sanityMissing && !astro,
@@ -1061,7 +1062,7 @@ function currentOption(props: SourceRowProps, current: string, translate: Transl
       label: `${title} · ${props.data.trim()}`,
       group: translate('props.dataPicker.section.onPage'),
       hint: via,
-      icon: source.kind === 'sanity' ? <SanityIcon size={13} /> : <AstroIcon size={13} />,
+      icon: source.kind === 'sanity' ? <SanityIcon size={13} /> : <ContentCollectionIcon size={13} />,
     };
   }
   if (reading.kind === 'value') {

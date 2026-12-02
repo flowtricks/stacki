@@ -10,7 +10,8 @@ import { cmsTransport } from '../../ipc/editorEnvironment';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import './remoteCms.css';
-import { AstroIcon, ChevronRightIcon, CmsIcon, GearIcon, PlusIcon } from '../../ui/Icons';
+import { ContentCollectionIcon } from '../../ui/ElementIcons';
+import { ChevronRightIcon, CmsIcon, GearIcon, PlusIcon } from '../../ui/Icons';
 import { SanityTypeIcon } from './SanityTypeIcon';
 import { createContentCollection, remoteCollections, remoteDocuments } from '../../ipc/remoteSource';
 import { isAstroContent, type CmsSource } from '../../../shared/properties/astroContent';
@@ -215,7 +216,7 @@ function CreateCollectionRow(props: {
   return (
     <>
       <div className="cms-collection">
-        <AstroIcon size={14} />
+        <ContentCollectionIcon size={14} />
         <input
           autoFocus
           value={name}
@@ -241,7 +242,7 @@ function EmptyContent(props: { readonly onCreate: () => void }) {
   return (
     <div className="props-empty">
       <div className="cms-empty-icon" aria-hidden="true">
-        <AstroIcon size={24} />
+        <ContentCollectionIcon size={24} />
       </div>
       <h3 className="cms-empty-title">{translate('cmsRemote.collection.noneTitle')}</h3>
       <p>{translate('cmsRemote.collection.noneBody')}</p>

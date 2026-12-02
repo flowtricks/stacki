@@ -553,6 +553,14 @@ export function FileTypeIcon(props: { readonly name: string; readonly size?: num
   );
 }
 
+/**
+ * A content collection's mark: Astro's logo in the colour an `.astro` file wears, so a collection reads the same in the CMS
+ * list, its header, the connect dialog and the data pickers. It reuses the file-type drawing; nothing new is drawn.
+ */
+export function ContentCollectionIcon(props: { readonly size?: number; readonly className?: string | undefined }) {
+  return <FileTypeIcon name="content-collection.astro" size={props.size ?? 14} className={props.className} />;
+}
+
 function FileGlyphDrawing({ glyph, box }: { readonly glyph: FileGlyph; readonly box: number }) {
   if (glyph === 'astro') {
     return <AstroIcon size={Math.round(box * ASTRO_BOX_SHARE)} />;

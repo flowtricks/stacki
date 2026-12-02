@@ -8,7 +8,7 @@ import { collectionHasContent, collectionOf } from './cmsSchema';
 import { createCmsCollection } from './cmsPanelBridge';
 import { cmsCache, keptCmsConnections, readCmsCatalog } from './cmsCatalog';
 import { assert } from '../../../shared/core/assert';
-import { ChevronRightIcon, CmsIcon, FolderDefaultIcon, GearIcon, PlusIcon } from '../../ui/Icons';
+import { ChevronRightIcon, CmsIcon, FolderDefaultIcon, GearIcon, PagePanelIcon, PlusIcon } from '../../ui/Icons';
 import { listCmsConnections } from '../../ipc/cmsConnectionsBridge';
 import type { CmsConnection } from '../../../shared/properties/cmsConnections';
 import { ASTRO_CONTENT_ID, ASTRO_CONTENT_SOURCE, type CmsSource } from '../../../shared/properties/astroContent';
@@ -516,11 +516,22 @@ function GroupList({
           selected={group.items.some((item) => item.rel === selectedRel)}
           onClick={() => onOpen(group.key)}
           onSettings={group.kind === 'file' && onSettings !== undefined ? () => onSettings(group) : undefined}
-          icon={group.kind === 'file' ? <FileTypeIcon name={group.path} /> : <FolderDefaultIcon size={14} />}
+          icon={groupIcon(group)}
         />
       ))}
     </>
   );
+}
+
+// A page's data source wears the Pages icon (the rail's); any other file its type's, a folder its folder.
+function groupIcon(group: CollectionGroup): React.ReactNode {
+  if (group.kind === 'folder') {
+    return <FolderDefaultIcon size={14} />;
+  }
+  if (group.key.startsWith('pages/') && group.key.toLowerCase().endsWith('.astro')) {
+    return <PagePanelIcon size={14} />;
+  }
+  return <FileTypeIcon name={group.path} />;
 }
 
 function GroupRow({
