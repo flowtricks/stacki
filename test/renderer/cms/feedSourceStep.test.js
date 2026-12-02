@@ -226,10 +226,11 @@ test('the menu offers the feed beside the spreadsheet file, with its icon and on
   const rows = [...document.querySelectorAll('[role="menuitem"]')];
   assert.deepEqual(
     rows.map((row) => row.querySelector('.menu-label').textContent),
-    ['Collection', 'Spreadsheet file (CSV)', 'Blog or news feed (RSS)'],
+    ['Collection', 'Spreadsheet file (CSV)', 'Google Sheet or CSV link', 'API (JSON link)', 'Blog or news feed (RSS)'],
   );
-  assert.equal(rows[2].querySelector('.menu-description').textContent, 'Posts from any blog or news feed.');
-  assert.equal(rows[2].querySelector('svg')?.getAttribute('data-central-icon'), 'live-full');
+  const feed = rows[4];
+  assert.equal(feed.querySelector('.menu-description').textContent, 'Posts from any blog or news feed.');
+  assert.equal(feed.querySelector('svg')?.getAttribute('data-central-icon'), 'live-full');
 });
 
 test('a website address: its feed chosen, previewed as plain text, reviewed and added as one undo step', async (context) => {
@@ -308,16 +309,22 @@ test('the feed’s table header: Refresh with its last fetch in a tooltip, and t
         kind: 'read',
         reason: 'Rows come from a feed.',
         errored: false,
-        refresh: { projectPath: '/project', collection: 'news', kind: 'rss-feed', web: { url: 'https://news.example.com/feed.xml', fetchedAtMs } },
+        refresh: {
+          projectPath: '/project',
+          collection: 'news',
+          kind: 'rss-feed',
+          web: { url: 'https://news.example.com/feed.xml', fetchedAtMs, stale: false },
+        },
         items: 'view',
       },
     }),
   );
   const refresh = document.querySelector('.cms-source-refresh');
-  assert.match(refresh.title, /Updated 5 min ago/);
-  await click(document.querySelector('.cms-source-menu'));
+  assert.match(refresh.title, /Last fetched 5 min ago/);
+  // The menu every web kind shares: Open, the kind's change, Remove source…, in that order.
+  await click(document.querySelector('button[aria-haspopup="menu"].cms-source-refresh'));
   assert.deepEqual(
     [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent.trim()),
-    ['Open feed in browser', 'Replace link…', 'Remove source'],
+    ['Open feed in browser', 'Replace link…', 'Remove source…'],
   );
 });

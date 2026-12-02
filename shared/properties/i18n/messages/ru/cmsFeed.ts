@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'ID записи',
   'cmsFeed.idFrom.link': 'Ссылка на запись',
   'cmsFeed.idFrom.title': 'Заголовок записи',
@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.replace.action': 'Заменить',
   'cmsFeed.replace.title': 'Заменить ссылку на ленту',
   'cmsFeed.step.address': 'Адрес ленты или сайта',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'Лента',
   'cmsFeed.step.chooseTip': 'Лент на этом сайте: {count}. Выберите одну.',
   'cmsFeed.step.find': 'Найти ленту',

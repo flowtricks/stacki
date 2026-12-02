@@ -56,7 +56,7 @@ if (location.hash === '#table') {
     kind: 'read',
     reason: 'These rows come from the web. Change them where they live.',
     errored: false,
-    refresh: { projectPath: '/project', collection: 'locations', kind: 'sheet-link' },
+    refresh: { projectPath: '/project', collection: 'locations', kind: 'sheet-link', web: answers.web },
   };
   root.render(<div className="cms-view" style={{ width: 900, height: 360, display: 'flex', flexDirection: 'column' }}>{readOnlyTable(access, { calls: [] })}</div>);
 } else {
@@ -131,7 +131,14 @@ app.whenReady().then(async () => {
       kindBorder: kind.borderTopWidth + ' ' + kind.borderTopStyle, kindBackground: kind.backgroundColor,
       gutter: body.scrollbarGutter,
       paragraphs: document.querySelectorAll('.add-source-dialog p').length,
-      snapshotOn: document.querySelector('.sheet-snapshot [role="switch"]').getAttribute('aria-checked'),
+      snapshotOn: document.querySelector('.sheet-step .source-switch-row [role="switch"]').getAttribute('aria-checked'),
+      // The saved-copy row stays a flex row in the dialog: its label never sits against the switch.
+      snapshotGap: (() => {
+        const row = document.querySelector('.sheet-step .source-switch-row');
+        const label = row.querySelector('.ui-switch-row-label').getBoundingClientRect();
+        const knob = row.querySelector('[role="switch"]').getBoundingClientRect();
+        return { gap: Math.round(knob.left - label.right), display: getComputedStyle(row).display, rowWidth: Math.round(row.getBoundingClientRect().width) };
+      })(),
       primaryBackground: getComputedStyle(primary).backgroundColor,
       native: document.querySelectorAll('.add-source-dialog select').length,
     };
@@ -143,14 +150,14 @@ app.whenReady().then(async () => {
   await shot('sheet-review');
 
   await win.loadURL('file://' + path.join(__dirname, 'index.html') + '?case=' + Date.now() + '#table');
-  await drawn('the stale table', "document.querySelector('.sheet-stale-tag') !== null && document.querySelector('.cms-source-refresh.is-stale') !== null");
-  await hover('.sheet-stale-tag');
+  await drawn('the stale table', "document.querySelector('.cms-web-stale-tag') !== null && document.querySelector('.cms-source-refresh.is-stale') !== null");
+  await hover('.cms-web-stale-tag');
   await drawn('the stale tooltip', tipShown);
   out.table = await js(\`(() => {
-    const tag = getComputedStyle(document.querySelector('.sheet-stale-tag'));
+    const tag = getComputedStyle(document.querySelector('.cms-web-stale-tag'));
     const refresh = document.querySelector('.cms-source-refresh.is-stale');
     return {
-      tagText: document.querySelector('.sheet-stale-tag').firstChild.textContent,
+      tagText: document.querySelector('.cms-web-stale-tag').firstChild.textContent,
       tagBorder: tag.borderTopWidth + ' ' + tag.borderTopStyle, tagBackground: tag.backgroundColor,
       tip: document.querySelector('.rail-tooltip').textContent,
       refreshTitle: refresh.title, refreshWidth: refresh.getBoundingClientRect().width,
@@ -159,7 +166,7 @@ app.whenReady().then(async () => {
   })()\`);
   await shot('sheet-table-stale');
   win.webContents.sendInputEvent({ type: 'mouseMove', x: 5, y: 700 });
-  await js("document.querySelector('button[aria-label=\\"Sheet options\\"]').click()");
+  await js("document.querySelector('button[aria-label=\\"Source options\\"]').click()");
   await drawn('the sheet menu', "document.querySelectorAll('[role=\\"menuitem\\"]').length === 3");
   out.menu = await js("[...document.querySelectorAll('[role=\\"menuitem\\"] .menu-label')].map((l) => l.textContent)");
   await shot('sheet-table-menu');
@@ -221,6 +228,8 @@ test('the sheet link step, its review and a stale sheet table, in Chromium', ele
     start: { support: { kind: 'supported' }, rowOrder: false, config: { kind: 'ready', path: 'src/content.config.ts' }, files: [] },
     preview,
     plan,
+    // The listing's facts for the table header (webRefresh.ts on the host): last fetched 2 hours ago, failed since.
+    web: { url: preview.link.exportUrl, fetchedAtMs: Date.now() - 2 * 60 * 60_000, stale: true },
     status: {
       link: preview.link,
       fetchedAtMs: Date.now() - 2 * 60 * 60_000,
@@ -275,6 +284,9 @@ test('the sheet link step, its review and a stale sheet table, in Chromium', ele
   assert.match(String(step['gutter']), /stable/);
   assert.equal(step['paragraphs'], 0, 'nothing is appended as a paragraph');
   assert.equal(step['snapshotOn'], 'true');
+  const gap: unknown = step['snapshotGap'];
+  assert.equal(Reflect.get(Object(gap), 'display'), 'flex', 'the dialog’s label rule does not collapse the switch row');
+  assert.ok(Number(Reflect.get(Object(gap), 'gap')) >= 8, `the label keeps its distance from the switch: ${JSON.stringify(gap)}`);
   assert.equal(step['native'], 0, 'no native select');
   assert.deepEqual(Reflect.get(Object(result), 'review'), [
     'src/content.config.ts',
@@ -289,7 +301,7 @@ test('the sheet link step, its review and a stale sheet table, in Chromium', ele
   assert.match(String(table['refreshTitle']), /^Couldn’t update\. Showing data from 2 (h|hours) ago\.$/);
   assert.equal(Math.round(Number(table['refreshWidth'])), 28);
   assert.equal(table['paragraphs'], 0);
-  assert.deepEqual(Reflect.get(Object(result), 'menu'), ['Open in Google Sheets', 'Replace link…', 'Remove source']);
+  assert.deepEqual(Reflect.get(Object(result), 'menu'), ['Open in Google Sheets', 'Replace link…', 'Remove source…']);
   for (const shot of [Reflect.get(Object(result), 'shots')].flat()) {
     context.diagnostic(`screenshot ${String(shot)}`);
   }

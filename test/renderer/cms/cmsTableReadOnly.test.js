@@ -204,9 +204,13 @@ test('an API source’s Refresh is off where the window has no channel for it (S
   const { root } = await mount(READ('rest-api', 'These rows come from the web. Change them where they live.'));
   try {
     const refresh = document.querySelector('.cms-source-refresh');
-    assert.equal(refresh.getAttribute('title'), 'Not fetched yet. Refreshing an API source works in Stacki Desktop.');
+    // A disabled button takes no pointer, so its tooltip sits on the wrapper around it, never in its own title.
+    const anchor = refresh.closest('.tip-anchor');
+    const tip = document.getElementById(anchor?.getAttribute('aria-describedby') ?? '')?.textContent;
+    assert.equal(tip, 'Not fetched yet. Works in Stacki Desktop');
+    assert.equal(refresh.getAttribute('title'), null);
     assert.equal(refresh.disabled, true);
-    assert.equal(document.querySelector('.cms-source-more') === null, true, 'no Edit connection or Remove without the channel');
+    assert.equal(document.querySelector('button[aria-label="Source options"]') === null, true, 'no Edit connection or Remove without the channel');
   } finally {
     await act(async () => root.unmount());
   }

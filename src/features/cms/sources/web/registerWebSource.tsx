@@ -6,7 +6,7 @@ import { assert } from '../../../../../shared/core/assert';
 import type { CmsSourceKind } from '../../../../../shared/properties/cmsSources/sourceKinds';
 import { registerSourceStep, type KindStepProps } from '../addSource/sourceSteps';
 import type { RefreshTarget } from '../sourceRefresh';
-import { registerSourceTools } from '../SourceStatus';
+import { registerSourceTools } from '../sourceToolsRegistry';
 import { webSourceUnavailable, type WebSourceActions, type WebSourceKind } from './WebSourceMenu';
 import { WebSourceTools } from './WebSourceTools';
 

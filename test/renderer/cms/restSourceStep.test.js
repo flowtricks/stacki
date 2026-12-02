@@ -49,7 +49,9 @@ buildSync({
       "export { AddSourceDialog } from './src/features/cms/sources/addSource/AddSourceDialog';",
       // The app registers each kind's step where the CMS panel loads its menu.
       "export { registeredKinds } from './src/features/cms/sources/addSource/registeredSteps';",
-      "export { RestSourceMenu } from './src/features/cms/sources/rest/RestSourceMenu';",
+      // Every web kind's header menu is the shared one, filled with the kind's own rows.
+      "export { WebSourceMenu } from './src/features/cms/sources/web/WebSourceMenu';",
+      "export { REST_ACTIONS } from './src/features/cms/sources/rest/registerRestSource';",
       "export { SourceUndoContext } from './src/features/cms/sources/sourceUndo';",
       "export { subscribeErrorToasts } from './src/ui/errorNotices';",
       "export { setActualRole } from './src/lib/currentRole';",
@@ -98,7 +100,7 @@ window.HTMLDialogElement.prototype.close ??= function close() {
 const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
-const { AddSourceDialog, RestSourceMenu, SourceUndoContext, subscribeErrorToasts, setActualRole, ADMIN_VIEW } = require(output);
+const { AddSourceDialog, WebSourceMenu, REST_ACTIONS, SourceUndoContext, subscribeErrorToasts, setActualRole, ADMIN_VIEW } = require(output);
 
 const toasts = [];
 subscribeErrorToasts(
@@ -305,10 +307,10 @@ test('add an API with a key: sample, fields, review with a masked key, one undo 
   const headings = [...document.querySelectorAll('.rest-preview th .csv-preview-name')].map((cell) => cell.textContent);
   assert.deepEqual(headings, ['slug', 'title', 'price', 'photo', 'maker.name']);
   assert.ok(document.querySelector('.rest-preview th.is-address'), 'the suggested page address field is marked');
-  const snapshot = document.querySelector('.rest-snapshot [role="switch"]');
+  const snapshot = document.querySelector('.rest-step .source-switch-row [role="switch"]');
   assert.equal(snapshot.getAttribute('aria-checked'), 'false', 'with a key, no copy by default');
   assert.ok(
-    document.querySelector('.rest-snapshot .tip-anchor .info-hint-text')?.textContent.startsWith('Off because this API needs a key'),
+    document.querySelector('.rest-step .source-switch-row .tip-anchor .info-hint-text')?.textContent.startsWith('Off because this API needs a key'),
     'its reason is a tooltip',
   );
   assert.equal(document.querySelectorAll('.rest-step p').length, 0, 'no paragraph is appended under a control');
@@ -359,8 +361,10 @@ test('Edit connection shows the key only as saved, with Replace; Remove keeps th
   assert.equal(plan.ok, true, JSON.stringify(plan));
   const added = await rest({ projectPath, request: { operation: 'add', spec, revision: plan.value.revision, keyValue: KEY } });
   assert.equal(added.ok, true, JSON.stringify(added));
-  await render(React.createElement(RestSourceMenu, { projectPath, collection: 'products' }));
-  await click(document.querySelector('.cms-source-more button, button.cms-source-more, .cms-source-more'));
+  const web = { url: spec.url, fetchedAtMs: undefined, stale: false };
+  await render(React.createElement(WebSourceMenu, { projectPath, collection: 'products', web, actions: REST_ACTIONS }));
+  const menuButton = () => document.querySelector('button[aria-haspopup="menu"].cms-source-refresh');
+  await click(menuButton());
   await click(
     await waitFor(() => [...document.querySelectorAll('button, [role="menuitem"]')].find((row) => row.textContent.trim() === 'Edit connection…'), 'the menu'),
   );
@@ -375,7 +379,7 @@ test('Edit connection shows the key only as saved, with Replace; Remove keeps th
   assert.equal(pageWithoutKeyField().includes(KEY), false);
   await click(buttonNamed('Cancel'));
   // Remove: both choices start off, so the review touches neither .env nor a copy; asking adds the masked line.
-  await click(document.querySelector('.cms-source-more'));
+  await click(menuButton());
   await click(
     await waitFor(() => [...document.querySelectorAll('button, [role="menuitem"]')].find((row) => row.textContent.trim() === 'Remove source…'), 'the menu'),
   );

@@ -384,6 +384,6 @@ test('Studio’s server has no network: it lists the snapshot and refuses every 
     () => studio.feedRead({ kind: 'preview', preview: { url, idFrom: undefined } }),
     () => studio.feedEdit({ kind: 'refresh', collection: 'news' }),
   ]) {
-    assert.match(await refusal(run), /fetched in Stacki Desktop/);
+    assert.match(await refusal(run), /Works in Stacki Desktop/);
   }
 });

@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'ID postingan',
   'cmsFeed.idFrom.link': 'Tautan postingan',
   'cmsFeed.idFrom.title': 'Judul postingan',
@@ -29,8 +29,8 @@ export const messages = {
   'cmsFeed.replace.action': 'Ganti',
   'cmsFeed.replace.title': 'Ganti tautan feed',
   'cmsFeed.step.address': 'Alamat feed atau situs web',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
-  'cmsFeed.step.chooseFeed': 'Feed',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
+  'cmsFeed.step.chooseFeed': 'Feed', // same
   'cmsFeed.step.chooseTip': 'Situs web ini menawarkan {count} feed. Pilih salah satu.',
   'cmsFeed.step.find': 'Cari feed',
   'cmsFeed.step.idFrom': 'Alamat halaman dari',

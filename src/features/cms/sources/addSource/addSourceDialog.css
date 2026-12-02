@@ -207,7 +207,8 @@
   flex: 1;
   min-height: 30px;
 }
-/* Every source step's saved-copy switch (TippedSwitchRow.tsx): the label fills the row, the switch ends it. */
+/* Every source step's saved-copy switch (TippedSwitchRow.tsx): the label fills the row, the switch ends it. The
+   dialog's own label rule is beaten in styles.css (`.modal-body label.ui-switch-row`). */
 .source-switch-row {
   align-self: stretch;
   width: 100%;

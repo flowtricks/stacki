@@ -48,16 +48,10 @@
 }
 .rest-capped {
   display: inline-flex;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--orange);
   vertical-align: middle;
 }
-.cms-source-more {
-  display: inline-flex;
-}
-
-/* A dialog's own label rule would make this row a block; the tooltip's hidden text is a flex item too, so the switch
-   keeps the row's end by its own margin. */
 
 @media (max-width: 560px) {
   .rest-step .csv-options {

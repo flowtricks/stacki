@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'Yazı kimliği',
   'cmsFeed.idFrom.link': 'Yazı bağlantısı',
   'cmsFeed.idFrom.title': 'Yazı başlığı',
@@ -30,7 +30,7 @@ export const messages = {
   'cmsFeed.replace.action': 'Değiştir',
   'cmsFeed.replace.title': 'Akış bağlantısını değiştir',
   'cmsFeed.step.address': 'Akış veya web sitesi adresi',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'Akış',
   'cmsFeed.step.chooseTip': 'Bu web sitesi {count} akış sunuyor. Birini seçin.',
   'cmsFeed.step.find': 'Akışı bul',

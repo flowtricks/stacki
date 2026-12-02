@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'מזהה הפוסט',
   'cmsFeed.idFrom.link': 'קישור הפוסט',
   'cmsFeed.idFrom.title': 'כותרת הפוסט',
@@ -31,7 +31,7 @@ export const messages = {
   'cmsFeed.replace.action': 'החלפה',
   'cmsFeed.replace.title': 'החלפת קישור הפיד',
   'cmsFeed.step.address': 'כתובת הפיד או האתר',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'פיד',
   'cmsFeed.step.chooseTip': 'באתר הזה יש {count} פידים. בחרו אחד.',
   'cmsFeed.step.find': 'מציאת פיד',

@@ -2413,7 +2413,7 @@ Everything that fetches or touches a key's value uses its own channel, `cmsRest:
 No answer has a field that could hold a key. Fetches go through safeFetch (`docs/safe-fetch.md`, `reach:
 'public'`), same-host redirects only. The table lists a REST collection's rows from Stacki's cache
 (`.stacki/preview/sources/<collection>.json`), else the snapshot, read-only; its listing's `source` carries
-`fetchedAtMs` and `stale`. The Add source row, Edit connection and Remove source are offered only to a role with
+`web` (see "CMS sources: what every web kind shares" below). The Add source row, Edit connection and Remove source are offered only to a role with
 `settings:cms` (`cmsSources/sourcePermissions.ts`).
 
 ### CMS sources: a blog or news feed (RSS or Atom)
@@ -2442,8 +2442,25 @@ process passes a network (`ContentPreview.feedNetwork`); Studio's server refuses
 Refresh in words and lists the saved posts. A feed source's listing reads its rows from the committed
 snapshot (`src/data/<collection>.snapshot.json`) or Stacki's preview cache
 (`.stacki/preview/sources/<collection>.json`), parsed back with bounds, read-only; its `CollectionSource`
-carries `web: { url, fetchedAtMs }`. A read-only source's document opens with every field `readOnly: 'always'`.
+carries `web` (below). A read-only source's document opens with every field `readOnly: 'always'`.
 Permissions are the CSV source's. Details: `docs/cms-sources-feed.md`.
+
+### CMS sources: what every web kind shares
+
+A Google Sheet or CSV link, a REST API and a feed refresh, show their state and offer their menu the same way:
+
+- Listing: `CollectionSource.web` (`shared/properties/cmsSources/collectionSource.ts`) is
+  `{ url: string (https), fetchedAtMs: number | undefined, stale: boolean }` for every web kind and absent for the
+  others. The host reads it from each kind's own cache (`electron/content/sources/webRefresh.ts`
+  `webSourceInfoOf`): the sheet's state file, the REST cache's `failedAtMs`, the feed's rows file plus a failure
+  note (`.stacki/preview/sources/<collection>.refresh-failed.json`, removed after a Refresh that works).
+- Limit: one Refresh per source per 30 s (`WEB_REFRESH_LIMITS.refreshIntervalMsMin`, `claimRefreshTurn`), refused
+  with `cmsSources.refresh.tooSoon` whatever the kind; an add or an edit that fetches counts as the latest turn.
+- Panel: one Refresh path (`src/features/cms/sources/sourceRefresh.ts`), one header
+  (`sources/web/WebSourceTools.tsx`: the "Not updated" tag while stale, Refresh with "Last fetched …", the menu) and
+  one menu (`sources/web/WebSourceMenu.tsx`: Open, the kind's change, Remove source…). Where this window cannot
+  fetch (`canFetchWebSources` false in Studio; the REST channel missing) Refresh, the change and Remove are off and
+  the tooltip says `cmsSources.web.desktopOnly`; the Add source row is listed, off, with the same tooltip.
 
 ### EmDash
 

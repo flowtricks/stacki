@@ -9,7 +9,7 @@ import { useFormat, useTranslate } from '../../../../lib/i18n/useTranslate';
 import TipAnchor from '../../../../ui/TipAnchor';
 import { relativeTime } from '../../remoteTime';
 import type { RefreshTarget } from '../sourceRefresh';
-import { SourceRefreshButton, refreshTooltip } from '../SourceStatus';
+import { SourceRefreshButton, refreshTooltip } from '../SourceRefreshButton';
 import { useSourceRefresh } from '../useSourceRefresh';
 import { WebSourceMenu, webSourceUnavailable, type WebSourceActions } from './WebSourceMenu';
 import './webSource.css';

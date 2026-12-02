@@ -13,7 +13,7 @@ returns JSON". Guarded fetch: `docs/safe-fetch.md`.
 | Get sample | The host it read from (ASCII, so a lookalike name shows), the lists found (`data.items · 24 items`), the first items with one column per field: a switch to keep it, its type (Dropdown, starting on the guess), its key in code (tooltip) |
 | Choose | Page addresses from (fields that would leave gaps or repeat say so), collection name, **Save a copy in the project** |
 | Review changes | Every file as highlighted code; the key only as `STACKI_API_PRODUCTS=••••••••` |
-| Done | The table, read-only, with Refresh (tooltip: when it was fetched) and a menu: Edit connection…, Remove source… |
+| Done | The table, read-only, with Refresh (tooltip: when it was fetched) and the menu every web kind shares: Open link, Edit connection…, Remove source… |
 
 Errors are toasts; explanations are tooltips. Studio shows the rows from the saved copy; the menu row, Refresh,
 Edit connection and Remove are Desktop-only there, and their tooltips say so (plan decision 7).

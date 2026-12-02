@@ -5763,6 +5763,13 @@ body > .embed-editor_provenance {
   display: block;
   margin-bottom: 5px;
 }
+/* Beats `.modal-body label { display: block }`, which collapsed every SwitchRow in a dialog (Switch.tsx) and left
+   its label against the switch: the row stays the switch's own flex row, label first, switch at the end. */
+.modal-body label.ui-switch-row {
+  display: flex;
+  margin-bottom: 0;
+  font-size: 12px;
+}
 .modal-footer {
   padding: 12px 16px;
   display: flex;

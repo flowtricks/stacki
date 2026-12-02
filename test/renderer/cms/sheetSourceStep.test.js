@@ -84,6 +84,36 @@ const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
 const bundle = require(output);
+const { parseSheetLink } = require('#dist/shared/properties/cmsSources/sheet/sheetLink.js');
+
+// The same components as Studio builds them: its adapter says this window never fetches a web source. esbuild runs
+// plugins only in its asynchronous build, so the Studio bundle is made inside the test that needs it.
+async function studioBundle() {
+  const studioOutput = path.resolve('node_modules/.stacki-test/sheet-source-step-studio.cjs');
+  await require('esbuild').build({
+    stdin: { contents: "export { ReadOnlyTools } from './src/features/cms/sources/SourceStatus';", resolveDir: path.resolve('.'), loader: 'ts' },
+    outfile: studioOutput,
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    jsx: 'automatic',
+    loader: { '.css': 'empty' },
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'studio-environment',
+        setup(build) {
+          build.onLoad({ filter: /src[\\/]ipc[\\/]editorEnvironment\.ts$/ }, (args) => ({
+            contents: fs.readFileSync(args.path, 'utf8').replace('export const canFetchWebSources = true;', 'export const canFetchWebSources = false;'),
+            loader: 'ts',
+          }));
+        },
+      },
+    ],
+  });
+  return require(studioOutput);
+}
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd';
 const SHARE_LINK = `https://docs.google.com/spreadsheets/d/${ID}/edit?usp=sharing#gid=0`;
 const PRIVATE_LINK = `https://docs.google.com/spreadsheets/d/private${ID}/edit`;
@@ -314,10 +344,10 @@ test('a pasted Google link: preview, the saved copy, review as highlighted code,
   assert.ok(name);
   await type(name, 'locations');
   // The saved copy: on by default, its file in the tooltip.
-  const snapshot = document.querySelector('.sheet-snapshot');
+  const snapshot = document.querySelector('.sheet-step .source-switch-row');
   assert.ok(snapshot);
   assert.equal(snapshot.querySelector('[role="switch"]')?.getAttribute('aria-checked'), 'true');
-  assert.match(tipOf(snapshot) ?? '', /src\/data\/locations\.snapshot\.csv/);
+  assert.match(tipOf(snapshot.querySelector('.tip-anchor') ?? document.body) ?? '', /src\/data\/locations\.snapshot\.csv/);
   await click(buttonNamed('Review changes') ?? document.body);
   await waitFor(() => document.querySelector('.add-source-file'), 'the review');
   assert.deepEqual(
@@ -368,9 +398,13 @@ async function added(context, state) {
   await service.edit({ kind: 'add', spec, revision: plan.revision });
   return { projectPath, server };
 }
-function tools(projectPath) {
-  return React.createElement(bundle.ReadOnlyTools, {
-    access: { kind: 'read', reason: 'Rows come from a sheet.', errored: false, refresh: { projectPath, collection: 'locations', kind: 'sheet-link' } },
+// The header as the listing draws it: the source's address and its last fetch come with the rows (webRefresh.ts).
+function tools(projectPath, from = bundle) {
+  const link = parseSheetLink(SHARE_LINK);
+  assert.ok(link.ok);
+  const web = { url: link.value.exportUrl, fetchedAtMs: Date.now(), stale: false };
+  return React.createElement(from.ReadOnlyTools, {
+    access: { kind: 'read', reason: 'Rows come from a sheet.', errored: false, refresh: { projectPath, collection: 'locations', kind: 'sheet-link', web } },
   });
 }
 test('the table header: Refresh with its last fetch, a stale tag after a failure, and the sheet’s menu', async (context) => {
@@ -379,19 +413,19 @@ test('the table header: Refresh with its last fetch, a stale tag after a failure
   await render(tools(projectPath));
   const refresh = await waitFor(() => {
     const button = document.querySelector('.cms-source-refresh[aria-label^="Refresh"]');
-    return button?.getAttribute('title')?.startsWith('Updated') === true ? button : undefined;
+    return button?.getAttribute('title')?.startsWith('Last fetched') === true ? button : undefined;
   }, 'the Refresh tooltip');
-  assert.match(refresh.getAttribute('title') ?? '', /^Updated /);
-  assert.equal(document.querySelector('.sheet-stale-tag') === null, true, 'no stale tag while the rows are fresh');
+  assert.match(refresh.getAttribute('title') ?? '', /^Last fetched /);
+  assert.equal(document.querySelector('.cms-web-stale-tag') === null, true, 'no stale tag while the rows are fresh');
   // A failed attempt: a toast, the rows kept, and the quiet stale tag with its reason in a tooltip.
   state.up = false;
   await click(refresh);
-  await waitFor(() => document.querySelector('.sheet-stale-tag'), 'the stale tag');
+  await waitFor(() => document.querySelector('.cms-web-stale-tag'), 'the stale tag');
   assert.ok(
     toasts.some((toast) => /503/.test(toast)),
     toasts.join(' | '),
   );
-  const tag = document.querySelector('.sheet-stale-tag');
+  const tag = document.querySelector('.cms-web-stale-tag');
   assert.ok(tag?.textContent?.startsWith('Not updated'));
   assert.match(tipOf(tag ?? document.body) ?? '', /^Couldn’t update\. Showing data from /);
   assert.ok(document.querySelector('.cms-source-refresh.is-stale'), 'Refresh is tinted');
@@ -399,15 +433,16 @@ test('the table header: Refresh with its last fetch, a stale tag after a failure
   toasts.length = 0;
   await click(document.querySelector('.cms-source-refresh[aria-label^="Refresh"]') ?? document.body);
   await waitFor(() => toasts.length > 0, 'the rate limit toast');
-  assert.match(toasts[0] ?? '', /Try again in \d+ s\./);
-  // The sheet's menu: open it in Google Sheets (https, through the app's opener), replace the link, remove the source.
-  const more = document.querySelector('button[aria-label="Sheet options"]');
+  assert.match(toasts[0] ?? '', /Try again in \d+ seconds\./);
+  // The menu every web kind shares, with the sheet's rows: open it in Google Sheets (https, through the app's
+  // opener), replace the link, remove the source.
+  const more = document.querySelector('button[aria-label="Source options"]');
   assert.ok(more);
   await click(more);
   const rows = [...document.querySelectorAll('[role="menuitem"]')];
   assert.deepEqual(
     rows.map((row) => row.querySelector('.menu-label')?.textContent),
-    ['Open in Google Sheets', 'Replace link…', 'Remove source'],
+    ['Open in Google Sheets', 'Replace link…', 'Remove source…'],
   );
   await click(rows[0] ?? document.body);
   await waitFor(() => opened.length > 0, 'the browser to open');
@@ -421,10 +456,16 @@ test('the table header: Refresh with its last fetch, a stale tag after a failure
 test('Studio does not fetch: Refresh is off and its tooltip points to Stacki Desktop', async (context) => {
   const { projectPath } = await added(context, { up: true });
   host(projectPath, undefined);
-  await render(tools(projectPath));
+  await render(tools(projectPath, await studioBundle()));
   const off = await waitFor(() => document.querySelector('.cms-source-refresh[disabled]'), 'Refresh off');
   assert.equal(off.disabled, true);
   const anchor = off.closest('.tip-anchor');
   assert.ok(anchor);
-  assert.equal(tipOf(anchor), 'Refresh this sheet in Stacki Desktop. Showing the copy saved in your site.');
+  assert.match(tipOf(anchor) ?? '', /^Last fetched .*\. Works in Stacki Desktop$/);
+  // Studio changes no web source: the menu keeps only Open.
+  await click(document.querySelector('button[aria-label="Source options"]') ?? document.body);
+  assert.deepEqual(
+    [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.querySelector('.menu-label')?.textContent),
+    ['Open in Google Sheets'],
+  );
 });

@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': '文章 ID',
   'cmsFeed.idFrom.link': '文章链接',
   'cmsFeed.idFrom.title': '文章标题',
@@ -29,7 +29,7 @@ export const messages = {
   'cmsFeed.replace.action': '替换',
   'cmsFeed.replace.title': '替换订阅源链接',
   'cmsFeed.step.address': '订阅源或网站地址',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': '订阅源',
   'cmsFeed.step.chooseTip': '此网站提供 {count} 个订阅源。请选择一个。',
   'cmsFeed.step.find': '查找订阅源',

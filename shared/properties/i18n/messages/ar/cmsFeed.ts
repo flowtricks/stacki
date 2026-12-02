@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'معرّف المنشور',
   'cmsFeed.idFrom.link': 'رابط المنشور',
   'cmsFeed.idFrom.title': 'عنوان المنشور',
@@ -34,7 +34,7 @@ export const messages = {
   'cmsFeed.replace.action': 'استبدال',
   'cmsFeed.replace.title': 'استبدال رابط الموجز',
   'cmsFeed.step.address': 'عنوان الموجز أو الموقع',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'الموجز',
   'cmsFeed.step.chooseTip': 'يقدّم هذا الموقع {count} موجزات. اختر واحدًا.',
   'cmsFeed.step.find': 'البحث عن الموجز',

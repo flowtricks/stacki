@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': '投稿ID',
   'cmsFeed.idFrom.link': '投稿のリンク',
   'cmsFeed.idFrom.title': '投稿のタイトル',
@@ -29,7 +29,7 @@ export const messages = {
   'cmsFeed.replace.action': '置き換え',
   'cmsFeed.replace.title': 'フィードのリンクを置き換え',
   'cmsFeed.step.address': 'フィードまたはウェブサイトのアドレス',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'フィード',
   'cmsFeed.step.chooseTip': 'このウェブサイトには{count}件のフィードがあります。1つ選んでください。',
   'cmsFeed.step.find': 'フィードを探す',

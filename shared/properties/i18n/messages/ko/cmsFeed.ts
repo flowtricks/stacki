@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': '게시물 ID',
   'cmsFeed.idFrom.link': '게시물 링크',
   'cmsFeed.idFrom.title': '게시물 제목',
@@ -29,7 +29,7 @@ export const messages = {
   'cmsFeed.replace.action': '바꾸기',
   'cmsFeed.replace.title': '피드 링크 바꾸기',
   'cmsFeed.step.address': '피드 또는 웹사이트 주소',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': '피드',
   'cmsFeed.step.chooseTip': '이 웹사이트는 피드 {count}개를 제공합니다. 하나를 선택하세요.',
   'cmsFeed.step.find': '피드 찾기',

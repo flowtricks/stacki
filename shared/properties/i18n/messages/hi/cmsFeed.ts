@@ -3,9 +3,9 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/cmsFeed';
 
 export const messages = {
-  'cmsFeed.format.atom': 'Atom',
-  'cmsFeed.format.rdf': 'RSS 1.0',
-  'cmsFeed.format.rss': 'RSS',
+  'cmsFeed.format.atom': 'Atom', // same
+  'cmsFeed.format.rdf': 'RSS 1.0', // same
+  'cmsFeed.format.rss': 'RSS', // same
   'cmsFeed.idFrom.guid': 'पोस्ट आईडी',
   'cmsFeed.idFrom.link': 'पोस्ट का लिंक',
   'cmsFeed.idFrom.title': 'पोस्ट का शीर्षक',
@@ -30,7 +30,7 @@ export const messages = {
   'cmsFeed.replace.action': 'बदलें',
   'cmsFeed.replace.title': 'फ़ीड का लिंक बदलें',
   'cmsFeed.step.address': 'फ़ीड या वेबसाइट का पता',
-  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml',
+  'cmsFeed.step.addressPlaceholder': 'https://example.com/feed.xml', // same
   'cmsFeed.step.chooseFeed': 'फ़ीड',
   'cmsFeed.step.chooseTip': 'यह वेबसाइट {count} फ़ीड देती है। एक चुनें।',
   'cmsFeed.step.find': 'फ़ीड खोजें',
