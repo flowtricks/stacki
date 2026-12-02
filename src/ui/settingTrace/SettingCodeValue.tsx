@@ -1,0 +1,356 @@
+// A setting written as code, shown in a settings row's control place: the value it really has when that can be
+// known without running code (a literal, a list, an environment variable named with whether it is set), and under
+// it the trace, small chips that each open the file at the exact lines (`SITE_URL  src/consts.ts:3`). `{}` opens
+// astro.config at the setting's own lines, key through value. A literal found in a project file gets a pencil:
+// its new value is reviewed as the exact lines it swaps and saved as one undo step; nothing but that one token is
+// ever rewritten. What cannot be known says why in a tip. Rendered at once from what the screen already has ("Set
+// in code"), the trace fills in when it arrives: no spinner, no paragraph; failures are toasts.
+// Shared by Settings > Site, Config and Redirects; the trace comes from the app (SettingTraceContext), and where
+// there is none (Studio, a role without Code) the row opens the file as it always did.
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { assert } from '../../../shared/core/assert';
+import type {
+  LiteralPlan,
+  LiteralSite,
+  SettingTrace,
+  TraceErrorCode,
+  TraceHop,
+  TraceLiteral,
+  TracePath,
+  TraceReason,
+  TraceValue,
+} from '../../../shared/properties/settingTrace/settingTraceContract';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
+import { SettingTraceContext, SettingTraceStamp, type SettingTraceHost } from '../../lib/settingTraceHost';
+import { reportErrorToast } from '../errorNotices';
+import { BracesIcon, ChevronRightIcon, PencilIcon } from '../Icons';
+import Popup from '../Popup';
+import { SettingsIconAction, SettingsReadOnly } from '../settingsList/SettingsRowParts';
+import { ChangeReview } from '../settingsSource/ChangeReview';
+import { Skeleton, SkeletonRows } from '../Skeleton';
+import TipAnchor from '../TipAnchor';
+import './settingTrace.css';
+
+const REASON_KEYS: Readonly<Record<TraceReason, MessageKey>> = {
+  call: 'settingsSource.trace.reason.call',
+  computed: 'settingsSource.trace.reason.computed',
+  package: 'settingsSource.trace.reason.package',
+  'missing-file': 'settingsSource.trace.reason.missingFile',
+  'missing-name': 'settingsSource.trace.reason.missingName',
+  depth: 'settingsSource.trace.reason.depth',
+  cycle: 'settingsSource.trace.reason.cycle',
+  'too-large': 'settingsSource.trace.reason.tooLarge',
+  unreadable: 'settingsSource.trace.reason.unreadable',
+  unset: 'settingsSource.trace.reason.unset',
+};
+
+const ERROR_KEYS: Readonly<Record<TraceErrorCode, MessageKey>> = {
+  'needs-permission': 'settingsSource.trace.error.permission',
+  'not-found': 'settingsSource.trace.error.notFound',
+  changed: 'settingsSource.trace.error.changed',
+  invalid: 'settingsSource.trace.error.invalid',
+  'not-literal': 'settingsSource.trace.error.notLiteral',
+  unreadable: 'settingsSource.trace.error.unreadable',
+  filesystem: 'settingsSource.trace.error.filesystem',
+  'undo-gone': 'settingsSource.trace.error.undoGone',
+};
+
+function errorText(translate: Translator, code: TraceErrorCode): string {
+  return translate(ERROR_KEYS[code]);
+}
+
+export interface SettingCodeValueProps {
+  /** The setting's path in astro.config; undefined when it has none to trace. */
+  readonly path: TracePath | undefined;
+  /** What the screen shows before the trace arrives, and when it cannot say more. */
+  readonly fallback: ReactNode;
+  readonly tone: 'code' | 'quiet';
+  /** The screen's own "Open as code" label and way to the file; undefined where the role may not open code. */
+  readonly openLabel: string;
+  readonly openCode: (() => void) | undefined;
+  /** `row` when the row already has its own "Open as code" action, so the value shows no `{}` of its own. Default `value`. */
+  readonly openPlace?: 'value' | 'row';
+}
+
+type Edit =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'typing'; readonly text: string }
+  | {
+      readonly kind: 'review';
+      readonly request: { readonly site: LiteralSite; readonly value: TraceLiteral };
+      readonly plan: LiteralPlan | undefined;
+      readonly saving: boolean;
+    };
+
+/** The trace of `path`, read again when the screen's revision changes, the window returns, or a literal is changed. */
+function useTrace(host: SettingTraceHost | undefined, path: TracePath | undefined): { readonly trace: SettingTrace | undefined; readonly refresh: () => void } {
+  const stamp = useContext(SettingTraceStamp);
+  const [epoch, setEpoch] = useState(0);
+  const [trace, setTrace] = useState<SettingTrace | undefined>(undefined);
+  const key = path === undefined ? '' : path.join('.');
+  useEffect(() => (host === undefined ? undefined : host.watch(() => setEpoch((value) => value + 1))), [host]);
+  useEffect(() => {
+    if (host === undefined || path === undefined) {
+      setTrace(undefined);
+      return undefined;
+    }
+    let current = true;
+    void host.trace(path).then((reply) => {
+      if (current) {
+        setTrace(reply.ok ? reply.value : undefined);
+      }
+    });
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `path`, whose array is new on every render
+  }, [host, key, stamp, epoch]);
+  return { trace, refresh: () => setEpoch((value) => value + 1) };
+}
+
+function literalText(value: TraceLiteral): string {
+  return typeof value === 'string' ? value : String(value);
+}
+
+/** The value as the row shows it, and its tip; undefined when only the fallback can be shown. */
+function shownValue(translate: Translator, value: TraceValue): { readonly text: ReactNode; readonly tip: string; readonly tone: 'code' | 'quiet' } | undefined {
+  switch (value.kind) {
+    case 'literal':
+      return { text: literalText(value.value), tip: translate('settingsSource.trace.valueTip'), tone: 'code' };
+    case 'data':
+      return { text: value.summary, tip: translate('settingsSource.trace.valueTip'), tone: 'code' };
+    case 'env': {
+      let shown: string;
+      let tip: string;
+      if (!value.set) {
+        shown = translate('settingsSource.trace.envUnsetValue');
+        tip = translate('settingsSource.trace.envUnset', { name: value.name });
+      } else if (value.value === undefined) {
+        shown = translate('settingsSource.trace.envHidden');
+        tip = translate('settingsSource.trace.envMasked', { name: value.name });
+      } else {
+        shown = value.value;
+        tip = translate('settingsSource.trace.envSet', { name: value.name });
+      }
+      return {
+        text: (
+          <>
+            <span className="setting-trace-env">{value.name}</span> {shown}
+          </>
+        ),
+        tip,
+        tone: value.set ? 'code' : 'quiet',
+      };
+    }
+    case 'unresolved':
+      return undefined;
+    default: {
+      const exhaustive: never = value;
+      return exhaustive;
+    }
+  }
+}
+
+/** The chips that say where the value comes from: each followed name or key, with its file and line. */
+function shownHops(hops: readonly TraceHop[]): readonly TraceHop[] {
+  // An import only leads to the next file, which has its own chip; it is shown when the trace stops at it.
+  return hops.filter((hop, index) => hop.kind !== 'import' || index === hops.length - 1);
+}
+
+export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace }: SettingCodeValueProps) {
+  const translate = useTranslate();
+  const context = useContext(SettingTraceContext);
+  // The trace shows the project's code, so it is read only where the row may open code.
+  const host = openCode === undefined ? undefined : context;
+  const { trace, refresh } = useTrace(host, path);
+  const [edit, setEdit] = useState<Edit>({ kind: 'none' });
+  const open = (): void => {
+    if (host === undefined || trace === undefined) {
+      openCode?.();
+      return;
+    }
+    host.open(trace.file, trace.span === undefined ? undefined : { line: trace.span.line, lineLast: trace.span.lineLast });
+  };
+  const value = trace === undefined ? undefined : shownValue(translate, trace.value);
+  const reason = trace?.value.kind === 'unresolved' ? REASON_KEYS[trace.value.reason] : undefined;
+  const site = trace?.value.kind === 'literal' ? trace.value.site : undefined;
+  const literal = trace?.value.kind === 'literal' ? trace.value.value : undefined;
+  const propose = async (next: TraceLiteral): Promise<void> => {
+    assert(host !== undefined, 'A literal is changed through the host');
+    assert(site !== undefined, 'Only a literal with a site is changed');
+    const request = { site, value: next };
+    setEdit({ kind: 'review', request, plan: undefined, saving: false });
+    const plan = await host.preview(request);
+    if (!plan.ok) {
+      reportErrorToast(errorText(translate, plan.error.code));
+      setEdit({ kind: 'none' });
+      refresh();
+      return;
+    }
+    setEdit({ kind: 'review', request, plan: plan.value, saving: false });
+  };
+  const startEdit = (): void => {
+    assert(literal !== undefined, 'Only a literal is edited');
+    if (typeof literal === 'boolean') {
+      void propose(!literal);
+      return;
+    }
+    setEdit({ kind: 'typing', text: literalText(literal) });
+  };
+  const submit = (text: string): void => {
+    assert(literal !== undefined, 'Only a literal is edited');
+    if (typeof literal === 'number') {
+      const number = Number(text.trim());
+      if (text.trim().length === 0 || !Number.isFinite(number) || number < 0) {
+        reportErrorToast(translate('settingsSource.trace.numberInvalid'));
+        return;
+      }
+      void propose(number);
+      return;
+    }
+    void propose(text);
+  };
+  const save = async (): Promise<boolean> => {
+    assert(host !== undefined, 'A literal is saved through the host');
+    assert(edit.kind === 'review', 'Only a reviewed change is saved');
+    setEdit({ ...edit, saving: true });
+    const changed = await host.change(edit.request);
+    if (!changed.ok) {
+      reportErrorToast(errorText(translate, changed.error.code));
+      setEdit({ ...edit, saving: false });
+      refresh();
+      return false;
+    }
+    const token = changed.value.undo;
+    const file = edit.request.site.file;
+    if (token !== undefined) {
+      const run = async (direction: 'undo' | 'redo'): Promise<void> => {
+        const reverted = await host.revert({ token, direction });
+        if (!reverted.ok) {
+          reportErrorToast(errorText(translate, reverted.error.code));
+        }
+        refresh();
+      };
+      host.record({ label: translate('settingsSource.trace.undo', { file }), undo: () => run('undo'), redo: () => run('redo') });
+      host.notify(translate('settingsSource.trace.saved', { file }));
+    }
+    setEdit({ kind: 'none' });
+    refresh();
+    return true;
+  };
+  const hops = trace === undefined ? [] : shownHops(trace.hops);
+  const actions = (
+    <>
+      {site !== undefined && host !== undefined && edit.kind === 'none' && (
+        <SettingsIconAction label={translate('settingsSource.trace.edit')} icon={<PencilIcon size={12} />} presence="always" onClick={startEdit} />
+      )}
+      {openCode !== undefined && openPlace !== 'row' && (
+        <SettingsIconAction label={openLabel} icon={<BracesIcon size={12} />} presence="always" onClick={open} />
+      )}
+    </>
+  );
+  const box =
+    edit.kind === 'typing' ? (
+      <span className="settings-read-only setting-trace-edit" data-tone="code">
+        <input
+          className="setting-trace-input"
+          aria-label={translate('settingsSource.trace.editLabel')}
+          value={edit.text}
+          // A pencil press asks for typing: the field takes the focus it was opened for.
+          autoFocus
+          onChange={(event) => setEdit({ kind: 'typing', text: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              submit(edit.text);
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              setEdit({ kind: 'none' });
+            }
+          }}
+          onBlur={() => setEdit((current) => (current.kind === 'typing' ? { kind: 'none' } : current))}
+        />
+      </span>
+    ) : (
+      <SettingsReadOnly tone={value?.tone ?? tone} end={actions}>
+        {value === undefined ? (
+          reason === undefined ? (
+            fallback
+          ) : (
+            <TipAnchor text={translate(reason)}>
+              <span className="setting-trace-reason" tabIndex={0}>
+                {fallback}
+              </span>
+            </TipAnchor>
+          )
+        ) : (
+          <TipAnchor text={value.tip}>
+            <span className="setting-trace-value" tabIndex={0} data-trace-value="">
+              {value.text}
+            </span>
+          </TipAnchor>
+        )}
+      </SettingsReadOnly>
+    );
+  return (
+    <span className="setting-trace" data-setting-trace={path?.join('.') ?? ''}>
+      {box}
+      {hops.length > 0 && host !== undefined && (
+        <span className="setting-trace-hops" aria-label={translate('settingsSource.trace.from')}>
+          {hops.map((hop, index) => (
+            <span key={`${hop.span.file}:${hop.span.line}:${hop.label}`} className="setting-trace-step">
+              {index > 0 && <ChevronRightIcon size={10} className="setting-trace-arrow" />}
+              <TipAnchor text={translate('settingsSource.trace.chip', { file: hop.span.file, line: hop.span.line })}>
+                <button
+                  type="button"
+                  className="setting-trace-chip"
+                  data-trace-hop={hop.kind}
+                  onClick={() => host.open(hop.span.file, { line: hop.span.line, lineLast: hop.span.lineLast })}
+                >
+                  <span className="setting-trace-chip-name">{hop.label}</span>
+                  <span className="setting-trace-chip-place">
+                    {hop.span.file}:{hop.span.line}
+                  </span>
+                </button>
+              </TipAnchor>
+            </span>
+          ))}
+        </span>
+      )}
+      {edit.kind === 'review' && (
+        <Popup className="modal setting-trace-review" role="dialog" label={translate('settingsSource.trace.review')} onClose={() => setEdit({ kind: 'none' })}>
+          {({ close }) => (
+            <>
+              <div className="modal-header">{translate('settingsSource.trace.review')}</div>
+              <div className="modal-body setting-trace-review-body">
+                {edit.plan === undefined ? (
+                  <div aria-busy="true">
+                    <SkeletonRows count={4} row={(width) => <Skeleton width={`${width}%`} height="18px" />} />
+                  </div>
+                ) : (
+                  <ChangeReview changes={edit.plan.changes} />
+                )}
+              </div>
+              <div className="modal-footer">
+                <button type="button" onClick={close} disabled={edit.saving}>
+                  {translate('settingsSource.trace.cancel')}
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={edit.plan === undefined || edit.saving}
+                  // A saved change ends the review, which takes the dialog away.
+                  onClick={() => void save()}
+                >
+                  {translate('settingsSource.save')}
+                </button>
+              </div>
+            </>
+          )}
+        </Popup>
+      )}
+    </span>
+  );
+}

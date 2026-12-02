@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import type { ReadOnlySetting, SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
+import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
 import { BracesIcon } from '../../ui/Icons';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
 import { SettingsAction, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
@@ -104,9 +105,16 @@ export function SiteFacts({
     attributes: { 'data-fact': fact },
   });
   const env = state.envNames;
+  const openSetting = useOpenSetting();
+  // The environment schema's own lines in astro.config, not the top of the file.
   const openFile =
     openCode === undefined ? undefined : (
-      <SettingsIconAction label={translate('site.openCode')} icon={<BracesIcon size={12} />} presence="always" onClick={openCode} />
+      <SettingsIconAction
+        label={translate('site.openCode')}
+        icon={<BracesIcon size={12} />}
+        presence="always"
+        onClick={() => openSetting(['env', 'schema'], openCode)}
+      />
     );
   return (
     <>

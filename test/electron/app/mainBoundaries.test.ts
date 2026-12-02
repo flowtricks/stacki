@@ -167,7 +167,7 @@ test('the complete channel inventory matches real main and terminal registration
   // A loose font file's preview adds one (fonts:fileSample; electron/handlers/fontHandlers.ts), 402 in all.
   // The Config screen adds six (config: read, preview, change, revert, readSource and saveSource;
   // electron/handlers/configOptionsHandlers.ts), 408 in all.
-  assert.equal(harness.handlers.size, 408); // Design mode (experimental): docs/design-mode/REMOVE.md
+  assert.equal(harness.handlers.size, 412); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

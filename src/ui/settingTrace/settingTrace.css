@@ -1,0 +1,91 @@
+/* A setting written as code: its value in the control's place, and under it the chips that say where it comes from. Fills, never borders. */
+.setting-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.setting-trace-value,
+.setting-trace-reason {
+  display: inline;
+  outline: none;
+}
+.setting-trace-value:focus-visible,
+.setting-trace-reason:focus-visible {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.setting-trace-env {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-input);
+  color: var(--text);
+}
+.setting-trace-edit {
+  padding-inline: 3px;
+}
+.setting-trace-edit .setting-trace-input {
+  min-height: 22px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.setting-trace-hops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 3px;
+  min-width: 0;
+}
+.setting-trace-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.setting-trace-arrow {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+button.setting-trace-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 16px;
+}
+button.setting-trace-chip:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.setting-trace-chip-name {
+  font-family: var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.setting-trace-chip-place {
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.setting-trace-review {
+  width: min(560px, calc(100vw - 32px));
+}
+.setting-trace-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}

@@ -20,6 +20,10 @@ import ProjectSettingsPanel from '../../features/projectSettings/ProjectSettings
 import { AgentsSettings } from '../settings/AgentsSettings';
 import { SettingsRailRows } from '../SettingsRailRows';
 import type { RailPanelId } from '../railItems';
+import type { CodeReveal } from '../../lib/codeReveal';
+import { useMemo, useRef } from 'react';
+import { desktopSettingTraceHost } from '../../ipc/settingTraceBridge';
+import { SettingTraceContext, type SettingTraceHost } from '../../lib/settingTraceHost';
 
 export default function DesktopSettings({
   projectPath,
@@ -35,7 +39,7 @@ export default function DesktopSettings({
   /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
   readonly pages: SitemapPagesLink;
   /** Opens a project file in the code window (the Site and Redirects screens' "Open as code", the MCP header's file). */
-  readonly openFile?: ((file: string, at?: { readonly line: number }) => void) | undefined;
+  readonly openFile?: ((file: string, at?: CodeReveal) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
   readonly previewKey: string;
   /** Opens a project file (project-relative) in the Files panel. */
@@ -50,87 +54,116 @@ export default function DesktopSettings({
 }) {
   const role = useCurrentRole();
   const views = settingsViewsOf(role);
+  const traceHost = useSettingTraceHost(projectPath, can(role, 'code:edit') ? openFile : undefined, pushCommand, showToast);
   return (
-    <ProjectSettingsPanel
-      projectPath={projectPath}
-      openFile={can(role, 'code:edit') ? openFile : undefined}
-      views={views}
-      // Back closes the instruction opened from the list, as its own close button does: its edits are saved as it unmounts.
-      onLeaveView={(view) => {
-        if (view === 'instructions') {
-          selectInstruction(undefined);
-        }
-      }}
-      shortcuts={{
-        secrets: shortcutOf('secrets'),
-        mcp: shortcutOf('mcp'),
-        instructions: shortcutOf('instructions'),
-        agents: shortcutOf('agents'),
-        robots: shortcutOf('robots'),
-        sitemap: shortcutOf('sitemap'),
-        fonts: shortcutOf('fonts'),
-        site: shortcutOf('site'),
-        redirects: shortcutOf('redirects'),
-        packages: shortcutOf('packages'),
-        config: shortcutOf('config'),
-      }}
-      renderSearchFiles={(view) => (
-        <DesktopSearchFiles
-          key={view}
-          view={view}
-          projectPath={projectPath}
-          write={can(role, 'panel:searchFiles')}
-          code={can(role, 'code:edit')}
-          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-          previewKey={previewKey}
-          onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
-          pages={pages}
-          onOpenCode={openFile !== undefined && can(role, 'code:edit') ? (file, at) => openFile(file, at) : undefined}
-        />
-      )}
-      renderFonts={() => (
-        <DesktopFonts
-          projectPath={projectPath}
-          code={can(role, 'code:edit')}
-          assets={can(role, 'panel:assets')}
-          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-          notify={(message) => showToast(message, 'success')}
-          onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
-        />
-      )}
-      renderSite={(view) => (
-        <DesktopSiteSettings
-          key={view}
-          view={view}
-          projectPath={projectPath}
-          code={can(role, 'code:edit')}
-          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-          notify={(message) => showToast(message, 'success')}
-          openFile={can(role, 'code:edit') ? openFile : undefined}
-          config={can(role, 'panel:config')}
-        />
-      )}
-      renderPackages={() => (
-        <DesktopPackages
-          projectPath={projectPath}
-          code={can(role, 'code:edit')}
-          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-          openFile={can(role, 'code:edit') ? openFile : undefined}
-        />
-      )}
-      renderConfig={() => (
-        <DesktopConfigOptions
-          projectPath={projectPath}
-          code={can(role, 'code:edit')}
-          record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-          notify={(message) => showToast(message, 'success')}
-          openFile={can(role, 'code:edit') ? openFile : undefined}
-        />
-      )}
-      renderInstructions={(context) => <InstructionsSections projectPath={projectPath} context={context} showToast={showToast} />}
-      // The Agents view: the project's agent definitions; one opens in the Instructions editor over the canvas.
-      renderAgents={() => <AgentsSettings projectPath={projectPath} />}
-      renderRoot={(show) => <SettingsRailRows show={show} onOpenPanel={onOpenPanel} componentOpen={componentOpen} />}
-    />
+    // Every "Set in code" row under Settings traces its value to its source through this one host.
+    <SettingTraceContext.Provider value={traceHost}>
+      <ProjectSettingsPanel
+        projectPath={projectPath}
+        openFile={can(role, 'code:edit') ? openFile : undefined}
+        views={views}
+        // Back closes the instruction opened from the list, as its own close button does: its edits are saved as it unmounts.
+        onLeaveView={(view) => {
+          if (view === 'instructions') {
+            selectInstruction(undefined);
+          }
+        }}
+        shortcuts={{
+          secrets: shortcutOf('secrets'),
+          mcp: shortcutOf('mcp'),
+          instructions: shortcutOf('instructions'),
+          agents: shortcutOf('agents'),
+          robots: shortcutOf('robots'),
+          sitemap: shortcutOf('sitemap'),
+          fonts: shortcutOf('fonts'),
+          site: shortcutOf('site'),
+          redirects: shortcutOf('redirects'),
+          packages: shortcutOf('packages'),
+          config: shortcutOf('config'),
+        }}
+        renderSearchFiles={(view) => (
+          <DesktopSearchFiles
+            key={view}
+            view={view}
+            projectPath={projectPath}
+            write={can(role, 'panel:searchFiles')}
+            code={can(role, 'code:edit')}
+            record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+            previewKey={previewKey}
+            onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
+            pages={pages}
+            onOpenCode={openFile !== undefined && can(role, 'code:edit') ? (file, at) => openFile(file, at) : undefined}
+          />
+        )}
+        renderFonts={() => (
+          <DesktopFonts
+            projectPath={projectPath}
+            code={can(role, 'code:edit')}
+            assets={can(role, 'panel:assets')}
+            record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+            notify={(message) => showToast(message, 'success')}
+            onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
+          />
+        )}
+        renderSite={(view) => (
+          <DesktopSiteSettings
+            key={view}
+            view={view}
+            projectPath={projectPath}
+            code={can(role, 'code:edit')}
+            record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+            notify={(message) => showToast(message, 'success')}
+            openFile={can(role, 'code:edit') ? openFile : undefined}
+            config={can(role, 'panel:config')}
+          />
+        )}
+        renderPackages={() => (
+          <DesktopPackages
+            projectPath={projectPath}
+            code={can(role, 'code:edit')}
+            record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+            openFile={can(role, 'code:edit') ? openFile : undefined}
+          />
+        )}
+        renderConfig={() => (
+          <DesktopConfigOptions
+            projectPath={projectPath}
+            code={can(role, 'code:edit')}
+            record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
+            notify={(message) => showToast(message, 'success')}
+            openFile={can(role, 'code:edit') ? openFile : undefined}
+          />
+        )}
+        renderInstructions={(context) => <InstructionsSections projectPath={projectPath} context={context} showToast={showToast} />}
+        // The Agents view: the project's agent definitions; one opens in the Instructions editor over the canvas.
+        renderAgents={() => <AgentsSettings projectPath={projectPath} />}
+        renderRoot={(show) => <SettingsRailRows show={show} onOpenPanel={onOpenPanel} componentOpen={componentOpen} />}
+      />
+    </SettingTraceContext.Provider>
+  );
+}
+
+// The trace host for Settings: only where the role may open code, since a trace shows the project's code. The
+// app's undo, file opener and toasts are read when used, so the host is not rebuilt on every render.
+function useSettingTraceHost(
+  projectPath: string,
+  openFile: ((file: string, at?: CodeReveal) => void) | undefined,
+  pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void,
+  showToast: (message: string, kind?: 'info' | 'success' | 'warning' | 'error') => void,
+): SettingTraceHost | undefined {
+  const latest = useRef({ openFile, pushCommand, showToast });
+  latest.current = { openFile, pushCommand, showToast };
+  const canOpen = openFile !== undefined;
+  return useMemo(
+    () =>
+      canOpen
+        ? desktopSettingTraceHost({
+            projectPath,
+            open: (file, at) => latest.current.openFile?.(file, at),
+            record: (step) => latest.current.pushCommand({ label: step.label, undo: step.undo, redo: step.redo }),
+            notify: (message) => latest.current.showToast(message, 'success'),
+          })
+        : undefined,
+    [projectPath, canOpen],
   );
 }

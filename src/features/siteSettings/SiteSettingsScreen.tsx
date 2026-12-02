@@ -10,6 +10,7 @@ import type { SiteSettingsState } from '../../../shared/properties/siteSettings/
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { SiteSettingsHost } from '../../lib/siteSettingsHost';
+import { SettingTraceStamp } from '../../lib/settingTraceHost';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { globe as centralGlobe } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
@@ -98,27 +99,29 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
           save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
       ) : (
-        <SettingsQueryProvider query={query}>
-          <SiteFilters
-            search={search}
-            changedOnly={changedOnly && changedTotal > 0}
-            changedTotal={changedTotal}
-            onSearch={setSearch}
-            onChangedOnly={setChangedOnly}
-          />
-          <SiteGroups
-            state={state}
-            editable={editable}
-            propose={screen.propose}
-            openCode={openCode}
-            filter={{ query, changedOnly: changedOnly && changedTotal > 0 }}
-            folds={folds.folds}
-            toggleFold={folds.toggle}
-            onRedirects={() => host.openView('redirects')}
-            onPackages={() => host.openView('packages')}
-          />
-          {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
-        </SettingsQueryProvider>
+        <SettingTraceStamp.Provider value={state.revision}>
+          <SettingsQueryProvider query={query}>
+            <SiteFilters
+              search={search}
+              changedOnly={changedOnly && changedTotal > 0}
+              changedTotal={changedTotal}
+              onSearch={setSearch}
+              onChangedOnly={setChangedOnly}
+            />
+            <SiteGroups
+              state={state}
+              editable={editable}
+              propose={screen.propose}
+              openCode={openCode}
+              filter={{ query, changedOnly: changedOnly && changedTotal > 0 }}
+              folds={folds.folds}
+              toggleFold={folds.toggle}
+              onRedirects={() => host.openView('redirects')}
+              onPackages={() => host.openView('packages')}
+            />
+            {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
+          </SettingsQueryProvider>
+        </SettingTraceStamp.Provider>
       )}
       <SiteReviewDialog
         review={screen.review}

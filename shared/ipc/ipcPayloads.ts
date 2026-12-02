@@ -10,6 +10,7 @@ import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest 
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
 import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
+import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
 import {
@@ -794,6 +795,12 @@ export const IPC_PAYLOADS = {
   'config:revert': object({ ...project, request: parseConfigRevertRequest }),
   'config:readSource': object({ ...project }),
   'config:saveSource': object({ ...project, request: parseConfigSaveRequest }),
+  // Where a setting written as code comes from (the "Set in code" rows of Settings > Site, Config and Redirects):
+  // the trace, then a change of the one literal it found, previewed, made and undone.
+  'trace:read': object({ ...project, request: parseTraceRequest }),
+  'trace:preview': object({ ...project, request: parseLiteralEditRequest }),
+  'trace:change': object({ ...project, request: parseLiteralEditRequest }),
+  'trace:revert': object({ ...project, request: parseTraceRevertRequest }),
   // The Packages screen (Settings > Packages): describe the project's packages and health, the online checks the
   // person allows, search and describe a package to add, plan one change, run it in the background, follow it and
   // stop it.

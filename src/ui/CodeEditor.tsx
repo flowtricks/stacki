@@ -18,6 +18,7 @@ import { codeSourceOffset, codeViewOffset, editCodeView, openCodeView, sourceCod
 import { codeLineClassifier } from './codeLineRoles';
 import { CODE_TOKEN_RULES } from './codeHighlight';
 import { codeStickyScroll } from './codeStickyScroll';
+import { flashRevealedLines, revealFlash } from './codeRevealFlash';
 import { tomlLanguage } from './tomlSyntax';
 import { robotsLanguage } from './robotsSyntax';
 
@@ -127,6 +128,8 @@ export interface CodeEditorProps {
   readonly stickyHeaders?: boolean | undefined;
   readonly onChange?: ((text: string, position: number) => void) | undefined;
   readonly revealLine?: number | undefined;
+  /** The last line of what is revealed (a setting written over several lines); `revealLine` alone when absent. */
+  readonly revealLineLast?: number | undefined;
   /** A new value reveals `revealLine` again, even when the line is unchanged: a second go-to to the same declaration. */
   readonly revealSerial?: number | undefined;
   readonly activeRange?: CodeEditorRange | undefined;
@@ -183,7 +186,7 @@ export default function CodeEditor(props: CodeEditorProps) {
   return useCodeAccess() ? <EditableCodeEditor {...props} /> : <ManagedValue />;
 }
 function EditableCodeEditor(props: CodeEditorProps) {
-  const { value, language, indentation, revealLine, revealSerial } = props;
+  const { value, language, indentation, revealLine, revealLineLast, revealSerial } = props;
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | undefined>(undefined);
   // These values change without replacing the editor, preserving history and selection.
@@ -237,17 +240,21 @@ function EditableCodeEditor(props: CodeEditorProps) {
       return;
     }
     assert(Number.isSafeInteger(revealLine), 'CodeEditor: reveal line is a safe integer');
-    const shownLine = revealLine - (codeViewRef.current?.headLineCount ?? 0);
-    const line = view.state.doc.line(Math.max(1, Math.min(shownLine, view.state.doc.lines)));
-    // The line's text is selected, its indent left out: the selection is the highlight, and the cursor sits on the declaration.
+    const headLines = codeViewRef.current?.headLineCount ?? 0;
+    const shownLine = Math.max(1, Math.min(revealLine - headLines, view.state.doc.lines));
+    const shownLast = Math.max(shownLine, Math.min((revealLineLast ?? revealLine) - headLines, view.state.doc.lines));
+    const line = view.state.doc.line(shownLine);
+    // The cursor sits where the line's text starts, its indent left out; the lines take a band that fades
+    // (codeRevealFlash.ts), so the eye finds them and nothing stays selected.
     const indent = /^\s*/.exec(line.text)?.[0].length ?? 0;
     assert(indent <= line.length, 'CodeEditor: the indent is inside its line');
     view.dispatch({
-      selection: { anchor: line.from + indent, head: line.to },
-      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+      selection: { anchor: line.from + indent },
+      effects: EditorView.scrollIntoView(line.from, { y: shownLast - shownLine > 8 ? 'start' : 'center', yMargin: 24 }),
     });
     view.focus();
-  }, [revealLine, revealSerial, language]);
+    return flashRevealedLines(view, shownLine, shownLast);
+  }, [revealLine, revealLineLast, revealSerial, language]);
   return <div ref={hostRef} className="cm-host" />;
 }
 
@@ -377,6 +384,7 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
         appTheme,
         language === 'astro' ? astroHighlight : appHighlight,
         codeDecorationField,
+        revealFlash(),
         latest.current.stickyHeaders === true ? codeStickyScroll() : [],
         codeEditorInteractions(refs),
         latest.current.extensions ?? [],

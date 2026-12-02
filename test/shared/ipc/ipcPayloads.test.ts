@@ -317,6 +317,17 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'redirects:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
   'redirects:readSource': { projectPath: '/site' },
   'redirects:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: '/a /b 301\n' } },
+  // A setting's source (its bad shapes are in test/shared/properties/settingTrace/settingTraceContract.test.ts).
+  'trace:read': { projectPath: '/site', request: { path: ['site'] } },
+  'trace:preview': {
+    projectPath: '/site',
+    request: { site: { file: 'src/consts.ts', revision: 'a'.repeat(64), start: 26, end: 47, original: '"https://example.com"' }, value: 'https://example.org' },
+  },
+  'trace:change': {
+    projectPath: '/site',
+    request: { site: { file: 'src/consts.ts', revision: 'a'.repeat(64), start: 26, end: 47, original: '"https://example.com"' }, value: 'https://example.org' },
+  },
+  'trace:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
   // The Config screen (its bad shapes are in test/electron/project/configOptions/configOptionsService.test.ts).
   'config:read': { projectPath: '/site' },
   'config:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ id: 'vite.build.cssTarget', value: 'safari15.4' }] } },

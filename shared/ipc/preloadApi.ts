@@ -188,6 +188,10 @@ interface InvokeChannels {
   readonly revertRedirects: 'redirects:revert';
   readonly readRedirectsSource: 'redirects:readSource';
   readonly saveRedirectsSource: 'redirects:saveSource';
+  readonly traceSetting: 'trace:read';
+  readonly previewTracedLiteral: 'trace:preview';
+  readonly changeTracedLiteral: 'trace:change';
+  readonly revertTracedLiteral: 'trace:revert';
   readonly readConfigOptions: 'config:read';
   readonly previewConfigOptions: 'config:preview';
   readonly changeConfigOptions: 'config:change';

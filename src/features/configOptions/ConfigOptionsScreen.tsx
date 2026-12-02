@@ -14,6 +14,7 @@ import type { ConfigOptionsState } from '../../../shared/properties/configOption
 import { takeConfigGroup } from '../../lib/configFocus';
 import type { ConfigOptionsHost } from '../../lib/configOptionsHost';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { SettingTraceStamp } from '../../lib/settingTraceHost';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { toggle as centralToggle } from '../../ui/central/centralGeometry';
@@ -111,88 +112,91 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const filtering = isFiltering(filter);
   const groups = visibleGroups(translate, state, filter);
   return (
-    <div ref={root} className="seo config-screen" data-config-screen="">
-      <div className="seo-head">
-        <div className="seo-head-row">
-          <div className="seo-heading">
-            <SettingsChip tip={translate('config.madeHelp')}>
-              {configFile === undefined ? translate('config.made.none') : translate('config.made', { file: configFile })}
-            </SettingsChip>
-            {state.astroVersion !== undefined && (
-              <SettingsChip tip={translate('config.astroVersionHelp')}>{translate('config.astroVersion', { version: state.astroVersion })}</SettingsChip>
-            )}
-            {lookChips(translate, state, host).map((chip) => (
-              <SettingsChip key={chip.label} tone="warn" tip={chip.help}>
-                {chip.label}
+    // A new revision traces the rows set in code again (src/ui/settingTrace).
+    <SettingTraceStamp.Provider value={state.revision}>
+      <div ref={root} className="seo config-screen" data-config-screen="">
+        <div className="seo-head">
+          <div className="seo-head-row">
+            <div className="seo-heading">
+              <SettingsChip tip={translate('config.madeHelp')}>
+                {configFile === undefined ? translate('config.made.none') : translate('config.made', { file: configFile })}
               </SettingsChip>
-            ))}
+              {state.astroVersion !== undefined && (
+                <SettingsChip tip={translate('config.astroVersionHelp')}>{translate('config.astroVersion', { version: state.astroVersion })}</SettingsChip>
+              )}
+              {lookChips(translate, state, host).map((chip) => (
+                <SettingsChip key={chip.label} tone="warn" tip={chip.help}>
+                  {chip.label}
+                </SettingsChip>
+              ))}
+            </div>
+            {host.access.kind === 'change' && configFile !== undefined && (
+              <button
+                type="button"
+                className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
+                aria-pressed={code.on}
+                aria-label={translate('config.code.show')}
+                title={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+                onClick={code.toggle}
+              >
+                <BracesIcon size={13} />
+              </button>
+            )}
           </div>
-          {host.access.kind === 'change' && configFile !== undefined && (
-            <button
-              type="button"
-              className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-              aria-pressed={code.on}
-              aria-label={translate('config.code.show')}
-              title={translate(code.on ? 'config.code.hide' : 'config.code.show')}
-              onClick={code.toggle}
-            >
-              <BracesIcon size={13} />
-            </button>
+          {!showCode && (
+            <ConfigFilters search={search} changedOnly={filter.changedOnly} changedTotal={changed} onSearch={setSearch} onChangedOnly={setChangedOnly} />
           )}
         </div>
-        {!showCode && (
-          <ConfigFilters search={search} changedOnly={filter.changedOnly} changedTotal={changed} onSearch={setSearch} onChangedOnly={setChangedOnly} />
+        {showCode ? (
+          <SourceCodeView
+            revision={state.revision}
+            onDirtyChange={code.onDirtyChange}
+            read={async () => {
+              const read = await host.readSource();
+              if (!read.ok) {
+                reportErrorToast(translate(CONFIG_ERROR_KEYS[read.error.code]));
+                return undefined;
+              }
+              return read.value;
+            }}
+            save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
+          />
+        ) : groups.length === 0 ? (
+          <div className="config-no-match" role="status">
+            <SettingsValue>
+              {filter.query.length > 0 ? translate('config.empty.search', { query: search.trim() }) : translate('config.empty.changed')}
+            </SettingsValue>
+          </div>
+        ) : (
+          <SettingsQueryProvider query={filter.query}>
+            {groups.map((model) => (
+              <ConfigGroupBlock
+                key={model.group}
+                model={model}
+                state={state}
+                fold={filtering ? undefined : { open: folds.open.includes(model.group), onToggle: () => folds.toggle(model.group) }}
+                codeOn={groupCode.has(model.group)}
+                editable={editable}
+                propose={screen.propose}
+                openCode={openCode}
+                openView={host.openView}
+                onToggleCode={() => setGroupCode(toggled(groupCode, model.group))}
+              />
+            ))}
+          </SettingsQueryProvider>
         )}
-      </div>
-      {showCode ? (
-        <SourceCodeView
-          revision={state.revision}
-          onDirtyChange={code.onDirtyChange}
-          read={async () => {
-            const read = await host.readSource();
-            if (!read.ok) {
-              reportErrorToast(translate(CONFIG_ERROR_KEYS[read.error.code]));
-              return undefined;
+        <ConfigReviewDialog
+          review={screen.review}
+          onCancel={screen.cancel}
+          onSave={async () => {
+            const written = await screen.save();
+            if (written) {
+              notify(translate('config.saved'));
             }
-            return read.value;
+            return written;
           }}
-          save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
-      ) : groups.length === 0 ? (
-        <div className="config-no-match" role="status">
-          <SettingsValue>
-            {filter.query.length > 0 ? translate('config.empty.search', { query: search.trim() }) : translate('config.empty.changed')}
-          </SettingsValue>
-        </div>
-      ) : (
-        <SettingsQueryProvider query={filter.query}>
-          {groups.map((model) => (
-            <ConfigGroupBlock
-              key={model.group}
-              model={model}
-              state={state}
-              fold={filtering ? undefined : { open: folds.open.includes(model.group), onToggle: () => folds.toggle(model.group) }}
-              codeOn={groupCode.has(model.group)}
-              editable={editable}
-              propose={screen.propose}
-              openCode={openCode}
-              openView={host.openView}
-              onToggleCode={() => setGroupCode(toggled(groupCode, model.group))}
-            />
-          ))}
-        </SettingsQueryProvider>
-      )}
-      <ConfigReviewDialog
-        review={screen.review}
-        onCancel={screen.cancel}
-        onSave={async () => {
-          const written = await screen.save();
-          if (written) {
-            notify(translate('config.saved'));
-          }
-          return written;
-        }}
-      />
-    </div>
+      </div>
+    </SettingTraceStamp.Provider>
   );
 }
