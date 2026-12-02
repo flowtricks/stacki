@@ -22,7 +22,10 @@ const { waitFor } = require('../../helpers/waitFor.js');
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 global.window = dom.window;
 global.document = dom.window.document;
-global.navigator = dom.window.navigator;
+// Node has a `navigator` of its own, a getter that ignores plain assignment, and CodeMirror reads the platform from it
+// to decide what `Mod` means: ⌘ on a Mac, Ctrl elsewhere. Pinning a Mac makes ⌘Z and ⇧⌘Z mean the same on every runner.
+Object.defineProperty(dom.window.navigator, 'platform', { value: 'MacIntel', configurable: true });
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
 for (const name of [
   'Element',
   'HTMLElement',
