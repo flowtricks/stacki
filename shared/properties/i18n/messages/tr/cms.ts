@@ -234,6 +234,7 @@ export const messages = {
   'cms.view.noFields': 'Bu koleksiyonda henüz alan yok. Ayarlarından ekleyin.',
   'cms.view.noMatch': '“{query}” ile eşleşen öğe yok.',
   'cms.view.nothingYet': 'Burada henüz bir şey yok.',
+  'cms.view.openAsCode': 'Kod olarak aç',
   'cms.view.search': 'Öğelerde ara',
   'cms.view.select': 'Düzenlemek için bir öğe seçin.',
   'cms.view.unreadable': 'Bu dosya içerik olarak okunamıyor: {detail}',

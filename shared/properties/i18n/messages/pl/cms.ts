@@ -273,6 +273,7 @@ export const messages = {
   'cms.view.noFields': 'Ta kolekcja nie ma jeszcze pól — dodaj je w jej ustawieniach.',
   'cms.view.noMatch': 'Brak elementów pasujących do „{query}”.',
   'cms.view.nothingYet': 'Jeszcze nic tu nie ma.',
+  'cms.view.openAsCode': 'Otwórz jako kod',
   'cms.view.search': 'Szukaj elementów',
   'cms.view.select': 'Wybierz element, aby go edytować.',
   'cms.view.unreadable': 'Tego pliku nie można odczytać jako treści — {detail}',

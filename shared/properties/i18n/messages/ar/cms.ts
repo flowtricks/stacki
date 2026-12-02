@@ -298,6 +298,7 @@ export const messages = {
   'cms.view.noFields': 'لا تحتوي هذه المجموعة على حقول بعد — أضفها من إعداداتها.',
   'cms.view.noMatch': 'لا توجد عناصر تطابق «{query}».',
   'cms.view.nothingYet': 'لا شيء هنا بعد.',
+  'cms.view.openAsCode': 'فتح كتعليمات برمجية',
   'cms.view.search': 'البحث في العناصر',
   'cms.view.select': 'اختر عنصرًا لتعديله.',
   'cms.view.unreadable': 'لا يمكن قراءة هذا الملف كمحتوى — {detail}',

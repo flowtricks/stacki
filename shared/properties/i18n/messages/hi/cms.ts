@@ -235,6 +235,7 @@ export const messages = {
   'cms.view.noFields': 'इस कलेक्शन में अभी कोई फ़ील्ड नहीं है — इसकी सेटिंग में जोड़ें।',
   'cms.view.noMatch': '“{query}” से कोई आइटम मेल नहीं खाता।',
   'cms.view.nothingYet': 'यहाँ अभी कुछ नहीं है।',
+  'cms.view.openAsCode': 'कोड के रूप में खोलें',
   'cms.view.search': 'आइटम खोजें',
   'cms.view.select': 'संपादित करने के लिए कोई आइटम चुनें।',
   'cms.view.unreadable': 'इस फ़ाइल को कंटेंट के रूप में नहीं पढ़ा जा सकता — {detail}',

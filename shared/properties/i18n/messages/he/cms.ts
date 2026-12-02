@@ -236,6 +236,7 @@ export const messages = {
   'cms.view.noFields': 'לאוסף הזה עדיין אין שדות. אפשר להוסיף אותם בהגדרות שלו.',
   'cms.view.noMatch': 'אין פריטים שתואמים ל־“{query}”.',
   'cms.view.nothingYet': 'עדיין אין כאן כלום.',
+  'cms.view.openAsCode': 'פתיחה כקוד',
   'cms.view.search': 'חיפוש פריטים',
   'cms.view.select': 'יש לבחור פריט כדי לערוך אותו.',
   'cms.view.unreadable': 'אי אפשר לקרוא את הקובץ הזה כתוכן: {detail}',

@@ -230,6 +230,7 @@ export const messages = {
   'cms.view.noFields': '此集合尚無欄位，請在其設定中新增。',
   'cms.view.noMatch': '沒有符合「{query}」的項目。',
   'cms.view.nothingYet': '這裡還沒有內容。',
+  'cms.view.openAsCode': '以程式碼形式開啟',
   'cms.view.search': '搜尋項目',
   'cms.view.select': '選取項目以進行編輯。',
   'cms.view.unreadable': '無法將此檔案讀取為內容：{detail}',

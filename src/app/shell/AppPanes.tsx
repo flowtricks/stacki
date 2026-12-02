@@ -6,7 +6,7 @@ import { InspectorTabButton } from './InspectorTabButton';
 import { assetScopeOf, shownAssetSource } from '../../editor/richAssetImports';
 import { innerSourceOf } from '../../features/props/richTextContent';
 import { sourceRangeForSelection } from '../../features/code/codePanelModel';
-import { FilesCover } from './DesktopFiles';
+import { FilesCover, useOpenInFiles } from './DesktopFiles';
 import { useFormat, useTranslate, useTranslateRich } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { desktopCanvasText } from './desktopCanvasText';
@@ -431,6 +431,8 @@ export function openCanvasPath(app: ShellView, path: string | undefined, occurre
 // The CMS edits content, not layout — it covers the canvas rather than replacing it,
 // so the preview keeps its loaded page.
 export function CanvasCovers({ app }: { readonly app: ShellView }) {
+  // A data file or a content entry opens as code in the Files panel, for a role that has that panel.
+  const openAsCode = useOpenInFiles(app);
   return (
     <>
       <InstructionsCover app={app} />
@@ -455,6 +457,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
           showToast={app.showToast}
           onSaved={() => app.setCmsTick((count) => count + 1)}
           onClose={() => app.setContentName(undefined)}
+          onOpenAsCode={openAsCode}
         />
       )}
       {app.cmsRel && (
@@ -472,6 +475,7 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
             app.setCmsSettings(false);
           }}
           onClose={() => app.setCmsRel(undefined)}
+          onOpenAsCode={openAsCode}
         />
       )}
       {app.cmsFileSettings && (

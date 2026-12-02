@@ -231,6 +231,7 @@ export const messages = {
   'cms.view.noFields': 'Koleksi ini belum memiliki bidang — tambahkan di pengaturannya.',
   'cms.view.noMatch': 'Tidak ada item yang cocok dengan “{query}”.',
   'cms.view.nothingYet': 'Belum ada apa pun di sini.',
+  'cms.view.openAsCode': 'Buka sebagai kode',
   'cms.view.search': 'Cari item',
   'cms.view.select': 'Pilih item untuk mengeditnya.',
   'cms.view.unreadable': 'File ini tidak dapat dibaca sebagai konten — {detail}',
