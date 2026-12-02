@@ -35,6 +35,10 @@ export function collectionSourceOf(projectPath: string, collection: ContentColle
   // The page address column's field key, as the loader names it (csvFieldKeys of a lone name; a header that repeats
   // a key is rare enough that the host's own refusal covers it).
   const address = recognized.kind === 'csv-file' ? { addressField: csvFieldKeyOf(recognized.config.idColumn) } : {};
+  if (recognized.kind === 'rest-api' && listed.fetchedAtMs !== undefined) {
+    // A web source's rows say when they were fetched, and whether the last refresh failed: Refresh's tooltip and tint.
+    return { kind: recognized.kind, access, skippedRows, fetchedAtMs: listed.fetchedAtMs, stale: listed.stale === true };
+  }
   if (access.kind === 'edit' && listed.readOnly) {
     // An editable kind whose rows Stacki cannot safely write right now (the build reads the file differently).
     return { kind: recognized.kind, access: { kind: 'read', reason: 'differs-from-build' }, skippedRows, ...address };

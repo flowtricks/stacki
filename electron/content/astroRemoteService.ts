@@ -65,6 +65,7 @@ import type {
 } from '../../shared/properties/cmsSources/csvSourceContract';
 import { installedAstroVersion } from './sources/astroInstalled';
 import { csvSourceService } from './sources/csvSourceService';
+import { planRestSource } from './sources/rest/restSourcePlan';
 import { csvSourceOptions } from './sources/csvTable';
 
 export interface AstroRemoteService {
@@ -232,7 +233,22 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
     sourceStart: () => sources.start(),
     tablePreview: async (request) => sources.preview(request),
-    sourcePlan: (request) => sources.plan(request),
+    sourcePlan: (request) => {
+      switch (request.kind) {
+        case 'add-rest':
+        case 'edit-rest':
+        case 'remove-rest':
+          // A REST API source plans by names only; adding it writes on Desktop's own channel (restSourceHandlers.ts).
+          return planRestSource(projectPath, request, async () => (await host.readConfig()).collections);
+        case 'add-csv':
+        case 'remove':
+          return sources.plan(request);
+        default: {
+          const exhaustive: never = request;
+          return exhaustive;
+        }
+      }
+    },
     sourceAdd: (spec, revision) => sources.add(spec, revision),
     sourceRemove: (name, revision) => sources.remove(name, revision),
     tableEdit: async (name, gesture) => {

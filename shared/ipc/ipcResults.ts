@@ -360,6 +360,8 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   };
   readonly 'content:remoteEdit': RemoteResult<AstroRemoteEditAnswer>;
   readonly 'content:remoteRead': RemoteResult<AstroRemoteReadAnswer>;
+  /** Parsed per operation by src/features/cms/sources/rest/restBridge.ts; never holds a key's value. */
+  readonly 'cmsRest:request': RemoteResult<unknown>;
   readonly 'content:rename': {
     readonly renamed: boolean;
     readonly pointers: number;

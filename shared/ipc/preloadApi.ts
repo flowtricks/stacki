@@ -88,6 +88,7 @@ interface InvokeChannels {
   readonly renameContentEntry: 'content:rename';
   readonly contentRemoteRead: 'content:remoteRead';
   readonly contentRemoteEdit: 'content:remoteEdit';
+  readonly restSourceRequest: 'cmsRest:request';
   readonly setCmsMeta: 'cms:setMeta';
   readonly listRecents: 'recents:list';
   readonly addRecent: 'recents:add';
