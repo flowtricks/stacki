@@ -1,32 +1,82 @@
 /* The Site settings screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css);
-   what is here is only what the screen adds. Nothing draws a border, a divider or a card per setting. It lives in the
-   Settings panel's width (260px and up), so every row wraps rather than scrolls sideways. */
+   what is here is only what the screen adds: the header line, the search with its "Changed" toggle, and the quiet
+   line when nothing matches. Nothing draws a border, a divider or a card. It lives in the Settings panel's width
+   (260px and up), so everything wraps rather than scrolls sideways. */
 .site-screen {
-  gap: 18px;
+  gap: 16px;
 }
-.site-chips:empty {
-  display: none;
+.site-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
-.site-made {
-  cursor: help;
+.site-source .seo-code-toggle {
+  margin-inline-start: auto;
 }
-.site-made:focus-visible {
+.site-file {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+button.site-file:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.site-file:focus-visible,
+.site-changed-filter:focus-visible {
   outline: 1px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 3px;
+  outline-offset: 1px;
 }
-.site-written {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 10.5px;
+.site-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-block-end: -6px;
 }
-/* A package or variable name inside a quiet chip: the chip is the background, the name keeps its code colours. */
-.site-chip-code {
-  max-width: 100%;
-  padding: 0;
+.site-filters .site-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.site-changed-filter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
-  font-size: 10.5px;
-  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.site-changed-filter:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.site-changed-filter[aria-pressed='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.site-changed-filter:disabled {
+  opacity: 0.5;
+}
+.site-changed-count {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+.site-no-match {
+  padding: 8px;
 }
 /* Shared with the Packages screen, which draws its small links, dropdowns and package names the same way. */
 .site-dropdown {

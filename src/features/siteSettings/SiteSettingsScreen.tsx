@@ -1,16 +1,12 @@
-// The Site settings screen (Settings > Site): the safe, common parts of astro.config as a designer sees them,
-// grouped by what they do. Each group is a quiet heading with an icon over one list of compact rows (icon, label,
-// control), so the screen reads as a few calm lists rather than a card per setting (docs/site-settings-screen.md).
-// Each setting is not set (Astro's default shows), written plainly (editable), or set by code (read-only, with a way
-// to the file); nothing Stacki cannot read is ever rewritten. A change is reviewed before it is saved, and one undo
-// reverses it. The `{}` switch shows astro.config itself.
-import {
-  SITE_SECTIONS,
-  SITE_FIELDS,
-  type SiteFieldView,
-  type SiteSection,
-  type SiteSettingsState,
-} from '../../../shared/properties/siteSettings/siteSettingsContract';
+// The Site settings screen (Settings > Site): the safe, common parts of astro.config as a designer sees them. One
+// header line (the file, the `{}` view of all of it), a search with a "Changed" filter, then three plain groups by
+// how often they are needed: Basics, More options (folded) and Hosting and add-ons (folded, read-only). Every row
+// has one layout: label over a full-width control in a narrow panel, two aligned columns in a wide one
+// (docs/site-settings-screen.md). Each setting is not set (Astro's default in effect), written plainly (editable,
+// marked changed), or set by code (read-only, with a way to the file); nothing Stacki cannot read is ever
+// rewritten. A change is reviewed before it is saved, and one undo reverses it.
+import { useState } from 'react';
+import type { SiteSettingsState } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { SiteSettingsHost } from '../../lib/siteSettingsHost';
@@ -18,19 +14,17 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { globe as centralGlobe } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { BracesIcon } from '../../ui/Icons';
 import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
-import { SettingsGroup } from '../../ui/settingsList/SettingsGroup';
-import { SettingsChip } from '../../ui/settingsList/SettingsRowParts';
+import { settingsQueryOf, SettingsQueryProvider } from '../../ui/settingsList/settingsQuery';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
 import { SiteAllOptions } from './SiteAllOptions';
-import { SiteFacts } from './SiteFacts';
-import { SiteField } from './SiteField';
-import { SITE_SECTION_ICONS } from './siteIcons';
-import { SiteLanguages } from './SiteLanguages';
+import { SiteFilters } from './SiteFilters';
+import { useSiteFolds } from './siteFolds';
+import { SiteGroups } from './SiteGroups';
+import { changedCount } from './siteLayout';
 import { SiteReviewDialog } from './SiteReview';
-import { SITE_BLOCK_KEYS, SITE_ERROR_KEYS, SITE_SECTION_KEYS } from './siteSettingsText';
+import { SITE_BLOCK_KEYS, SITE_ERROR_KEYS } from './siteSettingsText';
 import { SiteSource } from './SiteSource';
 import { useSiteSettings } from './useSiteSettings';
 import './siteSettings.css';
@@ -49,14 +43,13 @@ function lookChips(translate: Translator, state: SiteSettingsState, host: SiteSe
   return chips;
 }
 
-function sectionFields(fields: readonly SiteFieldView[], section: SiteSection): readonly SiteFieldView[] {
-  return fields.filter((view) => SITE_FIELDS[view.field].section === section);
-}
-
 export default function SiteSettingsScreen({ host, notify }: { readonly host: SiteSettingsHost; readonly notify: (message: string) => void }) {
   const translate = useTranslate();
   const screen = useSiteSettings(host);
   const code = useCodeToggle();
+  const folds = useSiteFolds(host.project);
+  const [search, setSearch] = useState('');
+  const [changedOnly, setChangedOnly] = useState(false);
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
   }
@@ -77,36 +70,19 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
   const editable = host.access.kind === 'change' && state.block === undefined;
   const configFile = state.configFile;
   const openCode = host.openFile === undefined || configFile === undefined || host.access.kind === 'look' ? undefined : () => host.openFile?.(configFile);
-  const showCode = code.on && host.access.kind === 'change' && configFile !== undefined;
+  const codeView = host.access.kind === 'change' && configFile !== undefined;
+  const showCode = code.on && codeView;
+  const changedTotal = changedCount(state.fields);
+  const query = settingsQueryOf(search);
   return (
     <div className="seo site-screen" data-site-screen="">
-      <div className="seo-head">
-        <div className="seo-head-row">
-          <SiteSource configFile={configFile} />
-          {host.access.kind === 'change' && configFile !== undefined && (
-            <button
-              type="button"
-              className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-              aria-pressed={code.on}
-              aria-label={translate('seo.code.show')}
-              title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
-              onClick={code.toggle}
-            >
-              <BracesIcon size={13} />
-            </button>
-          )}
-        </div>
-        <div className="seo-chips site-chips">
-          {state.astroVersion !== undefined && (
-            <SettingsChip tip={translate('site.astroVersionHelp')}>{translate('site.astroVersion', { version: state.astroVersion })}</SettingsChip>
-          )}
-          {lookChips(translate, state, host).map((chip) => (
-            <SettingsChip key={chip.label} tone="warn" tip={chip.help}>
-              {chip.label}
-            </SettingsChip>
-          ))}
-        </div>
-      </div>
+      <SiteSource
+        configFile={configFile}
+        astroVersion={state.astroVersion}
+        warnings={lookChips(translate, state, host)}
+        openCode={openCode}
+        code={codeView ? { on: code.on, toggle: code.toggle } : undefined}
+      />
       {showCode ? (
         <SourceCodeView
           revision={state.revision}
@@ -122,30 +98,27 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
           save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
       ) : (
-        <>
-          {SITE_SECTIONS.map((section) => {
-            const SectionIcon = SITE_SECTION_ICONS[section];
-            return (
-              <SettingsGroup
-                key={section}
-                id={section}
-                icon={<SectionIcon size={14} />}
-                title={translate(SITE_SECTION_KEYS[section].label)}
-                help={translate(SITE_SECTION_KEYS[section].help)}
-              >
-                {section === 'languages' ? (
-                  <SiteLanguages fields={sectionFields(state.fields, section)} editable={editable} propose={screen.propose} openCode={openCode} />
-                ) : (
-                  sectionFields(state.fields, section).map((view) => (
-                    <SiteField key={view.field} view={view} editable={editable} propose={screen.propose} openCode={openCode} />
-                  ))
-                )}
-              </SettingsGroup>
-            );
-          })}
-          <SiteFacts state={state} openCode={openCode} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
+        <SettingsQueryProvider query={query}>
+          <SiteFilters
+            search={search}
+            changedOnly={changedOnly && changedTotal > 0}
+            changedTotal={changedTotal}
+            onSearch={setSearch}
+            onChangedOnly={setChangedOnly}
+          />
+          <SiteGroups
+            state={state}
+            editable={editable}
+            propose={screen.propose}
+            openCode={openCode}
+            filter={{ query, changedOnly: changedOnly && changedTotal > 0 }}
+            folds={folds.folds}
+            toggleFold={folds.toggle}
+            onRedirects={() => host.openView('redirects')}
+            onPackages={() => host.openView('packages')}
+          />
           {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
-        </>
+        </SettingsQueryProvider>
       )}
       <SiteReviewDialog
         review={screen.review}

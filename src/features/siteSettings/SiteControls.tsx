@@ -1,13 +1,14 @@
-// The controls a Site setting's row ends with: a text input (small, or wide for a web address or a list), a compact
-// dropdown whose first choice is Astro's default (shown quietly when nothing is written), and a switch. A control
-// never writes: it proposes a change, and the screen reviews it first.
+// The controls of a Site setting's row: a text input and a dropdown (both full width under the label in a narrow
+// panel), and a switch. The dropdown shows the value in effect as plain words, Astro's default included, never a
+// "Default:" prefix; the row's changed dot and its reset say whether it is the default. A control never writes: it
+// proposes a change, and the screen reviews it first.
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { fieldSpec, type SiteChange, type SiteFieldView } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { Switch } from '../../ui/Switch';
-import { inputWidthOf, shownText, typedValue } from './siteFieldValues';
+import { shownText, typedValue } from './siteFieldValues';
 import { choiceLabel, SITE_FIELD_KEYS } from './siteSettingsText';
 
 export interface SiteControlProps {
@@ -60,7 +61,7 @@ export function TextSetting({ view, editable, propose }: SiteControlProps) {
   return (
     <input
       type="text"
-      className={inputWidthOf(view) === 'small' ? 'site-input settings-input-small' : 'site-input settings-input'}
+      className="settings-input"
       value={draft}
       disabled={!editable}
       aria-invalid={invalid}
@@ -80,17 +81,17 @@ export function TextSetting({ view, editable, propose }: SiteControlProps) {
 export function ChoiceSetting({ view, editable, propose }: SiteControlProps) {
   const translate = useTranslate();
   const spec = fieldSpec(view.field);
-  const value = view.state === 'value' && typeof view.value === 'string' ? view.value : UNSET_CHOICE;
-  const fallback = typeof spec.fallback === 'string' ? choiceLabel(translate, view.field, spec.fallback) : translate('site.notSet');
+  const fallback = typeof spec.fallback === 'string' ? spec.fallback : undefined;
+  // The value in effect: what is written, else Astro's default, else "Not set" for a setting with no default.
+  const value = view.state === 'value' && typeof view.value === 'string' ? view.value : (fallback ?? UNSET_CHOICE);
   const options = [
-    // Nothing written: the trigger shows Astro's default quietly (dim), and picking it takes the setting out.
-    { value: UNSET_CHOICE, label: translate('site.default', { value: fallback }), dim: true },
+    ...(fallback === undefined ? [{ value: UNSET_CHOICE, label: translate('site.notSet') }] : []),
     ...(spec.choices ?? []).map((choice) => ({ value: choice, label: choiceLabel(translate, view.field, choice) })),
   ];
   return (
     <Dropdown<string>
       ariaLabel={translate(SITE_FIELD_KEYS[view.field].label)}
-      className="site-dropdown settings-dropdown"
+      className="settings-dropdown"
       value={value}
       options={options}
       disabled={!editable}

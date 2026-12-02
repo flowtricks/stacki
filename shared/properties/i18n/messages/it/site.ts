@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/site';
 
 export const messages = {
   'site.astroVersion': 'Astro {version}', // same
-  'site.astroVersionHelp': 'La versione installata in questo progetto. Queste impostazioni sono state verificate con Astro 7.',
   'site.block.astroMissing': 'Astro non installato',
   'site.block.astroMissingHelp': 'Installa prima i pacchetti del progetto. Fino ad allora queste impostazioni si possono solo guardare.',
   'site.block.astroUntested': 'Solo lettura con questo Astro',
@@ -20,6 +19,7 @@ export const messages = {
   'site.block.configUnreadableHelp':
     'Il tuo astro.config è troppo grande o contiene un errore, quindi Stacki non lo modificherà. Correggilo prima come codice.',
   'site.cancel': 'Annulla',
+  'site.changedCue': 'Modificato rispetto al predefinito di Astro',
   'site.choice.buildFormat.directory': 'Cartelle (about/index.html)',
   'site.choice.buildFormat.file': 'File (about.html)',
   'site.choice.buildFormat.preserve': 'Come nominati in src/pages',
@@ -33,7 +33,6 @@ export const messages = {
   'site.choice.trailingSlash.always': 'Finisce sempre con /',
   'site.choice.trailingSlash.ignore': 'In entrambi i modi',
   'site.choice.trailingSlash.never': 'Non finisce mai con /',
-  'site.default': 'Predefinito: {value}',
   'site.error.blocked': 'Al momento queste impostazioni si possono solo guardare.',
   'site.error.changed': 'astro.config è cambiato dopo la lettura. Guarda di nuovo e riprova.',
   'site.error.filesystem': 'Non è stato possibile salvare la modifica. Non è cambiato nulla.',
@@ -103,6 +102,11 @@ export const messages = {
   'site.field.siteHelp': 'L’indirizzo completo del tuo sito, come https://example.com. Lo usano i link canonici, la sitemap e le immagini social.',
   'site.field.trailingSlash': 'Barra finale',
   'site.field.trailingSlashHelp': 'Se gli indirizzi delle pagine finiscono con /. Scegli un solo modo, così ogni pagina ha un solo indirizzo.',
+  'site.filter.changed': 'Modificati',
+  'site.group.basics': 'Di base',
+  'site.group.basicsHelp': 'L’indirizzo del tuo sito, come terminano gli indirizzi delle pagine e le sue lingue: quello che impostano quasi tutti i siti.',
+  'site.group.more': 'Altre opzioni',
+  'site.group.moreHelp': 'Impostazioni che la maggior parte dei siti lascia com’è: file delle pagine, immagini, velocità, anteprima e sicurezza.',
   'site.impact.examples': 'Gli indirizzi cambiano così',
   'site.impact.examplesHelp': 'Alcune delle tue pagine, prima e dopo.',
   'site.impact.files': 'Da controllare',
@@ -118,7 +122,6 @@ export const messages = {
   'site.loadFailed': 'Impossibile leggere le impostazioni del sito',
   'site.lookOnly': 'Solo lettura',
   'site.lookOnlyHelp': 'Il tuo ruolo può vedere queste impostazioni ma non cambiarle. Cambiarle modifica astro.config, che richiede il permesso Codice.',
-  'site.made': 'Da {file}',
   'site.made.none': 'Nessun astro.config',
   'site.madeHelp': 'Le impostazioni comuni di astro.config. Tutto ciò che è definito dal codice resta com’è; aprilo come codice per cambiarlo.',
   'site.notSet': 'Non impostato',
@@ -139,6 +142,9 @@ export const messages = {
   'site.review.save': 'Salva',
   'site.review.title': 'Controlla le modifiche',
   'site.saved': 'Salvato. Annulla lo ripristina.',
+  'site.search.clear': 'Cancella la ricerca',
+  'site.search.label': 'Trova un’impostazione',
+  'site.search.none': 'Nessuna impostazione corrisponde',
   'site.section.address': 'Indirizzo del sito',
   'site.section.addressHelp': 'Dove vive il tuo sito sul web.',
   'site.section.hosting': 'Hosting e componenti aggiuntivi',
