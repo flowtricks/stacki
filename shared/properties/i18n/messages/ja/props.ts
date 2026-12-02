@@ -228,6 +228,10 @@ export const messages = {
   'props.dataPicker.section.code': 'コード',
   'props.dataPicker.section.collections': 'コンテンツコレクション',
   'props.dataPicker.section.imports': 'インポート',
+  'props.dataPicker.section.importedFiles': 'インポートしたファイル',
+  'props.dataPicker.section.projectFiles': 'プロジェクトデータ（未インポート）',
+  'props.dataPicker.section.projectFilesHint':
+    'このプロジェクトにあるデータファイルのうち、このページがまだインポートしていないものです。選ぶとそのインポートが追加されます。',
   'props.dataPicker.section.fileFrontmatter': '{file}のfrontmatter',
   'props.dataPicker.section.fileProps': '{file}のprops',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

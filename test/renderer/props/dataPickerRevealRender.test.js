@@ -173,7 +173,7 @@ test('opened from services?.[3].data.title: the tree opens to it on page 4/6, li
   await act(async () => root.unmount());
 });
 
-test('opened from the inline1 chip: the Imports group opens and its image row is lit', async () => {
+test('opened from the inline1 chip: the Imports part opens inside the frontmatter group and its image row is lit', async () => {
   const { container, root, picks } = await open('inline1');
   const headings = [...container.querySelectorAll('.dp-section-heading')].map((node) => node.textContent);
   assert.deepEqual(headings, ['index.astro frontmatter', 'Imports']);
@@ -189,10 +189,10 @@ test('opened from the inline1 chip: the Imports group opens and its image row is
   await act(async () => root.unmount());
 });
 
-test('opened on anything else, the Imports group stays folded under its heading', async () => {
+test('opened on anything else, the Imports part stays folded under the frontmatter heading', async () => {
   const { container, root } = await open('species');
   assert.equal(keyOf(selected(container)[0]), 'species');
-  const imports = [...container.querySelectorAll('.dp-section')].find((node) => node.textContent === 'Imports');
+  const imports = [...container.querySelectorAll('.dp-section')].find((node) => node.querySelector('.dp-section-heading')?.textContent === 'Imports');
   assert.equal(imports.getAttribute('aria-expanded'), 'false');
   assert.ok(![...container.querySelectorAll('.dp-key')].some((key) => key.textContent === 'inline1'));
   await act(async () => imports.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));

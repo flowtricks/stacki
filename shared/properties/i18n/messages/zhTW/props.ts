@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': '程式碼',
   'props.dataPicker.section.collections': '內容集合',
   'props.dataPicker.section.imports': '匯入',
+  'props.dataPicker.section.importedFiles': '已匯入的檔案',
+  'props.dataPicker.section.projectFiles': '專案資料（未匯入）',
+  'props.dataPicker.section.projectFilesHint': '此專案中本頁面尚未匯入的資料檔案。選擇其中一個會加入它的匯入。',
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 的 props',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

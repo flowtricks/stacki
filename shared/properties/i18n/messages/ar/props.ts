@@ -241,6 +241,9 @@ export const messages = {
   'props.dataPicker.section.code': 'الشيفرة',
   'props.dataPicker.section.collections': 'مجموعات المحتوى',
   'props.dataPicker.section.imports': 'الواردات',
+  'props.dataPicker.section.importedFiles': 'الملفات المستوردة',
+  'props.dataPicker.section.projectFiles': 'بيانات المشروع (غير مستوردة)',
+  'props.dataPicker.section.projectFilesHint': 'ملفات بيانات في هذا المشروع لا تستوردها هذه الصفحة بعد. اختيار أحدها يضيف استيراده.',
   'props.dataPicker.section.fileFrontmatter': 'frontmatter الخاص بـ {file}',
   'props.dataPicker.section.fileProps': 'خصائص {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

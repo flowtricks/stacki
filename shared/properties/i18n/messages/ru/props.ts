@@ -237,6 +237,9 @@ export const messages = {
   'props.dataPicker.section.code': 'Код',
   'props.dataPicker.section.collections': 'Коллекции контента',
   'props.dataPicker.section.imports': 'Импорт',
+  'props.dataPicker.section.importedFiles': 'Импортированные файлы',
+  'props.dataPicker.section.projectFiles': 'Данные проекта (не импортированы)',
+  'props.dataPicker.section.projectFilesHint': 'Файлы данных этого проекта, которые страница ещё не импортирует. Выбор одного добавляет его импорт.',
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter {file}',
   'props.dataPicker.section.fileProps': 'Свойства {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

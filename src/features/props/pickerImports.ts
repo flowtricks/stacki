@@ -1,8 +1,8 @@
 // The file's image imports as picker rows. The data tree leaves media out (it
 // lists data), so a chip bound to `inline1` used to read "not in scope" in the
 // very picker it opened. These rows close that gap: each image import the
-// frontmatter makes is a root in a quiet "Imports" group after the
-// frontmatter's own values, so the picker can reveal it and an image field
+// frontmatter makes is a root in the frontmatter group's "Imports" part, after
+// the frontmatter's own values (the picker draws it nested under the frontmatter heading), so the picker can reveal it and an image field
 // can pick it.
 //
 // Component imports are left out on purpose: a component is placed on the
@@ -14,7 +14,7 @@ import type { TreeNode } from '../../editor/dataSample';
 import type { ImportLike } from '../../editor/dataSource';
 import { dataTree } from '../../editor/dataSuggest';
 import { kindOfImport } from '../../ui/chipKind/chipScope';
-import { IMPORTS_SECTION } from './dataPickerReveal';
+import { IMPORTS_PART } from '../../editor/dataParts';
 import { isSourceSection } from './dataPickerModel';
 
 /** At most this many import rows: a frontmatter with more is generated, and the rest stay reachable by writing them. */
@@ -61,5 +61,5 @@ function importRow(imp: ImportLike, taken: ReadonlySet<string>): TreeNode | unde
     return undefined;
   }
   const importSpec = value.source === undefined || value.source === '' ? {} : { importSpec: value.source };
-  return { path: name, key: name, kind: 'image', preview: value.detail ?? '', children: undefined, section: IMPORTS_SECTION, ...importSpec };
+  return { path: name, key: name, kind: 'image', preview: value.detail ?? '', children: undefined, section: 'frontmatter', part: IMPORTS_PART, ...importSpec };
 }

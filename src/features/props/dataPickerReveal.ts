@@ -8,6 +8,7 @@
 // Pure, so the tests can pin every odd expression without a renderer.
 
 import { assert } from '../../../shared/core/assert';
+import { IMPORTS_PART } from '../../editor/dataParts';
 import { LIMITS } from '../../../shared/core/limits';
 import { CHIP_KIND_LIMITS, parseChipPath } from '../../ui/chipKind/chipKind';
 
@@ -15,6 +16,7 @@ import { CHIP_KIND_LIMITS, parseChipPath } from '../../ui/chipKind/chipKind';
 export interface RevealNode {
   readonly path: string;
   readonly section?: string | undefined;
+  readonly part?: string | undefined;
   readonly children: readonly RevealNode[] | undefined;
 }
 
@@ -50,15 +52,12 @@ export function revealPathOf(expression: string | undefined, tree: readonly Reve
     }
   }
   // `inline1.src` reads a member of an imported image, whose row has no fields of its own: the import is the row.
-  const imported = tree.find((node) => node.section === IMPORTS_SECTION && node.path === parsed.root);
+  const imported = tree.find((node) => node.part === IMPORTS_PART && node.path === parsed.root);
   if (imported !== undefined) {
     return imported.path;
   }
   return parsed.key;
 }
-
-/** The picker's group of the file's imports (pickerImports.ts), listed after its frontmatter. */
-export const IMPORTS_SECTION = 'imports';
 
 // `Astro.props.x…` as the props group keys it: `x…`. Undefined for any other path.
 function propPathOf(root: string, key: string): string | undefined {

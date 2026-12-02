@@ -227,6 +227,9 @@ export const messages = {
   'props.dataPicker.section.code': '代码',
   'props.dataPicker.section.collections': '内容集合',
   'props.dataPicker.section.imports': '导入',
+  'props.dataPicker.section.importedFiles': '已导入的文件',
+  'props.dataPicker.section.projectFiles': '项目数据（未导入）',
+  'props.dataPicker.section.projectFilesHint': '此项目中本页面尚未导入的数据文件。选择其中一个会添加它的导入。',
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 属性',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
