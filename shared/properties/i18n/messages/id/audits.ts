@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '"{value}" juga ada di {routes}',
   'audits.detail.alsoOnMore': '"{value}" juga ada di {routes} dan {more} lainnya',
   'audits.detail.ariaHiddenFocusable': 'aria-hidden="true" pada elemen yang bisa difokuskan',
+  'audits.detail.ariaHiddenFocusableInside': 'Elemen yang bisa difokuskan di dalam aria-hidden="true"',
   'audits.detail.autoplayWithoutOne': 'Putar otomatis tanpa {first}',
   'audits.detail.autoplayWithoutTwo': 'Putar otomatis tanpa {first} atau {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" bukan URL',

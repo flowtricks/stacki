@@ -116,6 +116,7 @@ export const messages = {
   'audits.detail.alsoOn': '"{value}" מופיע גם ב־{routes}',
   'audits.detail.alsoOnMore': '"{value}" מופיע גם ב־{routes} ועוד {more}',
   'audits.detail.ariaHiddenFocusable': 'aria-hidden="true" על אלמנט שניתן למיקוד',
+  'audits.detail.ariaHiddenFocusableInside': 'אלמנט שניתן למיקוד בתוך aria-hidden="true"',
   'audits.detail.autoplayWithoutOne': 'מתנגן אוטומטית בלי {first}',
   'audits.detail.autoplayWithoutTwo': 'מתנגן אוטומטית בלי {first} או {second}',
   'audits.detail.canonicalNotURL': 'href="{href}" אינו URL',

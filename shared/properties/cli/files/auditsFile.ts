@@ -120,8 +120,8 @@ export const AUDITS_FILE: FileSchema = {
         }),
         allowedUnits: field(
           arrayOf(oneOf(...AUDIT_ALLOWABLE_UNITS), AUDIT_ALLOWABLE_UNITS.length),
-          'Units whose raw values are fine as written on every property (padding-inline-end: 3em), each listed once. px and rem are not here: they have their own switches. Absent means none: every unit is flagged.',
-          { default: 'none' },
+          'Units whose raw values are fine as written on every property (padding-inline-end: 3em), each listed once. px and rem are not here: they have their own switches. Absent means the default, em; [] flags every unit.',
+          { default: DEFAULT_TOKEN_SETTINGS.allowedUnits.join(', ') },
         ),
       }),
       'The design-token linter rules. Written only when they differ from the defaults.',

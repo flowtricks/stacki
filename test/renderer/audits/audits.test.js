@@ -35,7 +35,7 @@ esbuild.buildSync({
       "export { auditCache, runAudit, frontmatterOf, headingComponents } from './src/features/audits/auditRunner';",
       "export { applyFixes, fixGesture, frontmatterGesture, newElement, absolutePath } from './src/features/audits/auditFixes';",
       "export { auditView } from './src/features/audits/auditView';",
-      "export { updateAuditState, resetAuditState, auditState, storedScope } from './src/features/audits/auditStore';",
+      "export { updateAuditState, resetAuditState, auditState, storedScope, allFindings } from './src/features/audits/auditStore';",
       "export { default as AuditsPanel } from './src/features/audits/AuditsPanel';",
       "export { ENGLISH } from './src/lib/i18n/localeContext.ts';",
       "export { registerAgentTaskHandler, requestAgentTask, agentTaskMessage, agentTaskHandlerNames } from './src/lib/agentTasks';",
@@ -866,9 +866,11 @@ test('the category is a dropdown remembered per project, and code-style rules sh
 
 // Editing a raw value in the review window: the same fix pipeline writes the one token.
 const SHEET = '.button_wrap {\n  gap: 0.5em !important;\n  padding: 0.5em;\n}\n.card { gap: 0.5em; }\n';
+// By default em is allowed; this project turned Flag em on, so its em values are raw values to review.
+const FLAG_EM = { ...audits.EMPTY_AUDIT_IGNORES, tokens: { ...audits.EMPTY_AUDIT_IGNORES.tokens, allowedUnits: [] } };
 async function sheetFindings() {
   const report = await audits.runAudit(
-    { settings: audits.EMPTY_AUDIT_IGNORES, scope: 'site', projectPath: PROJECT, scan, open: undefined },
+    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
     io({ styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }], readStyle: async () => SHEET }),
   );
   return report.findings.filter((entry) => entry.css !== undefined && entry.css.token === '0.5em');
@@ -899,6 +901,23 @@ test('a raw value typed over in the review window changes only its token; !impor
   assert.equal(commands.length, 1, 'one undo step for the group');
   await commands[0].undo();
   assert.equal(store.text, SHEET, 'undo puts the old bytes back');
+});
+
+test("a stylesheet's Use variable fix carries its words by reference, as a style block's does, so they follow the language", async () => {
+  const report = await audits.runAudit(
+    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
+    io({
+      styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }],
+      readStyle: async () => SHEET,
+      variables: async () => new Map([['--space-s', '0.5em']]),
+    }),
+  );
+  const fixes = report.findings.filter((entry) => entry.file === 'src/styles/a.css').map((entry) => entry.fix);
+  assert.equal(fixes.length, 3);
+  for (const fix of fixes) {
+    assert.equal(fix?.label, 'Use var(--space-s)');
+    assert.equal(fix?.labelRef?.key, 'audits.fix.useVariable', 'translated where it is drawn');
+  }
 });
 
 test('a declaration that changed since it was listed is refused with a message, never written', async () => {
@@ -1210,4 +1229,28 @@ test('placeholder copy is attributed to the node that writes it, never to a wrap
   assert.deepEqual(slotted.source.path, [0, 1, 0, 2]);
   const first = find(tree, 'p', undefined);
   assert.deepEqual([first.source.file, first.source.path], [PARAGRAPH, [0]], 'the first slotted element is not the Fragment either');
+});
+
+test('a speed check turned off in Settings hides its measured findings at once, and a new priority shows at once', () => {
+  const measured = (check) => ({
+    id: `${check}|src/pages/index.astro|-|x`,
+    check,
+    file: 'src/pages/index.astro',
+    fileKind: 'page',
+    detail: 'x',
+    source: 'rendered',
+  });
+  const performance = { findings: [measured('perf-lcp'), measured('perf-tbt')] };
+  const withChecks = (checks) => ({ report: undefined, performance, ignores: { source: undefined, value: { ...audits.EMPTY_AUDIT_IGNORES, checks } } });
+  assert.deepEqual(
+    audits.allFindings(withChecks({})).map((finding) => finding.check),
+    ['perf-lcp', 'perf-tbt'],
+  );
+  assert.deepEqual(
+    audits.allFindings(withChecks({ 'perf-lcp': { enabled: false, priority: undefined } })).map((finding) => finding.check),
+    ['perf-tbt'],
+    'the measurement was taken before the check was turned off; it still follows the setting',
+  );
+  const [lcp] = audits.allFindings(withChecks({ 'perf-lcp': { enabled: true, priority: 'low' } }));
+  assert.equal(lcp?.priority, 'low');
 });
