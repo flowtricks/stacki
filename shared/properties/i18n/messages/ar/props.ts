@@ -242,6 +242,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'frontmatter الخاص بـ {file}',
   'props.dataPicker.section.fileProps': 'خصائص {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'شيفرة الحلقة',
   'props.dataPicker.section.loopItem': 'عنصر الحلقة',
   'props.dataPicker.section.onPage': 'في هذه الصفحة',
   'props.dataPicker.section.projectData': 'بيانات المشروع',
@@ -742,5 +743,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'أدخل تعبيرًا افتراضيًا واحدًا، دون إعلانات.',
   'props.syntax.typeEmpty': 'أدخل نوع TypeScript.',
   'props.syntax.typeSingle': 'أدخل نوع TypeScript واحدًا، دون إعلانات.',
+  'props.templateCode.declares': 'تُعرّف',
+  'props.templateCode.title': 'الشيفرة',
   'props.textConnect.disconnectHint': 'انقر للفصل، أو انقر مع ⌥ للفصل فورًا',
 } as const satisfies CatalogOf<MessageKey>;

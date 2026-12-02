@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Kode yang menggambar sebagian halaman ini. Edit di panel kode.',
+  'structure.code.label': 'Kode',
+  'structure.code.tip': 'Kode yang berjalan sebelum item loop ini digambar',
+  'structure.code.tipAround': 'Kode yang berjalan saat loop ini menggambar item-itemnya, dan menentukan apa yang ditampilkan tiap item',
   'structure.collapseAll': 'Ciutkan semua',
   'structure.cond.and': 'dan',
   'structure.cond.if': 'jika {condition}',

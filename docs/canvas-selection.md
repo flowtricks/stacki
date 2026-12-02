@@ -44,6 +44,8 @@ Related rules keep their own suites: closed-component colours and states (`docs/
 bare words beside tags and covered elements (`test/electron/preload/canvasClickCorpus.test.js`), drag and drop
 (`test/electron/preload/canvasDragChromium.test.js`), loop outlines (`test/renderer/preview/outlines.test.js`),
 caret placement (`test/renderer/preview/canvasTextCaretCornerChromium.test.js`).
+A loop's Code row in the Navigator selects the loop's code, which has no box on the canvas, so the canvas draws no
+outline for it; a canvas click afterwards selects as ever (`test/electron/app/templateCodeNavigator.test.js`).
 
 ## Who decides what a click selects
 

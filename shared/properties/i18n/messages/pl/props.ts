@@ -238,6 +238,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter: {file}',
   'props.dataPicker.section.fileProps': 'Właściwości: {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Kod pętli',
   'props.dataPicker.section.loopItem': 'Element pętli',
   'props.dataPicker.section.onPage': 'Na tej stronie',
   'props.dataPicker.section.projectData': 'Dane projektu',
@@ -728,5 +729,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Wpisz jedno wyrażenie domyślne, bez deklaracji.',
   'props.syntax.typeEmpty': 'Wpisz typ TypeScript.',
   'props.syntax.typeSingle': 'Wpisz jeden typ TypeScript, bez deklaracji.',
+  'props.templateCode.declares': 'Deklaruje',
+  'props.templateCode.title': 'Kod',
   'props.textConnect.disconnectHint': 'Kliknij, aby rozłączyć, ⌥-kliknięcie rozłącza od razu',
 } as const satisfies CatalogOf<MessageKey>;

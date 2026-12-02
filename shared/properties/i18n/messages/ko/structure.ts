@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': '이 페이지의 일부를 그리는 코드입니다. 코드 패널에서 편집하세요.',
+  'structure.code.label': '코드',
+  'structure.code.tip': '이 루프의 항목을 그리기 전에 실행되는 코드',
+  'structure.code.tipAround': '이 루프가 항목을 그리는 동안 실행되며 각 항목이 무엇을 보여줄지 정하는 코드',
   'structure.collapseAll': '모두 접기',
   'structure.cond.and': '그리고',
   'structure.cond.if': '{condition}인 경우',

@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'このページの一部を描画するコードです。コードパネルで編集できます。',
+  'structure.code.label': 'コード',
+  'structure.code.tip': 'このループの項目が描画される前に実行されるコード',
+  'structure.code.tipAround': 'このループが項目を描画する間に実行され、各項目の表示内容を決めるコード',
   'structure.collapseAll': 'すべて折りたたむ',
   'structure.cond.and': 'かつ',
   'structure.cond.if': '{condition} の場合',

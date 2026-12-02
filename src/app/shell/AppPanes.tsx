@@ -6,6 +6,7 @@ import { InspectorTabButton } from './InspectorTabButton';
 import { assetScopeOf, shownAssetSource } from '../../editor/richAssetImports';
 import { innerSourceOf } from '../../features/props/richTextContent';
 import { sourceRangeForSelection } from '../../features/code/codePanelModel';
+import { templateCodeSelectionOf } from '../../editor/templateCodeRow';
 import { FilesCover, useOpenInFiles } from './DesktopFiles';
 import { useFormat, useTranslate, useTranslateRich } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
@@ -873,6 +874,7 @@ export function settingsValues(app: ShellView) {
   return {
     valuePolicy: app.defaultsCanvas.isOpen ? ('defaults' as const) : ('instance' as const),
     node: selectedNode,
+    templateCode: app.model === undefined ? undefined : templateCodeSelectionOf(app.model.nodes, selectedId),
     focusClass: app.classFocus,
     focusContent: app.contentFocus,
     isLayout: selectedId === 'layout',
@@ -960,6 +962,7 @@ export function settingsHandlers(app: ShellView, translate: Translator) {
       return /^[A-Z]/.test(tag) ? app.changeNodeKind(selectedId, tag) : app.changeElementTag(selectedId, tag);
     },
     onOpenCode: app.openCodeWindow,
+    onOpenCodePanel: () => app.setLeftTab('code'),
     onSetFrontmatter: app.setExtraFrontmatter,
     onSetLoopSource: (target: LoopTarget, sanityClient: 'available' | 'unavailable', declaration?: PropDeclaration): LoopApplyResult =>
       selectedId ? app.setLoopSource(selectedId, target, sanityClient, declaration) : { ok: false, message: translate('shell.loop.selectFirst') },

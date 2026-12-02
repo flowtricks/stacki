@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'קוד שמצייר חלק מהעמוד הזה. אפשר לערוך אותו בלוח הקוד.',
+  'structure.code.label': 'קוד',
+  'structure.code.tip': 'קוד שרץ לפני שהפריטים של הלולאה הזאת מצוירים',
+  'structure.code.tipAround': 'קוד שרץ בזמן שהלולאה הזאת מציירת את הפריטים שלה, ובוחר מה כל אחד מציג',
   'structure.collapseAll': 'כיווץ הכול',
   'structure.cond.and': 'וגם',
   'structure.cond.if': 'אם {condition}',

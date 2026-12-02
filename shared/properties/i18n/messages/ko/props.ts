@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} prop',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': '루프 코드',
   'props.dataPicker.section.loopItem': '루프 항목',
   'props.dataPicker.section.onPage': '이 페이지',
   'props.dataPicker.section.projectData': '프로젝트 데이터',
@@ -672,5 +673,7 @@ export const messages = {
   'props.syntax.defaultSingle': '선언 없이 기본값 표현식 하나를 입력하세요.',
   'props.syntax.typeEmpty': 'TypeScript 타입을 입력하세요.',
   'props.syntax.typeSingle': '선언 없이 TypeScript 타입 하나를 입력하세요.',
+  'props.templateCode.declares': '선언',
+  'props.templateCode.title': '코드',
   'props.textConnect.disconnectHint': '클릭하여 연결 해제, ⌥-클릭하면 바로 해제',
 } as const satisfies CatalogOf<MessageKey>;

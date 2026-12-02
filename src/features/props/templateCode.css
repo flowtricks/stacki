@@ -1,0 +1,22 @@
+/* A loop's Code row in the Settings tab (TemplateCodePanel.tsx). The code sits on a
+   fill, never a border, and scrolls in its own box without shifting when its
+   scrollbar comes and goes. */
+.template-code-names {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+}
+.template-code-block {
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  max-height: 320px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.template-code-edit {
+  width: 100%;
+  margin-top: 8px;
+}

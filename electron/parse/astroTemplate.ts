@@ -12,7 +12,7 @@ import {
   findMatchingParen,
   normalizeHead,
   dedentHead,
-  splitBlockLoopBody,
+  readBlockLoop,
   topLevelOps,
   NOT_YET_FOUND,
   nextDelimiters,
@@ -263,34 +263,20 @@ function tryParseBareMap(inner: string, base: number | undefined = undefined): M
 // the concise form produces — head ending in `=> (` so the Loop editor reads
 // it unchanged — with the declarations parked in `body` for serializing back.
 function tryParseBlockMap(inner: string, base: number | undefined = undefined): MapNode | undefined {
-  const arrow = inner.match(/^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)\{/);
-  if (!arrow) {
+  const loop = readBlockLoop(inner);
+  if (!loop) {
     return undefined;
   }
-  const headRaw = required(arrow[1], 'Loop header capture');
-  const openIndex = arrow[0].length - 1; // the arrow-body '{'
-  const closeIndex = findMatchingBrace(inner, openIndex);
-  if (closeIndex === -1) {
-    return undefined;
-  }
-  // After the block must come only the .map() close paren.
-  if (!/^\s*\)\s*$/.test(inner.slice(closeIndex + 1))) {
-    return undefined;
-  }
-  const split = splitBlockLoopBody(inner.slice(openIndex + 1, closeIndex));
-  if (!split) {
-    return undefined;
-  }
-  const parsed = parseTemplate(split.markup, base === undefined ? undefined : base + openIndex + 1 + split.at);
+  const parsed = parseTemplate(loop.markup, base === undefined ? undefined : base + loop.markupAt);
   if (!parsed.clean) {
     return undefined;
   }
   return {
     id: makeId(),
     kind: 'map',
-    head: normalizeHead(headRaw + '('),
-    body: split.body,
-    ...unwrappedLoopBody(split.markup, parsed.nodes),
+    head: normalizeHead(loop.headRaw + '('),
+    body: [...loop.body],
+    ...unwrappedLoopBody(loop.markup, parsed.nodes),
   };
 }
 

@@ -229,6 +229,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter van {file}',
   'props.dataPicker.section.fileProps': 'Props van {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Loop-code',
   'props.dataPicker.section.loopItem': 'Loop-item',
   'props.dataPicker.section.onPage': 'Op deze pagina',
   'props.dataPicker.section.projectData': 'Projectgegevens',
@@ -681,5 +682,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Voer één standaardexpressie in, zonder declaraties.',
   'props.syntax.typeEmpty': 'Voer een TypeScript-type in.',
   'props.syntax.typeSingle': 'Voer één TypeScript-type in, zonder declaraties.',
+  'props.templateCode.declares': 'Declareert',
+  'props.templateCode.title': 'Code', // same
   'props.textConnect.disconnectHint': 'Klik om los te koppelen, ⌥-klik koppelt direct los',
 } as const satisfies CatalogOf<MessageKey>;

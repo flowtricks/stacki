@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'شيفرة ترسم جزءًا من هذه الصفحة. عدّلها في لوحة الشيفرة.',
+  'structure.code.label': 'الشيفرة',
+  'structure.code.tip': 'شيفرة تعمل قبل رسم عناصر هذه الحلقة',
+  'structure.code.tipAround': 'شيفرة تعمل أثناء رسم هذه الحلقة لعناصرها، وتحدد ما يعرضه كل عنصر',
   'structure.collapseAll': 'طي الكل',
   'structure.cond.and': 'و',
   'structure.cond.if': 'إذا {condition}',

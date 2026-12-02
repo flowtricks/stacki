@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': '繪製此頁面一部分的程式碼。請在程式碼面板中編輯。',
+  'structure.code.label': '程式碼',
+  'structure.code.tip': '在繪製此迴圈的項目之前執行的程式碼',
+  'structure.code.tipAround': '在此迴圈繪製各項目時執行、並決定每個項目顯示內容的程式碼',
   'structure.collapseAll': '全部收合',
   'structure.cond.and': '且',
   'structure.cond.if': '若 {condition}',

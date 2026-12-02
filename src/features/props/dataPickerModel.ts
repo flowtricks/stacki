@@ -146,6 +146,9 @@ export function sectionHeading(section: string, origin: DataOrigin | undefined, 
   switch (section) {
     case 'loop':
       return translate('props.dataPicker.section.loopItem');
+    case 'loop-code':
+      // What the loop's own code declares before its markup (dataSuggest.ts, buildCodeNodes).
+      return translate('props.dataPicker.section.loopCode');
     case 'props':
       // A component's props are the component's own, so its name says it all;
       // a page is not one, and says which file's props these are.

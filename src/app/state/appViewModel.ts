@@ -14,6 +14,8 @@ import { resolveInstanceProps } from '../../editor/instanceProps';
 import { cleanError } from '../../lib/cleanError';
 import { findImportOf } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataScope';
+import type { EditorNode } from '../../editor/pageView';
+import { templateCodeNamesIn } from '../../editor/templateCodeRow';
 import type { TagOption } from '../../features/props/propNodeEditors';
 import { codeWindowFor, fileWindowIndentation, FRONTMATTER_SUBJECT, type CodeSubject, type CodeWindowState } from '../../features/code/codeWindowTarget';
 import { toEditorPageState } from '../../editor/pageState';
@@ -69,7 +71,7 @@ export function usePageOps(
  */
 export function loopScopeOf(
   model: { readonly extraFrontmatter?: string | undefined; readonly imports?: DataContext['imports'] | undefined },
-  selectedAncestors: readonly { readonly kind: string; readonly head?: string; readonly id: string }[],
+  selectedAncestors: readonly EditorNode[],
 ) {
   const loops = selectedAncestors.slice(0, -1).filter((node) => node.kind === 'map');
   return {
@@ -77,6 +79,8 @@ export function loopScopeOf(
     imports: model.imports || [],
     ancestorHeads: loops.map((node) => String(node.head)),
     ancestorIds: loops.map((node) => node.id),
+    // What the loops' callbacks declare before their markup, `const label = …`: in scope inside them.
+    ancestorCode: templateCodeNamesIn(loops),
   };
 }
 

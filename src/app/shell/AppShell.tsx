@@ -90,6 +90,7 @@ import { prefetchPanels, prefetchTimeline } from './panelPrefetch';
 import { useLiveInsertables } from './useLiveInsertables';
 import { CanvasPane, CanvasCovers, OldVersionCover, RightPanel, CodeWindowHost, ConflictNotice, BusyOverlay, pickPseudo } from './AppPanes';
 import { selectedPseudo } from '../model/selectionStructure';
+import { templateCodeOwnerOf } from '../../editor/templateCodeRow';
 import type { ShellView } from '../App';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { usePasteImportHost } from '../../ui/pasteImportSlot';
@@ -846,7 +847,9 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
           app.setHoverNodeId(id);
         }}
         {...desktopElementActions(app)}
-        onOpenCode={app.openCodeWindowById}
+        // A loop's Code row opens where its lines are: the Code panel, which shows the selection's range.
+        onOpenCode={(id) => (templateCodeOwnerOf(id) === undefined ? app.openCodeWindowById(id) : app.setLeftTab('code'))}
+        templateCodeRows={canvasView === undefined}
         onChangeLayout={app.onChangeLayout}
         {...(canvasView === undefined ? { onDropInsert: app.insertItemAt, onDropComponent: app.onDropComponent, onMoveNode: app.moveNode } : CANVAS_READ_ONLY)}
         onCodeChange={app.onCodeChange}

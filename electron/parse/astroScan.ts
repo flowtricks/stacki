@@ -198,6 +198,42 @@ export function splitBlockLoopBody(block: string): { body: string[]; markup: str
   return undefined; // no return statement — nothing is rendered
 }
 
+/** A loop written with a statement body, `items.map((item) => { const …; return ( <li/> ); })`, read from the
+ * inside of its `{ }`: the head as written, the declarations, and where the returned markup lies in `inner`. */
+export interface BlockLoop {
+  readonly headRaw: string;
+  readonly body: readonly string[];
+  readonly markup: string;
+  /** Where `markup` starts in `inner`. */
+  readonly markupAt: number;
+}
+
+/** The block loop `inner` is, or undefined when it is written any other way. The parser reads loops with it,
+ * and the serializer reads the loop's own source again with it to keep the code around edited markup. */
+export function readBlockLoop(inner: string): BlockLoop | undefined {
+  const arrow = inner.match(/^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)\{/);
+  if (!arrow) {
+    return undefined;
+  }
+  const headRaw = required(arrow[1], 'Loop header capture');
+  const openIndex = arrow[0].length - 1; // the arrow-body '{'
+  const closeIndex = findMatchingBrace(inner, openIndex);
+  if (closeIndex === -1) {
+    return undefined;
+  }
+  // After the block must come only the .map() close paren.
+  if (!/^\s*\)\s*$/.test(inner.slice(closeIndex + 1))) {
+    return undefined;
+  }
+  const split = splitBlockLoopBody(inner.slice(openIndex + 1, closeIndex));
+  if (!split) {
+    return undefined;
+  }
+  const markupAt = openIndex + 1 + split.at;
+  assert(inner.startsWith(split.markup, markupAt), 'A block loop’s markup is read where it was written');
+  return { headRaw, body: split.body, markup: split.markup, markupAt };
+}
+
 // `data.map((i) => (` → `data.map((i) => {`, for writing a loop that carries
 // declarations back out in the shape it was written in.
 export const blockHead = (head: string) => head.replace(/\($/, '{');

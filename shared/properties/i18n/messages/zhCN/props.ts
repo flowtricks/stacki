@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} 的 frontmatter',
   'props.dataPicker.section.fileProps': '{file} 属性',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': '循环代码',
   'props.dataPicker.section.loopItem': '循环项',
   'props.dataPicker.section.onPage': '在此页面上',
   'props.dataPicker.section.projectData': '项目数据',
@@ -665,5 +666,7 @@ export const messages = {
   'props.syntax.defaultSingle': '请输入一个默认值表达式，不含声明。',
   'props.syntax.typeEmpty': '请输入 TypeScript 类型。',
   'props.syntax.typeSingle': '请输入一个 TypeScript 类型，不含声明。',
+  'props.templateCode.declares': '声明',
+  'props.templateCode.title': '代码',
   'props.textConnect.disconnectHint': '点击断开连接，按住 ⌥ 点击立即断开',
 } as const satisfies CatalogOf<MessageKey>;

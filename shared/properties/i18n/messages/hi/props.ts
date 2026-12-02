@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter', // same
   'props.dataPicker.section.fileProps': '{file} प्रॉप',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'लूप कोड',
   'props.dataPicker.section.loopItem': 'लूप आइटम',
   'props.dataPicker.section.onPage': 'इस पेज पर',
   'props.dataPicker.section.projectData': 'प्रोजेक्ट डेटा',
@@ -681,5 +682,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'घोषणाओं के बिना एक डिफ़ॉल्ट एक्सप्रेशन दर्ज करें।',
   'props.syntax.typeEmpty': 'TypeScript प्रकार दर्ज करें।',
   'props.syntax.typeSingle': 'घोषणाओं के बिना एक TypeScript प्रकार दर्ज करें।',
+  'props.templateCode.declares': 'घोषित करता है',
+  'props.templateCode.title': 'कोड',
   'props.textConnect.disconnectHint': 'अलग करने के लिए क्लिक करें, तुरंत अलग करने के लिए ⌥-क्लिक',
 } as const satisfies CatalogOf<MessageKey>;

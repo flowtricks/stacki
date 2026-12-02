@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': 'Codice che disegna una parte di questa pagina. Modificalo nel pannello del codice.',
+  'structure.code.label': 'Codice',
+  'structure.code.tip': 'Codice eseguito prima che gli elementi di questo ciclo vengano disegnati',
+  'structure.code.tipAround': 'Codice eseguito mentre questo ciclo disegna i suoi elementi e che sceglie cosa mostra ciascuno',
   'structure.collapseAll': 'Comprimi tutto',
   'structure.cond.and': 'e',
   'structure.cond.if': 'se {condition}',

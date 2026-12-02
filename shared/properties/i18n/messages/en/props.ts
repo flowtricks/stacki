@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter',
   'props.dataPicker.section.fileProps': '{file} props',
   'props.dataPicker.section.frontmatter': 'Frontmatter',
+  'props.dataPicker.section.loopCode': 'Loop code',
   'props.dataPicker.section.loopItem': 'Loop item',
   'props.dataPicker.section.onPage': 'On this page',
   'props.dataPicker.section.projectData': 'Project data',
@@ -670,6 +671,8 @@ export const messages = {
   'props.syntax.defaultSingle': 'Enter one default expression, without declarations.',
   'props.syntax.typeEmpty': 'Enter a TypeScript type.',
   'props.syntax.typeSingle': 'Enter one TypeScript type, without declarations.',
+  'props.templateCode.declares': 'Declares',
+  'props.templateCode.title': 'Code',
   'props.textConnect.disconnectHint': 'Click to disconnect, ⌥-click disconnects at once',
 } as const satisfies CatalogOf<`props.${string}`>;
 

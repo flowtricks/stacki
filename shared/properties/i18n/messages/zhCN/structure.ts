@@ -3,6 +3,10 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/structure';
 
 export const messages = {
+  'structure.code.expressionTip': '绘制此页面一部分的代码。请在代码面板中编辑。',
+  'structure.code.label': '代码',
+  'structure.code.tip': '在绘制此循环的项之前运行的代码',
+  'structure.code.tipAround': '在此循环绘制各项时运行、并决定每一项显示内容的代码',
   'structure.collapseAll': '全部折叠',
   'structure.cond.and': '且',
   'structure.cond.if': '如果 {condition}',

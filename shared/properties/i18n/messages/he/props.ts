@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter של {file}',
   'props.dataPicker.section.fileProps': 'Props של {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'קוד הלולאה',
   'props.dataPicker.section.loopItem': 'פריט לולאה',
   'props.dataPicker.section.onPage': 'בדף הזה',
   'props.dataPicker.section.projectData': 'נתוני פרויקט',
@@ -680,5 +681,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'יש להזין ביטוי ברירת מחדל אחד, ללא הצהרות.',
   'props.syntax.typeEmpty': 'יש להזין סוג TypeScript.',
   'props.syntax.typeSingle': 'יש להזין סוג TypeScript אחד, ללא הצהרות.',
+  'props.templateCode.declares': 'מגדיר',
+  'props.templateCode.title': 'קוד',
   'props.textConnect.disconnectHint': 'לחיצה לניתוק, ⌥-לחיצה מנתקת מיד',
 } as const satisfies CatalogOf<MessageKey>;

@@ -22,6 +22,7 @@ import {
   TextPanel,
 } from './SourcePanels';
 import { useElementProps, type ElementState } from './elementState';
+import { TemplateCodePanel } from './TemplateCodePanel';
 import { isTextConnection } from './TextConnectField';
 import { ElementContent, ElementLooseText, ElementSchemaFields, ElementExtraFields, ElementSettingsHeader, ElementSettings } from './ElementFields';
 
@@ -36,6 +37,10 @@ export default function PropsPanel(props: PropsPanelProps) {
 }
 function renderPropsPanel(props: PropsPanelProps, stashRef: React.MutableRefObject<Map<string, PropValues>>) {
   const { node } = props;
+  // A loop's Code row: no node of its own, the loop's code.
+  if (props.templateCode !== undefined) {
+    return <TemplateCodePanel selection={props.templateCode} onOpenCodePanel={props.onOpenCodePanel} />;
+  }
   if (!node) {
     return <EmptyPanel {...props} />;
   }

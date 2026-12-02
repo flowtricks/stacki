@@ -1,0 +1,29 @@
+---
+// A fixture for the Navigator's Code row (test/electron/app/templateCodeNavigator.test.js): a loop whose callback
+// declares names before its markup, a loop written as markup, and an expression that runs code of its own.
+const faqs = [
+  { title: 'What is Stacki?', slug: 'what' },
+  { title: 'Can I edit loops?', slug: 'loops' },
+];
+const render = true;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Template code</title>
+  </head>
+  <body>
+    <ul class="declared">
+      {faqs.map((faq) => {
+        const label: string = faq.title.toUpperCase();
+        const href = `/faq/${faq.slug}`;
+        return (
+          <li class="faq"><a class="faq-link" href={href}>{label}</a></li>
+        );
+      })}
+    </ul>
+    <ul class="plain">{faqs.map((faq) => (<li class="plain-item">{faq.title}</li>))}</ul>
+    <div class="computed">{render && (() => { const count = faqs.length; return <p class="count">{count} questions</p>; })()}</div>
+  </body>
+</html>

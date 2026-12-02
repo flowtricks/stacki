@@ -230,6 +230,7 @@ export const messages = {
   'props.dataPicker.section.fileFrontmatter': 'Frontmatter di {file}',
   'props.dataPicker.section.fileProps': 'Prop di {file}',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same
+  'props.dataPicker.section.loopCode': 'Codice del ciclo',
   'props.dataPicker.section.loopItem': 'Elemento del ciclo',
   'props.dataPicker.section.onPage': 'In questa pagina',
   'props.dataPicker.section.projectData': 'Dati del progetto',
@@ -689,5 +690,7 @@ export const messages = {
   'props.syntax.defaultSingle': 'Inserisci una sola espressione predefinita, senza dichiarazioni.',
   'props.syntax.typeEmpty': 'Inserisci un tipo TypeScript.',
   'props.syntax.typeSingle': 'Inserisci un solo tipo TypeScript, senza dichiarazioni.',
+  'props.templateCode.declares': 'Dichiara',
+  'props.templateCode.title': 'Codice',
   'props.textConnect.disconnectHint': 'Clicca per scollegare, ⌥ + clic scollega subito',
 } as const satisfies CatalogOf<MessageKey>;

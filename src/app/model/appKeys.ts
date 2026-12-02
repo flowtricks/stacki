@@ -11,6 +11,7 @@ import type { ScanComponent, ScanResult } from '../../../shared/properties/proje
 import { readPage } from '../../ipc/bridge';
 import { type AppliedEdit, type PageOrigin } from '../../editor/pageEdits';
 import type { RejectionReason } from '../../../shared/engine/intent';
+import { templateCodeNames } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
 import { type InsertPlace, insertGesture } from '../../editor/editGestures';
 import type { PageEditError, PageEdited } from '../../../shared/ipc/pageSave';
@@ -510,7 +511,7 @@ export function pastedInScope(
   vars: readonly string[],
 ): { readonly pasted: EditorNode; readonly removed: number; readonly lost: readonly string[] } {
   const landed = insertGesture(model, clone, place, { urgency: true }).apply(model);
-  const inScope = loopVarsAt(landed.nodes, clone.id);
+  const inScope = loopVarsAt(landed.nodes, clone.id, templateCodeNames);
   const lost = vars.filter((variable) => !inScope.includes(variable));
   const { node: pasted, removed } = strippedBindings(clone, lost);
   return { pasted, removed, lost };
