@@ -1,5 +1,6 @@
 // A change to a font already set up (fontChanges.ts), turned into the files it writes and the notes the review
-// shows: the astro.config entry edited in place (configFontEdit.ts), `<Font>` tags added or taken out
+// shows: the astro.config entry edited in place (configFontEdit.ts), the font's variable renamed across the site
+// (fontVariableRename.ts), `<Font>` tags added or taken out
 // (fontHead.ts), a role variable pointed at the font (fontRoles.ts), new font files from staged uploads, and
 // font files deleted only when asked and when nothing else names them. Styles that still name a removed font, and
 // weights the site uses that a change takes away, are listed as notes: they are the person's CSS and stay as
@@ -8,7 +9,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
-import { advancedKeysFor } from '../../../shared/properties/fonts/fontAdvanced';
+import { ADVANCED_KEYS, advancedKeysFor } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontChangeView, FontError, FontFamilyView, FontNote } from '../../../shared/properties/fonts/fontsContract';
 import { editFontEntry, type EntryEdit } from '../astroConfig/configFontEdit';
@@ -18,6 +19,7 @@ import { connectRole, declareRole } from './fontRoles';
 import type { FontScan } from './fontScan';
 import { entryOf, uploadFiles, type SetupContext } from './fontSetup';
 import { bytesDigest } from './fontStaging';
+import { renameVariableFiles, takenVariables } from './fontVariableRename';
 import { sourceFile } from './fontState';
 import type { FontFileChange } from './fontStore';
 
@@ -292,21 +294,87 @@ function planConnect(context: ChangeContext, plan: Builder, request: Extract<Fon
   return ok(undefined);
 }
 
+/**
+ * A new main variable: the astro.config entry's `cssVariable`, then every `<Font>` tag and `var()` that names the
+ * old one (fontVariableRename.ts). Refused whole when the new name is taken anywhere in the project, so a rename
+ * can never make two things answer to one variable.
+ */
+function planVariable(
+  context: ChangeContext,
+  plan: Builder,
+  family: Family,
+  request: Extract<FontChangeRequest, { readonly kind: 'variable' }>,
+): Result<void, FontError> {
+  assert(request.cssVariable === family.cssVariable, 'The renamed font is the one asked for');
+  const taken = takenVariables(
+    context.scan,
+    context.state.roles.map((role) => role.variable),
+  );
+  if (taken.has(request.to) || context.state.families.some((each) => each.kind === 'family' && each.cssVariable === request.to)) {
+    return refuse('variable-taken');
+  }
+  const edited = editConfig(context, plan, family.cssVariable, { kind: 'variable', cssVariable: request.to });
+  if (!edited.ok) {
+    return edited;
+  }
+  const files = context.scan.variableFiles.get(family.cssVariable) ?? [];
+  const renamed = renameVariableFiles(
+    files.filter((file) => file !== context.configFile),
+    { from: family.cssVariable, to: request.to },
+    context.readText,
+  );
+  if (!renamed.ok) {
+    return renamed;
+  }
+  for (const file of renamed.value) {
+    plan.text(file.kind, file.file, file.before, file.after, file);
+  }
+  assert(plan.changes.length === renamed.value.length + 1, 'The config and each renamed file are one change each');
+  return ok(undefined);
+}
+
 function planAdvanced(
   context: ChangeContext,
   plan: Builder,
   family: Family,
   request: Extract<FontChangeRequest, { readonly kind: 'advanced' }>,
 ): Result<void, FontError> {
-  const key = request.edit.key;
-  if (!advancedKeysFor(family.provider).includes(key)) {
-    return refuse('invalid');
-  }
-  if (family.advanced[key].kind === 'code') {
-    return refuse('set-in-code');
+  // One setting, or a group's settings reset together: every key checked first, then the edits applied one after
+  // another to the same text and written as one change of the config, so the review and the undo step are one.
+  const edits = [request.edit, ...(request.also ?? [])];
+  assert(edits.length <= ADVANCED_KEYS.length, 'A step changes each advanced setting at most once');
+  for (const edit of edits) {
+    if (!advancedKeysFor(family.provider).includes(edit.key)) {
+      return refuse('invalid');
+    }
+    if (family.advanced[edit.key].kind === 'code') {
+      return refuse('set-in-code');
+    }
   }
   assert(family.provider !== 'other', 'A provider Stacki cannot name has no advanced settings offered');
-  return editConfig(context, plan, family.cssVariable, { kind: 'advanced', edit: request.edit });
+  if (edits.length === 1) {
+    return editConfig(context, plan, family.cssVariable, { kind: 'advanced', edit: request.edit });
+  }
+  const file = context.configFile;
+  const text = file === undefined ? undefined : context.readText(file);
+  if (file === undefined || text === undefined) {
+    return refuse('not-found');
+  }
+  let current = text;
+  let added = '';
+  let removed: string | undefined;
+  for (const edit of edits) {
+    const written = editFontEntry(current, family.cssVariable, { kind: 'advanced', edit });
+    if (written.kind === 'refused') {
+      return refuse('unusual-config');
+    }
+    current = written.text;
+    added = written.added;
+    removed ??= written.removed;
+  }
+  assert(current !== text, 'A group reset changes the config');
+  plan.text('edit-config', file, text, current, { added, removed: removed ?? '' });
+  return ok(undefined);
 }
 
 function planTag(context: ChangeContext, plan: Builder, family: Family, head: string): Result<void, FontError> {
@@ -342,6 +410,9 @@ export function planFontChange(context: ChangeContext, request: Exclude<FontChan
       if (planned.ok) {
         noteStyleUses(context, plan, { ...family, uses: [] });
       }
+      break;
+    case 'variable':
+      planned = planVariable(context, plan, family, request);
       break;
     case 'styles':
       planned = planStyles(context, plan, family, request);

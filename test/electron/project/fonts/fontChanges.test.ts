@@ -1,8 +1,8 @@
 // Goal: every change to a font already set up writes exactly what its review listed and one undo takes it all
-// back — rename, weights and styles (with the weights the site uses named), an uploaded font's files, replace
+// back — rename, a new CSS variable (config, tags and every var() of it), weights and styles (with the weights the site uses named), an uploaded font's files, replace
 // (the CSS variable and every role stay connected), remove (config entry, `<Font>` tags, files only when asked and
 // unshared), a role variable pointed at a font (only its value changes; shapes the editor cannot own are "Set in
-// code"), a missing tag, and moving an older setup to Astro fonts with the original kept. A change refused
+// code"), several advanced settings reset as one step, a missing tag, and moving an older setup to Astro fonts with the original kept. A change refused
 // (stale description, edited file, permission, a failing write) leaves the project as it was; a crash midway is
 // found by the recovery journal and "Undo the unfinished change" puts every file back. Method: temporary projects
 // built file by file (a stand-in installed Astro), driven through the service Desktop calls, with the whole folder
@@ -165,6 +165,59 @@ test('rename changes only the uploaded family’s name; an online family keeps i
   );
 });
 
+test('a new font variable renames the config entry, its <Font> tags and every var() of it, and one undo puts it back', () => {
+  const card = [
+    '---',
+    '---',
+    '<p class="lead">Hi</p>',
+    '<p style="font-family: var(--font-inter-display)">Other font, longer name</p>',
+    '<style>',
+    '  .lead { font: 400 1rem/1.4 var( --font-inter ), sans-serif; }',
+    '  /* --font-inter in a comment is prose, not a reference */',
+    '</style>',
+    '',
+  ].join('\n');
+  const root = project({ 'src/components/Card.astro': card });
+  const service = testFontService({ port: plainFontPort });
+  const state = read(service, root);
+  const before = contents(root);
+  const { plan, undo } = change(service, root, { kind: 'variable', revision: state.revision, cssVariable: '--font-inter', to: '--font-brand' });
+  assert.deepEqual(
+    plan.changes.map((each) => [each.kind, each.file]),
+    [
+      ['edit-config', 'astro.config.mjs'],
+      ['edit-head', 'src/components/BaseHead.astro'],
+      ['edit-css', 'src/components/Card.astro'],
+      ['edit-css', 'src/styles/global.css'],
+    ],
+    'the review lists the config and every file that names the variable',
+  );
+  assert.equal(text(root, 'astro.config.mjs'), CONFIG.replace("cssVariable: '--font-inter'", "cssVariable: '--font-brand'"));
+  assert.equal(text(root, 'src/components/BaseHead.astro'), HEAD.replace('cssVariable="--font-inter"', 'cssVariable="--font-brand"'));
+  assert.equal(text(root, 'src/styles/global.css'), CSS.replace('var(--font-inter)', 'var(--font-brand)'), 'only the reference changes');
+  assert.equal(
+    text(root, 'src/components/Card.astro'),
+    card.replace('var( --font-inter )', 'var( --font-brand )'),
+    'a longer name and a comment stay as written; the spacing inside var() is kept',
+  );
+  const after = read(service, root);
+  const renamed = after.families.find((family) => family.kind === 'family' && family.cssVariable === '--font-brand');
+  assert.ok(renamed !== undefined && renamed.kind === 'family');
+  assert.deepEqual(renamed.roles, ['--primary-family'], 'the role still points at the renamed font');
+  undoes(service, root, undo, before);
+});
+
+test('a new font variable that is taken, malformed or unchanged is refused before anything is written', () => {
+  const root = project();
+  const service = testFontService({ port: plainFontPort });
+  const state = read(service, root);
+  const before = contents(root);
+  for (const to of ['--font-fraunces', '--primary-family', '--heading-family']) {
+    assert.equal(code(service.previewChange(root, { kind: 'variable', revision: state.revision, cssVariable: '--font-inter', to }, ALL)), 'variable-taken', to);
+  }
+  assert.deepEqual(contents(root), before, 'nothing was written');
+});
+
 test('weights and italic of an online font are written, naming the weights the site uses that would go', () => {
   const root = project();
   const service = testFontService({ port: plainFontPort });
@@ -321,6 +374,49 @@ test('a role is pointed at a font by its value alone; shapes the editor cannot o
     code(service.previewChange(themed, { kind: 'connect', revision: themedState.revision, role: '--code-font', cssVariable: '--font-inter' }, ALL)),
     'set-in-code',
   );
+});
+
+test('a group reset takes several advanced settings out in one review and one undo step', () => {
+  const root = project();
+  const service = testFontService({ port: plainFontPort });
+  const state = read(service, root);
+  const before = contents(root);
+  const { plan, undo } = change(service, root, {
+    kind: 'advanced',
+    revision: state.revision,
+    cssVariable: '--font-fraunces',
+    edit: { key: 'subsets', value: undefined },
+    also: [{ key: 'fallbacks', value: undefined }],
+  });
+  assert.deepEqual(
+    plan.changes.map((each) => [each.kind, each.file]),
+    [['edit-config', 'astro.config.mjs']],
+    'both settings are one change of the config',
+  );
+  const written = text(root, 'astro.config.mjs');
+  assert.doesNotMatch(written, /subsets: \['latin'\]/);
+  assert.doesNotMatch(written, /fallbacks: \['serif'\]/);
+  assert.match(written, /fallbacks: \['sans-serif'\]/, 'the other font keeps its own settings');
+  undoes(service, root, undo, before);
+  // A key the provider does not take, anywhere in the step, refuses the whole step.
+  const fresh = read(service, root);
+  assert.equal(
+    code(
+      service.previewChange(
+        root,
+        {
+          kind: 'advanced',
+          revision: fresh.revision,
+          cssVariable: '--font-inter',
+          edit: { key: 'fallbacks', value: undefined },
+          also: [{ key: 'subsets', value: undefined }],
+        },
+        ALL,
+      ),
+    ),
+    'invalid',
+  );
+  assert.deepEqual(contents(root), before);
 });
 
 test('a configured font no page loads gets its tag in the chosen head', () => {

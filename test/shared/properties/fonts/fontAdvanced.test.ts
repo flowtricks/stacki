@@ -2,7 +2,8 @@
 // rules the reader, the screen and the request parser share say the same thing. Method: one known-good edit per
 // key, then each known-bad shape (an axis range with min above max, a bad tag, duplicate fallbacks, an unknown
 // subset form, a bad unicode range, settings that are not tag/value pairs, lists past their bound) asserted to
-// throw; the view parser given each setting kind; the value helpers given typical and hostile text.
+// throw; the view parser given each setting kind; the value helpers given typical and hostile text; a group reset's
+// extra settings bounded and each key once.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -19,6 +20,7 @@ import {
   parseTagSettings,
   tagSettingsText,
 } from '#dist/shared/properties/fonts/fontAdvanced.js';
+import { parseFontChangeRequest } from '#dist/shared/properties/fonts/fontChanges.js';
 
 const GOOD: readonly unknown[] = [
   { key: 'fallbacks', value: ['Georgia', 'serif'] },
@@ -139,4 +141,18 @@ test('edited entry code is bounded non-empty text', () => {
   assert.throws(() => entryCodeText('   '));
   assert.throws(() => entryCodeText('x'.repeat(ADVANCED_LIMITS.entryCodeCharsMax + 1)));
   assert.throws(() => entryCodeText(42));
+});
+
+test('an advanced change may reset more settings in the same step, each key once and bounded', () => {
+  const base = { kind: 'advanced', revision: 'a'.repeat(64), cssVariable: '--font-fraunces', edit: { key: 'subsets', value: undefined } };
+  const one = parseFontChangeRequest(base);
+  assert.equal('also' in one, false, 'no extra settings when none are sent');
+  const group = parseFontChangeRequest({ ...base, also: [{ key: 'formats' }, { key: 'unicodeRange' }] });
+  assert.deepEqual(JSON.parse(JSON.stringify(group)), JSON.parse(JSON.stringify({ ...base, also: [{ key: 'formats' }, { key: 'unicodeRange' }] })));
+  assert.throws(() => parseFontChangeRequest({ ...base, also: [{ key: 'subsets' }] }), 'the main key twice');
+  assert.throws(() => parseFontChangeRequest({ ...base, also: [{ key: 'formats' }, { key: 'formats' }] }), 'a key twice');
+  assert.throws(() => parseFontChangeRequest({ ...base, also: [{ key: 'weights' }] }), 'an unknown key');
+  assert.throws(() => parseFontChangeRequest({ ...base, also: 'formats' }), 'not a list');
+  const tooMany = ADVANCED_KEYS.map((key) => ({ key }));
+  assert.throws(() => parseFontChangeRequest({ ...base, also: tooMany }), 'past the bound');
 });

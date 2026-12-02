@@ -1,9 +1,9 @@
 // What can be done to a font as a whole: "Replace…" as the one visible button, and the rest in the `⋯` menu
-// (Rename for uploaded fonts, Copy variable, Remove as its red last row). Remove still opens Review changes
-// first; nothing here writes on its own.
+// (Copy variable, and Remove as its red last row). The name and the variable are renamed in place on the card
+// (NameSection.tsx). Remove still opens Review changes first; nothing here writes on its own.
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { copyText } from '../../../ui/copyText';
-import { CopyIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
+import { CopyIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
 import MoreMenu, { type MenuItem } from '../../../ui/MoreMenu';
 import type { CardContext, Family } from './cardContext';
 
@@ -19,14 +19,6 @@ function menuItems(translate: ReturnType<typeof useTranslate>, context: CardCont
   if (!context.canChange) {
     return [copy];
   }
-  const rename: MenuItem | undefined =
-    family.provider === 'local'
-      ? {
-          label: translate('fonts.card.rename'),
-          icon: <PencilIcon size={12} />,
-          onSelect: () => context.act({ kind: 'rename', cssVariable: family.cssVariable, family: family.name }),
-        }
-      : undefined;
   const remove: MenuItem = {
     label: translate('fonts.card.remove'),
     icon: <TrashIcon size={12} />,
@@ -40,7 +32,7 @@ function menuItems(translate: ReturnType<typeof useTranslate>, context: CardCont
         changeOf: (current, options) => ({ kind: 'remove', revision: current.revision, cssVariable: family.cssVariable, deleteFiles: options.deleteFiles }),
       }),
   };
-  return rename === undefined ? [copy, remove] : [rename, copy, remove];
+  return [copy, remove];
 }
 
 export function FontActions({ context, family }: { readonly context: CardContext; readonly family: Family }) {

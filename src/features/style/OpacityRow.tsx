@@ -1,6 +1,6 @@
 // Opacity: a normalized number by default, preserving an explicitly authored percent.
 
-import DragSlider from './components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import useScrub from './components/useScrub';
 import { useComputedValue } from './model/computedStyle';
 import { handleArrowStep } from './model/numberStep';

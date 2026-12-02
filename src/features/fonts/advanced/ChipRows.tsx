@@ -1,16 +1,17 @@
 // The advanced settings that are a set of names: `subsets` (the provider's character sets, from the catalog when
-// known) and `formats` (the file formats a remote provider is asked for). Each is a row of toggle chips, chosen
-// ones in the accent fill; the set is a draft until "Review changes", and it never goes empty (Astro requires
-// at least one). A unicode range is typed (`U+0000-00FF, U+0131`), checked as it is typed, its problem in a tip.
+// known, each with a plain-words tip such as "English and most Western European languages") and `formats` (the
+// file formats a remote provider is asked for, only those it serves). Each is a row of compact toggle chips,
+// chosen ones in the accent fill; the set is a draft until "Review changes", and it never goes empty (Astro
+// requires at least one).
 import { useState } from 'react';
-import { FONT_FILE_FORMATS, type FontFileFormat } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
+import { type FontFileFormat } from '../../../../shared/properties/fonts/fontAdvanced';
 import TipAnchor from '../../../ui/TipAnchor';
-import { DRAFT_PROBLEM_KEYS, ROW_KEYS, sameList, subsetChoices, unicodeDraft } from './advancedModel';
+import type { FontProvider } from '../../../../shared/properties/fonts/fontsContract';
+import { ROW_KEYS, sameList, subsetChoices } from './advancedModel';
+import { formatChoices, subsetHint } from './chipModel';
 import { DraftReview, SettingRow } from './SettingRow';
 import { statusOf, valueOr, type RowProps } from './rowProps';
-
-const RANGE_EXAMPLE = 'U+0000-00FF, U+0131'; // i18n-ignore: CSS syntax, the same in every language.
 
 function useDraft<T>(written: readonly T[]): readonly [readonly T[], (next: readonly T[]) => void] {
   const [draft, setDraft] = useState<{ readonly from: readonly T[]; readonly values: readonly T[] } | undefined>(undefined);
@@ -23,12 +24,15 @@ function Chips<T extends string>({
   choices,
   chosen,
   editable,
+  tipOf,
   onToggle,
 }: {
   readonly label: string;
   readonly choices: readonly T[];
   readonly chosen: readonly T[];
   readonly editable: boolean;
+  /** A choice's tip in plain words; undefined for none. */
+  readonly tipOf: (value: T) => string | undefined;
   readonly onToggle: (value: T) => void;
 }) {
   return (
@@ -36,18 +40,19 @@ function Chips<T extends string>({
       {choices.map((choice) => {
         const on = chosen.includes(choice);
         return (
-          <button
-            key={choice}
-            type="button"
-            className={on ? 'fonts-toggle on' : 'fonts-toggle'}
-            aria-pressed={on}
-            // The last chosen one stays: Astro needs at least one.
-            disabled={!editable || (on && chosen.length === 1)}
-            data-choice={choice}
-            onClick={() => onToggle(choice)}
-          >
-            {choice}
-          </button>
+          <TipAnchor key={choice} text={tipOf(choice)}>
+            <button
+              type="button"
+              className={on ? 'fonts-toggle on' : 'fonts-toggle'}
+              aria-pressed={on}
+              // The last chosen one stays: Astro needs at least one.
+              disabled={!editable || (on && chosen.length === 1)}
+              data-choice={choice}
+              onClick={() => onToggle(choice)}
+            >
+              {choice}
+            </button>
+          </TipAnchor>
         );
       })}
     </div>
@@ -70,19 +75,16 @@ export function SubsetsRow({
   const [values, change] = useDraft(written);
   const choices = subsetChoices(catalogSubsets, written);
   return (
-    <SettingRow
-      name="subsets"
-      status={statusOf(setting)}
-      version={version}
-      editable={editable}
-      layout="stacked"
-      onReset={() => send({ key: 'subsets', value: undefined })}
-    >
+    <SettingRow name="subsets" status={statusOf(setting)} version={version} layout="stacked">
       <Chips
         label={translate(ROW_KEYS.subsets.label)}
         choices={choices}
         chosen={values}
         editable={editable}
+        tipOf={(value) => {
+          const hint = subsetHint(value);
+          return hint === undefined ? undefined : translate(hint);
+        }}
         onToggle={(value) => change(toggled(values, value, choices))}
       />
       {editable && (
@@ -94,71 +96,27 @@ export function SubsetsRow({
   );
 }
 
-export function FormatsRow({ setting, editable, version, send }: RowProps<readonly FontFileFormat[]>) {
+export function FormatsRow({ setting, editable, version, send, provider }: RowProps<readonly FontFileFormat[]> & { readonly provider: FontProvider }) {
   const translate = useTranslate();
   // Astro asks for WOFF2 when nothing is written.
   const written = valueOr<readonly FontFileFormat[]>(setting, ['woff2']);
   const [values, change] = useDraft(written);
+  const choices = formatChoices(provider, written);
   return (
-    <SettingRow
-      name="formats"
-      status={statusOf(setting)}
-      version={version}
-      editable={editable}
-      layout="stacked"
-      onReset={() => send({ key: 'formats', value: undefined })}
-    >
+    <SettingRow name="formats" status={statusOf(setting)} version={version} layout="stacked">
       <Chips
         label={translate(ROW_KEYS.formats.label)}
-        choices={FONT_FILE_FORMATS}
+        choices={choices}
         chosen={values}
         editable={editable}
-        onToggle={(value) => change(toggled(values, value, FONT_FILE_FORMATS))}
+        tipOf={(value) => (value === 'woff2' ? translate('fonts.advanced.formatWoff2') : undefined)}
+        onToggle={(value) => change(toggled(values, value, choices))}
       />
       {editable && (
         <div className="fonts-setting-add">
           <DraftReview problem={undefined} changed={!sameList(values, written)} onReview={() => send({ key: 'formats', value: values })} />
         </div>
       )}
-    </SettingRow>
-  );
-}
-
-export function UnicodeRangeRow({ setting, editable, version, send }: RowProps<readonly string[]>) {
-  const translate = useTranslate();
-  const written = valueOr(setting, []);
-  const writtenText = written.join(', ');
-  const [draft, setDraft] = useState<{ readonly from: string; readonly text: string } | undefined>(undefined);
-  const text = draft !== undefined && draft.from === writtenText ? draft.text : writtenText;
-  const parsed = unicodeDraft(text);
-  const changed = !sameList(parsed.values, written);
-  const problem = parsed.problem === undefined ? undefined : translate(DRAFT_PROBLEM_KEYS[parsed.problem]);
-  return (
-    <SettingRow
-      name="unicodeRange"
-      status={statusOf(setting)}
-      version={version}
-      editable={editable}
-      layout="stacked"
-      onReset={() => send({ key: 'unicodeRange', value: undefined })}
-    >
-      <div className="fonts-setting-add">
-        <TipAnchor text={changed ? problem : undefined} className="fonts-setting-input fonts-setting-wide">
-          <input
-            type="text"
-            className="fonts-mono"
-            value={text}
-            disabled={!editable}
-            maxLength={2000}
-            spellCheck={false}
-            aria-invalid={changed && problem !== undefined}
-            aria-label={translate(ROW_KEYS.unicodeRange.label)}
-            placeholder={RANGE_EXAMPLE}
-            onChange={(event) => setDraft({ from: writtenText, text: event.target.value })}
-          />
-        </TipAnchor>
-        {editable && <DraftReview problem={problem} changed={changed} onReview={() => send({ key: 'unicodeRange', value: parsed.values })} />}
-      </div>
     </SettingRow>
   );
 }

@@ -77,12 +77,13 @@ change takes away ("Bold is used in 12 places"), files kept because something el
 | Change | What it writes |
 |---|---|
 | Rename (uploaded fonts) | The entry's `name`. Online names identify the font and stay. |
+| New CSS variable | The entry's `cssVariable`, the `cssVariable` of every `<Font>` tag, every `var(--old)` in stylesheets and `.astro` files, and a stylesheet's own `--old:` declaration: exact tokens only, never a longer name or a comment. The new name is `--` and lowercase words joined by single dashes, and is refused when the site already uses it anywhere. |
 | Weights and italic (online fonts) | The entry's `weights` and `styles`. Never the last weight. |
 | Files of an uploaded font | `options.variants`, new files from staged uploads; files taken out are deleted only when asked and when no other font or `@font-face` names them. |
 | Replace | The whole entry, under the same CSS variable, so tags and roles stay connected. |
 | Remove | The entry and its `<Font>` tags; files when asked. |
 | Load it | A `<Font>` tag in a head component. |
-| Use for… | The role variable's value only (`var(--font-a), sans-serif` → `var(--font-b), sans-serif`); a role read but declared nowhere gets one `:root` rule at the end of the stylesheet that reads it. A role declared in several places, or written with `calc`, several `var()`s, a comment or `!important`, is Set in code. |
+| Use for (a font problem's fix) | The role variable's value only (`var(--font-a), sans-serif` → `var(--font-b), sans-serif`); a role read but declared nowhere gets one `:root` rule at the end of the stylesheet that reads it. A role declared in several places, or written with `calc`, several `var()`s, a comment or `!important`, is Set in code. |
 
 Config entries are edited by splices at the parser's positions, only in a list where every entry is written out,
 and read back: every other entry must read as before.

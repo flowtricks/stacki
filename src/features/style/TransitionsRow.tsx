@@ -6,7 +6,7 @@ import { clock as centralClock } from '../../ui/central/centralGeometry';
 import { useState } from 'react';
 import { parseHideable, serializeHideable, type Hideable } from './model/hideable';
 import Select, { type SelectOption } from './components/Select';
-import DragSlider from './components/DragSlider';
+import DragSlider from '../../ui/DragSlider';
 import LiveInput from './components/LiveInput';
 import LayerList from './LayerList';
 import LayerPopover from './LayerPopover';

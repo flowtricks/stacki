@@ -179,13 +179,8 @@ input.fonts-sample-line {
   min-width: 40px;
   font-variant-numeric: tabular-nums;
 }
-.fonts-size input[type='range'] {
-  flex: 1;
-  min-width: 0;
-  accent-color: var(--accent);
-}
-.fonts-italic-row {
-  display: block;
+.fonts-size-slider {
+  flex: 1 1 auto;
 }
 .fonts-detail-rows {
   display: flex;
@@ -213,6 +208,46 @@ input.fonts-sample-line {
   gap: 4px;
   min-width: 0;
 }
+/* A name edited in place (NameSection.tsx): reads as text, gains the input fill on hover and focus. No border. */
+.fonts-detail-row.is-field {
+  align-items: center;
+}
+.fonts-detail-row.is-field .fonts-detail-name {
+  padding-top: 0;
+}
+.fonts-name-anchor {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.fonts-name-field {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+.fonts-name-field.is-code {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.fonts-name-field:not([readonly]):hover,
+.fonts-name-field:not([readonly]):focus {
+  background: var(--bg-input);
+  outline: none;
+}
+.fonts-name-field:not([readonly]):focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.fonts-name-field[readonly] {
+  color: var(--text-dim);
+  cursor: default;
+}
 .fonts-variable-chip {
   max-width: 100%;
   padding: 2px 6px;
@@ -234,10 +269,6 @@ input.fonts-sample-line {
   font-size: 10.5px;
   font-weight: 400;
 }
-.fonts-use-for {
-  align-self: flex-start;
-  max-width: 100%;
-}
 .fonts-disclosure {
   align-self: flex-start;
   gap: 4px;
@@ -254,185 +285,11 @@ input.fonts-sample-line {
   gap: 6px;
   min-width: 0;
 }
-.fonts-usage-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 220px;
-  overflow: auto;
-  scrollbar-gutter: stable;
-  padding: 4px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.18);
-}
-.fonts-usage-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 3px 4px;
-}
-.fonts-usage-name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fonts-usage-lines {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-.fonts-usage-line {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-faint);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 400;
-}
-button.fonts-usage-line:hover:not(:disabled) {
-  background: var(--bg-active);
-  color: var(--text);
-}
 .fonts-card-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-}
-
-/* Advanced: flat setting rows, a name with its tip, the control at the end or below. */
-.fonts-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding-inline-start: 4px;
-}
-.fonts-setting {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.fonts-setting-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 26px;
-}
-.fonts-setting-name {
-  color: var(--text-dim);
-  font-size: 11.5px;
-}
-.fonts-setting-control {
-  display: inline-flex;
-  justify-content: flex-end;
-  min-width: 0;
-  margin-inline-start: auto;
-}
-.fonts-setting-dropdown {
-  min-width: 120px;
-  max-width: 180px;
-}
-.fonts-provider-call {
-  font-size: 10.5px;
-}
-.fonts-code-chip {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(146, 116, 255, 0.2);
-  color: #b9a6ff;
-  font-size: 10px;
-}
-.fonts-setting-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.fonts-setting-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.fonts-setting-input {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-.fonts-setting-input input {
-  width: 100%;
-  min-width: 0;
-}
-.fonts-setting-wide {
-  flex-basis: 100%;
-}
-.fonts-draft-review {
-  margin-inline-start: auto;
-}
-.fonts-fallbacks,
-.fonts-tag-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.fonts-fallback {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 26px;
-  padding: 0 4px 0 8px;
-  border-radius: 5px;
-  background: var(--bg-input);
-}
-.fonts-fallback-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fonts-fallback-tools {
-  display: inline-flex;
-  gap: 0;
-}
-.fonts-tag-row {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 24px;
-  align-items: center;
-  gap: 4px;
-}
-.fonts-axis-row,
-.fonts-axis-head {
-  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 24px;
-}
-.fonts-axis-head {
-  color: var(--text-faint);
-  font-size: 10px;
-}
-.fonts-tag-input,
-.fonts-number-input {
-  width: 100%;
-  min-width: 0;
-}
-.fonts-add-row {
-  gap: 4px;
-  padding: 3px 8px;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 11px;
 }
 
 /* The code view. */
@@ -530,8 +387,7 @@ button.fonts-usage-line:hover:not(:disabled) {
 @media (pointer: coarse), (max-width: 760px) {
   .fonts-row-trigger,
   .fonts-code-toggle,
-  .fonts-setup,
-  .fonts-usage-line {
+  .fonts-setup {
     min-height: 44px;
   }
 }
@@ -570,8 +426,4 @@ button.fonts-usage-line:hover:not(:disabled) {
 }
 .fonts-setup {
   padding: 4px 10px;
-}
-/* A chosen chip that is kept (the last subset or format) still reads as chosen. */
-.fonts-settings .fonts-toggle.on:disabled {
-  opacity: 1;
 }

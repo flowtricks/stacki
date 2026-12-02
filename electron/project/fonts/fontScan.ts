@@ -45,6 +45,11 @@ export interface FontScan {
   /** Weights and italic asked for in templates: Tailwind's `font-bold`, `<strong>` and `<b>`, `italic`. */
   readonly templateWeights: ReadonlyMap<number, number>;
   readonly templateItalic: number;
+  /**
+   * For each configured font variable, the `.astro` and `.css` files whose text names it at all, in scan order:
+   * where a rename of that variable has to look (fontVariableRename.ts). Bounded like the files scanned.
+   */
+  readonly variableFiles: ReadonlyMap<string, readonly string[]>;
   /** A Tailwind JavaScript config that sets `fontFamily`: shown, never rewritten. */
   readonly tailwind: readonly { readonly file: string; readonly family: string | undefined }[];
   readonly support: FontsSupport;
@@ -152,6 +157,8 @@ export function scanFonts(root: string): FontScan {
   const fontFiles: FontFileOnDisk[] = [];
   const inlineVariables = new Set<string>();
   const templateWeights = new Map<number, number>();
+  const configured = config.fonts.kind === 'list' ? config.fonts.entries.flatMap((entry) => (entry.kind === 'plain' ? [entry.cssVariable] : [])) : [];
+  const variableFiles = new Map<string, string[]>(configured.map((variable) => [variable, []]));
   let templateItalic = 0;
   for (const file of walked) {
     const format = formatOfName(file);
@@ -174,6 +181,9 @@ export function scanFonts(root: string): FontScan {
     linked.push(...linkedFonts(file, read.text));
     if (!file.endsWith('.css')) {
       templateItalic += readTemplate(read.text, inlineVariables, templateWeights);
+    }
+    if (file.endsWith('.astro') || file.endsWith('.css')) {
+      noteVariableFiles(variableFiles, file, read.text);
     }
     if (file.endsWith('.astro')) {
       astroFiles.push({ file, text: read.text });
@@ -212,12 +222,23 @@ export function scanFonts(root: string): FontScan {
     linked,
     fontFiles,
     inlineVariables,
+    variableFiles,
     templateWeights,
     templateItalic,
     tailwind,
     support,
     revision: toDigest(hash.digest('hex')),
   };
+}
+
+/** Adds `file` under each configured variable its text names; a plain substring test, so it never misses one. */
+function noteVariableFiles(variableFiles: Map<string, string[]>, file: string, text: string): void {
+  assert(variableFiles.size <= FONT_LIMITS.familiesMax * 2, 'Configured variables are bounded by the config parser');
+  for (const [variable, files] of variableFiles) {
+    if (files.length < FONT_LIMITS.filesScannedMax && text.includes(variable)) {
+      files.push(file);
+    }
+  }
 }
 
 const TAILWIND_WEIGHTS: ReadonlyMap<string, number> = new Map([
