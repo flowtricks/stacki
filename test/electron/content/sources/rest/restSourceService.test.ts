@@ -18,6 +18,7 @@ import { parseSourcePlan } from '#dist/shared/properties/cmsSources/csvSourceCon
 import { parseRestPreview, parseRestSourceSpec } from '#dist/shared/properties/cmsSources/rest/restSourceContract.js';
 import { parseRestSnapshot } from '#dist/shared/properties/cmsSources/rest/restSnapshot.js';
 import { DescribedError } from '#dist/shared/properties/describedError.js';
+import { isMentionableFile } from '#dist/electron/handlers/ai/mentionIndex.js';
 import { FIXTURE_KEY, fakeGit, makeProject, projectTexts, REAL_ASTRO, services, startApi } from '../../../../helpers/restSourceFixture.ts';
 
 const realOnly = REAL_ASTRO ? {} : { skip: 'studio/node_modules has no astro and rolldown (run npm --prefix studio ci)' };
@@ -195,6 +196,10 @@ test('add, list, refresh, edit and remove: the key stays in .env', realOnly, asy
   assert.equal(snapshot?.skipped, 1);
   assert.deepEqual(devRefreshes, [now]);
   assertNoLeak(projectPath);
+
+  // The AI panel's file list never offers .env or Stacki's cache (where the rows sit), only files a person writes.
+  assert.equal(isMentionableFile('.env'), false);
+  assert.equal(isMentionableFile('.stacki/preview/sources/products.json'), false);
 
   // 3. The table lists the rows read-only, with when they were fetched.
   const list = await content.documents('products');

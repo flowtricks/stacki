@@ -2348,6 +2348,45 @@ never deleted. Adding and removing a source needs `settings:cms` and `panel:cms`
 `panel:cms` (`cmsSources/sourcePermissions.ts`). A CSV collection's listing carries
 `addressField`, its page address field's key.
 
+### CMS sources: an API that returns JSON (REST, read-only)
+
+A web address that returns JSON becomes a content collection read by the loader Stacki writes,
+`src/loaders/rest-json.ts` (marker `// stacki:source rest-api v1`; text in
+`shared/properties/cmsSources/rest/restLoaderSource.ts`), through `restLoader({ url, itemsPath, idField,
+headers?, params?, snapshot?, fields })`. Its `source` descriptor (`{ stacki: 1, kind: 'rest-api', url, itemsPath,
+idField, headers, params, snapshot? }`), the loader name `stacki-rest` and the marker make it a `rest-api` source.
+A key is named by its `.env` variable only (`headers[].env`, `params[].env`; never `PUBLIC_`), and the loader reads
+it inside `load()` as `import.meta.env[name]`. Model and limits: `docs/cms-sources-rest.md`.
+
+Planning uses the content calls, so Desktop and Studio plan alike (`sourcePlan` in `content:remoteRead`), with
+the shapes in `shared/properties/cmsSources/rest/restSourceContract.ts`:
+
+| `sourcePlan` request | Answer |
+| --- | --- |
+| `{ kind: 'add-rest', spec, key: 'typed' \| 'saved' }` | `SourcePlan`: the content config, the loader (created once), `.env.example`'s line (when the project keeps one), the snapshot (as its shape) and the key's `.env` line masked (`NAME=••••••••`, never the file) |
+| `{ kind: 'edit-rest', collection, spec, key }` | the config's new declaration (and those lines) |
+| `{ kind: 'remove-rest', collection, snapshot: 'keep' \| 'delete', key: 'keep' \| 'delete' }` | the config, the loader when unused and unedited, the snapshot and the key's line only when asked |
+
+Everything that fetches or touches a key's value uses its own channel, `cmsRest:request` (Desktop only:
+`electron/handlers/restSourceHandlers.ts`; Studio's adapter has none), `{ projectPath, request }`, answered as
+`RemoteResult`:
+
+| Operation | Answer |
+| --- | --- |
+| `start` | `RestStart { envNames }`: the `.env` names in use, never a value |
+| `preview { url, key, itemsPath? }` | `RestPreview`: host (ASCII), lists, chosen list, item count, fields with guessed types, first 20 rows, suggested address field, fields fit for addresses. `key` is `none`, `typed { send, value }` (the value crosses once) or `saved { send, env }` |
+| `connection { collection }` | `RestConnection { spec, keySaved }` read back from the config |
+| `add { spec, revision, keyValue? }`, `edit { collection, spec, revision, keyValue? }` | `RestWritten { step, envIgnore }`: written exactly as planned (refused when the revision moved); the key saved through the Secrets store first (refused when Git tracks `.env`); `envIgnore` says whether Git ignores `.env` |
+| `remove { collection, revision, snapshot, key }` | `SourceStep`: the files as one undo step; the key's `.env` line removed after it, outside the undo step |
+| `refresh { collection }` | `RestRefreshed { fetchedAtMs, rowCount, skipped, capped }`; one per 30 s per source |
+| `ignoreEnv` | the `.env` ignore state after adding it to `.gitignore` (the Secrets tab's flow) |
+
+No answer has a field that could hold a key. Fetches go through safeFetch (`docs/safe-fetch.md`, `reach:
+'public'`), same-host redirects only. The table lists a REST collection's rows from Stacki's cache
+(`.stacki/preview/sources/<collection>.json`), else the snapshot, read-only; its listing's `source` carries
+`fetchedAtMs` and `stale`. The Add source row, Edit connection and Remove source are offered only to a role with
+`settings:cms` (`cmsSources/sourcePermissions.ts`).
+
 ### EmDash
 
 EmDash (the `emdash` package, an Astro-native CMS whose content Astro reads at request time through the `_emdash`
