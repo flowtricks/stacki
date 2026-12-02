@@ -5,7 +5,7 @@
 import { textValue } from '../../shared/page/htmlText';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import type { ParserNode, MapNode, CondNode, ParsedTemplate } from './astroParserTypes';
+import type { ParserNode, MapNode, CondNode, FunctionNode, ParsedTemplate } from './astroParserTypes';
 import { VOID_ELEMENTS, RAW_ELEMENTS, makeId, assignPathIds, tagFields, required } from './astroAttrs';
 import {
   findMatchingBrace,
@@ -33,6 +33,7 @@ import {
 import { isInlineRun } from './astroSerialize';
 import { scanTag } from './astroTag';
 import { readMapSyntax, type MapSyntax } from './astroMapSyntax';
+import { readFunctionSyntax, type FunctionHoleKind } from './astroFunctionSyntax';
 
 function tryParseMap(exprText: string, base: number | undefined = undefined): MapNode | undefined {
   const inner = exprText.slice(1, -1); // strip the outer { }
@@ -317,8 +318,9 @@ function branchNodes(raw: string, base: number | undefined = undefined): ParserN
     return undefined;
   }
   // `a ? (…) : b ? (…) : (…)` — an else-if chain, which reads as a condition
-  // nested in the else branch.
-  const nested = parseCondSource(expression, at);
+  // nested in the else branch. Or a function that draws the branch's markup,
+  // `cond && (() => { … })()`, which is a node of its own (tryParseFunction).
+  const nested = parseCondSource(expression, at) ?? tryParseFunction(`{${expression}}`, at === undefined ? undefined : at - 1);
   if (nested && at !== undefined) {
     nested.start = at;
     nested.end = at + expression.length;
@@ -662,8 +664,67 @@ function parseTemplateExpression(exprText: string, base: number | undefined): Pa
       jsx: true,
     };
   }
-  const structural = tryParseMapWithSource(exprText, base) || tryParseCond(exprText, base);
+  const structural = tryParseMapWithSource(exprText, base) || tryParseCond(exprText, base) || tryParseFunction(exprText, base);
   return structural || { id: makeId(), kind: 'expr', value: exprText };
+}
+
+// A function the template calls where it stands, `{(() => { const x = …; return <p>{x}</p>; })()}`, as a node whose
+// children are the markup it returns and whose `parts` are the person's code around each, braces included
+// (astroFunctionSyntax.ts finds the holes). Undefined, with the node count and bail as they were, when any piece of
+// markup does not parse as one node: the expression then stays code, as it always was.
+// `exprText` is written with its braces; `base` is where its `{` is, or would be, in the file.
+function tryParseFunction(exprText: string, base: number | undefined): FunctionNode | undefined {
+  assert(exprText.startsWith('{'), 'tryParseFunction: an expression is read with its braces');
+  assert(exprText.endsWith('}'), 'tryParseFunction: an expression is read with its braces');
+  const inner = exprText.slice(1, -1);
+  const syntax = readFunctionSyntax(inner);
+  if (syntax === undefined) {
+    return undefined;
+  }
+  const count = parseState.nodes;
+  const previousBail = parseState.lastBail;
+  const children: ParserNode[] = [];
+  const parts: string[] = [];
+  let position = 0;
+  for (const hole of syntax.holes) {
+    const child = functionHoleNode(inner.slice(hole.start, hole.end), hole.kind, base === undefined ? undefined : base + 1 + hole.start);
+    if (child === undefined) {
+      parseState.nodes = count;
+      parseState.lastBail = previousBail;
+      return undefined;
+    }
+    children.push(child);
+    parts.push(inner.slice(position, hole.start));
+    position = hole.end;
+  }
+  parts.push(inner.slice(position));
+  parts[0] = '{' + required(parts[0], 'A function has code before its first piece of markup');
+  parts[parts.length - 1] = required(parts[parts.length - 1], 'A function has code after its last piece of markup') + '}';
+  assert(parts.length === children.length + 1, 'tryParseFunction: code surrounds each piece of markup');
+  return { id: makeId(), kind: 'function', parts, children, source: exprText };
+}
+
+// One piece of markup a function returns: a root, parsed as markup, or a returned expression, which must read as a
+// loop, a condition or another such function. `at` is where the piece starts in the file.
+function functionHoleNode(text: string, kind: FunctionHoleKind, at: number | undefined): ParserNode | undefined {
+  switch (kind) {
+    case 'markup': {
+      const parsed = parseTemplate(text, at);
+      return parsed.clean && parsed.nodes.length === 1 ? parsed.nodes[0] : undefined;
+    }
+    case 'expression': {
+      // Read as the template expression it would be in braces, one character before the text.
+      const node = parseTemplateExpression(`{${text}}`, at === undefined ? undefined : at - 1);
+      if (node.kind !== 'map' && node.kind !== 'cond' && node.kind !== 'function') {
+        return undefined;
+      }
+      return at === undefined ? node : { ...node, start: at, end: at + text.length };
+    }
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
 }
 
 function parseTemplateMarkup(template: string, lt: number, base: number | undefined): TemplateTagResult {

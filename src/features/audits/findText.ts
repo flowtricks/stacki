@@ -97,6 +97,7 @@ function ownMatches(node: PageNode, path: readonly number[], pattern: RegExp, op
         return count === 0 ? [] : [{ path, place: { kind: 'attribute', name, tag: node.name }, value: value.value, count }];
       });
     case 'map':
+    case 'function':
     case 'raw-line':
     case 'comment':
     case 'cond':

@@ -199,8 +199,8 @@ export function navigatorFamily(node: NavigatorNode, options: { readonly compone
   if (node.kind === 'cond' || node.kind === 'branch') {
     return 'cond';
   }
-  if (node.kind === 'map') {
-    return 'loop';
+  if (node.kind === 'map' || node.kind === 'function') {
+    return 'loop'; // Markup drawn by code reads as logic, as a loop does.
   }
   const props = 'props' in node ? node.props : undefined;
   const children = 'children' in node ? node.children : undefined;

@@ -55,6 +55,111 @@ export function readTemplateCode(source: string, host: TemplateCodeHost): Templa
 
 const cache = new Map<string, TemplateCode | undefined>();
 
+/**
+ * Every name a function the template calls has in scope for the markup it returns: its parameters (`(({ title }) =>
+ * …)(post)`, `.then((data) => …)`) and what its body declares at its top level, before or between its returns. In
+ * `source`, a template expression with its braces, each function outside any other is read; a function inside one
+ * is that one's. Empty for text past the limits, and for code the parser had to recover from. Never throws.
+ */
+export function readFunctionNames(source: string): readonly TemplateCodeName[] {
+  if (source.length > TEMPLATE_CODE_LIMITS.sourceCharsMax) {
+    return [];
+  }
+  if (!/=>|\bfunction\b/.test(source)) {
+    return [];
+  }
+  const key = `names\u0000${source}`;
+  const known = namesCache.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const read = readFunctionNamesUncached(source);
+  if (namesCache.size >= TEMPLATE_CODE_LIMITS.cacheEntriesMax) {
+    const oldest = namesCache.keys().next();
+    if (oldest.done !== true) {
+      namesCache.delete(oldest.value);
+    }
+  }
+  namesCache.set(key, read);
+  assert(namesCache.size <= TEMPLATE_CODE_LIMITS.cacheEntriesMax, 'readFunctionNames: the cache is bounded');
+  return read;
+}
+
+const namesCache = new Map<string, readonly TemplateCodeName[]>();
+
+function readFunctionNamesUncached(source: string): readonly TemplateCodeName[] {
+  const text = source.startsWith('{') && source.endsWith('}') ? `(${source.slice(1, -1)})` : source;
+  assert(text.length === source.length, 'readFunctionNames: offsets are those of the source');
+  const tree = templateParser.parse(text);
+  const names: TemplateCodeName[] = [];
+  const cursor = tree.topNode.cursor();
+  for (let visited = 0; visited < TEMPLATE_CODE_LIMITS.nodesVisitedMax; visited++) {
+    const isFunction = cursor.name === 'ArrowFunction' || cursor.name === 'FunctionExpression';
+    if (isFunction && calledWhereWritten(cursor.node, text)) {
+      const read = functionScopeNames(cursor.node, text);
+      if (read === undefined) {
+        return [];
+      }
+      names.push(...read);
+    }
+    // A function's own functions are its business: step over its subtree.
+    if (!cursor.next(!isFunction)) {
+      break;
+    }
+  }
+  const unique = names.filter((entry, index) => names.findIndex((other) => other.name === entry.name) === index);
+  assert(unique.length <= names.length, 'readFunctionNames: duplicates are dropped, never added');
+  return unique.slice(0, TEMPLATE_CODE_LIMITS.namesMax);
+}
+
+// `(function)()` or `x.then(callback)`, as electron/parse/astroFunctionSyntax.ts reads them: the functions whose
+// returned markup the page draws where the expression stands. A callback passed anywhere else (`items.some((x) => …)`)
+// is not one.
+function calledWhereWritten(written: SyntaxNode, text: string): boolean {
+  let outer: SyntaxNode = written;
+  for (let depth = 0; depth < TEMPLATE_CODE_LIMITS.statementsMax && outer.parent?.name === 'ParenthesizedExpression'; depth++) {
+    outer = outer.parent;
+  }
+  const parent = outer.parent ?? undefined;
+  if (parent === undefined) {
+    return false;
+  }
+  if (parent.name === 'CallExpression') {
+    return parent.firstChild?.from === outer.from;
+  }
+  const call = parent.name === 'ArgList' ? (parent.parent ?? undefined) : undefined;
+  if (call === undefined || call.name !== 'CallExpression' || firstArgument(call)?.from !== outer.from) {
+    return false;
+  }
+  const callee = call.firstChild ?? undefined;
+  const method = callee?.name === 'MemberExpression' ? (callee.lastChild ?? undefined) : undefined;
+  return method?.name === 'PropertyName' && text.slice(method.from, method.to) === 'then';
+}
+
+// One function's parameters and its body's top-level declarations; undefined when the parser recovered inside.
+function functionScopeNames(written: SyntaxNode, text: string): readonly TemplateCodeName[] | undefined {
+  if (recoveredFrom(written, text)) {
+    return undefined;
+  }
+  const names: TemplateCodeName[] = [];
+  let parameter = written.getChild('ParamList')?.firstChild ?? undefined;
+  for (let index = 0; parameter !== undefined && index < TEMPLATE_CODE_LIMITS.statementsMax; index++) {
+    if (parameter.name === 'VariableDefinition') {
+      names.push(simpleName(parameter, text));
+    } else if (parameter.name === 'ObjectPattern' || parameter.name === 'ArrayPattern') {
+      names.push(...patternNames(parameter, text));
+    }
+    parameter = parameter.nextSibling ?? undefined;
+  }
+  const body = blockBodyOf(written);
+  const statements = body === undefined ? [] : statementsOf(body);
+  if (statements === undefined) {
+    return undefined;
+  }
+  names.push(...declaredNames(statements, text));
+  return names;
+}
+
 function remember(key: string, read: TemplateCode | undefined): void {
   if (cache.size >= TEMPLATE_CODE_LIMITS.cacheEntriesMax) {
     const oldest = cache.keys().next();

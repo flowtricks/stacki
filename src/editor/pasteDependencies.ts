@@ -531,6 +531,8 @@ function mapped(node: EditorNode, depth: number, rewrite: (code: string) => stri
     own = { ...own, value: own.value.replace(/\{([^{}]*)\}/g, (_, inner: string) => `{${rewrite(inner)}}`) };
   } else if (own.kind === 'map') {
     own = { ...own, head: rewrite(own.head) };
+  } else if (own.kind === 'function') {
+    own = { ...own, parts: own.parts.map(rewrite) };
   } else if (own.kind === 'cond') {
     own = { ...own, test: rewrite(own.test) };
   }
@@ -614,7 +616,9 @@ function codeOf(node: EditorNode): readonly string[] {
     if (next.kind === 'expr' || next.kind === 'text') {
       out.push(next.value);
     } else if (next.kind === 'map') {
-      out.push(next.head, ...(next.body ?? []));
+      out.push(next.head, ...(next.body ?? []), ...(next.bodyParts ?? []));
+    } else if (next.kind === 'function') {
+      out.push(...next.parts);
     } else if (next.kind === 'cond') {
       out.push(next.test);
     }

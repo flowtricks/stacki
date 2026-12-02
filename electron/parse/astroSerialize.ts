@@ -7,8 +7,8 @@ import { collapseText, encodeText, textValue } from '../../shared/page/htmlText'
 import type { Attr } from '../../shared/page/pageNode';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import type { ParserNode, MapNode, CondNode, ValueNode } from './astroParserTypes';
-import { serializeMapCallback } from './astroMapSerialize';
+import type { ParserNode, MapNode, CondNode, FunctionNode, ValueNode } from './astroParserTypes';
+import { serializeCodeWithMarkup, serializeMapCallback } from './astroMapSerialize';
 import { attrsAsWritten, serializeAttrs, required } from './astroAttrs';
 import { normalizeHead, blockHead, readBlockLoop } from './astroScan';
 
@@ -241,6 +241,16 @@ function serializeCondBody(node: CondNode, indent: string, lines: string[], dept
       raw.split('\n').forEach((line, i) => lines.push(i === 0 ? at + line : line));
       return;
     }
+    // A function drawing the branch, `cond && (() => { … })()`, is JavaScript there too: written without its braces.
+    const only = kids.length === 1 ? kids[0] : undefined;
+    if (only?.kind === 'function') {
+      const written: string[] = [];
+      serializeNode(only, '', written, depth + 2, unit);
+      withoutBraces(written.join('\n'))
+        .split('\n')
+        .forEach((line, i) => lines.push(i === 0 ? at + line : line));
+      return;
+    }
     for (const child of kids) {
       serializeNode(child, at, lines, depth + 2, unit);
     }
@@ -292,6 +302,8 @@ export function serializeNode(node: ParserNode, indent: string, lines: string[],
     }
     case 'map':
       return serializeNodeMap(node, indent, lines, depth, unit);
+    case 'function':
+      return serializeNodeFunction(node, indent, lines, depth, unit);
     case 'cond': {
       const kept = blockAsWritten(node, indent, depth, unit);
       if (kept) {
@@ -363,6 +375,64 @@ function serializeNodeCallback(node: MapNode, indent: string, lines: string[], d
   pushWritten(lines, indent, text);
 }
 
+// A function the template calls is the person's code with markup in it: the code is written as it was read, relative
+// to the line it closes on (as a callback's is), and each piece of markup is printed where it stood. A root is markup
+// wherever it stands; a loop, a condition or another function stands where JavaScript is, so it goes without the
+// braces it is printed in. Unedited, blockAsWritten has already written the node as the file had it.
+function serializeNodeFunction(node: FunctionNode, indent: string, lines: string[], depth: number, unit: string): void {
+  const kept = blockAsWritten(node, indent, depth, unit);
+  if (kept) {
+    for (const line of kept) {
+      lines.push(line);
+    }
+    return;
+  }
+  const base = closingLineIndent(node.parts);
+  let written = '';
+  const text = serializeCodeWithMarkup(
+    node.parts,
+    node.children,
+    (child) => {
+      const rendered: string[] = [];
+      serializeNode(child, '', rendered, depth + 1, unit);
+      const root = rootUnder(markupIsMarkup(child) ? rendered : withoutBraces(rendered.join('\n')).split('\n'), written);
+      written += root;
+      return root;
+    },
+    (part) => {
+      const dedented = dedentContinuation(part, base);
+      written += dedented;
+      return dedented;
+    },
+  );
+  pushWritten(lines, indent, text);
+}
+
+// Whether a piece of markup a function returns prints as markup where it stands: everything but a template
+// expression, which prints in braces that JavaScript would read as a block.
+function markupIsMarkup(child: ParserNode): boolean {
+  return child.kind !== 'map' && child.kind !== 'cond' && child.kind !== 'function' && child.kind !== 'expr';
+}
+
+// `{…}` without its braces, which every expression node prints itself in, and without the line breaks inside them:
+// after `return` a line break ends the statement, so the expression starts on the line it is written into.
+function withoutBraces(text: string): string {
+  const trimmed = text.trim();
+  assert(trimmed.startsWith('{'), 'withoutBraces: an expression is printed in braces');
+  assert(trimmed.endsWith('}'), 'withoutBraces: an expression is printed in braces');
+  return trimmed.slice(1, -1).trim();
+}
+
+// The indentation of the line a piece of code closes on (`  })()}`), which every later line was written past.
+function closingLineIndent(parts: readonly string[]): string {
+  const last = parts[parts.length - 1] ?? '';
+  const lineStart = last.lastIndexOf('\n');
+  if (lineStart === -1) {
+    return '';
+  }
+  return (last.slice(lineStart + 1).match(/^[ \t]*/) ?? [''])[0];
+}
+
 // Code written relative to the node's place: its first line goes at `indent`, and
 // so does every later line, past the indentation it keeps relative to the first.
 function pushWritten(lines: string[], indent: string, text: string): void {
@@ -414,13 +484,7 @@ function serializeFramedBlockMap(node: MapNode, indent: string, lines: string[],
 // The indentation of the line the callback closes on (`  })}`), which every line
 // after its first was written past.
 function callbackBaseIndent(node: MapNode): string {
-  const parts = node.bodyParts ?? [];
-  const last = parts[parts.length - 1] ?? '';
-  const lineStart = last.lastIndexOf('\n');
-  if (lineStart === -1) {
-    return '';
-  }
-  return (last.slice(lineStart + 1).match(/^[ \t]*/) ?? [''])[0];
+  return closingLineIndent(node.bodyParts ?? []);
 }
 
 // The part with `base` taken off each line that starts after a line break.
@@ -582,6 +646,7 @@ function isLoopTag(child: ParserNode): boolean {
     case 'expr':
     case 'raw-line':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':

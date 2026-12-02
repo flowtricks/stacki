@@ -6,11 +6,11 @@ import type { Attr } from '../../shared/page/pageNode';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { PREVIEW_STAMP_ATTRIBUTE, PREVIEW_UNMARKED_ATTRIBUTE, stampData, type PreviewStamp } from '../../shared/page/previewToken';
-import type { ParserNode, MapNode, CondNode } from './astroParserTypes';
+import type { ParserNode, MapNode, CondNode, FunctionNode } from './astroParserTypes';
 import { serializeAttrs } from './astroAttrs';
 import { blockHead } from './astroScan';
 import { isInlineRun, loopBodyWrapper, tagInlineRun, serializeNode } from './astroSerialize';
-import { serializeMapCallback } from './astroMapSerialize';
+import { serializeCodeWithMarkup, serializeMapCallback } from './astroMapSerialize';
 import { iterationMarkerExpression } from '../../shared/page/previewIteration';
 
 // Where one node sits for the marked writer: its path, whether it is slot content (which decides
@@ -222,6 +222,8 @@ function markedBody(node: ParserNode, indent: string, place: MarkedPlace, route:
   switch (node.kind) {
     case 'map':
       return markedMap(node, indent, place);
+    case 'function':
+      return markedFunction(node, place);
     case 'cond':
       return markedCond(node, indent, place);
     case 'branch':
@@ -352,6 +354,26 @@ function markedMap(node: MapNode, indent: string, place: MarkedPlace): string {
     ].join('\n');
   }
   return ['{', `${indent}  ${node.head}`, bodyIndent + body, `${indent}  ))`, `${indent}}`].join('\n');
+}
+
+// A function the template calls: its code as written, each piece of markup it returns in a <Fragment>, as a
+// callback loop's roots are (markedMap). In the Fragment the piece is markup wherever it stands, a root or a
+// loop, condition or function in braces, and its markers are slot content. It renders once, so no item marker.
+function markedFunction(node: FunctionNode, place: MarkedPlace): string {
+  const { path, atRoot, depth, stamp, source } = place;
+  assert(depth <= LIMITS.treeDepthMax, 'markedFunction: depth limit');
+  const text = serializeCodeWithMarkup(
+    node.parts,
+    node.children,
+    (child, index) => {
+      const marked =
+        child.kind === 'chunk-group' ? '' : markedText(child, '', { path: `${path}.${index}`, inSlot: true, atRoot, depth: depth + 1, stamp, source });
+      return '<Fragment>' + marked + '</Fragment>';
+    },
+    (part) => part,
+  );
+  assert(text.startsWith('{'), 'markedFunction: a function is written in braces');
+  return text;
 }
 
 function markedCond(node: CondNode, indent: string, place: MarkedPlace): string {
@@ -513,6 +535,7 @@ function writtenVerbatim(node: ParserNode): boolean {
     case 'component':
     case 'element':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':

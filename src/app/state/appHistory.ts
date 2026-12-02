@@ -37,6 +37,7 @@ import { effective } from '../model/pageGestures';
 import { revertedSteps, reloadChangedPage } from '../model/appKeys';
 import { useCoreState } from './appLifecycle';
 import { useLifecycle, useSelectPage, useProjectMenu, useGoToUrl, useReload, useOpenComponent, useCommitPreview, useGitInfo } from './appNavigation';
+import { codeRootsKept } from '../../editor/codeRoots';
 
 // Opening files, pages and components.
 export function useNavigation(coreState: ReturnType<typeof useCoreState>, lifecycle: ReturnType<typeof useLifecycle>) {
@@ -610,6 +611,13 @@ export function useCommitEdit(
         showToast(translate('shell.history.tooManyEdits'), 'error');
         return false;
       }
+      // Markup that code returns keeps one place in the code per piece (src/editor/codeRoots.ts): a gesture adding
+      // or taking a piece is refused here, with why, rather than queued and refused by the write.
+      const predicted = gesture.apply(state.model);
+      if (!codeRootsKept(predicted)) {
+        showToast(translate('structure.code.returnedFixed'), 'error');
+        return false;
+      }
       const record = pushEditHistory(gesture.coalesceKey, step.files);
       const queued = editDrafts.addGesture(path, gesture, record);
       assert(queued === 'queued', 'A gesture inside the bound is queued');
@@ -617,7 +625,7 @@ export function useCommitEdit(
       scheduleSave(gesture.urgency);
       // The canvas shows what the edit does to nodes it already has (attributes, words, a tag, an element
       // that is updating) in this frame; an added or removed node is shown by the action that made it.
-      showModelChangeOnCanvas(state.model, gesture.apply(state.model), { structure: 'leave' }, (id) => canvasPathForRef.current(id));
+      showModelChangeOnCanvas(state.model, predicted, { structure: 'leave' }, (id) => canvasPathForRef.current(id));
       return true;
     },
     [scheduleSave, pushEditHistory, propertySave.saving, editDrafts, typedCodeUnparsed, showToast, canvasPathForRef, pageStateRef, setPageState, translate],

@@ -1,4 +1,4 @@
-// A general callback is code with markup holes. Interleave it without moving
+// A general callback, and a function the template calls, are code with markup holes. Interleave it without moving
 // returns, declarations, comments, or awaits across their original scopes.
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
@@ -17,12 +17,24 @@ export function serializeMapCallback(
   assert(node.head.endsWith('('), 'A normalized callback head ends with its body placeholder');
   const head = node.headSource && normalizeHead(node.headSource) === node.head ? node.headSource : node.head;
   // The head is code too: a chain written across lines keeps its own lines.
-  const output = ['{', code(head.slice(0, -1))];
+  return '{' + code(head.slice(0, -1)) + serializeCodeWithMarkup(parts, node.children, render, code);
+}
+
+// A function the template calls (FunctionNode): its parts, braces included, around each piece of markup.
+export function serializeCodeWithMarkup(
+  parts: readonly string[],
+  children: readonly ParserNode[],
+  render: (child: ParserNode, index: number) => string,
+  code: (part: string) => string,
+): string {
+  assert(parts.length === children.length + 1, 'Every piece of markup has code on both sides');
+  assert(parts.length <= LIMITS.treeNodesMax + 1, 'Function serialization is bounded');
+  const output: string[] = [];
   for (let index = 0; index < parts.length; index++) {
     const part = parts[index];
-    assert(part !== undefined, 'Callback part index is in bounds');
+    assert(part !== undefined, 'Function part index is in bounds');
     output.push(code(part));
-    const child = node.children[index];
+    const child = children[index];
     if (child !== undefined) {
       output.push(render(child, index));
     }

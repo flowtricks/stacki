@@ -143,6 +143,9 @@ function renamedNode(node: EditorNode, from: string, to: string, depth: number):
     }
     case 'expr':
       return below({ ...node, value: rename(node.value) });
+    case 'function':
+      // A function's code reads the loop's names as freely as its markup (renameSites in shared/engine/loopScope.ts).
+      return below({ ...node, parts: node.parts.map(rename) });
     case 'cond':
       return below({ ...node, test: rename(node.test) });
     case 'text':
@@ -237,7 +240,7 @@ export function loopVarsAt(nodes: readonly EditorNode[], id: string, declaredIn:
   const path = findPath(nodes, id, [], 0) ?? [];
   const vars = path.slice(0, -1).flatMap((node) => {
     const head = node.kind === 'map' ? parseLoopHead(node.head) : undefined;
-    const declared = node.kind === 'map' ? declaredIn(node) : [];
+    const declared = node.kind === 'map' || node.kind === 'function' ? declaredIn(node) : [];
     return [head?.item, head?.index, ...declared].filter((name): name is string => Boolean(name));
   });
   return [...new Set(vars)];
@@ -326,6 +329,9 @@ function strippedOwn(node: EditorNode, active: readonly string[], reads: (code: 
     }
     case 'map':
       return strippedLoop(node, active, reads);
+    case 'function':
+      // Its code reading a lost name would throw: placeholder text, as for an expression (stripEdits on the bytes).
+      return node.parts.some(reads) ? { node: { id: node.id, kind: 'text', value: UNBOUND_TEXT }, removed: 1, below: [] } : { node, removed: 0, below: active };
     case 'cond':
       // A condition on a variable that's gone would throw; false keeps the
       // markup and renders the else branch.

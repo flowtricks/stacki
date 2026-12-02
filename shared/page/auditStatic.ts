@@ -536,8 +536,8 @@ function headContents(head: PageNode): HeadContents {
     assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'headContents: a head stays inside the tree bound');
     const node = pending.pop();
     assert(node !== undefined, 'headContents: the stack holds a node');
-    if (node.kind === 'component' || node.kind === 'expr' || (node.kind === 'element' && node.name.toLowerCase() === 'slot')) {
-      opaque = true; // A component, expression or slot may write any of these.
+    if (node.kind === 'component' || node.kind === 'expr' || node.kind === 'function' || (node.kind === 'element' && node.name.toLowerCase() === 'slot')) {
+      opaque = true; // A component, expression, function or slot may write any of these.
     }
     pending.push(...nodeChildren(node));
     const name = elementName(node);

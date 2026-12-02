@@ -4,7 +4,10 @@ import type { MessageKey } from '../en/structure';
 
 export const messages = {
   'structure.code.expressionTip': '이 페이지의 일부를 그리는 코드입니다. 코드 패널에서 편집하세요.',
+  'structure.code.functionTip': '이 마크업을 그리기 전에 실행되는 코드',
+  'structure.code.functionTipAround': '이 마크업을 그리는 동안 실행되며 무엇을 보여줄지 정하는 코드',
   'structure.code.label': '코드',
+  'structure.code.returnedFixed': '코드가 이 마크업을 반환하므로 여기서는 삭제, 이동, 복사할 수 없습니다. 코드 패널에서 변경하세요.',
   'structure.code.tip': '이 루프의 항목을 그리기 전에 실행되는 코드',
   'structure.code.tipAround': '이 루프가 항목을 그리는 동안 실행되며 각 항목이 무엇을 보여줄지 정하는 코드',
   'structure.collapseAll': '모두 접기',
@@ -19,6 +22,8 @@ export const messages = {
   'structure.error.syntaxNear': '{message} 위치: {near}',
   'structure.expandAll': '모두 펼치기',
   'structure.frontmatter': 'Frontmatter', // same
+  'structure.function.label': '코드 블록',
+  'structure.function.tip': '코드가 그리는 마크업입니다. 마크업은 여기서, 코드는 코드 패널에서 편집하세요.',
   'structure.imports': { other: '가져오기 {count}개' },
   'structure.menu.convertTo': '변환',
   'structure.menu.copy': '복사',

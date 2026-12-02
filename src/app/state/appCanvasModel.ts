@@ -234,6 +234,7 @@ export function useCrumbLabels(
       case 'comment':
         return 'comment';
       case 'expr':
+      case 'function':
         return 'code';
       case 'map': {
         const at = node.head.indexOf('.map');

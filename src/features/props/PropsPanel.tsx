@@ -23,6 +23,7 @@ import {
 } from './SourcePanels';
 import { useElementProps, type ElementState } from './elementState';
 import { TemplateCodePanel } from './TemplateCodePanel';
+import { FunctionCodePanel } from './FunctionCodePanel';
 import { isTextConnection } from './TextConnectField';
 import { ElementContent, ElementLooseText, ElementSchemaFields, ElementExtraFields, ElementSettingsHeader, ElementSettings } from './ElementFields';
 
@@ -59,6 +60,8 @@ function renderPropsPanel(props: PropsPanelProps, stashRef: React.MutableRefObje
       return <RawLinePanel {...props} node={node} />;
     case 'map':
       return <MapPanel {...props} node={node} />;
+    case 'function':
+      return <FunctionCodePanel node={node} onOpenCodePanel={props.onOpenCodePanel} />;
     case 'cond':
       return <CondPanel {...props} node={node} />;
     case 'branch':

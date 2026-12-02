@@ -56,6 +56,8 @@ export function navigatorHostsDrop(node: NavigatorNode): boolean {
       return true;
     case 'map':
       return node.bodyParts === undefined;
+    case 'function':
+      return false; // Each root it returns is a JavaScript site of its own, like a callback loop's.
     case 'cond':
       // The row of an `if` stands for its then branch (src/editor/branches.ts).
       return thenBranch(node) !== undefined;

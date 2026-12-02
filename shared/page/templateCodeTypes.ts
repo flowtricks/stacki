@@ -16,6 +16,11 @@ export const TEMPLATE_CODE_LIMITS = {
   valueCharsMax: 200,
   /** Reads remembered, by their text. */
   cacheEntriesMax: 256,
+  /**
+   * Pieces of markup one function in the template returns, each a row of its own (`return <a/>` twice is two).
+   * Past it the function stays one Code row: no page writes that many returns, and every root is a separate edit.
+   */
+  markupRootsMax: 64,
 } as const satisfies Record<string, number>;
 
 /** What a declared name holds, as far as the code says without running it. */

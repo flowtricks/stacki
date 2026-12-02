@@ -324,6 +324,7 @@ export function isAttributeHost(kind: AnchorKind): boolean {
     case 'raw-line':
     case 'comment':
     case 'map':
+    case 'function':
     case 'cond':
     case 'branch':
     case 'chunk-group':

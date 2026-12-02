@@ -15,6 +15,7 @@ import type {
   PairedNode,
   RawNode,
   MapNode,
+  FunctionNode,
   LoopFragment,
   CondNode,
   BranchNode,
@@ -35,23 +36,42 @@ export type * from './pageNodeTypes';
 // Both wire readers validate the interleaving so a malformed child list cannot
 // silently drop executable statements from a general callback.
 export function parseMapBodyParts(input: unknown, children: unknown): readonly string[] {
+  return parseCodeParts(input, children, 'Map.bodyParts');
+}
+
+// A function node's code around its markup (FunctionNode.parts): one more part than markup roots, as a callback's,
+// opening with the expression's `{` and closing with its `}`, so what is written back is an expression in braces.
+export function parseFunctionParts(input: unknown, children: unknown): readonly string[] {
+  const parts = parseCodeParts(input, children, 'Function.parts');
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (first === undefined || !first.startsWith('{')) {
+    throw new Error('Function.parts: expected the expression’s opening brace first');
+  }
+  if (last === undefined || !last.endsWith('}')) {
+    throw new Error('Function.parts: expected the expression’s closing brace last');
+  }
+  return parts;
+}
+
+function parseCodeParts(input: unknown, children: unknown, where: string): readonly string[] {
   if (!Array.isArray(input)) {
-    throw new Error('Map.bodyParts: expected array');
+    throw new Error(`${where}: expected array`);
   }
   if (input.length > LIMITS.treeNodesMax + 1) {
-    throw new Error('Map.bodyParts: exceeds part limit');
+    throw new Error(`${where}: exceeds part limit`);
   }
   if (!Array.isArray(children) || input.length !== children.length + 1) {
-    throw new Error('Map.bodyParts: expected one more part than markup roots');
+    throw new Error(`${where}: expected one more part than markup roots`);
   }
   let length = 0;
   return input.map((part: unknown) => {
     if (typeof part !== 'string') {
-      throw new Error('Map.bodyParts: expected string');
+      throw new Error(`${where}: expected string`);
     }
     length += part.length;
     if (length > LIMITS.nodeValueCharsMax) {
-      throw new Error('Map.bodyParts: exceeds source limit');
+      throw new Error(`${where}: exceeds source limit`);
     }
     return part;
   });
@@ -281,6 +301,8 @@ function parseByKind(record: Record<string, unknown>, where: string, depth: numb
     }
     case 'map':
       return parseMap(record, where, depth, context);
+    case 'function':
+      return parseFunction(record, where, depth, context);
     case 'cond':
       return parseCond(record, where, depth, context);
     case 'branch': {
@@ -370,6 +392,16 @@ function parseMap(record: Record<string, unknown>, where: string, depth: number,
     out['fragment'] = fragment;
   }
   return out as unknown as MapNode;
+}
+
+function parseFunction(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): FunctionNode {
+  // Paired with parsePageNode, which dispatched on the kind and bounded the depth.
+  assert(record['kind'] === 'function', 'parseFunction: dispatched on its kind');
+  assert(depth <= LIMITS.treeDepthMax, 'parseFunction: depth was bounded by the caller');
+  const children = parseChildren(record['children'], `${where}.children`, depth, context);
+  const parts = parseFunctionParts(record['parts'], children);
+  const source = record['source'] === undefined ? {} : { source: asString(record['source'], `${where}.source`, LIMITS.nodeValueCharsMax) };
+  return { kind: 'function', id: asNodeId(record['id'], `${where}.id`), parts, children, ...source };
 }
 
 function parseCond(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): CondNode {

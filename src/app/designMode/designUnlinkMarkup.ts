@@ -463,6 +463,7 @@ class MarkupWriter {
       case 'raw':
       case 'raw-line':
       case 'map':
+      case 'function':
       case 'cond':
       case 'branch':
       case 'chunk-group':
