@@ -15,6 +15,7 @@ import { SeoGenerated } from '../project/seo/seoGeneratedService';
 import type { GeneratedAccess } from '../project/seo/generatedResult';
 import { SEO_LIMITS } from '../../shared/properties/seo/seoLimits';
 import { installPackage } from '../project/seo/seoInstall';
+import { trackInstall } from '../preview/installActivity';
 import { projectFilePort, SeoService } from '../project/seo/seoService';
 import { runCreateCommand } from '../project/starter';
 import type { MainHost } from './mainHost';
@@ -82,11 +83,13 @@ export function registerSeoHandlers(host: Host, options: SeoHandlerOptions): voi
     }),
     // The one safe installer the Packages screen uses too: scripts blocked, everything put back on failure.
     install: (root, name) =>
-      installPackage(root, name, (program, args, cwd, onLog, options) => {
-        // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
-        ensureToolPath();
-        return runCreateCommand(program, args, cwd, onLog, options);
-      }),
+      trackInstall(() =>
+        installPackage(root, name, (program, args, cwd, onLog, options) => {
+          // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
+          ensureToolPath();
+          return runCreateCommand(program, args, cwd, onLog, options);
+        }),
+      ),
   });
   // The canonical project, checked to be the one the app has open.
   const root = (projectPath: string): string => {

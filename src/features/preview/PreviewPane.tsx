@@ -11,6 +11,7 @@ import { PreviewCover } from './PreviewCover';
 import { ComponentCanvasCover } from './componentCanvas/ComponentCanvasCover';
 import { componentCanvasShown } from './componentCanvas/componentCanvasSession';
 import { defaultsPreviewTransition } from '../../../shared/properties/previewRoute';
+import { ServerRestartCover } from './server/ServerRestartCover';
 import { useCanvasWidthRequest, usePreviewDimensions, usePreviewSizing, type CanvasWidthRequest, type PreviewDimensions } from './usePreviewSizing';
 import { SizedFrame } from './SizedFrame';
 import CanvasView from './CanvasView';
@@ -193,6 +194,7 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
         />
         <ComponentCanvasCover />
         <PreviewCover />
+        <ServerRestartCover />
       </div>
     </>
   );

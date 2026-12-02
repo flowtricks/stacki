@@ -394,6 +394,7 @@ function pageBridge() {
     probeDevPage: invoke('dev:probe'),
     devNetwork: invoke('dev:network'),
     setDevNetwork: invoke('dev:setNetwork'),
+    restartDevServer: invoke('dev:restartServer'),
 
     // Style panel targets:
     listStyleFiles: invoke('style:listFiles'),
@@ -599,6 +600,11 @@ function eventBridge() {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('dev:restart', listener);
       return () => ipcRenderer.removeListener('dev:restart', listener);
+    },
+    onDevProjectChange: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('dev:projectChange', listener);
+      return () => ipcRenderer.removeListener('dev:projectChange', listener);
     },
     onProgress: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);

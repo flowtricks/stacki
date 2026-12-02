@@ -241,6 +241,9 @@ export const messages = {
   'settings.editor.section.code': 'Code', // same
   'settings.editor.section.general': 'Général',
   'settings.editor.section.privacy': 'Confidentialité',
+  'settings.editor.serverStatus.info':
+    'Affiche un petit point à côté de l’adresse avec l’état de l’aperçu, et des options pour le démarrer, l’arrêter ou le relancer. Sans cela, le point n’apparaît que lorsque l’aperçu s’arrête ou démarre lentement.',
+  'settings.editor.serverStatus.label': 'Afficher l’état du serveur',
   'settings.editor.sound.label': 'Sons de l’interface',
   'settings.empty.audits': 'Ouvrez un projet pour configurer ses audits.',
   'settings.empty.breakpoints': 'Ouvrez un projet pour configurer ses points d’arrêt.',

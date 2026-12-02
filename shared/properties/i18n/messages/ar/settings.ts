@@ -295,6 +295,9 @@ export const messages = {
   'settings.editor.section.code': 'الكود',
   'settings.editor.section.general': 'عام',
   'settings.editor.section.privacy': 'الخصوصية',
+  'settings.editor.serverStatus.info':
+    'يعرض نقطة صغيرة بجانب العنوان تبيّن حالة المعاينة، مع خيارات لبدئها أو إيقافها أو إعادة تشغيلها. عند الإيقاف، لا تظهر النقطة إلا عندما تتوقف المعاينة أو تتأخر في البدء.',
+  'settings.editor.serverStatus.label': 'عرض حالة الخادم',
   'settings.editor.sound.label': 'أصوات الواجهة',
   'settings.empty.audits': 'افتح مشروعًا لضبط عمليات التدقيق فيه.',
   'settings.empty.breakpoints': 'افتح مشروعًا لضبط نقاط التوقف فيه.',

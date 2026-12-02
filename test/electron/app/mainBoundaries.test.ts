@@ -159,7 +159,8 @@ test('the complete channel inventory matches real main and terminal registration
   // The Packages screen adds nine (packages: read, consent, check, search, details, plan, start, job and cancel;
   // electron/handlers/packagesHandlers.ts), 392 in all.
   // What code makes of those files adds three (seo:generated, :build and :cancelBuild), 395 in all.
-  assert.equal(harness.handlers.size, 395); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // Restarting the preview on request adds one (dev:restartServer; shared/ipc/devServerControl.ts), 396 in all.
+  assert.equal(harness.handlers.size, 396); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
@@ -245,6 +246,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
     aiTrackChanges: true,
     aiReviewChanges: false,
     codeChips: true,
+    showServerStatus: false,
     localePreference: 'system',
     httpCacheCleanupVersion: 0,
   });
@@ -274,6 +276,11 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
   assert.equal(parseSettings({ sound: true }).codeChips, true);
   assert.equal(parseSettings({ sound: true, codeChips: false }).codeChips, false);
   assert.equal(parseSettings({ sound: true, codeChips: true }).codeChips, true);
+  // The server status dot is quiet unless the person turned it on; a damaged value is off again, the rest kept.
+  assert.equal(parseSettings({ sound: true }).showServerStatus, false);
+  assert.equal(parseSettings({ sound: true, showServerStatus: true }).showServerStatus, true);
+  assert.equal(parseSettings({ sound: true, showServerStatus: 'yes', codeChips: false }).showServerStatus, false);
+  assert.equal(parseSettings({ sound: true, showServerStatus: 'yes', codeChips: false }).codeChips, false);
   for (const bad of ['yes', 'false', 0, 1, {}]) {
     assert.equal(parseSettings({ sound: true, codeChips: bad, aiTrackChanges: false }).codeChips, true, JSON.stringify(bad));
     assert.equal(parseSettings({ sound: true, codeChips: bad, aiTrackChanges: false }).aiTrackChanges, false);
@@ -305,6 +312,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
       aiTrackChanges: true,
       aiReviewChanges: false,
       codeChips: true,
+      showServerStatus: false,
       localePreference: 'system',
       httpCacheCleanupVersion: 0,
     },

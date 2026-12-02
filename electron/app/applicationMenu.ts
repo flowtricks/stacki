@@ -68,6 +68,8 @@ export function buildApplicationMenuTemplate(options: ApplicationMenuOptions): M
       submenu: [
         { label: translate('menu.view.reload'), accelerator: 'CmdOrCtrl+R', click: () => options.reload('refreshSite') }, // i18n-ignore: keyboard accelerator.
         { label: translate('menu.view.forceReload'), accelerator: 'Shift+CmdOrCtrl+R', click: () => options.reload('hardRefreshSite') }, // i18n-ignore: keyboard accelerator.
+        // Always here, whatever the preview's state: a restart of its dev server (src/features/preview/server/).
+        { label: translate('menu.view.restartPreview'), click: () => send('menu:restartPreview') },
         options.isDev
           ? { label: translate('menu.view.reloadAllCode'), accelerator: 'Alt+CmdOrCtrl+R', click: () => options.reload('reloadStacki') } // i18n-ignore: keyboard accelerator.
           : { label: translate('menu.view.reloadAllCode'), click: () => options.reload('reloadStacki') },

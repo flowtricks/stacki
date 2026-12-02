@@ -239,6 +239,9 @@ export const messages = {
   'settings.editor.section.code': 'Code', // same
   'settings.editor.section.general': 'Algemeen',
   'settings.editor.section.privacy': 'Privacy', // same
+  'settings.editor.serverStatus.info':
+    'Toont een klein stipje naast het adres met de status van het voorbeeld, plus opties om het te starten, te stoppen of opnieuw te starten. Zonder dit verschijnt het stipje alleen als het voorbeeld stopt of traag start.',
+  'settings.editor.serverStatus.label': 'Serverstatus tonen',
   'settings.editor.sound.label': 'Interfacegeluiden',
   'settings.empty.audits': 'Open een project om de audits te configureren.',
   'settings.empty.breakpoints': 'Open een project om de breakpoints in te stellen.',

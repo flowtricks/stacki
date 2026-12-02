@@ -239,6 +239,9 @@ export const messages = {
   'settings.editor.section.code': 'Codice',
   'settings.editor.section.general': 'Generali',
   'settings.editor.section.privacy': 'Privacy', // same
+  'settings.editor.serverStatus.info':
+    'Mostra un piccolo punto accanto all’indirizzo con lo stato dell’anteprima e le opzioni per avviarla, interromperla o riavviarla. Senza questa opzione, il punto compare solo quando l’anteprima si interrompe o è lenta ad avviarsi.',
+  'settings.editor.serverStatus.label': 'Mostra stato del server',
   'settings.editor.sound.label': 'Suoni dell’interfaccia',
   'settings.empty.audits': 'Apri un progetto per configurare i suoi audit.',
   'settings.empty.breakpoints': 'Apri un progetto per impostare i suoi breakpoint.',

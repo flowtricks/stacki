@@ -1,0 +1,20 @@
+/* The server status dot beside the address bar (ServerStatusDot.tsx): an icon button the size of the bar's own,
+   tinted by the server's state from the colour tokens. The icon's shape says the same as its colour. Fills only. */
+.titlebar .url-group .server-status {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.titlebar .url-group .server-status.is-running {
+  color: var(--green);
+}
+.titlebar .url-group .server-status.is-busy {
+  color: var(--amber);
+}
+.titlebar .url-group .server-status.is-stopped {
+  color: var(--red);
+}

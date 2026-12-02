@@ -49,6 +49,9 @@ export const TEST_SUITES: Readonly<Record<string, SuiteOptions>> = {
   'test/electron/app/canvasSelection.test.js': { phase: 'alone', build: 'renderer' },
   // The Style panel scrolled with the wheel and its bar on a component canvas: real input in a hidden window of the built app.
   'test/electron/app/stylePanelScroll.test.js': { phase: 'alone', build: 'renderer' },
+  // The preview's automatic restart, Stop and Start: one hidden window of the built app on a real Astro dev server,
+  // waiting out the one-minute restart cap on purpose (docs/preview-restart.md).
+  'test/electron/app/previewAutoRestart.test.js': { phase: 'alone', build: 'renderer' },
   // Both hold the longest event-loop block to lagMsBound(). In the pool, fifteen other suites share a CI runner's
   // three or four cores, so the process is descheduled mid-slice and the measured block is the neighbours' work,
   // not this code's (331 ms on a macOS runner for slices that take about 30 ms alone). Alone, it measures the code.

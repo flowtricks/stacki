@@ -211,6 +211,7 @@ interface InvokeChannels {
   readonly probeDevPage: 'dev:probe';
   readonly devNetwork: 'dev:network';
   readonly setDevNetwork: 'dev:setNetwork';
+  readonly restartDevServer: 'dev:restartServer';
   readonly listStyleFiles: 'style:listFiles';
   readonly listAstroStyleFiles: 'style:listAstroStyles';
   readonly readStyleFile: 'style:readFile';
@@ -441,6 +442,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onDevExit: (callback: (data: unknown) => void) => () => void;
   /** Main restarting the dev server on purpose (shared/ipc/devRestart.ts, parseDevRestartNotice). */
   readonly onDevRestart: (callback: (data: unknown) => void) => () => void;
+  /** A project change a running dev server never loads, or a package install (shared/ipc/devServerControl.ts, parseDevProjectChange). */
+  readonly onDevProjectChange: (callback: (data: unknown) => void) => () => void;
   readonly onProgress: (callback: (data: unknown) => void) => () => void;
   readonly onStudioProgress: (callback: (data: unknown) => void) => () => void;
   /** Bytes of the dictation model received so far (shared/properties/voice/dictationModel.ts, parseDownloadProgress). */

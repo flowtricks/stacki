@@ -59,6 +59,8 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   'dev:diagnose',
   'dev:inspect',
   'dev:network',
+  // A restart stops and starts the same server on the copy (shared/ipc/devServerControl.ts).
+  'dev:restartServer',
   // The canvas's check that what it shows is what the copy's files say (read only).
   'preview:check',
   'audit:measure',

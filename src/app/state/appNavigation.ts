@@ -38,6 +38,7 @@ import {
   useFlushing,
   useOpenFile,
 } from './appLifecycle';
+import { usePreviewServer } from './appPreviewServer';
 
 // Notices, the dev server and the project’s lifecycle.
 export function useLifecycle(coreState: ReturnType<typeof useCoreState>) {
@@ -47,6 +48,8 @@ export function useLifecycle(coreState: ReturnType<typeof useCoreState>) {
   const scans = useScans(coreState);
   const previewStart = usePreviewStart(coreState, toasts, assetPickScope);
   const withBranchChange = useBranchPreview(coreState, previewStart.startPreview);
+  // Start, Stop, Restart and the restart after a config or package change (appPreviewServer.ts).
+  usePreviewServer(coreState, toasts, previewStart.startPreview);
   const savers = useSavers(toasts, coreState);
   const flushing = useFlushing(savers, coreState, toasts);
   const openFileScope = useOpenFile(flushing, toasts, coreState, scans);

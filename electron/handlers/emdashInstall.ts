@@ -11,6 +11,7 @@
 // - Nothing is reverted. A failed or cancelled run reports which files changed, by comparing them before and after.
 // - Success is claimed only after detection re-reads the project (`detectEmDash`).
 
+import { trackInstall } from '../preview/installActivity';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -226,11 +227,19 @@ export async function runEmDashInstall(root: string, request: EmDashInstallReque
       }
     }
     const before = snapshot(root);
-    const installed = await install(root, plan, { controller, deps, onLog, before });
-    if (installed.kind !== 'done') {
-      return installed.result;
+    // The install and the restart that loads it are one stretch for the app's own restart scheduler
+    // (installActivity.ts): it waits for both, and then finds the preview already current.
+    const outcome = await trackInstall(async () => {
+      const done = await install(root, plan, { controller, deps, onLog, before });
+      if (done.kind !== 'done') {
+        return { kind: 'stopped' as const, result: done.result };
+      }
+      return { kind: 'installed' as const, installed: done, preview: await restartAndWait(root, deps, onLog) };
+    });
+    if (outcome.kind === 'stopped') {
+      return outcome.result;
     }
-    const preview = await restartAndWait(root, deps, onLog);
+    const { installed, preview } = outcome;
     const project = await deps.detect(root);
     return {
       kind: 'installed',

@@ -14,6 +14,7 @@ test('desktop preference replies require boolean values and save status', () => 
     aiTrackChanges: true,
     aiReviewChanges: false,
     codeChips: true,
+    showServerStatus: false,
   };
   assert.deepEqual(parsePreferences(preferences), preferences);
   assert.deepEqual(parsePreferenceResult({ ...preferences, saved: true }), {
@@ -34,6 +35,8 @@ test('desktop preference replies require boolean values and save status', () => 
     { sound: true, usageCountsEnabled: true, appsPersonHidden: false, aiAskBeforeTrust: false, aiTrackChanges: true, aiReviewChanges: false },
     { ...preferences, codeChips: 'on' },
     { ...preferences, codeChips: 1 },
+    { ...preferences, showServerStatus: 'on' },
+    { ...preferences, showServerStatus: undefined },
   ]) {
     assert.throws(() => parsePreferences(value));
   }

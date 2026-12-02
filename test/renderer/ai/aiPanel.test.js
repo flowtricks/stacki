@@ -205,6 +205,7 @@ function fakeMain(over = {}) {
       aiTrackChanges: true,
       aiReviewChanges: false,
       codeChips: true,
+      showServerStatus: false,
     })),
     listAgents: record('listAgents', () => ({ agents: [], paired: [], truncated: false })),
     onInstructionsChanged: () => () => undefined,

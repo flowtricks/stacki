@@ -270,6 +270,9 @@ export const messages = {
   'settings.editor.section.code': 'Kod',
   'settings.editor.section.general': 'Ogólne',
   'settings.editor.section.privacy': 'Prywatność',
+  'settings.editor.serverStatus.info':
+    'Pokazuje obok adresu małą kropkę ze stanem podglądu oraz opcje jego uruchomienia, zatrzymania lub ponownego uruchomienia. Bez tej opcji kropka pojawia się tylko wtedy, gdy podgląd się zatrzyma lub wolno startuje.',
+  'settings.editor.serverStatus.label': 'Pokazuj stan serwera',
   'settings.editor.sound.label': 'Dźwięki interfejsu',
   'settings.empty.audits': 'Otwórz projekt, aby skonfigurować jego audyty.',
   'settings.empty.breakpoints': 'Otwórz projekt, aby ustawić jego breakpointy.',

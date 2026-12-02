@@ -230,6 +230,9 @@ export const messages = {
   'settings.editor.section.code': 'קוד',
   'settings.editor.section.general': 'כללי',
   'settings.editor.section.privacy': 'פרטיות',
+  'settings.editor.serverStatus.info':
+    'מציג נקודה קטנה ליד הכתובת עם מצב התצוגה המקדימה, ואפשרויות להפעיל, לעצור או להפעיל מחדש. כשכבוי, הנקודה מופיעה רק כשהתצוגה המקדימה נעצרת או מתחילה לאט.',
+  'settings.editor.serverStatus.label': 'הצגת מצב השרת',
   'settings.editor.sound.label': 'צלילי ממשק',
   'settings.empty.audits': 'יש לפתוח פרויקט כדי להגדיר את הביקורות שלו.',
   'settings.empty.breakpoints': 'יש לפתוח פרויקט כדי להגדיר את נקודות השבירה שלו.',

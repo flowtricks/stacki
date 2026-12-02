@@ -231,6 +231,9 @@ export const messages = {
   'settings.editor.section.code': 'Code',
   'settings.editor.section.general': 'General',
   'settings.editor.section.privacy': 'Privacy',
+  'settings.editor.serverStatus.info':
+    "Shows a small dot beside the address with the preview's state, and options to start, stop or restart it. Without this, the dot appears only when the preview stops or is slow to start.",
+  'settings.editor.serverStatus.label': 'Show server status',
   'settings.editor.sound.label': 'Interface sounds',
   'settings.empty.audits': 'Open a project to configure its audits.',
   'settings.empty.breakpoints': 'Open a project to set its breakpoints.',

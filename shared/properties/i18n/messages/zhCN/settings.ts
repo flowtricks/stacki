@@ -224,6 +224,8 @@ export const messages = {
   'settings.editor.section.code': '代码',
   'settings.editor.section.general': '通用',
   'settings.editor.section.privacy': '隐私',
+  'settings.editor.serverStatus.info': '在地址旁显示一个小圆点，指示预览状态，并提供启动、停止或重新启动选项。关闭后，仅在预览停止或启动缓慢时才显示圆点。',
+  'settings.editor.serverStatus.label': '显示服务器状态',
   'settings.editor.sound.label': '界面音效',
   'settings.empty.audits': '打开项目以配置其审查。',
   'settings.empty.breakpoints': '打开项目以设置其断点。',

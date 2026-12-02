@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': 'Layar Penuh',
   'menu.view.reload': 'Segarkan Situs',
   'menu.view.reloadAllCode': 'Muat Ulang Stacki',
+  'menu.view.restartPreview': 'Mulai Ulang Pratinjau',
   'menu.view.title': 'Tampilan',
   'menu.view.toggleDevTools': 'Alat Pengembang',
   'menu.view.zoomIn': 'Perbesar',

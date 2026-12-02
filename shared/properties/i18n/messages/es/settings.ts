@@ -240,6 +240,9 @@ export const messages = {
   'settings.editor.section.code': 'Código',
   'settings.editor.section.general': 'General', // same
   'settings.editor.section.privacy': 'Privacidad',
+  'settings.editor.serverStatus.info':
+    'Muestra un pequeño punto junto a la dirección con el estado de la vista previa y opciones para iniciarla, detenerla o reiniciarla. Sin esto, el punto solo aparece cuando la vista previa se detiene o tarda en iniciarse.',
+  'settings.editor.serverStatus.label': 'Mostrar estado del servidor',
   'settings.editor.sound.label': 'Sonidos de la interfaz',
   'settings.empty.audits': 'Abre un proyecto para configurar sus auditorías.',
   'settings.empty.breakpoints': 'Abre un proyecto para configurar sus puntos de corte.',

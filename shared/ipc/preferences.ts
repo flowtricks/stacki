@@ -8,6 +8,7 @@ export const PREFERENCE_NAMES = [
   'aiTrackChanges',
   'aiReviewChanges',
   'codeChips',
+  'showServerStatus',
 ] as const;
 export type PreferenceName = (typeof PREFERENCE_NAMES)[number];
 
@@ -27,6 +28,7 @@ export const parsePreferences = object({
   aiTrackChanges: boolean,
   aiReviewChanges: boolean,
   codeChips: boolean,
+  showServerStatus: boolean,
 });
 export const parsePreferenceResult = object({
   sound: boolean,
@@ -36,5 +38,6 @@ export const parsePreferenceResult = object({
   aiTrackChanges: boolean,
   aiReviewChanges: boolean,
   codeChips: boolean,
+  showServerStatus: boolean,
   saved: boolean,
 });

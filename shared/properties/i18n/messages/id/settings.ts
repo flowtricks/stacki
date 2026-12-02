@@ -235,6 +235,9 @@ export const messages = {
   'settings.editor.section.code': 'Kode',
   'settings.editor.section.general': 'Umum',
   'settings.editor.section.privacy': 'Privasi',
+  'settings.editor.serverStatus.info':
+    'Menampilkan titik kecil di samping alamat dengan status pratinjau, serta opsi untuk memulai, menghentikan, atau memulai ulang. Jika dimatikan, titik hanya muncul saat pratinjau berhenti atau lambat dimulai.',
+  'settings.editor.serverStatus.label': 'Tampilkan status server',
   'settings.editor.sound.label': 'Suara antarmuka',
   'settings.empty.audits': 'Buka proyek untuk mengonfigurasi auditnya.',
   'settings.empty.breakpoints': 'Buka proyek untuk mengatur breakpoint-nya.',

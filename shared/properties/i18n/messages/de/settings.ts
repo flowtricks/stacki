@@ -243,6 +243,9 @@ export const messages = {
   'settings.editor.section.code': 'Code', // same
   'settings.editor.section.general': 'Allgemein',
   'settings.editor.section.privacy': 'Datenschutz',
+  'settings.editor.serverStatus.info':
+    'Zeigt neben der Adresse einen kleinen Punkt mit dem Status der Vorschau und Optionen zum Starten, Beenden oder Neustarten. Ohne diese Option erscheint der Punkt nur, wenn die Vorschau stoppt oder langsam startet.',
+  'settings.editor.serverStatus.label': 'Server-Status anzeigen',
   'settings.editor.sound.label': 'Oberflächentöne',
   'settings.empty.audits': 'Öffne ein Projekt, um seine Audits zu konfigurieren.',
   'settings.empty.breakpoints': 'Öffne ein Projekt, um seine Breakpoints festzulegen.',

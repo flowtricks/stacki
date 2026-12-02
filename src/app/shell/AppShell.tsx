@@ -88,6 +88,7 @@ import { rootSwatchScope, SwatchScopeContext } from '../../features/style/model/
 import { useSharedVars } from '../../features/style/sharedVars';
 import { PreviewModeStage } from '../../features/preview/SizedFrame';
 import { PreviewCover } from '../../features/preview/PreviewCover';
+import { ServerStatusDot } from '../../features/preview/server/ServerStatusDot';
 import { previewReloadAsked, useSupervision } from '../../features/preview/previewSupervisorBus';
 import { usePreviewSizing } from '../../features/preview/usePreviewSizing';
 import { useProjectBreakpoints } from '../../ipc/useProjectBreakpoints';
@@ -410,6 +411,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
         trailing={
           <PhonePreviewButton projectPath={app.project.path} devUrl={app.devUrl} devStatus={app.devStatus} route={app.pageUrlPath} showToast={app.showToast} />
         }
+        beside={<ServerStatusDot />}
       />
       <span className="spacer" />
       <ViewAsChip />
@@ -436,9 +438,10 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
 
 /**
  * The address bar. `trailing` is a host's own control drawn in it before "Open in browser" (Desktop's phone
- * preview, PhonePreviewMenu.tsx); a host without one passes nothing, and the bar is as it always was.
+ * preview, PhonePreviewMenu.tsx); `beside` is one drawn next to it (Desktop's server status dot, ServerStatusDot.tsx).
+ * A host without them passes nothing, and the bar is as it always was.
  */
-export function UrlGroup({ app, trailing }: { readonly app: ShellView; readonly trailing?: ReactNode }) {
+export function UrlGroup({ app, trailing, beside }: { readonly app: ShellView; readonly trailing?: ReactNode; readonly beside?: ReactNode }) {
   const translate = useTranslate();
   const { liveUrl, patternRoute } = app;
   return (
@@ -481,6 +484,7 @@ export function UrlGroup({ app, trailing }: { readonly app: ShellView; readonly 
         <OpenBrowserButton liveUrl={liveUrl} />
         <PageLoadLine />
       </div>
+      {beside}
       {/* Which entry of a dynamic route the canvas is showing. The template
           is what gets edited either way — this only changes the data it's
           rendered against. */}
