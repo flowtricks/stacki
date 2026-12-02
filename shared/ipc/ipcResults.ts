@@ -1,6 +1,7 @@
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { SiteChanged, SitePlan, SiteResult, SiteSettingsState, SiteSource } from '../properties/siteSettings/siteSettingsContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
+import type { JobStatus, PackageDetails, PackagesPlan, PackagesResult, PackagesState, SearchHit } from '../properties/packages/packagesContract';
 import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
 import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
@@ -805,6 +806,15 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'redirects:revert': RedirectsResult<RedirectsChanged>;
   readonly 'redirects:readSource': RedirectsResult<RedirectsSource>;
   readonly 'redirects:saveSource': RedirectsResult<RedirectsChanged>;
+  readonly 'packages:read': PackagesResult<PackagesState>;
+  readonly 'packages:consent': PackagesResult<PackagesState>;
+  readonly 'packages:check': PackagesResult<PackagesState>;
+  readonly 'packages:search': PackagesResult<readonly SearchHit[]>;
+  readonly 'packages:details': PackagesResult<PackageDetails>;
+  readonly 'packages:plan': PackagesResult<PackagesPlan>;
+  readonly 'packages:start': PackagesResult<{ readonly id: string }>;
+  readonly 'packages:job': PackagesResult<JobStatus>;
+  readonly 'packages:cancel': PackagesResult<{ readonly cancelled: true }>;
   readonly 'emdash:installPlan': EmDashInstallPlan;
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };

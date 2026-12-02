@@ -9,6 +9,13 @@ import {
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
+import {
+  parsePackagesChangeRequest,
+  parsePackagesConsentRequest,
+  parsePackagesDetailsRequest,
+  parsePackagesSearchRequest,
+  parsePackagesStartRequest,
+} from '../properties/packages/packagesContract';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -757,6 +764,18 @@ export const IPC_PAYLOADS = {
   'redirects:revert': object({ ...project, request: parseRedirectsRevertRequest }),
   'redirects:readSource': object({ ...project }),
   'redirects:saveSource': object({ ...project, request: parseRedirectsSaveRequest }),
+  // The Packages screen (Settings > Packages): describe the project's packages and health, the online checks the
+  // person allows, search and describe a package to add, plan one change, run it in the background, follow it and
+  // stop it.
+  'packages:read': object({ ...project }),
+  'packages:consent': object({ ...project, request: parsePackagesConsentRequest }),
+  'packages:check': object({ ...project }),
+  'packages:search': object({ ...project, request: parsePackagesSearchRequest }),
+  'packages:details': object({ ...project, request: parsePackagesDetailsRequest }),
+  'packages:plan': object({ ...project, request: parsePackagesChangeRequest }),
+  'packages:start': object({ ...project, request: parsePackagesStartRequest }),
+  'packages:job': object({ ...project }),
+  'packages:cancel': object({ ...project }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),
