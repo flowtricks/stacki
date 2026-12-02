@@ -79,6 +79,8 @@ import { resolveLocale } from '../shared/core/i18n/parseLocale';
 import { registerTerminalHandlers, cleanupTerminals } from './terminal/terminal';
 import { watchProject } from './project/projectWatcher';
 import { watchInstructions } from './project/instructionsWatcher';
+import { watchRestartTriggers } from './preview/restartWatcher';
+import { setInstallActivityListener } from './preview/installActivity';
 import { registerInstructionHandlers } from './handlers/instructionHandlers';
 import { registerAgentHandlers } from './handlers/agentHandlers';
 import { registerSecretsHandlers } from './handlers/secretsHandlers';
@@ -1048,6 +1050,8 @@ const SETTINGS_DEFAULTS: AppSettings = {
   aiReviewChanges: false,
   // On: CSS in code editors shows variables, easings, shadows, gradients and clip-paths as chips that open their editors.
   codeChips: true,
+  // Off: the server status dot shows only while the preview starts slowly or has stopped.
+  showServerStatus: false,
   localePreference: LOCALE_PREFERENCE_DEFAULT,
   httpCacheCleanupVersion: 0,
 };
@@ -1093,6 +1097,7 @@ const publicSettings = () => ({
   aiTrackChanges: settings.aiTrackChanges,
   aiReviewChanges: settings.aiReviewChanges,
   codeChips: settings.codeChips,
+  showServerStatus: settings.showServerStatus,
 });
 ipcMain.handle('settings:get', publicSettings);
 ipcMain.handle('settings:set', (_event, { setting, enabled }) => {
@@ -1112,6 +1117,9 @@ ipcMain.handle('settings:set', (_event, { setting, enabled }) => {
     saved = writeSettings();
   } else if (setting === 'codeChips') {
     settings = { ...settings, codeChips: enabled };
+    saved = writeSettings();
+  } else if (setting === 'showServerStatus') {
+    settings = { ...settings, showServerStatus: enabled };
     saved = writeSettings();
   } else if (setting === 'appsPersonHidden') {
     settings = { ...settings, appsPersonHidden: enabled };
@@ -1289,6 +1297,10 @@ ipcMain.handle('recents:remove', async (_event, projectPath) => {
 let watcher: ReturnType<typeof watchProject> | undefined;
 // The Instructions panel's own watcher: root and dot-folder Markdown the source watcher never sees.
 let instructionsWatcher: ReturnType<typeof watchInstructions> | undefined;
+// The configs, lockfiles and install markers a running dev server never loads (preview/restartWatcher.ts).
+let restartWatcher: ReturnType<typeof watchRestartTriggers> | undefined;
+// Stacki's own installs hold the preview's restart back until they end (preview/installActivity.ts).
+setInstallActivityListener((change) => send('dev:projectChange', change));
 
 // A compile error replaces the site with the dev server's own error screen, and
 // that screen carries no HMR client — so when the mistake is fixed, nothing in
@@ -1375,6 +1387,8 @@ ipcMain.handle('watch:start', async (_event, projectPath) => {
     // Without it the panel still lists on open and on focus; the editor keeps working.
     console.warn(`Instructions watcher unavailable: ${String(error)}`);
   }
+  // Without it the preview is not restarted after a config or package change; Restart preview still is.
+  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send });
   noteUsageActivity();
   return { ok: true as const };
 });
@@ -1384,6 +1398,8 @@ function stopWatchingProject() {
   watcher = undefined;
   instructionsWatcher?.close();
   instructionsWatcher = undefined;
+  restartWatcher?.close();
+  restartWatcher = undefined;
   clearTimeout(pageChangeTimer);
   pageChangeTimer = undefined;
   pageChangeExternal = false;

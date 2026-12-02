@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { claimOwnedProcess } = require('#dist/electron/preview/ownedProcesses.js');
 setToolPathHome(os.homedir());
 
 test('pause waits for an owned process to exit', async (context) => {
@@ -21,6 +22,8 @@ test('pause waits for an owned process to exit', async (context) => {
   );
   context.after(() => child.kill());
   await once(child.stdout, 'data');
+  // As spawn does: only a process in the registry of those Stacki started is ever stopped (ownedProcesses.ts).
+  claimOwnedProcess(child);
   servers.server = { proc: child, url: 'http://127.0.0.1:4321', projectPath: os.tmpdir() };
   const stopped = once(child, 'exit');
   let exited = false;

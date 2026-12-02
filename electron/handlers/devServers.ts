@@ -6,7 +6,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import { execFile, type ChildProcess } from 'child_process';
+import { execFile } from 'child_process';
 import { randomBytes } from 'crypto';
 import { assert } from '../../shared/core/assert';
 import { toRecord } from '../../shared/core/record';
@@ -20,7 +20,9 @@ import { SHORT_COMMAND, errorMessage, parseOptionalString, parseRecord, readJson
 import { resolveAstroBin } from '../project/projectFiles';
 import { astroManifestPath, usesYarnPlugAndPlay } from '../lib/installFolders';
 import { translateMain } from '../lib/mainLocale';
-import { findFreePort, nodeCliCommand, resolveNodeBin, run, spawnAstroServer, stopProcessTree } from '../lib/nodeTools';
+import { findFreePort, nodeCliCommand, resolveNodeBin, run, spawnAstroServer } from '../lib/nodeTools';
+import { claimOwnedProcess, ownsProcess, signalOwnedProcess, stopOwnedProcess } from '../preview/ownedProcesses';
+import type { DevRestartReply, DevRestartRequest } from '../../shared/ipc/devServerControl';
 import { previewSupportFiles, renderComponentPreviewPage } from '../previewServer/componentPreview';
 import { probeUrl } from '../preview/devProbe';
 import { inspectPreviewPage } from '../preview/previewInspect';
@@ -63,24 +65,6 @@ import {
   type PreviewKey,
 } from '../../shared/ipc/devNetwork';
 import { err, ok } from '../../shared/core/result';
-
-// Subscribe before sending the stop signal so a fast exit cannot be missed.
-function waitForPreviewExit(process: ChildProcess | undefined): Promise<void> {
-  if (!process || process.exitCode !== null || process.signalCode !== null) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve, reject) => {
-    const exited = (): void => {
-      clearTimeout(timeout);
-      resolve();
-    };
-    const timeout = setTimeout(() => {
-      process.removeListener('exit', exited);
-      reject(new Error('Preview did not stop in time. Try switching branches again.'));
-    }, 10000);
-    process.once('exit', exited);
-  });
-}
 
 // `astro dev stop` ends whatever server the project's lock names. That may be one another Stacki or a terminal
 // started since ours: stopping ours must not stop theirs. Ports tell them apart.
@@ -179,6 +163,9 @@ export class DevServers {
   private networkChange: 'idle' | 'changing' = 'idle';
   // The restart under way, and the port it is to come back on: the canvas, and a phone with the address, hold that one.
   private restart: { readonly port: number; readonly settled: Promise<void> } | undefined = undefined;
+  // When the running server of ours was spawned (wall clock): a change seen before it is one it already loaded
+  // (restartOnRequest). Undefined while there is none, or for one the user runs themselves.
+  private serverStartedAtMs: number | undefined = undefined;
 
   constructor(
     private readonly host: Pick<MainHost, 'send'>,
@@ -237,9 +224,13 @@ export class DevServers {
       }
       return;
     }
-    const stopped = waitForPreviewExit(server.proc);
+    const proc = server.proc;
     this.stop(false);
-    await stopped;
+    // Asked, waited for, then ended: the group Stacki started and nothing else (ownedProcesses.ts). A server whose
+    // process already ended is not ours to signal any more.
+    if (proc !== undefined && ownsProcess(proc)) {
+      await stopOwnedProcess(proc);
+    }
   }
 
   /** Runs `task` as the project's one dev start; a later start cancels it. */
@@ -261,6 +252,7 @@ export class DevServers {
     const { proc, daemon, bin, projectPath } = this.server;
     const replaced = lockNamesAnotherServer(this.server);
     this.server = undefined;
+    this.serverStartedAtMs = undefined;
     // Daemonized servers (Astro >= 7 forks a background process) stop via the CLI.
     if (daemon && bin) {
       if (replaced) {
@@ -274,8 +266,10 @@ export class DevServers {
       }
       return;
     }
-    // External servers have no owned process and stay running.
-    stopProcessTree(proc);
+    // External servers have no owned process and stay running. One whose process ended has nothing left to ask.
+    if (proc !== undefined && ownsProcess(proc)) {
+      signalOwnedProcess(proc);
+    }
   }
 
   /**
@@ -342,6 +336,11 @@ export class DevServers {
   // (shared/ipc/devRestart.ts), so it neither calls the preview dead meanwhile nor misses a new address. Resolves
   // true when the server is back where it was.
   private async restartAt(projectPath: string, devUrl: string): Promise<boolean> {
+    return (await this.restartAtAddress(projectPath, devUrl)) === devUrl;
+  }
+
+  // The same restart, resolving with the address the server answers on now (the old one unless its port was taken).
+  private async restartAtAddress(projectPath: string, devUrl: string): Promise<string> {
     const port = Number(new URL(devUrl).port);
     assert(Number.isSafeInteger(port), 'restartAt: the old address has a port');
     assert(port > 0, 'restartAt: the port is positive');
@@ -365,7 +364,47 @@ export class DevServers {
       finish();
       this.host.send('dev:restart', { kind: 'done', url });
     }
-    return url === devUrl;
+    assert(url !== undefined, 'restartAtAddress: a restart that returns has an address');
+    return url;
+  }
+
+  /**
+   * The restart the app asks for (shared/ipc/devServerControl.ts): after a change the running server never loads
+   * (`auto`, from the restart scheduler) or because the person asked (`asked`: the menu, the status dot, the
+   * "Restart needed" prompt). An `auto` restart for a change the server started after is `current`: another restart,
+   * or the start itself, already loaded it. One restart at a time: while one runs, or the network mode changes, the
+   * answer is `busy` and the scheduler asks again. A restart that fails leaves no server; the app hears `dev:exit`
+   * with the log, which is what shows the stopped screen and its output.
+   */
+  async restartOnRequest(request: DevRestartRequest): Promise<DevRestartReply> {
+    // First: while a restart runs there is no server to judge (it is stopped for a moment), and the answer is "wait".
+    if (this.restart !== undefined || this.networkChange === 'changing') {
+      return err('busy');
+    }
+    const server = this.server;
+    if (server === undefined || !sameFilesystemPath(server.projectPath, request.projectPath)) {
+      return err('no-server');
+    }
+    if (server.external === true) {
+      return err('external');
+    }
+    if (request.reason === 'auto' && this.serverStartedAtMs !== undefined && this.serverStartedAtMs > request.changedAtMs) {
+      return ok({ kind: 'current' });
+    }
+    this.pushLog(
+      request.reason === 'auto'
+        ? '\n[stacki] the project changed in a way a running preview never loads; restarting it.\n'
+        : '\n[stacki] restarting the preview, as asked.\n',
+    );
+    try {
+      const url = await this.restartAtAddress(server.projectPath, server.url);
+      assert(this.server?.url === url, 'restartOnRequest: the server held is the one that answered');
+      return ok({ kind: 'restarted', url });
+    } catch (error: unknown) {
+      this.pushLog(`\n[stacki] the preview did not restart: ${errorMessage(error)}\n`);
+      this.host.send('dev:exit', { code: 1, log: this.recentLog() });
+      return err('failed');
+    }
   }
 
   /** The trailing-slash mode the project's dev server serves. */
@@ -702,6 +741,8 @@ export class DevServers {
     const startedAtMs = Date.now();
     const extra = { ...this.previewEnvironment(fs.realpathSync(projectPath)), ...this.previewKeyEnvironment(mode) };
     const proc = spawnAstroServer(projectPath, localBin, args, extra);
+    claimOwnedProcess(proc);
+    this.serverStartedAtMs = startedAtMs;
 
     // Loopback in every mode: the canvas, thumbnails and main's own requests never change address.
     const url = devServerURL(port);
@@ -865,6 +906,8 @@ export function registerDevServerHandlers({
   ipcMain.handle('dev:network', (_event, projectPath) => devServers.networkState(projectPath));
 
   ipcMain.handle('dev:setNetwork', (_event, request) => devServers.setNetwork(request));
+
+  ipcMain.handle('dev:restartServer', (_event, request) => devServers.restartOnRequest(request));
 
   ipcMain.handle('dev:diagnose', async (_event, projectPath) => {
     const nodePath = resolveNodeBin() ?? undefined;
