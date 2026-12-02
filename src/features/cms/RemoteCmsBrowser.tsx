@@ -13,6 +13,8 @@ import './remoteCms.css';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
 import { ChevronRightIcon, CmsIcon, GearIcon, PlusIcon } from '../../ui/Icons';
 import { SanityTypeIcon } from './SanityTypeIcon';
+import { sourceDescriptor, type CmsSourceKind } from '../../../shared/properties/cmsSources/sourceKinds';
+import { SourceKindIcon } from './sources/sourceIcons';
 import { createContentCollection, remoteCollections, remoteDocuments } from '../../ipc/remoteSource';
 import { isAstroContent, type CmsSource } from '../../../shared/properties/astroContent';
 import type { RemoteCollection, RemoteStatus } from '../../../shared/properties/cmsRemote';
@@ -142,6 +144,21 @@ function BrowserHeader(props: {
   );
 }
 
+// A project collection's icon: the CMS icon for the plain kinds (as always), the source kind's own icon for a
+// spreadsheet, a web source or a collection built by code, with the kind's name as its tooltip.
+function FileCollectionIcon(props: { readonly kind: CmsSourceKind | undefined }) {
+  const translate = useTranslate();
+  if (props.kind === undefined || props.kind === 'content-collection' || props.kind === 'data-file') {
+    return <CmsIcon size={14} />;
+  }
+  const label = translate(sourceDescriptor(props.kind).labelKey);
+  return (
+    <span className="cms-collection-kind" title={label} aria-label={label} role="img">
+      <SourceKindIcon kind={props.kind} size={14} />
+    </span>
+  );
+}
+
 function CollectionList(props: {
   /** The project's content collections, drawn with the CMS panel's own icon. */
   readonly files: boolean;
@@ -158,7 +175,7 @@ function CollectionList(props: {
       className={`cms-collection is-counted ${collection.name === props.selected ? 'on' : ''}`}
       onClick={() => props.onOpen(collection)}
     >
-      {props.files ? <CmsIcon size={14} /> : <SanityTypeIcon symbol={collection.icon} size={14} />}
+      {props.files ? <FileCollectionIcon kind={collection.sourceKind} /> : <SanityTypeIcon symbol={collection.icon} size={14} />}
       {/* One label: the name gives way (cut short) before its count does. */}
       <span className="cms-collection-label">
         <span className="cms-collection-name">{labelize(collection.name)}</span>

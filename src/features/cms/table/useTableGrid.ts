@@ -71,7 +71,13 @@ export function useTableGrid(input: GridInput) {
     reasons: { notPasteable: translate('cms.table.notPasteable'), duplicate: translate('cms.table.duplicate') },
   });
 
+  // A read-only source takes no edit of any kind: every path that would write starts here or in paste and clear.
+  const readOnly = adapter.access.kind === 'read';
+
   const beginEdit = (at: GridPoint, typed: string | undefined) => {
+    if (readOnly) {
+      return;
+    }
     const row = sourceRow(at.row);
     const column = columnAt(at.column);
     if (row === undefined || column === undefined) {
@@ -132,6 +138,11 @@ export function useTableGrid(input: GridInput) {
     if (editing.kind !== 'inline' && editing.kind !== 'longtext' && editing.kind !== 'choice') {
       return;
     }
+    if (readOnly) {
+      // The source turned read-only while the editor was open (the file changed on disk): the draft is dropped.
+      setEditing({ kind: 'none' });
+      return;
+    }
     const at = editing.at;
     setEditing({ kind: 'none' });
     if (finish.kind === 'cancel') {
@@ -144,6 +155,10 @@ export function useTableGrid(input: GridInput) {
   /** A field editor in a panel or a sheet finished: its draft is checked and written as one change. */
   const finishDraft = (finish: DraftFinish) => {
     if (editing.kind !== 'sheet') {
+      return;
+    }
+    if (readOnly) {
+      setEditing({ kind: 'none' });
       return;
     }
     const { at, row } = editing;
@@ -164,6 +179,9 @@ export function useTableGrid(input: GridInput) {
   };
 
   const clearRange = () => {
+    if (readOnly) {
+      return;
+    }
     const targets = pasteTargets([['']], range, size).filter((target) => {
       const row = sourceRow(target.row);
       const column = columnAt(target.column);
@@ -262,6 +280,10 @@ export function useTableGrid(input: GridInput) {
       return;
     }
     event.preventDefault();
+    if (readOnly) {
+      reportErrorToast(translate('cmsSources.readOnly.refused'));
+      return;
+    }
     const block = parseTsv(event.clipboardData.getData('text/plain'));
     const targets = block.ok ? pasteTargets(block.value, range, size) : undefined;
     if (targets === undefined || targets.length > TABLE_LIMITS.pasteCellsMax) {
@@ -285,6 +307,7 @@ export function useTableGrid(input: GridInput) {
       return wanted;
     },
     size,
+    readOnly,
     active,
     range,
     select,

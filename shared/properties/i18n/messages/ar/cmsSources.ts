@@ -1,0 +1,41 @@
+// Arabic `cmsSources` strings (where a CMS collection's rows come from, read-only tables, Refresh). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/cmsSources';
+
+export const messages = {
+  'cmsSources.backend.parserFailed': 'تعذّرت قراءة {collection}: {detail}',
+  'cmsSources.backend.readOnly': '{collection} للقراءة فقط هنا.',
+  'cmsSources.kind.codeLoader': 'مبنية بالكود',
+  'cmsSources.kind.connectedCms': 'CMS متصل',
+  'cmsSources.kind.contentCollection': 'مجموعة',
+  'cmsSources.kind.csvFile': 'ملف جدول بيانات (CSV)',
+  'cmsSources.kind.dataFile': 'ملف بيانات',
+  'cmsSources.kind.restApi': 'API (رابط JSON)',
+  'cmsSources.kind.rssFeed': 'تغذية مدونة أو أخبار (RSS)',
+  'cmsSources.kind.sheetLink': 'Google Sheet أو رابط CSV',
+  'cmsSources.readOnly.builtByCode': 'كود في هذا الموقع يبني هذه الصفوف، لذا لا يمكن تغييرها هنا.',
+  'cmsSources.readOnly.differsFromBuild': 'يقرأ موقعك هذا الملف بطريقة تختلف عن Stacki، لذا التعديل متوقف للحفاظ على أمان كل صف.',
+  'cmsSources.readOnly.label': 'للقراءة فقط',
+  'cmsSources.readOnly.parserFailed': 'تعذّرت قراءة هذا الملف: {detail}',
+  'cmsSources.readOnly.refused': 'هذه المجموعة للقراءة فقط.',
+  'cmsSources.readOnly.webSource': 'هذه الصفوف قادمة من الويب. غيّرها في المكان الموجودة فيه.',
+  'cmsSources.refresh.action': 'تحديث',
+  'cmsSources.refresh.done': 'كل شيء محدّث.',
+  'cmsSources.refresh.failed': 'تعذّر التحديث. تظهر آخر الصفوف.',
+  'cmsSources.refresh.local': 'هذه الصفوف موجودة في ملفات موقعك.',
+  'cmsSources.refresh.never': 'لم تُجلب بعد',
+  'cmsSources.refresh.nothing': 'لا شيء لتحديثه. هذه الصفوف موجودة في ملفات موقعك.',
+  'cmsSources.refresh.running': 'جارٍ التحديث…',
+  'cmsSources.refresh.stale': 'تعذّر التحديث. تظهر بيانات {time}.',
+  'cmsSources.refresh.updated': 'تم التحديث {time}',
+  'cmsSources.skipped': {
+    zero: 'لا توجد صفوف يتخطاها موقعك.',
+    one: 'صف واحد بلا id أو slug، أو يكرر أحدهما، لذا يتخطاه موقعك.',
+    two: 'صفان بلا id أو slug، أو يكرران أحدهما، لذا يتخطاهما موقعك.',
+    few: '{count} صفوف بلا id أو slug، أو تكرر أحدهما، لذا يتخطاها موقعك.',
+    many: '{count} صفًا بلا id أو slug، أو تكرر أحدهما، لذا يتخطاها موقعك.',
+    other: '{count} صف بلا id أو slug، أو تكرر أحدهما، لذا يتخطاها موقعك.',
+  },
+  'cmsSources.support.astroMissing': 'ثبّت حزم هذا الموقع أولًا.',
+  'cmsSources.support.needsAstro5': 'يتطلب Astro 5 أو أحدث.',
+} as const satisfies CatalogOf<MessageKey>;

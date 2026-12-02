@@ -96,6 +96,8 @@ function useLocalAdapter(
   const typeAt = (row: number, column: TableColumn) => localCellType(columnType(column, columns), localValue(items[row], column.key));
   return {
     projectPath: props.projectPath,
+    // A project data file is always the project's own to edit.
+    access: { kind: 'edit' },
     // The collection's file names it in the shared views file: the same on every machine that has the project.
     viewKey: `local:${props.rel}`,
     rows,

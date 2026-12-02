@@ -7,6 +7,8 @@
 // top-level field's whole value, or removes it. Images and files are uploaded
 // to the CMS first and written as references to the stored asset.
 
+import { parseCollectionSource, type CollectionSource } from './cmsSources/collectionSource';
+import { isCmsSourceKind, type CmsSourceKind } from './cmsSources/sourceKinds';
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { parseConnectionId } from './cmsConnections';
@@ -35,6 +37,8 @@ export interface RemoteCollection {
   readonly count: number;
   /** The `@sanity/icons` symbol its schema names (`user`), when it names one. */
   readonly icon: string | undefined;
+  /** A project collection's source kind (cmsSources/sourceKinds.ts); absent for a connected CMS's collection. */
+  readonly sourceKind?: CmsSourceKind;
 }
 
 /** A field's value as a list's column shows it: a line of text, a number, or a switch. */
@@ -67,6 +71,11 @@ export interface RemoteDocumentSummary {
 export interface RemoteDocumentList {
   readonly documents: readonly RemoteDocumentSummary[];
   readonly orderable: boolean;
+  /**
+   * Where a project collection's rows come from and whether the table may edit them now (cmsSources/). Absent for a
+   * connected CMS, whose access is the connection's.
+   */
+  readonly source?: CollectionSource;
 }
 
 /** A drag: `id` lands between `after` and `before`; either is absent at an end. */
@@ -236,7 +245,15 @@ export function parseRemoteCollections(input: unknown): RemoteCollection[] {
     if (icon !== undefined && (typeof icon !== 'string' || !/^[a-z][a-z0-9-]{0,40}$/.test(icon))) {
       throw new Error('Invalid collection icon.');
     }
-    return { name: parseRemoteCollectionName(value['name']), count, icon };
+    const name = parseRemoteCollectionName(value['name']);
+    const sourceKind = value['sourceKind'];
+    if (sourceKind === undefined) {
+      return { name, count, icon };
+    }
+    if (!isCmsSourceKind(sourceKind)) {
+      throw new Error('Unknown collection source kind.');
+    }
+    return { name, count, icon, sourceKind };
   });
 }
 
@@ -517,7 +534,8 @@ export function parseRemoteDocumentList(input: unknown): RemoteDocumentList {
   }
   const documents = parseRemoteDocuments(value['documents']);
   assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A document list stays bounded');
-  return { documents, orderable };
+  const source = value['source'] === undefined ? undefined : parseCollectionSource(value['source']);
+  return source === undefined ? { documents, orderable } : { documents, orderable, source };
 }
 
 /** The documents a delete names: published ids, at most a page of them, no repeats. */

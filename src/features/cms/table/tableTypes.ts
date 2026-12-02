@@ -6,7 +6,24 @@
 // the grid's state, so a change to one cannot break the other.
 import type { ReactNode } from 'react';
 import type { Result } from '../../../../shared/core/result';
+import type { RefreshTarget } from '../sources/sourceRefresh';
 import type { CellValue, ValueKind } from './view/viewValues';
+
+/**
+ * Whether the table may change the source's rows. `read` takes every editing affordance away (cell editors, paste,
+ * clearing, a switch's click, New item, setting a field on chosen rows) and keeps reading ones: selection, copy,
+ * search, sort, filter, group, saved views and the fields menu. Its header shows why (a tooltip) and Refresh.
+ */
+export type TableAccess =
+  | { readonly kind: 'edit' }
+  | {
+      readonly kind: 'read';
+      /** One sentence for the Read-only marker's tooltip. */
+      readonly reason: string;
+      /** The source could not be read at all (its parser throws): the marker shows the error state. */
+      readonly errored: boolean;
+      readonly refresh: RefreshTarget;
+    };
 
 /**
  * How a cell is edited in place, as Airtable edits it. `text` and `number` type
@@ -74,6 +91,7 @@ export type ParsedCell = Result<unknown, string>;
 export interface TableAdapter {
   /** The project, whose `.stacki/cms-views.json` keeps the table's saved views. */
   readonly projectPath: string;
+  readonly access: TableAccess;
   /** The collection's name in that file, the same on every machine: `local:<file>` or `remote:<connection>:<collection>`. */
   readonly viewKey: string;
   readonly rows: readonly TableRow[];

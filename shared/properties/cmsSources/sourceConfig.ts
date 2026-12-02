@@ -1,0 +1,182 @@
+// The plain `source` descriptor a Stacki-written loader carries, so Stacki's scan can tell its own loaders and their
+// options apart from anyone else's without running them. The content config reader copies it out of the loader as
+// bounded JSON (electron/content/workers/introspect.mjs); this parser is the only way back in.
+//
+// The contract later stages generate against:
+//   tableParser(options)  → a function with `source = { stacki: 1, kind: 'csv-file', delimiter, idColumn }`
+//   tableFile(file, opts) → file()'s loader spread, plus the same `source` (the wrapper's own parser hides the first)
+//   sheetLoader(options)  → a loader named 'stacki-sheet' with `source = { stacki: 1, kind: 'sheet-link', url, idColumn }`
+//   restLoader(options)   → 'stacki-rest', `source = { stacki: 1, kind: 'rest-api', url, itemsPath, idField, headers }`
+//   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url }`
+// Secrets appear only as `.env` names; a value never reaches a descriptor (facts §2).
+import { assert } from '../../core/assert';
+import { err, ok, type Result } from '../../core/result';
+import type { GeneratedSourceKind } from './sourceKinds';
+
+export const SOURCE_CONFIG_LIMITS = {
+  urlCharsMax: 2048,
+  columnCharsMax: 128,
+  itemsPathCharsMax: 256,
+  headersMax: 8,
+  headerNameCharsMax: 128,
+  envNameCharsMax: 128,
+  descriptorKeysMax: 16,
+} as const satisfies Record<string, number>;
+
+/** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
+export const SOURCE_CONFIG_VERSION = 1;
+
+export type TableDelimiter = 'comma' | 'semicolon' | 'tab';
+const DELIMITERS: readonly TableDelimiter[] = ['comma', 'semicolon', 'tab'];
+
+export interface SourceHeaderSecret {
+  readonly name: string;
+  /** The `.env` variable the loader reads inside load(); never a `PUBLIC_` name, which Vite inlines into pages. */
+  readonly env: string;
+  readonly scheme: 'bearer' | 'plain';
+}
+
+export type SourceConfig =
+  | { readonly kind: 'csv-file'; readonly delimiter: TableDelimiter; readonly idColumn: string }
+  | { readonly kind: 'sheet-link'; readonly url: string; readonly idColumn: string }
+  | {
+      readonly kind: 'rest-api';
+      readonly url: string;
+      readonly itemsPath: string;
+      readonly idField: string;
+      readonly headers: readonly SourceHeaderSecret[];
+    }
+  | { readonly kind: 'rss-feed'; readonly url: string };
+
+/** Why a descriptor was not accepted; the scan then treats the loader as somebody's own code. */
+export type SourceConfigProblem = 'not-stacki' | 'newer-version' | 'unknown-kind' | 'bad-field';
+
+/** A loader's `source` descriptor as a typed config, or why it is not one of Stacki's. */
+export function parseSourceConfig(input: unknown): Result<SourceConfig, SourceConfigProblem> {
+  const value = plainRecord(input);
+  if (value === undefined || value['stacki'] === undefined) {
+    return err('not-stacki');
+  }
+  if (value['stacki'] !== SOURCE_CONFIG_VERSION) {
+    return err(typeof value['stacki'] === 'number' && value['stacki'] > SOURCE_CONFIG_VERSION ? 'newer-version' : 'bad-field');
+  }
+  if (Object.keys(value).length > SOURCE_CONFIG_LIMITS.descriptorKeysMax) {
+    return err('bad-field');
+  }
+  const kind = value['kind'];
+  switch (kind) {
+    case 'csv-file':
+      return csvConfig(value);
+    case 'sheet-link':
+      return sheetConfig(value);
+    case 'rest-api':
+      return restConfig(value);
+    case 'rss-feed': {
+      const url = httpsURL(value['url']);
+      return url === undefined ? err('bad-field') : ok({ kind, url });
+    }
+    default:
+      return err('unknown-kind');
+  }
+}
+
+/** The kind a parsed config is for; the recognition rule checks it against the loader's name. */
+export function configKind(config: SourceConfig): GeneratedSourceKind {
+  return config.kind;
+}
+
+function csvConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
+  const delimiter = DELIMITERS.find((candidate) => candidate === value['delimiter']);
+  const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  if (delimiter === undefined || idColumn === undefined) {
+    return err('bad-field');
+  }
+  return ok({ kind: 'csv-file', delimiter, idColumn });
+}
+
+function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
+  const url = httpsURL(value['url']);
+  const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  if (url === undefined || idColumn === undefined) {
+    return err('bad-field');
+  }
+  return ok({ kind: 'sheet-link', url, idColumn });
+}
+
+function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
+  const url = httpsURL(value['url']);
+  const itemsPath = boundedText(value['itemsPath'] ?? '', SOURCE_CONFIG_LIMITS.itemsPathCharsMax, { emptyAllowed: true });
+  const idField = boundedText(value['idField'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  const headers = headerList(value['headers'] ?? []);
+  if (url === undefined || itemsPath === undefined || idField === undefined || headers === undefined) {
+    return err('bad-field');
+  }
+  return ok({ kind: 'rest-api', url, itemsPath, idField, headers });
+}
+
+function headerList(input: unknown): readonly SourceHeaderSecret[] | undefined {
+  if (!Array.isArray(input)) {
+    return undefined;
+  }
+  if (input.length > SOURCE_CONFIG_LIMITS.headersMax) {
+    return undefined;
+  }
+  const headers: SourceHeaderSecret[] = [];
+  for (const item of input) {
+    const header = plainRecord(item);
+    const name = boundedText(header?.['name'], SOURCE_CONFIG_LIMITS.headerNameCharsMax);
+    const env = boundedText(header?.['env'], SOURCE_CONFIG_LIMITS.envNameCharsMax);
+    const scheme = header?.['scheme'];
+    if (name === undefined || env === undefined) {
+      return undefined;
+    }
+    if (scheme !== 'bearer' && scheme !== 'plain') {
+      return undefined;
+    }
+    // A PUBLIC_ name is inlined into the built pages by Vite: a key there is published, so it is refused outright.
+    if (!/^[A-Z_][A-Z0-9_]*$/.test(env) || env.startsWith('PUBLIC_')) {
+      return undefined;
+    }
+    headers.push({ name, env, scheme });
+  }
+  assert(headers.length <= SOURCE_CONFIG_LIMITS.headersMax, 'A source has bounded headers');
+  return headers;
+}
+
+function plainRecord(input: unknown): Readonly<Record<string, unknown>> | undefined {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return undefined;
+  }
+  return Object.fromEntries(Object.entries(input));
+}
+
+function boundedText(input: unknown, max: number, how: { readonly emptyAllowed?: boolean } = {}): string | undefined {
+  if (typeof input !== 'string' || input.length > max) {
+    return undefined;
+  }
+  if (input.length === 0 && how.emptyAllowed !== true) {
+    return undefined;
+  }
+  return input;
+}
+
+// A source's address: https only, no user name or password in it (plan, security model).
+function httpsURL(input: unknown): string | undefined {
+  const value = boundedText(input, SOURCE_CONFIG_LIMITS.urlCharsMax);
+  if (value === undefined) {
+    return undefined;
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'https:') {
+    return undefined;
+  }
+  if (url.username !== '' || url.password !== '') {
+    return undefined;
+  }
+  return value;
+}

@@ -8,6 +8,7 @@ import { assert } from '../../shared/core/assert';
 import { toRecord, toArray } from '../../shared/core/record';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import { contentWorkerPath } from '../../../../src/features/cms/cmsRuntime';
+import { installedAstroVersion } from './sources/astroInstalled';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -27,19 +28,19 @@ import { contentWorkerPath } from '../../../../src/features/cms/cmsRuntime';
 const SENTINEL = '<<<stacki:content-config>>>';
 const RUN_TIMEOUT = 20000;
 
-const CONFIG_FILES = [
-  'src/content.config.ts',
-  'src/content.config.js',
-  'src/content.config.mjs',
-  'src/content.config.mts',
-  // Where the config lived before Astro 5.
-  'src/content/config.ts',
-  'src/content/config.js',
-  'src/content/config.mjs',
-];
+// Astro's own search order (astro/dist/content/utils.js `searchConfig`): `.mjs` first. Only one file is read, so with
+// two config files the one Astro reads is the one Stacki reads.
+const CONFIG_FILES = ['src/content.config.mjs', 'src/content.config.js', 'src/content.config.mts', 'src/content.config.ts'];
+
+// Where the config lived before Astro 5 (`searchLegacyConfig`). Astro 6 and later refuse it
+// (LegacyContentConfigError), so Stacki reads it only when the installed Astro is older, or unknown.
+const LEGACY_CONFIG_FILES = ['src/content/config.ts', 'src/content/config.js', 'src/content/config.mjs', 'src/content/config.mts'];
+const LEGACY_CONFIG_MAJOR_MAX = 5;
 
 function configPathOf(projectPath: string): { abs: string; rel: string } | undefined {
-  for (const rel of CONFIG_FILES) {
+  const astro = installedAstroVersion(projectPath);
+  const legacy = astro === undefined || astro.major <= LEGACY_CONFIG_MAJOR_MAX ? LEGACY_CONFIG_FILES : [];
+  for (const rel of [...CONFIG_FILES, ...legacy]) {
     const abs = path.join(projectPath, rel);
     if (fs.existsSync(abs)) {
       return { abs, rel };
@@ -118,11 +119,12 @@ function stageRunner(projectPath: string, configAbs: string): { directory: strin
   for (const name of ['stubAstroContent.mjs', 'stubAstroLoaders.mjs', 'schemaTools.mjs', 'introspect.mjs']) {
     fs.writeFileSync(path.join(directory, name), fs.readFileSync(contentWorkerPath(name), 'utf8'), 'utf8');
   }
+  fs.writeFileSync(path.join(directory, ENV_STUB_FILE), ENV_STUB_TEXT, 'utf8');
   const entry = path.join(directory, 'read-config.entry.mjs');
   fs.writeFileSync(
     entry,
     [
-      `import { describe, validate } from ${JSON.stringify('./introspect.mjs')};`,
+      `import { describe, validate, parseFile } from ${JSON.stringify('./introspect.mjs')};`,
       `import * as config from ${JSON.stringify(configAbs)};`,
       `const S = ${JSON.stringify(SENTINEL)};`,
       // The config, or a loader it calls, may print. Every answer is prefixed,
@@ -141,12 +143,13 @@ function stageRunner(projectPath: string, configAbs: string): { directory: strin
       '    if (!line.trim()) continue;',
       '    let request;',
       '    try { request = JSON.parse(line); } catch { continue; }',
-      '    try {',
-      '      const value = request.op === "validate" ? validate(config, request) : ' + '{ error: "unknown request" };',
-      '      send({ type: "reply", id: request.id, value });',
-      '    } catch (err) {',
-      '      send({ type: "reply", id: request.id, value: ' + '{ error: String(err && err.message || err) } });',
-      '    }',
+      // A parse may be asynchronous (a parser can return a promise); a validation is not, and answers at once.
+      '    const answer = request.op === "validate" ? () => validate(config, request) : request.op === "parse" ? () => parseFile(config, request) : () => ({ error: "unknown request" });',
+      '    const id = request.id;',
+      '    Promise.resolve().then(answer).then(',
+      '      (value) => send({ type: "reply", id, value }),',
+      '      (err) => send({ type: "reply", id, value: ' + '{ error: String(err && err.message || err) } }),',
+      '    );',
       '  }',
       '});',
       'process.stdin.resume();',
@@ -156,6 +159,18 @@ function stageRunner(projectPath: string, configAbs: string): { directory: strin
   );
   return { directory, entry };
 }
+
+// `astro:env/server` and `astro:env/client` as the config reader sees them. A config may import a variable by name
+// (`import { SHOP_KEY } from 'astro:env/server'`); the reader never holds a secret, so every name reads as
+// undefined. The stub is CommonJS on purpose: a named import from CommonJS is resolved at run time, so a name the
+// stub does not list is undefined instead of a bundling error that would hide every collection (facts G7).
+const ENV_STUB_FILE = 'stubAstroEnv.cjs';
+const ENV_STUB_TEXT = 'module.exports = { getSecret: () => undefined };\n';
+
+// `import.meta.env` at the top of a config: Astro fills it, the reader's Node child has none, and reading a key of
+// undefined threw before any collection was described. The reader gets the build's public flags and no variables;
+// a loader reads its secret inside load(), which the reader never runs (facts §2).
+const IMPORT_META_ENV = JSON.stringify({ MODE: 'production', DEV: false, PROD: true, SSR: true, BASE_URL: '/' });
 
 // A CommonJS dependency pulled in by a loader still calls require(), which an
 // ESM bundle has no such thing as. Give it one, resolving from where the bundle
@@ -168,6 +183,8 @@ async function bundle(bundler: ProjectBundler, projectPath: string, directory: s
   const alias = {
     'astro:content': path.join(directory, 'stubAstroContent.mjs'),
     'astro/loaders': path.join(directory, 'stubAstroLoaders.mjs'),
+    'astro:env/server': path.join(directory, ENV_STUB_FILE),
+    'astro:env/client': path.join(directory, ENV_STUB_FILE),
   };
   switch (bundler.kind) {
     case 'esbuild':
@@ -205,6 +222,7 @@ async function bundleWithEsbuild(build: BuildFunction, job: BundleJob): Promise<
       // its own code.
       tsconfig,
       alias,
+      define: { 'import.meta.env': IMPORT_META_ENV },
       // One zod, resolved from the project — the schemas the config builds have
       // to be the same objects our introspection walks.
       external: ['astro/zod', 'astro:*'],
@@ -242,7 +260,7 @@ async function bundleWithRolldown(build: BuildFunction, job: BundleJob): Promise
       resolve: { alias },
       external,
       logLevel: 'silent',
-      transform: { target: 'node20' },
+      transform: { target: 'node20', define: { 'import.meta.env': IMPORT_META_ENV } },
       write: true,
       // One file, as esbuild writes: a dynamic import in the config is inlined, not split off.
       output: { file: outfile, format: 'esm', banner: REQUIRE_BANNER, sourcemap: false, codeSplitting: false },
@@ -606,10 +624,26 @@ async function validateEntry(
   }
 }
 
+/**
+ * Runs a file() collection's parser over `text` in the config's own process and answers with what it made or threw,
+ * unparsed (electron/content/sources/buildCheck.ts parses it). Throws when the config cannot be read at all.
+ */
+async function runCollectionParser(projectPath: string, request: { readonly collection: string; readonly text: string }): Promise<unknown> {
+  assert(request.collection.length > 0, 'A parser run names its collection');
+  const service = await serviceFor(projectPath);
+  if (service === undefined || service.stopped) {
+    throw new Error(RELOADED);
+  }
+  service.touch();
+  const id = service.nextRequestId();
+  const message = JSON.stringify({ id, op: 'parse', collection: request.collection, text: request.text }) + '\n';
+  return service.request(message, id);
+}
+
 const stopAllServices = (): void => {
   for (const projectPath of [...services.keys()]) {
     stopService(projectPath);
   }
 };
 
-export { readContentConfig, validateEntry, configPathOf, stopService, stopAllServices };
+export { readContentConfig, validateEntry, runCollectionParser, configPathOf, stopService, stopAllServices };

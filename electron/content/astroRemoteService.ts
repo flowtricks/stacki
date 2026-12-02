@@ -44,6 +44,8 @@ import { entryImage, projectImage, withInferredReferences, type RecordCollection
 
 export { projectImage };
 import { globMatcher, listEntries, writeEntry, type ContentCollection, type Entry } from './contentEntries';
+import type { ParserRunner } from './sources/buildCheck';
+import { collectionSourceOf, isListedSource, withBuildChecks } from './sources/collectionSources';
 import { applyRename, entryRenameLock, planRename } from './contentRefs';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described, messageRef, type Described } from '../../shared/properties/i18n/messageRef';
@@ -75,6 +77,11 @@ export interface AstroRemoteService {
 export interface AstroRemoteHost {
   readonly readConfig: () => Promise<AstroContentConfig>;
   readonly trash: (file: string) => Promise<void>;
+  /**
+   * Runs a parsed file() collection's parser in the config reader, so the panel lists the rows the build makes
+   * (sources/buildCheck.ts). Absent where the host cannot run the config: Stacki's own reading of the file stands.
+   */
+  readonly runParser?: ParserRunner;
 }
 
 export interface AstroContentConfig {
@@ -98,7 +105,20 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     if (config.error !== undefined) {
       throw new Error(`The content config could not be read — ${config.error}`);
     }
-    return config.collections.filter(inFiles);
+    return withBuildChecks(
+      projectPath,
+      config.collections.filter((collection) => listed(projectPath, collection)),
+      host.runParser,
+    );
+  };
+  // Every change goes through here first: a read-only source (a web source, code, a file the build reads
+  // differently) refuses it in words, whatever the panel offered.
+  const writable = (collection: Collection) => {
+    const source = collectionSourceOf(projectPath, collection, listEntries(projectPath, collection));
+    if (source?.access.kind !== 'edit') {
+      throw new DescribedError(described('cmsSources.backend.readOnly', { collection: collection.name }));
+    }
+    return collection;
   };
   const collectionNamed = async (name: string) => {
     const found = (await editable()).find((collection) => collection.name === name);
@@ -129,11 +149,13 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     template: async (name) => templateOf(projectPath, await collectionNamed(name), await editable()),
     write: async (write) => {
       const { collection, entry } = await located(write.id);
+      writable(collection);
       writeField(projectPath, { collection, entry, write });
       return document(write.id);
     },
     rename: async (id, slug) => {
       const { collection, entry } = await located(id);
+      writable(collection);
       const to = renamedId(collection, entry, slug);
       if (to !== entry.id) {
         const collections = (await editable()).map(renameable);
@@ -142,8 +164,14 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       }
       return document(documentId(collection.name, to));
     },
-    create: async (name) => createEntry(projectPath, await collectionNamed(name)),
-    remove: async (ids) => removeEntries(projectPath, host, await Promise.all(ids.map(located))),
+    create: async (name) => createEntry(projectPath, writable(await collectionNamed(name))),
+    remove: async (ids) => {
+      const found = await Promise.all(ids.map(located));
+      for (const each of found) {
+        writable(each.collection);
+      }
+      return removeEntries(projectPath, host, found);
+    },
     settings: async (name) => readCollectionSettings(projectPath, name),
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
     createCollection: async (name) => {
@@ -174,29 +202,35 @@ function collectionOfId(id: string): string {
   return id.slice(0, dot);
 }
 
-function inFiles(collection: Collection): boolean {
-  const kind = collection.loader?.kind;
+// A collection the panel lists: a name the remote views can carry, and a loader the source registry recognises.
+// Collections built by code (custom loaders) are listed too, read-only (facts G6); one with no loader is not.
+function listed(projectPath: string, collection: Collection): boolean {
   if (!/^[A-Za-z_][\w.-]{0,127}$/.test(collection.name)) {
     return false;
   }
-  return kind === 'glob' || kind === 'file';
+  return isListedSource(projectPath, collection);
 }
 
 function collectionSummary(projectPath: string) {
-  return (collection: Collection): RemoteCollection[] => [
-    {
+  return (collection: Collection): RemoteCollection[] => {
+    const listed = listEntries(projectPath, collection);
+    const sourceKind = collectionSourceOf(projectPath, collection, listed)?.kind;
+    const summary = {
       name: collection.name,
-      count: Math.min(listEntries(projectPath, collection).entries.length, Number.MAX_SAFE_INTEGER),
-      // No Sanity icon: the panel draws its own CMS icon for content collections.
+      count: Math.min(listed.entries.length, Number.MAX_SAFE_INTEGER),
+      // No Sanity icon: the panel draws the source kind's icon for content collections.
       icon: undefined,
-    },
-  ];
+    };
+    return [sourceKind === undefined ? summary : { ...summary, sourceKind }];
+  };
 }
 
 function documentList(projectPath: string, collection: Collection, cellsOf: (entry: Entry) => RemoteDocumentSummary['cells'] | undefined): RemoteDocumentList {
-  // A collection whose file could not be read says why, rather than listing nothing.
   const listed = listEntries(projectPath, collection);
-  if (listed.entries.length === 0 && listed.reason !== undefined) {
+  const source = collectionSourceOf(projectPath, collection, listed);
+  // A collection whose file could not be read says why, rather than listing nothing. A read-only source with no
+  // rows here (code builds them, a parser throws) is a listing of its own: the table says why in its tooltip.
+  if (listed.entries.length === 0 && listed.reason !== undefined && source?.access.kind !== 'read') {
     throw new Error(listed.reason);
   }
   // A collection past the bound shows its first entries; the panel lists no more than that.
@@ -210,7 +244,9 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     return cells === undefined ? summary : { ...summary, cells };
   });
   assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
-  return { documents, orderable: false };
+  // Never orderable: Astro 6 and 7 sort getCollection() by id, so a dragged order would not show on the page
+  // (rowOrderIsPageOrder in cmsSources/astroSupport.ts); a page loop sorts by a field instead.
+  return source === undefined ? { documents, orderable: false } : { documents, orderable: false, source };
 }
 
 async function listWithColumns(

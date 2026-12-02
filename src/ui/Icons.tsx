@@ -54,11 +54,13 @@ import {
   folderOpen as centralFolderOpen,
   microphone as centralMicrophone,
   guide as centralGuide,
+  globe as centralGlobe,
   help as centralHelp,
   history as centralHistory,
   image as centralImage,
   layers as centralLayers,
   layout as centralLayout,
+  link as centralLink,
   lock as centralLock,
   plug as centralPlug,
   barsThree as centralBarsThree,
@@ -511,6 +513,10 @@ export const ListViewIcon = /* @__PURE__ */ centralIcon(centralTextBlock);
 export const CompactListViewIcon = /* @__PURE__ */ centralIcon(centralListMenu);
 /** Central's table: a CMS collection shown as a table of its items. */
 export const TableViewIcon = /* @__PURE__ */ centralIcon(centralTable);
+/** Central's globe (Figma 5649:59726): a CMS source read from a web address (an API). */
+export const GlobeIcon = /* @__PURE__ */ centralIcon(centralGlobe);
+/** Central's link (Figma 5473:1103): a CMS source read from a shared link (a Google Sheet or CSV link). */
+export const LinkIcon = /* @__PURE__ */ centralIcon(centralLink);
 
 // Disconnecting a setting from a property: a chain link broken in two.
 // A link broken in two: what disconnecting a value from what it was bound to does.
