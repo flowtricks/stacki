@@ -66,6 +66,8 @@ import {
   more as centralMore,
   number as centralNumber,
   mathScientific as centralMathScientific,
+  brackets1 as centralBrackets1,
+  openQuote2 as centralOpenQuote2,
   placeholder as centralPlaceholder,
   panelRight as centralPanelRight,
   paperclip as centralPaperclip,
@@ -542,5 +544,9 @@ export const PaintBrushIcon = /* @__PURE__ */ centralIcon(centralStyles, 20);
 
 // A value that is a function (central `math-scientific`): something the page calls, not data it shows.
 export const ValueFunctionIcon = /* @__PURE__ */ centralIcon(centralMathScientific);
+// A value that is text (central `open-quote-2`): the quotation marks a string is written between.
+export const ValueTextIcon = /* @__PURE__ */ centralIcon(centralOpenQuote2);
+// A value that is a list (central `brackets-1`): the square brackets an array is written between.
+export const ValueListIcon = /* @__PURE__ */ centralIcon(centralBrackets1);
 // A value whose kind is unknown or empty (central `placeholder`): a dashed box that claims nothing.
 export const ValueUnknownIcon = /* @__PURE__ */ centralIcon(centralPlaceholder);
