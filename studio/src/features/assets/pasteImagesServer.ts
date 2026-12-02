@@ -1,9 +1,10 @@
 // A paste's images saved by Studio's server, through the same asset write as an upload (assetStorage.ts: the project's
 // asset folders, its allowance and its backing store). The rules for what is fetched and what is saved are Desktop's own
-// (electron/lib/pasteImages). The route needs the Assets permission (roles/serverAccess.ts), as an upload does.
+// (electron/lib/pasteImages), and hosted images go through the shared safeFetch (docs/safe-fetch.md).
+// The route needs the Assets permission (roles/serverAccess.ts), as an upload does.
 import { access } from 'node:fs/promises';
 import { importPasteImages, pasteImageFolder, type PasteImageStore } from '../../../vendor/stacki/electron/lib/pasteImages/importImages';
-import { httpsTransport } from '../../../vendor/stacki/electron/lib/pasteImages/remoteImage';
+import { safeFetch } from '../../../vendor/stacki/electron/lib/safeFetch/safeFetch';
 import { projectFoldersFor } from '../../../vendor/stacki/electron/lib/projectFolders';
 import {
   PASTE_IMPORT_LIMITS,
@@ -70,7 +71,7 @@ export async function importStudioPasteImages(root: string, body: string, serial
   const request = parsePasteImportRequest(input);
   const results = await importPasteImages(request.images, {
     store: store(root, request.use, serialize),
-    transport: httpsTransport(),
+    fetch: safeFetch,
     report: (problem) => console.warn(`Pasted image not saved: ${problem}`),
   });
   return { results };
