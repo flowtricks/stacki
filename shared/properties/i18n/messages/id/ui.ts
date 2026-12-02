@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Tidak dapat menyerahkan ini: {reason}',
   'ui.handoff.sent': 'Dikirim ke {where}.',
   'ui.htmlField.characters': { other: '{count} karakter' },
-  'ui.htmlField.hint': '## judul · - daftar · > kutipan · **tebal** · `kode` · {shortcut} tautan',
   'ui.htmlField.image': 'Gambar',
   'ui.htmlField.insertBlock': 'Pilih blok',
   'ui.htmlField.label': 'Teks kaya',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Garis bawah',
   'ui.htmlToolbar.undo': 'Urungkan',
   'ui.infoLabel.about': 'Tentang {label}',
+  'ui.inlineHtml.reshaped':
+    'Teks ini berisi paragraf, daftar, atau blok lain yang tidak bisa ditempatkan di dalam elemen ini. Teks ditampilkan sebagai baris kata, dan disimpan seperti itu setelah Anda mengeditnya.',
   'ui.loading': 'Memuat',
   'ui.multiSelect.closeOptions': 'Tutup opsi',
   'ui.multiSelect.openOptions': 'Buka opsi',

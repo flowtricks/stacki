@@ -8,6 +8,7 @@ import {
   htmlPropsOf,
   rendersHtml,
 } from '../../../vendor/stacki/electron/parse/astroComponentApi';
+import { inlineHtmlPropsOf } from '../../../vendor/stacki/electron/parse/htmlPropHosts';
 import { componentSchemaAndForwards } from '../components/componentSchema';
 import { numericStyleBindings } from '../preview/numericStyleBindings';
 
@@ -112,6 +113,8 @@ async function analyzeComponent(file: string, source: string, read: (file: strin
     hasRest: forwardsRest(source),
     setHtml: rendersHtml(source),
     htmlProps: htmlPropsOf(source),
+    // Those whose HTML lands where only inline content is valid, as Desktop's scan reads them (htmlPropHosts.ts).
+    inlineHtmlProps: inlineHtmlPropsOf(source),
     // The tag Props takes its attributes from (`extends HTMLAttributes<"img">`), which instances are checked against.
     ...(extendsTag === undefined ? {} : { extendsTag }),
     ...(renderTag === undefined ? {} : { renderTag }),

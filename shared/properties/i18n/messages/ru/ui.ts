@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Не удалось передать: {reason}',
   'ui.handoff.sent': 'Отправлено: {where}.',
   'ui.htmlField.characters': { one: '{count} символ', few: '{count} символа', many: '{count} символов', other: '{count} символа' },
-  'ui.htmlField.hint': '## заголовок · - список · > цитата · **жирный** · `код` · {shortcut} ссылка',
   'ui.htmlField.image': 'Изображение',
   'ui.htmlField.insertBlock': 'Выбрать блок',
   'ui.htmlField.label': 'Форматированный текст',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Подчёркнутый',
   'ui.htmlToolbar.undo': 'Отменить',
   'ui.infoLabel.about': 'О параметре «{label}»',
+  'ui.inlineHtml.reshaped':
+    'В этом тексте были абзацы, список или другие блоки, которые нельзя поместить в этот элемент. Он показан как строки из слов и сохранится в таком виде после редактирования.',
   'ui.loading': 'Загрузка',
   'ui.multiSelect.closeOptions': 'Закрыть варианты',
   'ui.multiSelect.openOptions': 'Открыть варианты',

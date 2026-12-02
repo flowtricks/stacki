@@ -3038,7 +3038,15 @@
     "src/features/cms/sources/web/WebSourceTools.tsx",
     "src/features/cms/sources/web/openWebPage.ts",
     "src/features/cms/sources/web/registerWebSource.tsx",
-    "src/features/cms/sources/web/webSource.css"
+    "src/features/cms/sources/web/webSource.css",
+    "electron/parse/htmlPropHosts.ts",
+    "shared/page/htmlContentModel.ts",
+    "src/ui/InlineFormatBubble.tsx",
+    "src/ui/InlineHtmlField.tsx",
+    "src/ui/bubblePlace.ts",
+    "src/ui/inlineHtml.css",
+    "src/ui/inlineHtmlKeys.ts",
+    "src/ui/inlineHtmlModel.ts"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

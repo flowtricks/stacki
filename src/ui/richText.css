@@ -26,7 +26,8 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  padding: 4px;
+  /* The block style's label starts 16px in (6px here, 10px its own), on the text's left edge below it. */
+  padding: 6px 6px 0;
   border-radius: var(--radius) var(--radius) 0 0;
   background: transparent;
 }
@@ -99,16 +100,19 @@
   border-radius: 50%;
   background: var(--accent);
 }
+/* The block style is a field among the tools: at rest it has the quiet fill every Dropdown trigger has, a level
+   lighter under the pointer or with the keyboard on it, so it never reads as plain text until hovered. */
 .html-block-style.dd-trigger {
   flex: none;
-  width: 124px;
+  width: 120px;
   height: 28px;
-  padding: 0 8px;
-  background: transparent;
+  padding: 0 10px;
+  background: var(--bg-input);
   color: var(--text);
 }
 .html-block-style.dd-trigger:hover,
-.html-block-style.dd-trigger:focus {
+.html-block-style.dd-trigger:focus,
+.html-block-style.dd-trigger[aria-expanded='true'] {
   border-color: transparent;
   background: var(--bg-active);
   color: var(--text);
@@ -118,7 +122,8 @@
   position: relative;
   min-height: 120px;
   max-height: 520px;
-  padding: 14px 16px;
+  /* One even inset: the toolbar's 6px top padding and 28px row leave the first line 16px under the tools. */
+  padding: 16px;
   overflow: auto;
   scrollbar-gutter: stable;
   outline: none;
@@ -135,7 +140,7 @@
 .html-content[data-empty='true']::before {
   content: attr(data-placeholder);
   position: absolute;
-  top: 14px;
+  top: 16px;
   inset-inline-start: 16px;
   color: var(--text-faint);
   pointer-events: none;
@@ -313,10 +318,10 @@ button.html-table-menu {
   display: none;
 }
 
-/* What the text holds, and the Markdown it understands, while it is in use. */
+/* How much the text holds, while it is in use. The Markdown it understands is in the tools' tooltips, not here. */
 .html-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   padding: 0 16px 8px;
   color: var(--text-faint);
@@ -326,11 +331,6 @@ button.html-table-menu {
 }
 .html-field:focus-within .html-footer {
   opacity: 1;
-}
-.html-footer-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .html-footer-counts {
   flex: none;
@@ -423,14 +423,12 @@ button.html-table-menu {
   margin-top: 1.1em;
 }
 
-/* The `+` beside an empty block of rich text a component holds: it sits in the content's start padding, so the words
-   never move when it appears. A fill shows it, never a border. */
-.html-field-blocks .html-content {
-  padding-inline-start: 34px;
-}
-/* The placeholder starts where the words and the caret do, clear of the `+`'s gutter. */
-.html-field-blocks .html-content[data-empty='true']::before {
-  inset-inline-start: 34px;
+/* The `+` beside an empty block of rich text a component holds. The words keep the field's even 16px inset, on the
+   toolbar's left edge, so the `+` floats at the end of the empty line instead of in a start gutter: the line is empty,
+   so it covers nothing, and the words never move when it appears. A fill shows it, never a border. */
+.html-field-blocks .html-block-plus {
+  inset-inline-start: auto;
+  inset-inline-end: 16px;
 }
 .html-block-plus {
   position: absolute;

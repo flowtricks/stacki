@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Impossible de transmettre ceci : {reason}',
   'ui.handoff.sent': 'Envoyé à {where}.',
   'ui.htmlField.characters': { one: '{count} caractère', other: '{count} caractères' },
-  'ui.htmlField.hint': '## titre · - liste · > citation · **gras** · `code` · {shortcut} lien',
   'ui.htmlField.image': 'Image', // same
   'ui.htmlField.insertBlock': 'Choisir le bloc',
   'ui.htmlField.label': 'Texte enrichi',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Souligné',
   'ui.htmlToolbar.undo': 'Annuler',
   'ui.infoLabel.about': 'À propos de {label}',
+  'ui.inlineHtml.reshaped':
+    "Ce texte contenait des paragraphes, une liste ou d'autres blocs qui ne peuvent pas aller dans cet élément. Il s'affiche sous forme de lignes de mots et sera enregistré ainsi dès que vous le modifierez.",
   'ui.loading': 'Chargement',
   'ui.multiSelect.closeOptions': 'Fermer les options',
   'ui.multiSelect.openOptions': 'Ouvrir les options',

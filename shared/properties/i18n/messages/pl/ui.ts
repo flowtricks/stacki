@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Nie udało się tego przekazać: {reason}',
   'ui.handoff.sent': 'Wysłano do: {where}.',
   'ui.htmlField.characters': { one: '{count} znak', few: '{count} znaki', many: '{count} znaków', other: '{count} znaku' },
-  'ui.htmlField.hint': '## nagłówek · - lista · > cytat · **pogrubienie** · `kod` · {shortcut} link',
   'ui.htmlField.image': 'Obraz',
   'ui.htmlField.insertBlock': 'Wybierz blok',
   'ui.htmlField.label': 'Tekst sformatowany',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Podkreślenie',
   'ui.htmlToolbar.undo': 'Cofnij',
   'ui.infoLabel.about': 'Informacje: {label}',
+  'ui.inlineHtml.reshaped':
+    'Ten tekst zawierał akapity, listę lub inne bloki, które nie mogą znaleźć się w tym elemencie. Jest pokazany jako wiersze słów i zostanie tak zapisany po edycji.',
   'ui.loading': 'Wczytywanie',
   'ui.multiSelect.closeOptions': 'Zamknij opcje',
   'ui.multiSelect.openOptions': 'Otwórz opcje',

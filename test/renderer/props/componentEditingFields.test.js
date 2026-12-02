@@ -176,6 +176,32 @@ test('plain rich text is edited from a button that opens the editor in a dialog'
   await clear();
 });
 
+test('a prop written into an inline-only element is edited in place as one line, with no dialog and no block menu', async () => {
+  const written = [];
+  await draw(
+    React.createElement(modules.RichTextContentField, {
+      label: 'title',
+      source: '<p>Three clinics, <em>one family</em>.</p>',
+      htmlHost: 'inline',
+      onSetHTML: (html) => written.push(html),
+      onSetSource: () => {},
+    }),
+  );
+  assert.equal(document.querySelector('.props-rich-text-edit') ?? undefined, undefined, 'no dialog button');
+  const field = document.querySelector('.inline-html-field .inline-html-content');
+  assert.ok(field, 'the inline field is in the panel');
+  assert.equal(field.innerHTML, 'Three clinics, <em>one family</em>.', 'the stored paragraph opens unwrapped');
+  assert.equal(document.querySelector('.html-toolbar, .dd-trigger, .html-block-plus') ?? undefined, undefined, 'no toolbar, block menu or +');
+  assert.deepEqual(written, [], 'opening writes nothing');
+  assert.ok(document.querySelector('.prop-expr-toggle'), 'the {} toggle stays');
+  await clear();
+  // The same prop in a block host (a div) keeps the dialog's full editor.
+  await draw(React.createElement(modules.RichTextContentField, { label: 'body', source: '<p>Body</p>', onSetHTML: () => {}, onSetSource: () => {} }));
+  assert.ok(document.querySelector('.props-rich-text-edit'), 'a block host keeps the dialog');
+  assert.equal(document.querySelector('.inline-html-field') ?? undefined, undefined);
+  await clear();
+});
+
 test('content the editor cannot give back shows as code, and the toggle cannot leave code', async () => {
   for (const source of ['<Card title="x" />', '<p>{title}</p>', '<!-- note --><p>a</p>']) {
     await draw(React.createElement(modules.RichTextContentField, { label: 'Content', source, onSetNodes: () => {}, onSetSource: () => {} }));

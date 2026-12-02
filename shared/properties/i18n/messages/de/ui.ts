@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Übergabe fehlgeschlagen: {reason}',
   'ui.handoff.sent': 'An {where} gesendet.',
   'ui.htmlField.characters': { one: '{count} Zeichen', other: '{count} Zeichen' },
-  'ui.htmlField.hint': '## Überschrift · - Liste · > Zitat · **fett** · `Code` · {shortcut} Link',
   'ui.htmlField.image': 'Bild',
   'ui.htmlField.insertBlock': 'Block auswählen',
   'ui.htmlField.label': 'Formatierter Text',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Unterstrichen',
   'ui.htmlToolbar.undo': 'Rückgängig',
   'ui.infoLabel.about': 'Info zu {label}',
+  'ui.inlineHtml.reshaped':
+    'Dieser Text enthielt Absätze, eine Liste oder andere Blöcke, die nicht in dieses Element passen. Er wird als Zeilen aus Wörtern angezeigt und nach der Bearbeitung so gespeichert.',
   'ui.loading': 'Lädt',
   'ui.multiSelect.closeOptions': 'Optionen schließen',
   'ui.multiSelect.openOptions': 'Optionen öffnen',

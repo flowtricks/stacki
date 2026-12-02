@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Devredilemedi: {reason}',
   'ui.handoff.sent': '{where} konumuna gönderildi.',
   'ui.htmlField.characters': { one: '{count} karakter', other: '{count} karakter' },
-  'ui.htmlField.hint': '## başlık · - liste · > alıntı · **kalın** · `kod` · {shortcut} bağlantı',
   'ui.htmlField.image': 'Görsel',
   'ui.htmlField.insertBlock': 'Bloğu seçin',
   'ui.htmlField.label': 'Zengin metin',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Altı çizili',
   'ui.htmlToolbar.undo': 'Geri al',
   'ui.infoLabel.about': '{label} hakkında',
+  'ui.inlineHtml.reshaped':
+    'Bu metin, bu öğenin içine konamayan paragraflar, bir liste veya başka bloklar içeriyordu. Kelime satırları olarak gösteriliyor ve düzenlediğinizde bu şekilde kaydedilecek.',
   'ui.loading': 'Yükleniyor',
   'ui.multiSelect.closeOptions': 'Seçenekleri kapat',
   'ui.multiSelect.openOptions': 'Seçenekleri aç',

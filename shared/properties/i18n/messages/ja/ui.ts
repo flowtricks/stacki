@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': '引き渡せませんでした：{reason}',
   'ui.handoff.sent': '{where} に送信しました。',
   'ui.htmlField.characters': { other: '{count} 文字' },
-  'ui.htmlField.hint': '## 見出し · - リスト · > 引用 · **太字** · `code` · {shortcut} リンク',
   'ui.htmlField.image': '画像',
   'ui.htmlField.insertBlock': 'ブロックを選択',
   'ui.htmlField.label': 'リッチテキスト',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': '下線',
   'ui.htmlToolbar.undo': '取り消す',
   'ui.infoLabel.about': '{label}について',
+  'ui.inlineHtml.reshaped':
+    'このテキストには、この要素の中に置けない段落、リスト、その他のブロックが含まれていました。単語の行として表示され、編集すると、その形で保存されます。',
   'ui.loading': '読み込み中',
   'ui.multiSelect.closeOptions': 'オプションを閉じる',
   'ui.multiSelect.openOptions': 'オプションを開く',

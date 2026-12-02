@@ -340,7 +340,6 @@ function HtmlFooter(props: { readonly words: number; readonly characters: number
   const translate = useTranslate();
   return (
     <div className="html-footer" aria-hidden="true">
-      <span className="html-footer-hint">{translate('ui.htmlField.hint', { shortcut: `${MOD}K` })}</span>
       <span className="html-footer-counts">
         {translate('ui.htmlField.words', { count: props.words })} · {translate('ui.htmlField.characters', { count: props.characters })}
       </span>

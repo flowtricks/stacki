@@ -25,6 +25,8 @@ import AutoTextarea from '../../ui/AutoTextarea';
 import CodeTextField from './CodeTextField';
 import { attributeLanguage } from '../../ui/attributeLanguage';
 import HtmlField from '../../ui/HtmlField';
+import InlineHtmlField from '../../ui/InlineHtmlField';
+import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
@@ -699,6 +701,16 @@ export function TextControl({ state }: { readonly state: PropControlState }) {
   const text = state.value?.type === 'bare' ? undefined : valueText;
   const content = text ?? '';
   const format = readPropDocumentation(field.doc).format;
+  // HTML the component writes into an <h1> or another inline-only element: one run of marked words, never blocks.
+  // A value too long to open inline keeps the full editor, whose code view holds it.
+  if (state.htmlHost === 'inline' && inlineProjection(content, document).kind === 'inline') {
+    return (
+      <div className="props-field">
+        {label}
+        <InlineHtmlField value={content} label={name} placeholder={placeholderFor(field)} onChange={(next) => onChange({ type: 'string', value: next })} />
+      </div>
+    );
+  }
   // Rich text is HTML, so its field is the rich text editor even while it is empty.
   if (containsHTML(content) || format === 'richtext') {
     return (

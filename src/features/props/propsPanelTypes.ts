@@ -91,6 +91,11 @@ export interface PropsPanelProps {
   readonly richTextContent?: boolean | undefined;
   /** Props of the selected instance that its component sets with `set:html` and whose rich text setting is on. */
   readonly richTextProps?: readonly string[] | undefined;
+  /**
+   * Props of the selected instance whose HTML its component writes where only inline content is valid (an <h1>): each is
+   * edited as one run of words with inline marks (InlineHtmlField), never with paragraphs, lists or images.
+   */
+  readonly inlineHtmlProps?: readonly string[] | undefined;
   /** Writes the selected node's content as code, byte for byte; absent where the host has no source writer. */
   readonly onSetContentSource?: ((source: string) => void) | undefined;
   /** The selected node's content as the file holds it (the bytes between its tags); undefined when it cannot be read. */

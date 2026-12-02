@@ -1003,6 +1003,7 @@ export function settingsTextHandlers(app: ShellView) {
     },
     richTextContent: app.selectedNode?.kind === 'component' && app.componentEditing(app.selectedComponent?.path, DEFAULT_SLOT_FIELD).richText === true,
     richTextProps: (app.selectedComponent?.htmlProps ?? []).filter((prop) => app.componentEditing(app.selectedComponent?.path, prop).richText === true),
+    inlineHtmlProps: app.selectedNode?.kind === 'component' ? app.selectedComponent?.inlineHtmlProps : undefined,
     contentSource: selectedContentSource(app),
     contentShown: shownContentSource(app),
     onSetContentSource: (source: string) => {

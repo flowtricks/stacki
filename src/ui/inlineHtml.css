@@ -1,0 +1,87 @@
+/* The inline rich text field (InlineHtmlField.tsx): drawn as the panel's other text inputs are (controls.css `input`),
+   the same fill, radius, padding, type and accent focus edge, so a title that can be bolded sits among the other
+   fields as one of them. It grows with its words up to a few lines, then scrolls. */
+.inline-html-field {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.inline-html-anchor {
+  position: relative;
+  display: block;
+}
+.inline-html-content {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  max-height: 132px;
+  /* 16px lines, 5px above and below and the 1px edge: 28px, the panel's input height, for one line. */
+  padding: 5px 8px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  outline: none;
+  caret-color: var(--accent);
+  cursor: text;
+  transition: border-color 0.1s;
+}
+.inline-html-content:focus {
+  border-color: var(--accent);
+}
+.inline-html-content:focus-visible {
+  outline: none;
+}
+.inline-html-content[data-empty='true']::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 5px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.inline-html-content a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.inline-html-content code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+  font: 0.92em/1.4 var(--mono);
+}
+/* A stored value that held blocks, shown as lines: a quiet fill on the field's end says so, and its tooltip why. */
+.inline-html-field.is-reshaped .inline-html-content {
+  padding-inline-end: 18px;
+}
+.inline-html-field.is-reshaped .inline-html-anchor::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  inset-inline-end: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  pointer-events: none;
+}
+/* The bubble over selected words: the canvas bubble's surface (.rich-bubble), its groups apart by space alone. */
+.inline-format-bubble {
+  gap: 6px;
+}
+.inline-format-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* A link's address under the field: the full editor's bubble (richText.css), placed under the words. */
+.inline-html-field .html-link-bubble {
+  z-index: 5;
+}

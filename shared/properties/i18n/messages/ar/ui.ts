@@ -57,7 +57,6 @@ export const messages = {
     many: '{count} حرفًا',
     other: '{count} حرف',
   },
-  'ui.htmlField.hint': '## heading · - list · > quote · **bold** · `code` · {shortcut} link', // same
   'ui.htmlField.image': 'صورة',
   'ui.htmlField.insertBlock': 'اختيار الكتلة',
   'ui.htmlField.label': 'نص منسّق',
@@ -111,6 +110,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'تسطير',
   'ui.htmlToolbar.undo': 'تراجع',
   'ui.infoLabel.about': 'حول {label}',
+  'ui.inlineHtml.reshaped':
+    'كان هذا النص يحتوي على فقرات أو قائمة أو كتل أخرى لا يمكن وضعها داخل هذا العنصر. يظهر الآن كأسطر من الكلمات، ويُحفظ بهذه الصورة بعد تعديله.',
   'ui.loading': 'جارٍ التحميل',
   'ui.multiSelect.closeOptions': 'إغلاق الخيارات',
   'ui.multiSelect.openOptions': 'فتح الخيارات',

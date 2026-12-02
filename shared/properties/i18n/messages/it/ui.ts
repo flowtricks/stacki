@@ -50,7 +50,6 @@ export const messages = {
   'ui.handoff.failed': 'Impossibile passare l’incarico: {reason}',
   'ui.handoff.sent': 'Inviato a {where}.',
   'ui.htmlField.characters': { one: '{count} carattere', other: '{count} caratteri' },
-  'ui.htmlField.hint': '## titolo · - elenco · > citazione · **grassetto** · `codice` · {shortcut} link',
   'ui.htmlField.image': 'Immagine',
   'ui.htmlField.insertBlock': 'Scegli il blocco',
   'ui.htmlField.label': 'Testo formattato',
@@ -97,6 +96,8 @@ export const messages = {
   'ui.htmlToolbar.underline': 'Sottolineato',
   'ui.htmlToolbar.undo': 'Annulla',
   'ui.infoLabel.about': 'Informazioni su {label}',
+  'ui.inlineHtml.reshaped':
+    'Questo testo conteneva paragrafi, un elenco o altri blocchi che non possono stare dentro questo elemento. Viene mostrato come righe di parole e verrà salvato così dopo la modifica.',
   'ui.loading': 'Caricamento',
   'ui.multiSelect.closeOptions': 'Chiudi opzioni',
   'ui.multiSelect.openOptions': 'Apri opzioni',
