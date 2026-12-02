@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useEffect, useState } from 'react';
+import { POPUP_STANDING_ATTRIBUTE } from '../../ui/popupDismiss';
 
 // Whether a popup is on screen anywhere.
 //
@@ -10,7 +11,12 @@ import { useEffect, useState } from 'react';
 // and deliberately not included: they appear on hover, and a panel that stopped
 // scrolling because the pointer paused over a segment would be worse than the
 // problem this solves.
-const POPUPS = '[role="menu"],[role="dialog"],[role="listbox"]';
+//
+// A standing window is not included either (POPUP_STANDING_ATTRIBUTE: a popover no press outside closes, such as the
+// component canvas's Frame settings, open for as long as the canvas is, or the floating code window). It sits beside
+// the panel rather than on one of its fields, so the panel scrolling leaves it where it was; counted, it locked the
+// panel for the whole time a component canvas was open.
+export const POPUPS = `:is([role="menu"],[role="dialog"],[role="listbox"]):not([${POPUP_STANDING_ATTRIBUTE}])`;
 
 /**
  * `host` is the element whose own subtree also counts — the menus that render
