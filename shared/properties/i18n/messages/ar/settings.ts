@@ -19,12 +19,17 @@ export const messages = {
   'settings.agents.form.cancel': 'إلغاء',
   'settings.agents.form.claudeModel': 'نموذج Claude',
   'settings.agents.form.claudeOnly': 'لـ Claude فقط',
+  'settings.agents.form.claudeOnlyTip': 'يقرأ Claude وحده هذه القائمة. يعمل وكيل Codex بالأدوات التي تسمح بها جلسة Codex الخاصة به.',
   'settings.agents.form.codexModel': 'نموذج Codex',
   'settings.agents.form.create': 'إنشاء وكيل',
   'settings.agents.form.description': 'متى يُستخدم',
   'settings.agents.form.descriptionHint':
     'يستخدمه Claude لتقرير متى يستدعي الوكيل، ويفعل Codex ذلك أيضًا. اكتب سطرًا واحدًا عن المهمة، مثل «يراجع الكود المتغيّر بحثًا عن الأخطاء».',
   'settings.agents.form.descriptionPlaceholder': 'يراجع الكود المتغيّر بحثًا عن الأخطاء',
+  'settings.agents.form.discard.body': 'التغييرات التي أجريتها على هذا الوكيل غير محفوظة.',
+  'settings.agents.form.discard.confirm': 'تجاهل التغييرات',
+  'settings.agents.form.discard.keep': 'متابعة التعديل',
+  'settings.agents.form.discard.title': 'تجاهل تغييراتك؟',
   'settings.agents.form.editTitle': 'تعديل {name}',
   'settings.agents.form.instructions': 'التعليمات',
   'settings.agents.form.intro': 'يكتب Stacki ملفًا لـ Claude وآخر لـ Codex من هذه الحقول، فيبقى الوكيلان متطابقين.',
@@ -34,6 +39,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'الافتراضي',
   'settings.agents.form.modelHint':
     'أي نموذج يشغّل هذا الوكيل. كل CLI تسمّي نماذجها بطريقة مختلفة، لذا لكلٍّ منها حقلها الخاص. الافتراضي يستخدم نموذج المحادثة نفسها.',
+  'settings.agents.form.moreAbout': 'المزيد عن {label}',
   'settings.agents.form.name': 'الاسم',
   'settings.agents.form.nameHint': 'أحرف صغيرة وأرقام وشرطات. وهو أيضًا اسم الملفين معًا.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

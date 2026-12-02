@@ -19,13 +19,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Itu lebih banyak alat daripada yang dapat didaftar oleh sebuah agen.',
   'settings.agents.form.cancel': 'Batal',
   'settings.agents.form.claudeModel': 'Model Claude',
-  'settings.agents.form.claudeOnly': 'Hanya untuk Claude',
+  'settings.agents.form.claudeOnly': 'Hanya Claude',
+  'settings.agents.form.claudeOnlyTip': 'Hanya Claude yang membaca daftar ini. Agen Codex bekerja dengan alat yang diizinkan sesi Codex-nya.',
   'settings.agents.form.codexModel': 'Model Codex',
   'settings.agents.form.create': 'Buat agen',
   'settings.agents.form.description': 'Kapan digunakan',
   'settings.agents.form.descriptionHint':
     'Claude memakainya untuk memutuskan kapan memanggil agen, begitu juga Codex. Tulis satu baris tentang tugasnya, misalnya “Memeriksa kode yang berubah untuk mencari bug”.',
   'settings.agents.form.descriptionPlaceholder': 'Memeriksa kode yang berubah untuk mencari bug',
+  'settings.agents.form.discard.body': 'Perubahan yang Anda buat pada agen ini belum disimpan.',
+  'settings.agents.form.discard.confirm': 'Buang perubahan',
+  'settings.agents.form.discard.keep': 'Lanjutkan mengedit',
+  'settings.agents.form.discard.title': 'Buang perubahan Anda?',
   'settings.agents.form.editTitle': 'Edit {name}', // same
   'settings.agents.form.instructions': 'Instruksi',
   'settings.agents.form.intro': 'Stacki menulis satu file untuk Claude dan satu untuk Codex dari kolom-kolom ini, sehingga kedua agen tetap sama.',
@@ -35,6 +40,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Bawaan',
   'settings.agents.form.modelHint':
     'Model mana yang menjalankan agen ini. Tiap CLI menamai modelnya secara berbeda, jadi masing-masing punya kolom sendiri. Bawaan memakai model dari chat itu sendiri.',
+  'settings.agents.form.moreAbout': 'Selengkapnya tentang {label}',
   'settings.agents.form.name': 'Nama',
   'settings.agents.form.nameHint': 'Huruf kecil, angka, dan tanda hubung. Ini juga nama kedua file.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

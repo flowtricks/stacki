@@ -20,12 +20,17 @@ export const messages = {
   'settings.agents.form.cancel': '취소',
   'settings.agents.form.claudeModel': 'Claude 모델',
   'settings.agents.form.claudeOnly': 'Claude 전용',
+  'settings.agents.form.claudeOnlyTip': '이 목록은 Claude만 읽습니다. Codex 에이전트는 Codex 세션이 허용하는 도구로 작업합니다.',
   'settings.agents.form.codexModel': 'Codex 모델',
   'settings.agents.form.create': '에이전트 만들기',
   'settings.agents.form.description': '사용 시점',
   'settings.agents.form.descriptionHint':
     'Claude는 이 설명을 보고 에이전트를 언제 호출할지 정하며, Codex도 마찬가지입니다. 하는 일을 한 줄로 적어 주세요. 예: “변경된 코드에서 버그를 검토합니다”.',
   'settings.agents.form.descriptionPlaceholder': '변경된 코드에서 버그를 검토합니다',
+  'settings.agents.form.discard.body': '이 에이전트에서 변경한 내용이 저장되지 않았습니다.',
+  'settings.agents.form.discard.confirm': '변경 사항 버리기',
+  'settings.agents.form.discard.keep': '계속 편집',
+  'settings.agents.form.discard.title': '변경 사항을 버릴까요?',
   'settings.agents.form.editTitle': '{name} 편집',
   'settings.agents.form.instructions': '지침',
   'settings.agents.form.intro': 'Stacki가 이 필드로 Claude용 파일과 Codex용 파일을 각각 작성하므로 두 에이전트가 항상 같게 유지됩니다.',
@@ -35,6 +40,7 @@ export const messages = {
   'settings.agents.form.modelDefault': '기본값',
   'settings.agents.form.modelHint':
     '이 에이전트를 실행하는 모델입니다. CLI마다 모델 이름이 달라서 각각 별도의 입력란이 있습니다. 기본값은 채팅 자체의 모델을 사용합니다.',
+  'settings.agents.form.moreAbout': '{label}에 대해 더 알아보기',
   'settings.agents.form.name': '이름',
   'settings.agents.form.nameHint': '소문자, 숫자, 하이픈. 두 파일의 이름이기도 합니다.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

@@ -20,13 +20,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Das sind mehr Werkzeuge, als ein Agent auflisten kann.',
   'settings.agents.form.cancel': 'Abbrechen',
   'settings.agents.form.claudeModel': 'Claude-Modell',
-  'settings.agents.form.claudeOnly': 'Nur für Claude',
+  'settings.agents.form.claudeOnly': 'Nur Claude',
+  'settings.agents.form.claudeOnlyTip': 'Nur Claude liest diese Liste. Ein Codex-Agent arbeitet mit den Werkzeugen, die seine Codex-Sitzung erlaubt.',
   'settings.agents.form.codexModel': 'Codex-Modell',
   'settings.agents.form.create': 'Agent erstellen',
   'settings.agents.form.description': 'Wann er genutzt wird',
   'settings.agents.form.descriptionHint':
     'Claude nutzt das, um zu entscheiden, wann es den Agenten aufruft, und Codex tut das auch. Schreibe eine Zeile über die Aufgabe, zum Beispiel „Prüft geänderten Code auf Fehler“.',
   'settings.agents.form.descriptionPlaceholder': 'Prüft geänderten Code auf Fehler',
+  'settings.agents.form.discard.body': 'Deine Änderungen an diesem Agenten sind nicht gespeichert.',
+  'settings.agents.form.discard.confirm': 'Änderungen verwerfen',
+  'settings.agents.form.discard.keep': 'Weiter bearbeiten',
+  'settings.agents.form.discard.title': 'Deine Änderungen verwerfen?',
   'settings.agents.form.editTitle': '{name} bearbeiten',
   'settings.agents.form.instructions': 'Anweisungen',
   'settings.agents.form.intro': 'Stacki schreibt aus diesen Feldern eine Datei für Claude und eine für Codex, damit beide Agenten gleich bleiben.',
@@ -36,6 +41,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Standard',
   'settings.agents.form.modelHint':
     'Welches Modell diesen Agenten ausführt. Jede CLI benennt ihre Modelle anders, daher hat jede ein eigenes Feld. Standard nutzt das Modell des Chats.',
+  'settings.agents.form.moreAbout': 'Mehr zu {label}',
   'settings.agents.form.name': 'Name', // same
   'settings.agents.form.nameHint': 'Kleinbuchstaben, Ziffern und Bindestriche. Es ist auch der Name beider Dateien.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

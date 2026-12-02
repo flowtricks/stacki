@@ -18,13 +18,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'To więcej narzędzi, niż agent może wymienić.',
   'settings.agents.form.cancel': 'Anuluj',
   'settings.agents.form.claudeModel': 'Model Claude',
-  'settings.agents.form.claudeOnly': 'Tylko dla Claude’a',
+  'settings.agents.form.claudeOnly': 'Tylko Claude',
+  'settings.agents.form.claudeOnlyTip': 'Tę listę czyta tylko Claude. Agent Codex działa z narzędziami, na które pozwala jego sesja Codex.',
   'settings.agents.form.codexModel': 'Model Codex',
   'settings.agents.form.create': 'Utwórz agenta',
   'settings.agents.form.description': 'Kiedy go używać',
   'settings.agents.form.descriptionHint':
     'Claude używa tego, by zdecydować, kiedy wywołać agenta, a Codex też. Napisz jedną linijkę o zadaniu, na przykład „Sprawdza zmieniony kod pod kątem błędów”.',
   'settings.agents.form.descriptionPlaceholder': 'Sprawdza zmieniony kod pod kątem błędów',
+  'settings.agents.form.discard.body': 'Zmiany wprowadzone w tym agencie nie są zapisane.',
+  'settings.agents.form.discard.confirm': 'Odrzuć zmiany',
+  'settings.agents.form.discard.keep': 'Kontynuuj edycję',
+  'settings.agents.form.discard.title': 'Odrzucić zmiany?',
   'settings.agents.form.editTitle': 'Edytuj {name}',
   'settings.agents.form.instructions': 'Instrukcje',
   'settings.agents.form.intro': 'Stacki zapisuje z tych pól plik dla Claude i plik dla Codex, więc obaj agenci pozostają tacy sami.',
@@ -34,6 +39,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Domyślny',
   'settings.agents.form.modelHint':
     'Który model uruchamia tego agenta. Każde CLI nazywa swoje modele inaczej, więc każde ma własne pole. Domyślny używa modelu samego czatu.',
+  'settings.agents.form.moreAbout': 'Więcej o: {label}',
   'settings.agents.form.name': 'Nazwa',
   'settings.agents.form.nameHint': 'Małe litery, cyfry i myślniki. To także nazwa obu plików.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

@@ -20,13 +20,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Il y a plus d’outils qu’un agent ne peut en lister.',
   'settings.agents.form.cancel': 'Annuler',
   'settings.agents.form.claudeModel': 'Modèle Claude',
-  'settings.agents.form.claudeOnly': 'Pour Claude uniquement',
+  'settings.agents.form.claudeOnly': 'Claude uniquement',
+  'settings.agents.form.claudeOnlyTip': 'Seul Claude lit cette liste. Un agent Codex travaille avec les outils que sa session Codex autorise.',
   'settings.agents.form.codexModel': 'Modèle Codex',
   'settings.agents.form.create': 'Créer l’agent',
   'settings.agents.form.description': 'Quand l’utiliser',
   'settings.agents.form.descriptionHint':
     'Claude s’en sert pour décider quand appeler l’agent, et Codex aussi. Écrivez une ligne sur sa mission, par exemple « Relit le code modifié pour y trouver des bogues ».',
   'settings.agents.form.descriptionPlaceholder': 'Relit le code modifié pour y trouver des bogues',
+  'settings.agents.form.discard.body': 'Les modifications apportées à cet agent ne sont pas enregistrées.',
+  'settings.agents.form.discard.confirm': 'Abandonner les modifications',
+  'settings.agents.form.discard.keep': 'Continuer la modification',
+  'settings.agents.form.discard.title': 'Abandonner vos modifications ?',
   'settings.agents.form.editTitle': 'Modifier {name}',
   'settings.agents.form.instructions': 'Instructions', // same
   'settings.agents.form.intro': 'Stacki écrit un fichier pour Claude et un pour Codex à partir de ces champs, pour que les deux agents restent identiques.',
@@ -36,6 +41,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Par défaut',
   'settings.agents.form.modelHint':
     'Le modèle qui exécute cet agent. Chaque CLI nomme ses modèles différemment, donc chacune a son propre champ. Par défaut utilise le modèle du chat.',
+  'settings.agents.form.moreAbout': 'En savoir plus sur {label}',
   'settings.agents.form.name': 'Nom',
   'settings.agents.form.nameHint': 'Lettres minuscules, chiffres et tirets. C’est aussi le nom des deux fichiers.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

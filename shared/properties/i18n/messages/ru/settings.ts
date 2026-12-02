@@ -19,13 +19,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Это больше инструментов, чем может перечислить агент.',
   'settings.agents.form.cancel': 'Отмена',
   'settings.agents.form.claudeModel': 'Модель Claude',
-  'settings.agents.form.claudeOnly': 'Только для Claude',
+  'settings.agents.form.claudeOnly': 'Только Claude',
+  'settings.agents.form.claudeOnlyTip': 'Этот список читает только Claude. Агент Codex работает с инструментами, которые разрешает его сессия Codex.',
   'settings.agents.form.codexModel': 'Модель Codex',
   'settings.agents.form.create': 'Создать агента',
   'settings.agents.form.description': 'Когда использовать',
   'settings.agents.form.descriptionHint':
     'Claude использует это, чтобы решить, когда вызывать агента, и Codex тоже. Напишите одну строку о задаче, например «Проверяет изменённый код на ошибки».',
   'settings.agents.form.descriptionPlaceholder': 'Проверяет изменённый код на ошибки',
+  'settings.agents.form.discard.body': 'Изменения, внесённые в этого агента, не сохранены.',
+  'settings.agents.form.discard.confirm': 'Отменить изменения',
+  'settings.agents.form.discard.keep': 'Продолжить редактирование',
+  'settings.agents.form.discard.title': 'Отменить ваши изменения?',
   'settings.agents.form.editTitle': 'Редактировать {name}',
   'settings.agents.form.instructions': 'Инструкции',
   'settings.agents.form.intro': 'Stacki создаёт по этим полям файл для Claude и файл для Codex, поэтому оба агента остаются одинаковыми.',
@@ -35,6 +40,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'По умолчанию',
   'settings.agents.form.modelHint':
     'Какая модель запускает этого агента. Каждый CLI называет свои модели по-разному, поэтому у каждого своё поле. «По умолчанию» использует модель самого чата.',
+  'settings.agents.form.moreAbout': 'Подробнее о {label}',
   'settings.agents.form.name': 'Имя',
   'settings.agents.form.nameHint': 'Строчные буквы, цифры и дефисы. Это также имя обоих файлов.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

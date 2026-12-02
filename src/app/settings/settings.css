@@ -194,9 +194,6 @@
   display: flex;
   align-items: center;
 }
-.app-settings-section-header h4.app-settings-section-tip {
-  cursor: help;
-}
 .app-settings-section-header h4 {
   margin: 0;
   color: var(--text-dim);
