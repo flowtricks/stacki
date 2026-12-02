@@ -406,6 +406,42 @@ test('Codex: an ask becomes a refusal that tells the agent to ask its human', ()
   assert.match(result.stdout, /Ask your human/);
 });
 
+test('the gate prompt shows every guarded file and the size of its change', () => {
+  const edit = runEntry('claude.mts', 'pre-tool', {
+    hook_event_name: 'PreToolUse',
+    session_id: 's',
+    tool_name: 'Edit',
+    tool_input: { file_path: 'scripts/policy/scan.mts', old_string: 'a\nb', new_string: 'a\nb\nc' },
+  });
+  assert.equal(edit.status, 0);
+  assert.match(edit.stdout, /"permissionDecision":"ask"/);
+  assert.match(edit.stdout, /scripts\/policy\/scan\.mts {2}\+3 −2/);
+  // A patch names each file it touches, with that file's own lines.
+  const patch = [
+    '*** Begin Patch',
+    '*** Update File: AGENTS.md',
+    '@@',
+    '-old',
+    '+new',
+    '+newer',
+    '*** Update File: eslint.config.mjs',
+    '@@',
+    '-one',
+    '+two',
+    '*** End Patch',
+  ].join('\n');
+  const multi = runEntry('codex.mts', 'pre-tool', {
+    hook_event_name: 'PreToolUse',
+    session_id: 's',
+    tool_name: 'apply_patch',
+    tool_input: { command: patch },
+  });
+  assert.equal(multi.status, 0);
+  assert.match(multi.stdout, /AGENTS\.md {2}\+2 −1/);
+  assert.match(multi.stdout, /eslint\.config\.mjs {2}\+1 −1/);
+  assert.match(multi.stdout, /Ask your human/);
+});
+
 test('Claude Code: a gate file changed by a call that named nothing is printed, not blocked', () => {
   const session = 'guard-e2e';
   const probe = '.codex/guard-probe.json';

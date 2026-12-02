@@ -10,6 +10,7 @@
 
 import path from 'node:path';
 import { assert } from '../policy/assert.mts';
+import { POLICY_LIMITS } from '../policy/limits.mts';
 import { normalizePath } from '../policy/scan.mts';
 
 export type Verdict =
@@ -58,6 +59,41 @@ export function pathVerdict(file: string): Verdict {
     return { kind: 'ask', reason: `${file}: ${POLICY_EDIT_REASON}` };
   }
   return ALLOW;
+}
+
+// One file a tool call is about to write, with the size of the change when the
+// call's input says what it is. The prompt shows the stat so a person approves a
+// diff, not a file name (dx-plan.md D2-D).
+export interface EditStat {
+  readonly added: number;
+  readonly removed: number;
+}
+
+export interface ChangedFile {
+  readonly file: string;
+  readonly stat: EditStat | undefined;
+}
+
+// The ask for a call that changes gate files: every one it touches, its stat,
+// and why a human decides. Reading a gate file stays silent.
+export function guardedAsk(changes: readonly ChangedFile[]): Verdict {
+  const guarded = changes.filter((change) => isGuardedPath(change.file));
+  if (guarded.length === 0) {
+    return ALLOW;
+  }
+  const shown = guarded.slice(0, POLICY_LIMITS.promptFilesMax);
+  const lines = shown.map((change) => (change.stat === undefined ? `  ${change.file}` : `  ${change.file}  +${change.stat.added} −${change.stat.removed}`));
+  const hidden = guarded.length - shown.length;
+  if (hidden > 0) {
+    lines.push(`  … and ${hidden} more`);
+  }
+  const noun = guarded.length === 1 ? 'file' : 'files';
+  const rule =
+    guarded.length === 1
+      ? 'This file defines the repository gates (docs/enforcement.md); a human approves its change first.'
+      : 'These files define the repository gates (docs/enforcement.md); a human approves their change first.';
+  const reason = `This call changes ${guarded.length} repository gate ${noun}:\n${lines.join('\n')}\n${rule}`;
+  return { kind: 'ask', reason };
 }
 
 // Whether a repository-relative path defines a gate — the same set the edit
@@ -517,6 +553,121 @@ export function patchPaths(input: unknown): readonly string[] {
     }
   }
   return [...found].filter((file) => file.length > 0);
+}
+
+// Added and removed lines of a whole edit: a trailing newline ends the last
+// line rather than starting an empty one.
+function textLines(text: string): number {
+  if (text.length === 0) {
+    return 0;
+  }
+  const breaks = text.split('\n').length - 1;
+  return text.endsWith('\n') ? breaks : breaks + 1;
+}
+
+// The size of the change a single-file tool input describes: an edit's old and
+// new text (either harness's spelling, one or many), or a write's content
+// against what the file holds now. Undefined when the input says nothing about
+// the change, so the prompt names the file without a number instead of guessing.
+export function editStat(input: unknown, currentContent: string | undefined): EditStat | undefined {
+  const pairs = editPairs(input);
+  if (pairs.length > 0) {
+    let added = 0;
+    let removed = 0;
+    for (const pair of pairs) {
+      added += textLines(pair.newText);
+      removed += textLines(pair.oldText);
+    }
+    return { added, removed };
+  }
+  const content = statText(input, 'content');
+  if (content !== undefined) {
+    return { added: textLines(content), removed: currentContent === undefined ? 0 : textLines(currentContent) };
+  }
+  return undefined;
+}
+
+interface EditPair {
+  readonly oldText: string;
+  readonly newText: string;
+}
+
+// Claude spells them old_string/new_string; Pi oldText/newText, at the top level
+// or in `edits` (the current Pi schema, with the older one still accepted).
+function editPairs(input: unknown): readonly EditPair[] {
+  const pairs: EditPair[] = [];
+  const edits: unknown = Reflect.get(Object(input), 'edits');
+  if (Array.isArray(edits)) {
+    for (const edit of edits) {
+      const pair = editPair(edit);
+      if (pair !== undefined) {
+        pairs.push(pair);
+      }
+    }
+  }
+  const top = editPair(input);
+  if (top !== undefined) {
+    pairs.push(top);
+  }
+  return pairs;
+}
+
+function editPair(input: unknown): EditPair | undefined {
+  const oldText = statText(input, 'old_string') ?? statText(input, 'oldText');
+  const newText = statText(input, 'new_string') ?? statText(input, 'newText');
+  if (oldText === undefined || newText === undefined) {
+    return undefined;
+  }
+  return { oldText, newText };
+}
+
+// The edit texts are read at the hook payload's bound, not the parser's field
+// bound: a coherent gate change can be larger than a name, and its stat should
+// still be shown. Anything past the payload bound was rejected on the way in.
+function statText(container: unknown, name: string): string | undefined {
+  if (typeof container !== 'object' || container === null) {
+    return undefined;
+  }
+  const value: unknown = Reflect.get(container, name);
+  return typeof value === 'string' && value.length <= POLICY_LIMITS.hookPayloadBytesMax ? value : undefined;
+}
+
+export interface PatchStat extends EditStat {
+  readonly file: string;
+  // A whole-file delete carries no lines to count; its size is the file's.
+  readonly deleted: boolean;
+}
+
+// Added and removed lines per file in a Codex apply_patch body.
+export function patchStats(input: unknown): readonly PatchStat[] {
+  const stats = new Map<string, { added: number; removed: number; deleted: boolean }>();
+  for (const text of stringsWithin(input)) {
+    let file: string | undefined;
+    for (const line of text.split('\n')) {
+      const header = /^\*\*\* (Add|Update|Delete) File: (.+)$/.exec(line);
+      if (header !== null) {
+        file = (header[2] ?? '').trim();
+        if (file.length > 0) {
+          stats.set(file, { added: 0, removed: 0, deleted: header[1] === 'Delete' });
+        }
+        continue;
+      }
+      if (line.startsWith('*** ')) {
+        file = undefined;
+        continue;
+      }
+      const entry = file === undefined ? undefined : stats.get(file);
+      if (entry === undefined) {
+        continue;
+      }
+      if (line.startsWith('+')) {
+        entry.added += 1;
+      } else if (line.startsWith('-')) {
+        entry.removed += 1;
+      }
+    }
+  }
+  return [...stats].map(([file, entry]) => ({ file, added: entry.added, removed: entry.removed, deleted: entry.deleted }));
 }
 
 const STRINGS_NODES_MAX = 10_000;

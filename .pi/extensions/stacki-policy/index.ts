@@ -11,8 +11,9 @@
 // unknown and parsed field by field (AGENTS.md §2). The Pi package is not a
 // dependency: the few API members used are declared structurally below.
 
+import fs from 'node:fs';
 import path from 'node:path';
-import { commandVerdict, pathVerdict, repositoryPath, type Verdict } from '../../../scripts/agent/core.mts';
+import { commandVerdict, editStat, guardedAsk, pathVerdict, repositoryPath, type Verdict } from '../../../scripts/agent/core.mts';
 import { changedGuarded, guardReport, snapshotGuarded, type GuardSnapshot } from '../../../scripts/agent/guardState.mts';
 import { field } from '../../../scripts/agent/payload.mts';
 import { checkChanged, checkFiles, repositoryRoot } from '../../../scripts/policy/checks.mts';
@@ -158,7 +159,25 @@ function toolVerdict(root: string, event: unknown, cwd: string): Verdict {
     return command === undefined ? { kind: 'allow' } : commandVerdict(command, root);
   }
   const file = editedFile(root, event, cwd);
-  return file === undefined ? { kind: 'allow' } : pathVerdict(file);
+  if (file === undefined) {
+    return { kind: 'allow' };
+  }
+  const verdict = pathVerdict(file);
+  if (verdict.kind === 'deny') {
+    return verdict;
+  }
+  return guardedAsk([{ file, stat: editStat(input, currentContent(root, file)) }]);
+}
+
+function currentContent(root: string, file: string): string | undefined {
+  try {
+    return fs.readFileSync(path.join(root, file), 'utf8');
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'ENOENT') {
+      return undefined;
+    }
+    throw error;
+  }
 }
 
 function editedFile(root: string, event: unknown, cwd: string): string | undefined {

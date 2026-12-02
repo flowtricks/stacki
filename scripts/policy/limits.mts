@@ -25,6 +25,8 @@ export const POLICY_LIMITS = {
   feedbackCharsMax: 12_000,
   /** Gate files the outcome guard hashes around one tool call; the tree holds about 60. */
   guardedFilesMax: 500,
+  /** Guarded files a tool-call prompt lists; a coherent policy change touches a handful. */
+  promptFilesMax: 20,
   /** Tool calls whose guard snapshot is kept per session; the oldest is dropped. */
   guardCallsMax: 50,
   /** Characters in a commit subject line. */

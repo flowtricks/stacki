@@ -16,11 +16,24 @@
 // would turn a harness upgrade into a gate that quietly checks nothing.
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { assert } from '../policy/assert.mts';
 import { checkChanged, checkFiles, repositoryRoot, type CheckOutcome } from '../policy/checks.mts';
 import { POLICY_LIMITS } from '../policy/limits.mts';
 import { parseHookPayload, type HookPayload } from './payload.mts';
-import { commandVerdict, pathVerdict, patchPaths, repositoryPath, type Verdict } from './core.mts';
+import {
+  commandVerdict,
+  editStat,
+  guardedAsk,
+  isGuardedPath,
+  patchPaths,
+  patchStats,
+  pathVerdict,
+  repositoryPath,
+  type ChangedFile,
+  type EditStat,
+  type Verdict,
+} from './core.mts';
 import { changedGuarded, guardReport, rememberGuardSnapshot, snapshotGuarded, takeGuardSnapshot } from './guardState.mts';
 import { clearStopState, decideStop, readStopState, reportDigest, writeStopState } from './stopState.mts';
 
@@ -80,24 +93,66 @@ function preTool(root: string, harness: Harness, payload: HookPayload): number {
   return 0;
 }
 
-// The strictest verdict across what the call runs and what it edits.
+// The strictest verdict across what the call runs and what it edits. A call
+// that changes gate files asks once, naming every one and the size of its
+// change, so the human approves a diff rather than a file name (D2-D).
 function toolVerdict(root: string, payload: HookPayload): Verdict {
-  const verdicts: Verdict[] = [];
-  if (payload.command !== undefined) {
-    verdicts.push(commandVerdict(payload.command, root));
+  const command = payload.command === undefined ? undefined : commandVerdict(payload.command, root);
+  if (command?.kind === 'deny') {
+    return command;
   }
-  for (const file of editedFiles(root, payload)) {
-    verdicts.push(pathVerdict(file));
+  const changes = promptChanges(root, payload);
+  for (const change of changes) {
+    const verdict = pathVerdict(change.file);
+    if (verdict.kind === 'deny') {
+      return verdict;
+    }
   }
-  const denied = verdicts.find((verdict) => verdict.kind === 'deny');
-  if (denied !== undefined) {
-    return denied;
+  const asked = command?.kind === 'ask' ? command : guardedAsk(changes);
+  if (asked.kind === 'allow') {
+    return asked;
   }
-  const asked = verdicts.find((verdict) => verdict.kind === 'ask');
-  if (asked !== undefined) {
-    return process.env[POLICY_EDIT_APPROVAL] === '1' ? { kind: 'allow' } : asked;
+  return process.env[POLICY_EDIT_APPROVAL] === '1' ? { kind: 'allow' } : asked;
+}
+
+// The gate files this call declares, with the size of each change when the
+// input says it. Only declared guard files are read; a shell command declares
+// none, and its ask names the file it would write instead.
+function promptChanges(root: string, payload: HookPayload): readonly ChangedFile[] {
+  const files = editedFiles(root, payload).filter((file) => isGuardedPath(file));
+  assert(files.length <= POLICY_LIMITS.guardedFilesMax, 'promptChanges: the guarded file limit is exceeded');
+  // A patch carries one change per file; an edit tool names its files directly.
+  const patch = new Map<string, EditStat>();
+  if (payload.paths.length === 0) {
+    for (const stat of patchStats(payload.toolInput)) {
+      const file = repositoryPath(root, payload.cwd ?? root, stat.file);
+      if (file !== undefined && !stat.deleted) {
+        patch.set(file, { added: stat.added, removed: stat.removed });
+      }
+    }
   }
-  return { kind: 'allow' };
+  return files.map((file) => {
+    const fromPatch = patch.get(file);
+    if (fromPatch !== undefined) {
+      return { file, stat: fromPatch };
+    }
+    return { file, stat: editStat(payload.toolInput, currentContent(root, file)) };
+  });
+}
+
+function currentContent(root: string, file: string): string | undefined {
+  try {
+    return fs.readFileSync(path.join(root, file), 'utf8');
+  } catch (error: unknown) {
+    if (isMissingFile(error)) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'ENOENT';
 }
 
 function postTool(root: string, payload: HookPayload): number {
