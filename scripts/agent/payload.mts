@@ -15,6 +15,9 @@ import { POLICY_LIMITS } from '../policy/limits.mts';
 
 export interface HookPayload {
   readonly sessionId: string;
+  // The harness's id for this tool call, so snapshots cannot collide when calls
+  // overlap. 'call' when the harness sends none (one call at a time).
+  readonly callId: string;
   readonly cwd: string | undefined;
   readonly toolName: string | undefined;
   readonly toolInput: unknown;
@@ -32,6 +35,8 @@ const EVENT_NAMES = {
   stop: 'Stop',
 } as const;
 const SESSION_ID = /^[A-Za-z0-9._-]{1,128}$/;
+const CALL_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+const CALL_FIELDS = ['tool_use_id', 'tool_call_id', 'call_id'] as const;
 const PATH_FIELDS = ['file_path', 'notebook_path', 'path'] as const;
 const FIELD_CHARS_MAX = 4_096;
 
@@ -59,10 +64,13 @@ export function parseHookPayload(raw: string, event: keyof typeof EVENT_NAMES): 
   const toolInput: unknown = Reflect.get(input, 'tool_input');
   const command = field(toolInput, 'command');
   const paths = PATH_FIELDS.map((name) => field(toolInput, name)).filter((value): value is string => value !== undefined);
+  const namedCall = CALL_FIELDS.map((name) => field(input, name)).find((value) => value !== undefined);
+  const callId = namedCall !== undefined && CALL_ID.test(namedCall) ? namedCall : 'call';
   return {
     ok: true,
     value: {
       sessionId,
+      callId,
       cwd: field(input, 'cwd'),
       toolName: field(input, 'tool_name'),
       toolInput,

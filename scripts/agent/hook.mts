@@ -6,8 +6,9 @@
 //   node scripts/agent/codex.mts pre-tool|post-tool|stop
 //
 // pre-tool   refuses commands that skip the gates and asks before edits to the
-//            files that define them (core.mts).
-// post-tool  formats and checks the files the edit touched (checks.mts).
+//            files that define them (core.mts), and snapshots those files (guardState.mts).
+// post-tool  formats and checks the files the edit touched (checks.mts), and reports
+//            gate files changed outside the call's declared paths. Observe only (A0a).
 // stop       checks everything changed since HEAD; a failure sends the agent
 //            back to work, at most POLICY_LIMITS.stopContinuationsMax times.
 //
@@ -20,6 +21,7 @@ import { checkChanged, checkFiles, repositoryRoot, type CheckOutcome } from '../
 import { POLICY_LIMITS } from '../policy/limits.mts';
 import { parseHookPayload, type HookPayload } from './payload.mts';
 import { commandVerdict, pathVerdict, patchPaths, repositoryPath, type Verdict } from './core.mts';
+import { changedGuarded, guardReport, rememberGuardSnapshot, snapshotGuarded, takeGuardSnapshot } from './guardState.mts';
 import { clearStopState, decideStop, readStopState, reportDigest, writeStopState } from './stopState.mts';
 
 export type Harness = 'claude' | 'codex';
@@ -59,6 +61,8 @@ export function runHook(harness: Harness, argumentsList: readonly string[]): num
 }
 
 function preTool(root: string, harness: Harness, payload: HookPayload): number {
+  // Before the tool runs: what the gate files look like now (guardState.mts).
+  guardStep('record', () => rememberGuardSnapshot(root, payload.sessionId, payload.callId, snapshotGuarded(root)));
   const verdict = toolVerdict(root, payload);
   if (verdict.kind === 'allow') {
     return 0;
@@ -98,10 +102,33 @@ function toolVerdict(root: string, payload: HookPayload): Verdict {
 
 function postTool(root: string, payload: HookPayload): number {
   const files = editedFiles(root, payload);
-  if (files.length === 0) {
+  // The real check runs first, so a guard failure cannot suppress a finding.
+  const findings = files.length === 0 ? undefined : checkFiles(root, files, { format: 'write' });
+  // Observe mode (dx-plan.md A0a): a gate file changed by a call that did not
+  // declare it is printed, never blocked.
+  let changes: readonly string[] = [];
+  guardStep('compare', () => {
+    const before = takeGuardSnapshot(root, payload.sessionId, payload.callId);
+    changes = before === undefined ? [] : changedGuarded(before, snapshotGuarded(root), files);
+  });
+  if (changes.length > 0) {
+    process.stdout.write(`${guardReport(changes)}\n`);
+  }
+  if (findings === undefined) {
     return 0;
   }
-  return report(checkFiles(root, files, { format: 'write' }), 'The edit left findings:');
+  return report(findings, 'The edit left findings:');
+}
+
+// The guard is a report, not a gate: in observe mode a repository git failure
+// must not block a tool call. It says so on stderr, so a silently disabled
+// guard is visible; A0b turns this into a refusal.
+function guardStep(step: string, run: () => void): void {
+  try {
+    run();
+  } catch (error: unknown) {
+    process.stderr.write(`stacki: the outcome guard could not ${step} gate files: ${String(error)}\n`);
+  }
 }
 
 function stop(root: string, payload: HookPayload): number {

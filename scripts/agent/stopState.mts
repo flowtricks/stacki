@@ -33,6 +33,26 @@ const SESSION_ID = /^[A-Za-z0-9._-]{1,128}$/;
 const DIGEST = /^[0-9a-f]{64}$/;
 const REFUSALS_MAX = 1_000;
 
+// The agent guard (guardState.mts) keeps its snapshot beside the stop state, so
+// both read the same session id rule and the same git directory.
+export function sessionIdIsSafe(sessionId: string): boolean {
+  return SESSION_ID.test(sessionId);
+}
+
+export function sessionStateDirectory(root: string): string {
+  assert(path.isAbsolute(root), 'session state: the root is absolute');
+  // A normal checkout has `.git` as a directory, which costs one stat; a
+  // worktree or submodule has a file there, so git resolves the real directory.
+  const direct = path.join(root, '.git');
+  const status = fs.statSync(direct, { throwIfNoEntry: false });
+  if (status !== undefined && status.isDirectory()) {
+    return path.join(direct, STATE_DIRECTORY);
+  }
+  const gitDirectory = runChild('git', ['rev-parse', '--absolute-git-dir'], { cwd: root });
+  assert(gitDirectory.status === 0, `session state: not a git repository: ${gitDirectory.stderr}`);
+  return path.join(gitDirectory.stdout.trim(), STATE_DIRECTORY);
+}
+
 export function reportDigest(report: string): string {
   return createHash('sha256').update(report).digest('hex');
 }
@@ -100,8 +120,6 @@ export function parseStopState(input: unknown): StopState {
 }
 
 function stateFile(root: string, sessionId: string): string {
-  assert(SESSION_ID.test(sessionId), 'stop-state: session id is a safe file name');
-  const gitDirectory = runChild('git', ['rev-parse', '--absolute-git-dir'], { cwd: root });
-  assert(gitDirectory.status === 0, `stop-state: not a git repository: ${gitDirectory.stderr}`);
-  return path.join(gitDirectory.stdout.trim(), STATE_DIRECTORY, `stop-${sessionId}.json`);
+  assert(sessionIdIsSafe(sessionId), 'stop-state: session id is a safe file name');
+  return path.join(sessionStateDirectory(root), `stop-${sessionId}.json`);
 }

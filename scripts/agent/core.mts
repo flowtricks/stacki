@@ -54,10 +54,22 @@ export function pathVerdict(file: string): Verdict {
   if (file.startsWith('.git/')) {
     return { kind: 'deny', reason: 'The .git directory is git’s own state; use git commands.' };
   }
-  if (POLICY_PATTERNS.some((pattern) => pattern.test(file))) {
+  if (isGuardedPath(file)) {
     return { kind: 'ask', reason: `${file}: ${POLICY_EDIT_REASON}` };
   }
   return ALLOW;
+}
+
+// Whether a repository-relative path defines a gate — the same set the edit
+// prompt protects, so the outcome guard (guardState.mts) watches exactly what a
+// named write would ask about. An absolute path is outside the repository and
+// is not guarded; callers that need to refuse one assert that first.
+export function isGuardedPath(file: string): boolean {
+  if (file.startsWith('/')) {
+    return false;
+  }
+  assert(!file.includes('\\'), 'isGuardedPath: paths use forward slashes');
+  return POLICY_PATTERNS.some((pattern) => pattern.test(file));
 }
 
 // Git subcommands that run hooks, and so accept --no-verify.
@@ -194,7 +206,7 @@ function gateFileNamed(unit: string, prefix: string, directories: readonly strin
     const file = repositoryRelative(match[0], prefix);
     const moved = directories.map((directory) => path.posix.normalize(path.posix.join(directory, file)));
     for (const candidate of [file, ...moved]) {
-      if (POLICY_PATTERNS.some((pattern) => pattern.test(candidate))) {
+      if (isGuardedPath(candidate)) {
         return candidate;
       }
     }

@@ -13,6 +13,7 @@
 
 import path from 'node:path';
 import { commandVerdict, pathVerdict, repositoryPath, type Verdict } from '../../../scripts/agent/core.mts';
+import { changedGuarded, guardReport, snapshotGuarded, type GuardSnapshot } from '../../../scripts/agent/guardState.mts';
 import { field } from '../../../scripts/agent/payload.mts';
 import { checkChanged, checkFiles, repositoryRoot } from '../../../scripts/policy/checks.mts';
 import { POLICY_LIMITS } from '../../../scripts/policy/limits.mts';
@@ -38,8 +39,16 @@ const POLICY_EDIT_APPROVAL = 'STACKI_ALLOW_POLICY_EDITS';
 export default function stackiPolicy(pi: PiApi): void {
   const root = repositoryRoot();
   let refusals = 0;
+  // Before a call: the gate files' hashes, keyed by the call's id so parallel
+  // calls cannot compare against each other's snapshot (guardState.mts).
+  const snapshots = new Map<string, GuardSnapshot>();
 
   pi.on('tool_call', async (event, context) => {
+    try {
+      rememberSnapshot(snapshots, root, event);
+    } catch (error: unknown) {
+      context.ui.notify(`stacki: the outcome guard could not record gate files: ${String(error)}`, 'warning');
+    }
     const verdict = toolVerdict(root, event, context.cwd);
     if (verdict.kind === 'allow') {
       return undefined;
@@ -58,18 +67,32 @@ export default function stackiPolicy(pi: PiApi): void {
   });
 
   pi.on('tool_result', (event, context) => {
-    const file = editedFile(root, event, context.cwd);
-    if (file === undefined) {
-      return undefined;
+    const notes: string[] = [];
+    try {
+      const changes = takeSnapshotChanges(snapshots, root, event, context.cwd);
+      if (changes.length > 0) {
+        notes.push(guardReport(changes));
+      }
+    } catch (error: unknown) {
+      // Observe mode: the report is not a gate, so a failure must not block.
+      // A0b turns this into a refusal.
+      context.ui.notify(`stacki: the outcome guard could not compare gate files: ${String(error)}`, 'warning');
     }
-    const outcome = checkFiles(root, [file], { format: 'write' });
-    if (outcome.kind === 'pass') {
+    let failed = false;
+    const file = editedFile(root, event, context.cwd);
+    if (file !== undefined) {
+      const outcome = checkFiles(root, [file], { format: 'write' });
+      if (outcome.kind === 'fail') {
+        failed = true;
+        notes.push(`The edit left findings:\n\n${outcome.report}`);
+      }
+    }
+    if (notes.length === 0) {
       return undefined;
     }
     const existing: unknown = Reflect.get(asObject(event), 'content');
     const content: readonly unknown[] = Array.isArray(existing) ? existing : [];
-    const text = truncate(`The edit left findings:\n\n${outcome.report}`);
-    return { content: [...content, { type: 'text', text }], isError: true };
+    return { content: [...content, { type: 'text', text: truncate(notes.join('\n\n')) }], isError: failed };
   });
 
   pi.on('agent_before_settle', (event, context) => {
@@ -96,6 +119,35 @@ export default function stackiPolicy(pi: PiApi): void {
     };
     return { entries: [...entries, message], continue: true };
   });
+}
+
+function rememberSnapshot(snapshots: Map<string, GuardSnapshot>, root: string, event: unknown): void {
+  const callId = field(event, 'toolCallId');
+  if (callId === undefined) {
+    return;
+  }
+  snapshots.set(callId, snapshotGuarded(root));
+  while (snapshots.size > POLICY_LIMITS.guardCallsMax) {
+    const oldest = snapshots.keys().next();
+    if (oldest.done === true) {
+      break;
+    }
+    snapshots.delete(oldest.value);
+  }
+}
+
+function takeSnapshotChanges(snapshots: Map<string, GuardSnapshot>, root: string, event: unknown, cwd: string): readonly string[] {
+  const callId = field(event, 'toolCallId');
+  if (callId === undefined) {
+    return [];
+  }
+  const before = snapshots.get(callId);
+  if (before === undefined) {
+    return [];
+  }
+  snapshots.delete(callId);
+  const declared = editedFile(root, event, cwd);
+  return changedGuarded(before, snapshotGuarded(root), declared === undefined ? [] : [declared]);
 }
 
 function toolVerdict(root: string, event: unknown, cwd: string): Verdict {

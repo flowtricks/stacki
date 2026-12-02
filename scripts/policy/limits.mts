@@ -21,6 +21,10 @@ export const POLICY_LIMITS = {
   stopContinuationsMax: 3,
   /** Characters of check output fed back to an agent in one message. */
   feedbackCharsMax: 12_000,
+  /** Gate files the outcome guard hashes around one tool call; the tree holds about 60. */
+  guardedFilesMax: 500,
+  /** Tool calls whose guard snapshot is kept per session; the oldest is dropped. */
+  guardCallsMax: 50,
   /** Characters in a commit subject line. */
   commitSubjectCharsMax: 72,
   /**

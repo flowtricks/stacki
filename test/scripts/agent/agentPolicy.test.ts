@@ -9,15 +9,23 @@
 // exact protocol each harness reads (decision JSON, exit codes).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { commandSegments, commandVerdict, pathVerdict, patchPaths, repositoryPath, tokenize, writeUnits } from '../../../scripts/agent/core.mts';
+import { clearGuardState } from '../../../scripts/agent/guardState.mts';
 import { parseHookPayload } from '../../../scripts/agent/payload.mts';
 import { decideStop, parseStopState, reportDigest } from '../../../scripts/agent/stopState.mts';
 import { commitMessageProblems } from '../../../scripts/policy/commitMessage.mts';
 
 // The runner starts every suite at the repository root.
 const ROOT = process.cwd();
+
+// The entry-point tests run pre-tool hooks, which snapshot the gate files; no
+// session state survives the suite.
+after(() => {
+  clearGuardState(ROOT, 's');
+});
 
 function verdictOf(command: string): string {
   return commandVerdict(command, ROOT).kind;
@@ -242,6 +250,30 @@ test('hook payloads: known-good parses; each known-bad shape fails', () => {
   if (good.ok) {
     assert.deepEqual(good.value.paths, ['src/Sample.tsx']);
     assert.equal(good.value.command, undefined);
+    // A call's own id keeps overlapping snapshots apart; absent means 'call'.
+    assert.equal(good.value.callId, 'call');
+  }
+  const identified = parseHookPayload(
+    JSON.stringify({
+      hook_event_name: 'PreToolUse',
+      session_id: 'abc-123',
+      tool_use_id: 'toolu_01AB',
+      tool_name: 'Bash',
+      tool_input: { command: 'ls' },
+    }),
+    'pre-tool',
+  );
+  assert.equal(identified.ok, true);
+  if (identified.ok) {
+    assert.equal(identified.value.callId, 'toolu_01AB');
+  }
+  const malformedId = parseHookPayload(
+    JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 'abc-123', tool_use_id: 'bad id!', tool_name: 'Bash', tool_input: {} }),
+    'pre-tool',
+  );
+  assert.equal(malformedId.ok, true);
+  if (malformedId.ok) {
+    assert.equal(malformedId.value.callId, 'call');
   }
   const bad: readonly [string, string][] = [
     ['not json', 'is not JSON'],
@@ -372,6 +404,45 @@ test('Codex: an ask becomes a refusal that tells the agent to ask its human', ()
   });
   assert.match(result.stdout, /"permissionDecision":"deny"/);
   assert.match(result.stdout, /Ask your human/);
+});
+
+test('Claude Code: a gate file changed by a call that named nothing is printed, not blocked', () => {
+  const session = 'guard-e2e';
+  const probe = '.codex/guard-probe.json';
+  const file = path.join(ROOT, probe);
+  const payload = (event: string, tool: string, input: object, call: string): object => ({
+    hook_event_name: event,
+    session_id: session,
+    tool_use_id: call,
+    tool_name: tool,
+    tool_input: input,
+  });
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '{"before": true}\n');
+  try {
+    // A shell command declares no path, so the probe's change is out of band.
+    const bash = { command: 'true' };
+    const pre = runEntry('claude.mts', 'pre-tool', payload('PreToolUse', 'Bash', bash, 'call-1'));
+    assert.equal(pre.status, 0);
+    assert.equal(pre.stdout, '');
+    fs.writeFileSync(file, '{"after": true}\n');
+    const post = runEntry('claude.mts', 'post-tool', payload('PostToolUse', 'Bash', bash, 'call-1'));
+    assert.equal(post.status, 0);
+    assert.match(post.stdout, /observe only; nothing was blocked/);
+    assert.match(post.stdout, new RegExp(probe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+
+    // The same change is the edit's declared path, so it is not reported.
+    const edit = { file_path: probe };
+    const declaredPre = runEntry('claude.mts', 'pre-tool', payload('PreToolUse', 'Edit', edit, 'call-2'));
+    assert.equal(declaredPre.status, 0);
+    fs.writeFileSync(file, '{"declared": true}\n');
+    const declaredPost = runEntry('claude.mts', 'post-tool', payload('PostToolUse', 'Edit', edit, 'call-2'));
+    assert.equal(declaredPost.status, 0);
+    assert.equal(declaredPost.stdout, '');
+  } finally {
+    fs.rmSync(file, { force: true });
+    clearGuardState(ROOT, session);
+  }
 });
 
 test('an unreadable payload fails loudly with the feedback exit code', () => {
