@@ -380,6 +380,7 @@
     "shared/page/paste/wordPictures.ts",
     "shared/properties/astroConfigText.ts",
     "shared/properties/astroSourceDirectory.ts",
+    "shared/properties/canvasPageAssets.ts",
     "shared/properties/canvasPageContext.ts",
     "shared/properties/cmsSources/changedLines.ts",
     "shared/properties/cmsSources/csvFields.ts",

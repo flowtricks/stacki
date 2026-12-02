@@ -661,12 +661,19 @@ the value cache's selection and history invalidation and never becomes editable 
   never draws a second bar. The scrolling root is the document's scrolling element, or `<body>` when only `<body>`
   scrolls. The canvas draws its own thin bar from it, outside the frame's inline end, and a press or drag on it sends
   `avb:page-scroll-to` `{ topPx }`, which the frame scrolls to at once. The page's inner scroll areas keep their bars.
-- `avb:canvas-context` `{ id }` (editor → frame, id a safe integer) asks the page's context for a component canvas
-  (`shared/properties/canvasPageContext.ts`, frame half `electron/preload/frameCanvasContext.ts`). The frame answers
-  `avb:canvas-context-reply` `{ id, context: { html, body, headStyles } }`: its `<html>` and `<body>` `class`, `style`,
-  `lang`, `dir` and `data-*` attributes (Stacki's own markers left out) and its inline `<head>` styles (the dev
-  server's and Stacki's left out), each bounded by `CANVAS_CONTEXT_LIMITS`. The editor parses it with
-  `parseCanvasContextReply` and opens the canvas without it after `answerMsMax` (docs/component-canvas-context.md).
+- `avb:canvas-context` `{ id, component?, selection? }` (editor → frame, id a safe integer; `component` the
+  project-relative file of the component the canvas shows, `selection` the selected node's path, each a plain path
+  checked by `canvasContextComponent`/`canvasContextSelection`) asks the page's context for a component canvas
+  (`shared/properties/canvasPageContext.ts` and `canvasPageAssets.ts`, frame half `electron/preload/frameCanvasContext.ts`
+  and `frameCanvasPage.ts`). The frame answers `avb:canvas-context-reply`
+  `{ id, context: { html, body, inlineStyles, sheets, definitions, scripts, variables } }`: its `<html>` and `<body>`
+  `class`, `style`, `lang`, `dir` and `data-*` attributes (Stacki's own markers left out); its inline `<style>` blocks
+  (the dev server's and Stacki's left out); every stylesheet it loads in order, as `{ href, source? }` (a dev server
+  style module's address and id, or a link's address); its SVG definitions by id, with anything that runs or loads a
+  page removed; the addresses of the project's own module scripts; and the custom and inherited text properties the
+  elements around the selected instance (else the first) give it. Each is bounded by `CANVAS_CONTEXT_LIMITS` and
+  `CANVAS_ASSET_LIMITS`. The editor parses it with `parseCanvasContextReply` and opens the canvas without it after
+  `answerMsMax` (docs/component-canvas-context.md).
 - `preview:check` `{ projectPath, render }` → `PreviewVerdict`: main re-derives
   the token from the manifest, then reads every stamped file from disk
   (`electron/preview/previewCheck.ts`; a path outside the project is `missing`, a file

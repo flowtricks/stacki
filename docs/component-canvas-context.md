@@ -16,12 +16,55 @@ and another width.
 So the editor asks the frame showing the page the canvas is opened from (`avb:canvas-context`, docs/contracts.md):
 
 - its `<html>` and `<body>` attributes go on the canvas page's after the layout's literal ones (a later attribute wins);
-- its inline `<head>` styles go in the canvas page's `<head>`, after the chrome and before the dev server's stylesheets,
-  where the layout's own head puts them.
+- its inline `<style>` blocks go in the canvas page's `<head>`, after the chrome and before the dev server's
+  stylesheets, where the layout's own head puts them.
 
 The answer is bounded (`CANVAS_CONTEXT_LIMITS`) and parsed before use. A frame that does not answer within
-`answerMsMax` costs nothing but the context; a canvas page too large with the styles is written without them. A canvas
-opened from a canvas keeps the context of the page the first was opened from, and every rewrite of the page keeps it.
+`answerMsMax` costs nothing but the context; a canvas page too large with the inline styles is written without them
+(and without the SVG definitions). A canvas opened from a canvas keeps the context of the page the first was opened
+from, and every rewrite of the page keeps it.
+
+## 1b. Everything else the page gives the component
+
+A Button whose wavy outline came from its page still drew as a plain rectangle on the canvas: the shape was not in
+the component, and not in anything the canvas page reaches from source. The canvas loaded the component's own styles,
+`src/styles/**` and the shared layouts' literal `is:inline`/`is:global` blocks, and nothing else. What it lost, each
+now carried from the live page (`shared/properties/canvasPageAssets.ts`, frame half `electron/preload/frameCanvasPage.ts`,
+markup `src/features/preview/componentCanvas/canvasContextMarkup.ts`):
+
+| Source on the page | What broke on the canvas | Now |
+|---|---|---|
+| A stylesheet only the layout or page imports (`import "./shapes.css"` outside `src/styles`), a layout's scoped `<style>` with `:global(.button)`, a page's `<style is:global>` | The rules were missing | Every dev server style module the page loads is linked by its address, in page order |
+| `<link rel="stylesheet">` in the layout's head (a file in `public/`, a font service) | Missing | Linked, same place in the order |
+| An SVG `<filter>`, `<clipPath>`, `<mask>`, gradient, pattern, marker or sprite `<symbol>` the layout's markup defines by id, used as `filter: url(#wobble)` | `url(#id)` resolved to nothing: no shape | Copied into a hidden `<svg>` first in the canvas body, without scripts, handlers, `foreignObject` or links out |
+| A CSS variable or inherited text property a wrapper sets (`<div style="--button-background: …">`) | Missing | Read from the parent of the selected instance (else the first instance on the page) and set on every frame |
+| The project's own module scripts the layout or page runs (a layout `<script>` that animates buttons) | Not run | Run, after the canvas's own script |
+
+A stylesheet the canvas page also loads itself (the component's, `src/styles`) is the live one, updated by the dev
+server as its file changes; the page's linked copy of the same module is switched off through its stylesheet object
+(not removed, so the in-place update of a rewritten canvas page still finds every element where the server put it).
+Linked stylesheets are fetched afresh with each canvas load, so a canvas reflects an edit to a layout-only stylesheet
+on its next load, not live.
+
+### Scripts: what runs on the canvas and what does not
+
+- **Runs:** the component's own `<script>` (as before), inline event handlers in its markup (as before), and the
+  project's own module scripts the page runs: a layout's or page's bundled `<script>` (`/src/…?astro&type=script`) and
+  the modules they import (GSAP from npm, for example). The page preview already runs these; a module the page and the
+  canvas both load runs once.
+- **Not run:** `<script is:inline>` blocks, scripts from another origin (a CDN, a tag manager), and scripts under
+  `node_modules` named directly. Why: these are where analytics, tag managers, consent banners and third-party embeds
+  live, and nothing tells one that styles a button apart from one that reports a page view. A hover effect written as
+  an inline script, or set up from a CDN copy of GSAP, therefore does not run on the canvas.
+- **Never on the canvas, as on the page in the editor:** a click does not follow a link or submit a form
+  (`electron/preload/frameDesign.ts`), so a script run on the canvas cannot navigate it by a press.
+
+### Not covered
+
+- Descendant selectors that need the instance's ancestors (`.cta-band .button`): the frames have no such ancestor.
+  Wrapper variables and inherited properties are carried; wrapper classes are not.
+- The wrapper of an instance other than the selected (or first) one: a canvas shows one context.
+- A canvas opened from a page that has no instance of the component carries no wrapper properties.
 
 ## 2. A route of its own
 
@@ -48,6 +91,10 @@ of `previewSupportFiles()`.
 
 - `test/renderer/preview/componentCanvas.test.js`: the context on the page, its order, its bound.
 - `test/shared/properties/canvasPageContext.test.ts`: the parser, its bounds and the reply.
+- `test/shared/properties/canvasPageAssets.test.ts`: the stylesheet, definition, script and property parsers.
+- `test/renderer/preview/canvasPageStylesChromium.test.js`: in Chromium, a button whose shape and fill come from each
+  source above computes the same styles on the canvas as on its page, and differs without the context.
+- `test/integration/canvasPageStylesFlow.js` (outside the gate): the same through the real app and dev server.
 - `test/electron/previewServer/canvasRoute.test.js`: the rewrite and the route's page.
 - `test/integration/singleBackFlow.js` (outside the gate): the canvas's Button computes the same font, colours, radius
   and padding as the page's, and the title bar shows one way back at a time.
