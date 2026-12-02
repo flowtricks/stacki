@@ -181,14 +181,17 @@ export function AuditsSettings({ projectPath }: { readonly projectPath: string }
                     disabled={!editable}
                     onToggle={() => void save(tokens((current) => ({ ...current, sizes: !file.tokens.sizes })))}
                   />
-                  {/* On means flagged, as Flag px reads: a unit switched off is fine as written on every property. */}
+                  {/* On means flagged, as Flag px reads: a unit switched off is fine as written on every property. The description
+                      says what the switch does as it is set now, so an On switch never sits beside words about Off. */}
                   {AUDIT_UNIT_GROUP_IDS.map((group) => {
                     const flagged = !unitGroupAllowed(file.tokens, group);
                     return (
                       <PlainSwitch
                         key={group}
                         label={translate('settings.audits.rules.unitLabel', { units: unitGroupText(group, 'short') })}
-                        description={translate('settings.audits.rules.unitInfo', { units: unitGroupText(group, 'full') })}
+                        description={translate(flagged ? 'settings.audits.rules.unitInfoFlagged' : 'settings.audits.rules.unitInfoAllowed', {
+                          units: unitGroupText(group, 'full'),
+                        })}
                         checked={flagged}
                         disabled={!editable}
                         onToggle={() => void save(tokens((current) => withUnitGroup(current, group, flagged ? 'allowed' : 'flagged')))}
