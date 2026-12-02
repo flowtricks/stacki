@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': '日付',
   'editor.dataTree.kind.empty': '空',
   'editor.dataTree.kind.function': '関数',
+  'editor.dataTree.kind.image': '画像',
   'editor.dataTree.kind.imageUrl': '画像 URL',
   'editor.dataTree.kind.imported': 'インポート',
   'editor.dataTree.kind.list': 'リスト',

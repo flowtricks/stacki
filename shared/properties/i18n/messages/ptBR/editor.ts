@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'data',
   'editor.dataTree.kind.empty': 'vazio',
   'editor.dataTree.kind.function': 'função',
+  'editor.dataTree.kind.image': 'imagem',
   'editor.dataTree.kind.imageUrl': 'URL de imagem',
   'editor.dataTree.kind.imported': 'importado',
   'editor.dataTree.kind.list': 'lista',

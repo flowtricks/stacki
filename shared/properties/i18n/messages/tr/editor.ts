@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'tarih',
   'editor.dataTree.kind.empty': 'boş',
   'editor.dataTree.kind.function': 'işlev',
+  'editor.dataTree.kind.image': 'görsel',
   'editor.dataTree.kind.imageUrl': 'görsel url’si',
   'editor.dataTree.kind.imported': 'içe aktarılmış',
   'editor.dataTree.kind.list': 'liste',

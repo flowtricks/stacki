@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': '날짜',
   'editor.dataTree.kind.empty': '비어 있음',
   'editor.dataTree.kind.function': '함수',
+  'editor.dataTree.kind.image': '이미지',
   'editor.dataTree.kind.imageUrl': '이미지 URL',
   'editor.dataTree.kind.imported': '가져옴',
   'editor.dataTree.kind.list': '목록',

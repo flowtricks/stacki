@@ -225,6 +225,7 @@ export const messages = {
   'props.dataPicker.reading': 'Reading one entry…',
   'props.dataPicker.search': 'Search data',
   'props.dataPicker.section.collections': 'Content Collections',
+  'props.dataPicker.section.imports': 'Imports',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter',
   'props.dataPicker.section.fileProps': '{file} props',
   'props.dataPicker.section.frontmatter': 'Frontmatter',

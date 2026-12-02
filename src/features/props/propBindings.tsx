@@ -1,4 +1,5 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { pickerTree } from './pickerImports';
 import Popup from '../../ui/Popup';
 import { dataPickerPosition } from './dataPickerPosition';
 import { useEffect, useRef, useState } from 'react';
@@ -308,7 +309,7 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
           stepping to another entry from inside it changes what the data IS,
           and a snapshot would go on showing the entry you stepped away from. */
         <DataPicker
-          tree={dataTree(bindContext || {})}
+          tree={pickerTree(bindContext || {})}
           current={current}
           entries={bindContext?.entryNav ?? undefined}
           {...definedFields({ onStepItem: bindContext?.onStepItem })}

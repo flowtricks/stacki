@@ -38,6 +38,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'تاريخ',
   'editor.dataTree.kind.empty': 'فارغ',
   'editor.dataTree.kind.function': 'دالة',
+  'editor.dataTree.kind.image': 'صورة',
   'editor.dataTree.kind.imageUrl': 'عنوان url لصورة',
   'editor.dataTree.kind.imported': 'مستورد',
   'editor.dataTree.kind.list': 'قائمة',

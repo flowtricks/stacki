@@ -225,6 +225,7 @@ export const messages = {
   'props.dataPicker.reading': 'Bir girdi okunuyor…',
   'props.dataPicker.search': 'Verilerde ara',
   'props.dataPicker.section.collections': 'İçerik koleksiyonları',
+  'props.dataPicker.section.imports': 'İçe aktarılanlar',
   'props.dataPicker.section.fileFrontmatter': '{file} frontmatter’ı',
   'props.dataPicker.section.fileProps': '{file} prop’ları',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

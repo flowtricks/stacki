@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'तारीख़',
   'editor.dataTree.kind.empty': 'खाली',
   'editor.dataTree.kind.function': 'फ़ंक्शन',
+  'editor.dataTree.kind.image': 'छवि',
   'editor.dataTree.kind.imageUrl': 'छवि url',
   'editor.dataTree.kind.imported': 'इम्पोर्ट किया गया',
   'editor.dataTree.kind.list': 'सूची',

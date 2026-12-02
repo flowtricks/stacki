@@ -226,6 +226,7 @@ export const messages = {
   'props.dataPicker.reading': 'エントリーを1件読み込んでいます…',
   'props.dataPicker.search': 'データを検索',
   'props.dataPicker.section.collections': 'コンテンツコレクション',
+  'props.dataPicker.section.imports': 'インポート',
   'props.dataPicker.section.fileFrontmatter': '{file}のfrontmatter',
   'props.dataPicker.section.fileProps': '{file}のprops',
   'props.dataPicker.section.frontmatter': 'Frontmatter', // same

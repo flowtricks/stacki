@@ -6817,3 +6817,67 @@ export const mathScientific = {
     </>
   ),
 };
+
+export const brackets1 = {
+  name: 'brackets-1',
+  // Figma variant 6615:54852 ("brackets-1"), square brackets: a value that is a list.
+  compact: (
+    <>
+      <path
+        d="M7.25 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V18.25C3.75 19.3546 4.64543 20.25 5.75 20.25H7.25M16.75 3.75H18.25C19.3546 3.75 20.25 4.64543 20.25 5.75V18.25C20.25 19.3546 19.3546 20.25 18.25 20.25H16.75"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        stroke="currentColor"
+      />
+    </>
+  ),
+  // Figma variant 6615:54877.
+  standard: (
+    <>
+      <path
+        d="M7.5 3.5H5.5C4.39543 3.5 3.5 4.39543 3.5 5.5V18.5C3.5 19.6046 4.39543 20.5 5.5 20.5H7.5M16.5 3.5H18.5C19.6046 3.5 20.5 4.39543 20.5 5.5V18.5C20.5 19.6046 19.6046 20.5 18.5 20.5H16.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};
+
+export const openQuote2 = {
+  name: 'open-quote-2',
+  // Figma variant 6904:61974 ("open-quote-2, blockquote"), quotation marks: a value that is text.
+  // Chosen over open-quote-1 (9341:24869), whose round marks read as the digits "66" at 12px.
+  compact: (
+    <>
+      <path
+        d="M19.25 19.25H15.75C14.6454 19.25 13.75 18.356 13.75 17.2514V10.9643C13.75 6.30357 17.75 4.75 17.75 4.75V10.9643H19.25C20.3546 10.9643 21.25 11.8597 21.25 12.9643V17.25C21.25 18.3546 20.3546 19.25 19.25 19.25Z"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        stroke="currentColor"
+      />
+      <path
+        d="M8.25 19.25H4.75C3.64543 19.25 2.75 18.356 2.75 17.2514L2.75 10.9643C2.75 6.30357 6.75 4.75 6.75 4.75L6.75 10.9643H8.25C9.35457 10.9643 10.25 11.8597 10.25 12.9643V17.25C10.25 18.3546 9.35457 19.25 8.25 19.25Z"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        stroke="currentColor"
+      />
+    </>
+  ),
+  // Figma variant 6904:62004.
+  standard: (
+    <>
+      <path
+        d="M19.5 19.5H15.5C14.3954 19.5 13.5 18.6063 13.5 17.5018V10.9286C13.5 6.10714 17.5 4.5 17.5 4.5V11.5L19.5 11.5C20.6046 11.5 21.5 12.3954 21.5 13.5V17.5C21.5 18.6046 20.6046 19.5 19.5 19.5Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 19.5H4.5C3.39543 19.5 2.5 18.6063 2.5 17.5018L2.5 10.9286C2.5 6.10714 6.5 4.5 6.5 4.5L6.5 11.5L8.5 11.5C9.60457 11.5 10.5 12.3954 10.5 13.5V17.5C10.5 18.6046 9.60457 19.5 8.5 19.5Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};

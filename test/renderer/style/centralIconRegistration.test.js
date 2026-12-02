@@ -53,6 +53,8 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['minimize', 'minimize'],
     ['mouseScrollDown', 'mouseScrollDown'],
     ['squarePlaceholder', 'squarePlaceholder'],
+    ['brackets1', 'brackets-1'],
+    ['openQuote2', 'open-quote-2'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];

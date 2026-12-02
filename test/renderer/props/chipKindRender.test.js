@@ -233,6 +233,18 @@ test('the stylesheet: one box for every chip, one mask per kind, drawn from the 
 });
 
 test('parity: a kind draws the same Central icon in a chip, a prop field label and the data picker', async () => {
+  // The owner's choices, pinned: text is quotation marks, a list square brackets, an object braces,
+  // true/false a switch. A list and an object must never share a drawing.
+  const chosen = {
+    text: 'open-quote-2',
+    list: 'brackets-1',
+    object: 'braces',
+    boolean: 'toggle',
+  };
+  for (const [kind, name] of Object.entries(chosen)) {
+    assert.equal(centralName(modules.chipIconMarkup(kind)), name, `${kind} is ${name}`);
+  }
+  assert.notEqual(modules.chipIconMarkup('list'), modules.chipIconMarkup('object'));
   const fieldTypes = [
     ['string', 'text'],
     ['number', 'number'],

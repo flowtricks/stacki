@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': 'tanggal',
   'editor.dataTree.kind.empty': 'kosong',
   'editor.dataTree.kind.function': 'fungsi',
+  'editor.dataTree.kind.image': 'gambar',
   'editor.dataTree.kind.imageUrl': 'url gambar',
   'editor.dataTree.kind.imported': 'diimpor',
   'editor.dataTree.kind.list': 'daftar',

@@ -17,6 +17,7 @@ export const messages = {
   'editor.dataTree.kind.date': '日期',
   'editor.dataTree.kind.empty': '空',
   'editor.dataTree.kind.function': '函数',
+  'editor.dataTree.kind.image': '图像',
   'editor.dataTree.kind.imageUrl': '图像 URL',
   'editor.dataTree.kind.imported': '已导入',
   'editor.dataTree.kind.list': '列表',
