@@ -1,5 +1,6 @@
 // The sitemap editor (Settings > Sitemap). One line says what makes the sitemap (its icon and name) and how many
-// pages it lists, with everything else in its one tip; `{}` and a `⋯` of quiet tools end it. For a sitemap made by
+// pages it lists, with everything else in its one tip; `{}`, "View file" (for a sitemap made by code: its files
+// exactly as the build wrote them) and a `⋯` of quiet tools end it. For a sitemap made by
 // code, the line under it holds the pill saying what is shown (switching versions where there are several) and the
 // one build button (generatedHeader.tsx). Below them, the pages.
 //
@@ -34,6 +35,7 @@ import { ResultSitemap } from './ResultSitemap';
 import type { SitemapContext } from './sitemapChanges';
 import { listedCount, previewItems, resultItems } from './sitemapRows';
 import { SitemapIcon, SitemapStart } from './SitemapStart';
+import { SitemapFileView, ViewFileToggle } from './SitemapFileView';
 import { StaticSitemap } from './StaticSitemap';
 import './sitemap.css';
 
@@ -119,6 +121,7 @@ export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly hos
   const fingerprint = editor.load.kind === 'ready' ? fingerprintOf(editor.load.state) : '';
   const generated = useGenerated(host, 'sitemap', { madeByCode, fingerprint });
   const [picked, setPicked] = useState<ResultChoice | undefined>(undefined);
+  const [viewing, setViewing] = useState(false);
   const nowMs = useNow();
   const seoPages = editor.load.kind === 'ready' ? editor.load.state.pages : undefined;
   const facts = useMemo(() => pageFacts(translate, { pages: seoPages ?? [], scan: pages.scan }), [translate, seoPages, pages.scan]);
@@ -155,14 +158,14 @@ export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly hos
     host.write ? '' : translate('seo.readOnlyHelp'),
   ];
   const codeAllowed = host.code && state.codeFiles.length > 0;
-  // `{}` shows the text of what is shown: a result's file, or the source the controls change.
+  // `{}` shows the source the controls change. A result's own files are "View file", exactly as the build wrote them.
   const toggle =
-    shown !== undefined
-      ? { on: code.on, toggle: code.toggle, show: translate('seo.generated.showText'), hide: translate('seo.generated.hideText') }
-      : codeAllowed && state.view.kind !== 'generated'
-        ? { on: code.on, toggle: code.toggle, show: translate('seo.code.show'), hide: translate('seo.code.hide') }
-        : undefined;
+    shown === undefined && codeAllowed && state.view.kind !== 'generated'
+      ? { on: code.on, toggle: code.toggle, show: translate('seo.code.show'), hide: translate('seo.code.hide') }
+      : undefined;
   const sourceView = code.on && shown === undefined && codeAllowed && state.view.kind !== 'generated';
+  const fileView = madeByCode && viewing;
+  const viewFile = madeByCode ? <ViewFileToggle on={viewing} onToggle={() => setViewing(!viewing)} /> : undefined;
   return (
     <div className="seo sitemap-editor" data-seo-editor="sitemap" aria-busy={editor.busy || generated.refreshing}>
       <SeoStatus
@@ -172,10 +175,21 @@ export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly hos
         warn={notes.warn}
         state={header?.state}
         step={header?.step}
-        menu={header?.menu}
-        code={toggle}
+        menu={
+          viewFile === undefined ? (
+            header?.menu
+          ) : (
+            <>
+              {viewFile}
+              {header?.menu}
+            </>
+          )
+        }
+        code={fileView ? undefined : toggle}
       />
-      {sourceView ? (
+      {fileView ? (
+        <SitemapFileView reply={reply} shown={shown} generated={generated} />
+      ) : sourceView ? (
         <SeoCodeView host={host} editor={editor} state={state} onDirtyChange={code.onDirtyChange} />
       ) : madeByCode ? (
         <GeneratedBody

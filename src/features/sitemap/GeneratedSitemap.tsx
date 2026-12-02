@@ -1,25 +1,28 @@
 // A sitemap an integration builds (@astrojs/sitemap): its pages are the main thing, each with whether it is
-// listed and, when the setup lets editors choose safely, a hover action to leave it out or list it again. Files
-// that make many pages are grouped under what they are made from. One quiet button, "Choose pages here", lets a
-// site's pages be chosen here, only where that can be done without touching the site's own code (it adds a filter
-// to astro.config that reads src/sitemap.settings.json, and says so in its tip); everything code decides stays read
-// only, with why in a tip. Search engine hints sit under Advanced, folded, as flat rows, and only where they can be
-// changed.
+// listed and a hover action to hide it from the sitemap or show it again, for a page, a folder or a whole content
+// group (useSitemapHiding.tsx says what each one writes, in its tip, for how this site hides pages). Files that make
+// many pages are grouped under what they are made from. Where the site's own code decides, the actions are off with
+// the reason, and "Open as code" sits beside the heading. "Other addresses" adds a page by its address or picks one
+// the sitemap leaves out (SitemapAddPage.tsx). Search engine hints sit under Advanced, folded, as flat rows, and only
+// where they can be changed.
 import { useMemo, useState } from 'react';
 import type { IntegrationView } from '../../../shared/properties/seo/seoContract';
 import type { GeneratedReply } from '../../../shared/properties/seo/seoGenerated';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CloseIcon, StarIcon } from '../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CloseIcon, CodeIcon, StarIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoSection } from '../../ui/seo/SeoFrame';
-import { SitemapAddresses } from './SitemapAddresses';
-import { confirmLeavingOut, sendSitemap, type SitemapContext } from './sitemapChanges';
+import { reportErrorToast } from '../../ui/errorNotices';
+import { sitemapAddress } from './sitemapAddress';
+import { REFUSAL_KEYS, SitemapAddPage } from './SitemapAddPage';
+import { sendSitemap, type SitemapContext } from './sitemapChanges';
 import { FrequencyChoice, PriorityChoice } from './SitemapHints';
-import { SitemapPages, type SitemapPagesProps } from './SitemapPages';
+import { SitemapPages } from './SitemapPages';
 import { withFacts } from './sitemapFacts';
 import { previewItems, resultUrls } from './sitemapRows';
 import { SitemapSetupButton } from './SitemapStart';
-import { coveringRule, folderRules, otherRules, pageRules, treeRows, type PageItem, type RuleChange } from './sitemapTree';
+import { otherRules, treeRows } from './sitemapTree';
+import { useReviewedSend, useSitemapHiding } from './useSitemapHiding';
 
 function configWritable(context: SitemapContext): boolean {
   return context.state.codeFiles.some((file) => /astro\.config\./.test(file.file) && file.writable);
@@ -99,6 +102,25 @@ function Advanced({ context, view }: { readonly context: SitemapContext; readonl
   );
 }
 
+/** "Open as code": where the site's own code decides the list, the one way to change it, beside the heading. */
+export function OpenAsCode({ context }: { readonly context: SitemapContext }) {
+  const translate = useTranslate();
+  const { host, state } = context;
+  const file = state.sources.find((source) => source.kind === 'endpoint' || source.kind === 'integration')?.file;
+  const openFile = host.openFile;
+  if (!host.code || openFile === undefined || file === undefined) {
+    return undefined;
+  }
+  return (
+    <TipAnchor text={translate('seo.sitemap.openCodeHelp', { file })}>
+      <button type="button" className="sitemap-names" data-sitemap-open-code onClick={() => openFile(file)}>
+        <CodeIcon size={12} />
+        {translate('seo.sitemap.openCode')}
+      </button>
+    </TipAnchor>
+  );
+}
+
 export function GeneratedSitemap({
   context,
   view,
@@ -125,64 +147,56 @@ export function GeneratedSitemap({
       ),
     [translate, view, state.site, reply, facts],
   );
-  const apply = async (change: RuleChange, leaving: readonly PageItem[]): Promise<void> => {
-    if (await confirmLeavingOut(translate, { base: state.base, items }, leaving)) {
-      await sendSitemap(context, { op: 'rules', ...change });
-    }
-  };
+  const hiding = useSitemapHiding(context, { view, items });
+  const reviewed = useReviewedSend(context);
   const editable = view.exclude === 'ready' && host.write;
-  const choose: SitemapPagesProps['choose'] = editable
-    ? {
-        page: (page, list) => {
-          const change = pageRules(view.rules, page.path);
-          if (change !== undefined) {
-            void apply(change, list ? [] : [page]);
-          }
-        },
-        folder: (row, list) => void apply(folderRules(view.rules, row.path, list ? 'list' : 'leave-out'), list ? [] : row.pages),
-        lockedBy: (page) => coveringRule(view.rules, page.path),
-      }
-    : undefined;
   // Choosing pages here adds a few lines to astro.config; offered only where that is safe.
-  const canChoose = state.setups.includes('sitemap-connect') && host.code && host.write && view.exclude !== 'ready';
+  const canChoose = state.setups.includes('sitemap-connect') && host.code && host.write && view.exclude === 'connectable';
   const choosePages = canChoose ? (
     <TipAnchor text={translate('seo.sitemap.choosePagesHelp')}>
       <SitemapSetupButton context={context} setup="sitemap-connect" label={translate('seo.sitemap.choosePages')} quiet />
     </TipAnchor>
+  ) : view.exclude === 'custom' ? (
+    <OpenAsCode context={context} />
   ) : undefined;
-  const extraEditable = host.write && (view.extra === 'settings' || (view.extra === 'config' && host.code && configWritable(context)));
-  const removeAddress = (url: string): void => void sendSitemap(context, { op: 'addresses', add: [], remove: [url] });
+  // Where the addresses are kept decides whether a change is data (the settings file) or code, reviewed first.
+  const connects = view.extra === 'none' && state.setups.includes('sitemap-connect') && host.code;
+  const extraEditable =
+    host.write && (view.extra === 'settings' || ((view.extra === 'config' || connects) && host.code && (connects || configWritable(context))));
+  const review = view.extra !== 'settings';
+  const sendAddresses = (add: readonly string[], remove: readonly string[]): void => void reviewed.send({ op: 'addresses', add, remove }, { review });
+  const listed = items.flatMap((item) => (item.kind === 'page' ? [item.url] : []));
+  const editAddress = (url: string, typed: string): void => {
+    const parsed = sitemapAddress(typed, { site: state.site, listed: listed.filter((each) => each !== url) });
+    if (!parsed.ok) {
+      reportErrorToast(translate(REFUSAL_KEYS[parsed.error]));
+      return;
+    }
+    sendAddresses([parsed.value], [url]);
+  };
   return (
     <>
       <SitemapPages
         items={items}
         base={state.base}
-        choose={choose}
+        choose={undefined}
+        hide={hiding.tool}
+        edit={extraEditable ? editAddress : undefined}
         facts={facts}
         openPage={context.pages.open}
-        remove={extraEditable ? removeAddress : undefined}
+        remove={extraEditable ? (url) => sendAddresses([], [url]) : undefined}
         project={host.project}
         action={choosePages}
       />
-      <OtherRules context={context} rules={otherRules(view.rules, treeRows(items, state.base))} editable={editable} />
-      {view.extra !== 'code' && extraEditable && (
-        // The addresses themselves are rows of the list above, with the link icon; here is only the field to add one.
-        <SitemapAddresses
-          title={translate('seo.sitemap.extra')}
-          help={translate('seo.sitemap.extraHelp')}
-          urls={[]}
-          listed="in-pages"
-          change={
-            extraEditable
-              ? {
-                  add: (url) => void sendSitemap(context, { op: 'addresses', add: [url], remove: [] }),
-                  remove: removeAddress,
-                }
-              : undefined
-          }
-        />
+      {/* A list the site keeps in its code may name pages for other reasons (an error page): those are the site's own. */}
+      {view.exclude === 'ready' && <OtherRules context={context} rules={otherRules(view.rules, treeRows(items, state.base))} editable={editable} />}
+      {extraEditable && (
+        // The addresses themselves are rows of the list above, with the link icon; here are the ways to add one.
+        <SitemapAddPage items={items} site={state.site} listed={listed} hide={hiding.tool} onAdd={(url) => sendAddresses([url], [])} />
       )}
       <Advanced context={context} view={view} />
+      {hiding.dialog}
+      {reviewed.dialog}
     </>
   );
 }

@@ -113,11 +113,30 @@ export interface PreviewRow {
 /** A plain option of `sitemap({...})`: written as a value, built by code, or not set. */
 export type OptionValue<T> = { readonly kind: 'unset' } | { readonly kind: 'code' } | { readonly kind: 'value'; readonly value: T };
 
+export const SITEMAP_EXCLUDES = ['ready', 'connectable', 'list', 'custom'] as const;
+export type SitemapExclude = (typeof SITEMAP_EXCLUDES)[number];
+
+/** Where hiding a page writes, for the row action's tip. */
+export interface SitemapHiding {
+  /** The file a hide writes; undefined where nothing here can hide a page. */
+  readonly file: string | undefined;
+  /** For `list`: the list's name as its file declares it. */
+  readonly list: string | undefined;
+  /** For `list`: other project files that read the list too, so a hide may change more than the sitemap. */
+  readonly readers: readonly string[];
+}
+
 export interface IntegrationView {
   readonly kind: 'integration';
-  /** `ready`: pages are chosen in the settings file. `connectable`: they can be. `custom`: the site's own code decides. */
-  readonly exclude: 'ready' | 'connectable' | 'custom';
+  /**
+   * How a page is hidden from the sitemap. `ready`: rules in Stacki's settings file. `connectable`: no filter yet; the
+   * first hide adds Stacki's filter to astro.config. `list`: the filter reads a list of paths the site keeps in its own
+   * code, edited one entry at a time. `custom`: the site's own code decides, and nothing here changes it.
+   */
+  readonly exclude: SitemapExclude;
+  /** The settings file's rules, or for `list` the list's entries as written. */
   readonly rules: readonly string[];
+  readonly hiding: SitemapHiding;
   /** Where extra addresses are kept: the settings file, a plain list in astro.config, nowhere yet, or code. */
   readonly extra: 'settings' | 'config' | 'none' | 'code';
   readonly extraUrls: readonly string[];
@@ -214,6 +233,8 @@ export interface SeoChanged {
   readonly undo: string | undefined;
   /** Set only for a dry run: what would be written, for "Review changes". */
   readonly planned: SeoPlanned | undefined;
+  /** A dry run of a change that writes several files: the files after `planned`, so the review lists every one. */
+  readonly plannedMore?: readonly SeoPlanned[];
 }
 
 export interface SeoSourceText {
@@ -373,6 +394,11 @@ const parseCodeFile = object({ file: text, writable: boolean });
 const parseListing = object({ url: text, lastmod: maybeText, changefreq: maybeText, priority: maybeText });
 const parsePreviewRow = object({ url: text, path: text, state: oneOf(['in', 'out', 'unknown']), from: oneOf(['page', 'dynamic', 'extra']) });
 
+function parseHiding(input: unknown): SitemapHiding {
+  const value = record(input);
+  return { file: optional(seoFile)(value['file']), list: maybeText(value['list']), readers: bounded(SEO_LIMITS.sourcesMax, seoFile)(value['readers']) };
+}
+
 function parseOption<T>(parse: (input: unknown) => T): (input: unknown) => OptionValue<T> {
   return (input) => {
     const value = record(input);
@@ -440,8 +466,9 @@ function parseSitemapView(input: unknown): SitemapView {
     case 'integration':
       return {
         kind,
-        exclude: oneOf(['ready', 'connectable', 'custom'])(value['exclude']),
+        exclude: oneOf(SITEMAP_EXCLUDES)(value['exclude']),
         rules: texts(value['rules']),
+        hiding: parseHiding(value['hiding']),
         extra: oneOf(['settings', 'config', 'none', 'code'])(value['extra']),
         extraUrls: texts(value['extraUrls']),
         changefreq: parseOption(changeFrequency)(value['changefreq']),
@@ -501,13 +528,21 @@ export function parseSeoResult<T>(input: unknown, parse: (value: unknown) => T):
   return { ok: false, error: { code: oneOf(SEO_ERROR_CODES)(record(value['error'])['code']) } };
 }
 
+// A file a change creates has no text before it: the review shows it as created.
+function parsePlanned(input: unknown): SeoPlanned {
+  const value = record(input);
+  return { file: seoFile(value['file']), before: sourceText(value['before'] ?? ''), after: sourceText(value['after']) };
+}
+
 export function parseSeoChanged(input: unknown): SeoChanged {
   const value = record(input);
-  const planned = value['planned'] === undefined ? undefined : record(value['planned']);
+  const planned = value['planned'] === undefined ? undefined : parsePlanned(value['planned']);
+  const more = value['plannedMore'] === undefined ? [] : bounded(SEO_LIMITS.sourcesMax, parsePlanned)(value['plannedMore']);
   return {
     state: parseSeoState(value['state']),
     undo: maybeText(value['undo']),
-    planned: planned === undefined ? undefined : { file: seoFile(planned['file']), before: sourceText(planned['before']), after: sourceText(planned['after']) },
+    planned,
+    ...(more.length === 0 ? {} : { plannedMore: more }),
   };
 }
 

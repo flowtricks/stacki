@@ -51,6 +51,15 @@ export function isLeftOut(rules: readonly string[], pathname: string): boolean {
   return rules.some((rule) => ruleCovers(rule, path));
 }
 
+/**
+ * Whether an entry of a list the site keeps in its code (electron/project/seo/sitemapHideList.ts) names this page.
+ * The site applies one normaliser to both; slashes aside is how the lists recognised there compare.
+ */
+export function listNames(entry: string, pathname: string): boolean {
+  const trimmed = (value: string): string => value.replace(/^\/+|\/+$/g, '');
+  return trimmed(rulePath(entry.startsWith('/') ? entry : `/${entry}`)) === trimmed(rulePath(pathname));
+}
+
 function bounded<T>(values: readonly T[]): readonly T[] {
   assert(SEO_LIMITS.rulesMax > 0, 'The settings limit is set');
   if (values.length > SEO_LIMITS.rulesMax) {

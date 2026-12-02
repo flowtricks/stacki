@@ -5,11 +5,12 @@
 // other option that is code makes the list an estimate and says so.
 import type { PreviewRow } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
-import { isLeftOut } from '../../../shared/properties/seo/sitemap/sitemapRules';
+import { isLeftOut, listNames } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { siteUrl, type SiteModel } from './siteModel';
 
 export interface PreviewInput {
-  readonly filter: 'none' | 'managed' | 'custom';
+  /** `list`: the filter reads a list of paths the site keeps in its code (sitemapHideList.ts); `rules` are its entries. */
+  readonly filter: 'none' | 'managed' | 'list' | 'custom';
   readonly rules: readonly string[];
   readonly extraUrls: readonly string[];
 }
@@ -26,6 +27,9 @@ export function previewSitemap(model: SiteModel, input: PreviewInput): readonly 
   const stateOf = (pathname: string): PreviewRow['state'] => {
     if (input.filter === 'custom') {
       return 'unknown';
+    }
+    if (input.filter === 'list') {
+      return input.rules.some((entry) => listNames(entry, pathname)) ? 'out' : 'in';
     }
     return input.filter === 'managed' && isLeftOut(input.rules, pathname) ? 'out' : 'in';
   };

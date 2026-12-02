@@ -13,6 +13,7 @@ import {
   type SeoChangeRequest,
   type SeoCodeFile,
   type SeoReadRequest,
+  type SeoPlanned,
   type SeoResult,
   type SeoRevertRequest,
   type SeoSaveRequest,
@@ -21,6 +22,7 @@ import {
   type SeoState,
   type SeoTarget,
 } from '../../../shared/properties/seo/seoContract';
+import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { parseRobots } from '../../../shared/properties/seo/robots/robotsDocument';
 import { parseSitemapSettings } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
@@ -175,10 +177,11 @@ export class SeoService {
         return err({ code: 'changed' });
       }
       const port = this.port(root);
-      let planned: SeoResult<SeoFileChange>;
+      let planned: SeoResult<readonly SeoFileChange[]>;
       let dataFiles: readonly string[];
       if (found.target === 'robots' && request.target === 'robots') {
-        planned = await planRobotsChange(port, found.model, found.robots, request.edit);
+        const robots = await planRobotsChange(port, found.model, found.robots, request.edit);
+        planned = robots.ok ? ok([robots.value]) : robots;
         // An endpoint's code is not data: changing it, even visually, needs code permission.
         dataFiles = found.robots.dataFile === undefined || found.robots.dataIsCode ? [] : [found.robots.dataFile];
       } else if (found.target === 'sitemap' && request.target === 'sitemap') {
@@ -190,7 +193,7 @@ export class SeoService {
       if (!planned.ok) {
         return planned;
       }
-      const step = { changes: [planned.value], dataFiles, caller, shown: request.file };
+      const step = { changes: planned.value, dataFiles, caller, shown: request.file };
       return request.dryRun ? this.planned(root, request.target, step) : this.commit(root, request.target, step);
     });
   }
@@ -201,19 +204,24 @@ export class SeoService {
     target: SeoTarget,
     step: { readonly changes: readonly SeoFileChange[]; readonly dataFiles: readonly string[]; readonly caller: SeoCaller; readonly shown: string | undefined },
   ): SeoResult<SeoChanged> {
-    assert(step.changes.length === 1, 'A structured change writes one file');
-    const [change] = step.changes;
+    assert(step.changes.length <= SEO_LIMITS.sourcesMax, 'A structured change writes a few files');
     const state = this.read(root, { target, file: step.shown });
-    if (change === undefined || change.before === change.after || change.before === undefined || change.after === undefined) {
+    // A file a change removes is never planned by a structured change; one it creates is shown from nothing.
+    const planned = step.changes.flatMap((change): readonly SeoPlanned[] =>
+      change.before === change.after || change.after === undefined ? [] : [{ file: change.file, before: change.before ?? '', after: change.after }],
+    );
+    const [first, ...more] = planned;
+    if (first === undefined) {
       return ok({ state, undo: undefined, planned: undefined });
     }
-    if (!step.dataFiles.includes(change.file) && !step.caller.code) {
+    if (planned.some((change) => !step.dataFiles.includes(change.file)) && !step.caller.code) {
       return err({ code: 'needs-code' });
     }
-    if (!this.host.canSave(change.file) || projectPath(root, change.file) === undefined) {
+    if (planned.some((change) => !this.host.canSave(change.file) || projectPath(root, change.file) === undefined)) {
       return err({ code: 'config-desktop' });
     }
-    return ok({ state, undo: undefined, planned: { file: change.file, before: change.before, after: change.after } });
+    assert(planned.length <= step.changes.length, 'Only planned files are shown');
+    return ok({ state, undo: undefined, planned: first, ...(more.length === 0 ? {} : { plannedMore: more }) });
   }
 
   setUp(root: string, request: SeoSetupRequest, caller: SeoCaller): Promise<SeoResult<SeoChanged>> {

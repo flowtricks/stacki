@@ -34,6 +34,7 @@ const VIEW: IntegrationView = {
   kind: 'integration',
   exclude: 'ready',
   rules: ['/blog/*', '/about'],
+  hiding: { file: 'src/sitemap.settings.json', list: undefined, readers: [] },
   extra: 'settings',
   extraUrls: ['https://example.com/extra'],
   changefreq: { kind: 'unset' },
