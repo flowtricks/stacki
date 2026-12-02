@@ -10,6 +10,7 @@ import { type SetProp, type ClearProp, type LiveSetProp, type Props, SizeLabel, 
 import { type SegmentBarConfig, SegmentBar } from './SizeSegmentBar';
 import { AspectRatioField } from './AspectRatioField';
 import { ImageFitField } from './ObjectFitFields';
+import { keywordIcon } from './keywordIcons';
 import { useTranslate, useTranslateRich } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import type { RichTranslator } from '../../lib/i18n/translateRich';
@@ -43,8 +44,8 @@ function ScrollIcon() {
   );
 }
 
-// Icon segments matching Webflow's overflow control (Auto is text). Reuses the
-// display control's segmented-bar CSS.
+// Icon segments matching Webflow's overflow control; Auto's icon is keywordIcons.tsx's, the one the
+// code editor's chip draws. Reuses the display control's segmented-bar CSS.
 const strongMark = (text: ReactNode) => <strong>{text}</strong>;
 
 export const OVERFLOW_SEGS: ReadonlyArray<{ value: string; icon?: ReactNode; labelKey: MessageKey; tooltipKey: MessageKey }> = [
@@ -52,7 +53,7 @@ export const OVERFLOW_SEGS: ReadonlyArray<{ value: string; icon?: ReactNode; lab
   { value: 'hidden', icon: <HideIcon />, labelKey: 'style.sizeSection.hidden', tooltipKey: 'style.sizeSection.tooltipHidden' },
   { value: 'clip', icon: <CropIcon />, labelKey: 'style.sizeSection.clip', tooltipKey: 'style.sizeSection.tooltipClip' },
   { value: 'scroll', icon: <ScrollIcon />, labelKey: 'style.sizeSection.scroll', tooltipKey: 'style.sizeSection.tooltipScroll' },
-  { value: 'auto', labelKey: 'style.sizeSection.auto', tooltipKey: 'style.sizeSection.tooltipAuto' },
+  { value: 'auto', icon: keywordIcon('overflow', 'auto'), labelKey: 'style.sizeSection.auto', tooltipKey: 'style.sizeSection.tooltipAuto' },
 ];
 const OVERFLOW_VALUES = OVERFLOW_SEGS.map((seg) => seg.value);
 // Segmented icon bar (visible/hidden/clip/scroll/auto) + a dropdown arrow whose

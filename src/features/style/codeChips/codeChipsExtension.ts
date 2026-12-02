@@ -11,7 +11,8 @@ import { ClockIcon } from '../TransitionsRow';
 import { FilterGlyph } from '../TransformsRow';
 import { transformTypeIcon } from '../transformIcons';
 import { centralIcon } from '../../../ui/central/CentralIcon';
-import { add as centralAdd, layers as centralLayers, listMenu as centralListMenu } from '../../../ui/central/centralGeometry';
+import { add as centralAdd, layers as centralLayers, more as centralMore } from '../../../ui/central/centralGeometry';
+import { keywordValueName } from '../keywordIcons';
 import { keywordOption, type KeywordPropertyName } from './keywordOptions';
 import { referenceChip } from '../VariableConnect';
 import { BOX_SHADOW_PREVIEW_CHECKERBOARD } from '../BoxShadowsRow';
@@ -339,7 +340,9 @@ function glyphMarkup(key: string, render: () => string): string {
 // The Central icons a chip draws, as static markup (see glyphMarkup).
 const AddGlyph = centralIcon(centralAdd);
 const LayersGlyph = centralIcon(centralLayers);
-const KeywordGlyph = centralIcon(centralListMenu);
+// A keyword the panel names only in words (white-space: nowrap) draws the neutral "more" dots: no
+// keyword's own icon, so it never reads as a value it is not (the list glyph was cursor: context-menu's).
+const KeywordGlyph = centralIcon(centralMore);
 function iconMarkup(key: string, icon: ComponentType): string {
   return glyphMarkup(key, () => renderToStaticMarkup(createElement(icon)));
 }
@@ -403,8 +406,9 @@ function chipFace(chip: CssValueChip, context: DrawContext): ChipFace {
   }
 }
 
-// A keyword chip's glyph: the panel's icon for the current value (text-align: center's centred lines),
-// or a generic list glyph for a value the panel names only in words (display: flex).
+// A keyword chip's glyph: the panel's icon for the current value (text-align: center's centred lines,
+// display: none's crossed-out eye, keywordIcons.tsx), or the neutral glyph for a value the panel names
+// only in words (white-space: nowrap).
 function keywordMarkup(property: KeywordPropertyName, value: string, translate: Translator): string {
   const icon = keywordOption(property, value, translate)?.icon;
   if (icon === undefined || icon === null) {
@@ -453,14 +457,26 @@ export function chipLabel(chip: Exclude<CssValueChip, { kind: 'variable' }>, tra
     case 'layers':
       return layersLabel(chip.property, translate);
     case 'keyword':
-      // The CSS property itself, as the panel's control is captioned by the property it sets.
-      return chip.property;
+      return keywordChipLabel(chip.property, chip.value, translate);
     default: {
       const exhaustive: never = chip;
       // Never hand an unknown value on as if it were a face, a glyph or a name: fail loudly.
       throw new Error(`Assertion failed: code chips: unknown chip ${JSON.stringify(exhaustive)}`);
     }
   }
+}
+
+// A keyword chip names its value in plain words, then the declaration as written: "Hidden (display:
+// none)". A value with no plain name of its own is named as the panel's option names it. A create chip
+// (no value yet) is captioned by the property it sets, as the panel's control is.
+function keywordChipLabel(property: KeywordPropertyName, value: string, translate: Translator): string {
+  const written = value.trim();
+  if (written.length === 0) {
+    return property;
+  }
+  assert(!written.includes(';'), 'keywordChipLabel: a keyword is one value, never a declaration');
+  const name = keywordValueName(property, written, translate) ?? keywordOption(property, written, translate)?.text ?? written;
+  return translate('style.keywordIcons.chipLabel', { name, property, value: written });
 }
 
 function layersLabel(property: LayeredProperty, translate: Translator): string {
@@ -531,6 +547,15 @@ class ChipWidget extends WidgetType {
     element.dataset['codeChip'] = this.chip.kind;
     element.setAttribute('role', 'button');
     element.setAttribute('aria-label', this.face.label);
+    // Reachable without a pointer: Tab lands on the chip, Enter or Space opens it as a press does.
+    element.tabIndex = 0;
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.press(view, element);
+      }
+    });
     if (!element.hasAttribute('title')) {
       element.title = this.face.label;
     }

@@ -39,6 +39,17 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['arrowRotateCounterClockwise', 'arrow-rotate-counter-clockwise'],
     ['pieChartOne', 'pie-chart-1'],
     ['homeRoundDoor', 'homeRoundDoor'],
+    // The display value icons of the code editor's chips and the panel's display menu (keywordIcons.tsx).
+    ['columnsThreeWide', 'columnsThreeWide'],
+    ['gridBox', 'gridBox'],
+    ['kanbanView', 'kanbanView'],
+    ['spacer', 'spacer'],
+    // The object-fit and overflow: auto icons of the same table.
+    ['arrowsShow', 'arrowsShow'],
+    ['downsize', 'downsize'],
+    ['minimize', 'minimize'],
+    ['mouseScrollDown', 'mouseScrollDown'],
+    ['squarePlaceholder', 'squarePlaceholder'],
   ];
   for (const [exportName, name] of registered) {
     const icon = geometry[exportName];

@@ -432,6 +432,25 @@ export const messages = {
   'style.gridSettings.subgridOn':
     'Diese Tracks kommen vom übergeordneten Grid. Dafür braucht es ein übergeordnetes Grid, dessen Tracks dieses Element überspannt.', // review
   'style.keywordConnect.variable': 'Variable…', // same
+  'style.keywordIcons.chipLabel': '{name} ({property}: {value})', // same
+  'style.keywordIcons.displayBlock': 'Block in eigener Zeile',
+  'style.keywordIcons.displayContents': 'Box entfernt, Kinder bleiben',
+  'style.keywordIcons.displayFlex': 'Flex-Layout',
+  'style.keywordIcons.displayGrid': 'Grid-Layout',
+  'style.keywordIcons.displayInline': 'Im Text eingebettet',
+  'style.keywordIcons.displayInlineBlock': 'Inline-Block',
+  'style.keywordIcons.displayInlineFlex': 'Inline-Flex-Layout',
+  'style.keywordIcons.displayInlineGrid': 'Inline-Grid-Layout',
+  'style.keywordIcons.displayNone': 'Ausgeblendet',
+  'style.keywordIcons.objectFitContain': 'In das Feld einpassen',
+  'style.keywordIcons.objectFitCover': 'Feld füllen und zuschneiden',
+  'style.keywordIcons.objectFitFill': 'Auf Feldgröße strecken',
+  'style.keywordIcons.objectFitNone': 'Originalgröße',
+  'style.keywordIcons.objectFitScaleDown': 'Nur verkleinern, wenn zu groß',
+  'style.keywordIcons.outlineStyleNone': 'Keine Kontur',
+  'style.keywordIcons.overflowAuto': 'Nur bei Bedarf scrollen',
+  'style.keywordIcons.pointerEventsAuto': 'Anklickbar',
+  'style.keywordIcons.pointerEventsNone': 'Klicks gehen hindurch',
   'style.layerList.dragToReorder': 'Zum Sortieren ziehen',
   'style.layerList.editLayer': 'Ebene bearbeiten',
   'style.layerList.hide': 'Ausblenden',

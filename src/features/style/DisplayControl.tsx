@@ -8,6 +8,7 @@ import { ChevronIcon, MenuItem, tooltipArrowStyle } from './components/MenuParts
 import { parseImportant, withImportant } from './model/styleDisplay';
 import VariableConnect from './VariableConnect';
 import KeywordConnect, { VariableMenuItem } from './KeywordConnect';
+import { keywordIcon } from './keywordIcons';
 // Its bar is drawn with the segmented control's classes (u-segmented).
 import '../../ui/segmentedControl.css';
 
@@ -384,26 +385,50 @@ function DisplayMenuContent({
         // From a custom value: offer every built-in to switch back to the bar.
         <>
           {PRIMARY.map((option) => (
-            <MenuItem key={option} label={cap(option)} selected={current === option} onClick={() => pick(option)} />
+            <MenuItem key={option} icon={keywordIcon('display', option)} label={cap(option)} selected={current === option} onClick={() => pick(option)} />
           ))}
           <div className="embed-editor_display-menu-divider" />
           {INLINE.map((option) => (
-            <MenuItem key={option} label={FULL[option] ?? cap(option)} selected={current === option} onClick={() => pick(option)} />
+            <MenuItem
+              key={option}
+              icon={keywordIcon('display', option)}
+              label={FULL[option] ?? cap(option)}
+              selected={current === option}
+              onClick={() => pick(option)}
+            />
           ))}
           <div className="embed-editor_display-menu-divider" />
           {BOXLESS.map((option) => (
-            <MenuItem key={option} label={FULL[option] ?? cap(option)} selected={current === option} onClick={() => pick(option)} />
+            <MenuItem
+              key={option}
+              icon={keywordIcon('display', option)}
+              label={FULL[option] ?? cap(option)}
+              selected={current === option}
+              onClick={() => pick(option)}
+            />
           ))}
         </>
       ) : (
         // From the bar: inline values, None, and an escape hatch to Custom.
         <>
           {INLINE.map((option) => (
-            <MenuItem key={option} label={FULL[option] ?? cap(option)} selected={current === option} onClick={() => pick(option)} />
+            <MenuItem
+              key={option}
+              icon={keywordIcon('display', option)}
+              label={FULL[option] ?? cap(option)}
+              selected={current === option}
+              onClick={() => pick(option)}
+            />
           ))}
           <div className="embed-editor_display-menu-divider" />
           {BOXLESS.map((option) => (
-            <MenuItem key={option} label={FULL[option] ?? cap(option)} selected={current === option} onClick={() => pick(option)} />
+            <MenuItem
+              key={option}
+              icon={keywordIcon('display', option)}
+              label={FULL[option] ?? cap(option)}
+              selected={current === option}
+              onClick={() => pick(option)}
+            />
           ))}
           <div className="embed-editor_display-menu-divider" />
           <MenuItem label={translate('style.displayControl.custom')} selected={false} onClick={enterCustom} />

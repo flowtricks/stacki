@@ -2323,6 +2323,7 @@
     "src/features/style/embed/useOptimisticEdits.ts",
     "src/features/style/embedEditor.css",
     "src/features/style/gridTracks.ts",
+    "src/features/style/keywordIcons.tsx",
     "src/features/style/model/activeQuery.ts",
     "src/features/style/model/background.ts",
     "src/features/style/model/baseWidth.ts",

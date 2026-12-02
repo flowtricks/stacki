@@ -362,6 +362,55 @@ export const arrowUp = {
   ),
 };
 
+export const arrowsShow = {
+  name: 'arrowsShow',
+  // "arrows-show, expand, maximize" (set 13686:26242): stretched to the box on every side, CSS object-fit: fill.
+  // Figma variant 13686:26321.
+  compact: (
+    <>
+      <path d="M9.5 5.25L12 2.75L14.5 5.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.5 18.75L12 21.25L9.5 18.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 9.25V3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 20.5V14.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M7.25 8.75H4.75C3.64543 8.75 2.75 9.64543 2.75 10.75V13.25C2.75 14.3546 3.64543 15.25 4.75 15.25H7.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16.75 8.75H19.25C20.3546 8.75 21.25 9.64543 21.25 10.75V13.25C21.25 14.3546 20.3546 15.25 19.25 15.25H16.75"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 13686:26366.
+  standard: (
+    <>
+      <path d="M9.25 5.25L12 2.5L14.75 5.25" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.75 18.75L12 21.5L9.25 18.75" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 9.5V3" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 21V14.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M7.5002 8.5H4.5C3.39543 8.5 2.5 9.39543 2.5 10.5V13.5C2.5 14.6046 3.39543 15.5 4.5 15.5H7.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16.5 8.5H19.5C20.6046 8.5 21.5 9.39543 21.5 10.5V13.5C21.5 14.6046 20.6046 15.5 19.5 15.5H16.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};
+
 export const asterisk = {
   name: 'asterisk',
   // Figma variant 7289:63203.
@@ -1502,6 +1551,38 @@ export const componentEdit = {
   ),
 };
 
+export const columnsThreeWide = {
+  name: 'columnsThreeWide',
+  // "columns-3-wide, layout, third" (set 14075:27187): three columns in one box, CSS display: inline-flex.
+  // Figma variant 14075:27236.
+  compact: (
+    <>
+      <path
+        d="M4.75 19.25H19.25C20.3546 19.25 21.25 18.3546 21.25 17.25V6.75C21.25 5.64543 20.3546 4.75 19.25 4.75H4.75C3.64543 4.75 2.75 5.64543 2.75 6.75V17.25C2.75 18.3546 3.64543 19.25 4.75 19.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8.87891 5V19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15.1211 5V19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Figma variant 14075:27266.
+  standard: (
+    <>
+      <path
+        d="M4.5 19.5H19.5C20.6046 19.5 21.5 18.6046 21.5 17.5V6.5C21.5 5.39543 20.6046 4.5 19.5 4.5H4.5C3.39543 4.5 2.5 5.39543 2.5 6.5V17.5C2.5 18.6046 3.39543 19.5 4.5 19.5Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8.87891 4.5V19.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15.1211 4.5V19.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
 export const contrast = {
   name: 'contrast',
   // Figma variant 6910:70401.
@@ -1923,6 +2004,47 @@ export const download = {
       />
       <path d="M8.5 12L12 15.5L15.5 12" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M12 15V3.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
+export const downsize = {
+  name: 'downsize',
+  // "downsize, exit-full-screen, scale-down" (set 11756:25544): shrunk only when too big, CSS object-fit: scale-down.
+  // Figma variant 11756:25625.
+  compact: (
+    <>
+      <path d="M3.75 9.25H7.25C8.35457 9.25 9.25 8.35457 9.25 7.25V3.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M20.25 9.25H16.75C15.6454 9.25 14.75 8.35457 14.75 7.25V3.75"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.75 20.25V16.75C14.75 15.6454 15.6454 14.75 16.75 14.75H20.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.75 14.75H7.25C8.35457 14.75 9.25 15.6454 9.25 16.75V20.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 11756:25685.
+  standard: (
+    <>
+      <path d="M3.5 9.5H7.5C8.60457 9.5 9.5 8.60457 9.5 7.5V3.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20.5 9.5H16.5C15.3954 9.5 14.5 8.60457 14.5 7.5V3.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.5 20.5V16.5C14.5 15.3954 15.3954 14.5 16.5 14.5H20.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.5 14.5H7.5C8.60457 14.5 9.5 15.3954 9.5 16.5V20.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
 };
@@ -2540,6 +2662,42 @@ export const globe = {
   ),
 };
 
+export const gridBox = {
+  name: 'gridBox',
+  // "grid-box, grid-9" (set 15490:27848): a three-by-three grid, CSS display: grid.
+  // Figma variant 15490:27913.
+  compact: (
+    <>
+      <path d="M9.25 4V20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.75 4V20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 9.25H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 14.75H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5.75 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V5.75C20.25 4.64543 19.3546 3.75 18.25 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V18.25C3.75 19.3546 4.64543 20.25 5.75 20.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 15490:27953.
+  standard: (
+    <>
+      <path d="M9.10156 4V20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14.8984 4V20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 9.1001H20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 14.8999H20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V5.5C20.5 4.39543 19.6046 3.5 18.5 3.5H5.5C4.39543 3.5 3.5 4.39543 3.5 5.5V18.5C3.5 19.6046 4.39543 20.5 5.5 20.5Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};
+
 export const guide = {
   name: 'guide',
   // Figma variant 14075:27327.
@@ -3005,6 +3163,32 @@ export const italic = {
       <path d="M9.41406 3.5L14.5003 3.5L19.5003 3.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M14.5 3.5L9.5 20.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M4.5 20.5H9.5L14.5862 20.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
+export const kanbanView = {
+  name: 'kanbanView',
+  // "kanban-view, columns" (set 10805:27783): items of their own heights in one row, CSS display: flex.
+  // Figma variant 10805:27816.
+  compact: (
+    <>
+      <path
+        d="M18.75 13.0357H19.25C20.3546 13.0357 21.25 12.1403 21.25 11.0357V6.75C21.25 5.64543 20.3546 4.75 19.25 4.75H18.75C17.6454 4.75 16.75 5.64543 16.75 6.75V11.0357C16.75 12.1403 17.6454 13.0357 18.75 13.0357ZM4.75 15.1071H5.25C6.35457 15.1071 7.25 14.2117 7.25 13.1071V6.75C7.25 5.64543 6.35457 4.75 5.25 4.75H4.75C3.64543 4.75 2.75 5.64543 2.75 6.75V13.1071C2.75 14.2117 3.64543 15.1071 4.75 15.1071ZM11.75 19.25H12.25C13.3546 19.25 14.25 18.3546 14.25 17.25V6.75C14.25 5.64543 13.3546 4.75 12.25 4.75H11.75C10.6454 4.75 9.75 5.64543 9.75 6.75V17.25C9.75 18.3546 10.6454 19.25 11.75 19.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 10805:27836.
+  standard: (
+    <>
+      <path
+        d="M18.5 13.5H19.5C20.6046 13.5 21.5 12.6046 21.5 11.5V6.5C21.5 5.39543 20.6046 4.5 19.5 4.5H18.5C17.3954 4.5 16.5 5.39543 16.5 6.5V11.5C16.5 12.6046 17.3954 13.5 18.5 13.5ZM4.5 15.5H5.5C6.60457 15.5 7.5 14.6046 7.5 13.5V6.5C7.5 5.39543 6.60457 4.5 5.5 4.5H4.5C3.39543 4.5 2.5 5.39543 2.5 6.5V13.5C2.5 14.6046 3.39543 15.5 4.5 15.5ZM11.5 19.5H12.5C13.6046 19.5 14.5 18.6046 14.5 17.5V6.5C14.5 5.39543 13.6046 4.5 12.5 4.5H11.5C10.3954 4.5 9.5 5.39543 9.5 6.5V17.5C9.5 18.6046 10.3954 19.5 11.5 19.5Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
     </>
   ),
 };
@@ -3589,6 +3773,51 @@ export const microphone = {
   ),
 };
 
+export const minimize = {
+  name: 'minimize',
+  // "minimize, window, layout" (set 7895:67465): the whole picture fitted inside the box, CSS object-fit: contain.
+  // Figma variant 7895:67498.
+  compact: (
+    <>
+      <path
+        d="M9.25 13.75C10.3546 13.75 11.25 14.6454 11.25 15.75V19.25C11.25 20.3546 10.3546 21.25 9.25 21.25H4.75C3.64543 21.25 2.75 20.3546 2.75 19.25V15.75C2.75 14.6454 3.64543 13.75 4.75 13.75H9.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.75 10.25V5.75C3.75 4.64543 4.64543 3.75 5.75 3.75H19.25C20.3546 3.75 21.25 4.64543 21.25 5.75V13.25C21.25 14.3546 20.3546 15.25 19.25 15.25H14.75"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M13.75 8.25V11.25H16.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13.75 11.25L17 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Figma variant 7895:67518.
+  standard: (
+    <>
+      <path
+        d="M9.5 13.5C10.6046 13.5 11.5 14.3954 11.5 15.5V19.5C11.5 20.6046 10.6046 21.5 9.5 21.5H4.5C3.39543 21.5 2.5 20.6046 2.5 19.5V15.5C2.5 14.3954 3.39543 13.5 4.5 13.5H9.5Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.5 10.25V5.5C3.5 4.39543 4.39543 3.5 5.5 3.5H19.5C20.6046 3.5 21.5 4.39543 21.5 5.5V13.5C21.5 14.6046 20.6046 15.5 19.5 15.5H14.75"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M13.5 8.5V11.5H16.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13.5 11.5L17.25 7.75" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
 export const more = {
   name: 'more',
   // Figma variant 5853:15210.
@@ -3652,6 +3881,34 @@ export const more = {
       />
       <path
         d="M3.5 13C4.05228 13 4.5 12.5523 4.5 12C4.5 11.4477 4.05228 11 3.5 11C2.94772 11 2.5 11.4477 2.5 12C2.5 12.5523 2.94772 13 3.5 13Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+};
+
+export const mouseScrollDown = {
+  name: 'mouseScrollDown',
+  // "mouse-scroll-down" (set 5588:58430): scrolls only when the content needs it, CSS overflow: auto.
+  // Figma variant 5588:58519.
+  compact: (
+    <>
+      <path
+        d="M15 20.25L13.1094 21.5104C12.4376 21.9583 11.5624 21.9583 10.8906 21.5104L9 20.25M12 5.75V8.25M12 17.25C9.10051 17.25 6.75 14.8995 6.75 12V7C6.75 4.1005 9.10051 1.75 12 1.75C14.8995 1.75 17.25 4.10051 17.25 7V12C17.25 14.8995 14.8995 17.25 12 17.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 5588:58574.
+  standard: (
+    <>
+      <path
+        d="M15 20.5L13.1094 21.7604C12.4376 22.2083 11.5624 22.2083 10.8906 21.7604L9 20.5M12 5.5V8.5M12 17.5C8.96243 17.5 6.5 15.0376 6.5 12V7C6.5 3.96243 8.96243 1.5 12 1.5C15.0376 1.5 17.5 3.96243 17.5 7V12C17.5 15.0376 15.0376 17.5 12 17.5Z"
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -4788,6 +5045,31 @@ export const sparkle = {
   ),
 };
 
+export const spacer = {
+  name: 'spacer',
+  // "spacer, seperator" (set 10455:24806): short pieces sitting in one line, CSS display: inline.
+  // Figma variant 10455:24847.
+  compact: (
+    <>
+      <path d="M2.75 4.75H21.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.75 12H5.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10.75 12H13.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M18.75 12H21.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.75 19.25H21.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Figma variant 10455:24871.
+  standard: (
+    <>
+      <path d="M2.5 19.5H21.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.5 12H5.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10.5 12H13.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M18.5 12H21.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.5 4.5H21.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
 export const spinner = {
   name: 'spinner',
   // Figma variant 5839:13369.
@@ -4834,6 +5116,34 @@ export const square = {
       <path
         d="M18.5 3.5H5.5C4.39543 3.5 3.5 4.39543 3.5 5.5V18.5C3.5 19.6046 4.39543 20.5 5.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V5.5C20.5 4.39543 19.6046 3.5 18.5 3.5Z"
         stroke="currentColor"
+      />
+    </>
+  ),
+};
+
+export const squarePlaceholder = {
+  name: 'squarePlaceholder',
+  // "square-placeholder" (set 5480:1506): the picture at its own size, untouched, CSS object-fit: none.
+  // Figma variant 5480:1555.
+  compact: (
+    <>
+      <path
+        d="M6.95 20.25H17.05C18.1701 20.25 18.7302 20.25 19.158 20.032C19.5343 19.8403 19.8403 19.5343 20.032 19.158C20.25 18.7302 20.25 18.1701 20.25 17.05V6.95C20.25 5.8299 20.25 5.26984 20.032 4.84202C19.8403 4.46569 19.5343 4.15973 19.158 3.96799C18.7302 3.75 18.1701 3.75 17.05 3.75H6.95C5.8299 3.75 5.26984 3.75 4.84202 3.96799C4.46569 4.15973 4.15973 4.46569 3.96799 4.84202C3.75 5.26984 3.75 5.82989 3.75 6.95V17.05C3.75 18.1701 3.75 18.7302 3.96799 19.158C4.15973 19.5343 4.46569 19.8403 4.84202 20.032C5.26984 20.25 5.82989 20.25 6.95 20.25Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  // Figma variant 5480:1585.
+  standard: (
+    <>
+      <path
+        d="M6.7 20.5H17.3C18.4201 20.5 18.9802 20.5 19.408 20.282C19.7843 20.0903 20.0903 19.7843 20.282 19.408C20.5 18.9802 20.5 18.4201 20.5 17.3V6.7C20.5 5.57989 20.5 5.01984 20.282 4.59202C20.0903 4.21569 19.7843 3.90973 19.408 3.71799C18.9802 3.5 18.4201 3.5 17.3 3.5H6.7C5.57989 3.5 5.01984 3.5 4.59202 3.71799C4.21569 3.90973 3.90973 4.21569 3.71799 4.59202C3.5 5.01984 3.5 5.57989 3.5 6.7V17.3C3.5 18.4201 3.5 18.9802 3.71799 19.408C3.90973 19.7843 4.21569 20.0903 4.59202 20.282C5.01984 20.5 5.57989 20.5 6.7 20.5Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </>
   ),
