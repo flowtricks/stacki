@@ -121,12 +121,27 @@ export const messages = {
   'assets.error.tooBig': 'La ressource dépasse {size} Mo',
   'assets.error.tooLarge': 'Ce fichier est trop volumineux pour être modifié dans l’app (plus de 5 Mo).',
   'assets.error.uploadMax': 'Téléversez au plus {count} fichiers à la fois.',
+  'assets.filter.all': 'Tous les types',
+  'assets.filter.audio': 'Audio', // same
+  'assets.filter.document': 'Documents', // same
+  'assets.filter.font': 'Polices',
+  'assets.filter.image': 'Images', // same
+  'assets.filter.label': 'Type : {kind}',
+  'assets.filter.menu': 'Filtrer par type',
+  'assets.filter.other': 'Autres fichiers',
+  'assets.filter.vector': 'SVG',
+  'assets.filter.video': 'Vidéos',
+  'assets.flat.pathTitle': '{path} · Pour déplacer ce fichier, passez à Par dossier',
+  'assets.flat.truncated': 'Affichage des {shown} premières ressources sur {total}',
   'assets.folderName': 'Nom du dossier',
+  'assets.header.more': 'Plus d’options de ressources',
   'assets.header.newFolder': 'Nouveau dossier',
+  'assets.header.newFolderFlat': 'Passez à Par dossier pour ajouter un dossier',
   'assets.header.openFirst': 'Ouvrez d’abord public/ ou src/',
   'assets.header.select': 'Sélectionner',
   'assets.header.selectTitle': 'Sélectionnez des ressources à compresser ou supprimer ensemble',
   'assets.header.upload': 'Importer des ressources',
+  'assets.header.uploadTo': 'Importer dans {folder}',
   'assets.hosted.deleteFileBody':
     'Le fichier est supprimé de l’hébergeur et tout ce qui y renvoie ne le trouvera plus. Les hébergeurs n’ont pas de corbeille : action irréversible.', // review
   'assets.hosted.deleteFolderBody':
@@ -191,6 +206,11 @@ export const messages = {
   'assets.pick.video': 'Choisissez une vidéo',
   'assets.provider.s3': 'Compatible S3',
   'assets.request.failed': 'La requête de médias a échoué.',
+  'assets.scope.all': 'Toutes les ressources',
+  'assets.scope.allTitle': 'Toutes les ressources du projet, quel que soit leur dossier',
+  'assets.scope.folders': 'Par dossier',
+  'assets.scope.foldersTitle': 'Un dossier à la fois',
+  'assets.scope.label': 'Afficher les ressources',
   'assets.search.noMatch': 'Aucune ressource ne correspond',
   'assets.search.placeholder': 'Rechercher des ressources',
   'assets.selection.all': 'Toutes les ressources',
@@ -212,6 +232,7 @@ export const messages = {
   'assets.selection.selectAll': 'Sélectionner toutes les ressources',
   'assets.selection.selectAllTitle': 'Tout sélectionner',
   'assets.selection.wait': 'Attendez la fin du lot en cours',
+  'assets.sort.folder': 'Dossier',
   'assets.sort.label': 'Tri : {sort}',
   'assets.sort.largest': 'Plus grands d’abord',
   'assets.sort.menu': 'Trier les ressources',
@@ -220,6 +241,7 @@ export const messages = {
   'assets.sort.newest': 'Plus récents d’abord',
   'assets.sort.oldest': 'Plus anciens d’abord',
   'assets.sort.smallest': 'Plus petits d’abord',
+  'assets.sort.type': 'Type', // same
   'assets.source.addConnector': 'Ajouter un connecteur',
   'assets.source.project': 'Projet',
   'assets.source.removeBody':
@@ -231,6 +253,7 @@ export const messages = {
   'assets.tile.copyLink': 'Copier le lien',
   'assets.tile.options': 'Options pour {name}',
   'assets.tile.replace': 'Remplacer…',
+  'assets.tile.showInFolder': 'Afficher dans le dossier',
   'assets.tile.use': 'Utiliser {path}',
   'assets.title': 'Ressources',
   'assets.toast.alreadyGone': 'Cette ressource n’existait déjà plus.',

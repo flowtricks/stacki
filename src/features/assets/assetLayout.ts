@@ -20,7 +20,25 @@ export interface ViewMetrics {
 // A grid tile is a square thumbnail with one 14px line of name 4px under it.
 export const GRID_NAME_BLOCK_PX = 18;
 
+/** The All assets grid's second line under a tile's name: the folder it lives in, 12px tall with 2px above it. */
+export const GRID_PATH_LINE_PX = 14;
+
+/**
+ * The narrowest grid tile when the panel fills the editor: larger thumbnails, as many columns as the width holds.
+ * A tile is a touch target, so neither minimum goes under 44px.
+ */
+export const GRID_TILE_WIDTH_PX_MIN_EXPANDED = 128;
+
+/** How a grid is drawn besides its width: the tile's minimum width and whether each tile has a folder line. */
+export interface GridOptions {
+  readonly tileWidthPxMin: number;
+  readonly pathLine: boolean;
+}
+
+export const GRID_OPTIONS_DEFAULT: GridOptions = { tileWidthPxMin: 72, pathLine: false };
+
 export const VIEW_METRICS = {
+  // The side panel's grid minimum; GRID_OPTIONS_DEFAULT carries the same number to itemGeometry.
   grid: { tileWidthPxMin: 72, gapPx: 8, rowHeightPx: 0, nameTailChars: 5 },
   // A 64px thumbnail: at the panel's default 260px a 96px one left the name and its sizes a third of the row.
   list: { tileWidthPxMin: 0, gapPx: 2, rowHeightPx: 72, nameTailChars: 12 },
@@ -40,17 +58,20 @@ export interface ItemGeometry {
   readonly tileWidthPx: number;
 }
 
-export function itemGeometry(view: AssetView, widthPx: number): ItemGeometry {
+export function itemGeometry(view: AssetView, widthPx: number, grid: GridOptions = GRID_OPTIONS_DEFAULT): ItemGeometry {
   assert(Number.isFinite(widthPx), 'The measured width is a number');
   assert(widthPx >= 0, 'A width is never negative');
+  assert(grid.tileWidthPxMin >= 44, 'A grid tile is at least a touch target wide');
   const metrics: ViewMetrics = VIEW_METRICS[view];
   if (view !== 'grid') {
+    // A list row's folder line, when it has one, fits inside its fixed height (the name and detail lines share it).
     return { columnCount: 1, rowPitchPx: metrics.rowHeightPx + metrics.gapPx, tileWidthPx: widthPx };
   }
   // As CSS `repeat(auto-fill, minmax(min, 1fr))` counts them: as many minimum tiles and gaps as fit.
-  const columnCount = Math.max(1, Math.floor((widthPx + metrics.gapPx) / (metrics.tileWidthPxMin + metrics.gapPx)));
+  const columnCount = Math.max(1, Math.floor((widthPx + metrics.gapPx) / (grid.tileWidthPxMin + metrics.gapPx)));
   const tileWidthPx = Math.max(0, (widthPx - metrics.gapPx * (columnCount - 1)) / columnCount);
-  const rowPitchPx = Math.ceil(tileWidthPx + GRID_NAME_BLOCK_PX + metrics.gapPx);
+  const textBlockPx = GRID_NAME_BLOCK_PX + (grid.pathLine ? GRID_PATH_LINE_PX : 0);
+  const rowPitchPx = Math.ceil(tileWidthPx + textBlockPx + metrics.gapPx);
   assert(columnCount >= 1, 'A grid has a column');
   assert(rowPitchPx > 0, 'A grid row has height');
   return { columnCount, rowPitchPx, tileWidthPx };

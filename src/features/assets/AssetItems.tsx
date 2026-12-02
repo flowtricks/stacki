@@ -9,7 +9,7 @@
 // (a roving tabindex), and what Enter, Space or F2 do to it is the caller's (`onItemKey`).
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import { VIEW_METRICS, itemGeometry, itemWindow, nextIndex, type ItemGeometry, type ItemWindow } from './assetLayout';
+import { GRID_OPTIONS_DEFAULT, VIEW_METRICS, itemGeometry, itemWindow, nextIndex, type GridOptions, type ItemGeometry, type ItemWindow } from './assetLayout';
 import type { AssetView } from './assetOrder';
 
 /** What the list hands each item to spread on its root element. */
@@ -25,6 +25,8 @@ interface AssetItemsProps<Item extends { readonly rel: string }> {
   readonly view: AssetView;
   readonly items: readonly Item[];
   readonly label: string;
+  /** The grid's minimum tile width and whether tiles carry a folder line; the side panel's defaults when absent. */
+  readonly grid?: GridOptions | undefined;
   /**
    * The element that scrolls the list (the panel body); its scroll position picks the window. An element, not a ref:
    * the body is this list's ancestor, and React attaches an ancestor's ref only after its children's layout effects
@@ -45,7 +47,8 @@ interface Layout {
 export function AssetItems<Item extends { readonly rel: string }>(props: AssetItemsProps<Item>) {
   const { view, items, scroller } = props;
   const listRef = useRef<HTMLDivElement>(null);
-  const layout = useItemLayout(view, items.length, listRef, scroller);
+  const grid = props.grid ?? GRID_OPTIONS_DEFAULT;
+  const layout = useItemLayout({ view, grid, itemCount: items.length }, listRef, scroller);
   const focus = useRovingFocus(items.length, { listRef, scroller }, layout);
   const { geometry, window } = layout;
   const gapPx = VIEW_METRICS[view].gapPx;
@@ -118,13 +121,19 @@ const UNMEASURED: Measure = { widthPx: 0, viewportTopPx: 0, viewportHeightPx: 0 
 // layout is worked out from it in render, so a new view or a new list never draws one frame with the
 // old one's layout; the measurement is kept only when it changes the layout, so a scroll inside one
 // window re-renders nothing.
-function useItemLayout(view: AssetView, itemCount: number, listRef: React.RefObject<HTMLElement>, scroller: HTMLElement | undefined): Layout {
+function useItemLayout(
+  shape: { readonly view: AssetView; readonly grid: GridOptions; readonly itemCount: number },
+  listRef: React.RefObject<HTMLElement>,
+  scroller: HTMLElement | undefined,
+): Layout {
+  const { view, itemCount } = shape;
+  const { tileWidthPxMin, pathLine } = shape.grid;
   const compute = useCallback(
     (input: Measure): Layout => {
-      const geometry = itemGeometry(view, input.widthPx);
+      const geometry = itemGeometry(view, input.widthPx, { tileWidthPxMin, pathLine });
       return { geometry, window: itemWindow({ itemCount, geometry, viewportTopPx: input.viewportTopPx, viewportHeightPx: input.viewportHeightPx }) };
     },
-    [view, itemCount],
+    [view, itemCount, tileWidthPxMin, pathLine],
   );
   const [measure, setMeasure] = useState<Measure>(UNMEASURED);
   const layout = useMemo(() => compute(measure), [compute, measure]);
