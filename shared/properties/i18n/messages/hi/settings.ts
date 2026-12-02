@@ -237,6 +237,9 @@ export const messages = {
   'settings.editor.section.code': 'कोड',
   'settings.editor.section.general': 'सामान्य',
   'settings.editor.section.privacy': 'गोपनीयता',
+  'settings.editor.serverStatus.info':
+    'पते के पास एक छोटा बिंदु दिखाता है जिसमें प्रीव्यू की स्थिति होती है, साथ में उसे शुरू करने, रोकने या फिर शुरू करने के विकल्प। बंद होने पर बिंदु केवल तब दिखता है जब प्रीव्यू रुक जाए या शुरू होने में देर लगे।',
+  'settings.editor.serverStatus.label': 'सर्वर की स्थिति दिखाएँ',
   'settings.editor.sound.label': 'इंटरफ़ेस ध्वनियाँ',
   'settings.empty.audits': 'ऑडिट सेट करने के लिए कोई प्रोजेक्ट खोलें।',
   'settings.empty.breakpoints': 'ब्रेकपॉइंट सेट करने के लिए कोई प्रोजेक्ट खोलें।',

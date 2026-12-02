@@ -238,6 +238,9 @@ export const messages = {
   'settings.editor.section.code': 'コード',
   'settings.editor.section.general': '一般',
   'settings.editor.section.privacy': 'プライバシー',
+  'settings.editor.serverStatus.info':
+    'アドレスの横にプレビューの状態を示す小さな点と、開始・停止・再起動のオプションを表示します。オフの場合、点はプレビューが停止したときや起動に時間がかかっているときだけ表示されます。',
+  'settings.editor.serverStatus.label': 'サーバーの状態を表示',
   'settings.editor.sound.label': 'インターフェイスのサウンド',
   'settings.empty.audits': '監査を設定するにはプロジェクトを開いてください。',
   'settings.empty.breakpoints': 'ブレークポイントを設定するにはプロジェクトを開いてください。',

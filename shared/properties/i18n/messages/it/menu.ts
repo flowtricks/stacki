@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': 'Attiva/disattiva schermo intero',
   'menu.view.reload': 'Aggiorna sito',
   'menu.view.reloadAllCode': 'Ricarica Stacki',
+  'menu.view.restartPreview': 'Riavvia anteprima',
   'menu.view.title': 'Vista',
   'menu.view.toggleDevTools': 'Attiva/disattiva strumenti per sviluppatori',
   'menu.view.zoomIn': 'Ingrandisci',

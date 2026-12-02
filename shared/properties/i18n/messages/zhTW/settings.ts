@@ -224,6 +224,8 @@ export const messages = {
   'settings.editor.section.code': '程式碼',
   'settings.editor.section.general': '一般',
   'settings.editor.section.privacy': '隱私權',
+  'settings.editor.serverStatus.info': '在位址旁顯示一個小圓點，指示預覽狀態，並提供啟動、停止或重新啟動選項。關閉後，僅在預覽停止或啟動緩慢時才顯示圓點。',
+  'settings.editor.serverStatus.label': '顯示伺服器狀態',
   'settings.editor.sound.label': '介面音效',
   'settings.empty.audits': '開啟專案以設定其稽核。',
   'settings.empty.breakpoints': '開啟專案以設定其斷點。',

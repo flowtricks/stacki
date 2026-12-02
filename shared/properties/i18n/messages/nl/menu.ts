@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': 'Schakel beeldschermvullend in/uit',
   'menu.view.reload': 'Site vernieuwen',
   'menu.view.reloadAllCode': 'Stacki herladen',
+  'menu.view.restartPreview': 'Voorbeeld opnieuw starten',
   'menu.view.title': 'Weergave',
   'menu.view.toggleDevTools': 'Schakel ontwikkelaarstools in/uit',
   'menu.view.zoomIn': 'Zoom in',

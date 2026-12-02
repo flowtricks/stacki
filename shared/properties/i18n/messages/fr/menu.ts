@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': 'Plein écran',
   'menu.view.reload': 'Actualiser le site',
   'menu.view.reloadAllCode': 'Recharger Stacki',
+  'menu.view.restartPreview': 'Relancer l’aperçu',
   'menu.view.title': 'Affichage',
   'menu.view.toggleDevTools': 'Afficher ou masquer les outils de développement',
   'menu.view.zoomIn': 'Zoom avant',

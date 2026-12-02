@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': '切换全屏',
   'menu.view.reload': '刷新网站',
   'menu.view.reloadAllCode': '重新加载 Stacki',
+  'menu.view.restartPreview': '重新启动预览',
   'menu.view.title': '显示',
   'menu.view.toggleDevTools': '切换开发者工具',
   'menu.view.zoomIn': '放大',

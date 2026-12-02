@@ -272,6 +272,9 @@ export const messages = {
   'settings.editor.section.code': 'Код',
   'settings.editor.section.general': 'Общие',
   'settings.editor.section.privacy': 'Конфиденциальность',
+  'settings.editor.serverStatus.info':
+    'Показывает рядом с адресом маленькую точку с состоянием предпросмотра и параметры запуска, остановки и перезапуска. Если выключено, точка появляется только когда предпросмотр остановился или долго запускается.',
+  'settings.editor.serverStatus.label': 'Показывать состояние сервера',
   'settings.editor.sound.label': 'Звуки интерфейса',
   'settings.empty.audits': 'Откройте проект, чтобы настроить его проверки.',
   'settings.empty.breakpoints': 'Откройте проект, чтобы задать его брейкпоинты.',

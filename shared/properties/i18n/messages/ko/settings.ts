@@ -233,6 +233,9 @@ export const messages = {
   'settings.editor.section.code': '코드',
   'settings.editor.section.general': '일반',
   'settings.editor.section.privacy': '개인정보',
+  'settings.editor.serverStatus.info':
+    '주소 옆에 미리보기 상태를 보여 주는 작은 점과 시작, 중지, 다시 시작 옵션을 표시합니다. 끄면 미리보기가 중지되거나 시작이 느릴 때만 점이 나타납니다.',
+  'settings.editor.serverStatus.label': '서버 상태 표시',
   'settings.editor.sound.label': '인터페이스 효과음',
   'settings.empty.audits': '검사를 구성하려면 프로젝트를 여세요.',
   'settings.empty.breakpoints': '브레이크포인트를 설정하려면 프로젝트를 여세요.',

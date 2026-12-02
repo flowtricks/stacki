@@ -239,6 +239,9 @@ export const messages = {
   'settings.editor.section.code': 'Código',
   'settings.editor.section.general': 'Geral',
   'settings.editor.section.privacy': 'Privacidade',
+  'settings.editor.serverStatus.info':
+    'Mostra um pequeno ponto ao lado do endereço com o estado da pré-visualização e opções para iniciá-la, pará-la ou reiniciá-la. Sem isto, o ponto só aparece quando a pré-visualização para ou demora a iniciar.',
+  'settings.editor.serverStatus.label': 'Mostrar status do servidor',
   'settings.editor.sound.label': 'Sons da interface',
   'settings.empty.audits': 'Abra um projeto para configurar suas auditorias.',
   'settings.empty.breakpoints': 'Abra um projeto para configurar seus breakpoints.',

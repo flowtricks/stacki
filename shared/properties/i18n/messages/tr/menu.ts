@@ -30,6 +30,7 @@ export const messages = {
   'menu.view.fullScreen': 'Tam Ekranı Aç/Kapat',
   'menu.view.reload': 'Siteyi Yenile',
   'menu.view.reloadAllCode': 'Stacki’yi Yeniden Yükle',
+  'menu.view.restartPreview': 'Önizlemeyi Yeniden Başlat',
   'menu.view.title': 'Görünüm',
   'menu.view.toggleDevTools': 'Geliştirici Araçlarını Aç/Kapat',
   'menu.view.zoomIn': 'Yakınlaştır',

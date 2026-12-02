@@ -237,6 +237,9 @@ export const messages = {
   'settings.editor.section.code': 'Kod',
   'settings.editor.section.general': 'Genel',
   'settings.editor.section.privacy': 'Gizlilik',
+  'settings.editor.serverStatus.info':
+    'Adresin yanında önizlemenin durumunu gösteren küçük bir nokta ile önizlemeyi başlatma, durdurma veya yeniden başlatma seçeneklerini gösterir. Kapalıyken nokta yalnızca önizleme durduğunda veya geç başladığında görünür.',
+  'settings.editor.serverStatus.label': 'Sunucu durumunu göster',
   'settings.editor.sound.label': 'Arayüz sesleri',
   'settings.empty.audits': 'Denetimlerini yapılandırmak için bir proje açın.',
   'settings.empty.breakpoints': 'Kesme noktalarını ayarlamak için bir proje açın.',
