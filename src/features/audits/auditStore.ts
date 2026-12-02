@@ -6,7 +6,8 @@ import { ignoreReasons } from '../../../shared/properties/auditIgnoreList';
 import { useSyncExternalStore } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { AuditFinding } from '../../../shared/page/auditFindings';
-import { EMPTY_AUDIT_IGNORES, type AuditFile } from '../../../shared/properties/auditIgnores';
+import { EMPTY_AUDIT_IGNORES } from '../../../shared/properties/auditIgnores';
+import { configuredFindings } from './configuredFindings';
 import type { Described } from '../../../shared/properties/i18n/messageRef';
 import type { AuditProgress, AuditReport } from './auditRunner';
 import { parseAuditScope, type AuditScope } from './auditScope';
@@ -158,15 +159,4 @@ export function allFindings(
 ): readonly AuditFinding[] {
   const measured = configuredFindings(current.performance?.findings ?? [], current.ignores.value);
   return [...(current.report?.findings ?? []), ...measured];
-}
-
-/** The project's settings over findings: checks turned off are dropped, re-prioritised ones carry their priority. */
-export function configuredFindings(findings: readonly AuditFinding[], settings: Pick<AuditFile, 'checks'>): readonly AuditFinding[] {
-  const kept = findings.filter((finding) => settings.checks[finding.check]?.enabled !== false);
-  const out = kept.map((finding) => {
-    const priority = settings.checks[finding.check]?.priority;
-    return priority === undefined ? finding : { ...finding, priority };
-  });
-  assert(out.length <= findings.length, 'configuredFindings: never adds a finding');
-  return out;
 }

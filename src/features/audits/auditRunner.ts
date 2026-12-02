@@ -13,7 +13,7 @@ import type { Result } from '../../../shared/core/result';
 import { AUDIT_LIMITS, uniqueFindings, type AuditFinding } from '../../../shared/page/auditFindings';
 import { auditRenderedPage, sameRoute, type RenderedElement, type RenderedLink, type RenderedOptions } from '../../../shared/page/auditRendered';
 import { copyHolding } from './copyHolding';
-import { configuredFindings } from './auditStore';
+import { configuredFindings } from './configuredFindings';
 import { instanceLinkFindings, LINK_HOPS_MAX, type LinkFacts } from '../../../shared/page/auditLinks';
 import {
   SITE_FILE_ENDPOINTS,
