@@ -1,8 +1,9 @@
 // Goal: in a real browser, a code editor's keyword chips draw their value's own Central icon at chip
-// size (display none, block, flex and grid; pointer-events auto and none), a keyword with no icon of
-// its own draws the neutral dots, and the chip's picker (the Style panel's own control in the chip
-// popover) draws the same icon for the same value: pointer-events' segments, and the rows of
-// display's menu. Fills mark the chips, never a border, and a chip is a Tab stop.
+// size (display none, block, flex and grid; pointer-events auto and none; every object-fit value;
+// overflow: auto; outline-style: none), a keyword with no icon of its own draws the neutral dots, and
+// the chip's picker (the Style panel's own control in the chip popover) draws the same icon for the
+// same value: pointer-events' segments, the rows of display's menu, object-fit's list and overflow's
+// bar. Fills mark the chips, never a border, and a chip is a Tab stop.
 //
 //   node test/renderer/style/keywordChipIconsChromium.test.js
 //   KEYWORD_CHIP_SHOTS=/absolute/directory node test/renderer/style/keywordChipIconsChromium.test.js
@@ -10,7 +11,9 @@
 // Method: run under the Electron binary, because only Chromium lays out and paints the chips. A
 // harness bundles the app's styles and the real CodeMirror extension (codeChipsExtension.ts) over a
 // fixture stylesheet, and the real KeywordChipControl for display and pointer-events inside the
-// chip's LayerPopover, one at a time as a chip opens them. The window is hidden (offscreen, never shown), runs with a mock keychain and a
+// chip's LayerPopover, one at a time as a chip opens them. A second editor runs the real useCodeChips
+// (the variable catalog stubbed empty), so pressing its object-fit and overflow chips opens the very
+// popover the app opens. The window is hidden (offscreen, never shown), runs with a mock keychain and a
 // throwaway profile directory, and is closed at the end. The probe reads each chip's icon name, box
 // and border, opens display's menu with a click, and reads its rows. With KEYWORD_CHIP_SHOTS set it
 // also writes PNGs of the editor and the pickers there. Fixtures only: nothing touches a project.
@@ -31,7 +34,17 @@ const FIXTURE_CSS = [
   '.button { pointer-events: auto; }',
   '.overlay { pointer-events: none; }',
   '.label { white-space: nowrap; }',
+  '.photo { object-fit: fill; }',
+  '.photo { object-fit: contain; }',
+  '.photo { object-fit: cover; }',
+  '.photo { object-fit: none; }',
+  '.photo { object-fit: scale-down; }',
+  '.list { overflow: auto; }',
+  '.link { outline-style: none; }',
 ].join('\n');
+
+// The editor whose chips open the app's own popovers: one object-fit and one overflow declaration.
+const POPOVER_CSS = ['.photo { object-fit: cover; }', '.list { overflow: auto; }'].join('\n');
 
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
@@ -46,6 +59,7 @@ import { codeChipsExtension } from ${JSON.stringify(repoPath('src/features/style
 import { KeywordChipControl } from ${JSON.stringify(repoPath('src/features/style/codeChips/KeywordChipControl.tsx'))};
 import LayerPopover from ${JSON.stringify(repoPath('src/features/style/LayerPopover.tsx'))};
 import { ENGLISH_TRANSLATE } from ${JSON.stringify(repoPath('shared/properties/i18n/englishTranslator.ts'))};
+import { useCodeChips } from ${JSON.stringify(repoPath('src/features/style/codeChips/CodeChips.tsx'))};
 
 const noop = () => {};
 window.opened = [];
@@ -67,6 +81,23 @@ window.showPicker = (property) => {
     React.createElement(LayerPopover, { key: property, anchorEl: document.getElementById('display-anchor'), span: { left: 480, width: 340 }, onClose: noop, ariaLabel: property },
       React.createElement('div', { className: 'code-chip-keywords', id }, React.createElement(KeywordChipControl, { property, value: 'none', onCommit: noop }))),
   );
+};
+// The app's own chip popovers: useCodeChips' extension and overlay, as a code editor mounts them.
+function PopoverEditor() {
+  const chips = useCodeChips('stylesheet');
+  const parent = React.useRef(null);
+  React.useEffect(() => {
+    const view = new EditorView({ parent: parent.current, state: EditorState.create({ doc: ${JSON.stringify(POPOVER_CSS)}, extensions: [css(), chips.extension] }) });
+    return () => view.destroy();
+  }, []);
+  return React.createElement(React.Fragment, {}, React.createElement('div', { ref: parent }), chips.overlay);
+}
+window.mountPopovers = () => {
+  // The first harness's pickers are portaled to <body>: unmount them, so only the app's popover is read.
+  window.root.unmount();
+  document.getElementById('host').innerHTML =
+    '<div id="popover-editor" class="code-editor" style="position:fixed;left:16px;top:16px;width:420px;font:13px/1.6 var(--font-family-mono, monospace);color:var(--color-text-primary)"></div>';
+  createRoot(document.getElementById('popover-editor')).render(React.createElement(PopoverEditor));
 };
 window.until = (condition, framesMax = 300) =>
   new Promise((resolve) => {
@@ -91,7 +122,7 @@ const borderOf = (element) => {
 const iconOf = (element) => element.querySelector('[data-central-icon]')?.getAttribute('data-central-icon');
 window.steps = {
   async chips() {
-    const drawn = await window.until(() => document.querySelectorAll('[data-code-chip="keyword"]').length >= 9);
+    const drawn = await window.until(() => document.querySelectorAll('[data-code-chip="keyword"]').length >= 16);
     if (!drawn) { return { drawn: false }; }
     const chips = [...document.querySelectorAll('[data-code-chip="keyword"]')].map((chip) => {
       const box = chip.getBoundingClientRect();
@@ -118,6 +149,26 @@ window.steps = {
     await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
     const rows = [...document.querySelectorAll('#display-picker .embed-editor_display-menu-item')].map((row) => ({ text: row.textContent, icon: iconOf(row) }));
     return { open: true, rows };
+  },
+  // Press a chip of the popover editor from the keyboard and read what its popover draws.
+  async pressChip(property) {
+    for (const element of document.querySelectorAll('.embed-editor_layer-popover, [role="dialog"]')) {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await window.until(() => document.querySelectorAll('.code-chip-keywords').length === 0, 60);
+    const chips = await window.until(() => document.querySelectorAll('#popover-editor [data-code-chip="keyword"]').length >= 2);
+    if (!chips) { return { open: false, reason: 'no chips' }; }
+    const chip = [...document.querySelectorAll('#popover-editor [data-code-chip="keyword"]')].find((element) => element.title.includes('(' + property + ':'));
+    chip.focus();
+    chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const open = await window.until(() => document.querySelector('.code-chip-keywords .menu-row, .code-chip-keywords .embed-editor_display-seg'));
+    if (!open) { return { open: false, reason: 'no popover' }; }
+    await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+    const rows = [...document.querySelectorAll('.code-chip-keywords .menu-row')].map((row) => ({ text: row.textContent, icon: iconOf(row), selected: row.getAttribute('aria-selected') === 'true' }));
+    const segments = [...document.querySelectorAll('.code-chip-keywords .embed-editor_display-seg')].map((segment) => ({ icon: iconOf(segment), label: segment.getAttribute('aria-label'), text: segment.textContent }));
+    const box = document.querySelector('.code-chip-keywords').getBoundingClientRect();
+    return { open: true, rows, segments, box: { x: Math.floor(box.left) - 12, y: Math.floor(box.top) - 12, width: Math.ceil(box.width) + 24, height: Math.ceil(box.height) + 24 } };
   },
   focusFirstChip() {
     const chip = document.querySelector('[data-code-chip="keyword"]');
@@ -160,17 +211,22 @@ app.whenReady().then(async () => {
     const image = await win.webContents.capturePage(rect);
     fs.writeFileSync(path.join(SHOTS, name), image.toPNG());
   };
-  const output = { chips: undefined, events: undefined, menu: undefined, keyboard: undefined, error: undefined };
+  const output = { chips: undefined, events: undefined, menu: undefined, keyboard: undefined, fit: undefined, overflow: undefined, error: undefined };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     await host('window.mount()');
     output.chips = await host('window.steps.chips()');
-    await shoot('code-editor-chips.png', { x: 0, y: 0, width: 460, height: 260 });
+    await shoot('code-editor-chips.png', { x: 0, y: 0, width: 460, height: 400 });
     output.events = await host('window.steps.events()');
     await shoot('pointer-events-picker.png', { x: 470, y: 0, width: 370, height: 110 });
     output.menu = await host('window.steps.openDisplayMenu()');
     await shoot('display-picker-menu.png', { x: 470, y: 0, width: 370, height: 420 });
     output.keyboard = await host('window.steps.focusFirstChip()');
+    await host('window.mountPopovers()');
+    output.fit = await host('window.steps.pressChip("object-fit")');
+    if (output.fit && output.fit.open) { await shoot('object-fit-chip-picker.png', output.fit.box); }
+    output.overflow = await host('window.steps.pressChip("overflow")');
+    if (output.overflow && output.overflow.open) { await shoot('overflow-chip-picker.png', output.overflow.box); }
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
@@ -187,6 +243,13 @@ const EXPECTED_CHIPS = [
   ['cursorClick', 'Clickable (pointer-events: auto)'],
   ['block', 'Clicks pass through (pointer-events: none)'],
   ['more', 'No wrap (white-space: nowrap)'],
+  ['arrowsShow', 'Stretch to fill the box (object-fit: fill)'],
+  ['minimize', 'Fit inside the box (object-fit: contain)'],
+  ['crop', 'Fill the box and crop (object-fit: cover)'],
+  ['squarePlaceholder', 'Original size (object-fit: none)'],
+  ['downsize', 'Shrink only if too big (object-fit: scale-down)'],
+  ['mouseScrollDown', 'Scroll only when needed (overflow: auto)'],
+  ['close', 'No outline (outline-style: none)'],
 ];
 
 function check(output) {
@@ -237,6 +300,22 @@ function check(output) {
       rowIcons.Contents === 'placeholder',
     output.menu?.rows,
   );
+  expect('object-fit’s chip opens its list', output.fit?.open === true, output.fit);
+  expect(
+    'object-fit’s list draws the chips’ icons, the current value checked',
+    JSON.stringify((output.fit?.rows ?? []).map((row) => [row.text, row.icon, row.selected])) ===
+      JSON.stringify([
+        ['Fill', 'arrowsShow', false],
+        ['Contain', 'minimize', false],
+        ['Cover', 'crop', true],
+        ['None', 'squarePlaceholder', false],
+        ['Scale Down', 'downsize', false],
+      ]),
+    output.fit?.rows,
+  );
+  expect('overflow’s chip opens its bar', output.overflow?.open === true, output.overflow);
+  const auto = (output.overflow?.segments ?? []).find((segment) => segment.label === 'Auto');
+  expect('overflow’s Auto segment draws the chip’s icon, not a word', auto?.icon === 'mouseScrollDown' && auto.text === '', output.overflow?.segments);
   expect('Enter on a focused chip opens it', output.keyboard?.focused === true && output.keyboard.opened[0] === 'display', output.keyboard);
   return failures;
 }
