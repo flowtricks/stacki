@@ -1,111 +1,59 @@
-// One field of the agent form (AgentForm.tsx): its label, and the control beneath. A field that needs explaining keeps
-// the explanation in one tooltip on the label's own text, never an (i) beside it and never a paragraph: the tip shows
-// after the pointer rests on the label, and at once when the keyboard moves into the field (not on a click, which
-// would cover the control being typed in). The text is also the control's description, for a screen reader.
-import { useId, useRef, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+// One field of the agent dialog (AgentDialog.tsx): its label, an (i) after it when it needs explaining, and the control
+// beneath. The label is plain text; the explanation lives in the (i)'s tooltip (InfoHint: hover or keyboard focus, named
+// "More about <label>"), never in a paragraph, and is also the control's description for a screen reader.
+import { useId, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
-import FittedTooltip from '../../ui/FittedTooltip';
-import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from '../../ui/delayedTooltip';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import InfoHint from '../../ui/InfoHint';
 
 export function AgentFormField(props: {
   /** The control's id, which the label names. */
   readonly id: string;
   readonly label: string;
-  /** The explanation, in the label's tooltip. */
+  /** A mark before the label's text: the provider a field is for. */
+  readonly icon?: ReactNode;
+  /** The explanation, in the (i)'s tooltip. */
   readonly tip?: string | undefined;
-  /** A mark after the label: the provider a field is for. */
-  readonly mark?: ReactNode;
+  /** Something after the label and its (i): the Claude only chip. */
+  readonly after?: ReactNode;
   /** The field was refused: its control takes the error look (a fill, not a border). */
   readonly invalid: boolean;
   /** The control, given the id of the explanation to describe itself by. */
   readonly children: (describedBy: string | undefined) => ReactNode;
 }) {
   assert(props.label.length > 0, 'AgentFormField: a field has a label');
-  const labelTip = useLabelTip(props.tip);
+  assert(props.tip === undefined || props.tip.length > 0, 'AgentFormField: an explanation is not empty');
+  const translate = useTranslate();
+  const tipId = useId();
   return (
-    <div className="agents-field" data-invalid={props.invalid ? '' : undefined} {...labelTip.fieldHandlers}>
+    <div className="agents-field" data-invalid={props.invalid ? '' : undefined}>
       <span className="agents-field-label">
-        <label ref={labelTip.labelRef} htmlFor={props.id} {...labelTip.labelProps}>
+        <label htmlFor={props.id}>
+          {props.icon}
           {props.label}
         </label>
-        {props.mark}
+        {props.tip !== undefined && <InfoHint text={props.tip} label={translate('settings.agents.form.moreAbout', { label: props.label })} />}
+        {props.after}
       </span>
-      {props.children(labelTip.describedBy)}
-      {labelTip.layer}
+      {props.children(props.tip === undefined ? undefined : tipId)}
+      {props.tip !== undefined && (
+        <span id={tipId} className="info-hint-text">
+          {props.tip}
+        </span>
+      )}
     </div>
   );
 }
 
-/** A heading over a group of fields, with its explanation as a tooltip on its text, as a field's label has. */
+/** A heading over a group of fields, with its (i), as a field's label has. */
 export function AgentFormHeading(props: { readonly id: string; readonly label: string; readonly tip: string }) {
-  const labelTip = useLabelTip(props.tip);
+  const translate = useTranslate();
   return (
     <span className="agents-field-label">
-      <span id={props.id} ref={labelTip.labelRef} className="agents-heading" tabIndex={0} {...labelTip.labelProps} {...labelTip.fieldHandlers}>
+      <span id={props.id} className="agents-heading">
         {props.label}
       </span>
-      {labelTip.layer}
+      <InfoHint text={props.tip} label={translate('settings.agents.form.moreAbout', { label: props.label })} />
     </span>
   );
-}
-
-// The tooltip of a label: hover on the label, keyboard focus arriving in the field, hidden on typing and on leaving.
-function useLabelTip(text: string | undefined) {
-  assert(text === undefined || text.length > 0, 'useLabelTip: an explanation is not empty');
-  const tipId = useId();
-  const tip = useDelayedPlacement(measureLabel);
-  const labelRef = useRef<HTMLElement & HTMLLabelElement>(null);
-  const pointer = useRef(false);
-  const inside = (event: FocusEvent<HTMLElement>): boolean => event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget);
-  if (text === undefined) {
-    return { labelRef, labelProps: {}, fieldHandlers: {}, describedBy: undefined, layer: undefined };
-  }
-  return {
-    labelRef,
-    labelProps: {
-      className: 'agents-field-tip',
-      onMouseEnter: (event: MouseEvent<HTMLElement>) => tip.show(event.currentTarget),
-      onMouseLeave: tip.hide,
-    },
-    fieldHandlers: {
-      onPointerDown: () => {
-        pointer.current = true;
-      },
-      onFocus: (event: FocusEvent<HTMLElement>) => {
-        const fromPointer = pointer.current;
-        pointer.current = false;
-        // Focus moving between parts of one field (a chip's remove, the box) is not arriving at the field.
-        if (fromPointer || inside(event) || labelRef.current === null) {
-          return;
-        }
-        tip.showNow(labelRef.current);
-      },
-      onBlur: (event: FocusEvent<HTMLElement>) => {
-        if (!inside(event)) {
-          tip.hide();
-        }
-      },
-      onInput: tip.hide,
-    },
-    describedBy: tipId,
-    layer: (
-      <>
-        <span id={tipId} className="info-hint-text">
-          {text}
-        </span>
-        {tip.value !== undefined &&
-          createPortal(
-            <FittedTooltip className="settings-info-tip" preferred="above" role="tooltip" hidden anchor={tip.value}>
-              {text}
-            </FittedTooltip>,
-            tooltipHost(labelRef.current ?? undefined),
-          )}
-      </>
-    ),
-  };
-}
-
-function measureLabel(element: HTMLElement): TooltipAnchor {
-  return tooltipAnchor(element.getBoundingClientRect());
 }

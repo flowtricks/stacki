@@ -19,13 +19,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Bu, bir ajanın listeleyebileceğinden fazla araç.',
   'settings.agents.form.cancel': 'İptal',
   'settings.agents.form.claudeModel': 'Claude modeli',
-  'settings.agents.form.claudeOnly': 'Yalnızca Claude için',
+  'settings.agents.form.claudeOnly': 'Yalnızca Claude',
+  'settings.agents.form.claudeOnlyTip': 'Bu listeyi yalnızca Claude okur. Bir Codex ajanı, Codex oturumunun izin verdiği araçlarla çalışır.',
   'settings.agents.form.codexModel': 'Codex modeli',
   'settings.agents.form.create': 'Ajan oluştur',
   'settings.agents.form.description': 'Ne zaman kullanılır',
   'settings.agents.form.descriptionHint':
     'Claude ajanı ne zaman çağıracağına bunu okuyarak karar verir, Codex da öyle. İşi anlatan tek bir satır yaz, örneğin “Değişen kodu hatalara karşı inceler”.',
   'settings.agents.form.descriptionPlaceholder': 'Değişen kodu hatalara karşı inceler',
+  'settings.agents.form.discard.body': 'Bu ajanda yaptığınız değişiklikler kaydedilmedi.',
+  'settings.agents.form.discard.confirm': 'Değişiklikleri at',
+  'settings.agents.form.discard.keep': 'Düzenlemeye devam et',
+  'settings.agents.form.discard.title': 'Değişiklikleriniz atılsın mı?',
   'settings.agents.form.editTitle': '{name} düzenle',
   'settings.agents.form.instructions': 'Yönergeler',
   'settings.agents.form.intro': 'Stacki bu alanlardan Claude için bir dosya ve Codex için bir dosya yazar, böylece iki ajan da aynı kalır.',
@@ -35,6 +40,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Varsayılan',
   'settings.agents.form.modelHint':
     'Bu ajanı hangi modelin çalıştıracağı. Her CLI modellerini farklı adlandırır, bu yüzden her birinin kendi alanı var. Varsayılan, sohbetin kendi modelini kullanır.',
+  'settings.agents.form.moreAbout': '{label} hakkında daha fazla bilgi',
   'settings.agents.form.name': 'Ad',
   'settings.agents.form.nameHint': 'Küçük harfler, rakamlar ve tireler. Aynı zamanda iki dosyanın da adıdır.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

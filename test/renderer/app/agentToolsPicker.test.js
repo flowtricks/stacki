@@ -37,6 +37,13 @@ for (const name of ['document', 'navigator', 'HTMLElement', 'Element', 'Node', '
   global[name] = dom.window[name];
 }
 global.IS_REACT_ACT_ENVIRONMENT = true;
+// The jsdom window has no modal dialogs: the agent dialog's <dialog> opens and closes by its attribute.
+window.HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+window.HTMLDialogElement.prototype.close = function close() {
+  this.removeAttribute('open');
+};
 
 const digest = 'a'.repeat(64);
 const pairedFields = {
@@ -114,9 +121,12 @@ test('the picker: empty means default tools, keyboard choice, presets, typed too
   await mount();
   await act(async () => button('New agent').click());
   await settle();
-  const form = document.querySelector('form.agents-form');
+  const form = document.querySelector('form.agents-dialog-form');
   assert.ok(form, 'the form opens');
-  assert.equal(form.querySelectorAll('.settings-info').length, 0, 'no (i) mark beside any label');
+  const dialog = form.closest('[role="dialog"], dialog');
+  assert.ok(dialog, 'New agent opens as a modal dialog, not under the list');
+  assert.equal(dialog.getAttribute('aria-label'), 'New agent', 'the dialog is named by its title');
+  assert.equal(document.querySelector('.agents-settings form') ?? undefined, undefined, 'the side panel holds no form');
   assert.equal(box().getAttribute('placeholder'), 'Default tools', 'an empty selection says it means the default tools');
   assert.match(document.getElementById(box().getAttribute('aria-describedby')).textContent, /Leave it empty to give it Claude’s default tools/);
   assert.equal(box().getAttribute('aria-expanded'), 'false');
@@ -215,6 +225,29 @@ test('the picker: empty means default tools, keyboard choice, presets, typed too
   await unmount();
 });
 
+test('the dialog closes on Escape and Cancel when nothing was edited, and asks first when something was', async () => {
+  await mount();
+  const opener = button('New agent');
+  await act(async () => opener.click());
+  await settle();
+  const escape = () => act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+  await escape();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+  assert.equal(document.querySelector('form.agents-dialog-form') ?? undefined, undefined, 'Escape closes an untouched dialog');
+
+  await act(async () => button('New agent').click());
+  await settle();
+  await setValue(document.querySelector('form.agents-dialog-form input[type="text"]'), 'half-typed');
+  // No confirm host is mounted here, so the discard question answers "keep editing": the dialog must stay.
+  await escape();
+  await settle();
+  assert.ok(document.querySelector('form.agents-dialog-form'), 'Escape after an edit asks before discarding');
+  await act(async () => button('Cancel').click());
+  await settle();
+  assert.ok(document.querySelector('form.agents-dialog-form'), 'so does Cancel');
+  await unmount();
+});
+
 test('editing an existing agent shows its stored tools as chips, unknown names kept', async () => {
   listing = {
     agents: [],
@@ -226,7 +259,7 @@ test('editing an existing agent shows its stored tools as chips, unknown names k
   await settle();
   assert.deepEqual(chips(), ['Read', 'Task', 'LegacyTool', 'mcp__github__get_issue'], 'every stored tool is a chip, as spelled');
   const before = saves.length;
-  await act(async () => document.querySelector('form.agents-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+  await act(async () => document.querySelector('form.agents-dialog-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
   await settle();
   assert.equal(saves.length, before + 1);
   assert.deepEqual(saves.at(-1).fields.tools, pairedFields.tools, 'saving unchanged writes the same tools back');

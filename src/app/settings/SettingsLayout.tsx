@@ -15,7 +15,6 @@ import { CheckIcon } from '../../ui/Icons';
 import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import InfoHint from '../../ui/InfoHint';
-import TipAnchor from '../../ui/TipAnchor';
 
 /** How long "Saved" stays after a save: long enough to read, short enough to stay quiet. */
 const SAVED_SHOWN_MS = 1600;
@@ -79,30 +78,14 @@ function SaveIndicator(props: { readonly state: SaveIndicatorState }) {
 }
 
 /** A section: its heading, with an (i) when `info` explains what the section holds, an `action` (its Add button) at the end of the heading, then its rows. */
-export function SettingsSection(props: {
-  readonly title: string;
-  readonly info?: string;
-  /** The explanation as a tooltip on the title itself, for a section that keeps no (i) mark. */
-  readonly titleTip?: string;
-  readonly action?: ReactNode;
-  readonly children: ReactNode;
-}) {
+export function SettingsSection(props: { readonly title: string; readonly info?: string; readonly action?: ReactNode; readonly children: ReactNode }) {
   const id = useId();
-  assert(props.info === undefined || props.titleTip === undefined, 'SettingsSection: one explanation, as an (i) or on the title');
   return (
     <section className="app-settings-section" aria-labelledby={id}>
       <header className="app-settings-section-header">
         {/* The (i) sits beside the heading, not inside it, so the section's accessible name stays its title. */}
         <div className="app-settings-section-title">
-          {props.titleTip === undefined ? (
-            <h4 id={id}>{props.title}</h4>
-          ) : (
-            <TipAnchor text={props.titleTip}>
-              <h4 id={id} className="app-settings-section-tip">
-                {props.title}
-              </h4>
-            </TipAnchor>
-          )}
+          <h4 id={id}>{props.title}</h4>
           {props.info !== undefined && <InfoHint text={props.info} />}
         </div>
         {props.action !== undefined && <div className="app-settings-section-action">{props.action}</div>}

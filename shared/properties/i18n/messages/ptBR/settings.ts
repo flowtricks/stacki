@@ -19,13 +19,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'São mais ferramentas do que um agente pode listar.',
   'settings.agents.form.cancel': 'Cancelar',
   'settings.agents.form.claudeModel': 'Modelo do Claude',
-  'settings.agents.form.claudeOnly': 'Somente para o Claude',
+  'settings.agents.form.claudeOnly': 'Somente Claude',
+  'settings.agents.form.claudeOnlyTip': 'Somente o Claude lê esta lista. Um agente do Codex trabalha com as ferramentas que a sessão do Codex permite.',
   'settings.agents.form.codexModel': 'Modelo do Codex',
   'settings.agents.form.create': 'Criar agente',
   'settings.agents.form.description': 'Quando usar',
   'settings.agents.form.descriptionHint':
     'O Claude usa isso para decidir quando chamar o agente, e o Codex também. Escreva uma linha sobre a tarefa, como “Revisa o código alterado em busca de erros”.',
   'settings.agents.form.descriptionPlaceholder': 'Revisa o código alterado em busca de erros',
+  'settings.agents.form.discard.body': 'As alterações que você fez neste agente não foram salvas.',
+  'settings.agents.form.discard.confirm': 'Descartar alterações',
+  'settings.agents.form.discard.keep': 'Continuar editando',
+  'settings.agents.form.discard.title': 'Descartar suas alterações?',
   'settings.agents.form.editTitle': 'Editar {name}',
   'settings.agents.form.instructions': 'Instruções',
   'settings.agents.form.intro':
@@ -36,6 +41,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Padrão',
   'settings.agents.form.modelHint':
     'Qual modelo executa este agente. Cada CLI dá nomes diferentes aos modelos, então cada uma tem o próprio campo. Padrão usa o modelo do próprio chat.',
+  'settings.agents.form.moreAbout': 'Mais sobre {label}',
   'settings.agents.form.name': 'Nome',
   'settings.agents.form.nameHint': 'Letras minúsculas, dígitos e hifens. É também o nome dos dois arquivos.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

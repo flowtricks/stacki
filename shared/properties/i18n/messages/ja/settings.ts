@@ -20,12 +20,17 @@ export const messages = {
   'settings.agents.form.cancel': 'キャンセル',
   'settings.agents.form.claudeModel': 'Claude モデル',
   'settings.agents.form.claudeOnly': 'Claude のみ',
+  'settings.agents.form.claudeOnlyTip': 'このリストを読むのは Claude だけです。Codex エージェントは、Codex セッションが許可するツールで動作します。',
   'settings.agents.form.codexModel': 'Codex モデル',
   'settings.agents.form.create': 'エージェントを作成',
   'settings.agents.form.description': '使用するタイミング',
   'settings.agents.form.descriptionHint':
     'Claude はこの説明を見てエージェントを呼び出すタイミングを決めます。Codex も同じです。仕事内容を 1 行で書いてください。例：「変更されたコードのバグを確認する」。',
   'settings.agents.form.descriptionPlaceholder': '変更されたコードのバグを確認する',
+  'settings.agents.form.discard.body': 'このエージェントに加えた変更は保存されていません。',
+  'settings.agents.form.discard.confirm': '変更を破棄',
+  'settings.agents.form.discard.keep': '編集を続ける',
+  'settings.agents.form.discard.title': '変更を破棄しますか？',
   'settings.agents.form.editTitle': '{name} を編集',
   'settings.agents.form.instructions': '指示',
   'settings.agents.form.intro':
@@ -36,6 +41,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'デフォルト',
   'settings.agents.form.modelHint':
     'このエージェントを実行するモデルです。CLI ごとにモデルの名前が違うため、それぞれ専用の欄があります。デフォルトはチャット自体のモデルを使います。',
+  'settings.agents.form.moreAbout': '{label} の詳細',
   'settings.agents.form.name': '名前',
   'settings.agents.form.nameHint': '小文字の英字、数字、ハイフン。両方のファイル名にもなります。',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

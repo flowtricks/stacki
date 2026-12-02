@@ -1,5 +1,5 @@
 // Goal: Settings → Agents never appends a paragraph. A failed listing, a failed write, a cut-short listing and a refused form are
-// toasts; the form's explanations are tooltips on its labels' text, with their text as the control's description (no (i) marks); a refused field takes the error look
+// toasts; the agent dialog's explanations are (i) tips after its labels, named "More about <label>", with their text also the control's description; a refused field takes the error look
 // (aria-invalid and a filled background, never a border) and says why once, as a toast, when the form is submitted.
 // Negative space: a form that has not been submitted, and a listing that is complete, say nothing.
 // Method: bundle the real AgentsSettings with the toast capture injected, mount it in jsdom over a fake `window.avb` that serves
@@ -34,6 +34,13 @@ for (const name of ['document', 'navigator', 'HTMLElement', 'Element', 'Node', '
   global[name] = dom.window[name];
 }
 global.IS_REACT_ACT_ENVIRONMENT = true;
+// The jsdom window has no modal dialogs: the agent dialog's <dialog> opens and closes by its attribute.
+window.HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+window.HTMLDialogElement.prototype.close = function close() {
+  this.removeAttribute('open');
+};
 
 let listing = { agents: [], paired: [], truncated: false };
 let listFails = false;
@@ -110,7 +117,7 @@ test('the form explains itself in tips, refuses a field with the error look and 
   await mount();
   await act(async () => newAgent().click());
   await settle();
-  const form = document.querySelector('form.agents-form');
+  const form = document.querySelector('form.agents-dialog-form');
   assert.ok(form, 'the form opens');
   const tips = [...document.querySelectorAll('.info-hint-text')].map((item) => item.textContent);
   assert.ok(
@@ -121,8 +128,10 @@ test('the form explains itself in tips, refuses a field with the error look and 
     tips.some((text) => /also the name of both files\./.test(text)),
     'a field hint is a tip on its label',
   );
-  assert.equal(form.querySelectorAll('.settings-info').length, 0, 'no (i) mark beside any label');
-  assert.equal(document.querySelectorAll('.app-settings-section .settings-info').length, 1, 'only the Agents list keeps its (i): the form has none');
+  const marks = [...form.querySelectorAll('.settings-info')].map((item) => item.getAttribute('aria-label'));
+  for (const label of ['More about Name', 'More about When to use it', 'More about Tools', 'More about Model']) {
+    assert.ok(marks.includes(label), `an (i) named ${label}`);
+  }
   const nameInput = form.querySelector('input[type="text"]');
   const described = document.getElementById(nameInput.getAttribute('aria-describedby'));
   assert.match(described.textContent, /also the name of both files/, 'the label tip is the control’s description');

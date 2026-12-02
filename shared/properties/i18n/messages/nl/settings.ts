@@ -19,13 +19,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'Dat zijn meer tools dan een agent kan opsommen.',
   'settings.agents.form.cancel': 'Annuleren',
   'settings.agents.form.claudeModel': 'Claude-model',
-  'settings.agents.form.claudeOnly': 'Alleen voor Claude',
+  'settings.agents.form.claudeOnly': 'Alleen Claude',
+  'settings.agents.form.claudeOnlyTip': 'Alleen Claude leest deze lijst. Een Codex-agent werkt met de tools die zijn Codex-sessie toestaat.',
   'settings.agents.form.codexModel': 'Codex-model',
   'settings.agents.form.create': 'Agent maken',
   'settings.agents.form.description': 'Wanneer te gebruiken',
   'settings.agents.form.descriptionHint':
     'Claude gebruikt dit om te bepalen wanneer de agent wordt aangeroepen, en Codex ook. Schrijf één regel over de taak, bijvoorbeeld “Controleert gewijzigde code op fouten”.',
   'settings.agents.form.descriptionPlaceholder': 'Controleert gewijzigde code op fouten',
+  'settings.agents.form.discard.body': 'Wat je in deze agent hebt gewijzigd, is niet opgeslagen.',
+  'settings.agents.form.discard.confirm': 'Wijzigingen negeren',
+  'settings.agents.form.discard.keep': 'Doorgaan met bewerken',
+  'settings.agents.form.discard.title': 'Je wijzigingen negeren?',
   'settings.agents.form.editTitle': '{name} bewerken',
   'settings.agents.form.instructions': 'Instructies',
   'settings.agents.form.intro': 'Stacki schrijft uit deze velden een bestand voor Claude en een voor Codex, zodat beide agents hetzelfde blijven.',
@@ -35,6 +40,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'Standaard',
   'settings.agents.form.modelHint':
     'Welk model deze agent uitvoert. Elke CLI noemt haar modellen anders, dus elke heeft een eigen veld. Standaard gebruikt het model van de chat zelf.',
+  'settings.agents.form.moreAbout': 'Meer over {label}',
   'settings.agents.form.name': 'Naam',
   'settings.agents.form.nameHint': 'Kleine letters, cijfers en streepjes. Het is ook de naam van beide bestanden.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

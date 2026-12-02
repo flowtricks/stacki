@@ -18,13 +18,18 @@ export const messages = {
   'settings.agents.field.tooMany': 'यह एक एजेंट की सूची में आ सकने वाले टूल से ज़्यादा है।',
   'settings.agents.form.cancel': 'रद्द करें',
   'settings.agents.form.claudeModel': 'Claude मॉडल',
-  'settings.agents.form.claudeOnly': 'सिर्फ़ Claude के लिए',
+  'settings.agents.form.claudeOnly': 'सिर्फ़ Claude',
+  'settings.agents.form.claudeOnlyTip': 'इस सूची को सिर्फ़ Claude पढ़ता है। Codex एजेंट उन टूल के साथ काम करता है जिनकी अनुमति उसका Codex सेशन देता है।',
   'settings.agents.form.codexModel': 'Codex मॉडल',
   'settings.agents.form.create': 'एजेंट बनाएँ',
   'settings.agents.form.description': 'कब इस्तेमाल करें',
   'settings.agents.form.descriptionHint':
     'Claude इसी से तय करता है कि एजेंट को कब बुलाना है, और Codex भी। काम के बारे में एक लाइन लिखें, जैसे “बदले हुए कोड में बग खोजता है”।',
   'settings.agents.form.descriptionPlaceholder': 'बदले हुए कोड में बग खोजता है',
+  'settings.agents.form.discard.body': 'इस एजेंट में आपने जो बदलाव किए, वे सहेजे नहीं गए हैं।',
+  'settings.agents.form.discard.confirm': 'बदलाव छोड़ें',
+  'settings.agents.form.discard.keep': 'संपादन जारी रखें',
+  'settings.agents.form.discard.title': 'अपने बदलाव छोड़ें?',
   'settings.agents.form.editTitle': '{name} संपादित करें',
   'settings.agents.form.instructions': 'निर्देश',
   'settings.agents.form.intro': 'Stacki इन फ़ील्ड से Claude के लिए एक और Codex के लिए एक फ़ाइल लिखता है, ताकि दोनों एजेंट एक जैसे रहें।',
@@ -34,6 +39,7 @@ export const messages = {
   'settings.agents.form.modelDefault': 'डिफ़ॉल्ट',
   'settings.agents.form.modelHint':
     'यह एजेंट कौन-सा मॉडल चलाता है। हर CLI अपने मॉडल को अलग नाम देती है, इसलिए हर एक का अपना फ़ील्ड है। डिफ़ॉल्ट चैट का अपना मॉडल इस्तेमाल करता है।',
+  'settings.agents.form.moreAbout': '{label} के बारे में और जानें',
   'settings.agents.form.name': 'नाम',
   'settings.agents.form.nameHint': 'छोटे अक्षर, अंक और हाइफ़न। यही दोनों फ़ाइलों का नाम भी है।',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same

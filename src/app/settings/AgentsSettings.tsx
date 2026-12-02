@@ -7,8 +7,9 @@
 // "New agent" writes one set of fields to `.stacki/agents/<name>.json` and a definition for each CLI from
 // them (shared/properties/projectAgents.ts). A generated file that someone edited, or that is gone, is
 // shown as such with Re-sync, which asks before overwriting an edit. Deleting moves the files to the Trash
-// after the custom confirm dialog. A failed write, a cut-short listing and a refused form are toasts; the form's explanations
-// are tooltips on its labels (AgentForm.tsx), and a refused field takes the error look: no paragraph is ever added to the panel.
+// after the custom confirm dialog. New agent and Edit fields open the agent dialog (AgentDialog.tsx), a modal over the
+// app, never a form under the list. A failed write, a cut-short listing and a refused form are toasts, and a refused
+// field takes the error look: no paragraph is ever added to the panel.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AGENT_IDS, agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { can } from '../../../shared/properties/projectRoles';
@@ -26,7 +27,7 @@ import { AgentIcon, PlusIcon, SyncIcon, TrashIcon, WarningTriangleIcon } from '.
 import { Skeleton } from '../../ui/Skeleton';
 import { SettingsEmptyState } from './SettingsEmptyState';
 import { SettingsSection } from './SettingsLayout';
-import { AgentForm, type AgentFormState } from './AgentForm';
+import { AgentDialog, type AgentFormState } from './AgentDialog';
 import { draftOfFields, editedProviders, newAgentDraft, pairNeedsSync, problemMessage, takenNames } from './agentsSettingsModel';
 import './agentsSettings.css';
 
@@ -128,7 +129,7 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
     }
     written();
   };
-  const save = async (current: Form, fields: AgentFields): Promise<void> => {
+  const save = async (current: Form, fields: AgentFields): Promise<boolean> => {
     let overwrite: readonly AgentId[] = [];
     if (current.mode === 'update') {
       overwrite = editedProviders(current.pair);
@@ -140,17 +141,38 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
           danger: true,
         });
         if (answer === false) {
-          return;
+          return false;
         }
       }
     }
     const result = await saveProjectAgent(projectPath, { fields, mode: current.mode, overwrite });
-    if (result.ok) {
-      setForm(undefined);
-    } else {
+    if (!result.ok) {
       reportErrorToast(result.error.message);
     }
     written();
+    return result.ok;
+  };
+  // Delete, from the dialog's menu while an agent is edited: both its files and its fields, after the confirm dialog.
+  const removePair = async (current: Form): Promise<boolean> => {
+    if (current.mode !== 'update') {
+      return false;
+    }
+    const name = current.draft.name;
+    const answer = await confirmDialog({
+      title: translate('settings.agents.delete.title', { name }),
+      body: translate('settings.agents.delete.pairedBody', { name }),
+      confirmLabel: translate('settings.agents.delete.confirm'),
+      danger: true,
+    });
+    if (answer === false) {
+      return false;
+    }
+    const result = await deleteProjectAgent(projectPath, { kind: 'paired', name });
+    if (!result.ok) {
+      reportErrorToast(result.error.message);
+    }
+    written();
+    return result.ok;
   };
   const startNew = (): void =>
     setForm({
@@ -173,7 +195,7 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
         <div className="agents-card">
           {listing.agents.length === 0 ? (
             <SettingsEmptyState icon={<AgentIcon size={16} />} title={translate('settings.agents.empty.title')} hint={translate('settings.agents.empty.hint')}>
-              {editable && form === undefined && newButton}
+              {editable && newButton}
             </SettingsEmptyState>
           ) : (
             <ul className="agents-list">
@@ -183,18 +205,9 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
             </ul>
           )}
           <NoticeToast kind="warning" message={listing.truncated ? translate('settings.agents.truncated') : undefined} />
-          {editable && form === undefined && listing.agents.length > 0 && <div className="agents-actions">{newButton}</div>}
+          {editable && listing.agents.length > 0 && <div className="agents-actions">{newButton}</div>}
         </div>
       </SettingsSection>
-      {form !== undefined && (
-        <AgentForm
-          projectPath={projectPath}
-          form={form}
-          taken={takenNames(listing, form.mode === 'update' ? form.draft.name : undefined)}
-          onCancel={() => setForm(undefined)}
-          onSave={save}
-        />
-      )}
       {listing.paired.length > 0 && (
         <SettingsSection title={translate('settings.agents.paired.title')} info={translate('settings.agents.paired.info')}>
           <div className="agents-card">
@@ -215,6 +228,16 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
             </ul>
           </div>
         </SettingsSection>
+      )}
+      {form !== undefined && (
+        <AgentDialog
+          projectPath={projectPath}
+          form={form}
+          taken={takenNames(listing, form.mode === 'update' ? form.draft.name : undefined)}
+          onClose={() => setForm(undefined)}
+          onSave={save}
+          onDelete={removePair}
+        />
       )}
     </div>
   );
