@@ -43,10 +43,15 @@ function shown(addresses: Addresses, route: string): string {
   return siteUrl(addresses.site, pathname) ?? pathname;
 }
 
+// A page file's route, for the examples: pages only, not endpoints (`robots.txt.ts`), error pages or dynamic routes.
 function routeOf(model: SiteModel, file: string): string | undefined {
   const folder = `${model.sourceDirectory}/pages/`;
+  if (!file.startsWith(folder) || !/\.(astro|md|mdx|html)$/i.test(file)) {
+    return undefined;
+  }
   const bare = file.slice(folder.length).replace(/\.(astro|md|mdx|html)$/i, '');
-  if (!file.startsWith(folder) || bare.includes('[') || bare.split('/').some((part) => part.startsWith('_'))) {
+  const parts = bare.split('/');
+  if (bare.includes('[') || bare.includes('.') || parts.some((part) => part.startsWith('_')) || /^(404|500)$/.test(parts.at(-1) ?? '')) {
     return undefined;
   }
   return bare === 'index' ? '' : bare.replace(/\/index$/, '');

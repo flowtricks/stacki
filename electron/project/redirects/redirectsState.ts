@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { htaccessRules, netlifyRules, vercelRules, type HostRules } from '../../../shared/properties/redirects/hostRules';
-import { checkRedirects } from '../../../shared/properties/redirects/redirectChecks';
+import { checkRedirects, type RedirectProblemCode } from '../../../shared/properties/redirects/redirectChecks';
 import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { OtherRedirects, RedirectLock, RedirectsState, RedirectsTarget, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 import { isPlainRule, parseRedirectsFile, type RedirectsFile } from '../../../shared/properties/redirects/redirectsFile';
@@ -20,6 +20,8 @@ import { readProjectFile } from '../seo/seoFiles';
 import { readSiteModel, type SiteModel } from '../seo/siteModel';
 import { adapterKind, fileHostOf } from './redirectsHosting';
 import { adapterOf } from '../siteSettings/siteSettingsState';
+
+const ROUTING_PROBLEMS: ReadonlySet<RedirectProblemCode> = new Set(['loop', 'chain', 'duplicate']);
 
 export type RedirectsSource =
   | { readonly kind: 'file'; readonly file: string; readonly text: string | undefined; readonly parsed: RedirectsFile }
@@ -163,12 +165,17 @@ export function readRedirects(root: string): RedirectsSnapshot {
     .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
     .slice(0, REDIRECT_LIMITS.pagesMax);
   const checked = rules.filter((rule) => rule.lock !== 'code' && rule.to.length > 0);
-  const problems = checkRedirects(checked, { pages, trailingSlash: trailingSlashOf(model), winner: source.kind === 'file' ? 'first' : 'last' }).map(
+  const problems = checkRedirects(checked, { pages, trailingSlash: trailingSlashOf(model), winner: source.kind === 'file' ? 'first' : 'last' }).flatMap(
     (problem) => {
       const rule = checked[problem.index];
       assert(rule !== undefined, 'A problem names a checked rule');
+      // A rule kept as written (a rewrite, conditions, another status) still takes part in loops and duplicates,
+      // but its own address checks are for the host's rules to decide.
+      if (rule.lock !== undefined && !ROUTING_PROBLEMS.has(problem.code)) {
+        return [];
+      }
       // Reported by the rule's place in the full list.
-      return { ...problem, index: rules.indexOf(rule) };
+      return [{ ...problem, index: rules.indexOf(rule) }];
     },
   );
   const state: RedirectsState = {
