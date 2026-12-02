@@ -17,13 +17,31 @@ export interface TextStyle {
   /** One level of indentation. */
   readonly step: string;
   readonly semicolon: string;
+  /** `,` when the file ends the last line of a multi-line object or list with a comma, as Prettier does; else none. */
+  readonly trailingComma: ',' | '';
+}
+
+// The last item of each multi-line object or list: a comma before the closing line, or not. The file's majority
+// wins; a file with none says nothing, and the comma (Prettier's default) is used.
+function trailingCommaOf(text: string): ',' | '' {
+  let withComma = 0;
+  let without = 0;
+  for (const match of text.matchAll(/([^\s])[ \t]*\r?\n[ \t]*[}\]]/g)) {
+    const last = match[1];
+    if (last === ',') {
+      withComma += 1;
+    } else if (last !== '{' && last !== '[' && last !== '/') {
+      without += 1;
+    }
+  }
+  return without > withComma ? '' : ',';
 }
 
 export function styleOf(text: string): TextStyle {
   const quote = /from\s+"/.test(text) ? '"' : "'";
   const step = /\n(\t|[ ]+)[A-Za-z]/.exec(text)?.[1] ?? '  ';
   const semicolon = /^import\s[^\n]*;\s*$/m.test(text) || !/^import\s/m.test(text) ? ';' : '';
-  return { eol: text.includes('\r\n') ? '\r\n' : '\n', quote, step, semicolon };
+  return { eol: text.includes('\r\n') ? '\r\n' : '\n', quote, step, semicolon, trailingComma: trailingCommaOf(text) };
 }
 
 export function quoted(value: string, style: TextStyle): string {
@@ -49,7 +67,9 @@ export function addProperties(text: string, object: ts.ObjectLiteralExpression, 
   if (first === undefined) {
     const indent = lineIndent(text, open);
     const inner = text.slice(open + 1, object.end - 1);
-    const body = properties.map((property) => `${indent}${style.step}${property},`).join(style.eol);
+    const body = properties
+      .map((property, index) => `${indent}${style.step}${property}${index === properties.length - 1 ? style.trailingComma : ','}`)
+      .join(style.eol);
     // A comment inside empty braces is the person's: the properties go ahead of it.
     return inner.trim() === ''
       ? { start: open, end: object.end, text: `{${style.eol}${body}${style.eol}${indent}}` }

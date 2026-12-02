@@ -181,6 +181,7 @@ const CHORDS = {
   site: '⌥W',
   redirects: '⌥L',
   packages: '⌥H',
+  config: '⌥J',
 };
 
 test('no two chords are the same, the preview toggle among them', () => {

@@ -11,6 +11,7 @@ import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverReq
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
 import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
+import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
 import {
   parsePackagesChangeRequest,
   parsePackagesConsentRequest,
@@ -785,6 +786,14 @@ export const IPC_PAYLOADS = {
   'redirects:revert': object({ ...project, request: parseRedirectsRevertRequest }),
   'redirects:readSource': object({ ...project }),
   'redirects:saveSource': object({ ...project, request: parseRedirectsSaveRequest }),
+  // The Config screen (Settings > Config): every astro.config option the installed Astro supports, by id; the same
+  // six as Site settings, with its undo and `{}` requests.
+  'config:read': object({ ...project }),
+  'config:preview': object({ ...project, request: parseConfigChangeRequest }),
+  'config:change': object({ ...project, request: parseConfigChangeRequest }),
+  'config:revert': object({ ...project, request: parseConfigRevertRequest }),
+  'config:readSource': object({ ...project }),
+  'config:saveSource': object({ ...project, request: parseConfigSaveRequest }),
   // The Packages screen (Settings > Packages): describe the project's packages and health, the online checks the
   // person allows, search and describe a package to add, plan one change, run it in the background, follow it and
   // stop it.

@@ -14,7 +14,20 @@ import { loadProjectPreference, saveProjectPreference, type PreferenceStorage, t
 
 /** The Settings panel's root is a short list of these; each opens its own view in place of the list. */
 /** `roles` is listed only by a host that passes a Roles view (hosted Studio); Desktop's Roles live in its Settings dialog. */
-export const SETTINGS_VIEW_IDS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts', 'site', 'redirects', 'packages', 'roles'] as const;
+export const SETTINGS_VIEW_IDS = [
+  'secrets',
+  'mcp',
+  'instructions',
+  'agents',
+  'robots',
+  'sitemap',
+  'fonts',
+  'site',
+  'redirects',
+  'packages',
+  'config',
+  'roles',
+] as const;
 export type SettingsViewId = (typeof SETTINGS_VIEW_IDS)[number];
 
 export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKey>> = {
@@ -28,6 +41,7 @@ export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKe
   site: 'site.title',
   redirects: 'redirects.title',
   packages: 'packages.title',
+  config: 'config.title',
   roles: 'roles.studio.title',
 };
 
@@ -70,6 +84,7 @@ export function viewOfTarget(target: SettingsFocusTarget): {
     target === 'site' ||
     target === 'redirects' ||
     target === 'packages' ||
+    target === 'config' ||
     target === 'roles'
   ) {
     return { view: target, open: [], scrollTo: undefined };

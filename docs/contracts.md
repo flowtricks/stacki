@@ -1094,6 +1094,27 @@ defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
   Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
 - **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
 
+## Settings panel: Config
+
+Settings > Config (⌥J) on Desktop, behind `panel:config` (not in the client defaults). Feature map:
+`docs/config-options.md`.
+
+- **Contracts.** `shared/properties/configOptions/`: `configCatalog.ts` (every option, by id = dotted path; value
+  parser `parseOptionValue`), `configOptionsContract.ts` (requests, `OptionView`), `configOptionsReplies.ts` (reply
+  parsers), `textFormats.ts` and `optionTypes.ts` (value checks), `configOptionsLimits.ts` (bounds). Astro's options
+  are generated into `shared/properties/generated/astroConfigCatalog.ts` from Studio's installed Astro.
+- **Channels** (`electron/handlers/configOptionsHandlers.ts`), six: `config:read`, `config:preview`, `config:change`,
+  `config:revert`, `config:readSource`, `config:saveSource`. Every payload names the open project and is parsed by
+  the request parsers; every reply is parsed in `src/ipc/configOptionsBridge.ts` before the screen sees it.
+- **Requests.** `config:change` carries `{ revision, changes: [{ id, value? }] }` (1 to 8 options; no value takes the
+  option out). An id outside the catalog, a value its option refuses (a path out of the project, a malformed target,
+  a list past 64 items) or any option shown only as code (`output`, `vite.plugins`, `env.schema`) is refused at the
+  parser. Revert and save take Site settings' shapes and parsers.
+- **Writes** go through Site settings' reader, planner (for its 16 fields), write step and undo store shape; nothing
+  set by code is rewritten (`set-in-code`), and an option newer than the project's Astro is refused (`newer-astro`).
+- **Studio** does not show the screen; the contract files are in `studio/scripts/shared-source.json` because the shared
+  IPC types import them.
+
 ## Settings panel: Fonts
 
 Settings > Fonts on Desktop, behind `panel:fonts` (not in the client defaults). Feature map: `docs/fonts.md`.

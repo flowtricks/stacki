@@ -7,6 +7,7 @@ import SiteSettingsScreen from '../../features/siteSettings/SiteSettingsScreen';
 import { desktopRedirectsHost } from '../../ipc/redirectsBridge';
 import { desktopSiteSettingsHost } from '../../ipc/siteSettingsBridge';
 import { redirectsAccessOf } from '../../lib/redirectsHost';
+import { requestConfigGroup } from '../../lib/configFocus';
 import { requestSettingsSection } from '../../lib/settingsSections';
 import { siteAccessOf, type SiteUndo } from '../../lib/siteSettingsHost';
 
@@ -17,6 +18,7 @@ export function DesktopSiteSettings({
   record,
   notify,
   openFile,
+  config,
 }: {
   readonly view: 'site' | 'redirects';
   readonly projectPath: string;
@@ -25,6 +27,8 @@ export function DesktopSiteSettings({
   readonly notify: (message: string) => void;
   /** Opens a project file in the code window; undefined where the role has no code. */
   readonly openFile: ((file: string) => void) | undefined;
+  /** Whether the role may open Settings > Config, which Site settings links to. */
+  readonly config: boolean;
 }) {
   // The app's undo and file opener are read when used, so the hosts are not rebuilt on every render.
   const recordRef = useRef(record);
@@ -40,8 +44,9 @@ export function DesktopSiteSettings({
         record: (step) => recordRef.current(step),
         openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
         openView: (target) => requestSettingsSection(target),
+        openConfig: config ? requestConfigGroup : undefined,
       }),
-    [projectPath, code, canOpen],
+    [projectPath, code, canOpen, config],
   );
   const redirects = useMemo(
     () =>

@@ -51,6 +51,7 @@ export const RAIL_SETTINGS_VIEWS = [
   'site',
   'redirects',
   'packages',
+  'config',
 ] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
 

@@ -11,6 +11,7 @@ import type {
   SiteSettingsState,
   SiteSource,
 } from '../../shared/properties/siteSettings/siteSettingsContract';
+import type { ConfigGroupId } from '../../shared/properties/configOptions/configGroups';
 
 export interface SiteUndo {
   /** The step's name, as the app's undo shows it. */
@@ -40,6 +41,8 @@ export interface SiteSettingsHost {
   readonly openFile: ((file: string) => void) | undefined;
   /** Opens another Settings view (Redirects, from the redirect count; Packages, from the add-ons). */
   readonly openView: (view: 'redirects' | 'packages') => void;
+  /** Opens Settings > Config at a group; absent where the role has no Config screen. */
+  readonly openConfig?: (group: ConfigGroupId) => void;
 }
 
 export function siteAccessOf(permissions: { readonly code: boolean }): SiteAccess {

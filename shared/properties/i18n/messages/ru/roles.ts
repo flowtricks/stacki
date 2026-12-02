@@ -40,6 +40,7 @@ export const messages = {
   'roles.feature.panelFonts': 'Шрифты',
   'roles.feature.panelSiteSettings': 'Настройки сайта и редиректы',
   'roles.feature.panelPackages': 'Пакеты',
+  'roles.feature.panelConfig': 'Параметры конфигурации',
   'roles.feature.panelStyle': 'Панель стилей',
   'roles.feature.panelSettings': 'Панель настроек',
   'roles.feature.pageCreate': 'Создание страниц',

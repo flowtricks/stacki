@@ -317,6 +317,16 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'redirects:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
   'redirects:readSource': { projectPath: '/site' },
   'redirects:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: '/a /b 301\n' } },
+  // The Config screen (its bad shapes are in test/electron/project/configOptions/configOptionsService.test.ts).
+  'config:read': { projectPath: '/site' },
+  'config:preview': { projectPath: '/site', request: { revision: 'a'.repeat(64), changes: [{ id: 'vite.build.cssTarget', value: 'safari15.4' }] } },
+  'config:change': {
+    projectPath: '/site',
+    request: { revision: 'a'.repeat(64), changes: [{ id: 'vite.resolve.alias', value: { '@lib': '/src/lib' } }, { id: 'outDir' }] },
+  },
+  'config:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
+  'config:readSource': { projectPath: '/site' },
+  'config:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: 'export default {};\n' } },
   'packages:read': { projectPath: '/site' },
   'packages:consent': { projectPath: '/site', request: { check: 'updates', allow: true } },
   'packages:check': { projectPath: '/site' },

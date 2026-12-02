@@ -188,6 +188,12 @@ interface InvokeChannels {
   readonly revertRedirects: 'redirects:revert';
   readonly readRedirectsSource: 'redirects:readSource';
   readonly saveRedirectsSource: 'redirects:saveSource';
+  readonly readConfigOptions: 'config:read';
+  readonly previewConfigOptions: 'config:preview';
+  readonly changeConfigOptions: 'config:change';
+  readonly revertConfigOptions: 'config:revert';
+  readonly readConfigSource: 'config:readSource';
+  readonly saveConfigSource: 'config:saveSource';
   readonly readPackages: 'packages:read';
   readonly consentPackages: 'packages:consent';
   readonly checkPackages: 'packages:check';

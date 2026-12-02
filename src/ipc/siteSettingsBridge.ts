@@ -8,6 +8,7 @@ import {
   parseSiteSettingsState,
   parseSiteSource,
 } from '../../shared/properties/siteSettings/siteSettingsReplies';
+import type { ConfigGroupId } from '../../shared/properties/configOptions/configGroups';
 import type { SiteAccess, SiteSettingsHost, SiteUndo } from '../lib/siteSettingsHost';
 import { onWindowReturn } from '../lib/windowReturn';
 
@@ -17,6 +18,7 @@ export function desktopSiteSettingsHost(options: {
   readonly record: (step: SiteUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
   readonly openView: (view: 'redirects' | 'packages') => void;
+  readonly openConfig: ((group: ConfigGroupId) => void) | undefined;
 }): SiteSettingsHost {
   const { projectPath } = options;
   return {
@@ -25,6 +27,7 @@ export function desktopSiteSettingsHost(options: {
     record: options.record,
     openFile: options.openFile,
     openView: options.openView,
+    ...(options.openConfig === undefined ? {} : { openConfig: options.openConfig }),
     read: async () => parseSiteResult(await window.avb.readSiteSettings(parseIpcPayload('site:read', { projectPath })), parseSiteSettingsState),
     preview: async (request) => parseSiteResult(await window.avb.previewSiteSettings(parseIpcPayload('site:preview', { projectPath, request })), parseSitePlan),
     change: async (request) => parseSiteResult(await window.avb.changeSiteSettings(parseIpcPayload('site:change', { projectPath, request })), parseSiteChanged),

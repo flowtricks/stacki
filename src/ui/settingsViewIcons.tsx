@@ -11,18 +11,20 @@ import {
   font as centralFont,
   globe as centralGlobe,
   roles as centralRoles,
+  toggle as centralToggle,
 } from './central/centralGeometry';
 import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, RobotsIcon, SitemapIcon, type IconProps } from './Icons';
 
 export type SettingsViewIconComponent = ComponentType<Pick<IconProps, 'size'>>;
 
 // A serif A for fonts, a globe for the site as a whole, an arrow for a redirect (one address sent on to another),
-// a box for the packages a site is built from.
+// a box for the packages a site is built from, a switch for the config options a site is built with.
 const FontIcon = centralIcon(centralFont);
 const SiteIcon = centralIcon(centralGlobe);
 const RedirectsIcon = centralIcon(centralArrowRight);
 const PackagesIcon = centralIcon(centralBox);
 const RolesIcon = centralIcon(centralRoles);
+const ConfigIcon = centralIcon(centralToggle);
 
 export const SETTINGS_VIEW_ICONS: Readonly<Record<SettingsViewId, SettingsViewIconComponent>> = {
   secrets: LockIcon,
@@ -35,5 +37,6 @@ export const SETTINGS_VIEW_ICONS: Readonly<Record<SettingsViewId, SettingsViewIc
   site: SiteIcon,
   redirects: RedirectsIcon,
   packages: PackagesIcon,
+  config: ConfigIcon,
   roles: RolesIcon,
 };

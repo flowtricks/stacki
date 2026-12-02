@@ -24,6 +24,7 @@ import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SettingsGroup } from '../../ui/settingsList/SettingsGroup';
 import { SettingsChip } from '../../ui/settingsList/SettingsRowParts';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import { SiteAllOptions } from './SiteAllOptions';
 import { SiteFacts } from './SiteFacts';
 import { SiteField } from './SiteField';
 import { SITE_SECTION_ICONS } from './siteIcons';
@@ -143,6 +144,7 @@ export default function SiteSettingsScreen({ host, notify }: { readonly host: Si
             );
           })}
           <SiteFacts state={state} openCode={openCode} onRedirects={() => host.openView('redirects')} onPackages={() => host.openView('packages')} />
+          {host.openConfig !== undefined && <SiteAllOptions onOpen={host.openConfig} />}
         </>
       )}
       <SiteReviewDialog
