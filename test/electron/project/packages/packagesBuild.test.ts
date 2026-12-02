@@ -41,8 +41,12 @@ test('a real Astro build keeps a working update and puts back one that breaks th
     astro: 'none',
   });
   // Every installed package but the one the stand-in manages is the Studio's own, linked, never changed.
+  // Caches (.vite, .astro) are left out so this build never shares one with another suite's.
   for (const entry of fs.readdirSync(STUDIO_MODULES)) {
     const target = path.join(site.root, 'node_modules', entry);
+    if (entry.startsWith('.') && entry !== '.bin') {
+      continue;
+    }
     if (!fs.existsSync(target)) {
       fs.symlinkSync(path.join(STUDIO_MODULES, entry), target, 'dir');
     }
