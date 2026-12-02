@@ -13,11 +13,20 @@ import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, RobotsIcon, SitemapIco
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { shortcutOf } from './railShortcuts';
 import { centralIcon } from '../ui/central/CentralIcon';
-import { folder as centralFolder, font as centralFont } from '../ui/central/centralGeometry';
+import {
+  arrowRight as centralArrowRight,
+  folder as centralFolder,
+  font as centralFont,
+  globe as centralGlobe,
+  listMenu as centralList,
+} from '../ui/central/centralGeometry';
 
 // A folder at the rail's size: the Files panel lists the project's folders. Central's own drawing (docs/central-icons.md).
 const FilesRailIcon = centralIcon(centralFolder, 20);
 const FontIcon = centralIcon(centralFont);
+// A globe for the site as a whole; an arrow for a redirect, one address sent on to another.
+const SiteIcon = centralIcon(centralGlobe);
+const RedirectsIcon = centralIcon(centralArrowRight);
 
 export const RAIL_PANEL_TABS = [
   // Add elements is gated by `panel:elements` (shared/properties/projectRoles.ts); inserting through the palette (⌘K) is not.
@@ -41,7 +50,17 @@ export const RAIL_PANEL_TABS = [
 export type RailPanelId = (typeof RAIL_PANEL_TABS)[number]['id'];
 
 /** The Settings views that are items of the rail order: Desktop's root rows. Roles is hosted Studio's and never one. */
-export const RAIL_SETTINGS_VIEWS = ['secrets', 'mcp', 'instructions', 'agents', 'robots', 'sitemap', 'fonts'] as const satisfies readonly SettingsViewId[];
+export const RAIL_SETTINGS_VIEWS = [
+  'secrets',
+  'mcp',
+  'instructions',
+  'agents',
+  'robots',
+  'sitemap',
+  'fonts',
+  'site',
+  'redirects',
+] as const satisfies readonly SettingsViewId[];
 export type RailSettingsViewId = (typeof RAIL_SETTINGS_VIEWS)[number];
 
 const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconComponent>> = {
@@ -52,6 +71,8 @@ const SETTINGS_VIEW_ICONS: Readonly<Record<RailSettingsViewId, FeatureIconCompon
   robots: RobotsIcon,
   sitemap: SitemapIcon,
   fonts: FontIcon,
+  site: SiteIcon,
+  redirects: RedirectsIcon,
 };
 
 /** What a drawn item needs, whichever kind it is and wherever it lives. */

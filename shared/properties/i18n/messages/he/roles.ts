@@ -38,6 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': 'הגדרות פרויקט (סודות, שרתי MCP)',
   'roles.feature.panelSearchFiles': 'Robots.txt ומפת אתר',
   'roles.feature.panelFonts': 'גופנים',
+  'roles.feature.panelSiteSettings': 'הגדרות האתר והפניות',
   'roles.feature.panelStyle': 'חלונית סגנון',
   'roles.feature.panelSettings': 'חלונית הגדרות',
   'roles.feature.pageCreate': 'יצירת דפים',

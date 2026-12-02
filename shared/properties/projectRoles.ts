@@ -118,6 +118,13 @@ export const ACCESS_FEATURES = [
    * only looks. Left out of the client defaults, like every new code-adjacent screen.
    */
   'panel:fonts',
+  /**
+   * The Settings panel's Site and Redirects screens: astro.config's site address, base path, page addresses,
+   * languages and other common settings, and the site's redirects. Any change to astro.config, and the code
+   * view, also need `code:edit`; a role without it may still change a `_redirects` list (a published file, not
+   * code). Left out of the client defaults, like every new code-adjacent screen.
+   */
+  'panel:siteSettings',
   // Right panels.
   'panel:style',
   'panel:settings',
@@ -408,6 +415,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:projectSettings', label: 'Project settings (secrets, MCP servers)', labelRef: messageRef('roles.feature.panelProjectSettings') },
       { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
       { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
+      { feature: 'panel:siteSettings', label: 'Site settings and redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
     ],
   },
   {

@@ -38,6 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': 'प्रोजेक्ट सेटिंग (सीक्रेट, MCP सर्वर)',
   'roles.feature.panelSearchFiles': 'Robots.txt और साइटमैप',
   'roles.feature.panelFonts': 'फ़ॉन्ट',
+  'roles.feature.panelSiteSettings': 'साइट सेटिंग और रीडायरेक्ट',
   'roles.feature.panelStyle': 'स्टाइल पैनल',
   'roles.feature.panelSettings': 'सेटिंग पैनल',
   'roles.feature.pageCreate': 'पेज बनाएँ',

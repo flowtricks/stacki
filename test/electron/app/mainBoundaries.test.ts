@@ -152,7 +152,9 @@ test('the complete channel inventory matches real main and terminal registration
   // electron/handlers/fontHandlers.ts), 361 in all.
   // `stacki://` links add three (deepLink:take, :answer and :projectLink; shared/ipc/deepLinkChannel.ts), 364 in all.
   // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 365 in all.
-  assert.equal(harness.handlers.size, 365); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The Site settings and Redirects screens add twelve (site: and redirects: read, preview, change, revert,
+  // readSource and saveSource; electron/handlers/siteSettingsHandlers.ts), 377 in all.
+  assert.equal(harness.handlers.size, 377); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

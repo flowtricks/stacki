@@ -41,8 +41,11 @@ import { messages as roles } from './roles';
 import { messages as safeFetch } from './safeFetch';
 import { messages as selectors } from './selectors';
 import { messages as seo } from './seo';
+import { messages as redirects } from './redirects';
 import { messages as settings } from './settings';
+import { messages as settingsSource } from './settingsSource';
 import { messages as shell } from './shell';
+import { messages as site } from './site';
 import { messages as structure } from './structure';
 import { messages as studio } from './studio';
 import { messages as studioSetup } from './studioSetup';
@@ -93,8 +96,11 @@ export const messages = {
   ...safeFetch,
   ...selectors,
   ...seo,
+  ...redirects,
   ...settings,
+  ...settingsSource,
   ...shell,
+  ...site,
   ...structure,
   ...studio,
   ...studioSetup,

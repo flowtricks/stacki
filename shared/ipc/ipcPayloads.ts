@@ -7,6 +7,8 @@ import {
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
+import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
+import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
@@ -741,6 +743,21 @@ export const IPC_PAYLOADS = {
   'fonts:preview': object({ ...project, request: parseFontSetupRequest }),
   'fonts:setUp': object({ ...project, request: parseFontSetupRequest }),
   'fonts:revert': object({ ...project, request: parseFontRevertRequest }),
+  // The Site settings screen (Settings > Site): describe astro.config's settings, preview and make a change, undo
+  // it, and the {} view's source.
+  'site:read': object({ ...project }),
+  'site:preview': object({ ...project, request: parseSiteChangeRequest }),
+  'site:change': object({ ...project, request: parseSiteChangeRequest }),
+  'site:revert': object({ ...project, request: parseSiteRevertRequest }),
+  'site:readSource': object({ ...project }),
+  'site:saveSource': object({ ...project, request: parseSiteSaveRequest }),
+  // The Redirects screen (Settings > Redirects): the same six, for the list in _redirects or astro.config.
+  'redirects:read': object({ ...project }),
+  'redirects:preview': object({ ...project, request: parseRedirectsChangeRequest }),
+  'redirects:change': object({ ...project, request: parseRedirectsChangeRequest }),
+  'redirects:revert': object({ ...project, request: parseRedirectsRevertRequest }),
+  'redirects:readSource': object({ ...project }),
+  'redirects:saveSource': object({ ...project, request: parseRedirectsSaveRequest }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),

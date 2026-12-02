@@ -1040,6 +1040,37 @@ removes them, and offers a JSON view of the whole file. It follows the Secrets t
 - A running app that predates the channels shows "restart Stacki" (`McpUnavailableError`), as the Secrets tab does.
 - Studio does not show the panel; `mcp.ts` and `mcpConfig.ts` reach Studio only because the shared IPC types import them.
 
+## Settings panel: Site and Redirects
+
+Settings > Site (⌥W) and Settings > Redirects (⌥L) on Desktop, behind `panel:siteSettings` (not in the client
+defaults). Feature map: `docs/site-settings.md`, `docs/redirects.md`.
+
+- **Contracts.** `shared/properties/siteSettings/siteSettingsContract.ts` (requests, `SITE_FIELDS`, value parsers),
+  `siteSettingsReplies.ts` (reply parsers), `changePreview.ts` (the "Review changes" shape both screens share);
+  `shared/properties/redirects/redirectsContract.ts`, `redirectsReplies.ts`, `redirectValues.ts` (typed addresses),
+  `redirectChecks.ts`, `redirectsFile.ts` (`_redirects` codec), `hostRules.ts` (vercel.json, netlify.toml,
+  .htaccess, read-only). Bounds: `siteSettingsLimits.ts`, `redirectLimits.ts`.
+- **Channels** (`electron/handlers/siteSettingsHandlers.ts`), twelve: `site:read`, `site:preview`, `site:change`,
+  `site:revert`, `site:readSource`, `site:saveSource`, and the same six under `redirects:`. Every payload names the
+  open project (`assertInProject`) and is parsed by the request parsers above; every reply is parsed in the
+  renderer (`src/ipc/siteSettingsBridge.ts`, `src/ipc/redirectsBridge.ts`) before the screens see it.
+- **Requests.** `site:change` carries `{ revision, changes: [{ field, value? }] }` (1 to 8 settings; no value takes
+  the setting out so Astro's default applies). `redirects:change` carries `{ revision, edit }`, one of `add`,
+  `update { id }` or `remove { id }`, where `id` is the rule's place in the list the screen was shown. Neither names
+  a file: the host finds astro.config or the list's file itself. `revision` is the digest of what was read; a file
+  that changed since is refused `changed`.
+- **Writes.** One step through `electron/project/changeSteps/textSteps.ts`: each file only while it holds its
+  "before", read back after, put back in reverse on a part failure; undo and redo run the same step under the same
+  checks (`*:revert { token, direction }`, tokens held by the host, 32 kept). Desktop's port writes and creates text
+  through the document actors; undoing a new `_redirects` removes it only while it holds what the step wrote.
+- **Config edits** go through the shared engine (`electron/project/astroConfig/configPaths.ts`,
+  `configRedirects.ts`): a nested setting is followed only through objects written out in full, and anything
+  decided by code is refused (`set-in-code` / `unusual-config`) with nothing written.
+- **Permissions.** Reading needs `panel:siteSettings`. Site changes and both `{}` views need `code:edit` too; a
+  `_redirects` edit does not (a published file, not code), an astro.config redirect edit does (`needs-code`).
+  Desktop passes every permission (it does not enforce roles); the screens offer only what a previewed role allows.
+- **Studio** shows neither screen yet; only the shared contract files are in `studio/scripts/shared-source.json`.
+
 ## Required gate
 
 Run `env -u ELECTRON_RUN_AS_NODE npm test` before merging. The gate cleans and

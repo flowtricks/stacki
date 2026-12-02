@@ -38,6 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': '项目设置（密钥、MCP 服务器）',
   'roles.feature.panelSearchFiles': 'Robots.txt 和站点地图',
   'roles.feature.panelFonts': '字体',
+  'roles.feature.panelSiteSettings': '网站设置与重定向',
   'roles.feature.panelStyle': '样式面板',
   'roles.feature.panelSettings': '设置面板',
   'roles.feature.pageCreate': '创建页面',
