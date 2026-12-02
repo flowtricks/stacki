@@ -10,8 +10,8 @@
 // value in plain words ("Hidden (display: none)").
 // Method: the real modules are bundled with esbuild. The registry is checked from the option tables
 // by rendering each option's icon to static markup and comparing the drawings within a property. Then
-// the real CodeMirror extension is mounted in jsdom over a stylesheet with display none/block/flex/grid
-// and pointer-events auto/none, and the drawn chips are read for their Central icon name, their label
+// the real CodeMirror extension is mounted in jsdom over a stylesheet with display none/block/flex/grid,
+// pointer-events auto/none, every object-fit value, overflow: auto and outline-style: none, and the drawn chips are read for their Central icon name, their label
 // and their keyboard reach (Tab stop, Enter opens). The negative space: a variable, a wide keyword and
 // a keyword the panel lacks draw no keyword chip; a known keyword without an icon draws the neutral dots.
 
@@ -71,9 +71,11 @@ before(async () => {
       contents: `
         export { codeChipsExtension } from './src/features/style/codeChips/codeChipsExtension';
         export { KEYWORD_PROPERTIES, keywordChoices } from './src/features/style/codeChips/keywordOptions';
-        export { DISPLAY_ICONS, POINTER_EVENTS_ICONS, keywordIcon, keywordValueName } from './src/features/style/keywordIcons';
+        export { DISPLAY_ICONS, OBJECT_FIT_ICONS, OUTLINE_STYLE_ICONS, OVERFLOW_ICONS, POINTER_EVENTS_ICONS, keywordIcon, keywordValueName } from './src/features/style/keywordIcons';
+        export { FIT_OPTIONS } from './src/features/style/ObjectFitFields';
+        export { OVERFLOW_SEGS } from './src/features/style/SizeSection';
         export { DISPLAY_VALUES } from './src/features/style/DisplayControl';
-        export { eventsOptions } from './src/features/style/EffectsKit';
+        export { eventsOptions, outlineOptions } from './src/features/style/EffectsKit';
         export { ENGLISH_TRANSLATE } from './shared/properties/i18n/englishTranslator';
         export { EditorView } from '@codemirror/view';
         export { EditorState } from '@codemirror/state';
@@ -117,13 +119,9 @@ const SHARED = {
 };
 
 // Values the panel names only in words, which draw the neutral glyph. Each is listed so a property
-// that gains or loses an icon is a visible change. Central candidates for each are in the commit body.
+// that gains or loses an icon is a visible change. Central candidates for each are in the commit bodies
+// of fix(code-chips) (66b582dc7) and the object-fit icons commit; none of them reads as its value.
 const NEUTRAL = {
-  overflow: ['auto'],
-  'overflow-x': ['auto'],
-  'overflow-y': ['auto'],
-  'object-fit': ['fill', 'contain', 'cover', 'none', 'scale-down'],
-  'outline-style': ['none'],
   'word-break': ['normal', 'break-all', 'keep-all'],
   'white-space': ['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces'],
   'text-overflow': ['clip', 'ellipsis'],
@@ -196,16 +194,64 @@ test('display and pointer-events draw a distinct Central icon per value, from on
   assert.equal(drawingOf(chips.keywordIcon('display', ' NONE ')), 'eyeOff', 'case and spaces aside');
 });
 
+test('object-fit, overflow: auto and outline-style: none draw a distinct Central icon per value, from one table', () => {
+  const fits = chips.FIT_OPTIONS.map((option) => option.value);
+  assert.deepEqual(Object.keys(chips.OBJECT_FIT_ICONS).sort(), [...fits].sort(), 'every object-fit value the panel offers has its icon');
+  assert.deepEqual(Object.fromEntries(fits.map((value) => [value, drawingOf(chips.keywordIcon('object-fit', value))])), {
+    fill: 'arrowsShow',
+    contain: 'minimize',
+    cover: 'crop',
+    none: 'squarePlaceholder',
+    'scale-down': 'downsize',
+  });
+  for (const property of ['overflow', 'overflow-x', 'overflow-y']) {
+    assert.equal(drawingOf(chips.keywordIcon(property, 'auto')), 'mouseScrollDown', `${property}: auto`);
+    // The bar's other values keep their own icons, so the table draws only Auto.
+    assert.equal(chips.keywordIcon(property, 'scroll'), undefined, `${property}: scroll is the bar's own`);
+  }
+  const overflow = chips.OVERFLOW_SEGS.map((seg) => drawingOf(seg.icon));
+  assert.ok(
+    overflow.every((drawing) => drawing !== undefined),
+    'every overflow segment is an icon, Auto included',
+  );
+  assert.equal(new Set(overflow).size, overflow.length, 'no two overflow segments share a drawing');
+  assert.equal(drawingOf(chips.keywordIcon('outline-style', 'none')), 'close');
+  assert.deepEqual(chips.keywordValueName('object-fit', 'cover', chips.ENGLISH_TRANSLATE), 'Fill the box and crop');
+  assert.deepEqual(chips.keywordValueName('overflow', 'auto', chips.ENGLISH_TRANSLATE), 'Scroll only when needed');
+  assert.deepEqual(chips.keywordValueName('outline-style', 'none', chips.ENGLISH_TRANSLATE), 'No outline');
+  // The negative space: values the table lacks stay undrawn.
+  for (const [property, value] of [
+    ['object-fit', 'unset'],
+    ['object-fit', 'var(--fit)'],
+    ['outline-style', 'solid'],
+    ['overflow', 'inherit'],
+  ]) {
+    assert.equal(chips.keywordIcon(property, value), undefined, `${property}: ${value} has no icon of the table's`);
+  }
+});
+
 test('the panel’s segments and the chip popup’s options draw the table’s icon for each value', () => {
+  // The panel's object-fit list, overflow bar and outline bar carry the icon the chip draws.
+  for (const option of chips.FIT_OPTIONS) {
+    assert.equal(drawingOf(option.icon), drawingOf(chips.keywordIcon('object-fit', option.value)), `object-fit: ${option.value} option`);
+  }
+  const auto = chips.OVERFLOW_SEGS.find((seg) => seg.value === 'auto');
+  assert.equal(drawingOf(auto?.icon), 'mouseScrollDown', 'overflow: the Auto segment');
+  const none = chips.outlineOptions(chips.ENGLISH_TRANSLATE).find((option) => option.value === 'none');
+  assert.equal(drawingOf(none?.label), 'close', 'outline-style: the None segment');
+  assert.equal(none?.ariaLabel, 'No outline', 'outline-style: None is named in words');
   // pointer-events: the panel's own segment options carry the icon the chip draws.
   for (const option of chips.eventsOptions(chips.ENGLISH_TRANSLATE)) {
     assert.equal(drawingOf(option.label), drawingOf(chips.keywordIcon('pointer-events', option.value)), `pointer-events: ${option.value} segment`);
     assert.match(option.ariaLabel, new RegExp(`\\(pointer-events: ${option.value}\\)$`), 'the segment names its value');
   }
-  for (const property of ['display', 'pointer-events']) {
+  for (const property of ['display', 'pointer-events', 'object-fit', 'overflow', 'overflow-x', 'overflow-y', 'outline-style']) {
     const { segments, list } = chips.keywordChoices(property, chips.ENGLISH_TRANSLATE);
     for (const option of [...segments, ...list]) {
-      assert.equal(drawingOf(option.icon), drawingOf(chips.keywordIcon(property, option.value)), `${property}: ${option.value} option`);
+      const own = chips.keywordIcon(property, option.value);
+      if (own !== undefined) {
+        assert.equal(drawingOf(option.icon), drawingOf(own), `${property}: ${option.value} option`);
+      }
     }
   }
 });
@@ -267,6 +313,40 @@ test('the editor draws each display and pointer-events chip with its own icon an
   assert.ok(
     drawn.every((chip) => chip.label === chip.title),
     'the tooltip and the accessible name agree',
+  );
+  assert.equal(view.state.doc.toString(), source, 'drawing changes nothing in the document');
+  done();
+});
+
+test('the editor draws object-fit, overflow: auto and outline-style: none chips with their own icon and name', () => {
+  const source = [
+    '.a { object-fit: fill; }',
+    '.b { object-fit: contain; }',
+    '.c { object-fit: cover; }',
+    '.d { object-fit: none; }',
+    '.e { object-fit: scale-down; }',
+    '.f { overflow: auto; }',
+    '.g { overflow-y: auto; }',
+    '.h { outline-style: none; }',
+  ].join('\n');
+  const { view, done } = mount(source);
+  const drawn = keywordChips(view);
+  assert.deepEqual(
+    drawn.map((chip) => chip.icon),
+    ['arrowsShow', 'minimize', 'crop', 'squarePlaceholder', 'downsize', 'mouseScrollDown', 'mouseScrollDown', 'close'],
+  );
+  assert.deepEqual(
+    drawn.map((chip) => chip.title),
+    [
+      'Stretch to fill the box (object-fit: fill)',
+      'Fit inside the box (object-fit: contain)',
+      'Fill the box and crop (object-fit: cover)',
+      'Original size (object-fit: none)',
+      'Shrink only if too big (object-fit: scale-down)',
+      'Scroll only when needed (overflow: auto)',
+      'Scroll only when needed (overflow-y: auto)',
+      'No outline (outline-style: none)',
+    ],
   );
   assert.equal(view.state.doc.toString(), source, 'drawing changes nothing in the document');
   done();
