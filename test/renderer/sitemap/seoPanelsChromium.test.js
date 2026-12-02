@@ -39,6 +39,7 @@ const SCENARIOS = [
   'robots-file',
   'sitemap-integration',
   'sitemap-managed',
+  'sitemap-list',
   'sitemap-endpoint',
   'sitemap-big',
   'sitemap-empty',
@@ -103,6 +104,7 @@ const integration = (extra) => ({
   kind: 'integration',
   exclude: 'custom',
   rules: [],
+  hiding: { file: undefined, list: undefined, readers: [] },
   extra: 'none',
   extraUrls: [],
   changefreq: { kind: 'unset' },
@@ -172,6 +174,7 @@ const SCENES = {
       view: integration({
         exclude: 'ready',
         rules: ['/example-components'],
+        hiding: { file: 'src/sitemap.settings.json', list: undefined, readers: [] },
         extra: 'settings',
         extraUrls: ['https://vets.example/press-kit.pdf'],
         accuracy: 'exact',
@@ -180,6 +183,28 @@ const SCENES = {
       lastBuild: undefined,
     },
     reply: reply({ buildable: true, running: true, routes: ROUTES }),
+  },
+  // The owner's starter: the filter reads NOINDEX_ROUTES in src/consts.ts, which BaseHead also reads.
+  'sitemap-list': {
+    editor: 'sitemap',
+    plan: { file: 'src/consts.ts', before: 'export const NOINDEX_ROUTES = ["/404"];\\n', after: 'export const NOINDEX_ROUTES = ["/404", "/about"];\\n' },
+    state: {
+      ...base,
+      target: 'sitemap',
+      sources: [SITEMAP_INTEGRATION],
+      pages: PAGES,
+      codeFiles: [{ file: 'astro.config.mjs', writable: true }, { file: 'src/consts.ts', writable: true }],
+      view: integration({
+        exclude: 'list',
+        rules: ['/404', '/example-components'],
+        hiding: { file: 'src/consts.ts', list: 'NOINDEX_ROUTES', readers: ['src/layouts/BaseHead.astro'] },
+        extra: 'settings',
+        custom: ['filter'],
+        preview: previewRows((path) => (path === '/example-components/' ? 'out' : 'in')),
+      }),
+      lastBuild: undefined,
+    },
+    reply: reply({ buildable: true, routes: ROUTES }),
   },
   'sitemap-endpoint': {
     editor: 'sitemap',
@@ -229,7 +254,11 @@ function stand(scene) {
     code: true,
     record: () => {},
     read: () => Promise.resolve({ ...scene.state, revision: String(window.revision).padStart(64, '0') }),
-    change: () => new Promise(() => {}),
+    // A dry run answers what it would write, for Review changes; a write is never answered (nothing is written here).
+    change: (request) =>
+      request.dryRun && scene.plan !== undefined
+        ? Promise.resolve({ ok: true, value: { state: { ...scene.state, revision: String(window.revision).padStart(64, '0') }, undo: undefined, planned: scene.plan } })
+        : new Promise(() => {}),
     setUp: () => new Promise(() => {}),
     revert: () => new Promise(() => {}),
     readSource: () => new Promise(() => {}),
@@ -376,7 +405,41 @@ window.steps = (() => {
         viewMenus: editor.querySelectorAll('[data-seo-generated-view] .dd-trigger, [data-seo-generated-view] .robots-expand').length,
         paragraphs: [...editor.querySelectorAll('p')].map((element) => element.textContent.trim()).filter((line) => line.length > 0),
         toasts: [...window.toasts],
+        folders: [...editor.querySelectorAll('[data-sitemap-folder]')].map((row) => ({ path: row.getAttribute('data-sitemap-folder'), index: row.getAttribute('data-sitemap-index'), icon: row.querySelector('[data-sitemap-icon]')?.getAttribute('data-sitemap-icon'), count: row.querySelector('[data-sitemap-count]')?.textContent.trim() })),
+        hiddenWords: [...editor.querySelectorAll('[data-sitemap-mark="hidden"]')].map((mark) => mark.textContent.trim()),
+        hideActions: [...editor.querySelectorAll('[data-sitemap-pages] [data-sitemap-path] [data-sitemap-action="leave-out"], [data-sitemap-pages] [data-sitemap-path] [data-sitemap-action="list"]')].map((button) => button.closest('[data-sitemap-path]').getAttribute('data-sitemap-path') + ':' + (button.disabled ? 'off' : 'on')),
+        openAsCode: editor.querySelector('[data-sitemap-open-code]') !== null,
+        viewFile: document.querySelector('[data-sitemap-view-file]') !== null,
+        addPicker: editor.querySelector('[data-sitemap-add] ~ .sitemap-add-pick .dd-trigger, .sitemap-add-pick .dd-trigger') !== null,
       };
+    },
+    async hideAbout() {
+      document.querySelector('[data-sitemap-path="/about"] [data-sitemap-action="leave-out"]')?.click();
+      const dialog = await window.until(() => document.querySelector('[data-sitemap-review]'));
+      const files = dialog ? dialog.getAttribute('data-sitemap-review') : undefined;
+      const added = dialog ? [...dialog.querySelectorAll('.source-lines-added')].map((block) => block.textContent).join('\\n') : '';
+      [...document.querySelectorAll('.modal-footer button')].find((button) => button.textContent.trim() === 'Cancel')?.click();
+      await window.until(() => document.querySelector('[data-sitemap-review]') === null);
+      return { files, added, closed: document.querySelector('[data-sitemap-review]') === null };
+    },
+    async viewFile() {
+      const toggle = document.querySelector('[data-sitemap-view-file]');
+      if (toggle === null) { return { shown: false }; }
+      toggle.click();
+      const view = await window.until(() => document.querySelector('[data-file-view], [data-file-view-empty]'));
+      const found = {
+        shown: Boolean(view),
+        file: document.querySelector('[data-file-view]')?.getAttribute('data-file-view'),
+        text: document.querySelector('[data-file-view-text]')?.textContent ?? '',
+        size: document.querySelector('[data-file-view-size]')?.textContent.trim(),
+        empty: document.querySelector('[data-file-view-empty]')?.getAttribute('data-file-view-empty'),
+        build: document.querySelector('[data-file-view-build]') !== null,
+        gutter: (() => { const box = document.querySelector('.seo-file-view-scroll'); return box === null ? undefined : getComputedStyle(box).scrollbarGutter; })(),
+        copy: document.querySelector('[data-file-view-copy]') !== null,
+      };
+      document.querySelector('[data-sitemap-view-file]')?.click();
+      await window.until(() => document.querySelector('[data-file-view], [data-file-view-empty]') === null);
+      return found;
     },
     async openText() {
       const toggle = document.querySelector('[data-seo-code-toggle]');
@@ -498,16 +561,23 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
       let extra = {};
       if (name === 'sitemap-integration' || name === 'sitemap-build-fails') {
-        extra = { flow: await host('window.steps.buildFlow()') };
+        const before = name === 'sitemap-integration' ? await host('window.steps.viewFile()') : undefined;
+        extra = { flow: await host('window.steps.buildFlow()'), fileBefore: before };
+        if (name === 'sitemap-integration') {
+          extra = { ...extra, fileAfter: await host('window.steps.viewFile()') };
+        }
         const shot = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, name + '-after-build.png'), shot.toPNG());
       }
       if (name === 'sitemap-managed') {
         extra = { content: await host('window.steps.chip("content")'), out: await host('window.steps.chip("out")'), server: await host('window.steps.chip("server")'), handAdded: await host('window.steps.chip("extra")'), names: await host('window.steps.names()'), selected: await host('window.steps.openPage()') };
       }
+      if (name === 'sitemap-list') {
+        extra = { hide: await host('window.steps.hideAbout()') };
+      }
       if (name === 'robots-endpoint' || name === 'sitemap-endpoint') {
         const opened = await host('window.steps.openCode()');
-        const raw = await host('window.steps.openText()');
+        const raw = name === 'sitemap-endpoint' ? await host('window.steps.viewFile()') : await host('window.steps.openText()');
         const shot = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, name + '-text.png'), shot.toPNG());
         extra = { opened, raw };
@@ -656,6 +726,54 @@ function check(output) {
       owner.routes,
     );
     expect('integration sitemap: hints hidden while code decides', owner.advanced === true || owner.advanced === false);
+    expect(
+      'integration sitemap: code decides, so every hide is off with its reason, and Open as code is offered',
+      owner.openAsCode && owner.hideActions.length > 0 && owner.hideActions.every((each) => each.endsWith(':off')),
+      [owner.openAsCode, owner.hideActions],
+    );
+    expect(
+      'integration sitemap: a folder with its own page is one row, the page, never /services/services',
+      owner.folders.some((folder) => folder.path === '/services' && folder.index === '/services' && folder.icon === 'folder-page') &&
+        !owner.rows.some((row) => row.path === '/services' || row.path === '/locations'),
+      [owner.folders, owner.rows.map((row) => row.path)],
+    );
+    expect('integration sitemap: View file is in the header', owner.viewFile === true);
+  }
+  const ownerFiles = cases.get('sitemap-integration');
+  if (ownerFiles?.fileBefore !== undefined) {
+    expect(
+      'View file before a build: Build is offered, no file made up',
+      ownerFiles.fileBefore.empty === 'build' && ownerFiles.fileBefore.build,
+      ownerFiles.fileBefore,
+    );
+    expect(
+      'View file after the build: the built file exactly, updated',
+      ownerFiles.fileAfter?.file === '/sitemap-0.xml' && ownerFiles.fileAfter.text.includes('<loc>https://vets.example/old-page/</loc>'),
+      ownerFiles.fileAfter,
+    );
+  }
+  const list = cases.get('sitemap-list');
+  if (list?.measured !== undefined) {
+    const measured = list.measured;
+    expect(
+      'list sitemap: the hidden page says "Hidden"',
+      measured.hiddenWords.includes('Hidden') && measured.marks['/example-components']?.includes('hidden'),
+      measured.marks,
+    );
+    expect('list sitemap: the filter chip reads Hidden (1)', measured.chips.includes('out:Hidden (1)'), measured.chips);
+    expect(
+      'list sitemap: pages can be hidden and shown',
+      measured.hideActions.includes('/about:on') && measured.hideActions.includes('/example-components:on'),
+      measured.hideActions,
+    );
+    expect('list sitemap: still approximate until a build', measured.tag === 'Approximate', measured.tag);
+    expect('list sitemap: Other addresses offers a picker of pages it leaves out', measured.addPicker === true, measured.addPicker);
+    expect(
+      'list sitemap: hiding a page opens Review changes with the one file and the one entry',
+      list.hide?.files === 'src/consts.ts' && /"\/about"/.test(list.hide.added) && list.hide.closed,
+      list.hide,
+    );
+    expect('list sitemap: no toast', measured.toasts.length === 0, measured.toasts);
   }
   const flow = cases.get('sitemap-integration')?.flow;
   if (flow !== undefined) {
@@ -692,7 +810,7 @@ function check(output) {
     expect('managed sitemap: tagged Preview', managed.tag === 'Preview', managed.tag);
     expect('managed sitemap: every page can be left out or listed again', managed.chooseActions >= 6, managed.chooseActions);
     expect(
-      'managed sitemap: the left-out page is dimmed with the eye-off mark',
+      'managed sitemap: the hidden page is dimmed with its "Hidden" mark',
       managed.rows.some((row) => row.path === '/example-components' && row.state === 'out') &&
         managed.marks['/example-components']?.includes('hidden') === true,
       [managed.rows, managed.marks],
@@ -701,7 +819,7 @@ function check(output) {
     expect(
       'managed sitemap: the summary counts every kind',
       JSON.stringify(managed.chips) ===
-        JSON.stringify(['all:12 pages', 'content:5 from content', 'server:1 built on each visit', 'out:1 left out', 'extra:1 added by hand']),
+        JSON.stringify(['all:12 pages', 'content:5 from content', 'server:1 built on each visit', 'out:Hidden (1)', 'extra:1 added by hand']),
       managed.chips,
     );
     expect('managed sitemap: no "Set by code" anywhere', managed.sectionNote === undefined, managed.sectionNote);
@@ -741,7 +859,21 @@ function check(output) {
     expect('endpoint sitemap: tagged Live', endpoint.measured.tag === 'Live', endpoint.measured.tag);
     expect('endpoint sitemap: Open the code opens the endpoint', endpoint.opened?.at(-1) === 'src/pages/sitemap.xml.ts', endpoint.opened);
     expect('endpoint sitemap: its addresses are listed', endpoint.measured.rows.length >= 4, endpoint.measured.rows.length);
-    expect('endpoint sitemap: {} shows the XML', endpoint.raw?.shown === true && /urlset/.test(endpoint.raw.text), endpoint.raw);
+    expect(
+      'endpoint sitemap: View file shows the XML exactly as served, with its size and Copy',
+      endpoint.raw?.shown === true &&
+        endpoint.raw.file === '/sitemap.xml' &&
+        endpoint.raw.text.startsWith('<?xml version="1.0" encoding="UTF-8"?><urlset') &&
+        endpoint.raw.copy &&
+        /\d/.test(endpoint.raw.size ?? ''),
+      endpoint.raw,
+    );
+    expect('endpoint sitemap: the file scrolls with a stable gutter', endpoint.raw?.gutter === 'stable', endpoint.raw?.gutter);
+    expect(
+      'endpoint sitemap: its rows cannot be hidden here, and Open as code is beside the heading',
+      endpoint.measured.openAsCode && endpoint.measured.hideActions.every((each) => each.endsWith(':off')),
+      endpoint.measured.hideActions,
+    );
   }
   const none = cases.get('sitemap-none')?.measured;
   if (none !== undefined) {

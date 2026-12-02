@@ -310,3 +310,46 @@
     min-height: 44px;
   }
 }
+
+/* "Hidden": a small filled tag on a row not in the sitemap, the row itself dimmed. A fill, never a border. */
+.sitemap-mark-hidden {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-active);
+  line-height: 16px;
+}
+
+/* An address added by hand, changed in place: the field takes the name's room in the row. */
+.sitemap-address-edit {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+}
+
+/* Other addresses: the field, then the picker of pages the sitemap leaves out. */
+.sitemap-add-pick {
+  display: flex;
+  margin-top: 6px;
+}
+.sitemap-add-picker {
+  width: 100%;
+}
+
+.sitemap-head-actions [data-sitemap-open-code] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* "Review changes" for a hide or an address that writes code: every file it writes, before anything is saved. */
+.sitemap-review-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.sitemap-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}

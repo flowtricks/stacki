@@ -44,7 +44,7 @@ async function settingsStep(port: SeoFilePort, file: string): Promise<Result<rea
 
 const languageOf = (file: string): 'typescript' | 'javascript' => (/\.m?ts$/.test(file) ? 'typescript' : 'javascript');
 
-async function connectStep(port: SeoFilePort, model: SiteModel, config: string, from: { before: string | undefined; text: string }): Promise<Planned> {
+export async function connectStep(port: SeoFilePort, model: SiteModel, config: string, from: { before: string | undefined; text: string }): Promise<Planned> {
   // A CommonJS config cannot use `import`.
   if (config.endsWith('.cjs')) {
     return refused('unusual-config');

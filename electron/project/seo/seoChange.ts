@@ -1,5 +1,6 @@
 // A structured change turned into the new text of the one file it belongs to. Which file that is follows from
 // how the project makes its robots.txt or sitemap, never from the request.
+import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { SeoError } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
@@ -11,14 +12,16 @@ import { addSitemapUrls, parseSitemapFile, removeSitemapUrls, setSitemapField } 
 import type { RobotsDescription } from './robotsState';
 import { routeChange } from './robotsRouteChange';
 import { setConfigAddresses, setSitemapOption } from './sitemapConfigEdit';
-import type { SitemapDescription } from './sitemapState';
+import { editHideList, entryFor, type HideList } from './sitemapHideList';
+import { defaultSettingsFile, type SitemapDescription } from './sitemapState';
+import { connectStep } from './seoSetup';
 import type { SiteModel } from './siteModel';
 import type { SeoFileChange } from './seoFiles';
 import type { SeoFilePort } from './seoStore';
 
 type Planned = Result<SeoFileChange, SeoError>;
 
-const refused = (code: SeoError['code']): Planned => err({ code });
+const refused = (code: SeoError['code']): Result<never, SeoError> => err({ code });
 
 // `failure` is what to answer when the change has no result for this text.
 async function edited(
@@ -82,28 +85,93 @@ function staticChange(text: string, edit: SitemapEdit): string | undefined {
   return next;
 }
 
-export function planSitemapChange(port: SeoFilePort, model: SiteModel, description: SitemapDescription, edit: SitemapEdit): Promise<Planned> {
+type PlannedStep = Result<readonly SeoFileChange[], SeoError>;
+
+async function single(planned: Promise<Planned>): Promise<PlannedStep> {
+  const result = await planned;
+  return result.ok ? ok([result.value]) : result;
+}
+
+// Hiding a page in a list the site keeps in its code: each path written the way the list writes its entries. A rule
+// for a folder has no such entry (the list names single pages), so it is refused rather than written as many.
+function listChange(port: SeoFilePort, list: HideList, edit: Extract<SitemapEdit, { readonly op: 'rules' }>): Promise<Planned> {
+  if (edit.add.some((rule) => rule.endsWith('/*'))) {
+    return Promise.resolve(refused('invalid'));
+  }
+  const add = edit.add.map((path) => entryFor(list.entries, path));
+  assert(add.length === edit.add.length, 'Each hidden page is one entry');
+  return edited(port, { file: list.file, failure: 'unusual-config' }, (text) => editHideList(text, list.file, { name: list.name, add, remove: edit.remove }));
+}
+
+// The first hide, or the first address added, where the config has no filter or list yet: Stacki's filter and the
+// settings file are added (as "Choose pages here" does) and the change is made in that file, as one step.
+async function connectedChange(port: SeoFilePort, model: SiteModel, description: SitemapDescription, edit: SitemapEdit): Promise<PlannedStep> {
+  const config = model.configFile;
+  if (config === undefined || !description.setups.includes('sitemap-connect')) {
+    return refused('unusual-config');
+  }
+  const before = await port.read(config);
+  if (before === undefined) {
+    return refused('not-found');
+  }
+  const connected = await connectStep(port, model, config, { before, text: before });
+  if (!connected.ok) {
+    return connected;
+  }
+  const settingsFile = defaultSettingsFile(model);
+  const created = connected.value.changes.find((change) => change.file === settingsFile);
+  const existing = created === undefined ? await port.read(settingsFile) : created.after;
+  if (existing === undefined) {
+    return refused('unusual-config');
+  }
+  let after: string | undefined;
+  try {
+    after = settingsChange(existing, edit);
+  } catch {
+    return refused('unreadable');
+  }
+  if (after === undefined) {
+    return refused('invalid');
+  }
+  const settings: SeoFileChange = { file: settingsFile, before: created === undefined ? existing : undefined, after };
+  const rest = connected.value.changes.filter((change) => change.file !== settingsFile);
+  assert(
+    rest.every((change) => change.file === config),
+    'Connecting changes only the config beside the settings',
+  );
+  // The settings file first: the config imports it.
+  return ok([settings, ...rest]);
+}
+
+export async function planSitemapChange(port: SeoFilePort, model: SiteModel, description: SitemapDescription, edit: SitemapEdit): Promise<PlannedStep> {
   const view = description.view;
   if (view.kind === 'file') {
-    return edited(port, { file: view.file, failure: 'invalid' }, (text) => staticChange(text, edit));
+    return single(edited(port, { file: view.file, failure: 'invalid' }, (text) => staticChange(text, edit)));
   }
   if (view.kind !== 'integration') {
-    return Promise.resolve(refused('unreadable'));
+    return refused('unreadable');
   }
   const settings = description.settingsFile;
   const inSettings = (edit.op === 'rules' && view.exclude === 'ready') || (edit.op === 'addresses' && view.extra === 'settings');
   if (inSettings && settings !== undefined) {
-    return edited(port, { file: settings, failure: 'invalid' }, (text) => settingsChange(text, edit));
+    return single(edited(port, { file: settings, failure: 'invalid' }, (text) => settingsChange(text, edit)));
+  }
+  if (edit.op === 'rules' && view.exclude === 'list' && description.hideList !== undefined) {
+    return single(listChange(port, description.hideList, edit));
+  }
+  const connects = (edit.op === 'rules' && view.exclude === 'connectable') || (edit.op === 'addresses' && view.extra === 'none');
+  if (connects) {
+    return connectedChange(port, model, description, edit);
   }
   const config = model.configFile;
   if (config === undefined) {
-    return Promise.resolve(refused('not-found'));
+    return refused('not-found');
   }
   if (edit.op === 'option') {
-    return edited(port, { file: config, failure: 'unusual-config' }, (text) => setSitemapOption(text, edit.name, edit.value));
+    return single(edited(port, { file: config, failure: 'unusual-config' }, (text) => setSitemapOption(text, edit.name, edit.value)));
   }
   if (edit.op === 'addresses' && view.extra === 'config') {
-    return edited(port, { file: config, failure: 'unusual-config' }, (text) => setConfigAddresses(text, edit.add, edit.remove));
+    return single(edited(port, { file: config, failure: 'unusual-config' }, (text) => setConfigAddresses(text, edit.add, edit.remove)));
   }
-  return Promise.resolve(refused('unusual-config'));
+  return refused('unusual-config');
 }

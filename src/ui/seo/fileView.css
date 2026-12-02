@@ -1,0 +1,52 @@
+/* "View file": a generated file exactly as built, read only. Fills, never borders; the text scrolls in its own box. */
+.seo-file-view {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.seo-file-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.seo-file-view-choice {
+  min-width: 0;
+  max-width: 100%;
+}
+.seo-file-view-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.seo-file-view-size {
+  margin-inline-start: auto;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.seo-file-view-scroll {
+  max-height: clamp(220px, 52vh, 560px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.seo-file-view-code {
+  margin: 0;
+  padding: 8px;
+  font-family: var(--mono);
+}
+.seo-file-view-cut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+}
+.seo-file-view-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

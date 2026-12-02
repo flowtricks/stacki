@@ -1,13 +1,17 @@
 // How a project makes its sitemap, worked out from its files. A generated one (an integration writes after the
 // build copies `public/`, replacing a file of the same name) comes first, then static XML in the public folder
 // (which wins over a route with the same name), then endpoints in `src/pages`, then routes an integration adds.
-import type { IntegrationView, LastBuild, SeoNote, SeoSetup, SeoSource, SitemapView } from '../../../shared/properties/seo/seoContract';
+import ts from 'typescript';
+import { assert } from '../../../shared/core/assert';
+import type { IntegrationView, LastBuild, SeoNote, SeoSetup, SeoSource, SitemapHiding, SitemapView } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { EMPTY_SITEMAP_SETTINGS, parseSitemapSettings, type SitemapSettings } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
+import { effectiveProperty } from '../astroConfig/configAst';
 import { projectText } from './seoFiles';
 import { importedSettingsFile, SETTINGS_FILE_NAME } from './sitemapManaged';
 import { readSitemapOptions, SITEMAP_PACKAGE, sitemapIntegration, type SitemapIntegration, type SitemapOptions } from './sitemapOptions';
+import { findHideList, type HideList } from './sitemapHideList';
 import { previewSitemap } from './sitemapPreview';
 import { builtFile, makerFiles, outsideSources, servedPath, siteUrl, type SiteModel } from './siteModel';
 
@@ -21,6 +25,8 @@ export interface SitemapDescription {
   readonly dataFiles: readonly string[];
   /** Where the managed settings are, when the site uses them. */
   readonly settingsFile: string | undefined;
+  /** The list of paths the site's own filter reads, when it is one Stacki recognises (sitemapHideList.ts). */
+  readonly hideList: HideList | undefined;
   readonly integration: SitemapIntegration | undefined;
   readonly options: SitemapOptions | undefined;
   readonly lastBuild: LastBuild | undefined;
@@ -127,7 +133,63 @@ export function connectable(integration: SitemapIntegration, options: SitemapOpt
   return options.filter === 'none' || options.customPages.kind === 'unset';
 }
 
-function integrationView(model: SiteModel, options: SitemapOptions, settingsFile: string | undefined): IntegrationView {
+function excludeOf(filter: SitemapOptions['filter'], list: HideList | undefined): IntegrationView['exclude'] {
+  switch (filter) {
+    case 'managed':
+      return 'ready';
+    case 'none':
+      return 'connectable';
+    case 'custom':
+      return list === undefined ? 'custom' : 'list';
+    default: {
+      const exhaustive: never = filter;
+      return exhaustive;
+    }
+  }
+}
+
+function hidingOf(
+  model: SiteModel,
+  exclude: IntegrationView['exclude'],
+  found: { readonly settings: string | undefined; readonly list: HideList | undefined },
+): SitemapHiding {
+  switch (exclude) {
+    case 'ready':
+      return { file: found.settings, list: undefined, readers: [] };
+    case 'connectable':
+      return { file: model.configFile, list: undefined, readers: [] };
+    case 'list':
+      assert(found.list !== undefined, 'A list filter has its list');
+      return { file: found.list.file, list: found.list.name, readers: found.list.readers };
+    case 'custom':
+      return { file: undefined, list: undefined, readers: [] };
+    default: {
+      const exhaustive: never = exclude;
+      return exhaustive;
+    }
+  }
+}
+
+/** The list a recognised filter reads: only for a plain, certain `sitemap({ filter })` call. */
+function hideListOf(model: SiteModel, integration: SitemapIntegration, options: SitemapOptions): HideList | undefined {
+  const tree = model.tree;
+  const object = integration.options;
+  if (options.filter !== 'custom' || tree === undefined || object === undefined || model.configFile === undefined || integration.call?.direct !== true) {
+    return undefined;
+  }
+  const found = effectiveProperty(tree, object, 'filter');
+  if (found.kind !== 'property' || !ts.isPropertyAssignment(found.property)) {
+    return undefined;
+  }
+  return findHideList({ root: model.root, configFile: model.configFile, tree, filter: found.property.initializer, sourceDirectory: model.sourceDirectory });
+}
+
+function integrationView(
+  model: SiteModel,
+  options: SitemapOptions,
+  found: { readonly settings: string | undefined; readonly list: HideList | undefined },
+): IntegrationView {
+  const settingsFile = found.settings;
   const stored = settingsFile === undefined ? undefined : readSettings(model, settingsFile);
   const settings = stored ?? EMPTY_SITEMAP_SETTINGS;
   // A settings file that cannot be read makes the managed parts the site's own until someone repairs it.
@@ -136,16 +198,18 @@ function integrationView(model: SiteModel, options: SitemapOptions, settingsFile
   const pages = options.customPages;
   const extra = pages.kind === 'managed' ? (broken ? 'code' : 'settings') : pages.kind === 'literal' ? 'config' : pages.kind === 'unset' ? 'none' : 'code';
   const extraUrls = pages.kind === 'literal' ? pages.urls : extra === 'settings' ? settings.extraUrls : [];
-  const rules = filter === 'managed' ? settings.exclude : [];
-  const preview = previewSitemap(model, { filter, rules, extraUrls });
+  const exclude = excludeOf(filter, found.list);
+  const rules = filter === 'managed' ? settings.exclude : (found.list?.entries ?? []);
+  const preview = previewSitemap(model, { filter: exclude === 'list' ? 'list' : filter, rules, extraUrls });
   // Options such as `lastmod` change what an entry says, not which addresses are listed.
   const changesList = options.custom.some((name) => !KEEPS_LIST.has(name));
   const addressed = model.site !== undefined && !model.addressesByCode;
   const exact = filter !== 'custom' && extra !== 'code' && !changesList && addressed && preview.every((row) => row.from !== 'dynamic');
   return {
     kind: 'integration',
-    exclude: filter === 'managed' ? 'ready' : filter === 'none' ? 'connectable' : 'custom',
+    exclude,
     rules,
+    hiding: hidingOf(model, exclude, found),
     extra,
     extraUrls,
     changefreq: options.changefreq,
@@ -233,6 +297,7 @@ export function describeSitemap(model: SiteModel, chosen: string | undefined): S
   const options = integration === undefined ? undefined : readSitemapOptions(model, integration);
   const managed = options !== undefined && (options.filter === 'managed' || options.customPages.kind === 'managed');
   const settingsFile = managed && model.tree !== undefined ? importedSettingsFile(model.tree) : undefined;
+  const hideList = integration === undefined || options === undefined ? undefined : hideListOf(model, integration, options);
   const served =
     integration !== undefined
       ? [`${options?.filenameBase ?? 'sitemap'}-index.xml`]
@@ -247,7 +312,7 @@ export function describeSitemap(model: SiteModel, chosen: string | undefined): S
   if (chosenStatic !== undefined) {
     view = staticView(model, chosenStatic, statics);
   } else if (official && options !== undefined) {
-    view = integrationView(model, options, settingsFile);
+    view = integrationView(model, options, { settings: settingsFile, list: hideList });
   } else if (active === undefined) {
     view = { kind: 'none' };
   } else if (active.kind === 'public-file' && active.file !== undefined) {
@@ -261,6 +326,8 @@ export function describeSitemap(model: SiteModel, chosen: string | undefined): S
     ...(view.kind === 'integration' || view.kind === 'generated' ? makerFiles(sources) : []),
     ...(settingsFile === undefined ? [] : [settingsFile]),
     ...makerFiles(sources),
+    // A list the filter reads is what a hide writes, so a change to it must change the revision too.
+    ...(hideList === undefined ? [] : [hideList.file, hideList.helperFile]),
   ];
   return {
     view,
@@ -270,6 +337,7 @@ export function describeSitemap(model: SiteModel, chosen: string | undefined): S
     codeFiles: [...new Set(codeFiles)].slice(0, SEO_LIMITS.sourcesMax),
     dataFiles: [...statics, ...(settingsFile === undefined ? [] : [settingsFile])],
     settingsFile,
+    hideList,
     integration,
     options,
     lastBuild: readLastBuild(model, served),

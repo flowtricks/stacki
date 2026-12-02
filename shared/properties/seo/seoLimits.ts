@@ -48,4 +48,6 @@ export const SEO_LIMITS = {
   buildCopyBytesMax: 1_000_000_000,
   /** Entries of a content collection counted to say how many pages a route makes. */
   collectionEntriesMax: 5_000,
+  /** Lines of one generated file the "View file" view draws; the rest is one "Open file" away. */
+  fileViewLinesMax: 2_000,
 } as const satisfies Record<string, number>;

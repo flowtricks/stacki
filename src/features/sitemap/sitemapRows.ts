@@ -5,11 +5,12 @@
 import type { IntegrationView, SeoPage } from '../../../shared/properties/seo/seoContract';
 import type { GeneratedResult, GeneratedRoute } from '../../../shared/properties/seo/seoGenerated';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
-import { isLeftOut, ruleCovers, rulePath } from '../../../shared/properties/seo/sitemap/sitemapRules';
+import { isLeftOut, listNames, ruleCovers, rulePath } from '../../../shared/properties/seo/sitemap/sitemapRules';
 import { routeMatcher } from '../../../shared/properties/seo/sitemap/sitemapRoutes';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
 import { assert } from '../../../shared/core/assert';
 import type { Translator } from '../../lib/i18n/localeContext';
+import { groupHidden } from './sitemapHiding';
 import { pathOf, type PageItem } from './sitemapTree';
 
 /** The summary's chips, each a filter of the list. */
@@ -50,6 +51,16 @@ function pagesIn(item: PageItem): number {
   }
   const pages = item.route?.pages ?? [];
   return pages.length > 0 ? pages.length : (item.route?.total ?? 0);
+}
+
+/** How many pages a folder holds: its own page, each page under it, and the pages each content group makes. */
+export function pageTotal(items: readonly PageItem[]): number {
+  let total = 0;
+  for (const item of items) {
+    total += pagesIn(item);
+  }
+  assert(total >= items.filter((item) => item.kind === 'page').length, 'Every plain page counts once');
+  return total;
 }
 
 export interface PageSummary {
@@ -93,7 +104,9 @@ export function listedCount(items: readonly PageItem[]): number {
   for (const item of items) {
     if (item.kind === 'dynamic') {
       const pages = item.route?.pages ?? [];
-      total += pages.length > 0 ? pages.filter((page) => page.listed === 'in').length : (item.route?.total ?? 0);
+      // A group hidden as a whole lists none of its pages, known or not.
+      const unknownTotal = item.listed === 'out' ? 0 : (item.route?.total ?? 0);
+      total += pages.length > 0 ? pages.filter((page) => page.listed === 'in').length : unknownTotal;
     } else if (item.listed === 'in') {
       total += 1;
     }
@@ -106,7 +119,9 @@ export function leftOutCount(items: readonly PageItem[]): number {
   let total = 0;
   for (const item of items) {
     const pages = item.kind === 'dynamic' ? (item.route?.pages ?? []) : [item];
-    total += pages.filter((page) => page.listed === 'out').length;
+    const counted = pages.filter((page) => page.listed === 'out').length;
+    // A hidden group whose pages are not known yet still hides as many as it makes.
+    total += item.kind === 'dynamic' && pages.length === 0 && item.listed === 'out' ? (item.route?.total ?? 0) : counted;
   }
   return total;
 }
@@ -145,13 +160,16 @@ function reasonOf(
     return translate('seo.sitemap.why.code');
   }
   if (listed === 'out') {
+    if (view.exclude === 'list') {
+      return translate('seo.sitemap.why.inList', { name: view.hiding.list ?? '', file: view.hiding.file ?? '' });
+    }
     const folder = view.rules.find((rule) => rule !== path && rule.endsWith('/*') && ruleCovers(rule, path));
     return translate(folder === undefined ? 'seo.sitemap.why.leftOut' : 'seo.sitemap.why.folder');
   }
   if (noindex) {
     return translate('seo.sitemap.why.noindex');
   }
-  return translate(view.exclude === 'ready' ? 'seo.sitemap.why.chosen' : 'seo.sitemap.why.every');
+  return translate(view.exclude === 'ready' || view.exclude === 'list' ? 'seo.sitemap.why.chosen' : 'seo.sitemap.why.every');
 }
 
 function pagesOfRoute(
@@ -162,10 +180,20 @@ function pagesOfRoute(
   const { view } = context;
   const known = route.found?.paths ?? context.built.map((url) => pathOf(url)).filter(routeMatcher(route.path));
   const listed = (path: string): PageItem['listed'] => {
-    if (view.exclude === 'custom') {
-      return 'unknown';
+    switch (view.exclude) {
+      case 'custom':
+        return 'unknown';
+      case 'ready':
+        return isLeftOut(view.rules, path) ? 'out' : 'in';
+      case 'list':
+        return view.rules.some((entry) => listNames(entry, path)) ? 'out' : 'in';
+      case 'connectable':
+        return 'in';
+      default: {
+        const exhaustive: never = view.exclude;
+        return exhaustive;
+      }
     }
-    return view.exclude === 'ready' && isLeftOut(view.rules, path) ? 'out' : 'in';
   };
   return known.slice(0, SEO_LIMITS.routePathsMax).map((each) => {
     const path = pathOf(each);
@@ -196,7 +224,17 @@ export function previewItems(translate: Translator, context: PreviewContext): re
       const label =
         found?.collection === undefined ? translate('seo.sitemap.madeFromFile') : translate('seo.sitemap.fromContent', { name: titleCase(found.collection) });
       const total = found?.total ?? (pages.length > 0 ? pages.length : undefined);
-      items.push({ path, url: row.url, listed: 'unknown', kind: 'dynamic', why: translate('seo.sitemap.why.dynamic'), route: { label, total, pages } });
+      const item: PageItem = {
+        path,
+        url: row.url,
+        listed: 'unknown',
+        kind: 'dynamic',
+        why: translate('seo.sitemap.why.dynamic'),
+        route: { label, total, pages },
+      };
+      // A group hidden by its folder's rule is hidden as a whole, its pages known or not.
+      const hidden = context.view.exclude === 'ready' && groupHidden(context.view.rules, item);
+      items.push(hidden ? { ...item, listed: 'out', why: translate('seo.sitemap.why.folder') } : item);
       continue;
     }
     const noindex = context.noindex.has(row.path) || context.noindex.has(path);

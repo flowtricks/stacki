@@ -29,6 +29,10 @@ export interface SitemapPagesProps {
   readonly items: readonly PageItem[];
   readonly base: string;
   readonly choose: RowTools['choose'];
+  /** Hide from sitemap and Show in sitemap, for a generated sitemap (useSitemapHiding.tsx). */
+  readonly hide?: RowTools['hide'];
+  /** Changes an address added by hand. */
+  readonly edit?: RowTools['edit'];
   /** More about one listed page (a static entry's details), opened from its row. */
   readonly details?: (page: PageItem) => ReactNode;
   /** What the Pages panel knows of each page (titles, built on each visit); none in a host without the scan. */
@@ -134,7 +138,7 @@ function Row({
   return row.page.kind === 'dynamic' ? <RouteLine row={row} tools={tools} /> : <PageLine row={row} tools={tools} />;
 }
 
-export function SitemapPages({ items, base, choose, details, facts = NO_FACTS, openPage, remove, project, action }: SitemapPagesProps) {
+export function SitemapPages({ items, base, choose, hide, edit, details, facts = NO_FACTS, openPage, remove, project, action }: SitemapPagesProps) {
   const translate = useTranslate();
   const [filter, setFilter] = useState<PageFilter>('all');
   const summary = useMemo(() => summaryOf(items), [items]);
@@ -170,7 +174,7 @@ export function SitemapPages({ items, base, choose, details, facts = NO_FACTS, o
     setNames(next);
     rememberNames(project, next);
   };
-  const tools: RowTools = { choose, remove, details, openPage, facts, names, query, shared };
+  const tools: RowTools = { choose, hide, remove, edit, details, openPage, facts, names, query, shared };
   const drawn = shown.slice(0, shownMax);
   assert(drawn.length <= shownMax, 'Rows are drawn a step at a time');
   const titled = facts.byPath.size > 0;

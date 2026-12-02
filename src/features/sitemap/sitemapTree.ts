@@ -43,7 +43,13 @@ export interface FolderRow {
   readonly kind: 'folder';
   readonly path: string;
   readonly depth: number;
+  /** Everything under the folder, its own page included. */
   readonly pages: readonly PageItem[];
+  /**
+   * The folder's own page (`/services` for `/services/`), drawn as the folder row itself rather than as a child
+   * that would read as `/services/services`. Undefined for a folder that only holds other pages.
+   */
+  readonly index: PageItem | undefined;
 }
 
 export interface PageRow {
@@ -75,9 +81,15 @@ function folderOf(path: string, depth: number): string {
     .join('/')}`;
 }
 
+/** Whether a page can stand for its folder's row: a plain page of the project, not an address added by hand. */
+function isIndexOf(item: PageItem, folder: string): boolean {
+  return item.path === folder && item.kind === 'page' && item.origin === undefined && item.fromRoute !== true;
+}
+
 /**
- * The rows in order: a folder row ahead of the pages under it (its own index page among them). A path is a
- * folder when something lives under it. `base` is not drawn as a folder: every page is under it.
+ * The rows in order: a folder row ahead of the pages under it. A path is a folder when something lives under it.
+ * A folder's own page is the folder row's `index`, never a row of its own. `base` is not drawn as a folder: every
+ * page is under it.
  */
 export function treeRows(items: readonly PageItem[], base: string): readonly TreeRow[] {
   const skip = base === '/' ? 0 : base.split('/').length - 1;
@@ -92,6 +104,12 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
   const under = (folder: string): readonly PageItem[] => sorted.filter((item) => item.path === folder || item.path.startsWith(`${folder}/`));
   const rows: TreeRow[] = [];
   const opened = new Set<string>();
+  const indexes = new Map<string, PageItem>();
+  for (const item of sorted) {
+    if (folders.has(item.path) && !indexes.has(item.path) && isIndexOf(item, item.path)) {
+      indexes.set(item.path, item);
+    }
+  }
   for (const item of sorted) {
     let depth = 0;
     const parts = item.path.split('/').filter((part) => part !== '').length;
@@ -102,13 +120,16 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
       }
       if (!opened.has(folder)) {
         opened.add(folder);
-        rows.push({ kind: 'folder', path: folder, depth, pages: under(folder) });
+        rows.push({ kind: 'folder', path: folder, depth, pages: under(folder), index: indexes.get(folder) });
       }
       depth += 1;
     }
-    rows.push({ kind: 'page', path: item.path, depth, page: item });
+    if (indexes.get(item.path) !== item) {
+      rows.push({ kind: 'page', path: item.path, depth, page: item });
+    }
   }
-  assert(rows.length >= sorted.length, 'Every page has a row');
+  const pageRows = rows.filter((row) => row.kind === 'page').length;
+  assert(pageRows + indexes.size === sorted.length, 'Every page has a row, or is its folder row');
   return rows;
 }
 
@@ -136,7 +157,7 @@ export function visibleRows(rows: readonly TreeRow[], closed: ReadonlySet<string
     assert(kept.length <= rows.length, 'A search only takes rows away');
     return kept;
   }
-  const hidden = (row: TreeRow): boolean => [...closed].some((folder) => row.path.startsWith(`${folder}/`) || (row.kind === 'page' && row.path === folder));
+  const hidden = (row: TreeRow): boolean => [...closed].some((folder) => row.path.startsWith(`${folder}/`));
   return rows.filter((row) => !hidden(row));
 }
 
