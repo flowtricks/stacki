@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { protocolLeftovers, realHost, scratch, sha256 } = require('../../helpers/platformSupport.js');
 const { repoPath } = require('../../helpers/sources');
+const { measureSpeedFactor } = require('../../helpers/rendererModule')('test/helpers/scaleFixtures.ts');
 const { replaceFileAtomic } = require('#dist/electron/documents/atomicWrite.js');
 const { isHeldFileCode, RENAME_ATTEMPTS_MAX, RENAME_RETRY_DELAYS_MS } = require('#dist/electron/documents/replaceRetry.js');
 
@@ -211,8 +212,12 @@ test('through the actor: a hold that outlasts the bound is refused whole, and th
       return refused;
     });
     const waitedMs = Date.now() - startedMs;
+    // The pauses are the module's own schedule; past it, only the six attempts' own work, which a slower machine is
+    // given in proportion (scaleFixtures.ts).
+    const pausesMs = RENAME_RETRY_DELAYS_MS.reduce((total, delayMs) => total + delayMs, 0);
+    const waitedMsBound = pausesMs + Math.round(1_000 * measureSpeedFactor());
     assert.ok(waitedMs >= 600, `the pauses were real (${waitedMs} ms)`);
-    assert.ok(waitedMs < 5_000, `the wait is bounded (${waitedMs} ms)`);
+    assert.ok(waitedMs <= waitedMsBound, `the wait is bounded (${waitedMs} ms, bound ${waitedMsBound} ms)`);
     assert.equal(report.tag, 'rejected');
     assert.equal(report.reason, 'write-failed');
     assert.equal(report.message, 'Another program is using page.astro. Try again in a moment.');

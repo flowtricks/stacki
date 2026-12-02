@@ -8,6 +8,12 @@
 // loopback port. @astrojs/sitemap and astro-robots-txt are not dependencies of this repository: their cases run
 // when STACKI_SEO_FIXTURE_MODULES names a node_modules folder holding them (an offline `npm install` of
 // @astrojs/sitemap@3.7.6 and astro-robots-txt@1.0.0) and say they skipped otherwise. No network is used.
+// Cleanup runs last-registered first (`onCleanup`): the dev server is stopped, and waited for, before the folder it
+// serves is removed. Why: node:test runs `after` hooks in the order they were added, so the fixture's removal used to
+// run first, while the server was still writing Vite's cache into node_modules. When that removal lost the race it
+// threw ENOTEMPTY, the hooks after it were skipped, the server was never stopped, and its open pipes kept the suite
+// alive until the gate killed it at 10 minutes. Every cleanup now runs whatever an earlier one threw, and the server's
+// output is always read (its tail kept for a failure message), so a full pipe can never stall it.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -22,6 +28,7 @@ import { SeoService } from '#dist/electron/project/seo/seoService.js';
 import { readSiteModel } from '#dist/electron/project/seo/siteModel.js';
 import { routeMatcher } from '#dist/shared/properties/seo/sitemap/sitemapRoutes.js';
 import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml.js';
+import { pollUntil, waitFor } from '../../../helpers/waitFor.js';
 
 const STUDIO_MODULES = path.resolve('studio/node_modules');
 const ASTRO_BIN = path.join(STUDIO_MODULES, 'astro/bin/astro.mjs');
@@ -29,6 +36,13 @@ const EXTRA_MODULES = process.env['STACKI_SEO_FIXTURE_MODULES'];
 // A build of these small sites takes seconds; the bounds only stop a hung one.
 const BUILD_TIMEOUT_MS = 180_000;
 const DEV_READY_MS_MAX = 90_000;
+// One ask of the starting server every half second, up to DEV_READY_MS_MAX.
+const DEV_READY_POLL_MS = 500;
+// SIGTERM lets Vite close its watchers and sockets; past this it is SIGKILLed (Astro's own grace is 5 s).
+const DEV_STOP_MS_MAX = 10_000;
+const DEV_STOP_POLL_MS = 100;
+// The tail of the server's output kept for a failure message.
+const DEV_OUTPUT_CHARS_MAX = 16_000;
 
 function environment(): NodeJS.ProcessEnv {
   const value: NodeJS.ProcessEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1', NO_COLOR: '1' };
@@ -62,9 +76,36 @@ function linkModules(project: string, extra: string | undefined): void {
   }
 }
 
+// The cleanups of each test, run in reverse order of registration from one `after` hook. All run; the first error is
+// rethrown once they have.
+const cleanups = new WeakMap<TestContext, (() => void | Promise<void>)[]>();
+
+function onCleanup(context: TestContext, run: () => void | Promise<void>): void {
+  const known = cleanups.get(context);
+  if (known !== undefined) {
+    known.push(run);
+    return;
+  }
+  const stack = [run];
+  cleanups.set(context, stack);
+  context.after(async () => {
+    const errors: unknown[] = [];
+    for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+      try {
+        await next();
+      } catch (error: unknown) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+  });
+}
+
 function fixture(context: TestContext, files: Readonly<Record<string, string>>, extra?: string): string {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-seo-astro-')));
-  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  onCleanup(context, () => fs.rmSync(root, { recursive: true, force: true }));
   for (const [file, text] of Object.entries({ 'package.json': '{ "name": "seo-fixture", "type": "module", "dependencies": { "astro": "^7" } }\n', ...files })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), text);
@@ -114,26 +155,64 @@ async function devServer(context: TestContext, root: string): Promise<string> {
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',
   });
-  context.after(() => {
-    try {
-      process.kill(process.platform === 'win32' ? (child.pid ?? 0) : -(child.pid ?? 0), 'SIGTERM');
-    } catch {
-      child.kill();
+  let output = '';
+  const keep = (chunk: Buffer): void => {
+    output = (output + chunk.toString('utf8')).slice(-DEV_OUTPUT_CHARS_MAX);
+  };
+  child.stdout?.on('data', keep);
+  child.stderr?.on('data', keep);
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+  let running = true;
+  void exited.then(() => {
+    running = false;
+  });
+  onCleanup(context, async () => {
+    if (running) {
+      signalGroup(child, 'SIGTERM');
+      const stop = await pollUntil({
+        what: 'astro dev stopped',
+        read: () => running,
+        until: (alive: boolean) => !alive,
+        pollIntervalMs: DEV_STOP_POLL_MS,
+        pollCountMax: Math.ceil(DEV_STOP_MS_MAX / DEV_STOP_POLL_MS),
+      });
+      if (stop.kind === 'timedOut') {
+        signalGroup(child, 'SIGKILL');
+        await exited;
+      }
     }
+    assert.equal(running, false, 'the dev server has exited');
   });
   const origin = `http://127.0.0.1:${port}`;
-  const deadline = Date.now() + DEV_READY_MS_MAX;
-  // Bounded by the clock: one ask every half second until the server answers.
-  while (Date.now() < deadline) {
-    try {
-      const answer = await fetch(`${origin}/`, { signal: AbortSignal.timeout(2000) });
-      await answer.body?.cancel();
-      return origin;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+  const state = await waitFor({
+    what: 'astro dev answering',
+    read: async (): Promise<'answering' | 'exited' | 'starting'> => {
+      if (!running) {
+        return 'exited';
+      }
+      try {
+        const answer = await fetch(`${origin}/`, { signal: AbortSignal.timeout(2000) });
+        await answer.body?.cancel();
+        return 'answering';
+      } catch {
+        return 'starting';
+      }
+    },
+    until: (value: string) => value !== 'starting',
+    pollIntervalMs: DEV_READY_POLL_MS,
+    pollCountMax: Math.ceil(DEV_READY_MS_MAX / DEV_READY_POLL_MS),
+  });
+  assert.equal(state, 'answering', `astro dev exited before answering:\n${output}`);
+  return origin;
+}
+
+// The server and everything it started (Vite's esbuild) are one process group.
+function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  try {
+    process.kill(process.platform === 'win32' ? (child.pid ?? 0) : -(child.pid ?? 0), signal);
+  } catch {
+    child.kill(signal);
   }
-  throw new Error('astro dev did not answer');
 }
 
 function urlsOf(texts: readonly string[]): readonly string[] {
@@ -169,7 +248,7 @@ test('an endpoint-made robots.txt: the preview’s answer, a temporary build and
   assert.equal(stopped.lastBuild?.files[0]?.text, built, 'the last build is offered as it is');
 
   const seams = realBuild();
-  context.after(() => fs.rmSync(seams.temporary, { recursive: true, force: true }));
+  onCleanup(context, () => fs.rmSync(seams.temporary, { recursive: true, force: true }));
   const temporary = await new SeoGenerated().build(root, 'robots', { previewOrigin: undefined, ask: {}, canBuild: true }, seams);
   assert.equal(temporary.problem, undefined);
   assert.equal(temporary.result?.origin, 'built');

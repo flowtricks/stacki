@@ -36,12 +36,33 @@ const PROJECT_FILES: readonly string[] = [
 const PACKAGE_MARKERS: readonly string[] = ['.package-lock.json', '.modules.yaml', '.yarn-state.yml', '.yarn-integrity'];
 const PACKAGES_FOLDER = 'node_modules';
 
+export type RestartWatchTimerHandle = ReturnType<typeof setTimeout> | number;
+
+/** The coalescing timer: injected so a test decides when a burst ends instead of waiting it out. */
+export interface RestartWatchTimers {
+  readonly arm: (delayMs: number, callback: () => void) => RestartWatchTimerHandle;
+  readonly disarm: (timer: RestartWatchTimerHandle | undefined) => void;
+}
+
+/** How a folder is watched, the entry named when the system names one: `fs.watch`, or a test's wrapper around it. */
+export type RestartWatchFolder = (folder: string, listener: (name: string | undefined) => void) => fs.FSWatcher;
+
 export interface RestartWatchDeps {
   readonly projectPath: string;
   readonly send: (channel: 'dev:projectChange', payload: DevProjectChange) => void;
-  readonly watch?: typeof fs.watch;
+  readonly watch?: RestartWatchFolder;
   readonly now?: () => number;
+  readonly timers?: RestartWatchTimers;
 }
+
+const realTimers: RestartWatchTimers = {
+  arm: (delayMs, callback) => globalThis.setTimeout(callback, delayMs),
+  disarm: (timer) => {
+    if (timer !== undefined) {
+      globalThis.clearTimeout(timer);
+    }
+  },
+};
 
 export interface RestartWatch {
   readonly close: () => void;
@@ -53,7 +74,7 @@ interface WatchedFile {
   readonly trigger: DevRestartTrigger;
 }
 
-export function watchRestartTriggers({ projectPath, send, watch = fs.watch, now = Date.now }: RestartWatchDeps): RestartWatch {
+export function watchRestartTriggers({ projectPath, send, watch = watchFolder, now = Date.now, timers = realTimers }: RestartWatchDeps): RestartWatch {
   assert(path.isAbsolute(projectPath), 'watchRestartTriggers: the project folder is absolute');
   const packagesFolder = path.join(projectPath, PACKAGES_FOLDER);
   const known = knownFiles(projectPath, packagesFolder);
@@ -64,7 +85,7 @@ export function watchRestartTriggers({ projectPath, send, watch = fs.watch, now 
   assert(stamps.size <= RESTART_WATCH_LIMITS.stampsMax, 'watchRestartTriggers: the remembered files are bounded');
   const queued = new Map<string, DevRestartTrigger>();
   let activity = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: RestartWatchTimerHandle | undefined;
   let closed = false;
   let packagesWatcher: fs.FSWatcher | undefined;
   // Which node_modules the packages watcher follows: an event for the folder name is a new one only when this changes.
@@ -94,7 +115,7 @@ export function watchRestartTriggers({ projectPath, send, watch = fs.watch, now 
   };
   const schedule = (): void => {
     if (timer === undefined) {
-      timer = setTimeout(flush, RESTART_WATCH_LIMITS.coalesceMs);
+      timer = timers.arm(RESTART_WATCH_LIMITS.coalesceMs, flush);
     }
   };
   const queueAll = (): void => {
@@ -162,7 +183,7 @@ export function watchRestartTriggers({ projectPath, send, watch = fs.watch, now 
   return {
     close: () => {
       closed = true;
-      clearTimeout(timer);
+      timers.disarm(timer);
       timer = undefined;
       projectWatcher?.close();
       packagesWatcher?.close();
@@ -196,13 +217,18 @@ function knownFiles(projectPath: string, packagesFolder: string): readonly Watch
   return files;
 }
 
+/** The real watch of one folder, not recursive: what the system names, as a string, or undefined. */
+export function watchFolder(folder: string, listener: (name: string | undefined) => void): fs.FSWatcher {
+  return fs.watch(folder, { recursive: false }, (_event, filename) => {
+    listener(typeof filename === 'string' ? filename : undefined);
+  });
+}
+
 // One folder's watcher, or undefined when it cannot be watched (missing, unreadable, out of handles): the app then
 // misses those changes, and the person still has Restart preview. A watcher that fails later closes itself.
-function arm(watch: typeof fs.watch, directory: string, listener: (filename: string | undefined) => void): fs.FSWatcher | undefined {
+function arm(watch: RestartWatchFolder, directory: string, listener: (filename: string | undefined) => void): fs.FSWatcher | undefined {
   try {
-    const watcher = watch(directory, { recursive: false }, (_event, filename) => {
-      listener(filename === null ? undefined : filename.toString());
-    });
+    const watcher = watch(directory, listener);
     watcher.on('error', () => watcher.close());
     return watcher;
   } catch {

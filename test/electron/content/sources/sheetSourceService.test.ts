@@ -143,6 +143,7 @@ test('a public Google sheet: preview, review, add, the read-only table, refresh,
   const service = serviceOf(projectPath, sheetFetch(server.port), devRefreshes);
 
   // The preview: the pasted share link becomes the sheet's export, fetched through Google's download redirect.
+  const fetchStartedMs = Date.now();
   const preview = parseSheetPreview(
     await service.sheetRead({ kind: 'preview', preview: { link: SHARE_LINK, fetch: 'again', delimiter: 'detect', header: 'first-row' } }),
   );
@@ -214,7 +215,10 @@ test('a public Google sheet: preview, review, add, the read-only table, refresh,
   assert.equal(status.refresh, 'here');
   assert.equal(status.failedAtMs, undefined);
   assert.equal(status.snapshot, 'src/data/locations.snapshot.csv');
-  assert.ok(status.fetchedAtMs !== undefined && Date.now() - status.fetchedAtMs < 60_000);
+  // Fetched by this test: no earlier than the review began, no later than now.
+  assert.ok(status.fetchedAtMs !== undefined, 'the fetch time is kept');
+  assert.ok(status.fetchedAtMs >= fetchStartedMs, 'fetched by the preview above, not before');
+  assert.ok(status.fetchedAtMs <= Date.now(), 'and not in the future');
   assert.match(await refusal(() => service.write({ id: list.documents[0]?.id ?? '', field: 'city', value: 'X' })), /read-only/);
 
   // Undo the add: every file back as it was. Redo: back again.

@@ -133,3 +133,37 @@ export function seededRandom(seed: number): () => number {
     return state / 4294967296;
   };
 }
+
+export const GROWTH_LIMITS = {
+  /** Timings per size; the best of them is kept, so one pause (a collection, a scheduler slice) does not decide. */
+  runs: 5,
+  runsMax: 50,
+} as const satisfies Record<string, number>;
+
+/**
+ * How much longer the `large` input takes than the `small` one: the best of several timings at each size, taken
+ * alternately in the same run, so a machine that is slow (or busy) for both cancels out. For inputs `k` times
+ * apart, linear work reads about `k` and quadratic work `k²`; a test asserts a bound between the two (for 8x the
+ * input, under 24 against 64), which holds on any machine because it compares the machine with itself.
+ */
+export function timeGrowth(work: { readonly small: () => void; readonly large: () => void; readonly runs?: number }): number {
+  const { small, large, runs = GROWTH_LIMITS.runs } = work;
+  if (!Number.isSafeInteger(runs) || runs < 1 || runs > GROWTH_LIMITS.runsMax) {
+    throw new Error(`Assertion failed: timeGrowth takes 1 to ${GROWTH_LIMITS.runsMax} runs`);
+  }
+  // A first pass of each warms the compiler, so neither size is timed cold.
+  small();
+  large();
+  let smallMs = Number.POSITIVE_INFINITY;
+  let largeMs = Number.POSITIVE_INFINITY;
+  for (let run = 0; run < runs; run += 1) {
+    const smallStarted = performance.now();
+    small();
+    smallMs = Math.min(smallMs, performance.now() - smallStarted);
+    const largeStarted = performance.now();
+    large();
+    largeMs = Math.min(largeMs, performance.now() - largeStarted);
+  }
+  // A floor of a microsecond keeps a run too quick to time from dividing by zero.
+  return largeMs / Math.max(smallMs, 0.001);
+}

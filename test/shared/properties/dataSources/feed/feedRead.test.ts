@@ -11,6 +11,7 @@ import { readFeed, suggestedIdSource, withIdSource, feedItemData, type FeedItem 
 import { feedDate, htmlToText, linkSlugOf, safeLink, slugOf } from '#dist/shared/properties/dataSources/feed/feedText.js';
 import { decodeEntities, parseXml } from '#dist/shared/properties/dataSources/feed/feedXml.js';
 import { FEED_CORPUS, randomFeedText, randomValidFeed, seededRandom } from '../../../../helpers/feedCorpus.ts';
+import { timeGrowth } from '../../../../helpers/scaleFixtures.ts';
 
 const encoder = new TextEncoder();
 const read = (text: string, idFrom: 'link' | 'guid' | 'title' = 'link') => readFeed(encoder.encode(text), { base: undefined, idFrom });
@@ -102,12 +103,22 @@ test('HTML becomes plain text: tags gone, hidden elements dropped, paragraphs ke
   assert.equal(htmlToText('a &amp; b &lt;c&gt; &nbsp;d'), 'a & b <c> d');
   assert.equal(htmlToText('<a href="javascript:alert(1)" onclick="x()">link</a>'), 'link');
   assert.equal(htmlToText('<p>\n  spaced   out \n</p>\n\n\n\n<p>next</p>'), 'spaced out\n\nnext');
-  // A run of stray `<` and an unclosed hidden element stay linear (a quadratic reader would take minutes here).
-  const started = Date.now();
-  htmlToText('<'.repeat(FEED_LIMITS.textCharsMax));
-  htmlToText('<script>'.repeat(100_000));
-  htmlToText('<p'.repeat(300_000));
-  assert.ok(Date.now() - started < 5_000, 'hostile HTML is read in linear time');
+  // A run of stray `<` and an unclosed hidden element stay linear (a quadratic reader would take minutes here),
+  // measured against itself: the same hostile HTML at an eighth of the size and at full size. Linear work grows
+  // about 8x; quadratic, 64x.
+  const hostile = (fraction: number) => [
+    '<'.repeat(Math.floor(FEED_LIMITS.textCharsMax * fraction)),
+    '<script>'.repeat(Math.floor(100_000 * fraction)),
+    '<p'.repeat(Math.floor(300_000 * fraction)),
+  ];
+  const [smallHtml, largeHtml] = [hostile(1 / 8), hostile(1)];
+  const read = (texts: readonly string[]) => () => {
+    for (const text of texts) {
+      htmlToText(text);
+    }
+  };
+  const growth = timeGrowth({ small: read(smallHtml), large: read(largeHtml) });
+  assert.ok(growth < 24, `hostile HTML is read in linear time (8x the text took ${growth.toFixed(1)}x as long)`);
 });
 
 test('links: http and https only, resolved against the feed, no credentials, bounded', () => {

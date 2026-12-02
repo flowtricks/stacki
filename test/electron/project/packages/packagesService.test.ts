@@ -17,6 +17,7 @@ import { PackagesService } from '#dist/electron/project/packages/packagesService
 import { runCreateCommand } from '#dist/electron/project/starter.js';
 import type { PackageFilesState, PackagesChangeRequest, ScriptsChoice } from '#dist/shared/properties/packages/packagesContract.js';
 import { snapshotFolder, standInSite, type StandInLibrary } from '../../../helpers/packagesStandIn.ts';
+import { waitFor } from '../../../helpers/waitFor.js';
 
 const ALL = { packages: true, code: true };
 
@@ -224,9 +225,12 @@ test('a cancel stops the run and puts everything back', async (context) => {
   assert.ok((await site.service.start(site.root, { kind: 'change', request, plan: plan.value.digest }, ALL)).ok);
   const busy = await site.service.start(site.root, { kind: 'change', request, plan: plan.value.digest }, ALL);
   assert.deepEqual(busy, { ok: false, error: { code: 'busy' } }, 'one run at a time');
-  for (let attempt = 0; attempt < 100 && !fs.readFileSync(path.join(path.dirname(site.root), 'npm.log'), 'utf8').includes('tiny-lib'); attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+  // The stand-in npm has logged the change, so the cancel lands on a run in progress.
+  await waitFor({
+    what: 'the stand-in npm running the change',
+    read: () => fs.readFileSync(path.join(path.dirname(site.root), 'npm.log'), 'utf8'),
+    until: (log: string) => log.includes('tiny-lib'),
+  });
   delete process.env['STANDIN_MODE'];
   assert.ok(site.service.cancel(site.root, ALL).ok);
   await site.service.idle();

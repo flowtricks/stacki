@@ -25,7 +25,9 @@ import { parseRobots, outlineRobots } from '#dist/shared/properties/seo/robots/r
 import { parseGeneratedReply, type GeneratedReply } from '#dist/shared/properties/seo/seoGenerated.js';
 import { SEO_LIMITS } from '#dist/shared/properties/seo/seoLimits.js';
 import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml.js';
+import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 import { projectContents, seoProject } from '../../../helpers/seoProject.ts';
+import { waitFor } from '../../../helpers/waitFor.js';
 
 type Route = (request: http.IncomingMessage, response: http.ServerResponse) => void;
 
@@ -66,8 +68,11 @@ const text =
     response.end(body);
   };
 
+// How long one ask of the stand-in preview may take.
+const ASK_TIMEOUT_MS = 1500;
+
 function access(origin: string | undefined, canBuild = false): GeneratedAccess {
-  return { previewOrigin: origin, ask: { timeoutMs: 1500 }, canBuild };
+  return { previewOrigin: origin, ask: { timeoutMs: ASK_TIMEOUT_MS }, canBuild };
 }
 
 // Every reply crosses to the screens as JSON and must pass their parser unchanged.
@@ -149,9 +154,12 @@ test('the preview’s failures are named, never shown as a file', async (context
 
   const slow = await standIn({ '/robots.txt': () => undefined });
   context.after(slow.close);
-  const started = Date.now();
+  // Bounded by the ask's own deadline, plus the time to see it pass, which a slower machine is given in proportion.
+  const answeredWithinMs = ASK_TIMEOUT_MS + Math.round(1_500 * measureSpeedFactor());
+  const started = performance.now();
   assert.equal((await generated(root, 'robots', access(slow.origin))).problem, 'slow');
-  assert.ok(Date.now() - started < 5_000, 'the wait is bounded');
+  const answeredAfterMs = performance.now() - started;
+  assert.ok(answeredAfterMs <= answeredWithinMs, `the wait is bounded (${Math.round(answeredAfterMs)} ms, bound ${answeredWithinMs} ms)`);
 
   // Nothing listens on this port any more.
   const gone = await standIn({});
@@ -401,8 +409,8 @@ test('a failed, slow or cancelled build reports why and still removes its folder
   const waiting = standInBuild('setTimeout(() => {}, 60000)');
   const service = new SeoGenerated();
   const first = service.build(root, 'robots', access(undefined, true), waiting);
-  // Let the first build start before asking for another.
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  // The first build has started its process before another is asked for.
+  await waitFor({ what: 'the first build started', read: () => waiting.sites.length, until: (count: number) => count === 1 });
   const second = await service.build(root, 'robots', access(undefined, true), waiting);
   assert.equal(second.problem, 'busy');
   service.cancel();
