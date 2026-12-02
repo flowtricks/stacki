@@ -162,6 +162,18 @@ interface InvokeChannels {
   readonly previewFontSetup: 'fonts:preview';
   readonly setUpFont: 'fonts:setUp';
   readonly revertFonts: 'fonts:revert';
+  readonly readSiteSettings: 'site:read';
+  readonly previewSiteSettings: 'site:preview';
+  readonly changeSiteSettings: 'site:change';
+  readonly revertSiteSettings: 'site:revert';
+  readonly readSiteSource: 'site:readSource';
+  readonly saveSiteSource: 'site:saveSource';
+  readonly readRedirects: 'redirects:read';
+  readonly previewRedirects: 'redirects:preview';
+  readonly changeRedirects: 'redirects:change';
+  readonly revertRedirects: 'redirects:revert';
+  readonly readRedirectsSource: 'redirects:readSource';
+  readonly saveRedirectsSource: 'redirects:saveSource';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';

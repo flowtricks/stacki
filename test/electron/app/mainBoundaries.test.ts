@@ -150,7 +150,9 @@ test('the complete channel inventory matches real main and terminal registration
   // electron/handlers/seoHandlers.ts), 355 in all.
   // The Fonts screen adds six (fonts:read, :inspect, :choose, :preview, :setUp and :revert;
   // electron/handlers/fontHandlers.ts), 361 in all.
-  assert.equal(harness.handlers.size, 361); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The Site settings and Redirects screens add twelve (site: and redirects: read, preview, change, revert,
+  // readSource and saveSource; electron/handlers/siteSettingsHandlers.ts), 373 in all.
+  assert.equal(harness.handlers.size, 373); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
