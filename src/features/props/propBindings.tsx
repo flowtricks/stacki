@@ -16,6 +16,7 @@ import { attributeLanguageOf, type AttributeLanguage } from '../../ui/attributeL
 import DataPicker from './DataPicker';
 import { BindOverrideWaiting, pickerPaths, useBindOverride } from './bindOverride';
 import ExprInput from '../../ui/ExprInput';
+import { expectedKindOfField } from '../../ui/chipKind/chipScope';
 import { type FieldPosition, type Chip, type BindFieldProps } from './bindingTypes';
 import { referencedName, symbolTarget, VarSourceEditor } from './BindingEditors';
 export { default as CodeTextField } from './CodeTextField';
@@ -360,7 +361,8 @@ function BindFieldView({ state }: { readonly state: BindingViewState }) {
   const sourceEditor = <BindFieldSource state={state} />;
   if (showInput) {
     return (
-      <div className="prop-expr-row bind-row" ref={wrapRef}>
+      // The kind the field takes is what a chip in it shows when its own value is not known (chipKind.ts).
+      <div className="prop-expr-row bind-row" ref={wrapRef} data-chip-expect={expectedKindOfField(field?.type)}>
         {language === undefined ? (
           <BindInput
             ref={inputRef}

@@ -8,6 +8,7 @@ import { LockedSettings } from './LockedSettings';
 import { slotOptions } from './slotOptions';
 import { useBindContext } from './bindContext';
 import PropsPanel from '../../../vendor/stacki/src/features/props/PropsPanel';
+import { ChipKindBody } from '../../../vendor/stacki/src/ui/chipKind/ChipKinds';
 import { ImagePropFields } from '../../../vendor/stacki/src/features/props/ImagePropFields';
 import { useEditorRole } from '../roles/useEditorRole';
 import { parsePageModel, parsePageNode, type ImportDecl } from '../../../vendor/stacki/shared/page/pageNode';
@@ -108,48 +109,51 @@ export function Settings(props: Props) {
     );
   }
   return (
-    <VariantPreview file={document.file} node={selected} component={component?.file} source={source}>
-      <PropsPanel
-        valuePolicy={isDefaultsCanvas(document.file) ? 'defaults' : 'instance'}
-        node={client && !['element', 'component', 'text'].includes(current?.kind ?? '') ? undefined : current}
-        schema={component?.fields ?? []}
-        isLayout={node?.id === 'layout'}
-        currentLayoutName={node?.name ?? ''}
-        takesSlotText={component?.slots.includes('default') ?? false}
-        slotOptions={slotOptions(project, document.file, source, selected)}
-        allowAttrs={takesAttributes(current, component)}
-        attributesTag={current?.kind === 'component' ? component?.extendsTag : undefined}
-        projectClasses={project.classes}
-        bindContext={bindContext}
-        loopContext={{ ...bindContext, frontmatter: page.frontmatter }}
-        frontmatterImports={page.imports}
-        projectPath="studio"
-        filePath={document.file}
-        frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
-        linkContext={{
-          pages: projectPages(project),
-          loadEntries,
-          sectionIds: flatten(nodes).flatMap((node) => (node.props?.['id']?.type === 'string' ? [node.props['id'].value] : [])),
-          projectPath: 'studio',
-        }}
-        // `also` (an app pick's alt text) goes in the same source change, so one undo step.
-        onSetAssetProp={(id, name, picked, _reference, also, placements) =>
-          change((source) => {
-            const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
-            return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
-          })
-        }
-        {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
-        {...(client
-          ? {}
-          : {
-              onSetFrontmatter: (value: string) => change((source) => applyEdits(source, [frontmatterEdit(source, value)])),
-              onSetLoopSource: loopSourceHandler(props, change),
-            })}
-        {...handlers}
-        {...structure.handlers}
-      />
-    </VariantPreview>
+    // Every purple chip shows its value's kind, read in the same scope its picker lists.
+    <ChipKindBody context={bindContext}>
+      <VariantPreview file={document.file} node={selected} component={component?.file} source={source}>
+        <PropsPanel
+          valuePolicy={isDefaultsCanvas(document.file) ? 'defaults' : 'instance'}
+          node={client && !['element', 'component', 'text'].includes(current?.kind ?? '') ? undefined : current}
+          schema={component?.fields ?? []}
+          isLayout={node?.id === 'layout'}
+          currentLayoutName={node?.name ?? ''}
+          takesSlotText={component?.slots.includes('default') ?? false}
+          slotOptions={slotOptions(project, document.file, source, selected)}
+          allowAttrs={takesAttributes(current, component)}
+          attributesTag={current?.kind === 'component' ? component?.extendsTag : undefined}
+          projectClasses={project.classes}
+          bindContext={bindContext}
+          loopContext={{ ...bindContext, frontmatter: page.frontmatter }}
+          frontmatterImports={page.imports}
+          projectPath="studio"
+          filePath={document.file}
+          frontmatterSource={/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? ''}
+          linkContext={{
+            pages: projectPages(project),
+            loadEntries,
+            sectionIds: flatten(nodes).flatMap((node) => (node.props?.['id']?.type === 'string' ? [node.props['id'].value] : [])),
+            projectPath: 'studio',
+          }}
+          // `also` (an app pick's alt text) goes in the same source change, so one undo step.
+          onSetAssetProp={(id, name, picked, _reference, also, placements) =>
+            change((source) => {
+              const withAsset = assetProp(source, id, document.file, name, picked.rel, placements);
+              return also === undefined ? withAsset : writeAttributes(withAsset, id, also, placements);
+            })
+          }
+          {...(props.openCode && !client ? { onOpenCode: props.openCode } : {})}
+          {...(client
+            ? {}
+            : {
+                onSetFrontmatter: (value: string) => change((source) => applyEdits(source, [frontmatterEdit(source, value)])),
+                onSetLoopSource: loopSourceHandler(props, change),
+              })}
+          {...handlers}
+          {...structure.handlers}
+        />
+      </VariantPreview>
+    </ChipKindBody>
   );
 }
 // The picker's ensureQuery and ensureImport: each answers with the name the

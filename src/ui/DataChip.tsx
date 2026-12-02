@@ -2,6 +2,7 @@
 // so "this is data" reads the same everywhere. It names its path for assistive tech ("Data binding a.b"). With
 // `onPick` it is a button that opens the data picker; without, it is a plain mark (a Navigator row, whose click
 // belongs to selection). A long path is cut at its START, so the end, the part that tells bindings apart, stays visible.
+// Its kind icon is drawn by the window's chip watcher like every other chip's; its tip names that kind first.
 
 import React from 'react';
 import { assert } from '../../shared/core/assert';
@@ -9,6 +10,8 @@ import { useTranslate } from '../lib/i18n/useTranslate';
 import { useDelayedTooltip, tooltipHost } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import { createPortal } from 'react-dom';
+import { useChipResolver } from './chipKind/ChipKinds';
+import { chipKindWords } from './chipKind/chipKindWords';
 
 /** Characters of a path a chip shows before the start is cut. */
 export const DATA_CHIP_CHARS_MAX = 30;
@@ -33,7 +36,11 @@ export default function DataChip({ path, onPick, valuePreview }: DataChipProps) 
   const tooltip = useDelayedTooltip();
   assert(path.length > 0, 'DataChip: a chip names a path');
   const label = translate('structure.binding.label', { path });
-  const tip = valuePreview === undefined ? path : `${path} = ${valuePreview}`;
+  // The chip's kind leads its tip, as every other chip's tip names it (src/ui/chipKind/ChipKinds.tsx).
+  const resolver = useChipResolver();
+  const kindWords = resolver === undefined ? undefined : chipKindWords(resolver.facts(path, undefined).value, translate);
+  const valueTip = valuePreview === undefined ? path : `${path} = ${valuePreview}`;
+  const tip = kindWords === undefined ? valueTip : `${kindWords} · ${valueTip}`;
   const pick = (element: HTMLElement): void => onPick?.(element);
   return (
     <>
