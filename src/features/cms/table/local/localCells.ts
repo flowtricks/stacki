@@ -49,8 +49,10 @@ function editOf(type: FieldType, look: { readonly html: boolean }): CellEdit {
       return 'number';
     case 'boolean':
       return 'toggle';
-    case 'code':
     case 'longtext':
+      // Rich text keeps its toolbar in the field's own editor; plain long text grows a box over the cell.
+      return look.html ? 'sheet' : 'longtext';
+    case 'code':
     case 'image':
     case 'date':
     case 'color':

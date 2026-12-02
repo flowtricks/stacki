@@ -10,6 +10,8 @@ export type GridKeyAction =
   | { readonly kind: 'type'; readonly text: string }
   | { readonly kind: 'toggle' }
   | { readonly kind: 'collapse' }
+  /** Delete or Backspace empties the chosen cells, as a spreadsheet does; one step, like a paste of nothing. */
+  | { readonly kind: 'clear' }
   | { readonly kind: 'none' };
 
 export interface GridKey {
@@ -50,6 +52,9 @@ export function gridKeyAction(event: GridKey): GridKeyAction {
       return { kind: 'toggle' };
     case 'Escape':
       return { kind: 'collapse' };
+    case 'Delete':
+    case 'Backspace':
+      return { kind: 'clear' };
     default:
       // One printable character starts typing over the cell, as a spreadsheet does.
       return [...event.key].length === 1 ? { kind: 'type', text: event.key } : { kind: 'none' };

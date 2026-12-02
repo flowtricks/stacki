@@ -7,8 +7,9 @@
 // (remoteWrites.ts); a run of several asks first, since a CMS keeps no undo
 // for Stacki to offer. A cell shows its new value at once and goes back to the
 // stored one if the write fails.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { assert } from '../../../../../shared/core/assert';
+import { err } from '../../../../../shared/core/result';
 import type { RemoteDocument, RemoteDocumentList, RemoteDocumentSummary, RemoteResult } from '../../../../../shared/properties/cmsRemote';
 import type { RemoteSchemaField, RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
 import { isAstroContent } from '../../../../../shared/properties/astroContent';
@@ -24,11 +25,11 @@ import { fieldTypeOf } from '../../remoteFieldTypes';
 import { fieldTitle } from '../../remoteValues';
 import { RemoteField } from '../../RemoteField';
 import { useEditContext } from '../../RemoteItemFields';
-import { saveRefused } from '../../remoteValidation';
 import { CmsTable } from '../CmsTable';
 import { TABLE_LIMITS } from '../tableLimits';
 import type { CellChange, TableAdapter, TableColumn, TableRow } from '../tableTypes';
 import { checkRemote, parseRemote, remoteCell, remoteText, remoteUnique, remoteValueOf, remoteWidth } from './remoteCells';
+import { remoteCellValue, remoteFilterOptions, remoteKind, summaryCellValue } from './remoteCellValues';
 import { RemoteCellEditor } from './RemoteCellEditor';
 import { RemotePreview } from './RemotePreview';
 import { createWriteChain, runWrites, type RemoteChange } from './remoteWrites';
@@ -83,13 +84,31 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
   const pending = usePending();
   const chain = useRef(createWriteChain()).current;
   const fields = useMemo(() => (template?.fields ?? []).slice(0, TABLE_LIMITS.columnsMax), [template]);
+  const references = input.referenceOptions;
   const columns = useMemo(
     () =>
       fields.map((field) =>
-        columnOf(field, field.titleRef === undefined ? fieldTitle(field) : translateDescribed({ message: field.title, messageRef: field.titleRef })),
+        columnOf(
+          field,
+          field.titleRef === undefined ? fieldTitle(field) : translateDescribed({ message: field.title, messageRef: field.titleRef }),
+          remoteFilterOptions(field.type, references),
+        ),
       ),
-    [fields, translateDescribed],
+    // `rows.version` moves as reference titles and items are read, so a reference column's filter offers them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rows.version` names reads landing
+    [fields, translateDescribed, references, rows.version],
   );
+  const [valuesWanted, setValuesWanted] = useState(false);
+  const ids = useMemo(() => list.documents.map((document) => document.id), [list]);
+  const readCount = useMemo(
+    () => ({ read: ids.filter((id) => rows.documentOf(id)?.ok === true).length, total: ids.length }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rows.version` names reads landing
+    [ids, rows.version],
+  );
+  useEffect(() => {
+    rows.requestAll(valuesWanted ? ids : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rows.requestAll` is stable for a connection
+  }, [valuesWanted, ids]);
   const tableRows = useMemo(() => remoteRows(list), [list]);
   const schemaOf = (key: string) => fields.find((field) => field.name === key);
   const idOf = (row: number) => list.documents[row]?.id ?? '';
@@ -127,11 +146,11 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     pending.release(change);
   };
   return {
-    storageKey: `remote:${connectionId}:${selection.collection}`,
+    projectPath,
+    viewKey: `remote:${connectionId}:${selection.collection}`,
     rows: tableRows,
     columns,
     titleColumn: undefined,
-    sortable: false,
     cell: (row, column) => {
       const document = stored(row);
       const field = fieldAt(row, column.key);
@@ -156,6 +175,21 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
       };
       return <RemotePreview type={field.type} value={valueAt(row, column.key)} context={context} />;
     },
+    valueOf: (row, column) => {
+      const field = schemaOf(column.key);
+      if (field === undefined) {
+        return undefined;
+      }
+      const document = stored(row);
+      if (document?.ok !== true) {
+        return summaryCellValue(field.type, list.documents[row]?.cells?.[column.key]);
+      }
+      return remoteCellValue(fieldAt(row, column.key)?.type ?? field.type, valueAt(row, column.key), references);
+    },
+    choices: (row, column) => {
+      const type = fieldAt(row, column.key)?.type;
+      return type?.kind === 'string' ? type.options.map((option) => ({ value: option.value, label: option.title })) : [];
+    },
     inlineText: (row, column) => {
       const field = fieldAt(row, column.key);
       return field === undefined ? '' : (remoteText(field.type, valueAt(row, column.key)) ?? '');
@@ -172,22 +206,24 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
         { many: changes.length > 1, enforced, template, translate },
         write,
       ),
-    renderEditor: (row, column) => (
+    editValue: (row, column) => valueAt(row, column.key),
+    renderEditor: (row, column, value, onChange) => (
       <RemoteCellEditor
         projectPath={projectPath}
         connectionId={connectionId}
         id={idOf(row)}
         field={column.key}
         enforced={enforced}
-        onSave={(document, field, value) => {
-          // As the item editor does: an Astro entry's required field is not emptied; its editor says so.
-          if (enforced && saveRefused(field, value)) {
-            return;
-          }
-          write([{ id: document.id, field: field.name, value }]);
-        }}
+        value={remoteValueOf(value)}
+        onChange={onChange}
       />
     ),
+    checkValue: (row, column, value) => {
+      const field = fieldAt(row, column.key);
+      // As the item editor does: an Astro entry's required field is not emptied, and the field's rules hold.
+      return field === undefined ? err(translate('cms.table.notPasteable')) : checkRemote(field, value, rules);
+    },
+    commitEdit: (row, column, value) => write([{ id: idOf(row), field: column.key, value: remoteValueOf(value) }]),
     bulkColumns: columns.filter((column) => schemaOf(column.key)?.readOnly === undefined),
     renderBulkEditor: (column, value, onChange) => {
       const field = schemaOf(column.key);
@@ -210,6 +246,8 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     },
     addItem: input.onCreate,
     onVisibleRows: (shown) => rows.request(shown.map(idOf).filter((id) => id !== '')),
+    onValuesWanted: setValuesWanted,
+    readCount,
   };
 }
 
@@ -250,7 +288,7 @@ function remoteRows(list: RemoteDocumentList): readonly TableRow[] {
   return rows;
 }
 
-function columnOf(field: RemoteSchemaField, title: string): TableColumn {
+function columnOf(field: RemoteSchemaField, title: string, options: TableColumn['options']): TableColumn {
   const Icon = fieldTypeOf(field.type).icon;
   return {
     key: field.name,
@@ -260,6 +298,8 @@ function columnOf(field: RemoteSchemaField, title: string): TableColumn {
     unique: remoteUnique(field),
     widthPx: remoteWidth(field.type),
     align: field.type.kind === 'number' ? 'end' : 'start',
+    kind: remoteKind(field.type),
+    options,
   };
 }
 

@@ -1,43 +1,45 @@
 // The table's state and what keys, clicks, copy and paste do to it. The
 // selection lives in shown positions (gridSelection.ts); edits leave here as
-// source rows and column keys, through the adapter, so sorting or searching
-// can never send a value to the wrong item.
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+// source rows and column keys, through the adapter, so sorting, filtering or
+// grouping can never send a value to the wrong item. The shown order is the
+// view's (viewQuery.ts), handed in.
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { reportErrorToast } from '../../../ui/errorNotices';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
+import { editStart, type GridEditing } from './gridEditing';
 import { gridKeyAction } from './gridKeys';
-import { nextGridSort, shownOrder, type GridSort } from './gridOrder';
 import { clampPoint, collapsed, moved, pasteTargets, rangeCells, rangeOf, type GridMove, type GridPoint, type GridSelection } from './gridSelection';
 import { cellOf, NAME_COLUMN } from './tableColumns';
 import { TABLE_LIMITS } from './tableLimits';
 import { planPaste } from './tablePaste';
 import type { TableAdapter, TableColumn } from './tableTypes';
 import { parseTsv, toTsv } from './tsv';
-import type { InlineFinish } from './InlineEditor';
 
-export type GridEditing =
-  | { readonly kind: 'none' }
-  | { readonly kind: 'inline'; readonly at: GridPoint; readonly initial: string }
-  | { readonly kind: 'sheet'; readonly row: number; readonly column: string }
-  | { readonly kind: 'bulk' };
+export type { GridEditing } from './gridEditing';
+
+/** How an in-cell editor ended: saved text and where the cursor goes next, or cancelled. */
+export type CellFinish = { readonly kind: 'save'; readonly text: string; readonly then: 'down' | 'next' | 'previous' | 'stay' } | { readonly kind: 'cancel' };
+
+/** How a field editor in a panel ended: its draft saved (or nothing changed), or dropped. */
+export type DraftFinish =
+  { readonly kind: 'save'; readonly value: unknown; readonly then: 'down' | 'next' | 'previous' | 'stay' } | { readonly kind: 'cancel' };
 
 export interface GridInput {
   readonly adapter: TableAdapter;
   readonly columns: readonly TableColumn[];
-  readonly query: string;
+  /** Source indices of the drawn rows, in drawn order. */
+  readonly order: readonly number[];
   /** A finger is the pointer: every edit but a switch opens the field's sheet. */
   readonly coarse: boolean;
 }
 
 export function useTableGrid(input: GridInput) {
-  const { adapter, columns } = input;
+  const { adapter, columns, order } = input;
   const translate = useTranslate();
-  const [sort, setSort] = useState<GridSort | undefined>(undefined);
   const [selection, setSelection] = useState<GridSelection>(collapsed({ row: 0, column: 0 }));
   const [editing, setEditing] = useState<GridEditing>({ kind: 'none' });
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
-  const order = useShownOrder(input, sort);
   const size = { rows: order.length, columns: columns.length };
   useNewRowActive(adapter.rows.length, order, setSelection);
   const active = clampPoint(selection.active, size);
@@ -52,6 +54,12 @@ export function useTableGrid(input: GridInput) {
   const move = (direction: GridMove, how: { readonly extend: boolean }) => {
     reveal.current = true;
     select(moved(active, direction, size), how);
+  };
+  const moveAfter = (at: GridPoint, then: 'down' | 'next' | 'previous' | 'stay') => {
+    if (then !== 'stay') {
+      reveal.current = true;
+      select(moved(at, then, size), { extend: false });
+    }
   };
 
   const pasteSource = () => ({
@@ -69,40 +77,59 @@ export function useTableGrid(input: GridInput) {
     if (row === undefined || column === undefined) {
       return;
     }
-    const state = cellOf(adapter, row, column);
-    if (state.loading) {
-      return;
-    }
-    if (column.key === NAME_COLUMN) {
-      adapter.openItem(row);
-      return;
-    }
-    switch (state.edit) {
-      case 'locked':
-        return;
+    const start = editStart(cellOf(adapter, row, column), {
+      at,
+      row,
+      column: column.key,
+      nameColumn: column.key === NAME_COLUMN,
+      typed,
+      coarse: input.coarse,
+      text: () => adapter.inlineText(row, column),
+    });
+    switch (start.kind) {
       case 'toggle':
         adapter.apply([{ row, column: column.key, value: adapter.toggled(row, column) }]);
         return;
-      case 'sheet':
-        setEditing({ kind: 'sheet', row, column: column.key });
+      case 'open':
+        adapter.openItem(row);
         return;
-      case 'text':
-      case 'number':
-        if (input.coarse) {
-          setEditing({ kind: 'sheet', row, column: column.key });
-        } else {
-          setEditing({ kind: 'inline', at, initial: typed ?? adapter.inlineText(row, column) });
-        }
+      case 'none':
+        return;
+      case 'inline':
+      case 'longtext':
+      case 'choice':
+      case 'sheet':
+      case 'bulk':
+        setEditing(start);
         return;
       default: {
-        const exhaustive: never = state.edit;
+        const exhaustive: never = start;
         return exhaustive;
       }
     }
   };
 
-  const finishInline = (finish: InlineFinish) => {
-    if (editing.kind !== 'inline') {
+  // Typed text goes through the same checks as pasted text: the parser and a unique column's values.
+  const saveText = (at: GridPoint, text: string) => {
+    const row = sourceRow(at.row);
+    const column = columnAt(at.column);
+    assert(row !== undefined, 'saveText: the edited row is shown');
+    assert(column !== undefined, 'saveText: the edited column is shown');
+    if (text === adapter.inlineText(row, column)) {
+      return;
+    }
+    const plan = planPaste([{ row: at.row, column: at.column, text }], pasteSource());
+    if (plan.changes.length > 0) {
+      adapter.apply(plan.changes);
+    } else {
+      // The cell keeps what it held; the toast says why the typed text was not saved.
+      reportErrorToast(translate('cms.table.notSaved', { field: column.label, reason: plan.reason ?? '' }));
+    }
+  };
+
+  /** An in-cell text, long-text or choice editor finished. */
+  const finishCell = (finish: CellFinish) => {
+    if (editing.kind !== 'inline' && editing.kind !== 'longtext' && editing.kind !== 'choice') {
       return;
     }
     const at = editing.at;
@@ -110,26 +137,52 @@ export function useTableGrid(input: GridInput) {
     if (finish.kind === 'cancel') {
       return;
     }
-    const row = sourceRow(at.row);
-    const column = columnAt(at.column);
-    assert(row !== undefined, 'finishInline: the edited row is shown');
-    assert(column !== undefined, 'finishInline: the edited column is shown');
-    if (finish.text !== adapter.inlineText(row, column)) {
-      // Typed text goes through the same checks as pasted text: the parser and a unique column's values.
-      const plan = planPaste([{ row: at.row, column: at.column, text: finish.text }], pasteSource());
-      if (plan.changes.length > 0) {
-        adapter.apply(plan.changes);
+    saveText(at, finish.text);
+    moveAfter(at, finish.then);
+  };
+
+  /** A field editor in a panel or a sheet finished: its draft is checked and written as one change. */
+  const finishDraft = (finish: DraftFinish) => {
+    if (editing.kind !== 'sheet') {
+      return;
+    }
+    const { at, row } = editing;
+    const column = columns.find((candidate) => candidate.key === editing.column);
+    setEditing({ kind: 'none' });
+    if (finish.kind === 'cancel' || column === undefined || row >= adapter.rows.length) {
+      return;
+    }
+    if (!sameValue(finish.value, adapter.editValue(row, column))) {
+      const checkedValue = adapter.checkValue(row, column, finish.value);
+      if (checkedValue.ok) {
+        adapter.commitEdit(row, column, checkedValue.value);
       } else {
-        // The cell keeps what it held; the toast says why the typed text was not saved.
-        reportErrorToast(translate('cms.table.notSaved', { field: column.label, reason: plan.reason ?? '' }));
+        reportErrorToast(translate('cms.table.notSaved', { field: column.label, reason: checkedValue.error }));
       }
     }
-    if (finish.then === 'down') {
-      reveal.current = true;
-      select(moved(at, 'down', size), { extend: false });
-    } else if (finish.then === 'next' || finish.then === 'previous') {
-      reveal.current = true;
-      select(moved(at, finish.then, size), { extend: false });
+    moveAfter(at, finish.then);
+  };
+
+  const clearRange = () => {
+    const targets = pasteTargets([['']], range, size).filter((target) => {
+      const row = sourceRow(target.row);
+      const column = columnAt(target.column);
+      if (row === undefined || column === undefined) {
+        return false;
+      }
+      // Only what a person would call clearable: text-like values. A switch, a picture or a locked field stay.
+      const state = cellOf(adapter, row, column);
+      return state.pasteable && state.edit !== 'toggle' && state.edit !== 'locked' && state.text !== '';
+    });
+    if (targets.length === 0) {
+      return;
+    }
+    const plan = planPaste(targets, pasteSource());
+    if (plan.changes.length > 0) {
+      adapter.apply(plan.changes);
+    }
+    if (plan.refused > 0) {
+      reportErrorToast(translate('cms.table.pasteRefused', { count: plan.refused, reason: plan.reason ?? '' }));
     }
   };
 
@@ -169,6 +222,9 @@ export function useTableGrid(input: GridInput) {
       }
       case 'collapse':
         setSelection(collapsed(active));
+        break;
+      case 'clear':
+        clearRange();
         break;
       default: {
         const exhaustive: never = action;
@@ -228,23 +284,31 @@ export function useTableGrid(input: GridInput) {
       reveal.current = false;
       return wanted;
     },
-    order,
     size,
     active,
     range,
-    sort,
-    onSort: (column: string) => setSort((current) => nextGridSort(current, column)),
     select,
     editing,
     setEditing,
     beginEdit,
-    finishInline,
+    finishCell,
+    finishDraft,
     checked,
     setChecked,
     onKeyDown,
     onCopy,
     onPaste,
   };
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null) {
+    return false;
+  }
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 // An item added from the table (New item) becomes the active row, so typing goes into it at once.
@@ -260,28 +324,4 @@ function useNewRowActive(count: number, order: readonly number[], setSelection: 
       }
     }
   }, [count, order, setSelection]);
-}
-
-// The shown order, kept while values change: a row being edited never jumps
-// away under the cursor. It is taken again when the search, the sort or the
-// number of items changes.
-function useShownOrder(input: GridInput, sort: GridSort | undefined): readonly number[] {
-  const { adapter, columns, query } = input;
-  const latest = useRef({ adapter, columns });
-  latest.current = { adapter, columns };
-  const count = adapter.rows.length;
-  const columnKeys = columns.map((column) => column.key).join('\n');
-  const order = useMemo(
-    () =>
-      shownOrder(
-        { rows: latest.current.adapter.rows, columns: latest.current.columns, cell: (row, column) => cellOf(latest.current.adapter, row, column) },
-        query,
-        sort,
-      ),
-    // Titles and values change as cells are edited; the order is taken again only when these change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `count` and `columnKeys` name the rows and columns read through `latest`
-    [query, sort, count, columnKeys],
-  );
-  assert(order.length <= count, 'useShownOrder: never more rows than items');
-  return order;
 }

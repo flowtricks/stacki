@@ -11,7 +11,7 @@ import type { CellState, TableAdapter, TableColumn } from './tableTypes';
 export const NAME_COLUMN = '\u0000name';
 
 export function nameColumn(label: string, icon: ReactNode): TableColumn {
-  return { key: NAME_COLUMN, label, icon, required: false, unique: false, widthPx: 220, align: 'start' };
+  return { key: NAME_COLUMN, label, icon, required: false, unique: false, widthPx: 220, align: 'start', kind: 'text', options: [] };
 }
 
 export function shownColumns(adapter: Pick<TableAdapter, 'columns' | 'titleColumn'>, name: TableColumn): readonly TableColumn[] {

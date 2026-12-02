@@ -16,6 +16,11 @@ export interface RemoteRows {
   readonly version: number;
   readonly documentOf: (id: string) => RemoteResult<RemoteDocument> | undefined;
   readonly request: (ids: readonly string[]) => void;
+  /**
+   * Reads these items too, after the ones on screen, for a view that sorts or filters by their values; an empty
+   * list stops it. Bounded by TABLE_LIMITS.readsForViewMax.
+   */
+  readonly requestAll: (ids: readonly string[]) => void;
   /** Shows a value the table already knows (a write's answer) without reading. */
   readonly remember: (document: RemoteDocument) => void;
 }
@@ -23,6 +28,7 @@ export interface RemoteRows {
 export function useRemoteRows(projectPath: string, connectionId: string): RemoteRows {
   const [version, setVersion] = useState(0);
   const queue = useRef<readonly string[]>([]);
+  const background = useRef<readonly string[]>([]);
   const inFlight = useRef(0);
   const fresh = useRef(new Set<string>());
   const live = useRef(true);
@@ -34,9 +40,15 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
   }, []);
   const pump = useCallback(() => {
     // Each pass starts one read or stops; the queue is bounded, so it ends.
-    while (inFlight.current < TABLE_LIMITS.readsInFlightMax && queue.current.length > 0 && live.current) {
-      const [id, ...rest] = queue.current;
-      queue.current = rest;
+    // The rows on screen go first; a view's background reads fill the gaps.
+    while (inFlight.current < TABLE_LIMITS.readsInFlightMax && queue.current.length + background.current.length > 0 && live.current) {
+      const visible = queue.current.length > 0;
+      const [id, ...rest] = visible ? queue.current : background.current;
+      if (visible) {
+        queue.current = rest;
+      } else {
+        background.current = rest;
+      }
       if (id === undefined || fresh.current.has(id)) {
         continue;
       }
@@ -63,6 +75,13 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
     },
     [pump],
   );
+  const requestAll = useCallback(
+    (ids: readonly string[]) => {
+      background.current = ids.filter((id) => !fresh.current.has(id)).slice(0, TABLE_LIMITS.readsForViewMax);
+      pump();
+    },
+    [pump],
+  );
   const documentOf = useCallback((id: string) => DOCUMENTS.get(documentKey(connectionId, id)), [connectionId]);
   const remember = useCallback(
     (document: RemoteDocument) => {
@@ -74,5 +93,5 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
     },
     [connectionId],
   );
-  return { version, documentOf, request, remember };
+  return { version, documentOf, request, requestAll, remember };
 }

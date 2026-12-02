@@ -34,8 +34,14 @@ export function remoteCell(field: RemoteSchemaField, value: RemoteValue | undefi
 function remoteEdit(type: RemoteType, look: { readonly html: boolean }): CellEdit {
   switch (type.kind) {
     case 'string':
-      // A choice is chosen from its list, a picture from the project, rich text in its editor.
-      return type.options.length > 0 || type.asset !== undefined || look.html ? 'sheet' : 'text';
+      // A choice drops its list from the cell; a picture is picked from the project and rich text keeps its toolbar.
+      if (type.asset !== undefined || look.html) {
+        return 'sheet';
+      }
+      return type.options.length > 0 ? 'choice' : 'text';
+    case 'text':
+      // Long text grows a box over the cell; Markdown and rich text keep their own editor with its toolbar.
+      return type.format === 'markdown' || look.html ? 'sheet' : 'longtext';
     case 'url':
     case 'email':
     case 'slug':
@@ -44,7 +50,6 @@ function remoteEdit(type: RemoteType, look: { readonly html: boolean }): CellEdi
       return 'number';
     case 'boolean':
       return 'toggle';
-    case 'text':
     case 'date':
     case 'datetime':
     case 'geopoint':

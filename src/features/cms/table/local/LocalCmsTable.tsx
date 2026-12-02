@@ -24,6 +24,7 @@ import { FieldSheet } from '../FieldSheet';
 import { TABLE_LIMITS } from '../tableLimits';
 import type { TableAdapter, TableColumn, TableRow } from '../tableTypes';
 import { localCell, localCellType, localValue, parseLocal, VALUE_COLUMN } from './localCells';
+import { localCellValue, localKind } from './localValues';
 import { applyLocalChanges } from './localEdits';
 import { LocalPreview, type LocalPreviewContext } from './LocalPreview';
 
@@ -93,19 +94,18 @@ function useLocalAdapter(
   const preview: LocalPreviewContext = { files, folder };
   const rows = useMemo(() => localRows(items, translate), [items, translate]);
   const typeAt = (row: number, column: TableColumn) => localCellType(columnType(column, columns), localValue(items[row], column.key));
-  const commitOne = (row: number, key: string, value: unknown) => {
-    // The field's own editor may change any value it shows, code included: it is the item editor.
-    assert(row < items.length, 'LocalCmsTable: an edited item exists');
-    props.commit(items.map((item, index) => (index === row ? (key === VALUE_COLUMN ? value : { ...(isPlainObject(item) ? item : {}), [key]: value }) : item)));
-  };
   return {
-    storageKey: `local:${props.projectPath}:${props.rel}`,
+    projectPath: props.projectPath,
+    // The collection's file names it in the shared views file: the same on every machine that has the project.
+    viewKey: `local:${props.rel}`,
     rows,
     columns,
     titleColumn: columns.find((column) => TITLE_KEYS.includes(column.key))?.key,
-    sortable: true,
     cell: (row, column) => localCell(columnType(column, columns), localValue(items[row], column.key)),
     renderPreview: (row, column) => <LocalPreview type={typeAt(row, column)} value={localValue(items[row], column.key)} context={preview} />,
+    valueOf: (row, column) => localCellValue(localValue(items[row], column.key)),
+    // A data collection has no fixed choices: its text fields take any words.
+    choices: () => [],
     inlineText: (row, column) => {
       const value = localValue(items[row], column.key);
       return value === undefined || value === null ? '' : String(value);
@@ -121,13 +121,24 @@ function useLocalAdapter(
         reportErrorToast(translate('cms.table.codeRefused', { count: applied.refused }));
       }
     },
-    renderEditor: (row, column) => {
+    editValue: (row, column) => localValue(items[row], column.key),
+    renderEditor: (row, column, value, onChange) => {
       if (row >= items.length) {
         // The item was removed while its field was open (an edit from elsewhere): nothing to edit.
         return undefined;
       }
-      const value = localValue(items[row], column.key);
-      return <CmsField {...fieldContext} label={column.label} type={typeAt(row, column)} value={value} onChange={(next) => commitOne(row, column.key, next)} />;
+      return <CmsField {...fieldContext} label={column.label} type={typeAt(row, column)} value={value} onChange={onChange} />;
+    },
+    // The field's own editor makes only values its field accepts.
+    checkValue: (_row, _column, value) => ok(value),
+    commitEdit: (row, column, value) => {
+      // The field's own editor may change any value it shows, code included: it is the item editor.
+      assert(row < items.length, 'LocalCmsTable: an edited item exists');
+      props.commit(
+        items.map((item, index) =>
+          index === row ? (column.key === VALUE_COLUMN ? value : { ...(isPlainObject(item) ? item : {}), [column.key]: value }) : item,
+        ),
+      );
     },
     bulkColumns: columns.filter((column) => !NOT_BULK.includes(column.type)),
     renderBulkEditor: (column, value, onChange) => (
@@ -143,6 +154,8 @@ function useLocalAdapter(
     openItem: open,
     addItem: props.onAdd,
     onVisibleRows: undefined,
+    onValuesWanted: undefined,
+    readCount: undefined,
   };
 }
 
@@ -184,6 +197,8 @@ function columnOf(field: SchemaField): LocalColumn {
     unique: UNIQUE_KEYS.includes(field.key),
     widthPx: TITLE_KEYS.includes(field.key) ? 240 : WIDTHS[field.type],
     align: field.type === 'number' ? 'end' : 'start',
+    kind: localKind(field.type),
+    options: [],
     type: field.type,
   };
 }
