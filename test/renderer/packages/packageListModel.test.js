@@ -164,3 +164,18 @@ test('add suggestions: bounded, unique, every group has words, Fonts opens a scr
   assert.ok(suggestions.NEEDS_SETUP.has('esbuild'));
   assert.ok(!suggestions.NEEDS_SETUP.has('gsap'));
 });
+
+test('very new: under 14 days since first publish; unknown, unreadable or future dates are not new', () => {
+  const now = Date.parse('2026-12-02T12:00:00.000Z');
+  const day = 24 * 3600_000;
+  const iso = (ms) => new Date(ms).toISOString();
+  assert.equal(suggestions.VERY_NEW_DAYS, 14);
+  assert.equal(suggestions.isVeryNew(iso(now - 3 * day), now), true);
+  assert.equal(suggestions.isVeryNew(iso(now - 14 * day + 1), now), true, 'just inside the bound');
+  assert.equal(suggestions.isVeryNew(iso(now - 14 * day), now), false, 'the bound itself is not new');
+  assert.equal(suggestions.isVeryNew(iso(now - 400 * day), now), false);
+  assert.equal(suggestions.isVeryNew(undefined, now), false);
+  assert.equal(suggestions.isVeryNew('soon', now), false);
+  assert.equal(suggestions.isVeryNew(iso(now + day), now), false, 'a date after now is not trusted');
+  assert.throws(() => suggestions.isVeryNew(iso(now), Number.NaN), /now is a time/);
+});

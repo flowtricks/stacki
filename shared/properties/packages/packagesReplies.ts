@@ -25,6 +25,7 @@ import {
   type JobStatus,
   type LatestState,
   type PackageDetails,
+  type PackageFlag,
   type PackageJob,
   type PackageRow,
   type PackagesPlan,
@@ -207,6 +208,13 @@ export function parseSearchHits(input: unknown): readonly SearchHit[] {
   return bounded(input, PACKAGES_LIMITS.searchResultsMax, parseHit);
 }
 
+export function parsePackageFlags(input: unknown): readonly PackageFlag[] {
+  return bounded(input, PACKAGES_LIMITS.searchResultsMax, (entry) => {
+    const value = record(entry);
+    return { name: packageName(value['name']), deprecated: boolean(value['deprecated']) };
+  });
+}
+
 export function parsePackageDetails(input: unknown): PackageDetails {
   const value = record(input);
   return {
@@ -218,6 +226,7 @@ export function parsePackageDetails(input: unknown): PackageDetails {
     maintainers: bounded(value['maintainers'], PACKAGES_LIMITS.maintainersMax, label),
     maintainersCount: count(value['maintainersCount']),
     published: optional(label)(value['published']),
+    firstPublished: optional(label)(value['firstPublished']),
     downloadsWeekly: optional(count)(value['downloadsWeekly']),
     installScripts: boolean(value['installScripts']),
     deprecated: boolean(value['deprecated']),

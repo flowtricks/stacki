@@ -6,6 +6,7 @@ import type {
   JobStatus,
   OnlineCheck,
   PackageDetails,
+  PackageFlag,
   PackagesChangeRequest,
   PackagesPlan,
   PackagesResult,
@@ -33,6 +34,8 @@ export interface PackagesHost {
   readonly check: () => Promise<PackagesResult<PackagesState>>;
   readonly search: (text: string) => Promise<PackagesResult<readonly SearchHit[]>>;
   readonly details: (name: string) => Promise<PackagesResult<PackageDetails>>;
+  /** Whether search results are deprecated, for the names on screen; an unknown one is left out. */
+  readonly flags: (names: readonly string[]) => Promise<PackagesResult<readonly PackageFlag[]>>;
   readonly plan: (request: PackagesChangeRequest) => Promise<PackagesResult<PackagesPlan>>;
   readonly start: (request: PackagesStartRequest) => Promise<PackagesResult<{ readonly id: string }>>;
   readonly job: () => Promise<PackagesResult<JobStatus>>;

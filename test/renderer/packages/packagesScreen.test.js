@@ -352,7 +352,7 @@ app.whenReady().then(async () => { try {
     await until('!document.querySelector(".packages-health-popover")');
     return lines;
   };
-  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
+  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
   for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
     await panelShot(name);
   }
@@ -402,6 +402,7 @@ app.whenReady().then(async () => { try {
   await shot('packages-add', '.packages-add-dialog');
   await type('.packages-add-dialog input[type=search]', 'astro icon');
   const results = await until('document.querySelector(".packages-add-dialog [data-results=search]") && [...document.querySelectorAll(".packages-add-dialog [data-result]")].map((r) => r.textContent)');
+  const deprecated = await until('[...document.querySelectorAll(".packages-add-dialog [data-result] .packages-caution")].map((c) => c.closest("[data-result]").dataset.result + ":" + c.textContent).join(",") || undefined');
   await wait(300);
   await shot('packages-add-search', '.packages-add-dialog');
   await hover('.packages-add-dialog [data-result=astro-icon]');
@@ -425,9 +426,14 @@ app.whenReady().then(async () => { try {
   const consent = await until('(() => { const body = document.querySelector("[data-consent=updates]"); if (!body) { return undefined; } const window_ = body.closest(".modal") || body.parentElement; window_.setAttribute("data-shot", "consent"); return window_.textContent; })()');
   await wait(300);
   await shot('packages-consent', '[data-shot=consent]');
+  await js('[...document.querySelectorAll("[data-shot=consent] button")].find((b) => b.textContent === "Allow").click()');
+  const reopened = await until('(() => { const line = document.querySelector(".packages-health-popover [data-line=updates]"); return line && line.textContent.includes("Checked") ? line.textContent : undefined; })()');
+  await wait(300);
+  await shot('packages-consent-result', '.packages-health-popover');
   const asked = await js('window.packagesAsked');
+  const extra = { deprecated, reopened };
   const health = { ...read, details, logos, brokenLogos, hoverOpen, hoverClosed, hoverHeading, hoverResult, badge };
-  console.log('RESULT ' + JSON.stringify({ health, detail, gsapDetail, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
+  console.log('RESULT ' + JSON.stringify({ extra, health, detail, gsapDetail, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -497,17 +503,19 @@ app.whenReady().then(async () => { try {
       const lines = (name) => seen.health.details[name];
       const kinds = lines('attention').map((line) => line.split('|')[0]);
       check(
-        'the pill sums up: security first, then problems, then updates',
-        seen.health.pills[0] === 'attention|problem|1 security issue · 2 problems · 3 updates',
+        'the pill is one short count of everything to look at',
+        seen.health.pills[0] === 'attention|problem|6 to look at',
         JSON.stringify(seen.health.pills),
       );
+      check('the breakdown names every count', seen.health.breakdown === '1 security issue · 2 problems · 3 updates', String(seen.health.breakdown));
+      check('no pill is cut off at the narrow width', seen.health.pillFits === true, String(seen.health.pillFits));
       check('all well and both checked: "All good"', seen.health.pills[1] === 'calm|calm|All good', JSON.stringify(seen.health.pills));
       check(
         'nothing checked yet: never an all-clear, only the missing peer',
-        seen.health.pills[2] === 'pnpm|problem|1 problem',
+        seen.health.pills[2] === 'pnpm|problem|1 to look at',
         JSON.stringify(seen.health.pills),
       );
-      check('a long list sums up too', seen.health.pills[3] === 'big|problem|1 problem · 2 updates', JSON.stringify(seen.health.pills));
+      check('a long list sums up too', seen.health.pills[3] === 'big|problem|3 to look at', JSON.stringify(seen.health.pills));
       check(
         'problems come first in the detail, then Astro, updates and security',
         JSON.stringify(kinds) === JSON.stringify(['node-old', 'package-warnings', 'astro', 'updates', 'security']),
@@ -658,10 +666,17 @@ app.whenReady().then(async () => { try {
       );
       check('the add window draws no border', seen.addBorders.length === 0, JSON.stringify(seen.addBorders));
       check('adding reviews before installing', seen.addReview === 'Add astro-icon', String(seen.addReview));
+      check('a deprecated search result is flagged once looked up', seen.extra.deprecated === 'astro-seo:No longer maintained', String(seen.extra.deprecated));
+      check(
+        'after Allow, the health detail opens again with the check’s answer',
+        typeof seen.extra.reopened === 'string' && /^Package updates.+Checked /.test(seen.extra.reopened),
+        String(seen.extra.reopened),
+      );
       check('the first online check asks first, saying what is sent', seen.consent && seen.consent.includes('See what will be sent'), String(seen.consent));
       check(
         'only typed text and a chosen name were asked for',
-        JSON.stringify(seen.asked) === JSON.stringify(['plan:update:astro:blocked', 'search:astro icon', 'details:astro-icon', 'plan:add:astro-icon:blocked']),
+        JSON.stringify(seen.asked) ===
+          JSON.stringify(['plan:update:astro:blocked', 'search:astro icon', 'flags:2', 'details:astro-icon', 'plan:add:astro-icon:blocked', 'consent:updates']),
         JSON.stringify(seen.asked),
       );
     }

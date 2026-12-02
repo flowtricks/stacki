@@ -49,16 +49,28 @@ then quiet offers (changes are npm-only for this manager, updates not checked, s
 
 Off until the person allows each one, per project and per computer (kept in the app's data folder, never in the
 project; a project file cannot give consent). A one-time notice says who is asked, that they see the network
-address, and lists what will be sent.
+address, and lists what will be sent. The notice is shown once per person (remembered in the app's local storage,
+as the Fonts screen remembers its Fontsource notice; `src/features/packages/registryNotice.ts`); on a later
+project the screen allows the host's per-project record quietly, and only when the person acts (Add, Check for
+updates, Turn on).
 
 | Check | Asks | Sends |
 |---|---|---|
 | Updates, search, a package's details | `registry.npmjs.org` (`/<name>/latest`, `/-/v1/search`), `api.npmjs.org` downloads | Package names, or the typed search |
+| Deprecated flags for search results | `/<name>/latest` for the results on screen (at most 20, four at a time, within 10 s; `packages:flags`) | Those names |
+| First publish date ("Very new") | `/<name>`, the package's full document, for the one package being opened (capped at 4 MiB) | That name |
 | Security | npm's advisory service, `POST /-/npm/v1/security/advisories/bulk` | Names and installed versions of public packages only |
 
 Never `npm audit` (it can send the project's name, its tree, platform and tool versions). Private, local, Git and
 workspace packages are never sent; a package the lockfile cannot place is "Not checked". Everything goes through
-safeFetch (public https only, bounded replies, fixed headers saying only that it is Stacki).
+safeFetch (public https only, bounded replies, fixed headers saying only that it is Stacki). A redirect is never
+followed: any 3xx from either host is an error, so a name only ever reaches `registry.npmjs.org` and `api.npmjs.org`.
+
+Why the full document for the first publish date: neither `/<name>/latest` nor a search result has it (a search
+result's `date` is the newest version's). It is read only for the package the person opens; a document over 4 MiB
+means a long history, so the package is not "very new" and nothing more is read. Cautions in Add a package are
+quiet and never block: Very new (first published under 14 days ago), Few downloads (under 500 a week), Deprecated,
+Runs a setup step, and Needs its setup step to work (sharp, esbuild and other known native packages).
 
 ## Changes
 

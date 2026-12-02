@@ -30,8 +30,9 @@ const OffIcon = centralIcon(centralCircle, 12);
 
 export interface HealthActions {
   readonly updateAstro: ((version: string) => void) | undefined;
-  readonly checkUpdates: () => void;
-  readonly turnOnSecurity: () => void;
+  /** Both may ask first (the one-time notice); they settle once the check has its answer. */
+  readonly checkUpdates: () => Promise<void>;
+  readonly turnOnSecurity: () => Promise<void>;
   /** Opens and shows the list's "Needs attention" section. */
   readonly reveal: () => void;
 }
@@ -225,14 +226,14 @@ function CheckLines({ checks, checking, actions }: { readonly checks: HealthChec
           tone: 'off',
           status: translate('packages.check.notChecked'),
           help: translate('packages.health.updatesUncheckedHelp'),
-          action: { label: translate('packages.health.checkUpdates'), run: actions.checkUpdates },
+          action: { label: translate('packages.health.checkUpdates'), run: () => void actions.checkUpdates() },
         };
       case 'failed':
         return {
           tone: 'off',
           status: translate('packages.check.notChecked'),
           help: undefined,
-          action: { label: translate('packages.retry'), run: actions.checkUpdates },
+          action: { label: translate('packages.retry'), run: () => void actions.checkUpdates() },
         };
       case 'done':
         return found === 0
@@ -256,21 +257,21 @@ function CheckLines({ checks, checking, actions }: { readonly checks: HealthChec
           tone: 'off',
           status: translate('packages.health.securityUnchecked'),
           help: translate('packages.check.securityOffHelp'),
-          action: { label: translate('packages.health.turnOn'), run: actions.turnOnSecurity },
+          action: { label: translate('packages.health.turnOn'), run: () => void actions.turnOnSecurity() },
         };
       case 'unchecked':
         return {
           tone: 'off',
           status: translate('packages.check.securityNotChecked'),
           help: undefined,
-          action: { label: translate('packages.check.checkNow'), run: actions.turnOnSecurity },
+          action: { label: translate('packages.check.checkNow'), run: () => void actions.turnOnSecurity() },
         };
       case 'failed':
         return {
           tone: 'off',
           status: translate('packages.check.securityNotChecked'),
           help: undefined,
-          action: { label: translate('packages.retry'), run: actions.turnOnSecurity },
+          action: { label: translate('packages.retry'), run: () => void actions.turnOnSecurity() },
         };
       case 'done':
         return security.count === 0

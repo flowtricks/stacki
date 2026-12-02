@@ -373,6 +373,7 @@ function pageBridge() {
     checkPackages: invoke('packages:check'),
     searchPackages: invoke('packages:search'),
     packageDetails: invoke('packages:details'),
+    packageFlags: invoke('packages:flags'),
     planPackageChange: invoke('packages:plan'),
     startPackageChange: invoke('packages:start'),
     packageJob: invoke('packages:job'),

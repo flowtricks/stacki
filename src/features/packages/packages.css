@@ -15,6 +15,11 @@
   gap: 6px;
   min-width: 0;
 }
+.packages-pill-wrap {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .packages-pill {
   display: inline-flex;
   flex: 0 1 auto;

@@ -20,7 +20,11 @@ const { repoPath, ROOT } = require('../../helpers/sources');
 const output = repoPath('node_modules/.stacki-test/packages-rows.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 const built = build({
-  stdin: { contents: "export { default as PackagesScreen } from './src/features/packages/PackagesScreen';", resolveDir: ROOT, loader: 'tsx' },
+  stdin: {
+    contents: "export { default as PackagesScreen } from './src/features/packages/PackagesScreen'; export { ConfirmHost } from './src/ui/ConfirmDialog';",
+    resolveDir: ROOT,
+    loader: 'tsx',
+  },
   outfile: output,
   bundle: true,
   format: 'cjs',
@@ -117,7 +121,7 @@ function busyState() {
   );
 }
 
-function host(value, project) {
+function host(value, project, overrides = {}) {
   const reply = (payload) => Promise.resolve({ ok: true, value: payload });
   return {
     project,
@@ -127,6 +131,7 @@ function host(value, project) {
     check: () => reply(value),
     search: () => reply([]),
     details: () => Promise.resolve({ ok: false, error: { code: 'offline' } }),
+    flags: () => reply([]),
     plan: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),
     start: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),
     job: () => reply({ job: undefined, log: '' }),
@@ -135,12 +140,13 @@ function host(value, project) {
     watch: () => () => undefined,
     openFile: undefined,
     openFonts: undefined,
+    ...overrides,
   };
 }
 
 let dom;
 const mounted = [];
-async function mount(context, value, project = `project-${Math.random()}`) {
+async function mount(context, value, project = `project-${Math.random()}`, overrides = {}) {
   await built;
   if (dom === undefined) {
     dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true, url: 'http://127.0.0.1/' });
@@ -159,9 +165,18 @@ async function mount(context, value, project = `project-${Math.random()}`) {
   }
   document.body.innerHTML = '<div id="root"></div>';
   const { createRoot } = require('react-dom/client');
-  const { PackagesScreen } = require(output);
+  const { PackagesScreen, ConfirmHost } = require(output);
   const root = createRoot(document.getElementById('root'));
-  await act(async () => root.render(React.createElement(PackagesScreen, { host: host(value, project) })));
+  await act(async () =>
+    root.render(
+      React.createElement(
+        React.Fragment,
+        undefined,
+        React.createElement(PackagesScreen, { host: host(value, project, overrides) }),
+        React.createElement(ConfirmHost),
+      ),
+    ),
+  );
   await act(async () => undefined);
   mounted.push(root);
   context.after(async () => {
@@ -182,7 +197,12 @@ test('one pill sums up health; the detail lists each check with its own state an
   await mount(context, busyState());
   const pill = one('.packages-pill');
   assert.equal(pill.dataset.tone, 'problem');
-  assert.equal(pill.textContent, '1 security issue · 1 update');
+  assert.equal(pill.textContent, '2 to look at', 'one short count, whatever the panel width');
+  assert.equal(
+    document.getElementById(pill.getAttribute('aria-describedby')).textContent,
+    '1 security issue · 1 update',
+    'the breakdown is its description and tooltip',
+  );
   await click(pill);
   const line = (id) => one(`.packages-health-popover [data-line=${id}]`);
   assert.match(line('security').textContent, /^Security1 security issue · Checked .+Show$/);
@@ -308,7 +328,7 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
   assert.equal(one('.packages-empty').textContent, 'No package.json');
   assert.equal(one('[data-chip]').textContent, 'No package.json');
   await mount(context, state({ manager: { ...state().manager, lockfile: undefined, lockRead: 'missing' }, block: 'no-lockfile' }));
-  assert.equal(one('.packages-pill').textContent, '1 problem');
+  assert.equal(one('.packages-pill').textContent, '1 to look at');
   await click(one('.packages-pill'));
   assert.ok(one('[data-line=manager-no-lockfile]'));
   assert.ok(one('.packages-health-popover').textContent.includes('npm · no lockfile'));
@@ -318,4 +338,166 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
   assert.equal(all('[data-package]').length, 0, 'long sections start closed');
   assert.ok(one('.packages-search'));
   assert.equal(one('.packages-list > .packages-more').textContent, 'and 12 more packages');
+});
+
+// The Add a package dialog and the online checks, over a stand-in host whose answers the test controls.
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+const later = (ms) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+const typeInto = (field, text) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(field, text);
+    field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+const searchHit = (name, fields = {}) => ({
+  name,
+  version: '1.0.0',
+  description: undefined,
+  published: undefined,
+  publisher: undefined,
+  maintainers: 1,
+  downloadsWeekly: 90_000,
+  license: 'MIT',
+  integration: false,
+  ...fields,
+});
+const detailsOf = (name, fields = {}) => ({
+  name,
+  version: '1.0.0',
+  description: 'Does a thing.',
+  license: 'MIT',
+  unpackedBytes: 1000,
+  maintainers: ['someone'],
+  maintainersCount: 1,
+  published: undefined,
+  firstPublished: '2015-03-01T00:00:00.000Z',
+  downloadsWeekly: 90_000,
+  installScripts: false,
+  deprecated: false,
+  integration: false,
+  nodeRange: undefined,
+  peers: [],
+  ...fields,
+});
+const allowed = () => state({}, { updates: 'allowed', updatesCheckedAt: NOW - 60_000 });
+
+test('search results: a deprecated flag arrives after the list, and a stale search answer is dropped', async (context) => {
+  const answers = [];
+  await mount(context, allowed(), undefined, {
+    search: (text) => new Promise((resolve) => answers.push({ text, resolve })),
+    flags: (names) => Promise.resolve({ ok: true, value: names.map((name) => ({ name, deprecated: name === 'old-gone' })) }),
+  });
+  await click(one('.packages-add'));
+  await settle();
+  assert.ok(one('[data-results=animation]'), 'suggestions before anything is typed');
+  const field = one('.packages-add-dialog input[type=search]');
+  await typeInto(field, 'first');
+  await later(450);
+  await typeInto(field, 'second');
+  await later(450);
+  assert.deepEqual(
+    answers.map((each) => each.text),
+    ['first', 'second'],
+  );
+  await act(async () => answers[1].resolve({ ok: true, value: [searchHit('old-gone'), searchHit('rare', { downloadsWeekly: 40 })] }));
+  await settle();
+  await act(async () => answers[0].resolve({ ok: true, value: [searchHit('stale-one')] }));
+  await settle();
+  assert.deepEqual(
+    all('.packages-add-dialog [data-result]').map((each) => each.dataset.result),
+    ['old-gone', 'rare'],
+    'the earlier, slower answer never replaces the newer one',
+  );
+  assert.ok(one('[data-result=old-gone]').textContent.includes('No longer maintained'));
+  assert.ok(!one('[data-result=rare]').textContent.includes('No longer maintained'));
+  assert.ok(one('[data-result=rare]').textContent.includes('Few downloads'));
+});
+
+test('details: very new and few downloads are quiet cautions; an old, popular package has none', async (context) => {
+  const young = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+  await mount(context, allowed(), undefined, {
+    search: () => Promise.resolve({ ok: true, value: [searchHit('young'), searchHit('steady')] }),
+    details: (name) =>
+      Promise.resolve({ ok: true, value: name === 'young' ? detailsOf('young', { firstPublished: young, downloadsWeekly: 12 }) : detailsOf('steady') }),
+  });
+  await click(one('.packages-add'));
+  await typeInto(one('.packages-add-dialog input[type=search]'), 'x');
+  await later(450);
+  await click(one('[data-result=young]'));
+  await settle();
+  const cautions = () => all('.packages-cautions .packages-caution').map((each) => each.textContent);
+  assert.deepEqual(cautions(), ['Few downloads', 'Very new']);
+  assert.equal(one('.packages-add-dialog .modal-footer .primary').disabled, false, 'a caution never blocks');
+  await click(all('.packages-add-dialog .modal-footer button')[0]);
+  await click(one('[data-result=steady]'));
+  await settle();
+  assert.deepEqual(cautions(), []);
+});
+
+test('details: an answer for a package the person left is dropped', async (context) => {
+  const pending = [];
+  await mount(context, allowed(), undefined, {
+    search: () => Promise.resolve({ ok: true, value: [searchHit('slow-one'), searchHit('quick-one')] }),
+    details: (name) => new Promise((resolve) => pending.push({ name, resolve })),
+  });
+  await click(one('.packages-add'));
+  await typeInto(one('.packages-add-dialog input[type=search]'), 'x');
+  await later(450);
+  await click(one('[data-result=slow-one]'));
+  await click(all('.packages-add-dialog .modal-footer button')[0]);
+  await click(one('[data-result=quick-one]'));
+  await act(async () => pending[1].resolve({ ok: true, value: detailsOf('quick-one') }));
+  await act(async () => pending[0].resolve({ ok: true, value: detailsOf('slow-one') }));
+  await settle();
+  assert.equal(one('.packages-add-dialog [data-details]').dataset.details, 'quick-one');
+});
+
+test('the registry notice is asked once per person; a second project is allowed quietly when the person acts', async (context) => {
+  localStorage.clear();
+  const asked = [];
+  const consent = (request) => {
+    asked.push(request.check);
+    return Promise.resolve({ ok: true, value: state({}, { [request.check]: 'allowed' }) });
+  };
+  await mount(context, state(), undefined, { consent });
+  await click(one('.packages-add'));
+  await settle();
+  const dialog = one('[data-consent=updates]');
+  assert.ok(dialog, 'the first time, the notice says what is sent');
+  await click([...dialog.closest('dialog, .modal').querySelectorAll('button')].find((button) => button.textContent === 'Allow'));
+  await settle();
+  assert.deepEqual(asked, ['updates']);
+  assert.ok(one('.packages-add-dialog'));
+  await mount(context, state(), undefined, { consent });
+  await click(one('.packages-add'));
+  await settle();
+  assert.equal(one('[data-consent=updates]'), undefined, 'not asked again on another project');
+  assert.deepEqual(asked, ['updates', 'updates'], 'the second project is allowed for this person, quietly');
+  assert.ok(one('.packages-add-dialog'));
+});
+
+test('turning the security check on from the detail shows its result there afterwards', async (context) => {
+  localStorage.clear();
+  let current = state();
+  await mount(context, current, undefined, {
+    read: () => Promise.resolve({ ok: true, value: current }),
+    consent: (request) => {
+      current = state({}, { ...current.online, [request.check]: 'allowed' });
+      return Promise.resolve({ ok: true, value: current });
+    },
+    check: () => {
+      current = state({}, { ...current.online, securityCheckedAt: Date.now() });
+      return Promise.resolve({ ok: true, value: current });
+    },
+  });
+  await click(one('.packages-pill'));
+  await click(one('[data-line=security] button'));
+  await settle();
+  const notice = one('[data-consent=security]');
+  assert.ok(notice);
+  await click([...notice.closest('dialog, .modal').querySelectorAll('button')].find((button) => button.textContent === 'Allow'));
+  await settle();
+  await settle();
+  const line = one('.packages-health-popover [data-line=security]');
+  assert.ok(line, 'the detail is open again');
+  assert.match(line.textContent, /^SecurityNo known security issues · Checked /);
 });

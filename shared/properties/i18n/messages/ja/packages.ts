@@ -38,6 +38,10 @@ export const messages = {
   'packages.add.title': 'パッケージを追加',
   'packages.add.unknown': '記載なし',
   'packages.add.version': '最新バージョン',
+  'packages.add.veryNew': 'とても新しい',
+  'packages.add.veryNewHelp': {
+    other: '初めて公開されてから {count} 日未満です。有害なパッケージの多くは公開直後に見つかるため、追加する前に作成元を確認してください。',
+  },
   'packages.add.weekly': '週間ダウンロード数',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm のセキュリティサービスからの情報で、英語のままです。影響を受けるバージョン: {range}',
@@ -283,6 +287,7 @@ export const messages = {
   'packages.summary.allGood': '問題なし',
   'packages.summary.problems': { other: '問題 {count} 件' },
   'packages.summary.security': { other: 'セキュリティ問題 {count} 件' },
+  'packages.summary.toLookAt': { other: '{count} 件を確認' },
   'packages.summary.updates': { other: 'アップデート {count} 件' },
   'packages.title': 'パッケージ',
   'packages.undo.label': '{name} のパッケージ変更',

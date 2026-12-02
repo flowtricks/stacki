@@ -37,6 +37,10 @@ export const messages = {
   'packages.add.title': '패키지 추가',
   'packages.add.unknown': '표시 없음',
   'packages.add.version': '최신 버전',
+  'packages.add.veryNew': '매우 새로움',
+  'packages.add.veryNewHelp': {
+    other: '처음 게시된 지 {count}일이 안 됐습니다. 유해한 패키지는 대부분 첫 며칠 안에 발견되므로, 추가하기 전에 누가 만들었는지 확인하세요.',
+  },
   'packages.add.weekly': '주간 다운로드',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm 보안 서비스에서 가져온 영어 안내입니다. 영향을 받는 버전: {range}',
@@ -276,6 +280,7 @@ export const messages = {
   'packages.summary.allGood': '모두 정상',
   'packages.summary.problems': { other: '문제 {count}건' },
   'packages.summary.security': { other: '보안 문제 {count}건' },
+  'packages.summary.toLookAt': { other: '{count}건 확인 필요' },
   'packages.summary.updates': { other: '업데이트 {count}건' },
   'packages.title': '패키지',
   'packages.undo.label': '{name} 패키지 변경',

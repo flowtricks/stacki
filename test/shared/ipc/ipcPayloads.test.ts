@@ -321,6 +321,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'packages:check': { projectPath: '/site' },
   'packages:search': { projectPath: '/site', request: { text: 'astro icon' } },
   'packages:details': { projectPath: '/site', request: { name: '@astrojs/mdx' } },
+  'packages:flags': { projectPath: '/site', request: { names: ['astro-icon', '@astrojs/mdx'] } },
   'packages:plan': {
     projectPath: '/site',
     request: { revision: 'a'.repeat(64), change: { kind: 'update', name: 'astro', version: '7.5.0' }, scripts: 'blocked' },

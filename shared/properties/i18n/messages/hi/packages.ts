@@ -38,6 +38,12 @@ export const messages = {
   'packages.add.title': 'पैकेज जोड़ें',
   'packages.add.unknown': 'बताया नहीं गया',
   'packages.add.version': 'सबसे नया वर्शन',
+  'packages.add.veryNew': 'बहुत नया',
+  'packages.add.veryNewHelp': {
+    one: 'पहली बार {count} दिन से भी कम समय पहले प्रकाशित हुआ। ज़्यादातर हानिकारक पैकेज शुरुआती दिनों में पकड़े जाते हैं, इसलिए जोड़ने से पहले देख लें कि इसे कौन बनाता है।',
+    other:
+      'पहली बार {count} दिन से भी कम समय पहले प्रकाशित हुआ। ज़्यादातर हानिकारक पैकेज शुरुआती दिनों में पकड़े जाते हैं, इसलिए जोड़ने से पहले देख लें कि इसे कौन बनाता है।',
+  },
   'packages.add.weekly': 'हफ़्ते में डाउनलोड',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm की सुरक्षा सेवा से, अंग्रेज़ी में। प्रभावित वर्शन: {range}',
@@ -282,6 +288,7 @@ export const messages = {
   'packages.summary.allGood': 'सब ठीक है',
   'packages.summary.problems': { one: '{count} समस्या', other: '{count} समस्याएँ' },
   'packages.summary.security': { one: '{count} सुरक्षा समस्या', other: '{count} सुरक्षा समस्याएँ' },
+  'packages.summary.toLookAt': { one: 'देखने के लिए {count}', other: 'देखने के लिए {count}' },
   'packages.summary.updates': { one: '{count} अपडेट', other: '{count} अपडेट' },
   'packages.title': 'पैकेज',
   'packages.undo.label': '{name} में पैकेज बदलाव',

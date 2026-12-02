@@ -25,6 +25,7 @@ import { ChangeReviewDialog } from './ChangeReview';
 import { HealthSummary } from './HealthSummary';
 import { PackageList } from './PackageList';
 import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';
+import { hasSeenRegistryNotice, rememberRegistryNotice } from './registryNotice';
 import { HoverTip } from './StatusMark';
 import { usePackages, type PackagesScreen as Screen } from './usePackages';
 import './packages.css';
@@ -74,8 +75,14 @@ function PackagesSkeleton() {
   );
 }
 
-/** The one-time plain notice before the first online check of a kind, with what will be sent. */
+/**
+ * The one-time plain notice before the first online check of a kind, with what will be sent: once per person
+ * (registryNotice.ts), as the Fonts screen asks once; later projects are allowed quietly when the person acts.
+ */
 async function askConsent(translate: Translator, check: OnlineCheck, state: PackagesState): Promise<boolean> {
+  if (hasSeenRegistryNotice(check)) {
+    return true;
+  }
   const names = state.packages.filter((row) => row.source === 'registry').map((row) => row.name);
   const answer = await confirmDialog({
     title: translate(check === 'updates' ? 'packages.consent.updatesTitle' : 'packages.consent.securityTitle'),
@@ -94,7 +101,11 @@ async function askConsent(translate: Translator, check: OnlineCheck, state: Pack
     confirmLabel: translate('packages.consent.allow'),
     cancelLabel: translate('packages.consent.notNow'),
   });
-  return answer !== false;
+  if (answer === false) {
+    return false;
+  }
+  rememberRegistryNotice(check);
+  return true;
 }
 
 function JobBar({ screen }: { readonly screen: Screen }) {
@@ -219,8 +230,8 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
           actions={{
             updateAstro:
               canChange && !running && astro !== undefined ? (version) => openReview({ kind: 'update', name: 'astro', version }, 'blocked') : undefined,
-            checkUpdates: () => void online('updates'),
-            turnOnSecurity: () => void online('security'),
+            checkUpdates: () => online('updates'),
+            turnOnSecurity: () => online('security'),
             reveal: () => setReveal((count) => count + 1),
             checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
           }}

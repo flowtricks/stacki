@@ -54,6 +54,14 @@ export const messages = {
   'packages.add.title': 'Dodaj pakiet',
   'packages.add.unknown': 'Nie podano',
   'packages.add.version': 'Najnowsza wersja',
+  'packages.add.veryNew': 'Bardzo nowy',
+  'packages.add.veryNewHelp': {
+    one: 'Po raz pierwszy opublikowany mniej niż {count} dzień temu. Większość szkodliwych pakietów wychodzi na jaw w pierwszych dniach, więc sprawdź, kto go tworzy, zanim go dodasz.',
+    few: 'Po raz pierwszy opublikowany mniej niż {count} dni temu. Większość szkodliwych pakietów wychodzi na jaw w pierwszych dniach, więc sprawdź, kto go tworzy, zanim go dodasz.',
+    many: 'Po raz pierwszy opublikowany mniej niż {count} dni temu. Większość szkodliwych pakietów wychodzi na jaw w pierwszych dniach, więc sprawdź, kto go tworzy, zanim go dodasz.',
+    other:
+      'Po raz pierwszy opublikowany mniej niż {count} dnia temu. Większość szkodliwych pakietów wychodzi na jaw w pierwszych dniach, więc sprawdź, kto go tworzy, zanim go dodasz.',
+  },
   'packages.add.weekly': 'Pobrania tygodniowo',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Z usługi bezpieczeństwa npm, po angielsku. Dotknięte wersje: {range}',
@@ -330,6 +338,12 @@ export const messages = {
     few: '{count} problemy z bezpieczeństwem',
     many: '{count} problemów z bezpieczeństwem',
     other: '{count} problemu z bezpieczeństwem',
+  },
+  'packages.summary.toLookAt': {
+    one: '{count} do sprawdzenia',
+    few: '{count} do sprawdzenia',
+    many: '{count} do sprawdzenia',
+    other: '{count} do sprawdzenia',
   },
   'packages.summary.updates': { one: '{count} aktualizacja', few: '{count} aktualizacje', many: '{count} aktualizacji', other: '{count} aktualizacji' },
   'packages.title': 'Pakiety',

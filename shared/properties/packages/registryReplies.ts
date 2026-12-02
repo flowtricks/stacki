@@ -138,6 +138,26 @@ export function parseSearchPage(input: unknown): readonly SearchHit[] {
   return hits;
 }
 
+/**
+ * Parses the first publish date out of a package's full document (`/<name>`): `time.created`, an ISO 8601 date no
+ * later than `now`. Throws when the reply is not the document for `name`; undefined when it has no usable date.
+ */
+export function parsePackumentCreated(input: unknown, name: string, now: number): string | undefined {
+  const value = toRecord(input);
+  if (value === undefined || value['name'] !== name) {
+    throw new Error('A package document names the package');
+  }
+  const created = plain(toRecord(value['time'])?.['created'], 40);
+  if (created === undefined) {
+    return undefined;
+  }
+  const at = Date.parse(created);
+  if (Number.isNaN(at) || at > now) {
+    return undefined;
+  }
+  return new Date(at).toISOString();
+}
+
 /** Parses `api.npmjs.org/downloads/point/last-week/<name>`; undefined when the reply has no count. */
 export function parseWeeklyDownloads(input: unknown): number | undefined {
   return wholeCount(toRecord(input)?.['downloads']);

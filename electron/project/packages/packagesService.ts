@@ -14,6 +14,7 @@ import type {
   LatestState,
   OnlineCheck,
   PackageDetails,
+  PackageFlag,
   PackageRow,
   PackagesChangeRequest,
   PackagesPlan,
@@ -30,7 +31,7 @@ import { PackageUndoStore, runChange, runRevert } from './packageRun';
 import type { PackagesHostDeps } from './packagesHost';
 import { EMPTY_RECORD, type LatestRecord, type OnlineRecord } from './packagesMemory';
 import { changeBlockOf, readProjectPackages, type ProjectRead } from './projectPackages';
-import { RegistryClient } from './registryClient';
+import { REGISTRY_LIMITS, RegistryClient } from './registryClient';
 import type { InstallerContext } from './packageInstaller';
 
 export interface PackagesCaller {
@@ -168,7 +169,7 @@ export class PackagesService {
       0,
       PACKAGES_LIMITS.latestChecksMax,
     );
-    const answers = await this.registry.latestMany(names, this.deps.now);
+    const answers = await this.registry.latestMany(names, REGISTRY_LIMITS.checkMsMax, this.deps.now);
     const latest = new Map<string, LatestRecord>();
     for (const [name, manifest] of answers.found) {
       latest.set(name, { version: manifest.version, deprecated: manifest.deprecated, description: manifest.description });
@@ -257,6 +258,26 @@ export class PackagesService {
     return found.ok ? ok(found.value) : err({ code: found.error });
   }
 
+  /** Whether each search result on screen is deprecated, looked up a few at a time within a short bound. */
+  async flags(root: string, request: { readonly names: readonly string[] }, caller: PackagesCaller): Promise<PackagesResult<readonly PackageFlag[]>> {
+    if (!caller.packages) {
+      return err({ code: 'needs-permission' });
+    }
+    if (this.deps.memory.read(root).updates !== 'allowed') {
+      return err({ code: 'consent-needed' });
+    }
+    const answers = await this.registry.latestMany(request.names, PACKAGES_LIMITS.flagsMsMax, this.deps.now);
+    if (answers.offline) {
+      return err({ code: 'offline' });
+    }
+    const flags = request.names.flatMap((name) => {
+      const manifest = answers.found.get(name);
+      return manifest === undefined ? [] : [{ name, deprecated: manifest.deprecated }];
+    });
+    assert(flags.length <= request.names.length, 'flags: one answer per name at most');
+    return ok(flags);
+  }
+
   async details(root: string, request: { readonly name: string }, caller: PackagesCaller): Promise<PackagesResult<PackageDetails>> {
     if (!caller.packages) {
       return err({ code: 'needs-permission' });
@@ -264,10 +285,11 @@ export class PackagesService {
     if (this.deps.memory.read(root).updates !== 'allowed') {
       return err({ code: 'consent-needed' });
     }
-    const [latest, hits, downloads] = await Promise.all([
+    const [latest, hits, downloads, created] = await Promise.all([
       this.registry.latest(request.name),
       this.registry.search(request.name),
       this.registry.weeklyDownloads(request.name),
+      this.registry.firstPublished(request.name, this.deps.now()),
     ]);
     if (!latest.ok) {
       return err({ code: latest.error });
@@ -283,6 +305,7 @@ export class PackagesService {
       maintainers: manifest.maintainers,
       maintainersCount: manifest.maintainersCount,
       published: hit?.version === manifest.version ? hit.published : undefined,
+      firstPublished: created.ok ? created.value : undefined,
       downloadsWeekly: downloads.ok ? downloads.value : hit?.downloadsWeekly,
       installScripts: manifest.installScripts,
       deprecated: manifest.deprecated,

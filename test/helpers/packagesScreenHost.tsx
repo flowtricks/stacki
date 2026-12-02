@@ -26,13 +26,33 @@ const asked: string[] = [];
 Reflect.set(window, 'packagesAsked', asked);
 
 function host(state: unknown, options: { readonly look: boolean }): PackagesHost {
-  const parsed = parsePackagesState(state);
+  // Allowing a check and running it change what is read next, as the real host does: the security check finds nothing.
+  let current = parsePackagesState(state);
   return {
     project: `packages-${Math.random()}`,
     access: options.look ? { kind: 'look', missing: 'code' } : { kind: 'change' },
-    read: () => Promise.resolve({ ok: true, value: parsed }),
-    consent: () => Promise.resolve({ ok: true, value: parsed }),
-    check: () => Promise.resolve({ ok: true, value: parsed }),
+    read: () => Promise.resolve({ ok: true, value: current }),
+    consent: (request) => {
+      asked.push(`consent:${request.check}`);
+      current = { ...current, online: { ...current.online, [request.check]: request.allow ? 'allowed' : 'declined' } };
+      return Promise.resolve({ ok: true, value: current });
+    },
+    check: () => {
+      const online = current.online;
+      current = {
+        ...current,
+        online: {
+          ...online,
+          updatesCheckedAt: online.updates === 'allowed' ? (online.updatesCheckedAt ?? Date.now()) : undefined,
+          securityCheckedAt: online.security === 'allowed' ? Date.now() : undefined,
+        },
+      };
+      return new Promise((resolve) => setTimeout(() => resolve({ ok: true, value: current }), 150));
+    },
+    flags: (names) => {
+      asked.push(`flags:${names.length}`);
+      return Promise.resolve({ ok: true, value: names.filter((name) => name === 'astro-seo').map((name) => ({ name, deprecated: true })) });
+    },
     search: (text) => {
       asked.push(`search:${text}`);
       return Promise.resolve({ ok: true, value: hits });

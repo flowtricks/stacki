@@ -37,6 +37,11 @@ export const messages = {
   'packages.add.title': 'Paket ekle',
   'packages.add.unknown': 'Belirtilmemiş',
   'packages.add.version': 'En yeni sürüm',
+  'packages.add.veryNew': 'Çok yeni',
+  'packages.add.veryNewHelp': {
+    one: 'İlk kez {count} günden kısa süre önce yayımlandı. Zararlı paketlerin çoğu ilk günlerinde yakalanır; eklemeden önce kimin yaptığına bakın.',
+    other: 'İlk kez {count} günden kısa süre önce yayımlandı. Zararlı paketlerin çoğu ilk günlerinde yakalanır; eklemeden önce kimin yaptığına bakın.',
+  },
   'packages.add.weekly': 'Haftalık indirme',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm’in güvenlik hizmetinden, İngilizce. Etkilenen sürümler: {range}',
@@ -283,6 +288,7 @@ export const messages = {
   'packages.summary.allGood': 'Her şey yolunda',
   'packages.summary.problems': { one: '{count} sorun', other: '{count} sorun' },
   'packages.summary.security': { one: '{count} güvenlik sorunu', other: '{count} güvenlik sorunu' },
+  'packages.summary.toLookAt': { one: 'Bakılacak {count}', other: 'Bakılacak {count}' },
   'packages.summary.updates': { one: '{count} güncelleme', other: '{count} güncelleme' },
   'packages.title': 'Paketler',
   'packages.undo.label': '{name} için paket değişikliği',

@@ -36,6 +36,12 @@ export const messages = {
   'packages.add.title': 'הוספת חבילה',
   'packages.add.unknown': 'לא צוין',
   'packages.add.version': 'הגרסה החדשה ביותר',
+  'packages.add.veryNew': 'חדשה מאוד',
+  'packages.add.veryNewHelp': {
+    one: 'פורסמה לראשונה לפני פחות מיום {count}. רוב החבילות המזיקות נתפסות בימים הראשונים שלהן, לכן בדקו מי מתחזק אותה לפני שתוסיפו אותה.',
+    two: 'פורסמה לראשונה לפני פחות מ-{count} ימים. רוב החבילות המזיקות נתפסות בימים הראשונים שלהן, לכן בדקו מי מתחזק אותה לפני שתוסיפו אותה.',
+    other: 'פורסמה לראשונה לפני פחות מ-{count} ימים. רוב החבילות המזיקות נתפסות בימים הראשונים שלהן, לכן בדקו מי מתחזק אותה לפני שתוסיפו אותה.',
+  },
   'packages.add.weekly': 'הורדות בשבוע',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'משירות האבטחה של npm, באנגלית. גרסאות מושפעות: {range}',
@@ -283,6 +289,7 @@ export const messages = {
   'packages.summary.allGood': 'הכול תקין',
   'packages.summary.problems': { one: 'בעיה {count}', two: '{count} בעיות', other: '{count} בעיות' },
   'packages.summary.security': { one: 'בעיית אבטחה {count}', two: '{count} בעיות אבטחה', other: '{count} בעיות אבטחה' },
+  'packages.summary.toLookAt': { one: '{count} לבדיקה', two: '{count} לבדיקה', other: '{count} לבדיקה' },
   'packages.summary.updates': { one: 'עדכון {count}', two: '{count} עדכונים', other: '{count} עדכונים' },
   'packages.title': 'חבילות',
   'packages.undo.label': 'שינוי חבילה ב-{name}',
