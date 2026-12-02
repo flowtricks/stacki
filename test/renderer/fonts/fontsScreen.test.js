@@ -231,7 +231,7 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.FONTS_SHOTS ?? '')};
 app.on('window-all-closed', () => {});
 const logs = [];
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 app.whenReady().then(async () => { try {
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -248,7 +248,14 @@ app.whenReady().then(async () => { try {
   win.webContents.debugger.attach('1.3');
   // A failing step names itself, so a failure says where the probe stopped.
   const js = async (code) => { try { return await win.webContents.executeJavaScript(code); } catch (error) { throw new Error(code.slice(0, 160) + ' :: ' + error); } };
-  const until = async (code) => { for (let attempt = 0; attempt < 100; attempt++) { const value = await js(code); if (value) { return value; } await wait(50); } return undefined; };
+  const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
+  // Polls until the expected state holds and returns the last value seen either way, so the
+  // check that follows reports what was drawn instead of the probe stopping at a thrown wait.
+  const seek = async (code, expected) => (await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: expected })).value;
+  // Reads a value once it has stopped changing: samples drawn, a highlight applied, a layout after a click.
+  const steady = (code) => waitForSteady({ what: code.slice(0, 120), read: () => js(code), until: () => true });
+  // No popup still opening and no finite transition still running: a hover fill or a dialog drawn in full.
+  const motionSettled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
   const shot = async (name, selector) => {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -261,8 +268,8 @@ app.whenReady().then(async () => { try {
   const q = (selector) => JSON.stringify(selector);
   await until('[...document.querySelectorAll(' + q(main + ' [data-font]') + ')].every((card) => card.dataset.sample === "ready")');
   await until('[...document.querySelectorAll(' + q(main + ' [data-loose]') + ')].every((row) => row.dataset.sample !== "loading")');
-  await wait(300);
-  const screen = await js('(() => { const panel = document.querySelector(' + q(main) + '); const broken = document.querySelector("[data-panel=broken]"); const look = document.querySelector("[data-panel=look]"); const cards = [...panel.querySelectorAll("[data-font]")]; return { cards: cards.map((card) => card.dataset.font), open: cards.filter((card) => card.dataset.open === "true").length, details: panel.querySelectorAll("[data-details]").length, names: cards.map((card) => getComputedStyle(card.querySelector(".fonts-card-name")).fontFamily), drawn: cards.map((card) => document.fonts.check("16px " + getComputedStyle(card.querySelector(".fonts-card-name")).fontFamily.split(",")[0])), facts: cards.map((card) => card.querySelector("[data-summary]").textContent), roles: cards.map((card) => [...card.querySelectorAll(".fonts-role-chip")].map((chip) => chip.textContent)), problems: [...panel.querySelectorAll("[data-problem]")].map((each) => each.dataset.problem), attention: panel.textContent.includes("Needs attention"), primaryButtons: panel.querySelectorAll("button.primary").length, add: !!panel.querySelector("[data-action=add]"), brokenProblems: [...broken.querySelectorAll("[data-problem]")].map((each) => each.dataset.problem), brokenFix: !!broken.querySelector(".fonts-finding button"), lookAdd: !!look.querySelector("[data-action=add]"), lookText: look.textContent, otherInfoIcons: panel.querySelectorAll("[data-other-section] .seo-section-head .settings-info").length }; })()');
+  await motionSettled();
+  const screen = await steady('(() => { const panel = document.querySelector(' + q(main) + '); const broken = document.querySelector("[data-panel=broken]"); const look = document.querySelector("[data-panel=look]"); const cards = [...panel.querySelectorAll("[data-font]")]; return { cards: cards.map((card) => card.dataset.font), open: cards.filter((card) => card.dataset.open === "true").length, details: panel.querySelectorAll("[data-details]").length, names: cards.map((card) => getComputedStyle(card.querySelector(".fonts-card-name")).fontFamily), drawn: cards.map((card) => document.fonts.check("16px " + getComputedStyle(card.querySelector(".fonts-card-name")).fontFamily.split(",")[0])), facts: cards.map((card) => card.querySelector("[data-summary]").textContent), roles: cards.map((card) => [...card.querySelectorAll(".fonts-role-chip")].map((chip) => chip.textContent)), problems: [...panel.querySelectorAll("[data-problem]")].map((each) => each.dataset.problem), attention: panel.textContent.includes("Needs attention"), primaryButtons: panel.querySelectorAll("button.primary").length, add: !!panel.querySelector("[data-action=add]"), brokenProblems: [...broken.querySelectorAll("[data-problem]")].map((each) => each.dataset.problem), brokenFix: !!broken.querySelector(".fonts-finding button"), lookAdd: !!look.querySelector("[data-action=add]"), lookText: look.textContent, otherInfoIcons: panel.querySelectorAll("[data-other-section] .seo-section-head .settings-info").length }; })()');
   await shot('after-collapsed-narrow', main);
   await shot('after-collapsed-wide', '[data-panel=wide]');
   // One surface per row: a real pointer over the first row, then the row, its trigger and its tile are measured.
@@ -270,10 +277,13 @@ app.whenReady().then(async () => { try {
     const box = await js('(() => { const r = document.querySelector(' + q(selector) + ').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
     const before = await js('getComputedStyle(document.querySelector(' + q(selector) + ')).backgroundColor');
     await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
-    await wait(150);
+    // The hover fill is a transition: wait until it has run and the row's fill has stopped changing.
+    await motionSettled();
+    await steady('getComputedStyle(document.querySelector(' + q(selector) + ')).backgroundColor');
     const seen = await js('(() => { const row = document.querySelector(' + q(selector) + '); const rect = row.getBoundingClientRect(); const style = getComputedStyle(row); const trigger = row.querySelector(".ui-row-trigger") ?? row; const triggerRect = trigger.getBoundingClientRect(); const inner = [...row.querySelectorAll("*")].filter((each) => !each.closest(".ui-row-tile, .fonts-role-chip, .fonts-code-toggle, .fonts-setup, .more-menu-button, input, .fonts-loose-face, .skeleton")).filter((each) => { const fill = getComputedStyle(each).backgroundColor; return fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent"; }).map((each) => each.className); const texts = [...row.querySelectorAll(".fonts-card-name, [data-summary], .fonts-loose-names")]; const clipped = texts.filter((each) => { const r = each.getBoundingClientRect(); return r.bottom > rect.bottom - 2 || r.top < rect.top + 2 || each.scrollHeight > each.clientHeight + 1; }).map((each) => each.className); const tile = row.querySelector(".ui-row-tile"); return { hover: style.backgroundColor, radius: style.borderTopLeftRadius, rect: [rect.left, rect.top, rect.width, rect.height], trigger: [triggerRect.left, triggerRect.top, triggerRect.width, triggerRect.height], triggerFill: getComputedStyle(trigger).backgroundColor, triggerRadius: getComputedStyle(trigger).borderTopLeftRadius, inner, clipped, tile: tile === null ? undefined : getComputedStyle(tile).backgroundColor, panel: getComputedStyle(document.querySelector(' + q(main) + ')).backgroundColor }; })()');
     await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
-    await wait(100);
+    await motionSettled();
+    await seek('getComputedStyle(document.querySelector(' + q(selector) + ')).backgroundColor', (fill) => fill === before);
     return { before, ...seen };
   };
   const hoverFont = await measureRow(main + ' [data-font="--font-dm-mono"] .fonts-row');
@@ -289,12 +299,11 @@ app.whenReady().then(async () => { try {
   const oneOpen = await js('document.querySelectorAll(' + q(main + ' [data-font][data-open=true]') + ').length');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-row-trigger]') + ').click()');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] .fonts-weights') + ')');
-  await wait(300);
-  const opened = await js('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const chips = [...card.querySelectorAll(".fonts-weight")]; return { chips: chips.map((chip) => [chip.textContent, chip.getAttribute("aria-pressed"), getComputedStyle(chip).fontWeight, chip.disabled]), italic: card.querySelector(".fonts-italic-row [role=switch]")?.getAttribute("aria-checked"), sample: getComputedStyle(card.querySelector("[data-sample-text]")).fontFamily, sections: [...card.querySelectorAll("[data-section]")].map((each) => each.dataset.section), actions: [...card.querySelectorAll("[data-action]")].map((each) => each.dataset.action), removeButton: !!card.querySelector("[data-action=remove]"), variable: card.querySelector("[data-variable]")?.dataset.variable, roleChips: [...card.querySelectorAll("[data-roles-list] [data-variable]")].map((each) => each.dataset.variable), moreRoles: card.querySelector("[data-more-roles]")?.textContent, usageList: !!card.querySelector("[data-usage-list]"), usageToggle: card.querySelector("[data-usage-toggle]")?.textContent, advancedRows: !!card.querySelector("[data-advanced-rows]") }; })()');
+  await motionSettled();
+  const opened = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const chips = [...card.querySelectorAll(".fonts-weight")]; return { chips: chips.map((chip) => [chip.textContent, chip.getAttribute("aria-pressed"), getComputedStyle(chip).fontWeight, chip.disabled]), italic: card.querySelector(".fonts-italic-row [role=switch]")?.getAttribute("aria-checked"), sample: getComputedStyle(card.querySelector("[data-sample-text]")).fontFamily, sections: [...card.querySelectorAll("[data-section]")].map((each) => each.dataset.section), actions: [...card.querySelectorAll("[data-action]")].map((each) => each.dataset.action), removeButton: !!card.querySelector("[data-action=remove]"), variable: card.querySelector("[data-variable]")?.dataset.variable, roleChips: [...card.querySelectorAll("[data-roles-list] [data-variable]")].map((each) => each.dataset.variable), moreRoles: card.querySelector("[data-more-roles]")?.textContent, usageList: !!card.querySelector("[data-usage-list]"), usageToggle: card.querySelector("[data-usage-toggle]")?.textContent, advancedRows: !!card.querySelector("[data-advanced-rows]") }; })()');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-sample-text]') + ').focus()');
   await win.webContents.insertText('Spring collection, now in store');
-  await wait(300);
-  const typed = await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-sample-text]') + ').value');
+  const typed = await seek('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-sample-text]') + ').value', (value) => value === 'Spring collection, now in store');
   await shot('after-expanded-narrow', main);
   // Where it is used: grouped by file, a line opens the file there.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-usage-toggle]') + ').click()');
@@ -304,27 +313,26 @@ app.whenReady().then(async () => { try {
   // Advanced: the owner's fallbacks, subsets and variable axes.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-advanced-toggle]') + ').click()');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-advanced-rows]') + ')');
-  await wait(200);
-  const advanced = await js('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rows = [...card.querySelectorAll("[data-setting]")]; return { rows: rows.map((row) => row.dataset.setting + ":" + (row.dataset.status ?? "")), fallbacks: [...card.querySelectorAll("[data-fallback]")].map((each) => each.dataset.fallback), subsets: [...card.querySelectorAll("[data-setting=subsets] [data-choice]")].map((each) => each.dataset.choice + "=" + each.getAttribute("aria-pressed")), axes: [...card.querySelectorAll("[data-axis]")].map((row) => row.dataset.axis + ":" + [...row.querySelectorAll("input[type=number]")].map((input) => input.value).join("-")), provider: card.querySelector("[data-setting=provider] .code-inline")?.textContent }; })()');
+  const advanced = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rows = [...card.querySelectorAll("[data-setting]")]; return { rows: rows.map((row) => row.dataset.setting + ":" + (row.dataset.status ?? "")), fallbacks: [...card.querySelectorAll("[data-fallback]")].map((each) => each.dataset.fallback), subsets: [...card.querySelectorAll("[data-setting=subsets] [data-choice]")].map((each) => each.dataset.choice + "=" + each.getAttribute("aria-pressed")), axes: [...card.querySelectorAll("[data-axis]")].map((row) => row.dataset.axis + ":" + [...row.querySelectorAll("input[type=number]")].map((input) => input.value).join("-")), provider: card.querySelector("[data-setting=provider] .code-inline")?.textContent }; })()');
   await shot('after-advanced', main + ' [data-font="--font-fraunces"]');
   await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-row-trigger]') + ').click()');
   await until('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-toggle]') + ')');
   await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-toggle]') + ').click()');
   await until('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-rows]') + ')');
-  await wait(300);
+  await motionSettled();
   await shot('after-advanced-wide-panel', '[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-rows]');
   // An advanced edit opens Review changes for that one key.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[type=number]') + ').focus()');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[type=number]') + ').select()');
   await win.webContents.insertText('200');
-  await wait(150);
-  const axisInvalid = await js('(() => { const button = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + '); return { disabled: button.disabled }; })()');
+  await seek('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[type=number]') + ').value', (value) => value === '200');
+  const axisInvalid = await steady('(() => { const button = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + '); return { disabled: button.disabled }; })()');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[type=number]') + ').select()');
   await win.webContents.insertText('12');
-  await wait(150);
+  await until('!document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + ').disabled');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + ').click()');
   const advancedReview = await until('document.querySelector(".fonts-dialog, .modal") && document.querySelector(".modal .modal-header")?.textContent');
-  await wait(300);
+  await motionSettled();
   await shot('after-advanced-review');
   await js('[...document.querySelectorAll(".modal button")].find((b) => b.textContent === "Cancel")?.click()');
   await until('!document.querySelector(".modal")');
@@ -332,8 +340,7 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-toggle]') + ').click()');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-view]') + ')');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] .cm-content') + ')');
-  await wait(400);
-  const codeView = await js('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const content = card.querySelector(".cm-content"); return { kind: card.querySelector("[data-code-view]").dataset.codeView, text: content?.textContent ?? "", coloured: [...card.querySelectorAll(".cm-content span")].filter((span) => getComputedStyle(span).color !== getComputedStyle(content).color).length, detailsHidden: card.querySelector("[data-details]")?.closest(".fonts-item-body")?.hidden }; })()');
+  const codeView = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const content = card.querySelector(".cm-content"); return { kind: card.querySelector("[data-code-view]").dataset.codeView, text: content?.textContent ?? "", coloured: [...card.querySelectorAll(".cm-content span")].filter((span) => getComputedStyle(span).color !== getComputedStyle(content).color).length, detailsHidden: card.querySelector("[data-details]")?.closest(".fonts-item-body")?.hidden }; })()');
   await shot('after-code-view', main + ' [data-font="--font-fraunces"]');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-toggle]') + ').click()');
   await until('!document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-view]') + ')');
@@ -341,14 +348,13 @@ app.whenReady().then(async () => { try {
   // Fonts not set up: one Inter row, each face drawn in itself, the damaged one plain, Set up visible.
   const loose = await js('(() => { const panel = document.querySelector(' + q(main) + '); const rows = [...panel.querySelectorAll("[data-loose]")]; const google = panel.querySelector("[data-other=google-link]"); return { rows: rows.map((row) => row.dataset.loose), faces: [...panel.querySelectorAll("[data-face-file]")].map((each) => each.dataset.faceFile.split("/").at(-1) + "=" + each.dataset.faceSample), names: rows[0]?.querySelector("[data-file-names]")?.textContent, setUp: rows[0]?.querySelector("[data-action=set-up]")?.disabled, sampleFont: rows[0] ? getComputedStyle(rows[0].querySelector("[data-sample-text]")).fontFamily : "", google: google === null ? undefined : { move: google.querySelector("[data-action=move]")?.disabled, code: !!google.querySelector("[data-code-toggle]") } }; })()');
   await js('document.querySelector(' + q(main + ' [data-other=google-link] [data-code-toggle]') + ')?.click()');
-  await wait(200);
-  const googleCode = await js('document.querySelector(' + q(main + ' [data-other=google-link] .code-block') + ')?.textContent ?? ""');
+  const googleCode = await steady('document.querySelector(' + q(main + ' [data-other=google-link] .code-block') + ')?.textContent ?? ""');
   await shot('after-not-set-up', main + ' [data-other-section]');
   const lookLoose = await js('(() => { const row = document.querySelector("[data-panel=lookMain] [data-loose]"); const wrap = row?.querySelector("[data-action=set-up]")?.closest(".tip-anchor"); return { disabled: row?.querySelector("[data-action=set-up]")?.disabled, reason: wrap?.querySelector(".info-hint-text")?.textContent ?? "" }; })()');
   await shot('after-look-only', '[data-panel=lookMain]');
   await js('document.querySelector(' + q(main + ' [data-loose] [data-action=set-up]') + ').click()');
   const setUpFaces = await until('document.querySelectorAll(".fonts-dialog .fonts-face[data-face]").length > 0 && [...document.querySelectorAll(".fonts-dialog .fonts-face[data-face]")].map((f) => f.dataset.face)');
-  await wait(300);
+  await motionSettled();
   await shot('after-set-up-dialog', '.fonts-dialog');
   await js('[...document.querySelectorAll(".fonts-dialog .modal-footer button")].find((b) => b.textContent === "Cancel").click()');
   await until('!document.querySelector(".fonts-dialog")');
@@ -360,7 +366,7 @@ app.whenReady().then(async () => { try {
   await until('document.querySelector(".fonts-dialog .fonts-search-on")');
   await js('document.querySelector(".fonts-dialog .fonts-search-on").click()');
   const notice = await until('[...document.querySelectorAll("dialog, [role=dialog], [role=alertdialog]")].map((d) => d.textContent).find((text) => text.includes("Fontsource") && text.includes("network address"))');
-  await wait(400);
+  await motionSettled();
   await shot('fonts-online-notice');
   await js('[...document.querySelectorAll("button")].find((b) => b.textContent === "Search Fontsource" && !b.classList.contains("fonts-search-on")).click()');
   await until('document.querySelector(".fonts-dialog input[type=search]")');
@@ -369,13 +375,13 @@ app.whenReady().then(async () => { try {
   const results = await until('document.querySelectorAll(".fonts-dialog [data-result]").length > 0 && [...document.querySelectorAll(".fonts-dialog [data-result]")].map((r) => r.dataset.result)');
   await js('document.querySelector(".fonts-dialog [data-result=inter]").click()');
   await until('document.querySelector(".fonts-dialog [data-online-preview=ready]")');
-  await wait(300);
-  const pickedFont = await js('getComputedStyle(document.querySelector(".fonts-dialog .fonts-online-name")).fontFamily');
+  await motionSettled();
+  const pickedFont = await steady('getComputedStyle(document.querySelector(".fonts-dialog .fonts-online-name")).fontFamily');
   await shot('fonts-replace-search', '.fonts-dialog');
   await js('[...document.querySelectorAll(".fonts-dialog .modal-footer button")].find((b) => b.textContent === "Review changes").click()');
   const replaceReview = await until('document.querySelector(".fonts-dialog .fonts-review") && [...document.querySelectorAll(".fonts-dialog .fonts-change")].map((c) => c.dataset.change)');
   const replaceConfirm = await js('[...document.querySelectorAll(".fonts-dialog .modal-footer button.primary")].map((b) => b.textContent)');
-  await wait(500);
+  await motionSettled();
   await shot('fonts-replace-review', '.fonts-dialog');
   await js('document.querySelector(".fonts-dialog .modal-footer button").click()');
   await js('[...document.querySelectorAll(".fonts-dialog .modal-footer button")].find((b) => b.textContent === "Cancel").click()');
@@ -385,12 +391,12 @@ app.whenReady().then(async () => { try {
   await until('document.querySelector(".fonts-dialog .fonts-drop")');
   await js('document.querySelector(".fonts-dialog .fonts-drop button").click()');
   const faces = await until('document.querySelectorAll(".fonts-dialog .fonts-face[data-face]").length >= 4 && [...document.querySelectorAll(".fonts-dialog .fonts-face[data-face]")].map((f) => f.dataset.face)');
-  await wait(600);
+  await motionSettled();
   await shot('fonts-add-upload', '.fonts-dialog');
   await js('[...document.querySelectorAll(".fonts-dialog .modal-footer button")].find((b) => b.textContent === "Review changes").click()');
   const review = await until('document.querySelector(".fonts-dialog .fonts-review") && [...document.querySelectorAll(".fonts-dialog .fonts-change")].map((c) => c.dataset.change)');
   const highlighted = await js('document.querySelectorAll(".fonts-dialog .fonts-review .code-token").length');
-  await wait(600);
+  await motionSettled();
   await shot('fonts-add-review', '.fonts-dialog');
   await js('document.querySelector(".fonts-dialog .modal-footer button").click()');
   await until('document.querySelector(".fonts-dialog .fonts-drop")');
@@ -407,7 +413,7 @@ app.whenReady().then(async () => { try {
   if (!found) { throw new Error('no results: ' + (await js('document.querySelector(".fonts-dialog").textContent.slice(0, 400) + " | " + document.querySelector(".fonts-dialog input[type=search]").value'))); }
   await js('document.querySelector(".fonts-dialog [data-result]").click()');
   await until('document.querySelector(".fonts-dialog [data-online-preview=ready]")');
-  await wait(500);
+  await motionSettled();
   await shot('fonts-add-online', '.fonts-dialog');
   // Fills, not borders: no box of the screen or the window's body draws one. The app's shared controls (buttons,
   // fields, dropdown triggers) keep their own look and are not this screen's to change.

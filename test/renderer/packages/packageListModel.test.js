@@ -14,6 +14,7 @@ const { rowMarks, needsAttention } = loadRenderer('src/features/packages/package
 const sections = loadRenderer('src/features/packages/packageSections.ts');
 const { parseSectionChoices } = loadRenderer('src/features/packages/sectionMemory.ts');
 const suggestions = loadRenderer('src/features/packages/addSuggestions.ts');
+const { measureSpeedFactor } = loadRenderer('test/helpers/scaleFixtures.ts');
 
 const row = (name, fields = {}) => ({
   name,
@@ -119,13 +120,16 @@ test('sections: short ones start open, long ones closed, "Needs attention" alway
 
 test('sections: a 400-row list is sorted into sections in bounded time, each row once', () => {
   const rows = Array.from({ length: 400 }, (_, index) => row(`package-${index}`, { group: ['site', 'build', 'unknown'][index % 3] }));
+  // 500 ms on the reference machine, scaled by a calibration measured in this run: a loaded runner is slower
+  // for everything, and an absolute bound would fail there while the sort is as linear as ever.
+  const elapsedMsMax = 500 * measureSpeedFactor();
   const started = performance.now();
   const listed = sections.packageSections(rows, [], '', () => '');
   assert.equal(
     listed.reduce((total, section) => total + section.rows.length, 0),
     400,
   );
-  assert.ok(performance.now() - started < 500);
+  assert.ok(performance.now() - started < elapsedMsMax);
 });
 
 test('stored open states are parsed key by key; anything else is dropped', () => {

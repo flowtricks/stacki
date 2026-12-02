@@ -96,7 +96,7 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.CONFIG_SHOTS ?? '')};
 app.on('window-all-closed', () => {});
 const logs = [];
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 app.whenReady().then(async () => { try {
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -110,13 +110,20 @@ app.whenReady().then(async () => { try {
   win.webContents.on('console-message', (event, level, message) => { logs.push(message); });
   await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
   const js = (code) => win.webContents.executeJavaScript(code);
-  const until = async (code) => { for (let attempt = 0; attempt < 100; attempt++) { const value = await js(code); if (value) { return value; } await wait(50); } return undefined; };
+  const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
+  // Polls until the expected state holds and returns the last value seen either way, so the
+  // check that follows reports what was drawn instead of the probe stopping at a thrown wait.
+  const seek = async (code, expected) => (await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: expected })).value;
+  // Reads a value once it has stopped changing: a layout after a width change, a list after a search.
+  const steady = (code) => waitForSteady({ what: code.slice(0, 120), read: () => js(code), until: () => true });
+  const motionSettled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
   const shot = async (name, selector) => {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
     // The link's scroll to its group moves the page; a shot starts at the panel's top.
     await js('document.querySelector(' + JSON.stringify(selector) + ').scrollIntoView(); true');
-    await wait(200);
+    await motionSettled();
+    await steady('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()');
     const box = await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.min(innerHeight - Math.max(0, Math.floor(r.y)), Math.ceil(r.height)) }; })()');
     // A panel past the window's edge cannot be captured; the screenshots are a convenience, never a check.
     try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + String(error)); }
@@ -125,68 +132,59 @@ app.whenReady().then(async () => { try {
   const P = '[data-panel=config]';
   const groupsOf = (panel) => 'Object.fromEntries([...document.querySelectorAll("[data-panel=' + panel + '] [data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length]))';
   await until('document.querySelectorAll("[data-config-screen]").length === 3 && document.querySelectorAll("[data-site-screen]").length === 1');
-  await wait(300);
-  const folded = await js(groupsOf('config'));
-  const focus = await js(groupsOf('config-focus'));
+  const folded = await steady(groupsOf('config'));
+  const focus = await steady(groupsOf('config-focus'));
   await shot('config-narrow', P);
   const design = await js('(() => { const panel = document.querySelector("' + P + '"); const groups = [...panel.querySelectorAll("[data-settings-group]")]; const row = (id) => [...panel.querySelectorAll("[data-option]")].find((r) => r.dataset.option === id); const text = (e) => e ? e.textContent : ""; return { groups: groups.map((g) => g.dataset.settingsGroup), headingIcons: groups.map((g) => { const icon = g.querySelector(".settings-group-heading svg[data-central-icon]"); return icon ? icon.dataset.centralIcon : ""; }), rowIcons: panel.querySelectorAll(".settings-row-head svg:not(.settings-icon-action svg), .settings-row > svg").length, cards: panel.querySelectorAll(".seo-card, .seo-section").length, groupFills: groups.filter((g) => g.querySelector(".settings-group-body") && getComputedStyle(g.querySelector(".settings-group-body")).backgroundColor !== "rgba(0, 0, 0, 0)").length, defaultPrefix: panel.textContent.includes("Default:"), truncated: [...panel.querySelectorAll(".dd-label")].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent), siteCode: { cue: text(row("site") && row("site").querySelector(".settings-row-cues")), value: text(row("site") && row("site").querySelector(".settings-row-control .settings-read-only[data-tone=code]")), open: text(row("site") && row("site").querySelector(".settings-row-actions .settings-row-action")), input: !!(row("site") && row("site").querySelector(".settings-row-control input")) }, changedDot: !!(row("compressHTML") && row("compressHTML").querySelector(".settings-row-cues .settings-changed-dot")), unchangedDot: !!(row("base") && row("base").querySelector(".settings-changed-dot")), shownDefault: text(row("build.format") && row("build.format").querySelector(".dd-label")), siteCount: text(panel.querySelector("[data-settings-group=site] .settings-group-count")), changedCount: text(panel.querySelector(".config-filter-count")) }; })()');
   const LAYOUT = '(() => { const panel = document.querySelector("' + P + '"); const box = (e) => e.getBoundingClientRect(); const fields = [...panel.querySelectorAll(".settings-row[data-control=field]")]; const switches = [...panel.querySelectorAll(".settings-row[data-control=switch]")]; return { fields: fields.length, switches: switches.length, fieldLefts: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], fieldWidths: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).width)))], labelLefts: [...new Set([...fields, ...switches].map((r) => Math.round(box(r.querySelector(".settings-row-label")).left)))], switchLefts: [...new Set(switches.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], switchesBeside: switches.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), fieldsBelow: fields.every((r) => box(r.querySelector(".settings-row-control")).top >= box(r.querySelector(".settings-row-head")).bottom - 1), fieldsBeside: fields.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()';
   // Open every group, then measure the one layout at the panel's narrow width and at a wide one.
   await js('document.querySelectorAll("' + P + ' .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
-  await wait(300);
-  const remembered = await js('(() => { const raw = localStorage.getItem("stacki.config.openGroups"); const stored = JSON.parse(raw || "[]"); const mine = stored.find((entry) => entry[0] === "project-config"); return { open: mine ? mine[1] : [], site: localStorage.getItem("stacki.site.openGroups") }; })()');
+  await seek(groupsOf('config'), (groups) => Object.values(groups).every((shape) => shape.startsWith('true:') && shape !== 'true:0'));
+  const remembered = await steady('(() => { const raw = localStorage.getItem("stacki.config.openGroups"); const stored = JSON.parse(raw || "[]"); const mine = stored.find((entry) => entry[0] === "project-config"); return { open: mine ? mine[1] : [], site: localStorage.getItem("stacki.site.openGroups") }; })()');
   const version = await js('(() => { const row = [...document.querySelectorAll("' + P + ' [data-option]")].find((r) => r.dataset.option === "experimental.incrementalBuild"); return row ? { cue: row.querySelector(".settings-row-cues").textContent, disabled: !!row.querySelector(".ui-switch:disabled, .ui-switch[aria-disabled=true]") } : undefined; })()');
   const written = await js('(() => { const row = [...document.querySelectorAll("' + P + ' [data-option]")].find((r) => r.dataset.option === "server.allowedHosts"); return row ? { cue: row.querySelector(".settings-row-cues").textContent, value: row.querySelector(".settings-row-control .settings-read-only").textContent } : undefined; })()');
   const narrow = await js(LAYOUT);
   await shot('config-narrow-open', P);
   await js('document.querySelector("' + P + '").style.width = "720px"');
-  await wait(300);
-  const wide = await js(LAYOUT);
+  const wide = await steady(LAYOUT);
   await shot('config-wide', P);
   // The app's own Settings panel is narrower still: no label may be squeezed below its longest word by its cues.
   await js('document.querySelector("' + P + '").style.width = "240px"');
-  await wait(300);
-  const squeezed = await js('(() => { const context = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("' + P + ' .settings-row-label")].filter((label) => { context.font = getComputedStyle(label).font; const longest = Math.max(...label.textContent.split(" ").map((word) => context.measureText(word).width)); return label.getBoundingClientRect().width + 1 < Math.min(longest, label.parentElement.getBoundingClientRect().width); }).map((label) => label.textContent); })()');
+  const squeezed = await steady('(() => { const context = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("' + P + ' .settings-row-label")].filter((label) => { context.font = getComputedStyle(label).font; const longest = Math.max(...label.textContent.split(" ").map((word) => context.measureText(word).width)); return label.getBoundingClientRect().width + 1 < Math.min(longest, label.parentElement.getBoundingClientRect().width); }).map((label) => label.textContent); })()');
   await shot('config-panel-width', P);
   await js('document.querySelector("' + P + '").style.width = "380px"');
-  await wait(300);
   // Fold everything again, then find: a key finds its option, marks nothing it does not show, and opens its group.
   await js('document.querySelectorAll("' + P + ' .settings-group-fold[aria-expanded=true]").forEach((b) => b.click())');
-  await wait(150);
+  await seek(groupsOf('config'), (groups) => Object.values(groups).every((shape) => shape === 'false:0'));
   await type(P + ' .config-search input', 'csstarget');
-  await wait(150);
-  const byKey = await js('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), groups: [...panel.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup + ":" + g.dataset.open) }; })()');
+  const byKey = await steady('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), groups: [...panel.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup + ":" + g.dataset.open) }; })()');
   await type(P + ' .config-search input', 'compress');
-  await wait(150);
-  const byLabel = await js('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), marks: [...panel.querySelectorAll("mark.settings-match")].map((m) => m.textContent.toLowerCase()) }; })()');
+  const byLabel = await steady('(() => { const panel = document.querySelector("' + P + '"); return { rows: [...panel.querySelectorAll(".settings-row")].map((r) => r.dataset.option), marks: [...panel.querySelectorAll("mark.settings-match")].map((m) => m.textContent.toLowerCase()) }; })()');
   await type(P + ' .config-search input', 'zzzz');
-  await wait(150);
-  const none = await js('document.querySelector("' + P + ' .config-no-match") && document.querySelector("' + P + ' .config-no-match").textContent');
+  const none = await steady('document.querySelector("' + P + ' .config-no-match") && document.querySelector("' + P + ' .config-no-match").textContent');
   await type(P + ' .config-search input', '');
-  await wait(150);
+  await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.option)');
   await js('document.querySelector("' + P + ' .config-filter").click()');
-  await wait(150);
-  const changedOnly = await js('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.state)');
+  const changedOnly = await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.state)');
   await shot('config-changed', P);
   await js('document.querySelector("' + P + ' .config-filter").click()');
-  await wait(150);
+  await steady('[...document.querySelectorAll("' + P + ' .settings-row")].map((r) => r.dataset.state)');
   // The "{}" of a row and of a group show their code.
   await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=site] .settings-group-fold").click()');
-  await wait(100);
+  await seek('document.querySelector("' + P + ' [data-settings-group=site]").dataset.open', (open) => open === 'true');
   await js('[...document.querySelectorAll("' + P + ' [data-option=compressHTML] .settings-row-actions .settings-icon-action")].pop().click()');
   const rowCode = await until('(() => { const c = document.querySelector("' + P + ' [data-option=compressHTML] .settings-row-control .config-code"); return c && c.textContent; })()');
   await js('[...document.querySelectorAll("' + P + ' [data-option=compressHTML] .settings-row-actions .settings-icon-action")].pop().click()');
   await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-head .settings-icon-action").click()');
   const groupCode = await until('(() => { const c = document.querySelector("' + P + ' [data-settings-group=site] .config-group-code"); return c && c.textContent; })()');
   await js('document.querySelector("' + P + ' [data-settings-group=site] .settings-group-head .settings-icon-action").click()');
-  await wait(100);
+  await until('!document.querySelector("' + P + ' [data-settings-group=site] .config-group-code")');
   // A change opens its review before anything is written.
   await js('document.querySelector("' + P + ' [data-settings-group=build] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=build] .settings-group-fold").click()');
   await js('document.querySelector("' + P + ' [data-settings-group=server] .settings-group-fold[aria-expanded=false]") && document.querySelector("' + P + ' [data-settings-group=server] .settings-group-fold").click()');
-  await wait(100);
+  await seek('["build", "server"].map((group) => document.querySelector("' + P + ' [data-settings-group=" + group + "]").dataset.open)', (open) => open.every((each) => each === 'true'));
   const toolbar = await js('(() => { const toolbarRow = [...document.querySelectorAll("[data-panel=config] [data-option]")].find((r) => r.dataset.option === "devToolbar.enabled"); const s = toolbarRow && toolbarRow.querySelector(".ui-switch"); if (!s) { return false; } s.click(); return true; })()');
   const review = await until('document.querySelector(".config-review-dialog .source-lines-added") && document.querySelectorAll(".config-review-dialog .source-lines-added, .config-review-dialog .source-lines-removed").length');
-  await wait(300);
   await shot('config-review', '.config-review-dialog');
   await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
   await until('!document.querySelector(".config-review-dialog")');

@@ -130,7 +130,7 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.SITE_SHOTS ?? '')};
 app.on('window-all-closed', () => {});
 const logs = [];
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 app.whenReady().then(async () => { try {
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -144,7 +144,15 @@ app.whenReady().then(async () => { try {
   win.webContents.on('console-message', (event, level, message) => { logs.push(message); });
   await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
   const js = (code) => win.webContents.executeJavaScript(code);
-  const until = async (code) => { for (let attempt = 0; attempt < 100; attempt++) { const value = await js(code); if (value) { return value; } await wait(50); } return undefined; };
+  const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
+  // Polls until the expected state holds and returns the last value seen either way, so the
+  // check that follows reports what was drawn instead of the probe stopping at a thrown wait.
+  const seek = async (code, expected) => (await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: expected })).value;
+  // Reads a value once it has stopped changing: a layout after a width change, a list after a search.
+  const steady = (code) => waitForSteady({ what: code.slice(0, 120), read: () => js(code), until: () => true });
+  // No popup still opening and no finite transition still running: a dialog drawn in full.
+  const motionSettled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
+  const MORE_OPEN = 'document.querySelector("[data-panel=site] [data-settings-group=more]").dataset.open';
   const shot = async (name, selector) => {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -154,48 +162,41 @@ app.whenReady().then(async () => { try {
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   await until('document.querySelectorAll("[data-site-screen]").length === 3 && document.querySelectorAll("[data-redirects-screen]").length === 2');
-  await wait(300);
   // Folded at first: More options and Hosting draw no rows until opened.
-  const folded = await js('(() => { const site = document.querySelector("[data-panel=site]"); return Object.fromEntries([...site.querySelectorAll("[data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length])); })()');
+  const folded = await steady('(() => { const site = document.querySelector("[data-panel=site]"); return Object.fromEntries([...site.querySelectorAll("[data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length])); })()');
   await js('document.querySelectorAll("[data-panel^=site] .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
   // Panels keep their own widths (the page scrolls instead), so widening one never squeezes another.
   await js('document.querySelectorAll("[data-panel]").forEach((p) => { p.style.flex = "0 0 auto"; })');
   await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "380px"; p.style.flex = "0 0 auto"; })');
-  await wait(300);
-  const screen = await js('(() => { const site = document.querySelector("[data-panel=site]"); const look = document.querySelector("[data-panel=site-look]"); const states = Object.fromEntries([...site.querySelectorAll("[data-field]")].map((f) => [f.dataset.field, f.dataset.state])); return { states, openCode: !!site.querySelector("[data-field=site] .settings-read-only .settings-icon-action[data-presence=always]"), lookDisabled: [...look.querySelectorAll(".settings-row input, .ui-switch")].every((e) => e.disabled), lookText: look.querySelector("[data-site-source]").textContent, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()');
+  const screen = await steady('(() => { const site = document.querySelector("[data-panel=site]"); const look = document.querySelector("[data-panel=site-look]"); const states = Object.fromEntries([...site.querySelectorAll("[data-field]")].map((f) => [f.dataset.field, f.dataset.state])); return { states, openCode: !!site.querySelector("[data-field=site] .settings-read-only .settings-icon-action[data-presence=always]"), lookDisabled: [...look.querySelectorAll(".settings-row input, .ui-switch")].every((e) => e.disabled), lookText: look.querySelector("[data-site-source]").textContent, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }; })()');
   await shot('site-settings', '[data-panel=site]');
   await shot('site-settings-look-only', '[data-panel=site-look]');
   await shot('site-settings-hosting', '[data-panel=site-hosting]');
   const LAYOUT = '(() => { const site = document.querySelector("[data-panel=site]"); const box = (e) => e.getBoundingClientRect(); const fields = [...site.querySelectorAll(".settings-row[data-control=field]")]; const switches = [...site.querySelectorAll(".settings-row[data-control=switch]")]; return { fieldLefts: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], fieldWidths: [...new Set(fields.map((r) => Math.round(box(r.querySelector(".settings-row-control")).width)))], labelLefts: [...new Set([...fields, ...switches].map((r) => Math.round(box(r.querySelector(".settings-row-label")).left)))], switchLefts: [...new Set(switches.map((r) => Math.round(box(r.querySelector(".settings-row-control")).left)))], switchesBeside: switches.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8), fieldsBelow: fields.every((r) => box(r.querySelector(".settings-row-control")).top >= box(r.querySelector(".settings-row-head")).bottom - 1), fieldsBeside: fields.every((r) => Math.abs(box(r.querySelector(".settings-row-control")).top - box(r.querySelector(".settings-row-head")).top) < 8) }; })()';
-  const narrow = await js(LAYOUT);
+  const narrow = await steady(LAYOUT);
   const design = await js('(() => { const site = document.querySelector("[data-panel=site]"); const groups = [...site.querySelectorAll("[data-settings-group]")]; const rows = [...site.querySelectorAll(".settings-row[data-field], .settings-row[data-fact]")]; const control = (field, selector) => !!site.querySelector("[data-field=" + field + "] " + selector); return { groups: groups.map((g) => g.dataset.settingsGroup), groupIcons: [...new Set(groups.map((g) => { const icon = g.querySelector(".settings-group-icon svg[data-central-icon]"); return icon ? icon.dataset.centralIcon : ""; }))].filter(Boolean).length, rowIcons: site.querySelectorAll(".settings-row-label svg, .settings-row > svg").length, rowsWithoutHelp: rows.filter((r) => !r.getAttribute("aria-describedby")).map((r) => r.textContent), infoMarks: site.querySelectorAll(".settings-info").length, cards: site.querySelectorAll(".site-field, .seo-card, .seo-section").length, groupFills: groups.filter((g) => getComputedStyle(g.querySelector(".settings-group-body")).backgroundColor !== "rgba(0, 0, 0, 0)").length, rowFills: [...site.querySelectorAll(".settings-row")].filter((r) => getComputedStyle(r).backgroundColor !== "rgba(0, 0, 0, 0)").length, defaultPrefix: site.textContent.includes("Default:"), truncated: [...site.querySelectorAll(".dd-label")].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent), controls: { choice: control("trailingSlash", ".settings-row-control .dd-trigger"), toggle: control("devToolbar", ".settings-row-control .ui-switch"), port: control("serverPort", ".settings-row-control input"), domains: control("imageDomains", ".settings-row-control input"), codeValue: control("site", ".settings-row-control .settings-read-only[data-tone=quiet]"), written: control("serverHost", ".settings-row-control .settings-read-only[data-tone=code]"), strategy: !!site.querySelector("[data-part=prefetchStrategy] .dd-trigger") }, defaultShown: site.querySelector("[data-field=buildFormat] .dd-label").textContent, changedDot: control("trailingSlash", ".settings-changed-dot"), unchangedDot: control("buildFormat", ".settings-changed-dot"), redirects: site.querySelector("[data-fact=redirects]").textContent }; })()');
   await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "720px"; p.style.flex = "0 0 auto"; })');
-  await wait(300);
-  const wide = await js(LAYOUT);
+  const wide = await steady(LAYOUT);
   await shot('site-settings-wide', '[data-panel=site]');
   await js('document.querySelectorAll("[data-panel^=site]").forEach((p) => { p.style.width = "380px"; p.style.flex = "0 0 auto"; })');
-  await wait(300);
-  const hosting = await js('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: h.querySelector("[data-fact=adapter] .settings-read-only-lead svg").dataset.centralIcon, env: text("env"), addOns: text("integrations"), packages: !!h.querySelector("[data-fact=integrations] .settings-row-actions [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
+  const hosting = await steady('(() => { const h = document.querySelector("[data-panel=site-hosting] [data-settings-group=hosting]"); const text = (fact) => h.querySelector("[data-fact=" + fact + "]").textContent; return { output: text("output"), adapter: text("adapter"), adapterIcon: h.querySelector("[data-fact=adapter] .settings-read-only-lead svg").dataset.centralIcon, env: text("env"), addOns: text("integrations"), packages: !!h.querySelector("[data-fact=integrations] .settings-row-actions [data-open=packages]"), redirects: text("redirects"), paragraphs: h.querySelectorAll("p").length }; })()');
   // Finding a setting: a search leaves the matching rows, marks the match and opens a folded group that holds one.
   await js('document.querySelector("[data-panel=site] [data-settings-group=more] .settings-group-fold").click()');
-  await wait(100);
+  await seek(MORE_OPEN, (open) => open === 'false');
   await type('[data-panel=site] .site-search input', 'slash');
-  await wait(150);
-  const searchSlash = await js('(() => { const site = document.querySelector("[data-panel=site]"); return { rows: [...site.querySelectorAll(".settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact), mark: [...site.querySelectorAll("mark.settings-match")].map((m) => m.textContent), groups: [...site.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup) }; })()');
+  const searchSlash = await steady('(() => { const site = document.querySelector("[data-panel=site]"); return { rows: [...site.querySelectorAll(".settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact), mark: [...site.querySelectorAll("mark.settings-match")].map((m) => m.textContent), groups: [...site.querySelectorAll("[data-settings-group]")].map((g) => g.dataset.settingsGroup) }; })()');
   await type('[data-panel=site] .site-search input', 'port');
-  await wait(150);
-  const searchPort = await js('[...document.querySelectorAll("[data-panel=site] .settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact)');
+  const searchPort = await steady('[...document.querySelectorAll("[data-panel=site] .settings-row")].map((r) => r.dataset.field || r.dataset.part || r.dataset.fact)');
   await type('[data-panel=site] .site-search input', 'zzzz');
-  await wait(150);
-  const searchNone = await js('document.querySelector("[data-panel=site] .site-no-match") && document.querySelector("[data-panel=site] .site-no-match").textContent');
+  const searchNone = await steady('document.querySelector("[data-panel=site] .site-no-match") && document.querySelector("[data-panel=site] .site-no-match").textContent');
   await type('[data-panel=site] .site-search input', '');
-  await wait(150);
+  await seek('document.querySelector("[data-panel=site] .site-no-match") === null', Boolean);
   await js('document.querySelector("[data-panel=site] .site-changed-filter").click()');
-  await wait(150);
-  const changedOnly = await js('[...document.querySelectorAll("[data-panel=site] .settings-row[data-field]")].map((r) => r.dataset.state)');
+  const changedOnly = await steady('[...document.querySelectorAll("[data-panel=site] .settings-row[data-field]")].map((r) => r.dataset.state)');
   await js('document.querySelector("[data-panel=site] .site-changed-filter").click()');
   await js('document.querySelector("[data-panel=site] [data-settings-group=more] .settings-group-fold").click()');
-  await wait(200);
+  await steady(MORE_OPEN);
+  await motionSettled();
   // The label's tip: a resting pointer on "Ending slash" shows its explanation.
   const labelBox = await js('(() => { const r = document.querySelector("[data-panel=site] [data-field=trailingSlash] .settings-help-anchor").getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
   win.webContents.sendInputEvent({ type: 'mouseMove', x: labelBox.x, y: labelBox.y });
@@ -205,7 +206,7 @@ app.whenReady().then(async () => { try {
   await type('[data-panel=site] [data-field=base] input', '/docs');
   await js('document.querySelector("[data-panel=site] [data-field=base] input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))');
   const review = await until('document.querySelector(".site-review-dialog [data-review]") && { removed: document.querySelectorAll(".site-review-dialog .source-lines-removed").length, added: document.querySelectorAll(".site-review-dialog .source-lines-added").length, examples: [...document.querySelectorAll(".site-review-dialog [data-impact=examples] .source-impact-row")].map((r) => r.textContent), highlighted: document.querySelectorAll(".site-review-dialog .code-token").length }');
-  await wait(600);
+  await motionSettled();
   await shot('site-settings-review', '.site-review-dialog');
   const siteBorders = await js('[...document.querySelectorAll("[data-site-screen] *, .site-review-body *")].filter((e) => !e.closest("button, input, .dd-trigger")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
   await js('[...document.querySelectorAll(".site-review-dialog .modal-footer button")][0].click()');
@@ -223,8 +224,7 @@ app.whenReady().then(async () => { try {
   const walk = [];
   for (let step = 0; step < 6; step++) {
     await key('Tab');
-    await wait(60);
-    walk.push(await js('(() => { const row = document.activeElement.closest(".settings-row"); return row ? (row.dataset.field || row.dataset.part || row.dataset.fact || "") : "none"; })()'));
+    walk.push(await steady('(() => { const row = document.activeElement.closest(".settings-row"); return row ? (row.dataset.field || row.dataset.part || row.dataset.fact || "") : "none"; })()'));
   }
   const focusTip = await until('document.querySelector(".settings-info-tip") && document.querySelector(".settings-info-tip").textContent');
   await js('document.querySelector("[data-panel=site] [data-field=devToolbar] .ui-switch").focus()');
@@ -240,11 +240,11 @@ app.whenReady().then(async () => { try {
   await until('document.querySelector(".redirects-dialog input")');
   await type('.redirects-dialog .redirects-field:nth-of-type(1) input', '/pricing');
   await type('.redirects-dialog .redirects-field:nth-of-type(2) input', '/');
-  await wait(400);
+  await motionSettled();
   await shot('redirects-add', '.redirects-dialog');
   await js('[...document.querySelectorAll(".redirects-dialog .modal-footer button")].find((b) => b.classList.contains("primary")).click()');
   const redirectReview = await until('document.querySelector(".redirects-dialog [data-review]") && document.querySelectorAll(".redirects-dialog .source-lines-added").length');
-  await wait(600);
+  await motionSettled();
   await shot('redirects-review', '.redirects-dialog');
   const redirectBorders = await js('[...document.querySelectorAll("[data-redirects-screen] *, .redirects-dialog-body *")].filter((e) => !e.closest("button, input, .dd-trigger, .u-segmented")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
   console.log('RESULT ' + JSON.stringify({ folded, narrow, wide, searchSlash, searchPort, searchNone, changedOnly, screen, design, hosting, hoverTip, walk, order, focusTip, spaceReview, review, siteBorders, redirects, redirectReview, redirectBorders }));

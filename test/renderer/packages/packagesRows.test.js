@@ -343,7 +343,22 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
 
 // The Add a package dialog and the online checks, over a stand-in host whose answers the test controls.
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-const later = (ms) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+// The screen's own timers (the search pause, the tooltip's delay) are product timers: rather than sleep past
+// them, the test lets them run one task at a time, each inside React's act, until it sees the state they lead
+// to. A fast machine moves on at once, a slow one gets the tasks it needs, and the bound makes a real failure
+// end with the state's name. 20,000 tasks is over 20 seconds at Node's 1 ms floor, far past the 400 ms search
+// pause and the tooltip's delay.
+const SETTLE_TASKS_MAX = 20_000;
+const settleUntil = async (what, read) => {
+  for (let task = 0; task < SETTLE_TASKS_MAX; task++) {
+    const value = read();
+    if (value) {
+      return value;
+    }
+    await settle();
+  }
+  throw new Error(`Assertion failed: ${what} did not hold within ${SETTLE_TASKS_MAX} tasks`);
+};
 const typeInto = (field, text) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(field, text);
@@ -392,9 +407,9 @@ test('search results: a deprecated flag arrives after the list, and a stale sear
   assert.ok(one('[data-results=animation]'), 'suggestions before anything is typed');
   const field = one('.packages-add-dialog input[type=search]');
   await typeInto(field, 'first');
-  await later(450);
+  await settleUntil('the search for "first" sent after its pause', () => answers.length === 1);
   await typeInto(field, 'second');
-  await later(450);
+  await settleUntil('the search for "second" sent after its pause', () => answers.length === 2);
   assert.deepEqual(
     answers.map((each) => each.text),
     ['first', 'second'],
@@ -422,8 +437,7 @@ test('details: very new and few downloads are quiet cautions; an old, popular pa
   });
   await click(one('.packages-add'));
   await typeInto(one('.packages-add-dialog input[type=search]'), 'x');
-  await later(450);
-  await click(one('[data-result=young]'));
+  await click(await settleUntil('the results drawn after the search pause', () => one('[data-result=young]')));
   await settle();
   const cautions = () => all('.packages-cautions .packages-caution').map((each) => each.textContent);
   assert.deepEqual(cautions(), ['Few downloads', 'Very new']);
@@ -442,8 +456,7 @@ test('details: an answer for a package the person left is dropped', async (conte
   });
   await click(one('.packages-add'));
   await typeInto(one('.packages-add-dialog input[type=search]'), 'x');
-  await later(450);
-  await click(one('[data-result=slow-one]'));
+  await click(await settleUntil('the results drawn after the search pause', () => one('[data-result=slow-one]')));
   await click(all('.packages-add-dialog .modal-footer button')[0]);
   await click(one('[data-result=quick-one]'));
   await act(async () => pending[1].resolve({ ok: true, value: detailsOf('quick-one') }));
@@ -562,8 +575,7 @@ test('an opened package: the full path is the tooltip; parts, facts and chips', 
   assert.equal(one('[data-files] [data-kind]'), undefined, 'a short list is not grouped');
   const name = one('.packages-file-row[data-file="src/components/global/Motion.astro"] .packages-file-name');
   await act(async () => name.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
-  await later(700);
-  const tip = one('.rail-tooltip');
+  const tip = await settleUntil('the path tooltip shown after its delay', () => one('.rail-tooltip'));
   assert.ok(tip && tip.textContent.startsWith('src/components/global/Motion.astro'), tip?.textContent);
   assert.deepEqual(
     all('[data-part]').map((chip) => `${chip.dataset.part}:${chip.dataset.missing}`),

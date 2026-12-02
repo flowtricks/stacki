@@ -339,7 +339,7 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.PACKAGES_SHOTS ?? '')};
 app.on('window-all-closed', () => {});
 const logs = [];
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 app.whenReady().then(async () => { try {
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -353,7 +353,14 @@ app.whenReady().then(async () => { try {
   win.webContents.on('console-message', (event, level, message) => { logs.push(message); });
   await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
   const js = (code) => win.webContents.executeJavaScript(code);
-  const until = async (code) => { for (let attempt = 0; attempt < 100; attempt++) { const value = await js(code); if (value) { return value; } await wait(50); } return undefined; };
+  const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
+  // Polls until the expected state holds and returns the last value seen either way, so the
+  // check that follows reports what was drawn instead of the probe stopping at a thrown wait.
+  const seek = async (code, expected) => (await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: expected })).value;
+  // Reads a value once it has stopped changing: logos loaded, rows laid out, a hover fill run.
+  const steady = (code) => waitForSteady({ what: code.slice(0, 120), read: () => js(code), until: () => true });
+  // No popup still opening and no finite transition still running: a popover or dialog drawn in full.
+  const motionSettled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
   const shot = async (name, selector) => {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -364,13 +371,13 @@ app.whenReady().then(async () => { try {
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   const borders = (selector) => js('[...document.querySelectorAll(' + JSON.stringify(selector) + ')].filter((e) => !e.closest("button, input, .dd-trigger, .ui-switch, .ui-search")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
   await until('document.querySelectorAll("[data-packages-screen]").length === 6');
-  await wait(400);
+  await motionSettled();
   const panelShot = async (name) => { await js('document.querySelector("[data-panel=' + name + ']").scrollIntoView()'); await shot('panel-' + name, '[data-panel=' + name + ']'); };
   // Opens a panel's health detail, reads its lines, photographs it with the panel, and closes it.
   const detailOf = async (name) => {
     await js('document.querySelector("[data-panel=' + name + '] .packages-pill").click()');
     const lines = await until('document.querySelector(".packages-health-popover [data-line]") && [...document.querySelectorAll(".packages-health-popover [data-line]")].map((l) => l.dataset.line + "|" + l.dataset.tone + "|" + l.textContent)');
-    await wait(300);
+    await motionSettled();
     if (SHOTS !== '') {
       const box = await js('(() => { const a = document.querySelector("[data-panel=' + name + ']").getBoundingClientRect(); const b = document.querySelector(".packages-health-popover").getBoundingClientRect(); const x = Math.floor(Math.min(a.x, b.x)); const y = Math.floor(Math.min(a.y, b.y)); return { x, y, width: Math.ceil(Math.max(a.right, b.right) - x), height: Math.ceil(Math.min(Math.max(a.bottom, b.bottom), a.y + 640) - y) }; })()');
       fs.mkdirSync(SHOTS, { recursive: true });
@@ -380,7 +387,7 @@ app.whenReady().then(async () => { try {
     await until('!document.querySelector(".packages-health-popover")');
     return lines;
   };
-  const read = await js('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
+  const read = await steady('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
   for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
     await panelShot(name);
   }
@@ -388,38 +395,42 @@ app.whenReady().then(async () => { try {
   const hover = async (selector) => {
     const box = await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + Math.min(r.height / 2, 14)) }; })()');
     win.webContents.sendInputEvent({ type: 'mouseMove', x: box.x, y: box.y });
-    await wait(150);
+    // The hover fill is a transition: wait until it has run and the element's fill has stopped changing.
+    await motionSettled();
+    await steady('getComputedStyle(document.querySelector(' + JSON.stringify(selector) + ')).backgroundColor');
   };
   // What fills a row on hover, which element draws it, and whether anything inside is cut off.
   const SURFACE = '((row) => { const fill = (e) => getComputedStyle(e).backgroundColor; const clear = (c) => c === "rgba(0, 0, 0, 0)" || c === "transparent"; const drawn = [row, ...row.querySelectorAll("*")].filter((e) => !clear(fill(e)) && !e.closest(".packages-logo, .packages-tag, .packages-use-chip, .packages-flag, .packages-file, .packages-actions, .site-tag, .code-inline, code")).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }); const r = row.getBoundingClientRect(); const last = row.lastElementChild.getBoundingClientRect(); return { row: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }, fill: fill(row), drawn, clipped: row.scrollHeight > row.clientHeight + 1 || last.bottom > r.bottom + 0.5 }; })';
   const details = { attention: await detailOf('attention'), calm: await detailOf('calm'), pnpm: await detailOf('pnpm'), big: await detailOf('big') };
   await detailOf('attention-wide');
   await js('document.querySelector("[data-panel=big] [data-section=site] .packages-section-head") && [...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].forEach((head) => { if (head.getAttribute("aria-expanded") === "false") { head.click(); } })');
-  await wait(200);
-  const logos = await js('[...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo)');
-  const brokenLogos = await js('[...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length');
+  await seek('[...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].every((head) => head.getAttribute("aria-expanded") === "true")', Boolean);
+  const logos = await steady('[...document.querySelectorAll("[data-panel=big] .packages-logo")].map((l) => l.dataset.logo)');
+  const brokenLogos = await steady('[...document.querySelectorAll("[data-panel=big] .packages-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length');
   await js('document.querySelector("[data-panel=big] [data-package=gsap] .packages-row-head").click()');
   const gsapDetail = await until('document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]") && document.querySelector("[data-panel=big] [data-package=gsap] [data-detail]").textContent');
-  await wait(200);
+  await motionSettled();
   await panelShot('big');
   const expanded = async (name) => {
     const row = 'document.querySelector(' + JSON.stringify('[data-panel=big] [data-package="' + name + '"]') + ')';
     await js('(() => { const row = ' + row + '; if (row.dataset.open !== "true") { row.querySelector(".packages-row-head").click(); } })()');
     await until(row + '.querySelector("[data-detail]")');
-    await wait(200);
+    await motionSettled();
     await js(row + '.scrollIntoView()');
     await shot('expanded-' + name.replace(/[@/]/g, '-'), '[data-panel=big] [data-package="' + name + '"]');
     return js('(() => { const row = ' + row + '; return { files: [...row.querySelectorAll(".packages-file-row")].map((r) => ({ file: r.dataset.file, text: r.textContent, height: Math.round(r.getBoundingClientRect().height), cut: r.querySelector(".packages-file-name").scrollWidth > r.querySelector(".packages-file-name").clientWidth })), parts: [...row.querySelectorAll("[data-part]")].map((c) => c.dataset.part + ":" + c.dataset.missing), more: row.querySelector(".packages-files-more")?.textContent, uses: [...row.querySelectorAll("[data-use]")].map((c) => c.dataset.use) }; })()');
   };
   const expandedRows = { gsap: await expanded('gsap'), sitemap: await expanded('@astrojs/sitemap'), swiper: await expanded('swiper') };
   await js('document.querySelector("[data-panel=big] [data-package=swiper] .packages-files-more").click()');
-  await wait(200);
+  await until('!document.querySelector("[data-panel=big] [data-package=swiper] .packages-files-more")');
+  await motionSettled();
   await shot('expanded-swiper-all', '[data-panel=big] [data-package=swiper]');
-  const swiperAll = await js('[...document.querySelectorAll("[data-panel=big] [data-package=swiper] .packages-file-row")].map((r) => ({ text: r.textContent, height: Math.round(r.getBoundingClientRect().height) }))');
+  const swiperAll = await steady('[...document.querySelectorAll("[data-panel=big] [data-package=swiper] .packages-file-row")].map((r) => ({ text: r.textContent, height: Math.round(r.getBoundingClientRect().height) }))');
   // Opening one row closes the other: gsap is opened again for the hover checks below.
   await js('document.querySelector("[data-panel=big] [data-package=gsap] .packages-row-head").click()');
   await js('document.querySelector("[data-panel=big] [data-package=gsap]").scrollIntoView()');
-  await wait(100);
+  await seek('document.querySelector("[data-panel=big] [data-package=gsap]").dataset.open', (open) => open === 'true');
+  await motionSettled();
   await hover('[data-panel=big] [data-package=gsap] .packages-row-head');
   const hoverOpen = await js(SURFACE + '(document.querySelector("[data-panel=big] [data-package=gsap]"))');
   await shot('hover-open-row', '[data-panel=big] [data-package=gsap]');
@@ -429,14 +440,14 @@ app.whenReady().then(async () => { try {
   const hoverHeading = await js('(() => { const head = document.querySelector("[data-panel=big] [data-section=attention] .packages-section-head"); return getComputedStyle(head).backgroundColor; })()');
   await js('document.querySelector("[data-panel=attention] [data-package=tiny-lib] .packages-row-head").click()');
   const detail = await until('document.querySelector("[data-panel=attention] [data-package=tiny-lib] [data-detail]") && document.querySelector("[data-panel=attention] [data-package=tiny-lib]").textContent + [...document.querySelectorAll("[data-panel=attention] [data-package=tiny-lib] [data-file]")].map((f) => f.dataset.file).join(",")');
-  await wait(200);
+  await motionSettled();
   await shot('packages-list-open', '[data-panel=attention] .packages-list');
   const screenBorders = await borders("[data-packages-screen] *");
   await js('document.querySelector("[data-panel=attention] .packages-pill").click()');
   await until('document.querySelector(".packages-health-popover [data-line=astro] button")');
   await js('document.querySelector(".packages-health-popover [data-line=astro] button").click()');
   const review = await until('document.querySelector(".packages-review-dialog [data-steps]") && { command: document.querySelector(".packages-review-dialog .packages-review-command").textContent, steps: document.querySelectorAll(".packages-review-dialog [data-steps] li").length, scripts: document.querySelector(".packages-review-dialog [data-scripts]").dataset.scripts, primary: document.querySelector(".packages-review-dialog .modal-footer .primary").textContent, highlighted: document.querySelectorAll(".packages-review-dialog .code-token").length, files: [...document.querySelectorAll(".packages-review-dialog [data-file]")].map((f) => f.dataset.file), sideways: [...document.querySelectorAll(".packages-review-body, .packages-review-command")].some((e) => e.scrollWidth > e.clientWidth + 1) }');
-  await wait(600);
+  await motionSettled();
   await shot('packages-update-review', '.packages-review-dialog');
   const reviewBorders = await borders(".packages-review-body *");
   await js('[...document.querySelectorAll(".packages-review-dialog .modal-footer button")][0].click()');
@@ -444,12 +455,12 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector("[data-panel=attention] .packages-add").click()');
   const integrations = await until('document.querySelector(".packages-add-dialog [data-results=integrations]") && [...document.querySelectorAll(".packages-add-dialog [data-results=integrations] .packages-result")].map((b) => b.textContent + (b.disabled ? "|added" : ""))');
   const suggested = await js('[...document.querySelectorAll(".packages-add-dialog [data-results]")].map((g) => g.dataset.results + ":" + [...g.querySelectorAll("[data-result]")].map((r) => r.dataset.result).join(","))');
-  await wait(300);
+  await motionSettled();
   await shot('packages-add', '.packages-add-dialog');
   await type('.packages-add-dialog input[type=search]', 'astro icon');
   const results = await until('document.querySelector(".packages-add-dialog [data-results=search]") && [...document.querySelectorAll(".packages-add-dialog [data-result]")].map((r) => r.textContent)');
   const deprecated = await until('[...document.querySelectorAll(".packages-add-dialog [data-result] .packages-caution")].map((c) => c.closest("[data-result]").dataset.result + ":" + c.textContent).join(",") || undefined');
-  await wait(300);
+  await motionSettled();
   await shot('packages-add-search', '.packages-add-dialog');
   await hover('.packages-add-dialog [data-result=astro-icon]');
   const hoverResult = await js(SURFACE + '(document.querySelector(".packages-add-dialog [data-result=astro-icon]"))');
@@ -457,12 +468,12 @@ app.whenReady().then(async () => { try {
   const badge = await js('(() => { const parse = (c) => (c.match(/[0-9.]+/g) || []).map(Number); const over = (top, under) => { const a = top[3] === undefined ? 1 : top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)); }; const lum = (rgb) => { const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const tag = document.querySelector(".packages-add-dialog [data-result=astro-icon] .packages-tag"); const row = tag.closest(".packages-result"); const dialog = parse(getComputedStyle(row.closest(".modal") || document.body).backgroundColor); const base = over(parse(getComputedStyle(row).backgroundColor), dialog.length >= 3 ? dialog : [30, 30, 30]); const fill = over(parse(getComputedStyle(tag).backgroundColor), base); const text = parse(getComputedStyle(tag).color); const [a, b] = [lum(text), lum(fill)]; return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), distinct: getComputedStyle(tag).backgroundColor !== getComputedStyle(row).backgroundColor }; })()');
   await js('document.querySelector(".packages-add-dialog [data-result=astro-icon]").click()');
   const facts = await until('document.querySelector(".packages-add-dialog [data-facts]") && { facts: document.querySelector(".packages-add-dialog [data-facts]").textContent, cautions: document.querySelector(".packages-add-dialog .packages-cautions").textContent }');
-  await wait(300);
+  await motionSettled();
   await shot('packages-add-details', '.packages-add-dialog');
   const addBorders = await borders(".packages-add-body *");
   await js('document.querySelector(".packages-add-dialog .modal-footer .primary").click()');
   const addReview = await until('document.querySelector(".packages-review-dialog [data-steps]") && document.querySelector(".packages-review-dialog .modal-header").textContent');
-  await wait(400);
+  await motionSettled();
   await shot('packages-add-review', '.packages-review-dialog');
   await js('[...document.querySelectorAll(".packages-review-dialog .modal-footer button")][0].click()');
   await until('!document.querySelector(".packages-review-dialog")');
@@ -470,11 +481,11 @@ app.whenReady().then(async () => { try {
   await until('document.querySelector(".packages-health-popover [data-line=updates] button")');
   await js('document.querySelector(".packages-health-popover [data-line=updates] button").click()');
   const consent = await until('(() => { const body = document.querySelector("[data-consent=updates]"); if (!body) { return undefined; } const window_ = body.closest(".modal") || body.parentElement; window_.setAttribute("data-shot", "consent"); return window_.textContent; })()');
-  await wait(300);
+  await motionSettled();
   await shot('packages-consent', '[data-shot=consent]');
   await js('[...document.querySelectorAll("[data-shot=consent] button")].find((b) => b.textContent === "Allow").click()');
   const reopened = await until('(() => { const line = document.querySelector(".packages-health-popover [data-line=updates]"); return line && line.textContent.includes("Checked") ? line.textContent : undefined; })()');
-  await wait(300);
+  await motionSettled();
   await shot('packages-consent-result', '.packages-health-popover');
   const asked = await js('window.packagesAsked');
   const extra = { deprecated, reopened };
