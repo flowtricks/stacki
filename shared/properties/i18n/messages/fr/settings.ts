@@ -20,24 +20,30 @@ export const messages = {
   'settings.agents.field.tooMany': 'Il y a plus d’outils qu’un agent ne peut en lister.',
   'settings.agents.form.cancel': 'Annuler',
   'settings.agents.form.claudeModel': 'Modèle Claude',
+  'settings.agents.form.claudeOnly': 'Pour Claude uniquement',
   'settings.agents.form.codexModel': 'Modèle Codex',
-  'settings.agents.form.codexModelHint': 'Un identifiant de modèle Codex. Chaque CLI nomme ses modèles différemment, donc chacune a son propre champ.',
   'settings.agents.form.create': 'Créer l’agent',
   'settings.agents.form.description': 'Quand l’utiliser',
-  'settings.agents.form.descriptionHint': 'Une ligne. Les deux CLI la lisent pour décider quand confier du travail à cet agent.',
+  'settings.agents.form.descriptionHint':
+    'Claude s’en sert pour décider quand appeler l’agent, et Codex aussi. Écrivez une ligne sur sa mission, par exemple « Relit le code modifié pour y trouver des bogues ».',
+  'settings.agents.form.descriptionPlaceholder': 'Relit le code modifié pour y trouver des bogues',
   'settings.agents.form.editTitle': 'Modifier {name}',
   'settings.agents.form.instructions': 'Instructions', // same
   'settings.agents.form.intro': 'Stacki écrit un fichier pour Claude et un pour Codex à partir de ces champs, pour que les deux agents restent identiques.',
+  'settings.agents.form.model': 'Modèle',
+  'settings.agents.form.modelClaude': 'Claude', // same
+  'settings.agents.form.modelCodex': 'Codex', // same
   'settings.agents.form.modelDefault': 'Par défaut',
+  'settings.agents.form.modelHint':
+    'Le modèle qui exécute cet agent. Chaque CLI nomme ses modèles différemment, donc chacune a son propre champ. Par défaut utilise le modèle du chat.',
   'settings.agents.form.name': 'Nom',
-  'settings.agents.form.nameHint': 'C’est aussi le nom des deux fichiers.',
+  'settings.agents.form.nameHint': 'Lettres minuscules, chiffres et tirets. C’est aussi le nom des deux fichiers.',
   'settings.agents.form.namePlaceholder': 'code-reviewer', // same
   'settings.agents.form.save': 'Enregistrer les deux fichiers',
   'settings.agents.form.title': 'Nouvel agent',
   'settings.agents.form.tools': 'Outils',
   'settings.agents.form.toolsHint':
-    'Claude uniquement, séparés par des virgules ; vide autorise tous les outils. Codex n’a pas de liste d’outils par agent, donc son agent garde tous les outils.',
-  'settings.agents.form.toolsPlaceholder': 'Read, Grep, Glob', // same
+    'Les outils que Claude peut utiliser avec cet agent. Laissez vide pour lui donner les outils par défaut de Claude. Les agents Codex n’utilisent pas cette liste : ils travaillent avec les outils que la session Codex autorise.',
   'settings.agents.list.info':
     'Un assistant enregistré pour votre chat IA, avec sa propre mission, comme un correcteur ou un relecteur d’accessibilité. Choisissez-en un quand vous discutez. Enregistré dans .claude/agents et .codex/agents.',
   'settings.agents.list.title': 'Agents', // same
@@ -70,6 +76,62 @@ export const messages = {
   'settings.agents.template.role': 'Tu es un assistant ciblé pour ce projet. Décris le travail que fait cet agent.',
   'settings.agents.template.steps':
     'Étapes :\n1. Lis les fichiers que la tâche nomme.\n2. Fais le travail en gardant les modifications petites.\n3. Vérifie le résultat.',
+  'settings.agents.tools.add': 'Ajouter le vôtre…',
+  'settings.agents.tools.addTip':
+    'Saisissez le nom exact d’un outil, comme mcp__github__create_issue, ou une règle comme Bash(git status:*), puis appuyez sur Entrée.',
+  'settings.agents.tools.addTyped': 'Ajouter « {name} »',
+  'settings.agents.tools.addTyping': 'Saisissez un nom d’outil, puis appuyez sur Entrée',
+  'settings.agents.tools.agent': 'Confier du travail à d’autres agents',
+  'settings.agents.tools.agentTip': 'Lance un autre agent pour une partie de la mission, avec les outils propres à cet agent.',
+  'settings.agents.tools.bash': 'Exécuter des commandes de terminal',
+  'settings.agents.tools.bashTip':
+    'Exécute n’importe quelle commande dans un terminal, comme npm ou git. Attention : une commande peut modifier ou supprimer n’importe quoi dans votre projet.',
+  'settings.agents.tools.caution': 'Peut modifier votre projet',
+  'settings.agents.tools.cautionCommands':
+    'Attention : cela exécute des commandes de terminal, qui peuvent modifier ou supprimer n’importe quoi dans votre projet.',
+  'settings.agents.tools.cautionFiles': 'Attention : cela modifie des fichiers de votre projet.',
+  'settings.agents.tools.customPlaceholder': 'mcp__server__tool ou Bash(git status:*)',
+  'settings.agents.tools.edit': 'Modifier des fichiers',
+  'settings.agents.tools.editTip': 'Modifie une partie d’un fichier. Attention : cela modifie votre projet.',
+  'settings.agents.tools.error.duplicate': 'Cet outil est déjà choisi.',
+  'settings.agents.tools.error.format': 'Ce n’est pas un nom d’outil. Utilisez un nom comme Read ou mcp__server__tool, ou une règle comme Bash(git status:*).',
+  'settings.agents.tools.error.tooLong': 'Un nom d’outil fait au plus {count} caractères.',
+  'settings.agents.tools.error.tooMany': 'Un agent peut lister au plus {count} outils.',
+  'settings.agents.tools.glob': 'Trouver des fichiers par nom',
+  'settings.agents.tools.globTip': 'Liste les fichiers dont le nom correspond à un motif, comme tous les fichiers .astro.',
+  'settings.agents.tools.grep': 'Chercher dans les fichiers',
+  'settings.agents.tools.grepTip': 'Trouve des mots et du code dans les fichiers du projet.',
+  'settings.agents.tools.group.change': 'Modifier des fichiers',
+  'settings.agents.tools.group.connected': 'Outils connectés',
+  'settings.agents.tools.group.delegate': 'Déléguer',
+  'settings.agents.tools.group.look': 'Consulter des fichiers',
+  'settings.agents.tools.group.own': 'Les vôtres',
+  'settings.agents.tools.group.presets': 'Choix rapides',
+  'settings.agents.tools.group.run': 'Exécuter des commandes',
+  'settings.agents.tools.group.web': 'Parcourir le web',
+  'settings.agents.tools.menu': 'Outils',
+  'settings.agents.tools.notebookEdit': 'Modifier des notebooks',
+  'settings.agents.tools.notebookEditTip': 'Modifie les cellules d’un notebook Jupyter. Attention : cela modifie votre projet.',
+  'settings.agents.tools.placeholder': 'Outils par défaut',
+  'settings.agents.tools.preset.commands': 'Peut exécuter des commandes',
+  'settings.agents.tools.preset.commandsTip':
+    'Tout ce que contient « Peut modifier des fichiers », plus Bash pour exécuter des commandes de terminal. Appuyez de nouveau pour retirer ces outils.',
+  'settings.agents.tools.preset.edit': 'Peut modifier des fichiers',
+  'settings.agents.tools.preset.editTip':
+    'Tout ce que contient « Lecture seule », plus Edit et Write pour modifier des fichiers. Appuyez de nouveau pour retirer ces outils.',
+  'settings.agents.tools.preset.readOnly': 'Lecture seule',
+  'settings.agents.tools.preset.readOnlyTip':
+    'Peut consulter des fichiers sans jamais les modifier : Read, Grep et Glob. Appuyez de nouveau pour retirer ces outils.',
+  'settings.agents.tools.read': 'Lire des fichiers',
+  'settings.agents.tools.readTip': 'Ouvre un fichier et le lit.',
+  'settings.agents.tools.server': 'Tous les outils de {server}',
+  'settings.agents.tools.serverTip': 'Tous les outils que propose le serveur {server}, tel qu’il est configuré dans Réglages > MCP.',
+  'settings.agents.tools.webFetch': 'Ouvrir des pages web',
+  'settings.agents.tools.webFetchTip': 'Lit une page web à partir de son adresse.',
+  'settings.agents.tools.webSearch': 'Rechercher sur le web',
+  'settings.agents.tools.webSearchTip': 'Cherche sur le web et lit les résultats.',
+  'settings.agents.tools.write': 'Créer ou remplacer des fichiers',
+  'settings.agents.tools.writeTip': 'Écrit un fichier entier, neuf ou par-dessus un ancien. Attention : cela modifie votre projet.',
   'settings.agents.truncated': 'Ce projet a plus d’agents que ceux listés ici.',
   'settings.audits.rules.px': 'px hors des variables',
   'settings.audits.phrases.info': 'Un seul mot doit constituer tout le texte pour compter ; plusieurs mots peuvent n’en être qu’une partie.',

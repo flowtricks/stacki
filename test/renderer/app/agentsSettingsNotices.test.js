@@ -1,5 +1,5 @@
 // Goal: Settings → Agents never appends a paragraph. A failed listing, a failed write, a cut-short listing and a refused form are
-// toasts; the form's explanations are (i) tips with their text as the button's description; a refused field takes the error look
+// toasts; the form's explanations are tooltips on its labels' text, with their text as the control's description (no (i) marks); a refused field takes the error look
 // (aria-invalid and a filled background, never a border) and says why once, as a toast, when the form is submitted.
 // Negative space: a form that has not been submitted, and a listing that is complete, say nothing.
 // Method: bundle the real AgentsSettings with the toast capture injected, mount it in jsdom over a fake `window.avb` that serves
@@ -118,9 +118,14 @@ test('the form explains itself in tips, refuses a field with the error look and 
     'the intro is the section tip',
   );
   assert.ok(
-    tips.some((text) => /Also the name of both files\./.test(text)),
-    'a field hint is a tip beside its label',
+    tips.some((text) => /also the name of both files\./.test(text)),
+    'a field hint is a tip on its label',
   );
+  assert.equal(form.querySelectorAll('.settings-info').length, 0, 'no (i) mark beside any label');
+  assert.equal(document.querySelectorAll('.app-settings-section .settings-info').length, 1, 'only the Agents list keeps its (i): the form has none');
+  const nameInput = form.querySelector('input[type="text"]');
+  const described = document.getElementById(nameInput.getAttribute('aria-describedby'));
+  assert.match(described.textContent, /also the name of both files/, 'the label tip is the control’s description');
   assert.equal(form.querySelector('.agents-note') ?? undefined, undefined, 'no hint paragraph in the form');
   assert.equal(toastMessages(), '', 'a form that was not submitted says nothing');
   assert.equal(form.querySelectorAll('[aria-invalid="true"]').length, 0, 'and wears no error look');
@@ -140,7 +145,7 @@ test('the form explains itself in tips, refuses a field with the error look and 
       element.dispatchEvent(new window.Event('input', { bubbles: true }));
     });
   };
-  const inputs = [...form.querySelectorAll('input[type="text"]')];
+  const inputs = [...form.querySelectorAll('input[type="text"]:not([role="combobox"])')];
   await setValue(inputs[0], 'reviewer');
   await setValue(inputs[1], 'Reviews a change before it merges.');
   await setValue(form.querySelector('textarea'), 'Read the diff and list the risks.');

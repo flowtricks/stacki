@@ -8,8 +8,8 @@
 // them (shared/properties/projectAgents.ts). A generated file that someone edited, or that is gone, is
 // shown as such with Re-sync, which asks before overwriting an edit. Deleting moves the files to the Trash
 // after the custom confirm dialog. A failed write, a cut-short listing and a refused form are toasts; the form's explanations
-// are (i) tips, and a refused field takes the error look: no paragraph is ever added to the panel.
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+// are tooltips on its labels (AgentForm.tsx), and a refused field takes the error look: no paragraph is ever added to the panel.
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AGENT_IDS, agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { can } from '../../../shared/properties/projectRoles';
 import type { AgentFields, AgentListing, PairedAgent, PairedFileState, ProjectAgent } from '../../../shared/properties/projectAgents';
@@ -21,31 +21,18 @@ import { ClaudeLogo, CodexLogo } from '../../ui/agentLogos';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { ErrorToast } from '../../ui/ErrorToast';
-import InfoHint from '../../ui/InfoHint';
 import { NoticeToast } from '../../ui/NoticeToast';
-import Dropdown from '../../ui/Dropdown';
 import { AgentIcon, PlusIcon, SyncIcon, TrashIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { Skeleton } from '../../ui/Skeleton';
 import { SettingsEmptyState } from './SettingsEmptyState';
 import { SettingsSection } from './SettingsLayout';
-import {
-  CLAUDE_MODEL_CHOICES,
-  draftOfFields,
-  draftProblems,
-  editedProviders,
-  fieldProblemKey,
-  fieldsOfDraft,
-  newAgentDraft,
-  pairNeedsSync,
-  problemMessage,
-  takenNames,
-  type AgentDraft,
-} from './agentsSettingsModel';
+import { AgentForm, type AgentFormState } from './AgentForm';
+import { draftOfFields, editedProviders, newAgentDraft, pairNeedsSync, problemMessage, takenNames } from './agentsSettingsModel';
 import './agentsSettings.css';
 
 type State = { readonly kind: 'loading' } | { readonly kind: 'error'; readonly message: string } | { readonly kind: 'ready'; readonly listing: AgentListing };
 
-type Form = { readonly mode: 'create'; readonly draft: AgentDraft } | { readonly mode: 'update'; readonly draft: AgentDraft; readonly pair: PairedAgent };
+type Form = AgentFormState;
 
 /** Rows the loading card draws: about as tall as the short list it becomes. */
 const SKELETON_ROWS = 3;
@@ -201,6 +188,7 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
       </SettingsSection>
       {form !== undefined && (
         <AgentForm
+          projectPath={projectPath}
           form={form}
           taken={takenNames(listing, form.mode === 'update' ? form.draft.name : undefined)}
           onCancel={() => setForm(undefined)}
@@ -342,157 +330,5 @@ function PairRow(props: { readonly pair: PairedAgent; readonly editable: boolean
         </span>
       )}
     </li>
-  );
-}
-
-function AgentForm(props: {
-  readonly form: Form;
-  readonly taken: readonly string[];
-  readonly onCancel: () => void;
-  readonly onSave: (form: Form, fields: AgentFields) => Promise<void>;
-}) {
-  const translate = useTranslate();
-  const [draft, setDraft] = useState<AgentDraft>(props.form.draft);
-  const [touched, setTouched] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const ids = useId();
-  const problems = draftProblems(draft, props.taken);
-  // A refused field takes the error look once the form was touched; why it was refused is the toast on submit.
-  const invalidOf = (field: string): boolean => touched && problems.some((each) => each.field === field);
-  const change = (key: keyof AgentDraft, value: string): void => {
-    setDraft((current) => ({ ...current, [key]: value }));
-    setTouched(true);
-  };
-  const updating = props.form.mode === 'update';
-  return (
-    <SettingsSection
-      title={updating ? translate('settings.agents.form.editTitle', { name: draft.name }) : translate('settings.agents.form.title')}
-      info={translate('settings.agents.form.intro')}
-    >
-      <form
-        className="agents-card agents-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setTouched(true);
-          const first = problems[0];
-          if (first !== undefined) {
-            // Every refused field wears the error look; the first reason is said once.
-            reportErrorToast(translate(fieldProblemKey(first)));
-          } else if (!busy) {
-            setBusy(true);
-            void props.onSave(props.form, fieldsOfDraft(draft)).finally(() => setBusy(false));
-          }
-        }}
-      >
-        <FormField
-          id={`${ids}-name`}
-          label={translate('settings.agents.form.name')}
-          invalid={invalidOf('name')}
-          hint={translate('settings.agents.form.nameHint')}
-        >
-          <input
-            id={`${ids}-name`}
-            aria-invalid={invalidOf('name') ? true : undefined}
-            type="text"
-            value={draft.name}
-            disabled={updating}
-            spellCheck={false}
-            placeholder={translate('settings.agents.form.namePlaceholder')}
-            onChange={(event) => change('name', event.target.value)}
-          />
-        </FormField>
-        <FormField
-          id={`${ids}-description`}
-          label={translate('settings.agents.form.description')}
-          invalid={invalidOf('description')}
-          hint={translate('settings.agents.form.descriptionHint')}
-        >
-          <input
-            id={`${ids}-description`}
-            aria-invalid={invalidOf('description') ? true : undefined}
-            type="text"
-            value={draft.description}
-            onChange={(event) => change('description', event.target.value)}
-          />
-        </FormField>
-        <FormField id={`${ids}-instructions`} label={translate('settings.agents.form.instructions')} invalid={invalidOf('instructions')}>
-          <textarea
-            id={`${ids}-instructions`}
-            aria-invalid={invalidOf('instructions') ? true : undefined}
-            rows={8}
-            value={draft.instructions}
-            onChange={(event) => change('instructions', event.target.value)}
-          />
-        </FormField>
-        <FormField
-          id={`${ids}-tools`}
-          label={translate('settings.agents.form.tools')}
-          invalid={invalidOf('tools')}
-          hint={translate('settings.agents.form.toolsHint')}
-        >
-          <input
-            id={`${ids}-tools`}
-            aria-invalid={invalidOf('tools') ? true : undefined}
-            type="text"
-            value={draft.tools}
-            spellCheck={false}
-            placeholder={translate('settings.agents.form.toolsPlaceholder')}
-            onChange={(event) => change('tools', event.target.value)}
-          />
-        </FormField>
-        <FormField id={`${ids}-claudeModel`} label={translate('settings.agents.form.claudeModel')} invalid={invalidOf('claudeModel')}>
-          <Dropdown
-            ariaLabel={translate('settings.agents.form.claudeModel')}
-            value={draft.claudeModel}
-            options={CLAUDE_MODEL_CHOICES.map((choice) => ({ value: choice, label: choice === '' ? translate('settings.agents.form.modelDefault') : choice }))}
-            onChange={(value) => change('claudeModel', value)}
-          />
-        </FormField>
-        <FormField
-          id={`${ids}-codexModel`}
-          label={translate('settings.agents.form.codexModel')}
-          invalid={invalidOf('codexModel')}
-          hint={translate('settings.agents.form.codexModelHint')}
-        >
-          <input
-            id={`${ids}-codexModel`}
-            aria-invalid={invalidOf('codexModel') ? true : undefined}
-            type="text"
-            value={draft.codexModel}
-            spellCheck={false}
-            placeholder={translate('settings.agents.form.modelDefault')}
-            onChange={(event) => change('codexModel', event.target.value)}
-          />
-        </FormField>
-        <div className="agents-actions">
-          <button type="button" onClick={props.onCancel}>
-            {translate('settings.agents.form.cancel')}
-          </button>
-          <button type="submit" className="primary" disabled={busy}>
-            {updating ? translate('settings.agents.form.save') : translate('settings.agents.form.create')}
-          </button>
-        </div>
-      </form>
-    </SettingsSection>
-  );
-}
-
-function FormField(props: {
-  readonly id: string;
-  readonly label: string;
-  /** The longer explanation, in an (i) tip beside the label. */
-  readonly hint?: string;
-  /** The field was refused: its control takes the error look (a fill, not a border). */
-  readonly invalid: boolean;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="agents-field" data-invalid={props.invalid ? '' : undefined}>
-      <span className="agents-field-label">
-        <label htmlFor={props.id}>{props.label}</label>
-        {props.hint !== undefined && <InfoHint text={props.hint} />}
-      </span>
-      {props.children}
-    </div>
   );
 }
