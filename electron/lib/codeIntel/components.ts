@@ -228,7 +228,8 @@ export function frontmatterImport(text: string, statement: (names: ModuleNames) 
 export function mdxImport(text: string, statement: (names: ModuleNames) => string): CodeEdit {
   const fence = frontmatterRange(text);
   const start = fence?.end ?? 0;
-  const block = /^(?:\s*\n)*(?:import\s[^\n]*\n)+/.exec(text.slice(start))?.[0];
+  // One optional run of blank lines: repeating it would match the same text in ever more ways before giving up.
+  const block = /^(?:\s*\n)?(?:import\s[^\n]*\n)+/.exec(text.slice(start))?.[0];
   if (block === undefined) {
     const names = moduleNames('');
     return { from: start, to: start, insert: `${start === 0 ? '' : '\n'}${statement(names)}\n\n` };

@@ -1,3 +1,4 @@
+import { parseStudioChunkPath, studioChunkContentType, STUDIO_CHUNK_CACHE_CONTROL } from '../shared/studioChunks';
 import { PublishIdleGuard } from './publishIdleGuard';
 import { updateRoutes } from './updateRoutes';
 import { isStudioAPI, studioError } from './apiResponse';
@@ -252,7 +253,7 @@ async function route(request: Request, environment: Environment, context: Execut
   if (answered) {
     return answered;
   }
-  const asset = !previewHost && studioAsset(request, environment);
+  const asset = !previewHost && (await studioAsset(request, environment));
   if (asset) {
     warmPreview(request, environment, identity, context);
     return asset;
@@ -394,8 +395,22 @@ async function previewURL(url: URL, environment: Environment, identity: Principa
   return Response.json({ url: preview.href, origin: environment.PREVIEW_ORIGIN }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
-function studioAsset(request: Request, environment: Environment) {
+async function studioAsset(request: Request, environment: Environment) {
   const asset = new URL(request.url);
+  const chunk = parseStudioChunkPath(asset.pathname);
+  if (chunk !== undefined) {
+    // The session check already ran, as for every other asset; only a name the build can have written gets this far.
+    asset.pathname = asset.pathname.slice('/studio'.length);
+    const found = await environment.ASSETS.fetch(new Request(asset, request));
+    if (found.status !== 200) {
+      // A missing chunk must not be cached, and must not be answered with the page a browser would run as script.
+      return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const headers = new Headers(found.headers);
+    headers.set('Content-Type', studioChunkContentType(chunk));
+    headers.set('Cache-Control', STUDIO_CHUNK_CACHE_CONTROL);
+    return new Response(found.body, { status: 200, headers });
+  }
   if (!['/studio', '/studio/', '/studio/studio.js', '/studio/studio.css'].includes(asset.pathname)) {
     return undefined;
   }

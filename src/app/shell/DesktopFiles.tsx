@@ -75,6 +75,7 @@ export function FilesCover({ app }: { readonly app: ShellView }) {
       showToast={app.showToast}
       // Only a file there is something to ask about: a config or a note keeps the plain editor.
       codeExtensions={codeIntelAnswers(editor.path) ? intelligence : undefined}
+      // The Code panel's editor carries the change markers itself (CodeTab).
       liveEditor={live ? <CodeTab app={app} /> : undefined}
     />
   );

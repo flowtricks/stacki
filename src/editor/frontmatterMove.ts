@@ -1,5 +1,6 @@
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
+import { identifierMention, identifierMentionSource } from '../../shared/page/identifierMention';
 import { treeBudget, type TreeView } from './treeView';
 interface FrontmatterPage {
   readonly nodes: readonly TreeView[];
@@ -174,11 +175,12 @@ export function identifiersIn(code: unknown): Set<string> {
       .replace(/(^|[^:])\/\/[^\n]*/g, '$1 '),
   );
   const out = new Set<string>();
-  const re = /(\.?)\b([A-Za-z_$][\w$]*)\b(\s*:)?/g;
+  // A single dot is a property read; the three of a spread (`...items`) are not.
+  const re = /(\.\.\.|\.?)(?<![\w$])([A-Za-z_$][\w$]*)(?![\w$])(\s*:)?/g;
   let match;
   while ((match = re.exec(text)) !== null) {
     const [, dot, name, colon] = match;
-    if (dot) {
+    if (dot === '.') {
       continue;
     } // a property of something else, not a name of its own
     if (colon && !/\?\s*$/.test(text.slice(0, match.index))) {
@@ -263,7 +265,7 @@ function namesUsedByPage(model: FrontmatterPage): Set<string> {
 // A declaration that is safe to consider removing. Exported ones are the page's
 // interface to Astro — `getStaticPaths`, `prerender` — and belong to nobody
 // here. A destructure is not matched by the reader at all.
-const EXPORTED_RE = (name: string): RegExp => new RegExp(`(^|\\n)[ \\t]*export\\s+(const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\b`);
+const EXPORTED_RE = (name: string): RegExp => new RegExp(`(^|\\n)[ \\t]*export\\s+(const|let|var)\\s+${identifierMentionSource(name)}`);
 
 /**
  * The top-level declarations in a page's frontmatter that nothing on the page
@@ -310,7 +312,7 @@ export function unusedDeclarations(model: FrontmatterPage): readonly Statement[]
       const without = rest.slice(0, found.start) + rest.slice(found.end);
       // Anywhere else in the frontmatter — including inside a string, which is
       // where a name in a template can hide.
-      if (new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(without)) {
+      if (identifierMention(name).test(without)) {
         continue;
       }
       out.push({ name, statement: found.statement });

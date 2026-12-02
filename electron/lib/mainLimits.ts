@@ -45,6 +45,17 @@ export const MAIN_LIMITS = {
   pathspecArgumentsMax: 200,
   /** Files the commit picker lists. A project with more has a missing ignore rule, which is said instead of hiding files. */
   statusFilesMax: 20_000,
+  /**
+   * The most changed lines `git:info` reports. The reminder to commit only asks whether the work reached a few hundred, so a
+   * count past this is the same answer and stops being worth its precision; it also keeps the number a small safe integer.
+   */
+  changedLinesMax: 1_000_000,
+  /** New (untracked) files read per refresh to count their lines; the rest only add to a count that is already a lower bound. */
+  changedLinesNewFilesMax: 200,
+  /** Bytes read from one new file: a text file this long already holds thousands of lines, and a larger one is a bundle or a dump. */
+  changedLinesFileBytesMax: 256 * 1024,
+  /** Bytes read from all new files in one refresh, so many mid-size files cannot make an info refresh slow. */
+  changedLinesBytesMax: 2 * 1024 * 1024,
   /** Commits in one history page: a screenful and a scroll, never the whole history. */
   logPageMax: 500,
   /** The wait for a commit: hooks (lint-staged, tests) and signing programs may legitimately run for minutes. */

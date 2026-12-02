@@ -282,6 +282,15 @@ test('a paste inside the file it was copied from is the ordinary paste', () => {
   assert.equal(plan.kind, 'same-file');
 });
 
+test('a name with a `$` declared in a file that does not parse blocks the paste', () => {
+  for (const name of ['$total', 'total$', 'total']) {
+    const copied = sourceOf(`---\n---\n<div>{${name}}</div>\n`, component);
+    const source = { ...copied.source, frontmatter: `const ${name} = 1;\nconst broken = (;` };
+    const plan = modules.planPaste(copied.node, source, modules.pasteTargetOf(model('<main />\n'), page));
+    assert.ok(JSON.stringify(plan).includes('"unreadable"'), `${name}: ${JSON.stringify(plan)}`);
+  }
+});
+
 test('names and placeholders', () => {
   assert.equal(modules.freeName('title', new Set(['title', 'title2'])), 'title3');
   assert.equal(modules.freeName('title', new Set()), 'title');

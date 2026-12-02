@@ -48,11 +48,29 @@ try {
   await saved();
   await page.frameLocator('iframe').getByRole('heading', { name: 'Client role content check', exact: true }).waitFor();
   assert.ok((await readSource()).includes('Client role content check'));
-  await row('Heading').click();
-  await page.keyboard.press('Meta+z');
+  // Undo and Redo are buttons too (issue 111: a client on a tablet has no keyboard), enabled only while there is a step to take.
+  // A mouse user has the keys, so the buttons show only once the pointer is a finger.
+  assert.equal(await page.getByRole('button', { name: 'Undo', exact: true }).count(), 0, 'no Undo button with a mouse');
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const undoButton = page.getByRole('button', { name: 'Undo', exact: true });
+  const redoButton = page.getByRole('button', { name: 'Redo', exact: true });
+  assert.equal(await undoButton.isEnabled(), true, 'the client’s own edit can be undone');
+  assert.equal(await redoButton.isDisabled(), true, 'nothing is undone yet');
+  await undoButton.click();
   await saved();
-  await page.frameLocator('iframe').getByRole('heading', { name: 'Style Guide', exact: true }).waitFor();
+  await page.frameLocator('iframe').getByRole('heading', { name: 'A shared Stacki editor', exact: true }).waitFor();
   assert.equal(await readSource(), original);
+  assert.equal(await undoButton.isDisabled(), true, 'the history is back at its start');
+  assert.equal(await redoButton.isEnabled(), true, 'the undone edit can be redone');
+  await redoButton.click();
+  await saved();
+  assert.ok((await readSource()).includes('Client role content check'));
+  await undoButton.click();
+  await saved();
+  assert.equal(await readSource(), original);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await row('Heading').click();
   await row('Heading').click({ button: 'right' });
   await page.getByRole('menuitem', { name: /Duplicate/ }).click();
   await saved();
@@ -64,7 +82,7 @@ try {
   await page.reload();
   await saved();
   await assertClientChrome(page);
-  await page.getByLabel('Stacki account menu', { exact: true }).click();
+  await openAccountMenu();
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/client-role-menu.png' });
   await page.keyboard.press('Escape');
@@ -84,7 +102,7 @@ try {
   await saved();
   await assertClientChrome(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByLabel('Stacki account menu', { exact: true }).click();
+  await openAccountMenu();
   const bounds = await page.locator('.account-popover').boundingBox();
   assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390);
   await page.screenshot({ path: 'test-results/client-role-mobile.png' });
@@ -111,8 +129,14 @@ function row(name: string) {
 async function saved() {
   await page.locator('.save-state').filter({ hasText: 'Saved' }).waitFor();
 }
-async function switchRole(role: 'Client' | 'Admin') {
+async function openAccountMenu() {
+  // A dismissed menu stays mounted while its exit motion plays, and its button still reads as expanded. A press then
+  // only finishes closing it, which a script can manage and a person hardly can. So wait for the last menu to leave.
+  await page.locator('.account-popover').waitFor({ state: 'detached' });
   await page.getByLabel('Stacki account menu', { exact: true }).click();
+}
+async function switchRole(role: 'Client' | 'Admin') {
+  await openAccountMenu();
   await page.getByRole('menuitemradio', { name: new RegExp(role) }).click();
 }
 async function readSource() {

@@ -318,6 +318,7 @@ interface InvokeChannels {
   readonly aiReview: 'ai:review';
   readonly aiSetup: 'ai:setup';
   readonly aiMcpAuth: 'ai:mcpAuth';
+  readonly aiBilling: 'ai:billing';
   readonly startTerminal: 'terminal:start';
   readonly resizeTerminal: 'terminal:resize';
   readonly closeTerminal: 'terminal:close';
@@ -351,6 +352,7 @@ interface InvokeChannels {
   readonly findFiles: 'files:find';
   readonly watchFiles: 'files:watch';
   readonly fileGitStatus: 'files:gitStatus';
+  readonly fileCommittedText: 'files:committedText';
   readonly guardFilesClose: 'files:guardClose';
   readonly allowFilesClose: 'files:allowClose';
 }

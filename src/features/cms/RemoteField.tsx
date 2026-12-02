@@ -8,7 +8,7 @@
 // Where an empty required field blocks saving (an Astro entry), it says so
 // in a toast once the editor asks it to (`requiredShown`). An entry held
 // on screen while the next one loads says nothing at all (FieldChecksContext).
-import { useContext } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import {
   isLocked,
   remoteObject,
@@ -26,6 +26,9 @@ import { RemoteValueEditor, type RemoteEditContext } from './RemoteValueEditor';
 import { useLocale, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import AssetField from '../../ui/AssetField';
 import MarkdownField from '../../ui/MarkdownField';
+import RawCodeView from '../../ui/RawCodeView';
+import { RichFieldFrame } from './RichFieldFrame';
+import { PortableTextCodeView } from './PortableTextCodeView';
 import Dropdown from '../../ui/Dropdown';
 import { hasOptionImage, OPTION_IMAGE_MENU, OptionImage } from './projectImages';
 import { ReferenceIcon, referenceTitle, useReferenceOptions } from './RemoteReferenceInput';
@@ -62,10 +65,8 @@ export function RemoteField(props: {
         <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
           <ImagePathField value={value} context={props.context} onChange={props.onChange} />
         </CmsFieldFrame>
-      ) : isMarkdown(field.type) ? (
-        <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
-          <MarkdownField value={typeof value === 'string' ? value : ''} label={name} onChange={(next) => props.onChange(next === '' ? undefined : next)} />
-        </CmsFieldFrame>
+      ) : isMarkdown(field.type) || field.type.kind === 'richText' ? (
+        <RemoteRichField name={name} help={help} icon={<Icon size={12} />} type={field.type} value={value} context={props.context} onChange={props.onChange} />
       ) : titledOptions(field.type) ? (
         <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
           <TitledChoice label={name} options={titledOptions(field.type) ?? []} value={value} onChange={props.onChange} />
@@ -92,6 +93,42 @@ export function RemoteField(props: {
           <NoticeToast key={problem.message} message={problem.message} kind={problem.level === 'error' ? 'error' : 'warning'} />
         ))}
     </div>
+  );
+}
+
+// Rich text, a Markdown body or a CMS's own blocks, with `{}` to its code.
+function RemoteRichField(props: {
+  readonly name: string;
+  readonly help: string;
+  readonly icon: ReactNode;
+  readonly type: RemoteType;
+  readonly value: RemoteValue | undefined;
+  readonly context: RemoteEditContext;
+  readonly onChange: (value: RemoteValue | undefined) => void;
+}) {
+  const { name, value, context } = props;
+  const [code, setCode] = useState(false);
+  const markdown = isMarkdown(props.type);
+  const text = typeof value === 'string' ? value : '';
+  const writeText = (next: string) => props.onChange(next === '' ? undefined : next);
+  // Images live beside an entry that is a file of this project, whose folder their paths start from.
+  const folder = context.folder === '' ? undefined : context.folder;
+  return (
+    <RichFieldFrame
+      name={name}
+      help={props.help}
+      icon={props.icon}
+      set={!isEmptyValue(value)}
+      codeOn={code}
+      onCode={setCode}
+      code={markdown ? <RawCodeView language="markdown" value={text} onChange={writeText} /> : <PortableTextCodeView value={value} onChange={props.onChange} />}
+    >
+      {markdown ? (
+        <MarkdownField value={text} label={name} project={folder === undefined ? undefined : { path: context.projectPath, folder }} onChange={writeText} />
+      ) : (
+        <RemoteValueEditor type={props.type} label={name} value={value} context={context} onChange={props.onChange} />
+      )}
+    </RichFieldFrame>
   );
 }
 

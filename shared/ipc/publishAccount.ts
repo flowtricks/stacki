@@ -20,6 +20,11 @@ export type AccountState =
 
 export const ACCOUNT_SIGN_IN_TIMEOUT_MS = 5 * 60_000;
 export const ACCOUNT_INSTALL_TIMEOUT_MS = 10 * 60_000;
+// How long gh may take to print its one-time code before the sign-in is stopped. Why 20 s: gh prints the code at
+// once; silence means it is stuck on a question Stacki's disabled prompts cannot answer (an old gh) or cannot reach GitHub.
+export const ACCOUNT_CODE_WAIT_MS = 20_000;
+// How long `gh --version` may take. It answers instantly; a hung one is stopped and the version counts as unknown.
+export const ACCOUNT_VERSION_WAIT_MS = 10_000;
 export const GITHUB_DEVICE_URL = 'https://github.com/login/device';
 
 export function parseAccountRequest(input: unknown): AccountRequest {

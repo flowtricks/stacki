@@ -150,6 +150,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': '此文字來自 {file} 中可變更的變數（let 或 var）：請在該處編輯。',
   'preview.text.source.blocked.notText': '{path} 不是字串。',
   'preview.text.source.blocked.prop': '此文字來自 prop；請在使用該元件的地方編輯。',
+  'preview.text.source.blocked.shared': '此文字是其他項目也在使用的共用值，因此無法在這裡更改；請在 {file} 中編輯。',
   'preview.text.source.blocked.template': '此文字是由 {file} 中含運算式的範本建構而成：請在該處編輯。',
   'preview.text.source.blocked.unreadable': '無法讀取資料檔案 {file}。',
   'preview.text.source.blocked.unsupported': '{file} 不是此編輯器能寫入的專案指令碼或 JSON 檔案。',

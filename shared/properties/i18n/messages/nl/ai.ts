@@ -62,6 +62,30 @@ export const messages = {
   'ai.agents.title': 'Agents', // same
   'ai.agents.unavailable': 'Herstart Stacki om agents te kiezen.',
   'ai.agents.unsupported': '{name} is een Codex-agent, en een chat kan daar niet als draaien, dus {surface} gebruikt de standaardagent.',
+  'ai.apiBilling.chip': 'API-sleutel: betaling per gebruik',
+  'ai.apiBilling.chip.hint': 'Claude wordt voor elk bericht in rekening gebracht op je Anthropic API-account. Klik om terug te schakelen naar je abonnement.',
+  'ai.apiBilling.confirm.action': 'Reken af op mijn API-sleutel',
+  'ai.apiBilling.confirm.body':
+    'Elk bericht dat Claude verwerkt, wordt per token in rekening gebracht op je Anthropic API-account, los van een eventueel abonnement. Lange chats en grote projecten kunnen snel oplopen. Je kunt op elk moment terugschakelen.',
+  'ai.apiBilling.confirm.title': 'Claude afrekenen op je API-sleutel?',
+  'ai.apiBilling.error.badKey': 'Dit lijkt niet op een Anthropic API-sleutel. Die begint met sk-ant-.',
+  'ai.apiBilling.error.noKey': 'Voer eerst een API-sleutel in.',
+  'ai.apiBilling.error.saveFailed': 'Stacki kon de wijziging niet opslaan, dus er is niets ingeschakeld.',
+  'ai.apiBilling.error.unavailable': 'Deze computer kan geheimen niet veilig bewaren, dus Stacki kan hier geen API-sleutel opslaan.',
+  'ai.apiBilling.info':
+    'Abonnement gebruikt je Claude-plan. API-sleutel brengt elk bericht in plaats daarvan in rekening op je eigen Anthropic API-account en wordt pas gebruikt nadat je dit hier inschakelt.',
+  'ai.apiBilling.key.body':
+    'Plak een sleutel uit je Anthropic Console. Hij blijft op deze computer, versleuteld door het systeem, en wordt nooit aan een project toegevoegd.',
+  'ai.apiBilling.key.label': 'Anthropic API-sleutel',
+  'ai.apiBilling.key.placeholder': 'sk-ant-…', // same
+  'ai.apiBilling.key.title': 'Voer je API-sleutel in',
+  'ai.apiBilling.label': 'Claude-facturering',
+  'ai.apiBilling.option.apiKey': 'API-sleutel (betalen per gebruik)',
+  'ai.apiBilling.option.subscription': 'Abonnement (standaard)',
+  'ai.apiBilling.removeKey': 'Sleutel verwijderen',
+  'ai.apiBilling.removeKey.body': 'De sleutel wordt van deze computer verwijderd en Claude gebruikt weer je abonnement.',
+  'ai.apiBilling.removeKey.title': 'Opgeslagen API-sleutel verwijderen?',
+  'ai.apiBilling.switchedBack': 'De sleutel is verwijderd. Claude gebruikt weer je abonnement.',
   'ai.autoCompact.agentDefault': 'Auto: standaard',
   'ai.autoCompact.default': 'Standaard van de agent',
   'ai.autoCompact.info': 'Claude comprimeert de chat zelf bij dit deel van het contextvenster. Geldt voor agents die na de wijziging starten.',

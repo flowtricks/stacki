@@ -94,6 +94,22 @@ export interface MarkdownStyle {
   readonly references: ReadonlyMap<string, string>;
   /** Addresses the document writes as `<autolinks>`. */
   readonly autolinks: ReadonlySet<string>;
+  /** An image's shown address and title (`imageKey`) → how the document writes the images that have them. */
+  readonly images: ReadonlyMap<string, readonly MarkdownImage[]>;
+}
+
+/** An image as the body writes it, so one the person did not change is written back byte for byte. */
+export interface MarkdownImage {
+  /** The whole image: `![alt](address "title")`, or through a reference. */
+  readonly source: string;
+  /** The alt text the editor shows. */
+  readonly alt: string;
+  /** What follows the alt text's `]`; for a shortcut or collapsed reference, the label spelled out. */
+  readonly tail: string;
+}
+
+export function imageKey(address: string, title: string): string {
+  return `${address}\n${title}`;
 }
 
 export interface MarkdownDocument {
@@ -539,6 +555,7 @@ interface StyleBuilder {
   readonly written: Set<string>;
   readonly references: Map<string, string>;
   readonly autolinks: Set<string>;
+  readonly images: Map<string, MarkdownImage[]>;
 }
 
 interface Definition {
@@ -570,6 +587,7 @@ function newStyleBuilder(): StyleBuilder {
     written: new Set(),
     references: new Map(),
     autolinks: new Set(),
+    images: new Map(),
   };
 }
 
@@ -589,6 +607,7 @@ function finishStyle(style: StyleBuilder): MarkdownStyle {
     addresses,
     references: style.references,
     autolinks: style.autolinks,
+    images: style.images,
   };
 }
 
@@ -1165,13 +1184,29 @@ function linkStep(text: string, index: number, context: RenderContext, depth: nu
   }
   const title = target.title === undefined ? '' : ` title="${escapeHTML(target.title)}"`;
   if (kind === 'image') {
-    return { kind: 'link', step: { html: `<img src="${escapeHTML(shown)}" alt="${escapeHTML(label)}"${title}>`, next: target.next } };
+    // Alt text is plain text: the backslashes that escape it are Markdown's, not part of it.
+    const alt = label.replace(/\\([!-/:-@[-`{-~])/g, '$1');
+    const after = text.slice(close + 1, target.next);
+    const spelledOut = inline === undefined && (after === '' || after === '[]');
+    // The image opens on the `!` before its bracket.
+    const source = text.slice(index - 1, target.next);
+    assert(source.startsWith('!['), 'An image opens on its marker');
+    noteImage(context.style, imageKey(shown, target.title ?? ''), { source, alt, tail: spelledOut ? `[${label}]` : after });
+    return { kind: 'link', step: { html: `<img src="${escapeHTML(shown)}" alt="${escapeHTML(alt)}"${title}>`, next: target.next } };
   }
   const inner = renderInline(label, context, depth + 1);
   if (inner === undefined) {
     return { kind: 'unsupported' };
   }
   return { kind: 'link', step: { html: `<a href="${escapeHTML(shown)}"${title}>${inner}</a>`, next: target.next } };
+}
+
+// Every spelling is kept once, in the order the body writes them.
+function noteImage(style: StyleBuilder, key: string, image: MarkdownImage): void {
+  const known = style.images.get(key) ?? [];
+  if (!known.some((other) => other.source === image.source)) {
+    style.images.set(key, [...known, image]);
+  }
 }
 
 // The address as the editor may show it: a relative one gains `./`, which maps back on write.

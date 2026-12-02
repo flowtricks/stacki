@@ -2,6 +2,8 @@ import { contentWorkersDefine } from './contentWorkers';
 import { studioClientOptions } from './studioClientBuild';
 import { prepareCloudflareAssets } from './cloudflareAssets';
 import { build, type Plugin } from 'esbuild';
+import { STUDIO_CHUNK_DIRECTORY } from '../src/shared/studioChunks';
+import { assertAssetsWithinLimit } from './assetSizes';
 import path from 'node:path';
 import { stackiFavicon } from '../src/shared/stackiBrand';
 import { prepareSiteCache } from './siteCache';
@@ -21,7 +23,18 @@ console.log(`Sign-in provider: ${await prepareAuthProvider()}`);
 await prepareSiteCache();
 await mkdir('dist', { recursive: true });
 await prepareCloudflareAssets('dist');
-await build({ ...studioClientOptions, outfile: 'dist/studio.js', sourcemap: true });
+// Code splitting keeps the 18 language catalogs (about 15 MiB) out of the entry: loadCatalog.ts loads each with import(), so a
+// visitor downloads one language, and no single file nears Cloudflare's 25 MiB per-asset limit (issue #113). The entry stays
+// `dist/studio.js`, which index.html names; chunks land in `dist/chunks/` under content-hashed names, so they can be cached
+// forever. `outdir` replaces `outfile` because esbuild writes several files. The demo builds its own flat copy and is unchanged.
+await build({
+  ...studioClientOptions,
+  outdir: 'dist',
+  entryNames: 'studio',
+  chunkNames: `${STUDIO_CHUNK_DIRECTORY}/[name]-[hash]`,
+  splitting: true,
+  sourcemap: true,
+});
 await build({
   entryPoints: ['src/features/preview/previewClient.ts'],
   bundle: true,
@@ -80,6 +93,8 @@ await build({
   format: 'esm',
   packages: 'external',
 });
+// A file over the per-asset limit fails here, not in the Cloudflare deploy log.
+await assertAssetsWithinLimit(path.resolve('dist'));
 console.log('Studio, integration, and preview clients built.');
 
 await build({

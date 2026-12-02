@@ -27,6 +27,7 @@ import { canSettingsTab } from '../../lib/roleAccess';
 import { FeatureIcon } from '../featureIcons';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { AutoCompactPicker } from '../../features/ai/autoCompactPreference';
+import { ClaudeBillingSetting } from '../../features/ai/ClaudeBillingSetting';
 import { publishReviewMode, reviewModeOf } from '../../features/ai/reviewChanges';
 import { codeChipsModeOf, publishCodeChipsMode } from '../../features/style/codeChips/codeChipsPreference';
 import type { MessageKey } from '../../lib/i18n/localeContext';
@@ -421,6 +422,9 @@ function Preferences() {
           disabled={!value || busy}
           onToggle={() => void change({ setting: 'aiReviewChanges', enabled: !value?.aiReviewChanges })}
         />
+        <SettingsRow label={translate('ai.apiBilling.label')} info={translate('ai.apiBilling.info')}>
+          <ClaudeBillingSetting ariaLabel={translate('ai.apiBilling.label')} />
+        </SettingsRow>
         <SettingsRow label={translate('ai.autoCompact.label')} info={translate('ai.autoCompact.info')}>
           <AutoCompactPicker ariaLabel={translate('ai.autoCompact.label')} />
         </SettingsRow>

@@ -50,6 +50,13 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// For text inside a double-quoted attribute, where a quote would end the value:
+// `var(--font, "Inter")` has to be read back whole. Kept apart from escapeHtml,
+// whose output paint() compares with innerHTML, which leaves quotes in text bare.
+function escapeAttribute(text: string): string {
+  return escapeHtml(text).replace(/"/g, '&quot;');
+}
+
 // One variable in the field, as it is drawn and as it is written back. `value` is
 // what the variable is declared as, when the catalog knows it: the chip's tooltip.
 export type Chip = { text: string; name: string; type: string; value?: string };
@@ -64,7 +71,7 @@ export const chipKey = (chips: Chip[]): string => chips.map((chip) => `${chip.te
 export function tokenChipHtml(chip: Chip): string {
   return (
     '<span class="embed-editor_varconnect-token" contenteditable="false" data-chip="1" ' +
-    `data-binding="${escapeHtml(chip.text)}"${chipTitle(chip)}>` +
+    `data-binding="${escapeAttribute(chip.text)}"${chipTitle(chip)}>` +
     `<span class="embed-editor_varconnect-token-icon">${tokenGlyph(chip.type)}</span>` +
     `<span class="embed-editor_varconnect-token-name">${escapeHtml(chip.name)}</span>` +
     '</span>'
@@ -76,8 +83,7 @@ function chipTitle(chip: Chip): string {
   if (chip.value === undefined || chip.value === '') {
     return '';
   }
-  const quoted = (text: string): string => escapeHtml(text).replace(/"/g, '&quot;');
-  return ` data-value="${quoted(chip.value)}" title="${quoted(`${chip.name}: ${chip.value}`)}"`;
+  return ` data-value="${escapeAttribute(chip.value)}" title="${escapeAttribute(`${chip.name}: ${chip.value}`)}"`;
 }
 
 // Value → contentEditable HTML: literal text, the chip in place of the variable, more

@@ -9,25 +9,61 @@ export interface LinkRenameContext {
   readonly relative?: 'url';
 }
 
+/** A relative value naming a file, not a page. */
+export const NON_PAGE_FILE = /\.(astro|mdx?|[cm]?[jt]sx?|css|json|svg|png|jpe?g|webp|gif|avif|mp4|webm)(?:[?#]|$)/i;
+// A quote ends on its own line, so one in prose cannot pair with a quote further down the file. Nor does the
+// apostrophe of `isn't` or `users' ` open a string, which would swallow a link later on the same line.
+const STRING_LITERAL = /(["'])(?!(?<=[A-Za-zÀ-ɏ]')[A-Za-zÀ-ɏ\s])((?:\\[\s\S]|(?!\1)[^\\\r\n])*)\1|`((?:\\[\s\S]|[^\\`])*)`/g;
+const OPEN_TAG_BEFORE = /<[A-Za-z][^<>]*\s$/;
+const TAG_CHARS_MAX = 2_000;
+
 /** Rewrite literal links without interpreting project JavaScript or changing external sites. */
 export function renamePageLinks(source: string, context: LinkRenameContext): string {
   assert(source.length <= 5_000_000, 'Link rename: source size is bounded');
   assert(context.origins.length <= 32, 'Link rename: origin count is bounded');
-  const quoted = source.replace(/(["'`])((?:\\[\s\S]|(?!\1)[^\\])*)\1/g, (_match: string, quote: string, value: string) => {
-    const escaped = value.includes('\\/');
-    const literal = escaped ? value.replace(/\\\//g, '/') : value;
-    const next = renamePageLink(literal, context);
-    return quote + (escaped ? next.replace(/\//g, '\\/') : next) + quote;
-  });
-  // Markdown destinations, unquoted HTML links and XML sitemap locations are not JS strings.
-  const attributes = quoted.replace(
-    /(\b(?:href|action)\s*=\s*)(["'])([^"']*)\2/g,
-    (_match: string, prefix: string, quote: string, value: string) => prefix + quote + renamePageLink(value, { ...context, relative: 'url' }) + quote,
+  const quoted = source.replace(
+    STRING_LITERAL,
+    (match: string, quote: string | undefined, quotedBody: string | undefined, templateBody: string | undefined) => {
+      const body = quotedBody ?? templateBody ?? '';
+      const mark = quote ?? '`';
+      const escaped = body.includes('\\/');
+      const literal = escaped ? body.replace(/\\\//g, '/') : body;
+      const next = renamePageLink(literal, context);
+      // Only a link that changes is written: re-spelling anything else would edit text the rename does not own.
+      if (next === literal) {
+        return match;
+      }
+      return mark + (escaped ? next.replace(/\//g, '\\/') : next) + mark;
+    },
   );
+  // Markdown destinations, unquoted HTML links and XML sitemap locations are not JS strings.
+  const attributes = quoted.replace(/(\b(?:href|action)\s*=\s*)(["'])([^"']*)\2/g, (match: string, prefix: string, quote: string, value: string) => {
+    const next = renamePageLink(value, { ...context, relative: 'url' });
+    return next === value ? match : prefix + quote + next + quote;
+  });
   return attributes.replace(
     /(\]\(\s*|\b(?:href|src|action)=|<loc>)([^\s<>"'`)]+)/g,
-    (_match: string, prefix: string, value: string) => prefix + renamePageLink(value, { ...context, relative: 'url' }),
+    (_match: string, prefix: string, value: string, offset: number, text: string) => {
+      const relative = readsRelative(prefix, { source: text, offset, file: context.file });
+      return prefix + renamePageLink(value, relative ? { ...context, relative: 'url' } : context);
+    },
   );
+}
+
+/**
+ * Whether a bare value after `prefix` can be a relative URL. Code spells the same characters: `rows[i](next)` is a
+ * call and `link.href=next` an assignment, so a relative value is read only where markup puts one.
+ */
+export function readsRelative(prefix: string, at: { readonly source: string; readonly offset: number; readonly file: string }): boolean {
+  assert(at.offset >= 0, 'Relative link: the match starts inside its source');
+  assert(at.offset < at.source.length, 'Relative link: the match starts inside its source');
+  if (prefix.startsWith('](')) {
+    return /\.(md|mdx|markdown)$/i.test(at.file);
+  }
+  if (prefix === '<loc>') {
+    return true;
+  }
+  return OPEN_TAG_BEFORE.test(at.source.slice(Math.max(0, at.offset - TAG_CHARS_MAX), at.offset));
 }
 
 export function renamePageLink(value: string, context: LinkRenameContext): string {
@@ -55,7 +91,8 @@ export function renamePageLink(value: string, context: LinkRenameContext): strin
   if (value.startsWith('#') || value.startsWith('?') || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
     return value;
   }
-  if (/\.(astro|mdx?|[cm]?[jt]sx?|css|json)(?:[?#]|$)/.test(value)) {
+  // A brace is an expression or a template hole, and a file is not a page: neither is a relative page link.
+  if (value.includes('{') || NON_PAGE_FILE.test(value)) {
     return value;
   }
   const route = pageURLPath(context.file.slice('src/pages/'.length));
@@ -142,7 +179,8 @@ function renameModulePath(
   const nextFile = relocated.get(file) ?? file;
   const nextTarget = suffix === undefined ? target : relocated.get(target + suffix);
   assert(nextTarget !== undefined, 'A matched relocation has a destination');
-  if (nextTarget === target && (!relative || nextFile === file)) {
+  // A specifier whose two ends stay where they are relative to each other keeps its spelling.
+  if (nextTarget === target && (!relative || path.posix.dirname(nextFile) === path.posix.dirname(file))) {
     return specifier;
   }
   let next = path.posix.relative(path.posix.dirname(nextFile), nextTarget);

@@ -23,4 +23,5 @@ export const gitTransport = {
   gitPark: (payload: Parameters<PreloadBridge['gitPark']>[0]) => command('park', payload),
   gitUnpark: (payload: Parameters<PreloadBridge['gitUnpark']>[0]) => command('unpark', payload),
   gitPublish: (payload: Parameters<PreloadBridge['gitPublish']>[0]) => command('publish', payload),
+  gitRestoreFile: (payload: Parameters<PreloadBridge['gitRestoreFile']>[0]) => command('restoreFile', payload),
 };

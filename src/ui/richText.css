@@ -233,7 +233,35 @@
 }
 .html-content img {
   max-width: 100%;
+  /* A photograph never takes the whole editor: the words around it stay in view. */
+  max-height: 360px;
   height: auto;
+  object-fit: contain;
+}
+/* A body's image still being found shimmers; one no project file answers to is a filled box holding its alt text. */
+.html-content img[data-stacki-image] {
+  display: inline-block;
+  min-width: 160px;
+  min-height: 90px;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-dim);
+  font-size: 12px;
+  vertical-align: bottom;
+}
+.html-content img[data-stacki-image='loading'] {
+  animation: html-image-loading 1.2s ease-in-out infinite alternate;
+}
+@keyframes html-image-loading {
+  to {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .html-content img[data-stacki-image='loading'] {
+    animation: none;
+  }
 }
 .html-content table {
   border-collapse: separate;
@@ -276,6 +304,11 @@
   scrollbar-gutter: stable;
   padding: 6px 4px;
   font-size: 12px;
+}
+.rich-raw-code {
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--bg-input);
 }
 .markdown-source {
   height: 420px;
@@ -335,6 +368,9 @@
 .html-link-apply:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.html-image-bubble {
+  max-width: min(360px, calc(100% - 16px));
 }
 .html-format + .html-source-toggle {
   margin-inline-start: 0;

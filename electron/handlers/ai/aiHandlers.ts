@@ -20,6 +20,8 @@ import type { MainHost } from '../mainHost';
 import type { AppIpc } from '../../lib/ipcSenders';
 import { AgentHost, NEW_CHAT_TITLE, type AgentHostDeps } from './agentHost';
 import { AgentSetup } from './agentSetup';
+import type { ClaudeBillingStore } from './claudeBillingStore';
+import type { ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
 import { findCli } from './agentRegistry';
 import { McpSignIn, type ProjectServer } from './mcpSignIn';
 import { readMcpListing } from '../../content/mcpFiles';
@@ -62,6 +64,8 @@ export interface AiHandlerOptions {
   readonly trackChanges: () => boolean;
   /** The saved "Auto-compact at" percentage: read when an adapter is spawned (so it applies to adapters started afterwards); `set` saves and answers whether it was saved. */
   readonly autoCompact: { readonly get: () => number | undefined; readonly set: (percent: number | undefined) => boolean };
+  /** Who pays for Claude: the person's own choice, sealed on this computer (claudeBillingStore.ts). The subscription unless they chose otherwise. */
+  readonly claudeBilling: ClaudeBillingStore;
   /** Whether a window is visible and not minimized: an agent is only started early for a person who is looking at the app. Absent means yes. */
   readonly isForeground?: () => boolean;
   /** The small preview of a sent image kept in its chat (attachmentThumbnail.ts); absent: sent images keep their name only. */
@@ -104,6 +108,7 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
       snapshots: GIT_SNAPSHOTS,
       environment: buildShellEnv,
       agentEnvironment,
+      claudeBilling: () => options.claudeBilling.current(),
       permit: (agent) => agentSetup().permit(agent),
       sessionSignal: (agent, signal) => agentSetup().sessionSignal(agent, signal),
       now: Date.now,
@@ -137,6 +142,7 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
   let setup: AgentSetup | undefined;
   const agentSetup = (): AgentSetup => {
     setup ??= new AgentSetup({
+      claudeBilling: () => options.claudeBilling.current().kind,
       environment: buildShellEnv,
       agentEnvironment,
       signInCompleted: (agent) => agentHost().noteSignedIn(agent),
@@ -150,6 +156,18 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
     });
     return setup;
   };
+  // Who pays for Claude. Only this channel changes it, and only the person's own request does (an `enable` carries the
+  // confirmation, parsed in shared/ipc/claudeBillingChannel.ts). A change lets every Claude process go, so the next message
+  // starts one in the new environment, and the sign-in is read again.
+  host.ipcMain.handle('ai:billing', (_event, request) => {
+    const before = options.claudeBilling.current();
+    const reply = options.claudeBilling.apply(request);
+    if (reply.ok && billingDiffers(before, options.claudeBilling.current())) {
+      agentHost().billingChanged();
+      agentSetup().billingChanged();
+    }
+    return reply;
+  });
   host.ipcMain.handle('ai:setup', (_event, input) => {
     open(input.projectPath);
     return agentSetup().act(input.agent, input.action);
@@ -456,4 +474,12 @@ export function signInServers(projectRoot: string): readonly ProjectServer[] {
     const ownToken = remote?.headers.some((header) => header.name.toLowerCase() === 'authorization') === true;
     return { name: server.name, kind: remote !== undefined && !ownToken ? 'oauth-capable' : 'other' };
   });
+}
+
+/** Whether a Claude process started under `before` would run under another bill than one started under `after`: another choice, or another key. */
+function billingDiffers(before: ClaudeBilling, after: ClaudeBilling): boolean {
+  if (before.kind === 'api-key' && after.kind === 'api-key') {
+    return before.key !== after.key;
+  }
+  return before.kind !== after.kind;
 }

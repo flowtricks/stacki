@@ -461,6 +461,7 @@ function aiBridge() {
     aiReview: invoke('ai:review'),
     aiSetup: invoke('ai:setup'),
     aiMcpAuth: invoke('ai:mcpAuth'),
+    aiBilling: invoke('ai:billing'),
     onAiMcpAuth: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown): void => callback(data);
       ipcRenderer.on('ai:mcpAuthState', listener);
@@ -628,6 +629,7 @@ function eventBridge() {
     findFiles: invoke('files:find'),
     watchFiles: invoke('files:watch'),
     fileGitStatus: invoke('files:gitStatus'),
+    fileCommittedText: invoke('files:committedText'),
     guardFilesClose: invoke('files:guardClose'),
     allowFilesClose: invoke('files:allowClose'),
     onFilesChanged: (callback: (data: unknown) => void) => {

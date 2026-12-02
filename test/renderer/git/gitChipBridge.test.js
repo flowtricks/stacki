@@ -188,3 +188,39 @@ test('Incoming counts parse bounded integers and distinguish offline from zero',
   });
   assert.throws(() => bridge.readIncomingGitCommits('/project', undefined));
 });
+
+test('Restoring one file validates the request, keeps the missing-file reply and its reference, and reports a transport failure as a value', async () => {
+  const calls = [];
+  const reference = { key: 'git.error.restoreMissing' };
+  global.window = {
+    avb: {
+      gitRestoreFile: async (payload) => {
+        calls.push(payload);
+        return payload.path === 'src/later.astro' ? { ok: false, missing: true, message: 'Added later', messageRef: reference } : { ok: true };
+      },
+    },
+  };
+  assert.deepEqual(await bridge.restoreGitFile('/project', 'HEAD', 'src/pages/index.astro'), { ok: true, value: { ok: true } });
+  assert.deepEqual(await bridge.restoreGitFile('/project', 'a'.repeat(40), 'src/later.astro'), {
+    ok: true,
+    value: { ok: false, missing: true, message: 'Added later', messageRef: reference },
+  });
+  assert.deepEqual(
+    calls.map((call) => call.ref),
+    ['HEAD', 'a'.repeat(40)],
+  );
+  global.window = { avb: { gitRestoreFile: async () => ({ ok: 'yes' }) } };
+  await assert.rejects(bridge.restoreGitFile('/project', 'HEAD', 'src/pages/index.astro'));
+  global.window = {
+    avb: {
+      gitRestoreFile: async () => {
+        throw new Error('Your role (Client) cannot do this in this project.');
+      },
+    },
+  };
+  assert.deepEqual(await bridge.restoreGitFile('/project', 'HEAD', 'src/pages/index.astro'), {
+    ok: false,
+    error: 'Your role (Client) cannot do this in this project.',
+  });
+  assert.throws(() => bridge.restoreGitFile('/project\0bad', 'HEAD', 'src/pages/index.astro'), /NUL/);
+});

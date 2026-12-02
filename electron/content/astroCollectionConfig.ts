@@ -14,6 +14,7 @@ import { CODE_INDENT_UNIT, indentUnitOf, withIndentUnit } from '../../shared/cor
 import { err, type Result } from '../../shared/core/result';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
+import { identifierMention, identifierMentionSource } from '../../shared/page/identifierMention';
 import { createProjectText, writeProjectText } from '../documents/documentWrites';
 import { cmsSourcePath } from '../lib/contentPaths';
 import { configPathOf } from './contentConfig';
@@ -150,13 +151,13 @@ function withImports(source: string): string {
 }
 
 function importNamed(source: string, name: string): boolean {
-  return new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from`).test(source);
+  return new RegExp(`import\\s*\\{[^}]*${identifierMentionSource(name)}[^}]*\\}\\s*from`).test(source);
 }
 
 // The name itself, or `<name>Collection` when the config already uses the name.
 function freeIdentifier(source: string, name: string): string | undefined {
   for (const candidate of [name, `${name}Collection`]) {
-    if (!new RegExp(`\\b${candidate}\\b`).test(source)) {
+    if (!identifierMention(candidate).test(source)) {
       return candidate;
     }
   }

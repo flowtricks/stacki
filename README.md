@@ -155,11 +155,7 @@ Issues and pull requests are welcome. A few notes:
 
 ## Verification and validation
 
-The verification-first planning package is in [`docs/verification/`](./docs/verification/README.md). It records how a change
-is validated against a user journey, how runtime evidence is captured, and how the checks that judge a change
-are kept honest. The two sources behind it are Lauren Tan's [“All Code Is Slop (Except Mine)”](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)
-([transcript](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine.md)) and the Claude Code team's
-[“How the Claude Code team thinks about verification”](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/).
+A lean, nothing-required plan for stronger real-app verification is in [`docs/verification/`](./docs/verification/README.md). It is a proposal; none of it is built and none of it blocks a change.
 
 ## Requirements
 

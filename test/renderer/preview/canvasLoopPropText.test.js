@@ -149,7 +149,7 @@ document.elementFromPoint = (x, y) => {
   return inside.at(-1) ?? undefined;
 };
 
-const { installTextMarks, regions } = loadRenderer('test/helpers/frameTextEntry.js');
+const { installTextMarks, refuseBlockedText, regions } = loadRenderer('test/helpers/frameTextEntry.js');
 const headings = [...document.querySelectorAll('h3')];
 const dates = [...document.querySelectorAll('span')];
 regions.set(
@@ -161,6 +161,7 @@ regions.set(
   dates.map((element) => [element.firstChild]),
 );
 let focus = new Set();
+let copyFocus;
 const posted = [];
 const CATALOG = {
   type: 'avb:text-catalog',
@@ -178,7 +179,7 @@ const redraw = installTextMarks({
   editing: () => undefined,
   editingElement: () => undefined,
   focus: () => focus,
-  focusCopy: () => undefined,
+  focusCopy: () => copyFocus,
   visible: () => true,
   post: (message) => posted.push(message),
 });
@@ -215,4 +216,129 @@ test('hovering the unrelated Card’s title reports nothing', () => {
   focus = new Set();
   move(500, 20);
   assert.equal(posted.at(-1).hover, undefined);
+});
+
+// The regression behind a hovered dashed mark that vanished with nothing in its place: the frame reported the refused hover
+// without the `owner` every text mark carries, the app's parser rejected the whole message, and the page had already dropped
+// the dash. A message the frame posts must be one the app accepts, so the hover is drawn solid with its label.
+test('the refused hover the frame posts is accepted by the app, so the dash gives way to a drawn outline', () => {
+  const { parsePreviewMessage } = loadRenderer('src/features/preview/previewMessages.ts');
+  focus = new Set(['0.2.0']);
+  move(50, 320);
+  const parsed = parsePreviewMessage(posted.at(-1));
+  assert.notEqual(parsed, undefined, 'the app accepts the message');
+  assert.equal(parsed.kind, 'text-marks');
+  assert.deepEqual([parsed.hover.kind, parsed.hover.owner, parsed.hover.label], ['refused', 'component', 'Heading']);
+  move(700, 700);
+  const away = parsePreviewMessage(posted.at(-1));
+  assert.equal(away.hover, undefined, 'the pointer leaving ends the hover, so the dash returns');
+  assert.equal(layer().children.length, 6);
+});
+
+// With one copy of a looped instance selected, only that copy's data-bound text is dashed or hovered: every copy shares the
+// instance's path, so the frame is told the copy's number (as the selection outline is) and filters by it.
+test('one selected copy of the loop marks and hovers its own bound text only, and the mark follows the selection', () => {
+  focus = new Set(['0.2.0']);
+  for (const [copyNumber, top] of [
+    [1, 300],
+    [2, 600],
+    [0, 0],
+  ]) {
+    copyFocus = copyNumber;
+    redraw();
+    const tops = [...layer().children].map((mark) => mark.style.top).sort();
+    assert.deepEqual(tops, [`${top + 10}px`, `${top + 60}px`].sort(), `copy ${copyNumber} alone is dashed`);
+  }
+  copyFocus = 1;
+  move(50, 20);
+  assert.equal(posted.at(-1).hover, undefined, 'the title of another copy is not hovered');
+  move(50, 320);
+  assert.equal(posted.at(-1).hover.y, 310, 'the selected copy’s title is');
+  assert.equal(layer().children.length, 1, 'its dash gives way, the date stays dashed, no other copy is marked');
+  copyFocus = undefined;
+});
+
+// The report that outlived the fix above: a loop's Card picked in the layers panel had every copy's text dashed. A pick there has
+// no clicked copy, so the app sent no copy number, which the frame reads as "every copy", while the outline is drawn on the first.
+// The number the app sends now defaults to the first copy, the outline's own default.
+test('a pick that names no copy (layers panel) dashes the first copy’s text only, as its outline is drawn', () => {
+  const { textFocusCopy, canvasTextFocus } = loadRenderer('shared/properties/canvasTextOverlay.ts');
+  assert.equal(textFocusCopy(undefined), 0, 'no clicked copy means the first, as the outline draws');
+  assert.equal(textFocusCopy(2), 2, 'a clicked copy is kept');
+  assert.throws(() => textFocusCopy(-1));
+  assert.equal(canvasTextFocus(['0.2.0'], textFocusCopy(undefined)).occurrence, 0);
+  move(700, 700); // The pointer from the test before rests on a title: that hover is not what is counted here.
+  focus = new Set(['0.2.0']);
+  copyFocus = undefined;
+  redraw();
+  assert.equal(layer().children.length, 6, 'with no copy named the frame marks every copy: why the app must name one');
+  copyFocus = textFocusCopy(undefined);
+  redraw();
+  assert.deepEqual([...layer().children].map((mark) => mark.style.top).sort(), ['10px', '60px'], 'only the first copy is dashed');
+  copyFocus = undefined;
+});
+
+// The report behind the tests below: the description of a looped Card (`text={lorem.replace(...)}`) was outlined on hover, but a
+// click only selected the Card. Read-only prop text is selected like any prop text; only typing in it is refused.
+const click = (x, y) => window.dispatchEvent(new window.MouseEvent('click', { clientX: x, clientY: y }));
+const clickAndPicked = (x, y) => {
+  move(x, y);
+  click(x, y);
+  return posted.at(-1).picked;
+};
+
+test('one click picks read-only text of the selected copy, and the app draws it as picked', () => {
+  const { parsePreviewMessage } = loadRenderer('src/features/preview/previewMessages.ts');
+  focus = new Set(['0.2.0']);
+  copyFocus = 0;
+  move(700, 700);
+  const picked = clickAndPicked(50, 20);
+  assert.deepEqual([picked?.kind, picked?.y, picked?.scope], ['refused', 10, '0.2.0']);
+  assert.equal(parsePreviewMessage(posted.at(-1)).picked.owner, 'component', 'the app accepts the pick');
+  assert.equal(layer().children.length, 1, 'the picked words are drawn by the app; the date stays dashed');
+  move(700, 700);
+  assert.equal(posted.at(-1).picked?.y, 10, 'the pick stays when the pointer leaves');
+  assert.equal(clickAndPicked(700, 700), undefined, 'a click elsewhere drops it');
+});
+
+test('one click picks read-only text before its instance, or its copy, is the selection', () => {
+  focus = new Set();
+  copyFocus = undefined;
+  move(700, 700);
+  assert.equal(clickAndPicked(50, 20)?.y, 10, 'picked at once, nothing selected yet');
+  focus = new Set(['0.2.0']);
+  copyFocus = 0;
+  redraw();
+  assert.equal(posted.at(-1).picked?.y, 10, 'and kept when the selection arrives');
+  // Another copy while the first is still the selection: the words clicked are picked, not the selected copy's.
+  assert.equal(clickAndPicked(50, 320)?.y, 310);
+  copyFocus = 1;
+  redraw();
+  assert.equal(posted.at(-1).picked?.y, 310);
+  focus = new Set(['0.3']);
+  redraw();
+  assert.equal(posted.at(-1).picked, undefined, 'another selection drops the pick');
+  assert.equal(clickAndPicked(500, 20), undefined, 'words no entry names are not picked');
+  copyFocus = undefined;
+});
+
+test('a double click on an inline tag among read-only words says why, and one beside them says nothing', () => {
+  const paragraph = document.createElement('p');
+  paragraph.innerHTML = 'Lorem <strong>dolor sit</strong> amet';
+  const beside = document.createElement('div');
+  document.body.append(paragraph, beside);
+  regions.set('Card.astro|0.2', [[...paragraph.childNodes]]);
+  const sent = [];
+  const refuse = (target) =>
+    refuseBlockedText(
+      { ...CATALOG, blocked: [{ key: 'prop:n:text:Card.astro|0.2', path: 'Card.astro|0.2', scope: '0.2.0' }] },
+      { target, clientX: 900, clientY: 900, preventDefault() {}, stopImmediatePropagation() {} },
+      (message) => sent.push(message),
+    );
+  refuse(beside);
+  assert.equal(sent.length, 0);
+  refuse(paragraph.querySelector('strong'));
+  assert.deepEqual([sent[0]?.reason, sent[0]?.key], ['source-blocked', 'prop:n:text:Card.astro|0.2']);
+  paragraph.remove();
+  beside.remove();
 });

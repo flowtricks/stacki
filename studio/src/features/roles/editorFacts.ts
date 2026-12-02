@@ -6,8 +6,8 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 import type { ScanComponent } from '../../../vendor/stacki/shared/properties/projectScan';
 import { componentReference } from '../../../vendor/stacki/src/app/model/componentReference';
 import { propSiteReader, type ComponentSource } from '../../../vendor/stacki/src/app/model/canvasPropSites';
-import { resolvePageTexts } from '../../../vendor/stacki/src/app/model/canvasBoundSites';
-import { resolveBoundText, type BoundTextEnvironment } from '../../../vendor/stacki/src/editor/boundText';
+import { loopCombinations, nodesWithLoops, resolvePageTexts } from '../../../vendor/stacki/src/app/model/canvasBoundSites';
+import { expressionInLoops, parseBoundPath, resolveBoundList, resolveBoundText, type BoundTextEnvironment } from '../../../vendor/stacki/src/editor/boundText';
 import { componentSchema } from '../components/componentSchema';
 import { resolveImport } from '../source/imports';
 import { flatten, parsePage } from '../source/source';
@@ -130,11 +130,23 @@ export async function printedLiterals(file: string, source: string, textProp: Co
     keep(text.outcome);
   }
   let followed = 0;
-  for (const node of flatten(model.nodes)) {
+  for (const { node, loops } of nodesWithLoops(model.nodes)) {
     for (const [prop, value] of Object.entries(node.props ?? {})) {
       if (value.type === 'expr' && followed < PROPS_BOUND_MAX && textProp(node.name ?? '', prop) !== undefined) {
         followed += 1;
-        keep(await resolveBoundText(environment, value.value.trim()));
+        const expression = value.value.trim();
+        const root = parseBoundPath(expression)?.root;
+        const own = loops?.filter((loop) => loop.item === root) ?? [];
+        if (loops === undefined || own.length === 0) {
+          keep(await resolveBoundText(environment, expression));
+          continue;
+        }
+        // A prop a loop's copies print from their item (`heading={feature.text}`): every item's string is a word on the page,
+        // the same items the canvas offers (canvasPropText.ts).
+        const counted = await loopCombinations((list) => resolveBoundList(environment, list), loops, PROPS_BOUND_MAX);
+        for (const combination of counted.combinations) {
+          keep(await resolveBoundText(environment, expressionInLoops(expression, combination)));
+        }
       }
     }
   }

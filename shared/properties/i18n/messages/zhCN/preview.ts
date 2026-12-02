@@ -150,6 +150,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': '此文本来自 {file} 中一个可变的变量（let 或 var）：请在该处编辑。',
   'preview.text.source.blocked.notText': '{path} 不是字符串。',
   'preview.text.source.blocked.prop': '此文本来自 prop；请在使用该组件的位置编辑。',
+  'preview.text.source.blocked.shared': '此文本是其他条目也在使用的共享值，因此无法在这里更改；请在 {file} 中编辑。',
   'preview.text.source.blocked.template': '此文本由 {file} 中带表达式的模板构建：请在该处编辑。',
   'preview.text.source.blocked.unreadable': '无法读取数据文件 {file}。',
   'preview.text.source.blocked.unsupported': '{file} 不是此编辑器可以写入的项目脚本或 JSON 文件。',

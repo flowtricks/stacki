@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'Questo HTML contiene markup che non si può modificare in modo visivo. Usa HTML per conservarlo.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { one: '{count} parola', other: '{count} parole' },
+  'ui.htmlImage.address': 'Questo indirizzo immagine non può essere scritto nel testo.',
+  'ui.htmlImage.alt': 'Testo alternativo',
+  'ui.htmlImage.altPlaceholder': 'Descrivi l’immagine',
+  'ui.htmlImage.outside': 'Scegli un’immagine dalla cartella public o src del progetto.',
+  'ui.htmlImage.remove': 'Rimuovi immagine',
+  'ui.htmlImage.replace': 'Sostituisci immagine',
+  'ui.htmlImage.type': 'Questo file non è un’immagine.',
   'ui.htmlLink.address': 'Indirizzo del link',
   'ui.htmlLink.edit': 'Modifica link',
   'ui.htmlLink.open': 'Apri link',

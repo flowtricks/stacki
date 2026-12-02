@@ -132,6 +132,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': 'Het item is aangemaakt, maar {field}: {message}',
   'cmsRemote.pending.slugFailed': 'Het item is aangemaakt, maar de slug niet: {message}',
   'cmsRemote.pending.slugPlaceholder': 'Wordt van de naam gemaakt als je dit leeg laat',
+  'cmsRemote.richText.invalidCode': 'Niet opgeslagen: deze code is geen geldige lijst met rich-textblokken.',
   'cmsRemote.settings.addField': 'Veld toevoegen',
   'cmsRemote.settings.back': 'Terug',
   'cmsRemote.settings.backToItems': 'Terug naar de items',

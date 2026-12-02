@@ -16,6 +16,21 @@ export function keyOff(off: ReadonlySet<EditorPart>, primary: boolean, value: st
   return (value === 'backspace' || value === 'delete') && off.has('delete');
 }
 
+/**
+ * One step of undo or redo, for the keys and for the toolbar's buttons alike. A step an app named (docs/apps.md, "Undo labels")
+ * says which one went: a string reports as a notice. A refusal (an admin's step, for a client) reports as the error it is.
+ */
+export function stepHistory(document: SharedDocument, direction: 'undo' | 'redo', report: (error: unknown) => void): void {
+  void document.history
+    .step(direction)
+    .then((label) => {
+      if (label !== undefined) {
+        report(`${direction === 'undo' ? 'Undid' : 'Redid'} ${label}`);
+      }
+    })
+    .catch(report);
+}
+
 export function useEditorKeys(
   document: SharedDocument | undefined,
   selected: string,
@@ -36,16 +51,7 @@ export function useEditorKeys(
         if (readOnlyEditor(getStudioRole().editorOff)) {
           return;
         }
-        const direction = event.shiftKey || value === 'y' ? 'redo' : 'undo';
-        // A step an app named (docs/apps.md, "Undo labels") says which one went: a string reports as a notice.
-        void document.history
-          .step(direction)
-          .then((label) => {
-            if (label !== undefined) {
-              report(`${direction === 'undo' ? 'Undid' : 'Redid'} ${label}`);
-            }
-          })
-          .catch(report);
+        stepHistory(document, event.shiftKey || value === 'y' ? 'redo' : 'undo', report);
         return;
       }
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable=true], .cm-editor')) {

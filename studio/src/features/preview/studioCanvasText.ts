@@ -1,6 +1,12 @@
 import type { Translator } from '../../../vendor/stacki/src/lib/i18n/localeContext';
 import { canvasContentEdits } from '../../../vendor/stacki/src/app/model/canvasTextContent';
-import { canvasBoundEdits } from '../../../vendor/stacki/src/app/model/canvasBoundText';
+import {
+  boundListCounter,
+  boundPropReader,
+  canvasBoundEdits,
+  type BoundTextHost,
+  type BoundTextWords,
+} from '../../../vendor/stacki/src/app/model/canvasBoundText';
 import { canvasPropEdits, type ComponentSource } from '../../../vendor/stacki/src/app/model/canvasPropText';
 import { canvasTextFormatter } from '../../../vendor/stacki/src/app/model/canvasTextFormat';
 import { isCanvasPage } from '../../../vendor/stacki/shared/properties/defaultsCanvas';
@@ -14,6 +20,9 @@ import { pathFor } from '../project/previewSelection';
 import { request, type Component } from '../project/projectClient';
 import { record, string } from '../../shared/validation';
 import { inlineContentEdit, setAttributes } from '../settings/settingsEdits';
+
+// Data beside the page is Desktop's to write: Studio follows and writes the page's own frontmatter only.
+const PAGE_ONLY: BoundTextHost = { readModule: async () => undefined, readFile: async () => undefined };
 
 // Studio's files are project-relative; the prop finder resolves imports against
 // a project root, so both are read under this one stand-in.
@@ -39,6 +48,11 @@ export function studioCanvasText(
       throw new Error('Text was not changed. Check your editing access or selection lock.');
     }
   };
+  const words: BoundTextWords = {
+    saved: (path, saved) => translate('preview.text.source.saved', { path, file: saved }),
+    undo: translate('preview.text.source.undo'),
+    sourceChanged: translate('preview.text.sourceChanged'),
+  };
   const pathOf = (id: string) => (isCanvasPage(file) ? '' : file + '|') + pathFor(id);
   return {
     file,
@@ -48,15 +62,7 @@ export function studioCanvasText(
     loadContent: async (canvas) => [
       ...(context.content === 'page' ? [] : await canvasContentEdits(canvas, translate('shell.canvasText.sharedContent'))),
       // The page's own frontmatter data: a data module beside the page is Desktop's to write.
-      ...(await canvasBoundEdits(
-        canvas,
-        { readModule: async () => undefined, readFile: async () => undefined },
-        {
-          saved: (path, file) => translate('preview.text.source.saved', { path, file }),
-          undo: translate('preview.text.source.undo'),
-          sourceChanged: translate('preview.text.sourceChanged'),
-        },
-      )),
+      ...(await canvasBoundEdits(canvas, PAGE_ONLY, words)),
       ...(await canvasPropEdits(canvas, {
         label: translate('shell.canvasText.componentText'),
         projectPath: ROOT,
@@ -68,6 +74,9 @@ export function studioCanvasText(
         read: readComponent,
         // A prop typed on the canvas is written as the props panel writes it.
         setProp: (id: string, prop: string, value: Attr) => replace(setAttributes(source, id, { [prop]: value })),
+        // A prop bound to the page's own frontmatter data, a loop's items included, is written there.
+        bound: boundPropReader(canvas, PAGE_ONLY, words),
+        boundList: boundListCounter(canvas, PAGE_ONLY),
       })),
     ],
     pathFor: pathOf,

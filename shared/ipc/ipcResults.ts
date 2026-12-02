@@ -5,6 +5,7 @@ import type { DictationStatus, DownloadOutcome } from '../properties/voice/dicta
 import type { ClassUsageReply } from '../properties/classUsage';
 import type { PendingStyleMove, StyleMoveResolution } from '../properties/styleMoveJournal';
 import type { AiResults } from './aiChat';
+import type { ClaudeBillingReply } from './claudeBillingChannel';
 import type { AgentResults } from './projectAgentChannels';
 import type { CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';
@@ -168,6 +169,7 @@ export type WirePageEdit =
 
 // DesignSessionResults: Design mode (experimental), docs/design-mode/REMOVE.md.
 export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, DesignSessionResults {
+  readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
   readonly 'project:createDefaultsCanvas': { readonly file: string };
   readonly 'project:removeDefaultsCanvas': undefined;

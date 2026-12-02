@@ -17,15 +17,22 @@ import { commitEditableInPlace } from '../../ui/commitInPlace';
 // keystroke. Outside changes (undo, a different node) are applied only while
 // it isn't focused.
 
-const esc = (text: string | undefined) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeText = (text: string | undefined) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // `data-expr` is what the chip WRITES; `data-full` is what it MEANS. They are
 // the same for an ordinary chip, and differ for one reached through a `?`:
 // `featured?.data.title` is drawn as `featured` · "?" · `.data.title`, and that
 // last chip writes `.data.title` while standing for `featured.data.title`. The
 // picker needs the second one to know which value is the current one.
-const chipHtml = (path: string, full?: string) =>
-  `<span class="expr-chip" contenteditable="false" data-expr="${esc(path)}"${full && full !== path ? ` data-full="${esc(full)}"` : ''}>${esc(path)}</span>`;
+// Built as a node and serialized by the browser, so a path keeps its quotes:
+// `post.data["campus-name"]` is written into the attribute whole.
+function chipHtml(path: string, full?: string): string {
+  const chip = chipNode(document, path);
+  if (full && full !== path) {
+    chip.setAttribute('data-full', full);
+  }
+  return chip.outerHTML;
+}
 
 // The same chip as a node, for putting into the field at a range.
 function chipNode(document: Document, path: string): HTMLElement {
@@ -48,7 +55,7 @@ const partsToHtml = (parts: readonly Part[] | undefined): string => {
     .map((part) => {
       if (part.expr === undefined) {
         afterQuestion = last !== undefined && part.text === '?';
-        return esc(part.text);
+        return escapeText(part.text);
       }
       const full = afterQuestion && part.expr.startsWith('.') ? last + part.expr : part.expr;
       last = full;

@@ -131,6 +131,7 @@ export const messages = {
   'cmsRemote.pending.fieldFailed': '항목은 만들어졌지만 {field}: {message}',
   'cmsRemote.pending.slugFailed': '항목은 만들어졌지만 슬러그: {message}',
   'cmsRemote.pending.slugPlaceholder': '비워 두면 이름으로 만들어집니다',
+  'cmsRemote.richText.invalidCode': '저장되지 않음: 이 코드는 올바른 서식 있는 텍스트 블록 목록이 아닙니다.',
   'cmsRemote.settings.addField': '필드 추가',
   'cmsRemote.settings.back': '뒤로',
   'cmsRemote.settings.backToItems': '항목으로 돌아가기',

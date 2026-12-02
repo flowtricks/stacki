@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 
 // Files looked at, how deep, and how large one may be before it is skipped.
 const STRUCTURE_LIMITS = { filesMax: 400, depthMax: 6, fileBytesMax: 512 * 1024 } as const;
@@ -111,7 +112,7 @@ function bracketed(text: string, start: number): string | undefined {
 // A helper's own definition: from its line to the next line indented as far as
 // it is (the next statement beside it), at most HELPER_CHARS_MAX.
 function helperNames(text: string, helper: string): string[] {
-  const definition = new RegExp(`^([ \\t]*)(?:export\\s+)?(?:const|let|function)\\s+${helper}\\b`, 'm').exec(text);
+  const definition = new RegExp(`^([ \\t]*)(?:export\\s+)?(?:const|let|function)\\s+${identifierMentionSource(helper)}`, 'm').exec(text);
   if (!definition) {
     return [];
   }

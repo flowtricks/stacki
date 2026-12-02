@@ -150,6 +150,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'يأتي هذا النص من متغيّر قابل للتغيير (let أو var) في {file}: عدّله هناك.',
   'preview.text.source.blocked.notText': '{path} ليس نصًا.',
   'preview.text.source.blocked.prop': 'يأتي هذا النص من prop؛ عدّله حيث يُستخدم المكوّن.',
+  'preview.text.source.blocked.shared': 'هذا النص قيمة مشتركة تستخدمها عناصر أخرى أيضًا، لذلك لا يمكن تغييره من هنا: عدّله في {file}.',
   'preview.text.source.blocked.template': 'يُبنى هذا النص من قالب يحتوي تعبيرات في {file}: عدّله هناك.',
   'preview.text.source.blocked.unreadable': 'تعذّرت قراءة ملف البيانات {file}.',
   'preview.text.source.blocked.unsupported': '{file} ليس سكربت مشروع أو ملف JSON يستطيع هذا المحرر الكتابة فيه.',

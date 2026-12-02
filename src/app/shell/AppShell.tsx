@@ -49,8 +49,9 @@ import { usePreviewPrewarm } from '../../features/palette/previewTiles';
 import AssetsPanel from '../../features/assets/AssetsPanel';
 import TerminalDock from '../../features/terminal/TerminalDock';
 import { cleanError, cleanErrorKeepingReference } from '../../lib/cleanError';
-import { translateErrorText, translateReference } from '../../lib/i18n/translateErrorText';
+import { translateErrorText } from '../../lib/i18n/translateErrorText';
 import { historyFileLabel } from '../../features/history/historyModel';
+import { discardFileChanges, restoreFileFromCommit, type RestoreFileHost } from '../../features/git/restoreFileFlow';
 import { PlayIcon, RefreshIcon, ExternalIcon, ChevronLeftIcon, ElementComponentIcon, TerminalIcon } from '../../ui/Icons';
 import { openAppSettings } from '../settings/LazySettings';
 import { AssetPickOverlay } from '../../ui/AssetPickOverlay';
@@ -60,9 +61,12 @@ import { useDelayedTooltip } from '../../ui/delayedTooltip';
 import FittedTooltip from '../../ui/FittedTooltip';
 import { type LeftTab } from '../appTypes';
 import type { CodeReveal, SourceRange } from '../../features/code/codePanelModel';
-import { openExternalURL, restoreProjectFile, restoreProjectVersion } from '../../ipc/appBridge';
+import { openExternalURL, restoreProjectVersion } from '../../ipc/appBridge';
 import { PhonePreviewButton } from '../../features/preview/phone/PhonePreviewMenu';
 import type { ReactNode } from 'react';
+import { parseExplorerPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
+import { FileChangePanelPortal } from '../../features/files/FileChangePanel';
+import { useFileChanges } from '../../features/files/useFileChanges';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { CmsPanel, VariablesPanel, CodePanel, SelectorsPanel, ProjectSettingsPanel, preloadPanels } from '../appPanels';
 import { canvasPageOf, findEditorNodeById } from '../../editor/pageState';
@@ -989,34 +993,54 @@ export function CmsTab({ app }: { readonly app: ShellView }) {
   );
 }
 
+/** The Code panel's editor, in its rail tab and in the Files tab for the file the canvas has open (DesktopFiles.tsx). */
 export function CodeTab({ app }: { readonly app: ShellView }) {
   const page = app.currentPage;
   const state = app.pageState;
   // The page's `<style>` blocks draw CSS chips; the markup around them is left as it is.
   const codeChips = useCodeChips('markup');
   const intelligence = useCodeIntel(app.project.path, app.openRel);
+  // The lines changed since the last commit, as the Files editor marks them. CodePanel draws its file as `astro` text
+  // in the default indentation, so the committed text is shown the same way before it is compared.
+  const changedFile = projectFileOf(app.openRel);
+  const changes = useFileChanges(app.project.path, changedFile, { language: 'astro', indentation: undefined });
   const aiAvailable = useAiAvailable();
   const translate = useTranslate();
   if (!page || page.kind === 'route' || !state) {
     return undefined;
   }
   return (
-    <CodePanel
-      source={state.source}
-      relativePath={app.openRel ?? page.name}
-      model={app.model}
-      selectedId={app.selectedId}
-      revealRange={revealedCode(app.codeReveal, app.selectedId, state.source)}
-      onChange={app.onCodeChange}
-      onSelect={app.setSelectedId}
-      onOpenComponent={(name, id) => {
-        void app.openComponent(name, app.pathFor(id)).catch(app.reportFailure);
-      }}
-      extensions={[codeChips.extension ?? [], intelligence]}
-      overlay={codeChips.overlay}
-      onAddToChat={aiAvailable ? (request) => addCodeToChat(app, request, translate) : undefined}
-    />
+    <>
+      <CodePanel
+        source={state.source}
+        relativePath={app.openRel ?? page.name}
+        model={app.model}
+        selectedId={app.selectedId}
+        revealRange={revealedCode(app.codeReveal, app.selectedId, state.source)}
+        onChange={app.onCodeChange}
+        onSelect={app.setSelectedId}
+        onOpenComponent={(name, id) => {
+          void app.openComponent(name, app.pathFor(id)).catch(app.reportFailure);
+        }}
+        extensions={[codeChips.extension ?? [], intelligence, changes.extension]}
+        overlay={codeChips.overlay}
+        onAddToChat={aiAvailable ? (request) => addCodeToChat(app, request, translate) : undefined}
+      />
+      {changedFile === undefined ? undefined : <FileChangePanelPortal bridge={changes} path={changedFile} />}
+    </>
   );
+}
+
+// The open file as a path of the project's Files, or undefined for one outside it, whose relative path comes back
+// absolute (lib/projectPath.ts) and which git's markers cannot speak for.
+function projectFileOf(relative: string | undefined): ExplorerPath | undefined {
+  if (relative === undefined || relative === '') {
+    return undefined;
+  }
+  if (relative.startsWith('/') || /^[A-Za-z]:\//.test(relative)) {
+    return undefined;
+  }
+  return parseExplorerPath(relative);
 }
 
 // The code a refusal pointed at, while it still applies: its element is the one
@@ -1053,6 +1077,7 @@ export function HistoryTab({ app }: { readonly app: ShellView }) {
 function HistoryGitControls({ app }: { readonly app: ShellView }) {
   const { session, shortcut } = useDesktopGitControls();
   const changes = useGitChangesHost(app);
+  const translate = useTranslate();
   return (
     <GitChip
       key={app.project.path}
@@ -1062,34 +1087,38 @@ function HistoryGitControls({ app }: { readonly app: ShellView }) {
       pullShortcut={shortcut}
       changesSignal={changes.changesSignal}
       onOpenFile={changes.onOpenFile}
+      onDiscardFile={(path) => {
+        // Discarding reports its own failures.
+        void discardFileChanges(restoreHost(app, translate), { path });
+      }}
     />
   );
 }
 
 export async function restoreHistoryFile(app: ShellView, commit: HistoryCommit, file: HistoryCommitFile, translate: Translator): Promise<void> {
-  const confirmed = await confirmDialog({
-    title: translate('shell.restore.fileTitle', { name: historyFileLabel(file, translate) }),
-    body: translate('shell.restore.fileBody', { subject: commit.subject }),
-    confirmLabel: translate('shell.restore.fileConfirm'),
-  });
-  if (!confirmed) {
+  if (!commit.hash) {
+    app.showToast(translateErrorText('History commit has no hash', translate), 'error');
     return;
   }
-  try {
-    if (!commit.hash) {
-      throw new Error('History commit has no hash');
-    }
-    const restored = await restoreProjectFile(app.project.path, commit.hash, file.path);
-    if (restored.missing) {
-      app.showToast(translateReference(restored.message ?? translate('shell.restore.fileMissing'), restored.messageRef, translate), 'error');
-      return;
-    }
-    await app.refreshGit();
-    await app.reloadFromDisk();
-    app.showToast(translate('shell.restore.fileDone', { name: historyFileLabel(file, translate) }), 'success');
-  } catch (error: unknown) {
-    app.showToast(translateErrorText(cleanErrorKeepingReference(error), translate), 'error');
-  }
+  await restoreFileFromCommit(restoreHost(app, translate), {
+    commit: { hash: commit.hash, subject: commit.subject },
+    path: file.path,
+    name: historyFileLabel(file, translate),
+    undo: 'undoable',
+  });
+}
+
+/** What the shared restore flow (features/git/restoreFileFlow.ts) needs from the window: git and the open files read again once a file is back. */
+function restoreHost(app: ShellView, translate: Translator): RestoreFileHost {
+  return {
+    projectPath: app.project.path,
+    translate,
+    showToast: app.showToast,
+    refresh: async () => {
+      await app.refreshGit();
+      await app.reloadFromDisk();
+    },
+  };
 }
 
 export async function restoreHistoryProject(app: ShellView, commit: HistoryCommit, translate: Translator): Promise<void> {

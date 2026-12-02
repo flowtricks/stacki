@@ -8,13 +8,14 @@ import { useGitSession, type GitHost } from './useGitSession';
 
 type Props = GitHost & Omit<ComponentProps<typeof GitChip>, 'session'>;
 
-export default function GitPanelControls({ incoming, withBranchChange, pullShortcut, ...host }: Props) {
+export default function GitPanelControls({ incoming, withBranchChange, pullShortcut, onDiscardFile, ...host }: Props) {
   const session = useGitSession(host);
   return (
     <>
       <GitChip
         session={session}
         pullShortcut={pullShortcut}
+        {...(onDiscardFile === undefined ? {} : { onDiscardFile })}
         {...(incoming === undefined ? {} : { incoming })}
         {...(withBranchChange === undefined ? {} : { withBranchChange })}
       />

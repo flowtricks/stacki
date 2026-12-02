@@ -9593,6 +9593,49 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .git-panel-controls button.git-change:focus-visible {
   background: var(--bg-hover);
 }
+.git-change-item {
+  display: flex;
+  align-items: center;
+}
+.git-panel-controls .git-change-item > .git-change {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+/* Discard sits at the row's end and shows on hover and focus for a pointer, always for a finger, which has no hover to
+   find it with. Its fill is the row's: no border, as everywhere in the panel. */
+.git-change-discard {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 0;
+}
+.git-change-item:hover .git-change-discard,
+.git-change-discard:focus-visible {
+  opacity: 1;
+}
+.git-change-discard:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+@media (pointer: coarse), (hover: none) {
+  .git-change-discard {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+  }
+  .git-panel-controls .git-change-item > .git-change {
+    min-height: 44px;
+    height: auto;
+  }
+}
 .git-change-icon {
   display: flex;
   flex: none;
@@ -9896,6 +9939,15 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 }
 .history-diff-code {
   padding-inline-end: 16px;
+}
+/* The words that changed inside an edited line (ui/DiffCode.tsx): a stronger fill of the line's own colour. */
+.history-diff-line.added .history-diff-word {
+  background: rgba(48, 193, 88, 0.3);
+  border-radius: 2px;
+}
+.history-diff-line.deleted .history-diff-word {
+  background: rgba(255, 69, 58, 0.3);
+  border-radius: 2px;
 }
 
 /* Branch rows keep their actions visible. Hover-revealed icons meant that
@@ -10944,42 +10996,7 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   flex-shrink: 0;
 }
 
-/* The reminder to commit (features/git/GitChipView.tsx). "Commit to" shares its row with the interval's clock, which
-   stays at the end, centred on the heading's lines however long the branch name wraps. */
-.git-commit-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.git-commit-heading > .git-commit-destination {
-  min-width: 0;
-}
-/* The clock is the app's dropdown with only its icon showing: the label stays in the DOM, the chevron goes, and the
-   menu keeps its usual rows without the repeated clock. */
-.git-commit-reminder-interval.dd-trigger {
-  flex: none;
-  width: auto;
-  height: 22px;
-  padding: 0 4px;
-  background: transparent;
-  color: var(--text-dim);
-}
-.git-commit-reminder-interval.dd-trigger:hover,
-.git-commit-reminder-interval.dd-trigger:focus-visible {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.git-commit-reminder-interval.is-off {
-  color: var(--text-faint);
-  opacity: 0.6;
-}
-.git-commit-reminder-interval .dd-label,
-.git-commit-reminder-interval .dd-chevron,
-.git-commit-reminder-menu .dd-icon {
-  display: none;
-}
-/* The line once due: an accent dot and the sentence the branch chip shows. The sentence has a column of its own that
+/* The reminder to commit (features/git/GitChipView.tsx). The line once due: an accent dot and the sentence the branch chip shows. The sentence has a column of its own that
    never outgrows the panel: it wraps under itself, never under the dot, and a word too long for the column breaks
    rather than sticking out. At the panel's narrowest, every language fits in two lines (commitReminderChromium.test.js). */
 .git-commit-reminder {

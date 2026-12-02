@@ -5,7 +5,7 @@
 //
 // A file that is the one open on the canvas is not edited here: the page editor already writes it (single writer),
 // so the host passes that editor in (`liveEditor`) and it is shown in this frame instead.
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Extension } from '@codemirror/state';
 import { FILE_EXPLORER_LIMITS, baseName, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
@@ -17,6 +17,8 @@ import { sourceCandidates } from '../../ui/AssetThumb';
 import { codeIndentStyleFor } from '../../ui/codeIndentStyle';
 import { explorerErrorText } from './filesActions';
 import { allowClose, guardClose, onCloseRequested } from './filesBridge';
+import { FileChangePanelPortal } from './FileChangePanel';
+import { useFileChanges } from './useFileChanges';
 import { closeEditor, noteEditorDirty, registerEditorSettler, settleOpenEditor, type Settled } from './fileEditorControl';
 import type { FilesToastKind } from './filesHost';
 import { gitMarksOf, updateFilesView, useFilesView } from './filesState';
@@ -116,14 +118,14 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
       </EditorHead>
       <div className="files-editor-body">
         {load.kind === 'text' && text !== undefined && (
-          <CodeEditor
+          <TextEditor
             key={path}
-            language={editorLanguageFor(name)}
-            {...(codeIndentStyleFor(path) === 'spaces' ? { indentation: 'spaces' as const } : {})}
-            stickyHeaders={false}
-            extensions={props.codeExtensions}
-            value={text.session.draft}
-            onChange={(draft: string) => document.edit(draft)}
+            projectPath={projectPath}
+            path={path}
+            name={name}
+            draft={text.session.draft}
+            codeExtensions={props.codeExtensions}
+            onEdit={(draft) => document.edit(draft)}
           />
         )}
         {load.kind === 'other' && load.content.kind === 'media' && (
@@ -153,6 +155,37 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
         )}
       </div>
     </div>
+  );
+}
+
+// One file's text editor with its change markers, mounted again for each file (keyed by path), so the markers'
+// bridge belongs to exactly one editor and never carries one file's committed text into another's.
+function TextEditor(props: {
+  readonly projectPath: string;
+  readonly path: ExplorerPath;
+  readonly name: string;
+  readonly draft: string;
+  readonly codeExtensions: Extension | undefined;
+  readonly onEdit: (draft: string) => void;
+}) {
+  const { projectPath, path, codeExtensions } = props;
+  const language = editorLanguageFor(props.name);
+  const indentation = codeIndentStyleFor(path) === 'spaces' ? ('spaces' as const) : undefined;
+  const changes = useFileChanges(projectPath, path, { language, indentation });
+  // Read when the editor is made, as CodeEditor reads every extension.
+  const extensions = useMemo(() => [codeExtensions ?? [], changes.extension], [codeExtensions, changes]);
+  return (
+    <>
+      <CodeEditor
+        language={language}
+        {...(indentation === undefined ? {} : { indentation })}
+        stickyHeaders={false}
+        extensions={extensions}
+        value={props.draft}
+        onChange={props.onEdit}
+      />
+      <FileChangePanelPortal bridge={changes} path={path} />
+    </>
   );
 }
 

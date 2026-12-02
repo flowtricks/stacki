@@ -8,9 +8,17 @@ interface Command {
   /** The step's name when an app named it (docs/apps.md, "Undo labels"); shown when it is undone or redone. */
   label?: string;
 }
+/** Which steps the person could take now. */
+export interface HistoryAvailability {
+  readonly undo: boolean;
+  readonly redo: boolean;
+}
 export class EditorHistory {
   private readonly past: Command[] = [];
   private readonly future: Command[] = [];
+  private readonly listeners = new Set<() => void>();
+  // One object per state, so a component reading it re-renders only when the answer changes.
+  private available: HistoryAvailability = { undo: false, redo: false };
   private restoring = false;
   private last = 0;
   constructor(
@@ -43,6 +51,40 @@ export class EditorHistory {
     }
     this.future.length = 0;
     this.last = Date.now();
+    this.announce();
+  }
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  /** What Undo and Redo would do now, for their buttons. Stable between changes, so it is safe to read on every render. */
+  availability(): HistoryAvailability {
+    return this.available;
+  }
+  /**
+   * Whether `direction` has a step to take and this role may take it: the same refusal `step` makes, known before it is asked for,
+   * so a button is disabled instead of failing. A client never takes an admin's step back.
+   */
+  canStep(direction: 'undo' | 'redo'): boolean {
+    const next = (direction === 'undo' ? this.past : this.future).at(-1);
+    if (next === undefined || this.restoring) {
+      return false;
+    }
+    return getEditorRole() !== 'client' || next.role === 'client';
+  }
+  /** Recomputes the answer, and tells the buttons when it changed. The role changing is one of the reasons it can. */
+  announce() {
+    const undo = this.canStep('undo');
+    const redo = this.canStep('redo');
+    if (undo === this.available.undo && redo === this.available.redo) {
+      return;
+    }
+    this.available = { undo, redo };
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
   /** The newest step, so an edit can tell whether it made one. */
   newest(): object | undefined {
@@ -76,6 +118,7 @@ export class EditorHistory {
       throw new Error('Switch to Admin to undo or redo Admin changes.');
     }
     this.restoring = true;
+    this.announce();
     try {
       await command[direction]();
       to.push(command);
@@ -85,6 +128,7 @@ export class EditorHistory {
       throw error;
     } finally {
       this.restoring = false;
+      this.announce();
     }
   }
 }

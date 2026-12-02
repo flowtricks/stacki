@@ -18,6 +18,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { parseLoopHead, loopSourcePath } from '../../shared/page/loopSource';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 import { encodeYamlScalar, findYamlValue, isYamlQuote, lineAt, type YamlQuote } from './boundTextYaml';
 
 export const BOUND_TEXT_LIMITS = {
@@ -63,6 +64,7 @@ export const BOUND_TEXT_BLOCKS = [
   'not-text',
   'prop',
   'runtime',
+  'shared',
   'template',
   'unreadable',
   'unsupported',
@@ -205,7 +207,7 @@ export function expressionInLoops(expression: string, loops: readonly BoundTextL
 }
 
 /** The loop a `map` node's head names: its item, and the list as a path. Undefined when the head is code the walk cannot follow. */
-export function boundLoopOf(head: string): { readonly item: string; readonly list: string } | undefined {
+export function boundLoopOf(head: string): { readonly item: string; readonly list: string; readonly exact: boolean } | undefined {
   const parsed = parseLoopHead(head);
   if (parsed === undefined) {
     return undefined;
@@ -214,7 +216,8 @@ export function boundLoopOf(head: string): { readonly item: string; readonly lis
   if (source === undefined || source.kind !== 'list') {
     return undefined;
   }
-  return { item: parsed.item, list: source.path };
+  // `exact`: the loop reads the list as written, so copy N is item N. A filter, sort or slice keeps each item's words but not their place.
+  return { item: parsed.item, list: source.path, exact: parsed.source.trim() === source.path };
 }
 
 /** The string literal `expression` reads, or why it cannot be written back. */
@@ -496,7 +499,7 @@ async function lookupInModule(context: Context, unit: Unit, name: string, steps:
   if (destructured?.kind === 'value') {
     return evaluate(context, unit, destructured.init, [{ kind: 'key', name: destructured.key }, ...steps], want);
   }
-  if (new RegExp(`\\{[^}]*\\b${name}\\b[^}]*\\}\\s*=\\s*Astro\\.props`).test(unit.code) || name === 'Astro') {
+  if (new RegExp(`\\{[^}]*${identifierMentionSource(name)}[^}]*\\}\\s*=\\s*Astro\\.props`).test(unit.code) || name === 'Astro') {
     return blocked('prop', unit.file, `${name} is a prop this file receives.`);
   }
   return blocked('runtime', unit.file, `${name} is not a constant this file writes out.`);
@@ -582,7 +585,8 @@ async function exportList(
     if (local === undefined) {
       continue;
     }
-    const aliased = after !== undefined && new RegExp(`\\b${text(unit, local)}\\s+as\\s+${text(unit, after)}\\b`).test(spelled);
+    const aliased =
+      after !== undefined && new RegExp(`${identifierMentionSource(text(unit, local))}\\s+as\\s+${identifierMentionSource(text(unit, after))}`).test(spelled);
     const exportedName = aliased && after !== undefined ? text(unit, after) : text(unit, local);
     if (exportedName !== name) {
       continue;

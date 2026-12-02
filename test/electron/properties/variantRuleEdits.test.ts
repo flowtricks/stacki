@@ -708,3 +708,16 @@ test('setRuleDescriptions: each option gets its own words in one write', () => {
   });
   assert.equal(output, replaced(BUTTON, [[CLOSE_LABEL_LINE, '      /** Closes the dialog. */\n      label?: string;']]));
 });
+
+test('renameOption: a comparison between a self-closing script and a later one is renamed too', () => {
+  const frontmatter = [
+    'type Props =',
+    '  | { variant?: "main"; label?: never }',
+    '  | { variant: "link"; label?: string };',
+    'const { variant = "main", label } = Astro.props;',
+  ].join('\n');
+  const template = '<script is:inline src="/a.js" />\n{variant === "main" && <b />}\n<script>init();</script>\n';
+  const source = `---\n${frontmatter}\n---\n${template}`;
+  const output = edited(source, { kind: 'renameOption', controller: 'variant', from: 'main', to: 'primary' });
+  assert.ok(output.endsWith(template.replace('"main"', '"primary"')), output);
+});

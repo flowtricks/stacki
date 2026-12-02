@@ -20,12 +20,24 @@
 // which needs a subscription). CLAUDE_CONFIG_DIR only moves the CLI's folder; the sign-in found there is checked
 // like any other.
 //
+// The one exception, chosen by the person: API billing. When they turned it on in the app (confirmed, with their own
+// key; electron/handlers/ai/claudeBillingStore.ts), the process gets `ANTHROPIC_API_KEY` in its environment and only
+// that: every other route above stays closed, and the flag settings leave that one variable out so they do not
+// blank it. The key is never in an argument or a settings value (a command line is visible to other programs).
+// Nothing else opens it: the same variable arriving from the shell or the app's environment is still removed.
+//
 // What neither half can close, because it outranks the command line: managed (organisation) settings. The status
 // check refuses a key, token or cloud provider they put in effect; a custom API address they set is not reported.
 import os from 'node:os';
 import type { AgentId } from '../../shared/properties/ai/agentIds';
+import type { ClaudeApiKey } from '../../shared/properties/ai/claudeApiKey';
 
 type Environment = Readonly<Record<string, string | undefined>>;
+
+/** What a Claude process is started with: no key at all for the subscription, the person's own key when they chose to pay per use. */
+export type ClaudeBilling = { readonly kind: 'subscription' } | { readonly kind: 'api-key'; readonly key: ClaudeApiKey };
+
+export const SUBSCRIPTION_BILLING: ClaudeBilling = { kind: 'subscription' };
 
 /**
  * Variables that choose another kind of billing, or send requests (and the sign-in) somewhere else. Why the API
@@ -65,6 +77,15 @@ export const CLAUDE_SUBSCRIPTION_SETTINGS: { readonly apiKeyHelper: ''; readonly
   env: { ...Object.fromEntries(CLAUDE_BLOCKED_VARIABLES.map((name) => [name, ''])), [PROFILE_FOLDER_VARIABLE]: os.devNull },
 };
 
+/** The one variable API billing sets, which the settings of a session on API billing leave out. */
+export const CLAUDE_API_KEY_VARIABLE = 'ANTHROPIC_API_KEY';
+
+/** The settings of a session the person put on API billing: the same routes closed, except the key variable. */
+export const CLAUDE_API_KEY_SETTINGS: { readonly apiKeyHelper: ''; readonly env: Readonly<Record<string, string>> } = {
+  apiKeyHelper: '',
+  env: Object.fromEntries(Object.entries(CLAUDE_SUBSCRIPTION_SETTINGS.env).filter(([name]) => name !== CLAUDE_API_KEY_VARIABLE)),
+};
+
 /** `--settings` for a Claude command, with `more` settings of the command's own in the same argument. */
 export function claudeSettingsArguments(more: Readonly<Record<string, unknown>> = {}): readonly string[] {
   return ['--settings', JSON.stringify({ ...more, ...CLAUDE_SUBSCRIPTION_SETTINGS })];
@@ -80,6 +101,18 @@ export function claudeSubscriptionEnvironment(agent: AgentId, environment: Envir
 }
 
 /**
+ * `environment` for a Claude process of the person's chosen billing: unchanged for the subscription, and with their
+ * key as the one added variable for API billing. Other agents never get it. Apply it to what `claudeSubscriptionEnvironment`
+ * returned, never to the raw environment: that is what keeps a variable of the same name from elsewhere out.
+ */
+export function claudeBillingEnvironment(agent: AgentId, environment: Environment, billing: ClaudeBilling): Environment {
+  if (agent !== 'claude' || billing.kind === 'subscription') {
+    return environment;
+  }
+  return { ...environment, [CLAUDE_API_KEY_VARIABLE]: billing.key };
+}
+
+/**
  * The messages of Claude's own that the adapter is asked to pass on as `_claude/sdkMessage`: what each turn says it
  * signs in with, and the plan's usage limits (shared/properties/ai/claudeBilling.ts reads them).
  */
@@ -90,7 +123,14 @@ const RAW_MESSAGES = [{ type: 'system', subtype: 'init' }, { type: 'rate_limit_e
  * settings above, the messages above, and `allow`, the permission rules the session has besides the person's own
  * (permission lists merge with their files', so nothing of theirs is replaced).
  */
-export function claudeSessionMeta(agent: AgentId, allow: readonly string[]): { readonly _meta?: Readonly<Record<string, unknown>> } {
-  const settings = { ...CLAUDE_SUBSCRIPTION_SETTINGS, ...(allow.length === 0 ? {} : { permissions: { allow } }) };
+export function claudeSessionMeta(
+  agent: AgentId,
+  allow: readonly string[],
+  billing: ClaudeBilling = SUBSCRIPTION_BILLING,
+): { readonly _meta?: Readonly<Record<string, unknown>> } {
+  const settings = {
+    ...(billing.kind === 'api-key' ? CLAUDE_API_KEY_SETTINGS : CLAUDE_SUBSCRIPTION_SETTINGS),
+    ...(allow.length === 0 ? {} : { permissions: { allow } }),
+  };
   return agent === 'claude' ? { _meta: { claudeCode: { options: { settings }, emitRawSDKMessages: RAW_MESSAGES } } } : {};
 }

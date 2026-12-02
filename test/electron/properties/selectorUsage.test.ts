@@ -451,3 +451,13 @@ test('every selector of a locked stylesheet is kept, in any shape, and unlocking
   assert.equal(verdictOf(unlocked, '.ghost-one').kind, 'unused', 'a selector nothing uses is unused again');
   assert.equal(verdictOf(unlocked, '.text').kind, 'used');
 });
+
+test('a self-closing script hides none of the template after it', async () => {
+  const files = {
+    'src/styles/global.css': '.stray { a: b }\n',
+    'src/lib/cms.ts': "export const posts = await fetch('https://cms.example.com');\n",
+    'src/pages/blog.astro':
+      '---\nimport { posts } from \'../lib/cms\';\n---\n<script is:inline src="/a.js" />\n<article set:html={posts} />\n<script>init();</script>\n',
+  };
+  assert.equal(verdictOf(await report(project(files)), '.stray').kind, 'unknown', 'the inserted outside HTML is still seen');
+});

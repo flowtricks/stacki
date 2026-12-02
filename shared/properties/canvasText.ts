@@ -2,6 +2,21 @@
 import { digest, list, pathText, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 
+/**
+ * Which copy of a loop a text belongs to. The copies are the outermost elements carrying `path` (the loop's component instance,
+ * or the element that prints the item), in document order, and `of` is how many the editor expects. Words repeated by two items
+ * (two cards titled "Global") cannot tell the copies apart, but their position can: copy `index` is item `index`. A frame that
+ * counts another number of copies (a copy hidden by a condition) cannot trust the position and matches by words instead.
+ */
+export interface CanvasTextCopy {
+  readonly path: string;
+  readonly index: number;
+  readonly of: number;
+}
+
+/** Copies one loop's texts are told apart by. */
+export const CANVAS_COPIES_MAX = 1_000;
+
 export interface CanvasTextTarget {
   readonly kind: 'element' | 'component';
   readonly key: string;
@@ -45,6 +60,8 @@ export interface CanvasTextTarget {
   readonly breaks?: CanvasTextBreaks;
   /** With `breaks: 'rich'`: the page path of the component instance whose blocks the editor edits as rich text. */
   readonly richRoot?: string;
+  /** The loop copy these words belong to, when they are told apart by position and not by their words. */
+  readonly copy?: CanvasTextCopy;
 }
 
 /** What the canvas `+` makes of the block the caret is in; the host's menu sends it, the frame applies it. */
@@ -143,6 +160,8 @@ export interface CanvasTextBlocked {
   readonly path: string;
   /** For prop text of a component instance: the page instance it belongs to, so the frame marks it while that instance is selected. */
   readonly scope?: string;
+  /** The loop copy the refusal is of: another copy of the same text may be editable. */
+  readonly copy?: CanvasTextCopy;
 }
 
 /** The words of one text, in a save that changes several at once. */
@@ -275,7 +294,12 @@ function parseBoxes(input: unknown): readonly string[] {
 function parseBlocked(input: unknown): readonly CanvasTextBlocked[] {
   const blocked = list((entry) => {
     const data = record(entry);
-    return { key: pathText(data['key']), path: pathText(data['path']), ...(data['scope'] === undefined ? {} : { scope: pathText(data['scope']) }) };
+    return {
+      key: pathText(data['key']),
+      path: pathText(data['path']),
+      ...(data['scope'] === undefined ? {} : { scope: pathText(data['scope']) }),
+      ...(data['copy'] === undefined ? {} : { copy: parseCopy(data['copy']) }),
+    };
   })(input);
   if (blocked.length > CANVAS_BLOCKED_LIMIT) {
     throw new Error('Too many blocked canvas texts');
@@ -311,7 +335,20 @@ function parseTarget(input: unknown): CanvasTextTarget {
     ...(data['literal'] === undefined ? {} : { literal: parseLiteral(data['literal']) }),
     ...(data['breaks'] === undefined ? {} : { breaks: parseBreaks(data['breaks']) }),
     ...(data['richRoot'] === undefined ? {} : { richRoot: pathText(data['richRoot']) }),
+    ...(data['copy'] === undefined ? {} : { copy: parseCopy(data['copy']) }),
   };
+}
+
+function parseCopy(input: unknown): CanvasTextCopy {
+  const data = record(input);
+  const { index, of } = data;
+  if (typeof index !== 'number' || typeof of !== 'number' || !Number.isSafeInteger(index) || !Number.isSafeInteger(of)) {
+    throw new Error('Expected a loop copy position');
+  }
+  if (of < 1 || of > CANVAS_COPIES_MAX || index < 0 || index >= of) {
+    throw new Error('Loop copy position out of range');
+  }
+  return { path: pathText(data['path']), index, of };
 }
 
 function parseBreaks(input: unknown): CanvasTextBreaks {

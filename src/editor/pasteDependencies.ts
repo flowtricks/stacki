@@ -42,6 +42,7 @@ import { LIMITS } from '../../shared/core/limits';
 import type { ImportDecl } from '../../shared/page/pageNode';
 import { readModuleScope, type JsAnalysis } from '../../shared/engine/jsScope';
 import { renamedFrontmatter } from '../../shared/engine/variableRename';
+import { identifierMentionSource } from '../../shared/page/identifierMention';
 import { readStatements, type FrontmatterStatement } from './extractFrontmatter';
 import { parseDestructures } from './dataSource';
 import { identifiersIn, namesUsedIn } from './frontmatterMove';
@@ -640,5 +641,5 @@ export function placeholderFor(name: string, code: string): string {
 }
 
 function declaredByText(code: string, name: string): boolean {
-  return new RegExp(`\\b(const|let|var|function|class)\\s+[^;=]*\\b${name.replace(/\$/g, '\\$')}\\b`).test(code);
+  return new RegExp(`\\b(const|let|var|function|class)\\s+[^;=]*${identifierMentionSource(name)}`).test(code);
 }

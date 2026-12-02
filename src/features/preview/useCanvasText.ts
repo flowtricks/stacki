@@ -26,6 +26,7 @@ import {
   canvasTextFocus,
   parseCanvasTextOverlay,
   parseCanvasTextSelection,
+  textFocusCopy,
   type CanvasTextBox,
   type CanvasTextSelection,
   type CanvasTextSelectionRange,
@@ -115,7 +116,7 @@ export function useCanvasText(options: Options): void {
 // frequent, and rebuilding the catalog would reread every component.
 function startCanvasFocus(current: RefObject<Options>, focus: string, occurrence: number | undefined) {
   const paths = focus === '' ? [] : focus.split('\n');
-  const message = canvasTextFocus(paths.slice(0, CANVAS_FOCUS_PATHS_MAX), occurrence);
+  const message = canvasTextFocus(paths.slice(0, CANVAS_FOCUS_PATHS_MAX), textFocusCopy(occurrence));
   const send = () => current.current?.post(message);
   send();
   return current.current?.subscribeLoad(send);
@@ -504,6 +505,7 @@ async function publishCanvasTextSession(
                 key: plan.target.key,
                 path: plan.target.path,
                 ...(plan.target.scope === undefined ? {} : { scope: plan.target.scope }),
+                ...(plan.target.copy === undefined ? {} : { copy: plan.target.copy }),
               })),
             }),
       },
@@ -727,6 +729,7 @@ const BLOCKED_KEYS: Readonly<Record<BoundTextBlockReason, MessageKey>> = {
   'not-text': 'preview.text.source.blocked.notText',
   prop: 'preview.text.source.blocked.prop',
   runtime: 'preview.text.source.blocked.computed',
+  shared: 'preview.text.source.blocked.shared',
   template: 'preview.text.source.blocked.template',
   unreadable: 'preview.text.source.blocked.unreadable',
   unsupported: 'preview.text.source.blocked.unsupported',

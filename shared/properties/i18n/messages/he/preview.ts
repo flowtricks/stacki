@@ -150,6 +150,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'הטקסט הזה מגיע ממשתנה שיכול להשתנות (let או var) ב-{file}: יש לערוך אותו שם.',
   'preview.text.source.blocked.notText': '{path} אינו מחרוזת.',
   'preview.text.source.blocked.prop': 'הטקסט הזה מגיע מ-prop; יש לערוך אותו במקום שבו הרכיב בשימוש.',
+  'preview.text.source.blocked.shared': 'הטקסט הזה הוא ערך משותף שגם פריטים אחרים משתמשים בו, ולכן לא משנים אותו מכאן: יש לערוך אותו ב-{file}.',
   'preview.text.source.blocked.template': 'הטקסט הזה נבנה מתבנית עם ביטויים ב-{file}: יש לערוך אותו שם.',
   'preview.text.source.blocked.unreadable': 'לא ניתן לקרוא את קובץ הנתונים {file}.',
   'preview.text.source.blocked.unsupported': '{file} אינו סקריפט של הפרויקט או קובץ JSON שהעורך הזה יכול לכתוב.',

@@ -19,7 +19,15 @@ const WORKER_ANSWERED = [
   '/studio/api/cms-connections',
   '/studio/api/media-connections',
 ];
-const CONTAINER_READS = ['/studio/api/project', '/studio/api/assets', '/studio/api/apps/files/notes/index.html', '/studio/sync', '/', '/studio/preview.js'];
+const CONTAINER_READS = [
+  '/studio/api/project',
+  '/studio/api/assets',
+  '/studio/api/apps/files/notes/index.html',
+  '/studio/sync',
+  '/',
+  '/studio/preview.js',
+  '/studio/chunks/chunk-ABC123.js',
+];
 
 test('without a verified session nothing reaches the container or a Worker-answered route', { timeout: WORKER_RUNTIME_LIMITS.testFileMs }, async (context) => {
   const runtime = await startWorkerRuntime();

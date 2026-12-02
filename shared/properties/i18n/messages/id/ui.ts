@@ -58,6 +58,13 @@ export const messages = {
   'ui.htmlField.restricted': 'HTML ini memuat markup yang tidak dapat disunting secara visual. Gunakan HTML agar tetap terjaga.',
   'ui.htmlField.video': 'Video', // same
   'ui.htmlField.words': { other: '{count} kata' },
+  'ui.htmlImage.address': 'Alamat gambar ini tidak dapat ditulis ke dalam teks.',
+  'ui.htmlImage.alt': 'Teks alternatif',
+  'ui.htmlImage.altPlaceholder': 'Jelaskan gambarnya',
+  'ui.htmlImage.outside': 'Pilih gambar dari folder public atau src proyek.',
+  'ui.htmlImage.remove': 'Hapus gambar',
+  'ui.htmlImage.replace': 'Ganti gambar',
+  'ui.htmlImage.type': 'File itu bukan gambar.',
   'ui.htmlLink.address': 'Alamat tautan',
   'ui.htmlLink.edit': 'Sunting tautan',
   'ui.htmlLink.open': 'Buka tautan',

@@ -20,6 +20,7 @@ import type { RoleView } from '../../../vendor/stacki/shared/properties/projectR
 import { requestRole } from '../roles/serverAccess';
 import { assertMergeResolutions } from '../roles/writeRules';
 import { gitWorkspaceRun } from './gitWorkspaceObjects';
+import { restoreGitWorkspaceFile } from './gitWorkspaceRestoreFile';
 import { record } from '../../shared/validation';
 import { ReferencedError, errorWire } from '../../shared/referencedError';
 import { described } from '../../../vendor/stacki/shared/properties/i18n/messageRef';
@@ -114,6 +115,10 @@ async function runGitWorkspaceCommand(
         };
       }
       return applyGitWorkspaceChange(state, rooms, pulled);
+    }
+    case 'restoreFile': {
+      const input = parseIpcPayload('git:restoreFile', data);
+      return restoreGitWorkspaceFile(state, rooms, input, role);
     }
     case 'park':
       return applyGitWorkspaceChange(state, rooms, await parkGitWorkspace(state));

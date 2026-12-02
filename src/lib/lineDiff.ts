@@ -1,13 +1,13 @@
-// The rows of a before/after comparison, for the diff an edit card shows.
+// The rows of a before/after comparison, for the AI panel's edit cards and the Files editor's change markers.
 // Line-based alignment with no size limit. A region small enough for a table
-// (AI_DIFF_LIMITS.cellsMax cells) is aligned by longest common subsequence; a
+// (LINE_DIFF_LIMITS.cellsMax cells) is aligned by longest common subsequence; a
 // bigger one is split at the lines that occur exactly once on each side, kept in
 // order (patience diff), and the stretches between those anchors are aligned the
 // same way. So a large file with real edits is aligned line by line, and only a
 // stretch with no line in common is shown as removed and added, which is exact.
-import { assert } from '../../../shared/core/assert';
+import { assert } from '../../shared/core/assert';
 
-export const AI_DIFF_LIMITS = {
+export const LINE_DIFF_LIMITS = {
   /** Table cells one longest-common-subsequence alignment fills: the work of one step, not the size of a file. */
   cellsMax: 4_000_000,
 } as const satisfies Record<string, number>;
@@ -169,7 +169,7 @@ function expandRegion(region: Region): { readonly work: readonly Work[]; readonl
   if (left.length === 0 || right.length === 0) {
     return { work: changedRows(region), exact: true };
   }
-  if ((left.length + 1) * (right.length + 1) <= AI_DIFF_LIMITS.cellsMax) {
+  if ((left.length + 1) * (right.length + 1) <= LINE_DIFF_LIMITS.cellsMax) {
     return { work: tableRows(region).map((row): Work => ({ kind: 'row', row })), exact: true };
   }
   const anchors = patienceAnchors(left, right);

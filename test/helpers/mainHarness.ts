@@ -111,6 +111,8 @@ function mainHarnessElectron(userData: string, handlers: Map<string, (event: unk
       handle: (channel: string, handler: (event: unknown, input?: unknown) => unknown) => handlers.set(channel, handler),
     },
     protocol: { registerSchemesAsPrivileged: () => undefined },
+    // No operating-system encryption here: Claude billing then stays on the subscription, as it does where secrets cannot be kept.
+    safeStorage: { isEncryptionAvailable: () => false, getSelectedStorageBackend: () => 'basic_text' },
     clipboard: { writeText: () => undefined },
     shell: { trashItem: (file: string) => fs.rmSync(file, { recursive: true, force: true }), showItemInFolder: () => undefined },
   };

@@ -8,6 +8,17 @@ import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { failureOf, type Failure } from '../../lib/cleanError';
 import { parseMergeResult } from './gitBridge';
 
+/** The most changed lines main reports (electron/lib/mainLimits.ts `changedLinesMax`; a test pins that the two agree). */
+export const CHANGED_LINES_MAX = 1_000_000;
+/** Changed lines from main: a nonnegative safe integer within the bound main itself keeps, anything else is refused. */
+function changedLinesCount(input: unknown): number {
+  const lines = count(input);
+  if (lines > CHANGED_LINES_MAX) {
+    throw new Error('Git info: changed lines exceed the limit');
+  }
+  return lines;
+}
+
 const repository = object({
   branch: text,
   branches: list(text),
@@ -19,6 +30,7 @@ const repository = object({
   trunk: optional(text),
   defaultBranch: optional(text),
   dirtyFiles: optional(list(pathText)),
+  changedLines: optional(changedLinesCount),
   hasUpstream: optional(boolean),
 });
 function fileKind(input: unknown): WireFileKind {
@@ -162,6 +174,23 @@ export function readIncomingGitCommits(projectPath: string, branch: string) {
 export function pullGitBranch(projectPath: string, branch: string) {
   const payload = parseIpcPayload('git:pull', { projectPath, branch });
   return gitRequest(parseMergeResult, () => gitTransport.gitPull(payload));
+}
+function parseRestoreFile(input: unknown): IpcResults['git:restoreFile'] {
+  const value = record(input);
+  const missing = optional(boolean)(value['missing']);
+  const message = optional(text)(value['message']);
+  const messageRef = parseOptionalMessageRef(value['messageRef']);
+  return {
+    ok: boolean(value['ok']),
+    ...(missing === undefined ? {} : { missing }),
+    ...(message === undefined ? {} : { message }),
+    ...(messageRef === undefined ? {} : { messageRef }),
+  };
+}
+/** One file back to how `reference` had it: a commit's hash, or `HEAD` for the last commit (what Discard goes back to). */
+export function restoreGitFile(projectPath: string, reference: string, path: string) {
+  const payload = parseIpcPayload('git:restoreFile', { projectPath, ref: reference, path });
+  return gitRequest(parseRestoreFile, () => gitTransport.gitRestoreFile(payload));
 }
 export function resolveGitMerge(projectPath: string, branch: string, choices: unknown) {
   const payload = parseIpcPayload('git:resolveMerge', { projectPath, branch, choices });

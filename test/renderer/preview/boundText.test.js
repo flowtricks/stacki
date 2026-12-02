@@ -305,8 +305,21 @@ test('each item of a loop over a list literal is its own edit, by the item the w
   assert.equal(applied[0].source, page.replace("'Beta'", "'Second'"));
 });
 
-test('loop items spelled alike are not edited: the canvas could not tell which was meant', async () => {
+test('loop items spelled alike are each edited by their position when the loop reads its list as written', async () => {
   const page = '---\nconst cards = [{ title: "Same" }, { title: "Same" }, { title: "Other" }];\n---\n' + '{cards.map((card) => (<h3>{card.title}</h3>))}';
+  const { result, applied } = await edits(page);
+  const editable = result.filter((edit) => edit.bound.kind === 'source');
+  assert.deepEqual(
+    editable.map((edit) => edit.target.copy.index),
+    [0, 1, 2],
+  );
+  await editable[1].apply('Second');
+  assert.equal(applied[0].source, page.replace('"Same" }, { title: "Same"', '"Same" }, { title: "Second"'), 'copy 2 writes item 2 only');
+});
+
+test('loop items spelled alike are not edited when a filter leaves their position unknown: the canvas could not tell which was meant', async () => {
+  const page =
+    '---\nconst cards = [{ title: "Same" }, { title: "Same" }, { title: "Other" }];\n---\n' + '{cards.filter(Boolean).map((card) => (<h3>{card.title}</h3>))}';
   const { result } = await edits(page);
   assert.deepEqual(
     result.filter((edit) => edit.bound.kind === 'source').map((edit) => edit.target.value),

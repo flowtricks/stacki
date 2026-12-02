@@ -12,6 +12,9 @@ export const messages = {
   'publish.account.deviceCode.intro': '請在 GitHub 上輸入此一次性代碼以連結你的帳號。',
   'publish.account.deviceCode.label': '一次性代碼',
   'publish.account.deviceCode.openFailed': '無法開啟瀏覽器。請前往 github.com/login/device 並輸入代碼。',
+  'publish.account.error.githubNoAnswer': 'GitHub 沒有回應。你的 GitHub CLI 可能已過時，或已在等待輸入。請更新後再試一次。',
+  'publish.account.error.githubOutdated':
+    '你的 GitHub CLI 版本過舊，無法新增另一個帳號。請使用 Homebrew、winget 或你的套件管理工具更新 GitHub CLI，然後再試一次。',
   'publish.account.error.inProgress': '請先完成或取消正在進行的帳號登入。',
   'publish.account.error.providerSignInExpired': '{provider} 登入已過期。請再試一次。',
   'publish.account.error.sessionEnded': '此登入工作階段已結束。請再試一次。',

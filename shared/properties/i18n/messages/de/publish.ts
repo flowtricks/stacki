@@ -12,6 +12,10 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Gib diesen Einmalcode auf GitHub ein, um dein Konto zu verbinden.',
   'publish.account.deviceCode.label': 'Einmalcode',
   'publish.account.deviceCode.openFailed': 'Der Browser konnte nicht geöffnet werden. Öffne github.com/login/device und gib den Code ein.',
+  'publish.account.error.githubNoAnswer':
+    'GitHub hat nicht geantwortet. Deine GitHub CLI ist vielleicht veraltet oder wartet schon auf eine Eingabe. Aktualisiere sie und versuche es erneut.',
+  'publish.account.error.githubOutdated':
+    'Deine GitHub CLI ist zu alt, um ein weiteres Konto hinzuzufügen. Aktualisiere die GitHub CLI mit Homebrew, winget oder deinem Paketmanager und versuche es dann erneut.',
   'publish.account.error.inProgress': 'Schließe die laufende Kontoanmeldung ab oder brich sie ab.',
   'publish.account.error.providerSignInExpired': 'Die Anmeldung bei {provider} ist abgelaufen. Bitte versuche es erneut.',
   'publish.account.error.sessionEnded': 'Diese Anmeldesitzung wurde beendet. Bitte versuche es erneut.',

@@ -265,6 +265,42 @@
   flex: none;
   color: var(--orange);
 }
+/* The panel header's pay-per-use reminder (BillingChip.tsx): a quiet filled chip, one click back to the subscription. */
+.ai-billing-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--orange), var(--bg-panel) 84%);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.ai-billing-chip > svg {
+  flex: none;
+  color: var(--orange);
+}
+.ai-billing-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Settings > AI > Claude billing (ClaudeBillingSetting.tsx): the dropdown and, beside it, the way to forget the key. */
+.ai-billing-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.ai-billing-key {
+  width: 100%;
+}
 /* The sign-in card (SignInCard.tsx): one filled surface for every sign-in state. */
 .ai-signin {
   display: flex;

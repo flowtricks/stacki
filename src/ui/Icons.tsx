@@ -17,6 +17,7 @@ import {
   chevronDown as centralChevronDown,
   chevronLeft as centralChevronLeft,
   chevronRight as centralChevronRight,
+  chevronUp as centralChevronUp,
   clock as centralClock,
   close as centralClose,
   code as centralCode,
@@ -93,6 +94,7 @@ import {
   textSize as centralTextSize,
   toggle as centralToggle,
   trashCanSimple as centralTrashCanSimple,
+  redo as centralRedo,
   undo as centralUndo,
   unlink as centralUnlink,
   upload as centralUpload,
@@ -279,6 +281,8 @@ export const PinIcon = centralIcon(centralPin);
 
 export const ChevronDownIcon = centralIcon(centralChevronDown);
 
+export const ChevronUpIcon = centralIcon(centralChevronUp);
+
 export const PlusIcon = centralIcon(centralAdd);
 
 // Central's clockwise rotate arrow: reload, refresh, rescan and update.
@@ -326,6 +330,8 @@ export const UploadCloudIcon = centralIcon(centralUpload);
 export const BracesIcon = centralIcon(centralBraces);
 
 export const ResetIcon = centralIcon(centralUndo);
+
+export const RedoIcon = centralIcon(centralRedo);
 
 export const DragIcon = centralIcon(centralDrag);
 

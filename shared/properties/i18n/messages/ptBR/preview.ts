@@ -151,6 +151,7 @@ export const messages = {
   'preview.text.source.blocked.mutable': 'Este texto vem de uma variável que pode mudar (let ou var) em {file}: edite-o lá.',
   'preview.text.source.blocked.notText': '{path} não é uma string.',
   'preview.text.source.blocked.prop': 'Este texto vem de uma prop; edite-o onde o componente é usado.',
+  'preview.text.source.blocked.shared': 'Este texto é um valor compartilhado que outros itens também usam, então não é alterado aqui: edite-o em {file}.',
   'preview.text.source.blocked.template': 'Este texto é construído por um template com expressões em {file}: edite-o lá.',
   'preview.text.source.blocked.unreadable': 'Não foi possível ler o arquivo de dados {file}.',
   'preview.text.source.blocked.unsupported': '{file} não é um script do projeto nem um arquivo JSON que este editor possa gravar.',

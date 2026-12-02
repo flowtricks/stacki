@@ -225,7 +225,11 @@ leaves main through `explainGitFailure` (`electron/git/gitFailure.ts`): a locked
 rejected push (never forced), timeout, a missing git or a folder git does not trust becomes a referenced sentence; anything else keeps
 git's words. `git:info` throws, instead of answering "not a repository", when git is missing or refuses the folder's owner.
 `git:status` and `git:info` read `status --porcelain=v1 -z`: paths are unquoted and relative to the project folder, which may sit inside
-a larger repository, and a list over 20,000 files is refused rather than truncated. `git:commit` is scoped to the project folder, treats
+a larger repository, and a list over 20,000 files is refused rather than truncated. `git:info` also carries `changedLines`, the lines added
+plus deleted across the uncommitted work (`git diff --numstat` against HEAD, plus the lines of new text files), for the reminder to commit:
+a safe integer from 0 to 1,000,000 (`MAIN_LIMITS.changedLinesMax`; the renderer refuses more), read only while the worktree is dirty, binary
+files count 0, at most 200 new files and 256 KiB per file / 2 MiB in all are read per refresh (so it is a lower bound past them), and it is
+absent when it could not be counted (Studio reads no line counts) so only the time trigger applies. `git:commit` is scoped to the project folder, treats
 paths literally, takes long lists through a pathspec file, finishes a merge with a plain commit, and refuses to commit during a
 cherry-pick, revert or rebase. `git:checkout`, `git:merge`, `git:pull` and `git:restoreProject` refuse while one of those is unfinished;
 branch names are checked with `git check-ref-format --branch` and refs or names that start with a dash are refused before reaching git.
@@ -2876,6 +2880,37 @@ and an API key a session picks up is only known as its turn starts, so that one 
 a `CLAUDE_CODE_OAUTH_TOKEN` was made by a subscription is taken from its documented meaning. `CLAUDE_CONFIG_DIR` is not
 a billing route; the sign-in in that folder is checked like any other. Codex and the built-in terminal are unchanged.
 
+**Claude billing: the person's own opt-in to an API key** (`ai:billing`; `shared/ipc/claudeBillingChannel.ts`,
+`shared/properties/ai/claudeApiKey.ts`, `handlers/ai/claudeBillingStore.ts`, `lib/claudeSubscriptionOnly.ts`; Desktop only,
+Studio has no such setting and handles no key). The subscription stays the default and the three layers above all hold. The one
+way past them is a choice the person makes in Settings > AI > "Claude billing" (a custom dropdown: "Subscription (default)" or
+"API key (pay per use)"):
+
+- *Requests.* `read`, `disable` (back to the subscription, the key stays saved), `remove` (forget the key) and `enable`. An
+  `enable` must carry `acknowledgement: "billed-per-token"`, which only the confirmation dialog's action button sends; the parser
+  throws without it, so no code path can switch billing on by leaving something out. It carries the newly typed `key`, or none to use
+  the saved one (`no-key` when there is none). Replies are `Result<state, failure>`: state is `subscription` (with `key: none | saved`),
+  `api-key` or `unavailable` (this computer cannot seal secrets); failures are `bad-key`, `no-key`, `unavailable`, `save-failed`, each a
+  toast. The key never crosses back to the renderer.
+- *The key* is parsed at the boundary (`parseClaudeApiKey`: `sk-ant-` then letters, digits, `-`, `_`; 24 to 256 characters; a
+  subscription token `sk-ant-oat` and an admin key `sk-ant-admin` are refused). It is sealed with Electron `safeStorage` in
+  `<userData>/claude-billing.json`, together with the choice, so a plain edit of the file cannot turn billing on; a missing, foreign,
+  oversized or damaged file reads as no key. Without working encryption (and on Linux's `basic_text` backend) no key is kept. Per
+  app, on this computer; never in a project, settings file, log, telemetry or the transcript. stderr the adapter prints is passed
+  through `withoutClaudeApiKeys` before it is kept.
+- *Use.* While `api-key`, a Claude adapter's environment (after `claudeSubscriptionEnvironment` has removed every route, including an
+  `ANTHROPIC_API_KEY` from the shell or the app's environment) gets `ANTHROPIC_API_KEY` alone (`claudeBillingEnvironment`); the session
+  settings (`CLAUDE_API_KEY_SETTINGS`) leave that one variable out so they do not blank it, and hold the key nowhere (a settings value
+  would reach a command line). The key is never an argument, a URL, a message to the adapter or another process; Codex, setup commands,
+  MCP sign-in and installers never get it. The sign-in state is `ready` with `source: "api-key"` without asking the CLI, a running
+  session reporting `ANTHROPIC_API_KEY` is expected, and any other key source still stops the turn. Models are whatever the CLI
+  offers for the key through the usual session options.
+- *Change.* A change that alters who pays (`billingDiffers`) calls `AgentHost.billingChanged` (every Claude process is stopped, one with
+  a turn running too, so a turn is never charged after switching back; the next message resumes the chat) and
+  `AgentSetup.billingChanged` (the sign-in is read again and pushed). The panel header shows the chip "API key: billed per use" while
+  it is on; a click on it is `disable`. Not covered: Codex/OpenAI has no equivalent, and a project's own settings `env` block could
+  still name a different key, because a flag setting cannot name ours without putting it on a command line.
+
 **Sign-in settings from the shell** (`lib/loginShellSettings.ts`; macOS and Linux). An app opened from
 the Dock never runs shell startup files, so the person's shell is run once per app run, as a login and
 interactive shell (`-ilc`, as the terminal behaves), the first time an agent is checked or started:
@@ -2964,8 +2999,9 @@ the task, so the prompt goes to the clipboard.
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
 unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
-uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts` and `lineDiff.ts`
-(shared head and tail are set aside before alignment, so one edit in a long file stays exact). `ChangesCard`
+uncoloured fallback past `highlightCharsMax`). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
+(shared head and tail are set aside before alignment, so one edit in a long file stays exact) and
+`src/ui/diffWords.ts` (the marked words, drawn by `src/ui/DiffCode.tsx`). `ChangesCard`
 shows "N files changed +A −R" with a row per file; the counts come from `ai:diff` for pending files
 (`changeDiffs.ts` asks once per file and remembers the counts after Keep or Undo, because the host keeps
 no text for a settled file). Its Keep, Undo, Keep all and Undo all call the caller's `onReview`, which
@@ -2986,7 +3022,7 @@ it sends one HTTP request per message to the model the server is configured with
 session to steer, queue, compact or fork. What is shared is drawn, not reimplemented: Studio's inventory
 (`studio/scripts/shared-source.json`) vendors Desktop's `Menu`, `LoaderDots`, the chip editor (`ChipPicker`,
 `chipEditor`, `chipTrigger`), the sectioned drag (`useSectionedDrag`), `DiffView` with `diffModel.ts`,
-`lineDiff.ts` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
+`lineDiff.ts`, `diffWords.ts`, `DiffCode.tsx` and the ticker, `StatusChip`, and the stylesheets `composer.css`, `sessions.css`,
 `transcript.css`, `diff.css` and `mentions.css`, so Studio's composer, chat list, diff card and "Worked for
 12s" line carry Desktop's classes. Studio adds only adapters over its own transport and storage: the status
 line's model chip (a `Menu` of the server's models; no effort, mode or context ring, since the model has no
@@ -3598,10 +3634,32 @@ collision, and for `filesystem` the system's error code; never a path or file co
   keeper reads when the app's git read answers (`useGitInfo`), on every `files:changed`, and on window return. Main
   follows the git directory (index and HEAD) and sends `files:changed` with no folders, so a commit or switch made
   anywhere shows at once. The tree never waits for git, and an unchanged answer draws nothing again.
+- **Change markers.** The file editor marks each line changed since the last commit, as VS Code's quick diff does:
+  an orange bar for modified lines, green for added ones, a red wedge where lines were deleted
+  (`features/files/fileChangeMarkers.ts`, read through `features/files/useFileChanges.ts`). The Code panel's editor
+  carries the same markers (`app/shell/AppShell.tsx` `CodeTab`), in its rail tab and in the Files tab, which shows it
+  for the file the canvas has open (single writer). It keeps one editor from page to page, so the committed text held
+  for one file is dropped before the next file's is read; a file outside the project gets no markers. `files:committedText` (`shared/ipc/fileExplorer.ts`, read by
+  `electron/git/gitCommittedText.ts` with `ls-tree` then `cat-file`) answers the text HEAD holds at the path, or `none`
+  for no repository, no commit, a path HEAD does not hold, a folder, link or submodule, a binary file, or one past
+  `textBytesMax`; any other git failure rejects and the editor shows no markers. The renderer reads it when the file
+  opens and whenever git's answer changes, converts it with the editor's own tab view (`codeViewOf`), and compares it
+  with the editor's text line by line (`features/files/fileChanges.ts`, over `src/lib/lineDiff.ts`) a moment after
+  typing stops, so unsaved text is compared too. Clicking a marker opens a panel under the change: the old and new
+  lines with both line numbers and the changed words marked (the `history-diff-*` rows), Revert (an ordinary edit, so
+  Undo takes it back and nothing is saved), next and previous (wrapping), and Close or Escape. Staged changes are
+  compared with HEAD like the rest: there is no staging here.
 - **Git panel's list of changes.** Under the commit box (`ChangesList`, `features/git/CommitFilePicker.tsx`, Desktop
   and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colours and letters
   (`ui/GitStatus.tsx`), deleted files included, at most 200 rows and then a count of the rest. It does not choose what
   a commit takes; the picker still does. Desktop opens a clicked file in the Files panel; Studio's rows only show.
+  Each modified or deleted row has a Discard changes button where the host gives `onDiscardFile` (both do): one
+  confirmation in the app's own dialog (`features/git/restoreFileFlow.ts`, which says it cannot be undone), then
+  `git:restoreFile` with `ref: 'HEAD'`, the last commit. The same flow serves the history's Put it back (a commit's
+  hash). Studio's route (`/studio/api/git/restoreFile`) writes through the rooms under the project coordinator, like any
+  edit, and judges the write by the sender's role: `panel:history` at the route, then the document, code and editing-option
+  rules of a socket edit. A role that writes no code may only go back to the last commit (the project's own published
+  code); an older commit needs `code:edit` or `component:edit`, and the History panel hides Put it back from other roles.
 - **Access.** The panel follows `code:edit` (`src/lib/roleAccess.ts`). Its shortcut is ⌥F. Studio has no Files panel yet.
 
 ## Code intelligence

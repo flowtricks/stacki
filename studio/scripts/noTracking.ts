@@ -177,6 +177,10 @@ function markerFailures(file: TextFile): readonly string[] {
 
 function clientHostFailures(files: readonly TextFile[]): readonly string[] {
   const failures: string[] = [];
+  // The editor is code-split: the language catalogs and other lazy modules live in dist/chunks and run in the browser too.
+  for (const chunk of files.filter((candidate) => candidate.path.startsWith('dist/chunks/'))) {
+    failures.push(...unreviewedHosts(chunk).map((host) => `${chunk.path}: names external host ${host}, which is not in the reviewed allowlist.`));
+  }
   for (const client of CLIENT_FILES) {
     const file = files.find((candidate) => candidate.path === client);
     if (file === undefined) {

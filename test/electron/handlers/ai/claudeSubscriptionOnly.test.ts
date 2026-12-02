@@ -4,6 +4,9 @@
 // claude.ai sign-in with a paid plan, or a token the CLI names as the subscription token. Everything else is signed
 // out. Every message asks again. A running session that reports an API key is stopped and held as signed out with
 // the reason; extra usage past the plan is shown as a warning while it lasts. Codex is left as it was.
+// The one exception is the person's own opt-in to API billing (electron/handlers/ai/claudeBillingStore.ts): then, and
+// only then, the adapter's environment gets the one variable of their key, the session settings leave that variable
+// out, the key is never an argument, a setting or a message to the adapter, and the sign-in is the key (no CLI asked).
 // Methodology: AgentSetup and AgentHost from dist/ with real child processes. `claude` is a /bin/sh script that
 // records each run's arguments and which blocked variables reached it, and answers `auth status` and the token
 // check from marker files with the fields and values Claude Code 2.1.332 was seen to print for made-up credentials
@@ -20,7 +23,16 @@ import { AgentHost } from '#dist/electron/handlers/ai/agentHost.js';
 import { AgentSetup, readClaudeStatus, readClaudeTokenCheck, type SessionPermit, type SessionVerdict } from '#dist/electron/handlers/ai/agentSetup.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 import { PinPictures } from '#dist/electron/handlers/ai/pinPictures.js';
-import { CLAUDE_BLOCKED_VARIABLES, CLAUDE_SUBSCRIPTION_SETTINGS, claudeSubscriptionEnvironment } from '#dist/electron/lib/claudeSubscriptionOnly.js';
+import {
+  CLAUDE_API_KEY_SETTINGS,
+  CLAUDE_BLOCKED_VARIABLES,
+  CLAUDE_SUBSCRIPTION_SETTINGS,
+  claudeBillingEnvironment,
+  claudeSessionMeta,
+  claudeSubscriptionEnvironment,
+  type ClaudeBilling,
+} from '#dist/electron/lib/claudeSubscriptionOnly.js';
+import { parseClaudeApiKey, type ClaudeApiKey } from '#dist/shared/properties/ai/claudeApiKey.js';
 import { toRecord } from '#dist/shared/core/record.js';
 import { parseSetupState, type SetupState } from '#dist/shared/ipc/aiChat.js';
 import { parseClaudeSessionSignal, type ClaudeBillingSignal } from '#dist/shared/properties/ai/claudeBilling.js';
@@ -28,6 +40,13 @@ import { waitFor } from '../../../helpers/waitFor.js';
 
 const posix = { skip: process.platform === 'win32' ? 'the fake CLI is a /bin/sh script' : false };
 const KEY = 'sk-ant-api03-made-up-for-this-test';
+/** The person's own key, as the opt-in holds it: parsed, made up for this test. */
+const OWN_KEY = 'sk-ant-api03-the-persons-own-made-up-key';
+const parsedKey = (): ClaudeApiKey => {
+  const parsed = parseClaudeApiKey(OWN_KEY);
+  assert.ok(parsed.ok);
+  return parsed.value;
+};
 const FAKE_ADAPTER = path.resolve('test/fixtures/ai/fakeAdapter.mjs');
 /** As an app launched from a terminal that sets up every other route would hand it over. */
 const EVERY_ROUTE: Readonly<Record<string, string>> = Object.fromEntries(CLAUDE_BLOCKED_VARIABLES.map((name) => [name, KEY]));
@@ -66,7 +85,8 @@ const TOKENS = {
 
 function world(context: Context) {
   const bin = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-subscription-only-')));
-  context.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+  // A stand-in CLI may still be exiting: removal retries a bounded number of times (docs/release-runbook.md).
+  context.after(() => fs.rmSync(bin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const calls = path.join(bin, 'calls');
   const file = (name: string) => path.join(bin, name);
   // Which blocked variables reached a run, by name: none may.
@@ -109,7 +129,9 @@ function world(context: Context) {
   const clock = { nowMs: 1_000_000 };
   const terminals: Record<string, string | undefined>[] = [];
   const signInExit = { code: 1 };
+  const billing: { kind: 'subscription' | 'api-key' } = { kind: 'subscription' };
   const setup = new AgentSetup({
+    claudeBilling: () => billing.kind,
     environment,
     agentEnvironment: async () => environment(),
     openExternal: () => undefined,
@@ -132,7 +154,7 @@ function world(context: Context) {
     },
   });
   context.after(() => setup.stopAll());
-  return { bin, set, runs: () => lines('calls'), asked: () => lines('asked'), states, setup, clock, terminals, signInExit, environment };
+  return { bin, set, runs: () => lines('calls'), asked: () => lines('asked'), states, setup, clock, terminals, signInExit, environment, billing };
 }
 
 test('only a proven subscription is signed in: each kind of sign-in, as Claude reports it', posix, async (context) => {
@@ -319,6 +341,7 @@ test('the two readers take only the shapes Claude prints', () => {
 
 function hostWorld(context: Context, permit: () => Promise<SessionPermit>, sessionSignal?: (signal: ClaudeBillingSignal) => Promise<SessionVerdict>) {
   const it = world(context);
+  const hostBilling: { current: ClaudeBilling } = { current: { kind: 'subscription' } };
   const root = fs.mkdtempSync(path.join(it.bin, 'project-'));
   const store = new ChatStore(path.join(it.bin, 'user', 'ai'));
   store.trust(root);
@@ -335,6 +358,7 @@ function hostWorld(context: Context, permit: () => Promise<SessionPermit>, sessi
       // Even an environment that still held another route would lose it at the spawn.
       agentEnvironment: async () => ({ PATH: process.env['PATH'], HOME: it.bin, ...EVERY_ROUTE }),
       permit,
+      claudeBilling: () => hostBilling.current,
       ...(sessionSignal === undefined ? {} : { sessionSignal: (_agent, signal) => sessionSignal(signal) }),
       now: () => 1_000,
       version: 'test',
@@ -372,7 +396,7 @@ function hostWorld(context: Context, permit: () => Promise<SessionPermit>, sessi
     return record.id;
   };
   const sessions = () => requests.filter((request) => /^session\/(new|resume|load|fork)$/.test(request.method));
-  return { ...it, root, store, make, chat, environments, requests, sessions };
+  return { ...it, root, store, make, chat, environments, requests, sessions, hostBilling };
 }
 
 test('no permit, no Claude process: an unproven or unchecked sign-in starts nothing', posix, async (context) => {
@@ -451,4 +475,97 @@ test('what a running session says reaches the setup, and a turn it refuses is ca
       assert.equal(cancels(), 1, 'only the person’s own stop');
     }
   }
+});
+
+test('API billing: the key is the one added variable, never an argument or a setting, and only the chosen billing adds it', () => {
+  const key = parsedKey();
+  const arrived = { PATH: '/bin', ANTHROPIC_API_KEY: 'sk-ant-from-the-shell-never-used', CLAUDE_CODE_USE_BEDROCK: '1' };
+  const stripped = claudeSubscriptionEnvironment('claude', arrived);
+  assert.equal(stripped['ANTHROPIC_API_KEY'], undefined, 'a key from the environment is still removed');
+  // The subscription adds nothing, whatever the environment held.
+  assert.deepEqual(claudeBillingEnvironment('claude', stripped, { kind: 'subscription' }), stripped);
+  const billed = claudeBillingEnvironment('claude', stripped, { kind: 'api-key', key });
+  assert.equal(billed['ANTHROPIC_API_KEY'], OWN_KEY);
+  assert.equal(billed['CLAUDE_CODE_USE_BEDROCK'], undefined, 'every other route stays closed');
+  assert.equal(billed['ANTHROPIC_CONFIG_DIR'], os.devNull);
+  assert.deepEqual(
+    Object.keys(billed).filter((name) => !(name in stripped)),
+    ['ANTHROPIC_API_KEY'],
+  );
+  // Codex never gets a key.
+  assert.deepEqual(claudeBillingEnvironment('codex', arrived, { kind: 'api-key', key }), arrived);
+  // The session settings leave the key variable out (so they do not blank it) and hold the key nowhere.
+  assert.equal('ANTHROPIC_API_KEY' in CLAUDE_API_KEY_SETTINGS.env, false);
+  assert.equal(CLAUDE_API_KEY_SETTINGS.apiKeyHelper, '');
+  assert.equal(CLAUDE_API_KEY_SETTINGS.env['ANTHROPIC_BASE_URL'], '', 'a gateway address stays blanked');
+  assert.equal('ANTHROPIC_API_KEY' in CLAUDE_SUBSCRIPTION_SETTINGS.env, true, 'the subscription still blanks it');
+  const meta = claudeSessionMeta('claude', ['Read(/x)'], { kind: 'api-key', key });
+  assert.equal(JSON.stringify(meta).includes(OWN_KEY), false, 'the key is not in what the adapter is asked');
+  assert.deepEqual(claudeSessionMeta('claude', [], { kind: 'subscription' }), claudeSessionMeta('claude', []));
+  assert.equal(JSON.stringify(claudeSessionMeta('claude', [])).includes('"ANTHROPIC_API_KEY":""'), true);
+  assert.deepEqual(claudeSessionMeta('codex', [], { kind: 'api-key', key }), {});
+});
+
+test(
+  'API billing: the adapter gets the key in its environment only, never in arguments or what it is sent; the subscription never does',
+  posix,
+  async (context) => {
+    const it = hostWorld(context, async () => 'allowed');
+    it.hostBilling.current = { kind: 'api-key', key: parsedKey() };
+    const host = it.make();
+    const started = await host.prompt(it.root, it.chat(), 'hello', []);
+    assert.ok(started.ok, JSON.stringify(started));
+    await waitFor({ what: 'the session', read: () => it.sessions().length, until: (count) => count >= 1 });
+    assert.ok(it.environments.length >= 1);
+    for (const environment of it.environments) {
+      assert.equal(environment['ANTHROPIC_API_KEY'], OWN_KEY);
+      assert.deepEqual(
+        CLAUDE_BLOCKED_VARIABLES.filter((name) => name in environment && name !== 'ANTHROPIC_API_KEY'),
+        [],
+        'no other route reaches it',
+      );
+      assert.equal(Object.values(environment).filter((value) => value === KEY).length, 0, 'the environment’s own key was dropped');
+    }
+    // Everything the host wrote to the adapter: the key appears nowhere in it.
+    assert.equal(JSON.stringify(it.requests).includes(OWN_KEY), false);
+    for (const request of it.sessions()) {
+      assert.deepEqual(request.params['_meta'], {
+        claudeCode: {
+          options: { settings: { ...CLAUDE_API_KEY_SETTINGS, permissions: { allow: [new PinPictures(path.join(it.bin, 'user')).readRule(it.root)] } } },
+          emitRawSDKMessages: [{ type: 'system', subtype: 'init' }, { type: 'rate_limit_event' }],
+        },
+      });
+    }
+    // Switching back lets the process go; the next one has no key at all, though the shell still holds one.
+    const before = it.environments.length;
+    it.hostBilling.current = { kind: 'subscription' };
+    host.billingChanged();
+    const again = await host.prompt(it.root, it.chat(), 'hello again', []);
+    assert.ok(again.ok, JSON.stringify(again));
+    await waitFor({ what: 'a new process', read: () => it.environments.length, until: (count) => count > before });
+    assert.equal(it.environments[before]?.['ANTHROPIC_API_KEY'], undefined);
+  },
+);
+
+test('API billing: the sign-in is the key, a check starts no CLI, and only that key may be reported by a running session', posix, async (context) => {
+  const it = world(context);
+  it.set('signed-out');
+  assert.equal(await it.setup.permit('claude'), 'sign-in', 'the subscription is the default');
+  const before = it.runs().length;
+  it.billing.kind = 'api-key';
+  it.setup.billingChanged();
+  assert.equal(await it.setup.permit('claude'), 'allowed');
+  assert.deepEqual(it.states.at(-1), { agent: 'claude', step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'api-key' } });
+  assert.equal(it.runs().length, before, 'no CLI was asked');
+  const own = { kind: 'key-source', source: 'ANTHROPIC_API_KEY' } as const;
+  assert.equal(await it.setup.sessionSignal('claude', own), 'continue');
+  // A key from any other place is still stopped, as is the same key when the person is on the subscription.
+  assert.equal(await it.setup.sessionSignal('claude', { kind: 'key-source', source: 'apiKeyHelper' }), 'stop');
+  assert.deepEqual(it.states.at(-1), { agent: 'claude', step: 'signed-out', reason: 'billed' });
+  it.billing.kind = 'subscription';
+  it.setup.billingChanged();
+  assert.equal(await it.setup.sessionSignal('claude', own), 'stop');
+  // Back on the subscription Claude is asked again, in the background. The test must outlive that run's write to the log,
+  // or the write lands while the folder is being removed (ENOTEMPTY on Linux).
+  await waitFor({ what: 'the check back on the subscription', read: () => it.runs().length, until: (count) => count > before });
 });

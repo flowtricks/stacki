@@ -1,7 +1,7 @@
 // Goal: switching tabs keeps editing connected; genuine inactivity releases saved sessions.
 // Method: run the real draft editor, hold a sync request, and observe socket close events.
 import assert from 'node:assert/strict';
-import { chromium, type Page, type WebSocket } from 'playwright';
+import { chromium, type Page, type Request, type WebSocket } from 'playwright';
 
 const browser = await chromium.launch({
   executablePath:
@@ -15,6 +15,15 @@ page.on('websocket', (socket) => {
   sockets.add(socket);
   socket.on('close', () => sockets.delete(socket));
 });
+// An open event stream is an in-flight request to the container, so it keeps the container awake like a socket.
+const streams = new Set<Request>();
+page.on('request', (request) => {
+  if (request.url().includes('/studio/api/astro-events')) {
+    streams.add(request);
+  }
+});
+page.on('requestfailed', (request) => streams.delete(request));
+page.on('requestfinished', (request) => streams.delete(request));
 let release = () => {};
 try {
   await page.clock.install();
@@ -32,6 +41,7 @@ try {
   });
   await ready(page);
   assert.ok(sockets.size >= 2, 'the real document and preview sockets are connected');
+  assert.equal(streams.size, 1, 'the project change stream is open');
   for (let attempt = 0; attempt < 100 && !syncStarted; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -55,8 +65,12 @@ try {
   await visibility(page, 'hidden');
   await page.clock.fastForward('05:20');
   await page.getByRole('button', { name: 'Resume editing' }).waitFor();
-  await released(page, sockets);
-  console.log('Tab switching stays connected; idle saved sessions pause; pending work is protected.');
+  await released(page, sockets, streams);
+  await page.getByRole('button', { name: 'Resume editing' }).click();
+  await ready(page);
+  await until(() => streams.size === 1);
+  assert.equal(streams.size, 1, 'resuming reopens the project change stream');
+  console.log('Tab switching stays connected; idle saved sessions pause and release every stream; pending work is protected.');
 } finally {
   release();
   await browser.close();
@@ -75,10 +89,15 @@ async function visibility(page: Page, state: 'hidden' | 'visible') {
   }, state);
 }
 
-async function released(page: Page, sockets: ReadonlySet<WebSocket>) {
+async function released(page: Page, sockets: ReadonlySet<WebSocket>, streams: ReadonlySet<Request>) {
   assert.equal(await page.locator('iframe').count(), 0, 'paused previews are unloaded');
-  for (let attempt = 0; attempt < 100 && sockets.size > 0; attempt++) {
+  await until(() => sockets.size === 0 && streams.size === 0);
+  assert.equal(sockets.size, 0, 'all proxied sockets close so the container can sleep');
+  assert.equal(streams.size, 0, 'the project change stream closes so the container can sleep');
+}
+
+async function until(done: () => boolean) {
+  for (let attempt = 0; attempt < 100 && !done(); attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  assert.equal(sockets.size, 0, 'all proxied sockets close so the container can sleep');
 }

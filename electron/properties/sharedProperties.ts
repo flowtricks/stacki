@@ -448,7 +448,7 @@ function renameRestReads(source: string, rename: { readonly from: string; readon
   const offset = document.end;
   for (const rest of rests) {
     const escaped = rest.replace(/[$]/g, '\\$');
-    for (const match of template.matchAll(new RegExp(`(?<![\\w$.])${escaped}\\b(\\s*\\.\\s*([\\w$]+)|\\s*\\[)?`, 'g'))) {
+    for (const match of template.matchAll(new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])(\\s*\\.\\s*([\\w$]+)|\\s*\\[)?`, 'g'))) {
       const access = match[1];
       const key = match[2];
       const before = template.slice(Math.max(0, match.index - 3), match.index);

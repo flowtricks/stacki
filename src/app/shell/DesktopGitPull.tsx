@@ -10,7 +10,7 @@ import type { ComponentCanvasControl } from '../../features/preview/componentCan
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import { commitReminderDuration } from '../../features/git/useGitSession';
+import { commitReminderText } from '../../features/git/useGitSession';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { canRailTab } from '../../lib/roleAccess';
 import { windowHeld } from '../../ui/busyLock';
@@ -196,11 +196,7 @@ export function useCommitReminderText(): string | undefined {
   if (git === undefined || git.access === 'denied') {
     return undefined;
   }
-  const { reminder } = git.session;
-  if (reminder.state.kind === 'quiet') {
-    return undefined;
-  }
-  return translate('git.reminder.chip', { duration: commitReminderDuration(reminder.nowMs - reminder.state.sinceMs, format) });
+  return commitReminderText(git.session.reminder, translate, format);
 }
 
 /** The title bar's button: absent without something to pull, or where pulling is refused. */

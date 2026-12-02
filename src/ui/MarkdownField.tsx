@@ -5,8 +5,12 @@
 // whole body as it is written.
 import { useMemo, useRef } from 'react';
 import { assert } from '../../shared/core/assert';
-import CodeEditor from './CodeEditor';
+import { useAssetEntries } from './AssetField';
+import { sourceCandidates } from './AssetThumb';
 import HtmlField from './HtmlField';
+import type { RichImages } from './HtmlImages';
+import RawCodeView from './RawCodeView';
+import { imageEntryOf, imageResolver } from './richTextImages';
 import { markdownHTML, parseMarkdown, type MarkdownReadOptions } from './markdownBlocks';
 import { markdownFromHTML } from './markdownWrite';
 
@@ -15,10 +19,33 @@ interface Props {
   readonly label?: string | undefined;
   /** `gfm` shows tables and task list items (the Instructions panel); the CMS reads CommonMark. */
   readonly extensions?: MarkdownReadOptions['extensions'] | undefined;
+  /**
+   * The project the body is a file of, and its folder in it: images are then shown, chosen and written relative to
+   * that folder. Absent for Markdown that is no project file, which holds no new images.
+   */
+  readonly project?: { readonly path: string; readonly folder: string } | undefined;
   readonly onChange: (value: string) => void;
 }
 
-export default function MarkdownField({ value, label, extensions = 'commonmark', onChange }: Props) {
+export default function MarkdownField(props: Props) {
+  return props.project === undefined ? <MarkdownEditor {...props} images={undefined} /> : <ProjectMarkdownEditor {...props} project={props.project} />;
+}
+
+function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Props['project']> }) {
+  const { path, folder } = props.project;
+  const entries = useAssetEntries(path);
+  const images = useMemo<RichImages>(
+    () => ({
+      folder,
+      resolve: imageResolver(folder, entries, (entry) => sourceCandidates(entry.abs)[0]),
+      relOf: (address) => imageEntryOf(address, folder, entries)?.rel ?? '',
+    }),
+    [folder, entries],
+  );
+  return <MarkdownEditor {...props} images={images} />;
+}
+
+function MarkdownEditor({ value, label, extensions = 'commonmark', images, onChange }: Props & { readonly images: RichImages | undefined }) {
   const parsed = useMemo(() => parseMarkdown(value, { extensions }), [value, extensions]);
   // The Markdown this field last wrote and the HTML it came from: while the value is
   // still that Markdown, the editor keeps its own HTML, so writing never moves the caret.
@@ -30,13 +57,10 @@ export default function MarkdownField({ value, label, extensions = 'commonmark',
     <HtmlField
       value={html}
       label={label}
+      images={images}
       sourceView={{
         label: 'Markdown', // i18n-ignore: the name of the file format, the same in every language
-        render: () => (
-          <div className="html-source markdown-source">
-            <CodeEditor language="markdown" value={value} onChange={(text: string) => onChange(text)} />
-          </div>
-        ),
+        render: () => <RawCodeView className="html-source markdown-source" language="markdown" value={value} onChange={onChange} />,
       }}
       onChange={(next) => {
         const markdown = markdownFromHTML(next, parsed, document);

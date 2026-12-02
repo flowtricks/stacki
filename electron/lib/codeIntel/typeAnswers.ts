@@ -48,9 +48,12 @@ const PREFERENCES: ts.UserPreferences = {
   quotePreference: 'single',
 };
 
-/** The files that declare what every element or component accepts: HTML, ARIA and Astro's own attributes. */
+/**
+ * The files that declare what every element or component accepts: HTML, ARIA and Astro's own attributes. Newer Astro
+ * releases declare theirs in `@astrojs/runtime` and `@astrojs/vite-plugin-astro` (`client:*` among them).
+ */
 const ELEMENT_TYPES =
-  /\/astro\/(astro-jsx\.d\.ts|dist\/(jsx-runtime|types\/public)\/)|\/@types\/react\/|\/typescript\/lib\/|\/typescript-lib\/|\/solid-js\/types\//;
+  /\/astro\/(astro-jsx\.d\.ts|dist\/(jsx-runtime|types\/public)\/)|\/@astrojs\/(runtime|vite-plugin-astro)\/|\/@types\/react\/|\/typescript\/lib\/|\/typescript-lib\/|\/solid-js\/types\//;
 
 /** Entries whose symbols are looked at, which is what naming a prop's type costs. */
 const DESCRIBED_MAX = 300;

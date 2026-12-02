@@ -12,6 +12,9 @@ export const messages = {
   'publish.account.deviceCode.intro': 'Masukkan kode sekali pakai ini di GitHub untuk menghubungkan akun Anda.',
   'publish.account.deviceCode.label': 'Kode sekali pakai',
   'publish.account.deviceCode.openFailed': 'Tidak dapat membuka browser. Kunjungi github.com/login/device dan masukkan kodenya.',
+  'publish.account.error.githubNoAnswer': 'GitHub tidak merespons. GitHub CLI Anda mungkin sudah usang atau sedang menunggu input. Perbarui lalu coba lagi.',
+  'publish.account.error.githubOutdated':
+    'GitHub CLI Anda terlalu lama untuk menambahkan akun lain. Perbarui GitHub CLI dengan Homebrew, winget, atau pengelola paket Anda, lalu coba lagi.',
   'publish.account.error.inProgress': 'Selesaikan atau batalkan proses masuk akun yang sedang berjalan.',
   'publish.account.error.providerSignInExpired': 'Proses masuk {provider} kedaluwarsa. Silakan coba lagi.',
   'publish.account.error.sessionEnded': 'Sesi masuk ini telah berakhir. Silakan coba lagi.',
