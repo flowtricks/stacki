@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': '{name} テンプレート',
   'ui.panelBoundary.retry': '再試行',
   'ui.panelBoundary.title': '{name} でエラーが発生しました',
+  'ui.panelExpansion.collapse': 'サイドパネルに戻す',
+  'ui.panelExpansion.expand': 'エディター全体に広げる',
   'ui.panelStatus.loading': '{label}を読み込み中…',
   'ui.remove': '削除',
   'ui.repositoryPicker.choose': 'リポジトリを選択…',

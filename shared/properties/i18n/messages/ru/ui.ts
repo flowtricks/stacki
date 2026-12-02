@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': 'Шаблон {name}',
   'ui.panelBoundary.retry': 'Повторить',
   'ui.panelBoundary.title': 'Ошибка в панели «{name}»',
+  'ui.panelExpansion.collapse': 'Вернуть в боковую панель',
+  'ui.panelExpansion.expand': 'Развернуть на весь редактор',
   'ui.panelStatus.loading': 'Загрузка: {label}…',
   'ui.remove': 'Удалить',
   'ui.repositoryPicker.choose': 'Выберите репозиторий…',

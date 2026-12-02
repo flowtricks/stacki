@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': '{name} 範本',
   'ui.panelBoundary.retry': '再試一次',
   'ui.panelBoundary.title': '{name} 發生錯誤',
+  'ui.panelExpansion.collapse': '返回側邊面板',
+  'ui.panelExpansion.expand': '展開以填滿編輯器',
   'ui.panelStatus.loading': '正在載入{label}…',
   'ui.remove': '移除',
   'ui.repositoryPicker.choose': '選擇儲存庫…',

@@ -124,6 +124,8 @@ export const messages = {
   'ui.page.template': 'قالب {name}',
   'ui.panelBoundary.retry': 'حاول مرة أخرى',
   'ui.panelBoundary.title': 'حدث خطأ في {name}',
+  'ui.panelExpansion.collapse': 'العودة إلى اللوحة الجانبية',
+  'ui.panelExpansion.expand': 'التوسيع لملء المحرر',
   'ui.panelStatus.loading': 'جارٍ تحميل {label}…',
   'ui.remove': 'إزالة',
   'ui.repositoryPicker.choose': 'اختيار مستودع…',

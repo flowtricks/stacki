@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': 'תבנית {name}',
   'ui.panelBoundary.retry': 'ניסיון חוזר',
   'ui.panelBoundary.title': '{name} נתקל בשגיאה',
+  'ui.panelExpansion.collapse': 'חזרה ללוח הצד',
+  'ui.panelExpansion.expand': 'הרחבה לכל שטח העורך',
   'ui.panelStatus.loading': '{label} נטען…',
   'ui.remove': 'הסרה',
   'ui.repositoryPicker.choose': 'בחירת מאגר…',

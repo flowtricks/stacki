@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': 'Template {name}',
   'ui.panelBoundary.retry': 'Coba lagi',
   'ui.panelBoundary.title': '{name} mengalami error',
+  'ui.panelExpansion.collapse': 'Kembali ke panel samping',
+  'ui.panelExpansion.expand': 'Perluas hingga memenuhi editor',
   'ui.panelStatus.loading': 'Memuat {label}…',
   'ui.remove': 'Hapus',
   'ui.repositoryPicker.choose': 'Pilih repositori…',

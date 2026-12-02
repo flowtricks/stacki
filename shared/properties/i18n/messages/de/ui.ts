@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': '{name}-Vorlage',
   'ui.panelBoundary.retry': 'Erneut versuchen',
   'ui.panelBoundary.title': 'Fehler in {name}',
+  'ui.panelExpansion.collapse': 'Zurück zur Seitenleiste',
+  'ui.panelExpansion.expand': 'Erweitern, um den Editor auszufüllen',
   'ui.panelStatus.loading': '{label} wird geladen …',
   'ui.remove': 'Entfernen',
   'ui.repositoryPicker.choose': 'Repository auswählen …',

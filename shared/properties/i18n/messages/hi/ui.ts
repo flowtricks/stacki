@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': '{name} टेम्पलेट',
   'ui.panelBoundary.retry': 'फिर कोशिश करें',
   'ui.panelBoundary.title': '{name} में त्रुटि हुई',
+  'ui.panelExpansion.collapse': 'साइड पैनल में वापस जाएँ',
+  'ui.panelExpansion.expand': 'पूरे एडिटर में फैलाएँ',
   'ui.panelStatus.loading': '{label} लोड हो रहा है…',
   'ui.remove': 'हटाएँ',
   'ui.repositoryPicker.choose': 'रिपॉज़िटरी चुनें…',

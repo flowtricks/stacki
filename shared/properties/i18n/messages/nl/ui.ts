@@ -110,6 +110,8 @@ export const messages = {
   'ui.page.template': '{name}-sjabloon',
   'ui.panelBoundary.retry': 'Opnieuw proberen',
   'ui.panelBoundary.title': '{name} is een fout tegengekomen',
+  'ui.panelExpansion.collapse': 'Terug naar het zijpaneel',
+  'ui.panelExpansion.expand': 'Uitvouwen tot de hele editor',
   'ui.panelStatus.loading': '{label} laden…',
   'ui.remove': 'Verwijderen',
   'ui.repositoryPicker.choose': 'Kies een repository…',
