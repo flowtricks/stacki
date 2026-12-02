@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Bu adım artık geri alınamaz.',
   'seo.error.unreadable': 'Bu dosya bu denetimlerle düzenlenemez.',
   'seo.error.unusualConfig': 'astro.config burada güvenle değiştirilemez. Kod olarak düzenleyin.',
-  'seo.file.copied': 'Kopyalandı',
-  'seo.file.copy': 'Yolu kopyala',
   'seo.file.noPermission': 'Rolünüz bu dosyayı görebilir ama değiştiremez.',
-  'seo.file.open': '{file} dosyasını aç',
   'seo.file.readOnly.integration':
     'Bu dosyada kurulu bir entegrasyon robots.txt dosyasını kendi seçeneklerinden oluşturuyor, bu yüzden salt okunur gösteriliyor. Değiştirmek için kodu açın.',
   'seo.file.readOnly.other': 'Bu robots.txt dosyasını bir kod oluşturuyor, bu yüzden salt okunur gösteriliyor. Değiştirmek için kodu açın.',

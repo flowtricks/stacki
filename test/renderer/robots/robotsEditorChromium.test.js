@@ -161,7 +161,7 @@ window.steps = (() => {
         };
       });
       return {
-        file: document.querySelector('[data-seo-file]')?.getAttribute('data-seo-file'),
+        file: document.querySelector('[data-file-chip]')?.getAttribute('data-file-chip'),
         sentence: document.querySelector('[data-seo-sentence]')?.textContent,
         values,
         kinds,
@@ -174,7 +174,7 @@ window.steps = (() => {
       };
     },
     openFile() {
-      document.querySelector('[data-seo-file-open]')?.click();
+      document.querySelector('[data-file-chip-open]')?.click();
       return [...window.opened];
     },
     async blockAiTraining() {

@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Dieser Schritt kann nicht mehr rückgängig gemacht werden.',
   'seo.error.unreadable': 'Diese Datei kann nicht mit diesen Steuerelementen bearbeitet werden.',
   'seo.error.unusualConfig': 'astro.config kann hier nicht sicher geändert werden. Bearbeite die Datei als Code.',
-  'seo.file.copied': 'Kopiert',
-  'seo.file.copy': 'Pfad kopieren',
   'seo.file.noPermission': 'Deine Rolle kann diese Datei sehen, aber nicht ändern.',
-  'seo.file.open': '{file} öffnen',
   'seo.file.readOnly.integration':
     'Eine Integration in dieser Datei erstellt robots.txt aus ihren Optionen, deshalb wird sie schreibgeschützt angezeigt. Öffne den Code, um sie zu ändern.',
   'seo.file.readOnly.other': 'Code erstellt diese robots.txt, deshalb wird sie schreibgeschützt angezeigt. Öffne den Code, um sie zu ändern.',

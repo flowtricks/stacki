@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'वह चरण अब पूर्ववत नहीं हो सकता।',
   'seo.error.unreadable': 'यह फ़ाइल इन कंट्रोल से संपादित नहीं हो सकती।',
   'seo.error.unusualConfig': 'astro.config यहाँ सुरक्षित रूप से नहीं बदला जा सकता। इसे कोड के रूप में संपादित करें।',
-  'seo.file.copied': 'कॉपी हो गया',
-  'seo.file.copy': 'पाथ कॉपी करें',
   'seo.file.noPermission': 'आपकी भूमिका यह फ़ाइल देख सकती है, पर बदल नहीं सकती।',
-  'seo.file.open': '{file} खोलें',
   'seo.file.readOnly.integration':
     'इस फ़ाइल में सेट किया गया इंटीग्रेशन अपने विकल्पों से robots.txt बनाता है, इसलिए यह केवल पढ़ने के लिए दिख रहा है। इन्हें बदलने के लिए कोड खोलें।',
   'seo.file.readOnly.other': 'कोड यह robots.txt बनाता है, इसलिए यह केवल पढ़ने के लिए दिख रहा है। इसे बदलने के लिए कोड खोलें।',

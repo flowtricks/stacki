@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Ese paso ya no se puede deshacer.',
   'seo.error.unreadable': 'Este archivo no se puede editar con estos controles.',
   'seo.error.unusualConfig': 'astro.config no se puede cambiar aquí de forma segura. Edítalo como código.',
-  'seo.file.copied': 'Copiado',
-  'seo.file.copy': 'Copiar la ruta',
   'seo.file.noPermission': 'Tu rol puede ver este archivo, pero no cambiarlo.',
-  'seo.file.open': 'Abrir {file}',
   'seo.file.readOnly.integration':
     'Una integración configurada en este archivo crea robots.txt a partir de sus opciones, así que se muestra de solo lectura. Abre el código para cambiarlas.',
   'seo.file.readOnly.other': 'El código crea este robots.txt, así que se muestra de solo lectura. Abre el código para cambiarlo.',

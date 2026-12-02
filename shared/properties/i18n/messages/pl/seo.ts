@@ -32,10 +32,7 @@ export const messages = {
   'seo.error.undoGone': 'Tego kroku nie można już cofnąć.',
   'seo.error.unreadable': 'Tego pliku nie można edytować tymi kontrolkami.',
   'seo.error.unusualConfig': 'Nie można tu bezpiecznie zmienić astro.config. Edytuj go jako kod.',
-  'seo.file.copied': 'Skopiowano',
-  'seo.file.copy': 'Kopiuj ścieżkę',
   'seo.file.noPermission': 'Twoja rola może zobaczyć ten plik, ale nie może go zmienić.',
-  'seo.file.open': 'Otwórz {file}',
   'seo.file.readOnly.integration':
     'Integracja ustawiona w tym pliku tworzy robots.txt na podstawie swoich opcji, więc jest on pokazany tylko do odczytu. Otwórz kod, aby je zmienić.',
   'seo.file.readOnly.other': 'Kod tworzy ten robots.txt, więc jest on pokazany tylko do odczytu. Otwórz kod, aby go zmienić.',
