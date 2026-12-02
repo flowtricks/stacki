@@ -55,13 +55,13 @@ export function AnchoredPanel(props: {
 
 function initialBox(anchor: HTMLElement | undefined, how: { readonly placement: PanelPlacement; readonly widthPxMin: number }): CSSProperties {
   if (anchor === undefined) {
-    return { left: EDGE_PX, top: EDGE_PX, minWidth: how.widthPxMin };
+    return { left: EDGE_PX, top: EDGE_PX, minWidth: Math.min(how.widthPxMin, window.innerWidth - EDGE_PX * 2) };
   }
   const rect = anchor.getBoundingClientRect();
   return {
     left: rect.left,
     top: how.placement === 'over' ? rect.top : rect.bottom + GAP_PX,
-    minWidth: Math.max(how.widthPxMin, how.placement === 'over' ? rect.width : 0),
+    minWidth: Math.min(Math.max(how.widthPxMin, how.placement === 'over' ? rect.width : 0), window.innerWidth - EDGE_PX * 2),
   };
 }
 
@@ -83,5 +83,12 @@ export function placeBox(
   const heightMax = windowHeight - top - EDGE_PX;
   assert(left >= 0, 'placeBox: the panel starts inside the window');
   assert(heightMax > 0 || windowHeight <= EDGE_PX * 2, 'placeBox: the panel has room to show');
-  return { left, top: fitsBelow ? top : Math.max(EDGE_PX, top), minWidth: widthMin, maxWidth: windowWidth - EDGE_PX * 2, maxHeight: Math.max(heightMax, 120) };
+  // A phone is narrower than a panel's least width: the window's width wins, and the panel's rows wrap.
+  return {
+    left,
+    top: fitsBelow ? top : Math.max(EDGE_PX, top),
+    minWidth: Math.min(widthMin, windowWidth - EDGE_PX * 2),
+    maxWidth: windowWidth - EDGE_PX * 2,
+    maxHeight: Math.max(heightMax, 120),
+  };
 }

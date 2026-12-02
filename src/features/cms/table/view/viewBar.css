@@ -2,17 +2,17 @@
    apart by fills, never lines: a button that is doing something (a filter on, fields hidden) takes a tint fill, the
    one whose panel is open a stronger one. Panels are the app's raised surface, with no backdrop. */
 
+/* It wraps rather than scrolls: on a phone Save and Revert take a second line instead of hiding off the edge. */
 .cms-grid-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  row-gap: 6px;
   flex-shrink: 0;
   min-width: 0;
   padding: 0 max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
   background: var(--cms-table-fill);
-  overflow-x: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: none;
 }
 .cms-grid-bar-button {
   display: inline-flex;
@@ -123,6 +123,11 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+/* A narrow screen: a condition's parts wrap onto a second line instead of running past the panel. */
+.cms-grid-panel-row.is-filter {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 .cms-grid-panel-row > .dd,
 .cms-grid-field-dropdown {
