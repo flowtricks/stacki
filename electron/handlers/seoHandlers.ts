@@ -5,8 +5,15 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
-import { ensureToolPath } from '../lib/nodeTools';
+import type { DevServer } from '../lib/mainTypes';
+import { ensureToolPath, spawnAstroServer } from '../lib/nodeTools';
+import { resolveAstroBin } from '../project/projectFiles';
+import { loopbackOrigin } from '../project/seo/previewText';
+import { DEFAULT_TEMPORARY_ROOT, type SeoBuildSeams } from '../project/seo/seoBuild';
 import { writeProjectFile } from '../project/seo/seoFiles';
+import { SeoGenerated } from '../project/seo/seoGeneratedService';
+import type { GeneratedAccess } from '../project/seo/generatedResult';
+import { SEO_LIMITS } from '../../shared/properties/seo/seoLimits';
 import { installPackage } from '../project/seo/seoInstall';
 import { projectFilePort, SeoService } from '../project/seo/seoService';
 import { runCreateCommand } from '../project/starter';
@@ -16,7 +23,53 @@ type Host = Pick<MainHost, 'ipcMain' | 'assertInProject' | 'noteAppWrite'>;
 
 const DESKTOP_CALLER = { code: true } as const;
 
-export function registerSeoHandlers(host: Host): void {
+// The project's own `astro build`, of a copy of it, into a temporary folder (project/seo/seoBuild.ts).
+const BUILD_SEAMS: SeoBuildSeams = {
+  temporaryRoot: DEFAULT_TEMPORARY_ROOT,
+  start: (site, out, project) => {
+    const bin = resolveAstroBin(project);
+    if (bin === undefined) {
+      return undefined;
+    }
+    ensureToolPath();
+    return spawnAstroServer(site, bin, ['build', '--outDir', out], { ASTRO_TELEMETRY_DISABLED: '1' });
+  },
+  timeoutMs: SEO_LIMITS.buildMsMax,
+};
+
+// The preview as this computer reaches it. Open on the local network it listens on every address, so it is
+// asked on 127.0.0.1 at its port: never at the network address, which another device could answer.
+function previewOnThisComputer(address: string): string | undefined {
+  const own = loopbackOrigin(address);
+  if (own !== undefined) {
+    return own;
+  }
+  try {
+    const url = new URL(address);
+    return url.port === '' ? undefined : loopbackOrigin(`${url.protocol}//127.0.0.1:${url.port}`);
+  } catch {
+    return undefined;
+  }
+}
+
+export interface SeoHandlerOptions {
+  /** The dev server the canvas shows, while one runs: the only preview a generated file is asked of. */
+  readonly devServer: () => DevServer | undefined;
+}
+
+export function registerSeoHandlers(host: Host, options: SeoHandlerOptions): void {
+  const generated = new SeoGenerated();
+  // The running preview is this project's, and on this computer, or it is not asked at all.
+  const access = (root: string): GeneratedAccess => {
+    const server = options.devServer();
+    let origin: string | undefined;
+    try {
+      origin = server !== undefined && fs.realpathSync(server.projectPath) === root ? previewOnThisComputer(server.url) : undefined;
+    } catch {
+      origin = undefined;
+    }
+    return { previewOrigin: origin, ask: {}, canBuild: true };
+  };
   const service = new SeoService({
     canSave: () => true,
     port: (root) => ({
@@ -47,4 +100,17 @@ export function registerSeoHandlers(host: Host): void {
   host.ipcMain.handle('seo:revert', (_event, input) => service.revert(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('seo:readSource', (_event, input) => service.readSource(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('seo:saveSource', (_event, input) => service.saveSource(root(input.projectPath), input.request, DESKTOP_CALLER));
+  host.ipcMain.handle('seo:generated', (_event, input) => {
+    const project = root(input.projectPath);
+    return generated.read(project, input.request.target, access(project));
+  });
+  host.ipcMain.handle('seo:build', (_event, input) => {
+    const project = root(input.projectPath);
+    return generated.build(project, input.request.target, access(project), BUILD_SEAMS);
+  });
+  host.ipcMain.handle('seo:cancelBuild', (_event, input) => {
+    root(input.projectPath);
+    generated.cancel();
+    return { ok: true as const };
+  });
 }

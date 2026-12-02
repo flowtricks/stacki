@@ -6,6 +6,7 @@ import {
   parseSeoSetupRequest,
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
+import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
 import { parseCodeIntelRequest } from './codeIntel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -732,6 +733,10 @@ export const IPC_PAYLOADS = {
   'seo:revert': object({ ...project, request: parseSeoRevertRequest }),
   'seo:readSource': object({ ...project, request: parseSeoSourceRequest }),
   'seo:saveSource': object({ ...project, request: parseSeoSaveRequest }),
+  // What code makes of robots.txt or the sitemap (read only), a build into a temporary folder, and its cancel.
+  'seo:generated': object({ ...project, request: parseGeneratedRequest }),
+  'seo:build': object({ ...project, request: parseGeneratedRequest }),
+  'seo:cancelBuild': object({ ...project }),
   'emdash:installPlan': object({ ...project }),
   'emdash:install': parseEmDashInstallRequest,
   'emdash:installCancel': object({ ...project }),

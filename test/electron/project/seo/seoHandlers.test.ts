@@ -1,4 +1,4 @@
-// Goal: Desktop's six channels reach the shared service for the open project only, accept only requests the
+// Goal: Desktop's nine channels reach the shared service for the open project only, accept only requests the
 // channel parsers accept, and tell the app about each write. Method: register the real handlers on a stand-in
 // registrar that parses each payload as the app's registrar does, then drive them over a temporary project.
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { parseSeoChanged, parseSeoResult, parseSeoSourceText, parseSeoState } fr
 import { seoProject } from '../../../helpers/seoProject.ts';
 
 // The app's own registrar, over a stand-in for Electron's: it parses every payload before the handler sees it.
-function desktop(openRoot: string) {
+function desktop(openRoot: string, devServer: () => { readonly url: string; readonly projectPath: string } | undefined = () => undefined) {
   const handlers = new Map<string, (...args: never[]) => unknown>();
   const written: (string | undefined)[] = [];
   const electron: Parameters<typeof createIpcRegistrar>[0] = {
@@ -19,14 +19,22 @@ function desktop(openRoot: string) {
       handlers.set(channel, listener);
     },
   };
-  registerSeoHandlers({
-    ipcMain: { handle: createIpcRegistrar(electron) },
-    assertInProject: (file: string) => {
-      assert.ok(file.startsWith(openRoot + path.sep), 'outside the open project');
-      return file;
+  registerSeoHandlers(
+    {
+      ipcMain: { handle: createIpcRegistrar(electron) },
+      assertInProject: (file: string) => {
+        assert.ok(file.startsWith(openRoot + path.sep), 'outside the open project');
+        return file;
+      },
+      noteAppWrite: (file?: string) => written.push(file),
     },
-    noteAppWrite: (file?: string) => written.push(file),
-  });
+    {
+      devServer: () => {
+        const server = devServer();
+        return server === undefined ? undefined : { ...server, proc: undefined, external: true };
+      },
+    },
+  );
   const call = async (channel: string, payload: unknown): Promise<unknown> => {
     const handler = handlers.get(channel);
     assert.ok(handler !== undefined, channel);
@@ -40,7 +48,10 @@ test('the channels read, change, undo and save the open project, and no other', 
   const root = seoProject({ 'public/robots.txt': 'User-agent: *\nAllow: /\n' });
   const other = seoProject({ 'public/robots.txt': 'untouched\n' });
   const app = desktop(root);
-  assert.deepEqual(app.channels.sort(), ['seo:change', 'seo:readSource', 'seo:read', 'seo:revert', 'seo:saveSource', 'seo:setUp'].sort());
+  assert.deepEqual(
+    app.channels.sort(),
+    ['seo:build', 'seo:cancelBuild', 'seo:change', 'seo:generated', 'seo:readSource', 'seo:read', 'seo:revert', 'seo:saveSource', 'seo:setUp'].sort(),
+  );
   const state = parseSeoState(await app.call('seo:read', { projectPath: root, request: { target: 'robots' } }));
   const changed = parseSeoResult(
     await app.call('seo:change', {
@@ -78,4 +89,36 @@ test('a failed install through Desktop restores the manifest and lockfile', asyn
   assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), '{"name":"a"}\n');
   assert.equal(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'), '{"lock":1}\n');
   assert.throws(() => addPackageArguments('npm', 'left-pad'));
+});
+
+test('what code makes is asked only of the open project’s own preview, on this computer', async (context) => {
+  const http = await import('node:http');
+  const { parseGeneratedReply } = await import('#dist/shared/properties/seo/seoGenerated.js');
+  const root = seoProject({ 'src/pages/robots.txt.ts': 'export const GET = () => new Response("");\n' });
+  const other = seoProject({});
+  const asked: string[] = [];
+  const server = http.createServer((request, response) => {
+    asked.push(request.url ?? '');
+    response.writeHead(200, { 'content-type': 'text/plain' });
+    response.end('User-agent: *\nDisallow: /x\n');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  context.after(() => server.close());
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  let running = { url: `http://127.0.0.1:${port}`, projectPath: root };
+  const app = desktop(root, () => running);
+  const own = parseGeneratedReply(await app.call('seo:generated', { projectPath: root, request: { target: 'robots' } }));
+  assert.equal(own.result?.files[0]?.text, 'User-agent: *\nDisallow: /x\n');
+  // The preview running is another project's: it is not asked.
+  running = { url: `http://127.0.0.1:${port}`, projectPath: other };
+  const elsewhere = parseGeneratedReply(await app.call('seo:generated', { projectPath: root, request: { target: 'robots' } }));
+  assert.equal(elsewhere.problem, 'stopped');
+  // A preview open on the local network is asked on this computer, at its port, never at the network address.
+  running = { url: `http://192.168.1.20:${port}`, projectPath: root };
+  const network = parseGeneratedReply(await app.call('seo:generated', { projectPath: root, request: { target: 'robots' } }));
+  assert.equal(network.result?.files[0]?.text, 'User-agent: *\nDisallow: /x\n');
+  assert.equal(asked.length, 2);
+  assert.deepEqual(await app.call('seo:cancelBuild', { projectPath: root }), { ok: true });
+  await assert.rejects(app.call('seo:generated', { projectPath: root, request: { target: 'humans' } }));
 });

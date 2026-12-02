@@ -1,4 +1,5 @@
 import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
+import type { GeneratedReply } from '../properties/seo/seoGenerated';
 import type { PasteImportResult } from '../properties/pasteImport';
 import type { MessageRef } from '../core/i18n/messageReference';
 import type { BreakpointSyncApplied, BreakpointSyncScan, BreakpointUsage } from '../properties/breakpointSyncPlan';
@@ -784,6 +785,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'seo:revert': SeoResult<SeoChanged>;
   readonly 'seo:readSource': SeoResult<SeoSourceText>;
   readonly 'seo:saveSource': SeoResult<SeoChanged>;
+  readonly 'seo:generated': GeneratedReply;
+  readonly 'seo:build': GeneratedReply;
+  readonly 'seo:cancelBuild': { readonly ok: true };
   readonly 'emdash:installPlan': EmDashInstallPlan;
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };

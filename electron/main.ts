@@ -1464,7 +1464,7 @@ registerInstructionHandlers(host);
 registerAgentHandlers(host);
 registerSecretsHandlers(host);
 registerMcpHandlers(host);
-registerSeoHandlers(host);
+registerSeoHandlers(host, { devServer: () => devServers.current() });
 registerPublishHandlers(host, deployLinks);
 registerCmsConnectionHandlers(host, cmsConnections, new SanityLogin(cmsConnections));
 registerMediaHostingHandlers(host, mediaConnections);

@@ -27,4 +27,23 @@ export const SEO_LIMITS = {
   configDepthMax: 8,
   /** Undo steps the host keeps, oldest forgotten first. */
   undoEntriesMax: 64,
+  /** Files of one generated result: a sitemap index and the sitemaps it names that are read. */
+  generatedFilesMax: 24,
+  /** Characters of one generated result, every file together. */
+  generatedCharsMax: 4_000_000,
+  /** How long the project's preview has to answer one request for a generated file. */
+  previewAnswerMsMax: 8_000,
+  /** Redirects followed on the project's own preview, which never leave it. */
+  previewRedirectsMax: 3,
+  /** Page files that make many pages, listed with what they make. */
+  routesMax: 64,
+  /** Paths one such file is listed with. */
+  routePathsMax: 5_000,
+  /** How long a build into a temporary folder may run before it is stopped. */
+  buildMsMax: 300_000,
+  /** Files and bytes of the project copied for that build (node_modules is linked, not copied). */
+  buildCopyFilesMax: 40_000,
+  buildCopyBytesMax: 1_000_000_000,
+  /** Entries of a content collection counted to say how many pages a route makes. */
+  collectionEntriesMax: 5_000,
 } as const satisfies Record<string, number>;

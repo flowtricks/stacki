@@ -156,6 +156,9 @@ interface InvokeChannels {
   readonly revertSeo: 'seo:revert';
   readonly readSeoSource: 'seo:readSource';
   readonly saveSeoSource: 'seo:saveSource';
+  readonly readSeoGenerated: 'seo:generated';
+  readonly buildSeo: 'seo:build';
+  readonly cancelSeoBuild: 'seo:cancelBuild';
   readonly emDashInstallPlan: 'emdash:installPlan';
   readonly emDashInstall: 'emdash:install';
   readonly emDashInstallCancel: 'emdash:installCancel';
