@@ -13,7 +13,8 @@
 // to several widths; at each one the probe reads the row's buttons and boxes, opens the More menu and reads its rows.
 // Keys are real input events (`sendInputEvent`). A second window emulates touch through the DevTools protocol for the
 // Undo and Redo case. Every wait is for a condition, bounded. Screenshots of each width, and of the open menu, are
-// written to node_modules/.stacki-test/rich-toolbar-chromium/.
+// written to node_modules/.stacki-test/rich-toolbar-chromium/; the first is refused once on purpose, as the
+// compositor refuses one now and then, and must be retried (test/helpers/capturePage.js).
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -164,6 +165,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -191,6 +193,18 @@ app.whenReady().then(async () => {
   const windows = [];
   try {
     const win = await open();
+    // Replays what macOS CI saw (run 47043071168): the compositor refuses one screenshot with UnknownVizError after
+    // a real capture ran, and before test/helpers/capturePage.js that one refusal stopped the whole probe.
+    const capturePage = win.webContents.capturePage.bind(win.webContents);
+    let refusals = 0;
+    win.webContents.capturePage = (...args) =>
+      capturePage(...args).then((image) => {
+        if (refusals === 0) {
+          refusals += 1;
+          throw new Error('UnknownVizError');
+        }
+        return image;
+      });
     windows.push(win);
     const host = (code) => win.webContents.executeJavaScript(code);
     const settle = async () => {
@@ -202,7 +216,7 @@ app.whenReady().then(async () => {
       win.webContents.sendInputEvent({ type: 'char', keyCode, modifiers });
       win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
     };
-    const shot = async (name, rect) => fs.writeFileSync(path.join(DIRECTORY, name), (await win.webContents.capturePage(rect)).toPNG());
+    const shot = async (name, rect) => fs.writeFileSync(path.join(DIRECTORY, name), (await capturePageRetrying(win.webContents, rect)).toPNG());
     await host('window.mount()');
     await host('window.until(() => document.querySelector(".html-tool-more") !== null)');
     output.touch = await host('window.steps.touch()');
@@ -271,7 +285,7 @@ app.whenReady().then(async () => {
       touchMenu = (await touchHost('window.steps.menuRows()')) || [];
     }
     output.touchTools = [...touchRow.inline, ...touchMenu.map((row) => row.label)];
-    fs.writeFileSync(path.join(DIRECTORY, 'touch-420.png'), (await touch.webContents.capturePage({ x: 0, y: 0, width: 700, height: 560 })).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, 'touch-420.png'), (await capturePageRetrying(touch.webContents, { x: 0, y: 0, width: 700, height: 560 })).toPNG());
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   for (const win of windows) { win.destroy(); }
