@@ -171,7 +171,8 @@ test('the complete channel inventory matches real main and terminal registration
   // electron/handlers/settingTraceHandlers.ts), 412 in all.
   // Settings > Site's Hosting and Add-ons rows add six (site:readHosting, :planHosting, :applyHosting,
   // :readIntegrations, :planIntegration and :applyIntegration), 418 in all.
-  assert.equal(harness.handlers.size, 418); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // Formatting a file with the project's own Prettier adds one (code:format; shared/ipc/codeIntel.ts), 419 in all.
+  assert.equal(harness.handlers.size, 419); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name
@@ -258,9 +259,12 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
     aiReviewChanges: false,
     codeChips: true,
     showServerStatus: false,
+    formatOnSave: true,
     localePreference: 'system',
     httpCacheCleanupVersion: 0,
   });
+  // Format on save is on unless the person turned it off, and their off is kept.
+  assert.equal(parseSettings({ sound: true, formatOnSave: false }).formatOnSave, false);
   assert.equal(parseSettings({ sound: true, appsPersonHidden: true }).appsPersonHidden, true);
   assert.equal(parseSettings({ sound: true, aiAskBeforeTrust: true }).aiAskBeforeTrust, true);
   assert.throws(() => parseSettings({ sound: true, aiAskBeforeTrust: 'yes' }), /boolean/);
@@ -324,6 +328,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
       aiReviewChanges: false,
       codeChips: true,
       showServerStatus: false,
+      formatOnSave: true,
       localePreference: 'system',
       httpCacheCleanupVersion: 0,
     },

@@ -274,6 +274,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': '每次 AI 變更前後建立快照',
   'settings.editor.code.chips.info': '程式碼中 CSS 的變數、緩動、陰影、漸層與 clip-path 會顯示為可開啟編輯器的標籤。關閉：純 CSS。',
   'settings.editor.code.chips.label': '在程式碼中顯示 CSS 標籤',
+  'settings.editor.code.formatOnSave.info':
+    '從程式碼編輯器儲存檔案時，專案自己的 Prettier 會先依專案設定格式化。未使用 Prettier 的專案會照原樣儲存。畫布上的編輯不會被重新格式化。',
+  'settings.editor.code.formatOnSave.label': '儲存時使用 Prettier 格式化',
   'settings.editor.loading': '正在載入偏好設定…',
   'settings.editor.preferences': '應用程式偏好設定',
   'settings.editor.privacy.hideDetails.info': '應用程式只會看到各專案的 ID，而不會看到你的 Git 名稱、電子郵件或 GitHub 帳號。',

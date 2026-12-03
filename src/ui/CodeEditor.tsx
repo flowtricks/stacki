@@ -1,10 +1,10 @@
 import { useCodeAccess, ManagedValue } from './CodeAccess';
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import { basicSetup, EditorView, minimalSetup } from 'codemirror';
 import type { MutableRefObject } from 'react';
 import { LanguageSupport } from '@codemirror/language';
 import { assert } from '../../shared/core/assert';
-import { Annotation, EditorState, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
+import { Annotation, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration } from '@codemirror/view';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
@@ -21,6 +21,7 @@ import { codeStickyScroll } from './codeStickyScroll';
 import { revealCode, revealFlash } from './codeRevealFlash';
 import { tomlLanguage } from './tomlSyntax';
 import { robotsLanguage } from './robotsSyntax';
+import { lineChanges } from '../lib/lineDiff';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
@@ -151,6 +152,22 @@ export interface CodeEditorProps {
    * editor is made. Default `full`.
    */
   readonly chrome?: 'full' | 'minimal' | undefined;
+  /** Set while the editor is mounted, for a caller that replaces the whole source as an edit (Format). */
+  readonly handle?: MutableRefObject<CodeEditorHandle | undefined> | undefined;
+  /**
+   * Shift+Option+F (Shift+Alt+F), as in VS Code. A binding of the editor, so it acts only while this editor has the
+   * cursor; without it, the keys type what they type.
+   */
+  readonly onFormat?: (() => void) | undefined;
+}
+
+/** What a caller may ask of a mounted editor. */
+export interface CodeEditorHandle {
+  /**
+   * Turns the source into `next` as one edit the person can undo, changing only the lines that differ, so the caret and
+   * the scroll stay where they were on the lines that did not change. False when the editor already holds `next`.
+   */
+  readonly applyFormatted: (next: string) => boolean;
 }
 
 export type CodeEditorIndentation = CodeExtent | 'spaces';
@@ -236,6 +253,7 @@ function EditableCodeEditor(props: CodeEditorProps) {
     }
   }, [codeView]);
   useCodeDecorations(viewRef, activeRange, componentRanges);
+  useCodeEditorHandle(props.handle, { viewRef, codeViewRef, latest });
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !revealLine) {
@@ -254,6 +272,46 @@ function EditableCodeEditor(props: CodeEditorProps) {
     });
   }, [revealLine, revealLineLast, revealColumn, revealSerial, language]);
   return <div ref={hostRef} className="cm-host" />;
+}
+
+/**
+ * The editor's handle while it is mounted. The new source is shown through a fresh view of it and only the shown lines
+ * that differ are replaced, as an ordinary edit. That edit is mapped back to source in the indentation the file was
+ * opened with, so when the new source indents differently (a formatter changing 4 spaces to 2) the source the edit
+ * produced is put right to `next`'s exact bytes: what is written is always the text asked for.
+ */
+function useCodeEditorHandle(
+  handle: MutableRefObject<CodeEditorHandle | undefined> | undefined,
+  refs: {
+    readonly viewRef: MutableRefObject<EditorView | undefined>;
+    readonly codeViewRef: MutableRefObject<CodeView | undefined>;
+    readonly latest: MutableRefObject<CodeEditorProps>;
+  },
+): void {
+  useImperativeHandle(
+    handle,
+    (): CodeEditorHandle => ({
+      applyFormatted: (next) => {
+        const view = refs.viewRef.current;
+        assert(view !== undefined, 'CodeEditor: a handle is set only while the editor is mounted');
+        if (refs.codeViewRef.current?.source === next) {
+          return false;
+        }
+        const { language, indentation } = refs.latest.current;
+        const changes = lineChanges(view.state.doc.toString(), codeViewOf(next, language, indentation).text);
+        if (changes.length > 0) {
+          view.dispatch({ changes: [...changes], userEvent: 'input.format' });
+        }
+        // The update listener has advanced the view and told the caller; a different indentation is put right here.
+        const written = refs.codeViewRef.current?.source;
+        if (written !== next) {
+          refs.latest.current.onChange?.(next, codeSourceOffset(codeViewOf(next, language, indentation), view.state.selection.main.head));
+        }
+        return true;
+      },
+    }),
+    [refs],
+  );
 }
 
 /** The one change that turns `current` into `next`: the region between their
@@ -385,6 +443,7 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
         revealFlash(),
         latest.current.stickyHeaders === true ? codeStickyScroll() : [],
         codeEditorInteractions(refs),
+        formatKeymap(latest),
         latest.current.extensions ?? [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -410,6 +469,48 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
     }),
   });
   return view;
+}
+
+/**
+ * ⇧⌥F asks the caller to format. Above every other binding, so the Option character (Ï on a Mac) is never typed while a
+ * caller formats; read from the latest props, so a caller that stops formatting lets the keys through again. The key is
+ * read from its physical position (`event.code`) because a CodeMirror keymap never matches Option with a letter on a Mac:
+ * there Option types a character, so `Shift-Alt-f` would only ever see Ï.
+ */
+function formatKeymap(latest: MutableRefObject<CodeEditorProps>): Extension {
+  return Prec.highest(
+    EditorView.domEventHandlers({
+      keydown: (event) => {
+        const format = latest.current.onFormat;
+        if (format === undefined) {
+          return false;
+        }
+        if (isFormatKey(event)) {
+          event.preventDefault();
+          format();
+          return true;
+        }
+        return false;
+      },
+    }),
+  );
+}
+
+/** Shift+Option+F (Shift+Alt+F), and no other modifier, on the key where F sits. */
+function isFormatKey(event: KeyboardEvent): boolean {
+  if (event.code !== 'KeyF') {
+    return false;
+  }
+  if (event.ctrlKey) {
+    return false;
+  }
+  if (event.metaKey) {
+    return false;
+  }
+  if (event.shiftKey) {
+    return event.altKey;
+  }
+  return false;
 }
 
 function reportSelection(state: EditorState, refs: CodeEditorRefs): void {

@@ -10,7 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import Popup from '../../ui/Popup';
 import StudioSetup from '../../features/studioSetup/StudioSetup';
 import { cleanError } from '../../lib/cleanError';
-import { readPreferences, savePreference } from './preferencesBridge';
+import { readPreferences, savePreference } from '../../ipc/preferencesBridge';
 import './settings.css';
 import { BracesIcon, CloseIcon, MicrophoneIcon } from '../../ui/Icons';
 import { Switch } from '../../ui/Switch';
@@ -408,6 +408,13 @@ function Preferences() {
           checked={value?.codeChips ?? true}
           disabled={!value || busy}
           onToggle={() => void change({ setting: 'codeChips', enabled: !value?.codeChips })}
+        />
+        <PreferenceToggle
+          label={translate('settings.editor.code.formatOnSave.label')}
+          info={translate('settings.editor.code.formatOnSave.info')}
+          checked={value?.formatOnSave ?? false}
+          disabled={!value || busy}
+          onToggle={() => void change({ setting: 'formatOnSave', enabled: !value?.formatOnSave })}
         />
       </SettingsSection>
       <SettingsSection title={translate('settings.editor.section.ai')}>

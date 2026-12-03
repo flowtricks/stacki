@@ -297,6 +297,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Les variables, easings, ombres, dégradés et clip-paths du code CSS s’affichent sous forme de chips qui ouvrent leurs éditeurs. Désactivé : CSS brut.',
   'settings.editor.code.chips.label': 'Afficher les chips CSS dans le code',
+  'settings.editor.code.formatOnSave.info':
+    'Quand vous enregistrez un fichier depuis un éditeur de code, le Prettier du projet le formate d’abord, avec les réglages du projet. Les projets sans Prettier enregistrent le texte tel quel. Les modifications sur le canevas ne sont jamais reformatées.',
+  'settings.editor.code.formatOnSave.label': 'Formater avec Prettier à l’enregistrement',
   'settings.editor.loading': 'Chargement des préférences…',
   'settings.editor.preferences': 'Préférences de l’app',
   'settings.editor.privacy.hideDetails.info': 'Les apps voient seulement un ID par projet, pas votre nom ni e-mail Git ni votre compte GitHub.',

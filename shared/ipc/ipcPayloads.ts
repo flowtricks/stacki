@@ -22,7 +22,7 @@ import {
   parsePackagesStartRequest,
 } from '../properties/packages/packagesContract';
 import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
-import { parseCodeIntelRequest } from './codeIntel';
+import { parseCodeFormatRequest, parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -355,6 +355,8 @@ export const IPC_PAYLOADS = {
   ...DESIGN_SESSION_PAYLOADS, // Design mode (experimental): docs/design-mode/REMOVE.md
   // The code editor's suggestions, hover and squiggles (shared/ipc/codeIntel.ts).
   'codeIntel:request': parseCodeIntelRequest,
+  // Formatting a file with the project's own Prettier (shared/ipc/codeIntel.ts).
+  'code:format': parseCodeFormatRequest,
   'instructions:create': object({ ...project, file: parseInstructionFilePath, source: text }),
   'instructions:createFolder': object({ ...project, folder: parseInstructionPath }),
   'instructions:list': object({ ...project }),

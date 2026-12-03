@@ -290,6 +290,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'CSS kodundaki değişkenler, easing’ler, gölgeler, gradyanlar ve clip-path’ler, düzenleyicilerini açan çipler olarak görünür. Kapalı: düz CSS.',
   'settings.editor.code.chips.label': 'Kodda CSS çiplerini göster',
+  'settings.editor.code.formatOnSave.info':
+    'Bir dosyayı kod düzenleyiciden kaydettiğinizde, projenin kendi Prettier’ı onu önce projenin ayarlarıyla biçimlendirir. Prettier kullanmayan projeler metni olduğu gibi kaydeder. Tuval üzerindeki değişiklikler asla yeniden biçimlendirilmez.',
+  'settings.editor.code.formatOnSave.label': 'Kaydederken Prettier ile biçimlendir',
   'settings.editor.loading': 'Tercihler yükleniyor…',
   'settings.editor.preferences': 'Uygulama tercihleri',
   'settings.editor.privacy.hideDetails.info': 'Uygulamalar Git adınızı, e-postanızı veya GitHub hesabınızı değil, yalnızca proje başına bir kimlik görür.',
