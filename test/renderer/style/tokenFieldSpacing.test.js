@@ -20,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { repoPath } = require('../../helpers/sources.js');
+const { markupText } = require('../../helpers/codeLiteral.js');
 
 const failures = [];
 let checked = 0;
@@ -109,11 +110,7 @@ const check = (what, condition, detail) => {
 
   // Colouring alone, without a field: stripping the markup gives the value back.
   for (const { value } of CASES) {
-    const text = highlightCss(value)
-      .replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>');
+    const text = markupText(highlightCss(value));
     check(`paint keeps "${value}"`, text === value, JSON.stringify(text));
   }
   // The negative space: a value with no whitespace gains no space elements.

@@ -29,6 +29,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { ROOT, repoPath } = require('../helpers/sources.js');
+const { jsLiteral } = require('../helpers/codeLiteral.js');
 const SITE_SOURCE = repoPath('studio/test/fixtures/site');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const now = () => Date.now();
@@ -180,7 +181,7 @@ async function inElectron() {
   let route = '/example-components';
   const mount = () =>
     host.webContents.executeJavaScript(
-      `(() => { document.querySelectorAll('iframe').forEach((f) => f.remove()); const f = document.createElement('iframe'); f.id='f'; f.style='width:880px;height:680px;border:0'; f.src=${JSON.stringify(server.url + route + '#avb-design')}; document.body.append(f); })()`,
+      `(() => { document.querySelectorAll('iframe').forEach((f) => f.remove()); const f = document.createElement('iframe'); f.id='f'; f.style='width:880px;height:680px;border:0'; f.src=${jsLiteral(server.url + route + '#avb-design')}; document.body.append(f); })()`,
     );
   const frameOf = () => host.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(server.url));
   // A frame that is being replaced may never answer: every question to it is bounded.
@@ -199,7 +200,7 @@ async function inElectron() {
   };
   const overlayShown = () => inFrame("!!document.querySelector('vite-error-overlay')").catch(() => false);
   const computed = (id, property) =>
-    inFrame(`(() => { const e = document.getElementById(${JSON.stringify(id)}); return e ? getComputedStyle(e)[${JSON.stringify(property)}] : '<none>'; })()`);
+    inFrame(`(() => { const e = document.getElementById(${jsLiteral(id)}); return e ? getComputedStyle(e)[${jsLiteral(property)}] : '<none>'; })()`);
   const until = async (predicate, limitMs) => {
     const began = now();
     while (now() - began < limitMs) {
@@ -395,7 +396,7 @@ async function inElectron() {
     // built with the error Astro sent for the deleted block before this fix, appended to the body. Astro's overlay
     // reads a theme from local storage, which this harness's data: host denies the frame: a stand-in answers.
     await inFrame(
-      `(() => { try { void window.localStorage; } catch { Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: () => undefined, setItem: () => {} } }); } const Overlay = customElements.get('vite-error-overlay'); document.body.appendChild(new Overlay(${JSON.stringify(STALE_STYLE_ERROR)})); return true; })()`,
+      `(() => { try { void window.localStorage; } catch { Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: () => undefined, setItem: () => {} } }); } const Overlay = customElements.get('vite-error-overlay'); document.body.appendChild(new Overlay(${jsLiteral(STALE_STYLE_ERROR)})); return true; })()`,
     );
     assert.notEqual(await until(overlayShown, 10000), undefined, 'd: the dev server shows its overlay');
     assert.notEqual(await until(async () => recovery.state().kind === 'error', 5000), undefined, 'd: the controller holds the overlay as an error');

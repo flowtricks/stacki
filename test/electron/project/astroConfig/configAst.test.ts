@@ -8,6 +8,7 @@ import test from 'node:test';
 import { integrationCalls, readConfigTree, settingOf } from '#dist/electron/project/astroConfig/configAst.js';
 import { addIntegration } from '#dist/electron/project/astroConfig/configEdit.js';
 import { connectSitemap, setConfigAddresses, setSitemapOption } from '#dist/electron/project/seo/sitemapConfigEdit.js';
+import { hostsIn } from '../../../helpers/urlHosts.js';
 
 function tree(text: string) {
   const read = readConfigTree(text);
@@ -129,5 +130,8 @@ test('no edit touches an integrations list that is overridden or changed later',
   assert.equal(addIntegration('const c = {};\nc.integrations = [];\nexport default c;\n', wanted), undefined);
   // A site that code may set is left to that code: no second `site` is written.
   const spreadSite = addIntegration("export default { integrations: [], site: 'https://y.test', ...shared, integrations: [] };\n", wanted);
-  assert.equal(spreadSite?.includes('https://x.test') ?? false, false);
+  assert.equal(
+    hostsIn(spreadSite ?? '').some((host) => host === 'x.test'),
+    false,
+  );
 });

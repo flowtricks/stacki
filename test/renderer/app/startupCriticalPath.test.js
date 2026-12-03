@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const esbuild = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { removeAll, stripTags } = require('../../helpers/codeLiteral.js');
 
 const html = fs.readFileSync(repoPath('index.html'), 'utf8');
 const styles = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
@@ -18,8 +19,8 @@ const marks = fs.readFileSync(repoPath('src/app/startupMarks.ts'), 'utf8');
 
 test('index.html draws nothing before the app: no spinner, splash, skeleton, logo or words', () => {
   const body = html.slice(html.indexOf('<body>'), html.indexOf('</body>'));
-  const markup = body.replace(/<script[\s\S]*?<\/script>/g, '');
-  const text = markup.replace(/<[^>]*>/g, '').trim();
+  const markup = removeAll(body, /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi);
+  const text = stripTags(markup).trim();
   assert.equal(text, '', 'no words');
   assert.deepEqual(markup.match(/<(?!\/)[a-z]+/g), ['<body', '<div'], 'the body holds #root and scripts only');
   assert.doesNotMatch(markup, /<img|<svg|<h1|<p>/, 'no logo, no words');

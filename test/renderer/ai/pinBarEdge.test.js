@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { repoPath } = require('../../helpers/sources.js');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 
 test('the pill has a faded theme edge that shifts nothing', () => {
   const css = fs.readFileSync(repoPath('src/features/ai/pins/pins.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -21,7 +22,7 @@ test('the pill has a faded theme edge that shifts nothing', () => {
 });
 
 const rules = () => fs.readFileSync(repoPath('src/features/ai/pins/pins.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const ruleOf = (selector) => new RegExp(`\\n${selector.replace(/[.>()]/g, '\\$&')} \\{([^}]*)\\}`).exec(rules())?.[1] ?? '';
+const ruleOf = (selector) => new RegExp(`\\n${escapeRegExp(selector)} \\{([^}]*)\\}`).exec(rules())?.[1] ?? '';
 
 test('the bar stands at the bottom of the canvas, stacking upward, and its list wears the same edge with no shadow', () => {
   const slot = ruleOf('.ai-pin-bar-slot');

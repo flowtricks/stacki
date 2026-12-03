@@ -34,6 +34,7 @@ const { pathToFileURL } = require('node:url');
 const esbuild = require('esbuild');
 const { spawnSync } = require('node:child_process');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { hostsIn } = require('../../helpers/urlHosts.js');
 
 const failures = [];
 const check = (what, condition, detail) => {
@@ -698,7 +699,7 @@ app.whenReady().then(async () => { try {
       check('Set up is a visible, working button', seen.loose.setUp === false, String(seen.loose.setUp));
       check(
         'the Google link row can move and shows its code',
-        seen.loose.google?.move === false && seen.loose.google?.code === true && seen.googleCode.includes('fonts.googleapis.com'),
+        seen.loose.google?.move === false && seen.loose.google?.code === true && hostsIn(seen.googleCode).some((host) => host === 'fonts.googleapis.com'),
         JSON.stringify([seen.loose.google, seen.googleCode]),
       );
       check('a look-only role sees Set up off, and why', seen.lookLoose.disabled === true && seen.lookLoose.reason.length > 0, JSON.stringify(seen.lookLoose));

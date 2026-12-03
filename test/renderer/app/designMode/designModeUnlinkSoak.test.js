@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { jsLiteral } = require('../../../helpers/codeLiteral.js');
 
 const WAIT_MS_MAX = 30_000;
 const OPEN_WAIT_MS_MAX = 90_000;
@@ -168,7 +169,7 @@ function treeDigest(root) {
 const modeButton = (name) => `[...document.querySelectorAll('.ai-header .ai-mode-button')].find((b) => ${name}.test(b.getAttribute('aria-label') || ''))`;
 const FRAME_DOCUMENT = `((id) => [...document.querySelectorAll('.dm-tile[data-dm-tile="' + id + '"] iframe')].find((f) => f.style.visibility !== 'hidden')?.contentDocument)`;
 const framePointOf = (id, selector) => `(() => {
-  const doc = ${FRAME_DOCUMENT}('${id}'); const element = doc && doc.querySelector(${JSON.stringify(selector)});
+  const doc = ${FRAME_DOCUMENT}('${id}'); const element = doc && doc.querySelector(${jsLiteral(selector)});
   const body = document.querySelector('.dm-tile[data-dm-tile="${id}"] .dm-body'); if (!element || !body) return undefined;
   const outer = body.getBoundingClientRect(); const zoom = outer.width / body.offsetWidth; const r = element.getBoundingClientRect();
   for (let row = 1; row < 5; row += 1) for (let column = 1; column < 12; column += 1) {
@@ -202,13 +203,13 @@ const STYLE_PROPERTIES = [
 ];
 const frameStyles = (id, selector) => `(() => {
   const doc = ${FRAME_DOCUMENT}('${id}'); if (!doc) return undefined;
-  const list = [...doc.querySelectorAll(${JSON.stringify(selector)})];
+  const list = [...doc.querySelectorAll(${jsLiteral(selector)})];
   if (list.length === 0) return undefined;
   return list.map((e) => { const s = doc.defaultView.getComputedStyle(e); const r = e.getBoundingClientRect();
-    return [e.localName, e.className, ...${JSON.stringify(STYLE_PROPERTIES)}.map((p) => s.getPropertyValue(p)), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join('|'); });
+    return [e.localName, e.className, ...${jsLiteral(STYLE_PROPERTIES)}.map((p) => s.getPropertyValue(p)), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join('|'); });
 })()`;
 const markedInFrame = (id, selector) =>
-  `(() => { const doc = ${FRAME_DOCUMENT}('${id}'); const e = doc && doc.querySelector(${JSON.stringify(selector)}); return e ? e.hasAttribute('data-dm-node') : undefined; })()`;
+  `(() => { const doc = ${FRAME_DOCUMENT}('${id}'); const e = doc && doc.querySelector(${jsLiteral(selector)}); return e ? e.hasAttribute('data-dm-node') : undefined; })()`;
 const centreOf = (finder) =>
   `(() => { const e = ${finder}; if (!e) return undefined; const r = e.getBoundingClientRect(); return r.width ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : undefined; })()`;
 const MENU_ROW = (pattern) =>
@@ -218,7 +219,7 @@ const FRAME_RECT = `(() => { const b = document.querySelector('.dm-tile[data-dm-
 /** Where an element of f1 is on screen, against the canvas: above (negative), inside (0) or below (positive) it. */
 const offsetOf = (
   selector,
-) => `(() => { const doc = ${FRAME_DOCUMENT}('f1'); const e = doc && doc.querySelector(${JSON.stringify(selector)}); const b = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); const p = document.querySelector('.dm-plane'); if (!e || !b || !p) return undefined;
+) => `(() => { const doc = ${FRAME_DOCUMENT}('f1'); const e = doc && doc.querySelector(${jsLiteral(selector)}); const b = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); const p = document.querySelector('.dm-plane'); if (!e || !b || !p) return undefined;
   const outer = b.getBoundingClientRect(); const zoom = outer.width / b.offsetWidth; const r = e.getBoundingClientRect(); const q = p.getBoundingClientRect();
   const top = outer.top + r.top * zoom; const bottom = outer.top + r.bottom * zoom; const middle = (top + bottom) / 2;
   return top >= q.top + 40 && bottom <= q.bottom - 120 ? 0 : Math.round(middle - (q.top + q.height / 2)); })()`;
@@ -282,7 +283,7 @@ function largestDifference(left, right) {
 /** The on-screen box of an element of f1, within the canvas. */
 const elementRect = (
   selector,
-) => `(() => { const doc = ${FRAME_DOCUMENT}('f1'); const e = doc && doc.querySelector(${JSON.stringify(selector)}); const b = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); if (!e || !b) return undefined;
+) => `(() => { const doc = ${FRAME_DOCUMENT}('f1'); const e = doc && doc.querySelector(${jsLiteral(selector)}); const b = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); if (!e || !b) return undefined;
   const outer = b.getBoundingClientRect(); const zoom = outer.width / b.offsetWidth; const r = e.getBoundingClientRect();
   return { x: Math.round(outer.left + r.left * zoom), y: Math.round(outer.top + r.top * zoom), width: Math.round(r.width * zoom), height: Math.round(r.height * zoom) }; })()`;
 

@@ -20,6 +20,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 const { parsePropSchema } = require('#dist/electron/parse/astroParser.js');
 
 const FIXTURE = repoPath('test/fixtures/mixedList');
@@ -42,11 +43,11 @@ const INTRO = `[
 ]`;
 
 const HARNESS = `
-import ${JSON.stringify(repoPath('src/app/styles.css'))};
-import ${JSON.stringify(repoPath('src/features/style/tokens.css'))};
+import ${jsLiteral(repoPath('src/app/styles.css'))};
+import ${jsLiteral(repoPath('src/features/style/tokens.css'))};
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import PropsPanel from ${JSON.stringify(repoPath('src/features/props/PropsPanel.tsx'))};
+import PropsPanel from ${jsLiteral(repoPath('src/features/props/PropsPanel.tsx'))};
 
 const noop = () => {};
 const BASE = {
@@ -122,12 +123,12 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
-const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { capturePageRetrying } = require(${jsLiteral(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
-const DIRECTORY = ${JSON.stringify(directory)};
+const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${jsLiteral(repoPath('test/helpers/waitFor.js'))});
+const DIRECTORY = ${jsLiteral(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
@@ -216,10 +217,10 @@ function check(output) {
     size: 400,
   }));
   const data = [
-    `window.FIXTURE = ${JSON.stringify(FIXTURE)};`,
-    `window.SCHEMAS = ${JSON.stringify({ IntroInline: schemaOf('IntroInline') })};`,
-    `window.INTRO = ${JSON.stringify(INTRO)};`,
-    `window.avb = { listAssets: async () => ({ entries: ${JSON.stringify(assets)} }), onAssetsChanged: () => () => {}, resolveSourcePath: async () => ({ ok: false }) };`,
+    `window.FIXTURE = ${jsLiteral(FIXTURE)};`,
+    `window.SCHEMAS = ${jsLiteral({ IntroInline: schemaOf('IntroInline') })};`,
+    `window.INTRO = ${jsLiteral(INTRO)};`,
+    `window.avb = { listAssets: async () => ({ entries: ${jsLiteral(assets)} }), onAssetsChanged: () => () => {}, resolveSourcePath: async () => ({ ok: false }) };`,
   ].join('\n');
   fs.writeFileSync(path.join(directory, 'data.js'), data);
   fs.writeFileSync(path.join(directory, 'steps.js'), STEPS);

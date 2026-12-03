@@ -14,6 +14,7 @@ const path = require('node:path');
 const { claimOwnedProcess, ownsProcess, signalOwnedProcess, stopOwnedProcess, OWNED_PROCESS_LIMITS } = require('#dist/electron/preview/ownedProcesses.js');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { waitFor } = require('../../helpers/waitFor.js');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 
 const posix = process.platform !== 'win32';
 
@@ -32,7 +33,7 @@ function start(context, { ignoreTerm = false, child = false } = {}) {
   const script = [
     ignoreTerm ? "process.on('SIGTERM', () => {});" : '',
     child
-      ? `const c = require('node:child_process').spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"], { stdio: 'ignore' }); require('node:fs').writeFileSync(${JSON.stringify(path.join(directory, 'child'))}, String(c.pid));`
+      ? `const c = require('node:child_process').spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"], { stdio: 'ignore' }); require('node:fs').writeFileSync(${jsLiteral(path.join(directory, 'child'))}, String(c.pid));`
       : '',
     'setInterval(() => {}, 1000);',
   ].join('\n');

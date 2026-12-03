@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { ROOT, repoPath } = require('../helpers/sources.js');
+const { jsLiteral } = require('../helpers/codeLiteral.js');
 const SITE_SOURCE = repoPath('studio/test/fixtures/site');
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const now = () => Date.now();
@@ -131,7 +132,7 @@ async function inElectron() {
   const say = (message) => fs.writeSync(1, `${String(now() - startedAt).padStart(6)}ms ${message}\n`);
   const mount = (route) =>
     host.webContents.executeJavaScript(
-      `(() => { document.querySelectorAll('iframe').forEach((f) => f.remove()); const f = document.createElement('iframe'); f.style='width:880px;height:580px;border:0'; f.src=${JSON.stringify(server.url + route + '#avb-design')}; document.body.append(f); })()`,
+      `(() => { document.querySelectorAll('iframe').forEach((f) => f.remove()); const f = document.createElement('iframe'); f.style='width:880px;height:580px;border:0'; f.src=${jsLiteral(server.url + route + '#avb-design')}; document.body.append(f); })()`,
     );
   const inFrame = async (script) => {
     const frame = host.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(server.url));

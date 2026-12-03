@@ -21,6 +21,7 @@ const { pathToFileURL } = require('node:url');
 const { repoPath } = require('../../helpers/sources');
 const { markSourceFile } = require('#dist/electron/previewServer/previewMarkers.js');
 const { transform } = require(repoPath('studio/node_modules/@astrojs/compiler-rs'));
+const { removeAll } = require('../../helpers/codeLiteral.js');
 
 const FRONTMATTER = '---\nconst word = "today";\nconst items = ["a", "b"];\nconst show = true;\nconst title = "Title";\n---\n';
 
@@ -56,7 +57,7 @@ const CASES = [
 
 // The rendered HTML with the preview's markers taken out: its comments and
 // the path and stamp attributes. What is left is the page itself.
-const withoutMarkers = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/ data-avb-[pd]="[^"]*"/g, '');
+const withoutMarkers = (html) => removeAll(removeAll(html, /<!--[\s\S]*?-->/g), / data-avb-[pd]="[^"]*"/g);
 
 async function renderer() {
   const internalURL = pathToFileURL(repoPath('studio/node_modules/astro/dist/runtime/compiler/index.js')).href;

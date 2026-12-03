@@ -22,6 +22,7 @@ const { buildSync } = require('esbuild');
 const loadRenderer = require('../../helpers/rendererModule');
 const { repoPath } = require('../../helpers/sources.js');
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
+const { oneOf } = require('../../helpers/allowlist.js');
 const { stampComment } = loadRenderer('shared/page/previewToken.ts');
 const { canvasTextPlans } = loadRenderer('src/features/preview/canvasTextSource.ts');
 const { canvasPropEdits } = loadRenderer('src/app/model/canvasPropText.ts');
@@ -199,12 +200,13 @@ function overlays() {
 
   const server = http.createServer((request, response) => {
     const url = new URL(request.url || '/', 'http://127.0.0.1');
-    const shape = url.searchParams.get('shape');
+    // Only a declared shape is echoed into the host page or served.
+    const shape = oneOf(Object.keys(PAGES), url.searchParams.get('shape'));
     const body =
-      url.pathname === '/host.html'
+      url.pathname === '/host.html' && shape !== undefined
         ? `<!doctype html><meta charset=utf-8><style>html,body{margin:0}iframe{border:0;width:900px;height:600px;display:block}</style><iframe id="canvas" src="/canvas.html?shape=${shape}#avb-design"></iframe>` +
           '<script>window.posts=[];addEventListener("message",(e)=>posts.push(e.data));</script>'
-        : url.pathname === '/canvas.html' && PAGES[shape] !== undefined
+        : url.pathname === '/canvas.html' && shape !== undefined
           ? '<!doctype html><meta charset=utf-8><style>body{margin:0;font:18px/1.4 sans-serif}h3,p{margin:0 0 10px}a{display:inline-block;padding:0}</style>' +
             `<body>${stampComment({ file: PAGE, checksum })}${marked(sectionPath, `<section data-avb-p="${sectionPath}">${PAGES[shape]}</section>`)}</body>`
           : undefined;

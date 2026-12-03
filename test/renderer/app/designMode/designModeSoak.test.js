@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { jsLiteral } = require('../../../helpers/codeLiteral.js');
 
 /** A step's wait for the state it expects: short, so a failure shows within a couple of minutes. */
 const WAIT_MS_MAX = 30_000;
@@ -126,7 +127,7 @@ const frameIndent = (id) =>
   `(() => { const doc = ${FRAME_DOCUMENT}('${id}'); const e = doc && doc.querySelector('#soak-plain'); return e ? doc.defaultView.getComputedStyle(e).textIndent : undefined; })()`;
 /** In the page: the window point of an element drawn in a frame, where the frame's own hit test finds it. */
 const framePointOf = (id, selector) => `(() => {
-  const doc = ${FRAME_DOCUMENT}('${id}'); const element = doc && doc.querySelector(${JSON.stringify(selector)});
+  const doc = ${FRAME_DOCUMENT}('${id}'); const element = doc && doc.querySelector(${jsLiteral(selector)});
   const body = document.querySelector('.dm-tile[data-dm-tile="${id}"] .dm-body'); if (!element || !body) return undefined;
   const outer = body.getBoundingClientRect(); const zoom = outer.width / body.offsetWidth; const r = element.getBoundingClientRect();
   for (let row = 1; row < 5; row += 1) for (let column = 1; column < 12; column += 1) {
@@ -138,7 +139,7 @@ const framePointOf = (id, selector) => `(() => {
   return undefined;
 })()`;
 const centreOf = (selector) =>
-  `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return undefined; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(r.width / 2, 40)), y: Math.round(r.top + r.height / 2) }; })()`;
+  `(() => { const e = document.querySelector(${jsLiteral(selector)}); if (!e) return undefined; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(r.width / 2, 40)), y: Math.round(r.top + r.height / 2) }; })()`;
 const OUTLINE = `(() => { const o = document.querySelector('[data-dm-outline="picked"]'); if (!o) return undefined; return { frame: o.closest('.dm-tile').dataset.dmTile, top: parseFloat(o.style.top), height: parseFloat(o.style.height) }; })()`;
 /** Times, in the page, how long after the next release of the pointer `ready` first holds. */
 const armTimer = (ready) => `(() => {
@@ -279,7 +280,7 @@ async function runInElectron({ window, project, options }) {
     await driver.pointerPress(at, options);
     return at;
   };
-  const panelNames = (name) => `(document.querySelector('.embed-editor_root')?.textContent || '').includes(${JSON.stringify(name)})`;
+  const panelNames = (name) => `(document.querySelector('.embed-editor_root')?.textContent || '').includes(${jsLiteral(name)})`;
   const selectInFrame = async (id, selector) => {
     await pressAt(`${selector} in ${id}`, framePointOf(id, selector), { label: 'select in frame' });
     await until(`the Style panel on ${selector}`, panelNames(selector.slice(1)), Boolean, WAIT_MS_MAX);
@@ -619,7 +620,7 @@ async function runInElectron({ window, project, options }) {
     );
     check('there is no Publish button', await driver.evaluate(`!document.querySelector('.stacki-publish-control')`));
     const published = await driver.evaluate(
-      `window.avb.publishStart({ projectPath: ${JSON.stringify(liveRootNow())}, target: 'all' }).then(() => 'ran', (error) => String(error && error.message))`,
+      `window.avb.publishStart({ projectPath: ${jsLiteral(liveRootNow())}, target: 'all' }).then(() => 'ran', (error) => String(error && error.message))`,
     );
     check('publishing is refused by main', /not available in design mode/i.test(published), published);
     const toastsBefore = await driver.evaluate(`window.__dmToasts.length`);

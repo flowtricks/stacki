@@ -22,6 +22,7 @@ import { parseSourcePlan, parseSourceStep } from '#dist/shared/properties/cmsSou
 import { parseSheetPreview, parseSheetRefreshed, parseSheetStatus } from '#dist/shared/properties/cmsSources/sheet/sheetSourceContract.js';
 import { parseRemoteDocumentList } from '#dist/shared/properties/cmsRemote.js';
 import { scratchFolder, sheetFetch, startSheetServer } from '../../../helpers/sheetServer.ts';
+import { escapeRegExp } from '../../../helpers/codeLiteral.js';
 
 const STUDIO_MODULES = path.resolve('studio/node_modules');
 const REAL = ['astro', 'rolldown'].every((name) => fs.existsSync(path.join(STUDIO_MODULES, name, 'package.json')));
@@ -189,7 +190,7 @@ test('a public Google sheet: preview, review, add, the read-only table, refresh,
   assert.match(config, /import \{ csvBoolean \} from '\.\/loaders\/table-file';/);
   assert.match(
     config,
-    new RegExp(`loader: sheetLoader\\(\\{ url: '${EXPORT.replace(/[?.]/g, '\\$&')}', idColumn: 'slug', snapshot: 'src/data/locations.snapshot.csv' \\}\\)`),
+    new RegExp(`loader: sheetLoader\\(\\{ url: '${escapeRegExp(EXPORT)}', idColumn: 'slug', snapshot: 'src/data/locations.snapshot.csv' \\}\\)`),
   );
   assert.match(config, /city: z\.string\(\)\.optional\(\),/);
   assert.match(config, /open: csvBoolean\.optional\(\),/);

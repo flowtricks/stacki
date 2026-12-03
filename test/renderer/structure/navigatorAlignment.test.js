@@ -24,6 +24,7 @@ const check = (what, condition, detail) => {
 };
 
 const loadRenderer = require('../../helpers/rendererModule.js');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 const { navigatorFamily } = loadRenderer('src/features/structure/structureModel.ts');
 const plain = { id: 'a', kind: 'element', name: 'div', props: { class: 'x' }, children: [] };
 check('a loop is the loop family', navigatorFamily({ id: 'm', kind: 'map', head: 'a.map', children: [] }, { componentRow: false }) === 'loop');
@@ -206,7 +207,7 @@ check('plain markup has no family', navigatorFamily(plain, { componentRow: false
     check(`selected: ${id} fill equals the loop's fill`, out.colors[id].fill === out.colors.loop.fill, JSON.stringify([out.colors[id], out.colors.loop]));
   }
   const sheet = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
-  const ruleBody = (selector) => (sheet.match(new RegExp(selector.replace(/[.:]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) ?? [])[1] ?? '';
+  const ruleBody = (selector) => (sheet.match(new RegExp(escapeRegExp(selector) + '\\s*\\{([^}]*)\\}')) ?? [])[1] ?? '';
   for (const selector of ['.structure-node.is-cond:hover', '.structure-node.is-cond:hover .icon']) {
     check(
       `hover: ${selector} stays on the flow purple token`,
