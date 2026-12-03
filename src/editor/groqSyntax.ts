@@ -270,10 +270,22 @@ function literalOf(form: 'reference' | 'value', text: string | undefined, number
 export function groqStringValue(literal: string): string | undefined {
   const quote = literal.charAt(0);
   if (quote === "'") {
-    const body = literal.slice(1, -1).replace(/\\'/g, "'").replace(/"/g, '\\"');
+    // One pass over escape pairs and bare double quotes: an escape is read whole, so the backslash of `\\` never pairs
+    // with the character after it, and only a bare `"` gains the backslash JSON needs.
+    const body = literal.slice(1, -1).replace(/\\[\s\S]|"/g, (token) => groqToJSONToken(token));
     return parseJSONString(`"${body}"`);
   }
   return quote === '"' ? parseJSONString(literal) : undefined;
+}
+
+// A single-quoted GROQ token as it reads inside a double-quoted JSON string.
+function groqToJSONToken(token: string): string {
+  if (token === '"') {
+    return '\\"';
+  }
+  assert(token.startsWith('\\'), 'groqToJSONToken: a token is a quote or an escape pair');
+  assert(token.length === 2, 'groqToJSONToken: an escape pair is two characters');
+  return token === "\\'" ? "'" : token;
 }
 
 function parseJSONString(text: string): string | undefined {

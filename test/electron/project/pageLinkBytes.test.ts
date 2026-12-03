@@ -116,3 +116,14 @@ test('a module that stays beside its moved importer keeps its spelling', () => {
   const moved = new Map([['src/pages/about.astro', 'src/pages/team.astro']]);
   assert.equal(renamePageImports(source, 'src/pages/about.astro', moved), source);
 });
+
+// Code scanning: a rewritten link literal escaped its slashes but not its backslashes. The body is now read whole and
+// written back with every backslash escaped, and a literal with escapes beyond one character is left as written.
+test('a link literal keeps its backslashes and its escape style through a rewrite', () => {
+  const change = parsePageRename({ kind: 'page', from: 'about.astro', to: 'company.astro' });
+  const context = { change, origins: [], file: 'src/pages/index.astro' };
+  assert.equal(renamePageLinks("const a = '\\/about?path=a\\\\b';\n", context), "const a = '\\/company?path=a\\\\b';\n");
+  assert.equal(renamePageLinks("const a = '\\u002Fabout';\n", context), "const a = '\\u002Fabout';\n");
+  const swapped = swapPageLinks("const a = '\\/about?path=a\\\\b';\n", { routes: ROUTES, file: 'src/components/Nav.astro', owner: undefined });
+  assert.equal(swapped.text, "const a = '\\/?path=a\\\\b';\n");
+});
