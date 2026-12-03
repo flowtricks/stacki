@@ -11,6 +11,11 @@
 // the probe waits (polling once per animation frame, bounded) until the add row has drawn and holds still for a frame,
 // then measures the placeholder with a canvas in the placeholder's own computed font against the field's content box.
 // Nothing waits a fixed time. Screenshots are written to node_modules/.stacki-test/mcp-add-narrow/.
+//
+// The dropdown's height follows the system font's line box (Segoe UI's is 16px at 12px where San Francisco's is 14px),
+// so "Add is on the dropdown's line" compares the two middles, not their tops: a fixed tolerance on the tops failed on
+// Windows, where the dropdown is 30px tall and the centred Add sits 3px below its top. A last pass re-measures the
+// narrow width with that taller line box, so the check holds whatever font the machine has.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -20,6 +25,8 @@ const { repoPath } = require('../../helpers/sources.js');
 /** The panel's narrowest common width, and a wide one. */
 const WIDTHS_PX = [380, 640];
 const NARROW_PX = 380;
+/** A line box as tall as Segoe UI's at the dropdown's 12px, the tallest of the system fonts the app runs on. */
+const LINE_TALL_PX = 16;
 
 const HARNESS = `
 import { createRoot } from 'react-dom/client';
@@ -54,6 +61,8 @@ const fs = require('fs');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const WIDTHS = ${JSON.stringify(WIDTHS_PX)};
+const NARROW = ${JSON.stringify(NARROW_PX)};
+const LINE_TALL = ${JSON.stringify(LINE_TALL_PX)};
 const OPEN = \`new Promise((resolve) => {
   let frames = 0;
   const step = () => {
@@ -98,7 +107,9 @@ const MEASURE = \`new Promise((resolve) => {
         inputTop: box(input).top,
         providerTop: box(provider).top,
         providerBottom: box(provider).bottom,
+        providerMiddle: (box(provider).top + box(provider).bottom) / 2,
         addTop: box(add).top,
+        addMiddle: (box(add).top + box(add).bottom) / 2,
         addRight: box(add).right,
         rowRight: box(document.querySelector('.mcp-add')).right,
         wide: [...view.querySelectorAll('*')].filter((element) => box(element).right > limit + 0.5).slice(0, 10).map((element) => element.tagName.toLowerCase() + '.' + String(element.className)),
@@ -132,6 +143,10 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(DIRECTORY, 'width-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
       results.push({ width, ...measured });
     }
+    // The dropdown's line box as another system font draws it (see the method above).
+    win.setContentSize(NARROW, 700);
+    await win.webContents.insertCSS('.dd-trigger { line-height: ' + LINE_TALL + 'px; }');
+    results.push({ width: NARROW, lineTall: true, ...(await win.webContents.executeJavaScript(MEASURE)) });
     console.log('RESULT ' + JSON.stringify({ results }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
@@ -143,7 +158,7 @@ app.whenReady().then(async () => {
 
 function check(result) {
   const failures = [];
-  const at = `${result.width}px`;
+  const at = result.lineTall === true ? `${result.width}px with a ${LINE_TALL_PX}px line` : `${result.width}px`;
   if (result.textWidth > result.room) {
     failures.push(`${at}: the placeholder "${result.placeholder}" (${Math.ceil(result.textWidth)}px) is cut short in a ${Math.floor(result.room)}px field`);
   }
@@ -151,8 +166,11 @@ function check(result) {
     if (!(result.inputTop >= result.providerBottom)) {
       failures.push(`${at}: the paste field is not on its own line below the dropdown`);
     }
-    if (Math.abs(result.addTop - result.providerTop) > 2) {
+    if (!(result.addTop < result.providerBottom)) {
       failures.push(`${at}: Add is not on the dropdown's line`);
+    }
+    if (Math.abs(result.addMiddle - result.providerMiddle) > 1) {
+      failures.push(`${at}: Add is not centred on the dropdown's line (${result.addMiddle} against ${result.providerMiddle})`);
     }
   } else if (Math.abs(result.inputTop - result.providerTop) > 6) {
     failures.push(`${at}: the row wraps although it has room`);
