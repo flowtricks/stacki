@@ -338,6 +338,7 @@
     "shared/core/indent.ts",
     "shared/core/internalAttributes.ts",
     "shared/core/limits.ts",
+    "shared/core/markupStrip.ts",
     "shared/core/record.ts",
     "shared/core/regExpText.ts",
     "shared/core/result.ts",

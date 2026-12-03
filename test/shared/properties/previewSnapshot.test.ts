@@ -100,5 +100,7 @@ test('markup with no text, picture or control draws nothing', () => {
   assert.equal(previewRendersNoContent('<div>Hello</div>'), false);
   assert.equal(previewRendersNoContent('<div><svg></svg></div>'), false);
   assert.equal(previewRendersNoContent('<input>'), false);
+  // Code scanning: removal repeats until stable and reads closing tags as browsers do.
+  assert.equal(previewRendersNoContent('<SCRIPT>a()</SCRIPT ><!-- x --!><!<!-- -->-- y -->'), true);
   assert.throws(() => Reflect.apply(previewRendersNoContent, undefined, [3]), /expected a string/);
 });

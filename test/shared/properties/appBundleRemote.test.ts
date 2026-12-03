@@ -38,6 +38,9 @@ test('each remote load is refused with its file and URL', () => {
     ['page.html', '<link rel="icon" href="https://cdn.example.com/i.png">', 'https://cdn.example.com/i.png'],
     ['page.html', '<script type="module">import x from "https://esm.example.com/x";</script>', 'https://esm.example.com/x'],
     ['page.html', "<script>import('https://esm.example.com/y')</script>", 'https://esm.example.com/y'],
+    // Code scanning: browsers end a comment at `--!>`, so a script after one runs and must not hide inside it.
+    ['page.html', '<!-- x --!><script src="https://cdn.example.com/after.js"></script><!-- y -->', 'https://cdn.example.com/after.js'],
+    ['page.html', '<SCRIPT>import("https://esm.example.com/z")</SCRIPT\t\n bar>', 'https://esm.example.com/z'],
     ['page.html', '<style>@import "https://fonts.example.com/a.css";</style>', 'https://fonts.example.com/a.css'],
     ['page.html', '<style>body { background: url(https://img.example.com/b.png) }</style>', 'https://img.example.com/b.png'],
     ['lib.js', "import { a } from 'https://esm.example.com/a.js';", 'https://esm.example.com/a.js'],

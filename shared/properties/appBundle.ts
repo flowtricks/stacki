@@ -10,6 +10,7 @@
 // bundle zipped with its folder (`my-app/stacki-app.json`) has that one folder
 // removed, so both `zip -r app.zip .` and zipping the folder itself work.
 import { assert } from '../core/assert';
+import { withoutHtmlComments } from '../core/markupStrip';
 import { APP_HOST_FOLDER, APP_LIMITS, APP_MANIFEST_FILE, APP_SDK_FILE, parseAppManifestSource, parseBundlePath, type AppManifest } from './apps';
 
 export interface BundleFile {
@@ -311,7 +312,8 @@ function isRemote(url: string): boolean {
 }
 
 function remoteInHTML(source: string): readonly RemoteLoad[] {
-  const html = source.replace(/<!--[\s\S]*?-->/g, '');
+  // Comments end where a browser ends them (`--!>` too), or a script after one could hide inside it.
+  const html = withoutHtmlComments(source);
   const loads: RemoteLoad[] = [];
   for (const match of html.matchAll(/<(script|link)\b([^>]*)>/gi)) {
     const attribute = (match[1] ?? '').toLowerCase() === 'script' ? 'src' : 'href';
@@ -320,10 +322,10 @@ function remoteInHTML(source: string): readonly RemoteLoad[] {
       loads.push({ url: url.trim(), kind: 'code' });
     }
   }
-  for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+  for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     loads.push(...remoteInScript(match[1] ?? ''));
   }
-  for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
+  for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)) {
     loads.push(...remoteInStyle(match[1] ?? ''));
   }
   return loads;

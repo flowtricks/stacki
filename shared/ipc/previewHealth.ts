@@ -10,6 +10,7 @@
 // The thrown error's text is not in the HTTP answer when the response was cut off: it went to the dev server's log.
 // `extractThrownError` finds it there, so the notice can show the real message rather than "something went wrong".
 import { assert } from '../core/assert';
+import { withoutRawTextElements } from '../core/markupStrip';
 import { BOUNDARY_LIMITS, count, record, text } from '../core/boundary';
 
 export const PREVIEW_HEALTH_LIMITS = {
@@ -161,8 +162,9 @@ function isDocument(body: string): boolean {
 // comments (`<!--avb-e:0-->`, the stamp) and the page's script modules. Judging the bare tail called every marked
 // page cut off, so a healthy canvas looked broken and a recovered one never looked healthy.
 const DOCUMENT_TAIL_CHARS = 4_096;
-// What can end the document's closing tag, a comment or a script. The three never overlap one another.
-const TAIL_ENDINGS = /<\/html\s*>|-->|<\/script\s*>/gi;
+// What can end the document's closing tag, a comment or a script. The three never overlap one another. A comment also
+// ends at `--!>`, and a closing script tag may carry junk before its `>`, as browsers read them.
+const TAIL_ENDINGS = /<\/html\s*>|--!?>|<\/script\b[^>]*>/gi;
 const TAIL_SPACE = /\s*/y;
 const TAIL_SCRIPT_OPENING = /<script\b[^>]*>/iy;
 
@@ -178,7 +180,7 @@ function endsDocument(body: string): boolean {
   // Bounded by the tail's length.
   for (const ending of tail.matchAll(TAIL_ENDINGS)) {
     const text = ending[0].toLowerCase();
-    if (text === '-->') {
+    if (text.startsWith('--')) {
       if (ending.index < commentEndFrom) {
         continue;
       }
@@ -228,11 +230,7 @@ function overlayError(body: string): string | undefined {
 function visibleContent(body: string): string {
   const inner = /<body[^>]*>([\s\S]*?)(?:<\/body\s*>|$)/i.exec(body);
   const scope = inner?.[1] ?? (isDocument(body) ? '' : body);
-  return scope
-    .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/<style[\s\S]*?<\/style\s*>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim();
+  return withoutRawTextElements(scope, ['script', 'style'], { comments: 'remove' }).trim();
 }
 
 function stripColour(value: string): string {

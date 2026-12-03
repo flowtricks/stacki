@@ -1,5 +1,6 @@
 import type { NumericStyleBinding } from './numericStyleProtocol';
 import ts from 'typescript';
+import { withoutRawTextElements } from '../../../vendor/stacki/shared/core/markupStrip';
 import { frontmatterRange } from '../source/frontmatter';
 import { flatten, parsePage } from '../source/source';
 import { pathFor } from '../project/previewSelection';
@@ -28,7 +29,7 @@ export function numericStyleBindings(source: string): readonly NumericStyleBindi
     return [];
   }
   const syntax = ts.createSourceFile('component.ts', frontmatter.value, ts.ScriptTarget.Latest);
-  const template = source.slice(frontmatter.end).replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/g, '');
+  const template = withoutRawTextElements(source.slice(frontmatter.end), ['style', 'script'], { comments: 'keep' });
   return flatten(parsed.model.nodes)
     .flatMap((node) => {
       const style = node.props?.['style'];

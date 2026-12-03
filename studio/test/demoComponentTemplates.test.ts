@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Attr } from '../vendor/stacki/shared/page/pageNodeTypes';
+import { removeUntilStable } from '../vendor/stacki/shared/core/markupStrip';
 import {
   buildTemplate,
   dependsOnPage,
@@ -636,7 +637,7 @@ test('what Astro writes once per page is set aside to lift a run, and put back a
     'An edit to the text that places them refuses rather than guess',
   );
   assert.equal(restorePageOnce('<html></html>', once), undefined, 'An edit that removed their place refuses');
-  assert.equal(pageOnce(run.replace(/<link[^>]*>\n|<script[^>]*><\/script>\n/g, ''), template), undefined, 'Nothing to set aside');
+  assert.equal(pageOnce(removeUntilStable(run, /<link[^>]*>\n|<script\b[^>]*><\/script\b[^>]*>\n/gi), template), undefined, 'Nothing to set aside');
 });
 
 test('changes far apart are kept as line hunks, not the whole span between them', () => {

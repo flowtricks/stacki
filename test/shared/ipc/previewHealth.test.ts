@@ -61,6 +61,8 @@ test('a 200 with no body is an empty page', () => {
 test('a document whose body holds nothing but scripts, styles and comments is an empty page', () => {
   const body = '<!doctype html><html><head></head><body><script>1</script><style>a{}</style><!-- gone --> \n</body></html>';
   assert.equal(classifyPreviewResponse(sample({ body })).kind, 'empty-page');
+  const hostile = '<!doctype html><html><body><SCRIPT>1</SCRIPT\t\n bar><!<!-- x -->-- y --></body></html>';
+  assert.equal(classifyPreviewResponse(sample({ body: hostile })).kind, 'empty-page', 'Hostile scripts and comments are removed whole');
   const withText = '<!doctype html><html><body><script>1</script>hi</body></html>';
   assert.equal(classifyPreviewResponse(sample({ body: withText })).kind, 'ok');
   const withElement = '<!doctype html><html><body><script>1</script><div></div></body></html>';
@@ -164,6 +166,9 @@ test('a page ends after its closing tag, comments and scripts, and nothing else'
     '</html><script>document.write("</html>")</script>',
     '</html><!-- a --><p>text</p><!-- b -->',
     '</html><script></script><p>text</p><script></script>',
+    // Code scanning: a comment also ends at `--!>`, and a closing script tag may carry junk before its `>`.
+    '</html><!-- mark --!>',
+    '</html><script>1</script\t\n bar>',
   ];
   for (const tail of complete) {
     assert.equal(verdictFor(tail), 'ok', tail);
