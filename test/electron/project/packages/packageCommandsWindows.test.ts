@@ -15,7 +15,7 @@ import { resolveWindowsCommand, type CommandFileSystem } from '#dist/electron/ha
 import { commandNeedsShell } from '#dist/electron/lib/platform.js';
 import { managerCommand, type ManagerAction } from '#dist/electron/project/packages/packageCommands.js';
 import { PACKAGE_MANAGERS } from '#dist/shared/properties/packageManager.js';
-import { standInLaunchers } from '../../../helpers/packagesStandIn.ts';
+import { programOnPath, standInLaunchers } from '../../../helpers/packagesStandIn.ts';
 
 const win = path.win32;
 
@@ -118,4 +118,25 @@ test('the stand-in npm is the npm Windows finds first on PATH; a bare npm file n
 test('off Windows the stand-in is one executable script with a shebang', () => {
   const launchers = standInLaunchers('astro', 'process.exit(0);\n', 'linux', '/usr/bin/node');
   assert.deepEqual(launchers, [{ file: 'astro', text: '#!/usr/bin/node\nprocess.exit(0);\n', executable: true }]);
+});
+
+test('the stand-in site refuses to start when the npm found first is not its stand-in', () => {
+  const bin = 'C:\\Temp\\stacki-packages-1\\bin';
+  const realNpm = 'C:\\Program Files\\nodejs\\npm.cmd';
+  const environment = { Path: `${bin};C:\\Program Files\\nodejs`, PATHEXT: '.COM;.EXE;.BAT;.CMD' };
+  const exists = (files: readonly string[]) => (file: string) => files.some((known) => known.toLowerCase() === file.toLowerCase());
+  const launchers = standInLaunchers('npm', 'process.exit(0);\n', 'win32', 'C:\\node\\node.exe').map((launcher) => win.join(bin, launcher.file));
+  assert.equal(programOnPath('npm', { platform: 'win32', environment, fileExists: exists([realNpm, ...launchers]) }), win.join(bin, 'npm.cmd'));
+  // The earlier bare stand-in: Windows finds the real npm.cmd, which the site's own check now names before any test.
+  assert.equal(programOnPath('npm', { platform: 'win32', environment, fileExists: exists([realNpm, win.join(bin, 'npm')]) }), realNpm);
+  assert.equal(programOnPath('npm', { platform: 'win32', environment, fileExists: exists([]) }), undefined);
+  assert.equal(
+    programOnPath('npm', {
+      platform: 'linux',
+      environment: { PATH: '/tmp/stand-in/bin:/usr/bin' },
+      fileExists: exists(['/usr/bin/npm', '/tmp/stand-in/bin/npm']),
+    }),
+    '/tmp/stand-in/bin/npm',
+  );
+  assert.throws(() => programOnPath('bin/npm', { platform: 'linux', environment: {}, fileExists: exists([]) }), /a bare program name/);
 });

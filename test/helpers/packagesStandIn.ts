@@ -6,6 +6,7 @@
 // package.json, package-lock.json and node_modules the way npm does), reinstalls from the lockfile, runs a package's
 // install script only when `--ignore-scripts` is absent, and can be told to fail, hang or fail to restore. A
 // stand-in `astro` in node_modules/.bin builds or fails on cue. Nothing here touches a real project.
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -160,7 +161,9 @@ export function standInSite(
     readonly astro: 'stand-in' | 'none';
   },
 ): StandInSite {
-  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-packages-')));
+  // The native real path: the long name on Windows, where the plain one keeps an 8.3 short temp path that Vite names
+  // differently in a real Astro build.
+  const parent = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-packages-')));
   const root = path.join(parent, 'site');
   const bin = path.join(parent, 'bin');
   const log = path.join(parent, 'npm.log');
@@ -192,6 +195,12 @@ export function standInSite(
   const previousPath = process.env['PATH'];
   process.env['PATH'] = `${bin}${path.delimiter}${previousPath ?? ''}`;
   process.env['STANDIN_LOG'] = log;
+  // The real npm must never run here: in CI it reached the registry, and its "put back" install reified a site whose
+  // node_modules links into studio/node_modules, which other suites build from at the same time. So the npm this
+  // platform finds first must be the stand-in, checked before any test can start one.
+  const found = programOnPath('npm', { platform: process.platform, environment: process.env, fileExists: isFile });
+  assert.ok(found !== undefined, 'an npm is found on PATH');
+  assert.equal(path.dirname(found), bin, `the npm found first is the stand-in, not ${found}`);
   context.after(() => {
     process.env['PATH'] = previousPath;
     delete process.env['STANDIN_MODE'];
@@ -222,6 +231,58 @@ export function standInSite(
           return Array.isArray(parsed) ? parsed.map(String) : [];
         }),
   };
+}
+
+/** How programOnPath sees the machine; a parameter so the Windows lookup is tested on any host. */
+export interface ProgramLookup {
+  readonly platform: NodeJS.Platform;
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly fileExists: (file: string) => boolean;
+}
+
+const PATH_ENTRIES_MAX = 4_096;
+
+/**
+ * The file a shell starts for `name`: the first PATH folder holding it, trying PATHEXT's extensions in order on
+ * Windows (as cmd.exe does, which is how the runner starts a package manager there) and the bare name elsewhere.
+ */
+export function programOnPath(name: string, lookup: ProgramLookup): string | undefined {
+  assert.ok(name.length > 0, 'programOnPath: a program has a name');
+  assert.equal(path.basename(name), name, 'programOnPath: a bare program name, not a path');
+  const api = lookup.platform === 'win32' ? path.win32 : path.posix;
+  // Windows variables are case-insensitive (process.env answers any case); a plain record may spell it Path.
+  const variable = (key: string): string => {
+    const match = Object.keys(lookup.environment).find((candidate) => candidate.toUpperCase() === key);
+    return match === undefined ? '' : (lookup.environment[match] ?? '');
+  };
+  const folders = variable('PATH')
+    .split(api.delimiter)
+    .filter((folder) => folder.length > 0);
+  assert.ok(folders.length <= PATH_ENTRIES_MAX, 'programOnPath: PATH is bounded');
+  const extensions =
+    lookup.platform === 'win32'
+      ? (variable('PATHEXT') || '.COM;.EXE;.BAT;.CMD')
+          .split(';')
+          .filter((extension) => extension.length > 0)
+          .map((extension) => extension.toLowerCase())
+      : [''];
+  for (const folder of folders) {
+    for (const extension of extensions) {
+      const candidate = api.join(folder, `${name}${extension}`);
+      if (lookup.fileExists(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return undefined;
+}
+
+function isFile(file: string): boolean {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /** The whole project's files and their bytes, node_modules included, to compare before and after. */
