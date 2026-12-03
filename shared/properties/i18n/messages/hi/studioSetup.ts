@@ -150,7 +150,6 @@ export const messages = {
     one: '{count} और',
     other: '{count} और',
   },
-  'studioSetup.upgrade.label': 'Studio अपग्रेड',
   'studioSetup.upgrade.manual': 'खुद चलाएँ',
   'studioSetup.upgrade.restore': 'Studio {version} रीस्टोर करें',
   'studioSetup.upgrade.restored': 'Studio {version} रीस्टोर हुआ',

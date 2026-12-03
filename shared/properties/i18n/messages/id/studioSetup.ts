@@ -149,7 +149,6 @@ export const messages = {
   'studioSetup.upgrade.details.more': {
     other: 'dan {count} lainnya',
   },
-  'studioSetup.upgrade.label': 'Peningkatan Studio',
   'studioSetup.upgrade.manual': 'Jalankan sendiri',
   'studioSetup.upgrade.restore': 'Pulihkan Studio {version}',
   'studioSetup.upgrade.restored': 'Studio {version} dipulihkan',

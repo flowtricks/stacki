@@ -392,7 +392,6 @@ export const messages = {
   'publish.site.hint': 'Facoltativo. Usato dalla freccia per aprire il sito, anche quando il rilevamento dell’hosting non è disponibile.',
   'publish.site.label': 'URL del sito pubblicato',
   'publish.site.saveFailed': 'Impossibile salvare il link del sito pubblicato. Riapri le opzioni di pubblicazione per riprovare.',
-  'publish.status.close': 'Chiudi',
   'publish.status.destinationDone': 'Distribuzione di {label} completata',
   'publish.status.destinationPushed': 'Push solo sul suo branch',
   'publish.status.githubDone': 'Modifiche inviate a GitHub',

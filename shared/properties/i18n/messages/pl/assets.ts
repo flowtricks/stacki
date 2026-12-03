@@ -127,7 +127,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Nie udało się usunąć poprzednio zapisanego zasobu',
   'assets.error.storageSaveFailed': 'Nie udało się zapisać zasobu w trwałym magazynie',
   'assets.error.tooBig': 'Zasób przekracza {size} MB',
-  'assets.error.tooLarge': 'Ten plik jest zbyt duży, aby edytować go w aplikacji (ponad 5 MB).',
   'assets.error.uploadMax': 'Prześlij maksymalnie {count} plików naraz.',
   'assets.filter.all': 'Wszystkie typy',
   'assets.filter.audio': 'Audio', // same

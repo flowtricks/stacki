@@ -593,7 +593,6 @@ export const messages = {
   'style.spacingSection.margin': 'Margin', // same
   'style.spacingSection.padding': 'Padding', // same
   'style.stylePanel.loadError': 'Tidak dapat memuat sumber stylesheet. {error}',
-  'style.stylePanel.elementChanged': 'Elemen ini berubah saat elemen berikutnya dimuat, jadi tidak ada yang ditulis. Coba lagi.',
   'style.stylePanel.selectElement': 'Pilih elemen untuk menata gayanya.',
   'style.textStrokeShadow.addShadow': 'Tambah bayangan',
   'style.textStrokeShadow.addTextShadow': 'Tambah bayangan teks',
@@ -732,7 +731,6 @@ export const messages = {
   'style.typographySection.textTransform': 'Transformasi teks',
   'style.typographySection.transformCapitalize': 'Huruf Besar Tiap Kata',
   'style.typographySection.transformLower': 'huruf kecil',
-  'style.typographySection.transformNone': 'Tidak ada',
   'style.typographySection.transformUpper': 'HURUF BESAR',
   'style.variableHint.inheritedAria': '{name} diwarisi: pilih variabel',
   'style.variableHint.inheritedTitle': 'Diwarisi: {value}',

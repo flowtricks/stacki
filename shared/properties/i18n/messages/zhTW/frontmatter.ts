@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { other: '它在此頁面上被使用了 {count} 次：' },
   'frontmatter.delete.withInstances': { other: '移除該匯入及其 {count} 個實例' },
   'frontmatter.delete.withUses': { other: '移除它及其 {count} 處使用' },
-  'frontmatter.drag': '拖曳以重新排序。也可以用 Alt+Up 和 Alt+Down 移動。',
   'frontmatter.editInCode': '在程式碼中編輯',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': '程式碼',

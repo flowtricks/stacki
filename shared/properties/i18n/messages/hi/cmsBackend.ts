@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'कंटेंट कलेक्शन पढ़ा नहीं जा सका।',
   'cmsBackend.data.parseFailed': '{file} को पार्स नहीं किया जा सका — {detail}',
   'cmsBackend.data.readFailed': '{file} पढ़ा नहीं जा सका — {detail}',
-  'cmsBackend.data.tooLarge': '{file} यहाँ संपादित करने के लिए बहुत बड़ी है।',
   'cmsBackend.data.unreadableFormat': 'Stacki अभी {extension} डेटा फ़ाइलें नहीं पढ़ सकता।',
   'cmsBackend.entries.customLoader':
     '{collection} इस प्रोजेक्ट के एक लोडर से बनता है, फ़ाइल में संग्रहीत नहीं है। इसकी एंट्री हर सिंक पर शुरू से दोबारा बनती हैं, इसलिए यहाँ लिखा कुछ भी मिट जाएगा।',

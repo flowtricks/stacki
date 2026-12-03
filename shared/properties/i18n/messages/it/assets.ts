@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Impossibile rimuovere la vecchia risorsa archiviata',
   'assets.error.storageSaveFailed': 'Impossibile salvare la risorsa nell’archiviazione permanente',
   'assets.error.tooBig': 'La risorsa supera {size} MB',
-  'assets.error.tooLarge': 'Quel file è troppo grande per essere modificato nell’app (oltre 5 MB).',
   'assets.error.uploadMax': 'Carica al massimo {count} file alla volta.',
   'assets.filter.all': 'Tutti i tipi',
   'assets.filter.audio': 'Audio', // same

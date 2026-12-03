@@ -143,7 +143,6 @@ export const messages = {
   'shell.publish.commitMessage': 'कमिट संदेश',
   'shell.publish.commitPlaceholder': 'अपने बदलावों का वर्णन करें',
   'shell.publish.commitTitle': 'बदलाव कमिट करें',
-  'shell.publish.preparing': 'प्रकाशन की तैयारी हो रही है…',
   'shell.refusal.classAdd': 'Stacki क्लास “{name}” नहीं जोड़ सका। क्लास का नाम जाँचें और फिर कोशिश करें।',
   'shell.refusal.elementGone': 'एलिमेंट अब नहीं है',
   'shell.refusal.noElement': 'कोई एलिमेंट चुना नहीं गया',

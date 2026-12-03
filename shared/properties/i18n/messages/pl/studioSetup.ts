@@ -155,7 +155,6 @@ export const messages = {
     many: 'i jeszcze {count}',
     other: 'i jeszcze {count}',
   },
-  'studioSetup.upgrade.label': 'Uaktualnienie Studio',
   'studioSetup.upgrade.manual': 'Uruchom samodzielnie',
   'studioSetup.upgrade.restore': 'Przywróć Studio {version}',
   'studioSetup.upgrade.restored': 'Przywrócono Studio {version}',

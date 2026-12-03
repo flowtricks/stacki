@@ -140,7 +140,6 @@ export const messages = {
   'shell.publish.commitMessage': 'コミットメッセージ',
   'shell.publish.commitPlaceholder': '変更内容を説明',
   'shell.publish.commitTitle': '変更をコミット',
-  'shell.publish.preparing': '公開を準備中…',
   'shell.refusal.classAdd': 'Stackiはクラス「{name}」を追加できませんでした。クラス名を確認して再試行してください。',
   'shell.refusal.elementGone': '要素がなくなりました',
   'shell.refusal.noElement': '要素が選択されていません',

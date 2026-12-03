@@ -22,10 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Ce flux est construit d’une façon trop volumineuse pour être lu en toute sécurité (ligne {line}, colonne {column}).',
   'cmsFeed.problem.tooLarge': 'Ce flux dépasse 5 MB.',
   'cmsFeed.problem.tooManyItems': 'Ce flux contient plus de 1 000 articles.',
-  'cmsFeed.refresh.done': {
-    one: 'Flux actualisé : {count} article.',
-    other: 'Flux actualisé : {count} articles.',
-  },
   'cmsFeed.remove.tip': 'La copie enregistrée des articles est supprimée aussi. Annuler ramène tout.',
   'cmsFeed.replace.action': 'Remplacer',
   'cmsFeed.replace.title': 'Remplacer le lien du flux',

@@ -369,7 +369,6 @@ export const messages = {
   'publish.site.hint': 'Optional. Used by the open-site arrow, even when hosting discovery is unavailable.',
   'publish.site.label': 'Published site URL',
   'publish.site.saveFailed': 'Could not save the published site link. Reopen Publish options to retry.',
-  'publish.status.close': 'Close',
   'publish.status.destinationDone': '{label} deployment completed',
   'publish.status.destinationPushed': 'Pushed to its branch only',
   'publish.status.githubDone': 'Changes pushed to GitHub',

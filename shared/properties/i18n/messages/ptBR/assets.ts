@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Não foi possível remover o recurso armazenado anterior',
   'assets.error.storageSaveFailed': 'Não foi possível salvar o recurso no armazenamento permanente',
   'assets.error.tooBig': 'O recurso excede {size} MB',
-  'assets.error.tooLarge': 'Esse arquivo é grande demais para editar no app (mais de 5 MB).',
   'assets.error.uploadMax': 'Envie no máximo {count} arquivos por vez.',
   'assets.filter.all': 'Todos os tipos',
   'assets.filter.audio': 'Áudio',

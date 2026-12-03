@@ -593,7 +593,6 @@ export const messages = {
   'style.spacingSection.margin': 'マージン',
   'style.spacingSection.padding': 'パディング',
   'style.stylePanel.loadError': 'スタイルシートのソースを読み込めませんでした。{error}',
-  'style.stylePanel.elementChanged': '次の要素を読み込んでいる間にこの要素が変更されたため、何も書き込まれませんでした。もう一度お試しください。',
   'style.stylePanel.selectElement': 'スタイルを設定する要素を選択してください。',
   'style.textStrokeShadow.addShadow': 'シャドウを追加',
   'style.textStrokeShadow.addTextShadow': 'テキストシャドウを追加',
@@ -731,7 +730,6 @@ export const messages = {
   'style.typographySection.textTransform': 'テキストの変換',
   'style.typographySection.transformCapitalize': 'Capitalize Every Word', // same
   'style.typographySection.transformLower': 'lowercase', // same
-  'style.typographySection.transformNone': 'なし',
   'style.typographySection.transformUpper': 'ALL CAPS', // same
   'style.variableHint.inheritedAria': '継承された {name}：変数を選択',
   'style.variableHint.inheritedTitle': '継承：{value}',

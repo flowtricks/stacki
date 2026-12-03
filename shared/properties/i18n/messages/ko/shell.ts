@@ -138,7 +138,6 @@ export const messages = {
   'shell.publish.commitMessage': '커밋 메시지',
   'shell.publish.commitPlaceholder': '변경 사항 설명',
   'shell.publish.commitTitle': '변경 사항 커밋',
-  'shell.publish.preparing': '게시 준비 중…',
   'shell.refusal.classAdd': 'Stacki가 클래스 “{name}”을(를) 추가하지 못했습니다. 클래스 이름을 확인하고 다시 시도하세요.',
   'shell.refusal.elementGone': '요소가 없어졌습니다',
   'shell.refusal.noElement': '선택된 요소가 없습니다',

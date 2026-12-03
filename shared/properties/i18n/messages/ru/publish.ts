@@ -387,7 +387,6 @@ export const messages = {
   'publish.site.hint': 'Необязательно. Используется стрелкой открытия сайта, даже когда хостинг не удаётся определить.',
   'publish.site.label': 'URL опубликованного сайта',
   'publish.site.saveFailed': 'Не удалось сохранить ссылку на опубликованный сайт. Откройте параметры публикации снова, чтобы повторить.',
-  'publish.status.close': 'Закрыть',
   'publish.status.destinationDone': 'Развёртывание «{label}» завершено',
   'publish.status.destinationPushed': 'Отправлено только в ветку этого назначения',
   'publish.status.githubDone': 'Изменения отправлены на GitHub',

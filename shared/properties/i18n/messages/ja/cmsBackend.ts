@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'コンテンツコレクションを読み込めませんでした。',
   'cmsBackend.data.parseFailed': '{file}を解析できませんでした — {detail}',
   'cmsBackend.data.readFailed': '{file}を読み込めませんでした — {detail}',
-  'cmsBackend.data.tooLarge': '{file}は大きすぎるため、ここでは編集できません。',
   'cmsBackend.data.unreadableFormat': 'Stackiはまだ{extension}データファイルを読み込めません。',
   'cmsBackend.entries.customLoader':
     '{collection}はファイルに保存されておらず、このプロジェクトのローダーによって生成されます。エントリーは同期のたびに一から作り直されるため、ここで書き込んだ内容は上書きされます。',

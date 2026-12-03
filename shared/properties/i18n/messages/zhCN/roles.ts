@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': '移除 {name}',
   'roles.studio.changeRole': '{name} 的角色',
   'roles.studio.noFile': '还没有角色文件。邀请他人时会自动创建，并将你设为管理员。',
-  'roles.studio.saved': '已保存',
   'roles.studio.failed': '无法保存更改。',
   'roles.studio.close': '关闭',
   'roles.error.rolesMax': { other: '一个项目最多有 {count} 个角色' },

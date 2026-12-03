@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': '每個項目的欄位',
   'cmsRemote.items.group': '欄位群組',
   'cmsRemote.items.hint': '清單中每個項目包含的內容。選擇群組可讓每個項目擁有自己的欄位，例如團隊成員的姓名和照片。',
-  'cmsRemote.items.other': '手動撰寫',
   'cmsRemote.items.removeField': '移除欄位',
   'cmsRemote.items.title': '清單項目',
   'cmsRemote.list.add': '加入{name}',

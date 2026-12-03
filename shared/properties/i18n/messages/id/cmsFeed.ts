@@ -22,9 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Struktur feed ini terlalu besar untuk dibaca dengan aman (baris {line}, kolom {column}).',
   'cmsFeed.problem.tooLarge': 'Feed ini lebih besar dari 5 MB.',
   'cmsFeed.problem.tooManyItems': 'Feed ini memiliki lebih dari 1.000 postingan.',
-  'cmsFeed.refresh.done': {
-    other: 'Feed diperbarui: {count} postingan.',
-  },
   'cmsFeed.remove.tip': 'Salinan postingan yang tersimpan ikut terhapus. Urungkan mengembalikan semuanya.',
   'cmsFeed.replace.action': 'Ganti',
   'cmsFeed.replace.title': 'Ganti tautan feed',

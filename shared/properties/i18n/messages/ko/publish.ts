@@ -373,7 +373,6 @@ export const messages = {
   'publish.site.hint': '선택 사항입니다. 호스팅 감지를 사용할 수 없을 때도 사이트 열기 화살표에 사용됩니다.',
   'publish.site.label': '게시된 사이트 URL',
   'publish.site.saveFailed': '게시된 사이트 링크를 저장할 수 없습니다. 게시 옵션을 다시 열어 재시도하세요.',
-  'publish.status.close': '닫기',
   'publish.status.destinationDone': '{label} 배포가 완료되었습니다',
   'publish.status.destinationPushed': '해당 브랜치에만 푸시했습니다',
   'publish.status.githubDone': 'GitHub에 변경 사항을 푸시했습니다',

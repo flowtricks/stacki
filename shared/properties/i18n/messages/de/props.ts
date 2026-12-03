@@ -274,7 +274,6 @@ export const messages = {
   'props.edit.limit': 'Das Limit für Komponenteneigenschaften ist erreicht.',
   'props.edit.missing': 'Diese Eigenschaft gibt es nicht mehr. Lade das Panel neu.',
   'props.edit.nameInScope': 'Der Name {name} ist in diesem Gültigkeitsbereich schon vergeben. Füge im TypeScript-Quellcode einen Standardwert mit Alias hinzu.',
-  'props.edit.notFound': 'Eigenschaft nicht gefunden.',
   'props.edit.optionMismatch': 'Die Umbenennung einer Option passt nicht zur gespeicherten Union.', // review
   'props.edit.optionNeedsExisting': 'Nur eine bestehende Eigenschaft kann Optionen umbenennen.',
   'props.edit.optionNeedsUnion': 'Zum Umbenennen von Optionen ist eine bearbeitbare Literal-Union nötig.', // review
@@ -355,7 +354,6 @@ export const messages = {
   'props.list.noAltTip': 'Dieses Bild hat keinen Alt-Text. Öffne den Eintrag, um es für Screenreader zu beschreiben.',
   'props.list.noItems': 'Keine Einträge',
   'props.list.removeItem': '{item} entfernen',
-  'props.list.value': 'Wert',
   'props.loop.binding.closeSettings': 'Eigenschaftseinstellungen schließen',
   'props.loop.binding.comesFrom': '{title}: stammen aus der Eigenschaft {name}',
   'props.loop.binding.component': 'Komponente',
@@ -677,9 +675,6 @@ export const messages = {
   'props.sources.comment': 'Kommentar',
   'props.sources.commentPlaceholder': 'Notiz über diesem Element …',
   'props.sources.condition': 'Bedingung',
-  'props.sources.conditionNote': 'Wahr zeigt <strong>then</strong>; sonst wird nichts angezeigt. Ziehe Elemente im Navigator in einen der beiden Zweige.',
-  'props.sources.conditionNoteElse':
-    'Wahr zeigt <strong>then</strong>, falsch zeigt <strong>else</strong>. Ziehe Elemente im Navigator in einen der beiden Zweige.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Wird unverändert am Anfang der Seite ausgegeben. Kein Element – es hat weder Tag noch Attribute.',
   'props.sources.editCode': 'Code bearbeiten',

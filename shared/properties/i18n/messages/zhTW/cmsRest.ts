@@ -30,7 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': '此網址傳回的不是 JSON 資料。',
   'cmsRest.problem.otherHost': '此網址會把 Stacki 帶到另一個網站。請改用最終網址。',
   'cmsRest.problem.tooDeep': '此回應內容的巢狀層級太深，Stacki 無法讀取。',
-  'cmsRest.refresh.done': { other: '已更新 {count} 個項目。' },
   'cmsRest.remove.deleteKey': '同時從 .env 中刪除金鑰',
   'cmsRest.remove.deleteSnapshot': '同時刪除已儲存的副本',
   'cmsRest.remove.keeps': '你的 API 資料會保持原樣。只會移除此網站與它的連結。',

@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'לא ניתן לקרוא את אוסף התוכן.',
   'cmsBackend.data.parseFailed': 'לא ניתן לנתח את {file} — {detail}',
   'cmsBackend.data.readFailed': 'לא ניתן לקרוא את {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} גדול מכדי לערוך אותו כאן.',
   'cmsBackend.data.unreadableFormat': 'Stacki עדיין לא יכול לקרוא קובצי נתונים מסוג {extension}.',
   'cmsBackend.entries.customLoader':
     '{collection} נבנה על ידי loader בפרויקט הזה ואינו מאוחסן בקובץ. הרשומות שלו נבנות מחדש מאפס בכל סנכרון, ולכן כל מה שייכתב כאן יידרס.',

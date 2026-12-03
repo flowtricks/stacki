@@ -280,7 +280,6 @@ export const messages = {
   'props.edit.limit': 'Osiągnięto limit właściwości komponentu.',
   'props.edit.missing': 'Ta właściwość już nie istnieje. Wczytaj panel ponownie.',
   'props.edit.nameInScope': 'Nazwa {name} jest już w zakresie. Dodaj domyślną wartość z aliasem w kodzie TypeScript.',
-  'props.edit.notFound': 'Nie znaleziono właściwości.',
   'props.edit.optionMismatch': 'Zmiana nazwy opcji nie pasuje do zapisanej unii.',
   'props.edit.optionNeedsExisting': 'Opcje mogą być przemianowane tylko w istniejącej właściwości.',
   'props.edit.optionNeedsUnion': 'Zmiana nazw opcji wymaga edytowalnej unii literałów.',
@@ -365,7 +364,6 @@ export const messages = {
   'props.list.noAltTip': 'Ten obraz nie ma tekstu alternatywnego. Otwórz element, aby opisać go dla czytników ekranu.',
   'props.list.noItems': 'Brak elementów',
   'props.list.removeItem': 'Usuń {item}',
-  'props.list.value': 'Wartość',
   'props.loop.binding.closeSettings': 'Zamknij ustawienia właściwości',
   'props.loop.binding.comesFrom': '{title}: pochodzą z właściwości {name}',
   'props.loop.binding.component': 'Komponent',
@@ -708,10 +706,6 @@ export const messages = {
   'props.sources.comment': 'Komentarz',
   'props.sources.commentPlaceholder': 'Notatka nad tym elementem…',
   'props.sources.condition': 'Warunek',
-  'props.sources.conditionNote':
-    'Prawda renderuje <strong>then</strong>; w przeciwnym razie nic się nie renderuje. Upuść elementy w dowolnej gałęzi w nawigatorze.',
-  'props.sources.conditionNoteElse':
-    'Prawda renderuje <strong>then</strong>, fałsz renderuje <strong>else</strong>. Upuść elementy w dowolnej gałęzi w nawigatorze.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Zapisywany dosłownie na początku strony. To nie element — nie ma tagu ani atrybutów.',
   'props.sources.editCode': 'Edytuj kod',

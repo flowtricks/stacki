@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'デフォルトの式を記述',
   'componentProps.defaults.badCode': '{value} のデフォルトは有効なコードではありません。',
   'componentProps.defaults.computed': '計算値',
-  'componentProps.defaults.conditional': '条件で設定',
   'componentProps.defaults.discard': '変更を破棄',
   'componentProps.defaults.entryRead': 'コードは {value} を {name} から直接読み取っています。ソースで変更してください。',
   'componentProps.defaults.insertedWithoutAsset': '{file} はプロジェクトにないため、除いて挿入しました。このコンポーネントのデフォルトを設定し直してください。',

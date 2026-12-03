@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Eski kayıtlı varlık kaldırılamadı',
   'assets.error.storageSaveFailed': 'Varlık kalıcı depolamaya kaydedilemedi',
   'assets.error.tooBig': 'Varlık {size} MB sınırını aşıyor',
-  'assets.error.tooLarge': 'Bu dosya uygulamada düzenlenemeyecek kadar büyük (5 MB üzeri).',
   'assets.error.uploadMax': 'Aynı anda en fazla {count} dosya yükleyin.',
   'assets.filter.all': 'Tüm türler',
   'assets.filter.audio': 'Ses',

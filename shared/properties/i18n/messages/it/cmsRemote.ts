@@ -116,7 +116,6 @@ export const messages = {
   'cmsRemote.items.group': 'Gruppo di campi',
   'cmsRemote.items.hint':
     'Cosa contiene ogni elemento dell’elenco. Scegli un gruppo per dare a ogni elemento i suoi campi, come nome e foto di un membro del team.',
-  'cmsRemote.items.other': 'Scritto a mano',
   'cmsRemote.items.removeField': 'Rimuovi campo',
   'cmsRemote.items.title': 'Elementi dell’elenco',
   'cmsRemote.list.add': 'Aggiungi {name}',

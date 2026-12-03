@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Het oude opgeslagen asset kon niet worden verwijderd',
   'assets.error.storageSaveFailed': 'Het asset kon niet in duurzame opslag worden bewaard',
   'assets.error.tooBig': 'Asset is groter dan {size} MB',
-  'assets.error.tooLarge': 'Dat bestand is te groot om in de app te bewerken (meer dan 5 MB).',
   'assets.error.uploadMax': 'Upload maximaal {count} bestanden tegelijk.',
   'assets.filter.all': 'Alle typen',
   'assets.filter.audio': 'Audio', // same

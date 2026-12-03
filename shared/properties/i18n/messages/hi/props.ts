@@ -271,7 +271,6 @@ export const messages = {
   'props.edit.limit': 'कंपोनेंट प्रॉपर्टी की सीमा पूरी हो गई है।',
   'props.edit.missing': 'यह प्रॉपर्टी अब मौजूद नहीं है। पैनल फिर लोड करें।',
   'props.edit.nameInScope': 'नाम {name} पहले से स्कोप में है। TypeScript सोर्स में उपनाम वाला डिफ़ॉल्ट जोड़ें।',
-  'props.edit.notFound': 'प्रॉपर्टी नहीं मिली।',
   'props.edit.optionMismatch': 'विकल्प का नाम बदलना सहेजे गए यूनियन से मेल नहीं खाता।',
   'props.edit.optionNeedsExisting': 'केवल मौजूदा प्रॉपर्टी ही विकल्पों का नाम बदल सकती है।',
   'props.edit.optionNeedsUnion': 'विकल्पों का नाम बदलने के लिए संपादन योग्य लिटरल यूनियन चाहिए।',
@@ -352,7 +351,6 @@ export const messages = {
   'props.list.noAltTip': 'इस इमेज में ऑल्ट टेक्स्ट नहीं है। स्क्रीन रीडर के लिए इसका विवरण देने हेतु आइटम खोलें।',
   'props.list.noItems': 'कोई आइटम नहीं',
   'props.list.removeItem': '{item} हटाएँ',
-  'props.list.value': 'मान',
   'props.loop.binding.closeSettings': 'प्रॉपर्टी सेटिंग बंद करें',
   'props.loop.binding.comesFrom': '{title} {name} प्रॉपर्टी से आते हैं',
   'props.loop.binding.component': 'कंपोनेंट',
@@ -663,9 +661,6 @@ export const messages = {
   'props.sources.comment': 'टिप्पणी',
   'props.sources.commentPlaceholder': 'इस एलिमेंट के ऊपर नोट…',
   'props.sources.condition': 'शर्त',
-  'props.sources.conditionNote': 'सही होने पर <strong>तब</strong> रेंडर होता है; अन्यथा कुछ रेंडर नहीं होता। नेविगेटर में एलिमेंट को किसी भी शाखा में छोड़ें।',
-  'props.sources.conditionNoteElse':
-    'सही होने पर <strong>तब</strong> रेंडर होता है, गलत होने पर <strong>अन्यथा</strong>। नेविगेटर में एलिमेंट को किसी भी शाखा में छोड़ें।',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'पेज के शीर्ष पर शब्दशः लिखा जाता है। यह एलिमेंट नहीं है — इसमें कोई टैग या एट्रिब्यूट नहीं होता।',
   'props.sources.editCode': 'कोड संपादित करें',

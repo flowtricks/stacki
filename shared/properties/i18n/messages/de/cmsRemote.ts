@@ -116,7 +116,6 @@ export const messages = {
   'cmsRemote.items.group': 'Feldgruppe',
   'cmsRemote.items.hint':
     'Was jeder Eintrag der Liste enthält. Wähle eine Gruppe, damit jeder Eintrag eigene Felder hat, etwa Name und Foto eines Teammitglieds.',
-  'cmsRemote.items.other': 'Von Hand geschrieben',
   'cmsRemote.items.removeField': 'Feld entfernen',
   'cmsRemote.items.title': 'Listeneinträge',
   'cmsRemote.list.add': '{name} hinzufügen',

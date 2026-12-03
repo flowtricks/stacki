@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'تعذّرت قراءة مجموعة المحتوى.',
   'cmsBackend.data.parseFailed': 'تعذّر تحليل {file} — {detail}',
   'cmsBackend.data.readFailed': 'تعذّرت قراءة {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} كبير جدًا بحيث لا يمكن تعديله هنا.',
   'cmsBackend.data.unreadableFormat': 'لا يستطيع Stacki قراءة ملفات بيانات {extension} حتى الآن.',
   'cmsBackend.entries.customLoader':
     'تُبنى {collection} بواسطة محمّل في هذا المشروع ولا تُخزَّن في ملف. تُعاد بناء مدخلاتها من الصفر عند كل مزامنة، لذا سيُستبدل أي شيء يُكتب هنا.',

@@ -44,7 +44,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Написать выражение по умолчанию',
   'componentProps.defaults.badCode': 'Значение по умолчанию для {value} не является корректным кодом.',
   'componentProps.defaults.computed': 'Вычисляется',
-  'componentProps.defaults.conditional': 'Задаётся условиями',
   'componentProps.defaults.discard': 'Отменить изменения',
   'componentProps.defaults.entryRead': 'Код читает {value} из {name} напрямую. Измените это в исходнике.',
   'componentProps.defaults.insertedWithoutAsset':

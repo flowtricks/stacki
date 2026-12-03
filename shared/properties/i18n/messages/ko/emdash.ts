@@ -56,8 +56,6 @@ export const messages = {
   'emdash.install.heading.running': 'EmDash 추가 중',
   'emdash.install.intro': '처음부터 다시 시작하지 않고 이 프로젝트에 CMS를 추가합니다.',
   'emdash.install.log': '로그 표시',
-  'emdash.install.manual.admin': '/_emdash/admin에서 설정 완료',
-  'emdash.install.manual.astroConfig': 'astro.config에 EmDash 추가',
   'emdash.install.manual.liveConfig': 'src/live.config.ts에 _emdash 추가',
   'emdash.install.manual.secrets': '로컬 키 생성',
   'emdash.install.notReverted': '되돌린 항목이 없습니다.',
@@ -112,5 +110,4 @@ export const messages = {
   'emdash.template.routeHint': 'EmDash의 모든 항목은 이 주소에 자체 페이지를 가지며, 항상 현재 콘텐츠를 표시합니다.',
   'emdash.template.title': '새 EmDash 페이지 템플릿',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash는 프로젝트 폴더에서 읽으므로 현재는 Stacki Desktop에서만 사용할 수 있습니다.',
 } as const satisfies CatalogOf<MessageKey>;

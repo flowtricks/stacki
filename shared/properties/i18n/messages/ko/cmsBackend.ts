@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': '콘텐츠 컬렉션을 읽을 수 없습니다.',
   'cmsBackend.data.parseFailed': '{file}을(를) 파싱할 수 없습니다. {detail}',
   'cmsBackend.data.readFailed': '{file}을(를) 읽을 수 없습니다. {detail}',
-  'cmsBackend.data.tooLarge': '{file}이(가) 너무 커서 여기서 편집할 수 없습니다.',
   'cmsBackend.data.unreadableFormat': 'Stacki는 아직 {extension} 데이터 파일을 읽을 수 없습니다.',
   'cmsBackend.entries.customLoader':
     '{collection}은(는) 파일에 저장되지 않고 이 프로젝트의 로더가 빌드합니다. 동기화할 때마다 항목이 처음부터 다시 빌드되므로 여기서 작성한 내용은 덮어쓰입니다.',

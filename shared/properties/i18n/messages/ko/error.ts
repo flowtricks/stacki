@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': '이 파일들은 이 컴퓨터에 업로드할 경로가 없습니다.',
   'error.bridge.sanityUnreachable': 'Sanity 로그인에 연결할 수 없습니다. 다시 시도하세요.',
   'error.cms.connectionSaveFailed': '연결을 저장할 수 없습니다.',
-  'error.cms.fileTooLarge': '이 파일은 너무 커서 여기서 편집할 수 없습니다(2 MB 초과).',
   'error.cms.invalidJson': '유효한 JSON이 아닙니다. {detail}',
   'error.component.alreadyThere': '해당 위치에 이미 파일이 있습니다',
   'error.component.foreignFiles': '이 폴더에는 컴포넌트가 아닌 파일이 있어 그대로 둡니다.',

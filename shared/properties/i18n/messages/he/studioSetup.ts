@@ -151,7 +151,6 @@ export const messages = {
     two: 'ועוד שניים',
     other: 'ועוד {count}',
   },
-  'studioSetup.upgrade.label': 'שדרוג Studio',
   'studioSetup.upgrade.manual': 'להריץ בעצמך',
   'studioSetup.upgrade.restore': 'שחזור Studio {version}',
   'studioSetup.upgrade.restored': 'Studio {version} שוחזר',

@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Ele é usado uma vez nesta página:', other: 'Ele é usado {count} vezes nesta página:' },
   'frontmatter.delete.withInstances': { one: 'Remover a importação e sua instância', other: 'Remover a importação e {count} instâncias' },
   'frontmatter.delete.withUses': { one: 'Removê-lo junto com seu uso', other: 'Removê-lo junto com seus {count} usos' },
-  'frontmatter.drag': 'Arraste para reordenar. Alt+Up e Alt+Down também o movem.',
   'frontmatter.editInCode': 'Editar no código',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Código',

@@ -22,12 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Ten kanał jest zbudowany tak, że jest zbyt duży, by go bezpiecznie odczytać (wiersz {line}, kolumna {column}).',
   'cmsFeed.problem.tooLarge': 'Ten kanał jest większy niż 5 MB.',
   'cmsFeed.problem.tooManyItems': 'Ten kanał ma ponad 1000 wpisów.',
-  'cmsFeed.refresh.done': {
-    one: 'Kanał zaktualizowany: {count} wpis.',
-    few: 'Kanał zaktualizowany: {count} wpisy.',
-    many: 'Kanał zaktualizowany: {count} wpisów.',
-    other: 'Kanał zaktualizowany: {count} wpisu.',
-  },
   'cmsFeed.remove.tip': 'Zapisana kopia wpisów też zniknie. Cofnięcie przywraca wszystko.',
   'cmsFeed.replace.action': 'Zmień',
   'cmsFeed.replace.title': 'Zmień link kanału',

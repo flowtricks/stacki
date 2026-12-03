@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': '编写默认表达式',
   'componentProps.defaults.badCode': '{value} 的默认值不是有效代码。',
   'componentProps.defaults.computed': '计算得出',
-  'componentProps.defaults.conditional': '由条件设定',
   'componentProps.defaults.discard': '放弃更改',
   'componentProps.defaults.entryRead': '代码直接从 {name} 读取 {value}。请在源代码中修改。',
   'componentProps.defaults.insertedWithoutAsset': '{file} 已不在项目中，插入时已略过。请重新设置此组件的默认值。',

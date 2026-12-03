@@ -155,7 +155,6 @@ export const messages = {
     many: 'и ещё {count}',
     other: 'и ещё {count}',
   },
-  'studioSetup.upgrade.label': 'Обновление Studio',
   'studioSetup.upgrade.manual': 'Выполните сами',
   'studioSetup.upgrade.restore': 'Восстановить Studio {version}',
   'studioSetup.upgrade.restored': 'Studio {version} восстановлена',

@@ -357,7 +357,6 @@ export const messages = {
   'publish.site.hint': '選填。供「開啟網站」箭頭使用，即使無法探索託管服務也適用。',
   'publish.site.label': '已發佈網站 URL',
   'publish.site.saveFailed': '無法儲存已發佈網站連結。請重新開啟發佈選項以重試。',
-  'publish.status.close': '關閉',
   'publish.status.destinationDone': '{label} 部署已完成',
   'publish.status.destinationPushed': '僅推送至其分支',
   'publish.status.githubDone': '變更已推送至 GitHub',

@@ -57,8 +57,6 @@ export const messages = {
   'emdash.install.heading.running': 'Adding EmDash',
   'emdash.install.intro': 'Add the CMS to this project without starting over.',
   'emdash.install.log': 'Show log',
-  'emdash.install.manual.admin': 'Finish setup at /_emdash/admin',
-  'emdash.install.manual.astroConfig': 'Add EmDash to astro.config',
   'emdash.install.manual.liveConfig': 'Add _emdash to src/live.config.ts',
   'emdash.install.manual.secrets': 'Generate the local key',
   'emdash.install.notReverted': 'Nothing was reverted.',
@@ -113,7 +111,6 @@ export const messages = {
   'emdash.template.routeHint': 'Every entry in EmDash gets its own page at this address, always showing its current content.',
   'emdash.template.title': 'New EmDash page template',
   'emdash.title': 'EmDash',
-  'emdash.unavailable': 'EmDash is read from the project folder, so it is available in Stacki Desktop for now.',
 } as const satisfies CatalogOf<`emdash.${string}`>;
 
 export type MessageKey = keyof typeof messages;

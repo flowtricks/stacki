@@ -145,7 +145,6 @@ export const messages = {
   'shell.publish.commitMessage': 'Commitbericht',
   'shell.publish.commitPlaceholder': 'Beschrijf je wijzigingen',
   'shell.publish.commitTitle': 'Wijzigingen committen',
-  'shell.publish.preparing': 'Publiceren voorbereiden…',
   'shell.refusal.classAdd': 'Stacki kon de klasse “{name}” niet toevoegen. Controleer de klassenaam en probeer het opnieuw.',
   'shell.refusal.elementGone': 'Het element is verdwenen',
   'shell.refusal.noElement': 'Er is geen element geselecteerd',

@@ -114,7 +114,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': '保存済みの古いアセットを削除できませんでした',
   'assets.error.storageSaveFailed': 'アセットを永続ストレージに保存できませんでした',
   'assets.error.tooBig': 'アセットが{size} MBを超えています',
-  'assets.error.tooLarge': 'このファイルは大きすぎるため（5 MB超）、アプリ内では編集できません。',
   'assets.error.uploadMax': '一度にアップロードできるファイルは最大{count}件です。',
   'assets.filter.all': 'すべての種類',
   'assets.filter.audio': '音声',

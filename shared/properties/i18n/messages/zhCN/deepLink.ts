@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': '复制打开链接',
   'deepLink.copy.none': '此项目未连接到 GitHub 或其他托管服务，因此还没有打开链接。',
   'deepLink.dialog.branch': '分支',
-  'deepLink.dialog.destination': '保存到',
   'deepLink.dialog.download.body': 'Stacki 将把此项目下载到 {destination} 并打开。',
   'deepLink.dialog.download.title': '从 {source} 打开 {project}？',
   'deepLink.dialog.downloading': '正在下载…',

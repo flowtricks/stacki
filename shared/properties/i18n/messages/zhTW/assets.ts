@@ -111,7 +111,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': '無法移除舊的已儲存素材',
   'assets.error.storageSaveFailed': '無法將素材存入永久儲存空間',
   'assets.error.tooBig': '素材超過 {size} MB',
-  'assets.error.tooLarge': '檔案太大，無法在 App 中編輯（超過 5 MB）。',
   'assets.error.uploadMax': '一次最多上傳 {count} 個檔案。',
   'assets.filter.all': '所有類型',
   'assets.filter.audio': '音訊',

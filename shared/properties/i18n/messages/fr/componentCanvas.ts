@@ -55,10 +55,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Tous les cadres',
   'componentCanvas.panel.scope.component': 'Ce composant',
   'componentCanvas.panel.scope.frame': 'Ce cadre',
-  'componentCanvas.panel.scope.hint':
-    'Où s’appliquent la taille, l’arrière-plan et les valeurs de props que vous définissez : à ce cadre, à tous les cadres d’une même valeur ou à tous les cadres. Le réglage propre à un cadre l’emporte sur un réglage plus large.',
   'componentCanvas.panel.scope.label': 'Appliquer à',
-  'componentCanvas.panel.scope.part': 'Tous les cadres {part}',
   'componentCanvas.panel.scope.project': 'Tous les composants',
   'componentCanvas.panel.size': 'Taille',
   'componentCanvas.panel.transparent': 'Transparent', // same

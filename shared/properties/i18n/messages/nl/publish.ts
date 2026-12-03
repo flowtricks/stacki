@@ -387,7 +387,6 @@ export const messages = {
   'publish.site.hint': 'Optioneel. Gebruikt door de pijl om de site te openen, ook als hosting niet automatisch kan worden gevonden.',
   'publish.site.label': 'URL van de gepubliceerde site',
   'publish.site.saveFailed': 'De link naar de gepubliceerde site kon niet worden opgeslagen. Open de publicatieopties opnieuw om het nogmaals te proberen.',
-  'publish.status.close': 'Sluiten',
   'publish.status.destinationDone': 'Deployment van {label} voltooid',
   'publish.status.destinationPushed': 'Alleen naar de eigen branch gepusht',
   'publish.status.githubDone': 'Wijzigingen naar GitHub gepusht',

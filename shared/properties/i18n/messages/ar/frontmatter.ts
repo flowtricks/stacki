@@ -37,7 +37,6 @@ export const messages = {
     many: 'إزالته مع {count} استخدامًا',
     other: 'إزالته مع {count} استخدام',
   },
-  'frontmatter.drag': 'اسحب لإعادة الترتيب. يحرّكه أيضًا Alt+Up وAlt+Down.',
   'frontmatter.editInCode': 'تحرير في الشيفرة',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'الشيفرة',

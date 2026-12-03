@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': '{name} 제거',
   'roles.studio.changeRole': '{name}의 역할',
   'roles.studio.noFile': '아직 역할 파일이 없습니다. 누군가를 초대하면 나를 관리자로 하여 파일이 만들어집니다.',
-  'roles.studio.saved': '저장됨',
   'roles.studio.failed': '변경 사항을 저장할 수 없습니다.',
   'roles.studio.close': '닫기',
   'roles.error.rolesMax': { other: '프로젝트에는 역할을 최대 {count}개까지 둘 수 있습니다' },

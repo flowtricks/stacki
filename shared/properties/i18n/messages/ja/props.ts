@@ -272,7 +272,6 @@ export const messages = {
   'props.edit.limit': 'コンポーネントのプロパティ数が上限に達しました。',
   'props.edit.missing': 'このプロパティはもう存在しません。パネルを再読み込みしてください。',
   'props.edit.nameInScope': '{name}という名前はすでにスコープ内にあります。TypeScriptのソースで別名付きのデフォルトを追加してください。',
-  'props.edit.notFound': 'プロパティが見つかりません。',
   'props.edit.optionMismatch': 'オプションの名前変更が、保存されているユニオン型と一致しません。',
   'props.edit.optionNeedsExisting': 'オプションの名前を変更できるのは既存のプロパティのみです。',
   'props.edit.optionNeedsUnion': 'オプションの名前変更には、編集可能なリテラルのユニオン型が必要です。',
@@ -351,7 +350,6 @@ export const messages = {
   'props.list.noAltTip': 'この画像には代替テキストがありません。項目を開いてスクリーンリーダー向けに説明を追加してください。',
   'props.list.noItems': '項目なし',
   'props.list.removeItem': '{item}を削除',
-  'props.list.value': '値',
   'props.loop.binding.closeSettings': 'プロパティ設定を閉じる',
   'props.loop.binding.comesFrom': '{title}は{name}プロパティから取得されます',
   'props.loop.binding.component': 'コンポーネント',
@@ -658,10 +656,6 @@ export const messages = {
   'props.sources.comment': 'コメント',
   'props.sources.commentPlaceholder': 'この要素の上に付けるメモ…',
   'props.sources.condition': '条件',
-  'props.sources.conditionNote':
-    '真の場合は<strong>then</strong>を表示し、それ以外は何も表示しません。ナビゲーターでどちらかの分岐に要素をドロップしてください。',
-  'props.sources.conditionNoteElse':
-    '真の場合は<strong>then</strong>、偽の場合は<strong>else</strong>を表示します。ナビゲーターでどちらかの分岐に要素をドロップしてください。',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'ページの先頭にそのまま書き出されます。要素ではないため、タグや属性はありません。',
   'props.sources.editCode': 'コードを編集',

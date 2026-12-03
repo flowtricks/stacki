@@ -356,7 +356,6 @@ export const messages = {
   'publish.site.hint': '可选。用于“打开网站”箭头，即使无法自动发现托管信息也可使用。',
   'publish.site.label': '已发布网站的 URL',
   'publish.site.saveFailed': '无法保存已发布网站的链接。请重新打开发布选项后重试。',
-  'publish.status.close': '关闭',
   'publish.status.destinationDone': '{label} 部署已完成',
   'publish.status.destinationPushed': '仅推送到其分支',
   'publish.status.githubDone': '更改已推送到 GitHub',

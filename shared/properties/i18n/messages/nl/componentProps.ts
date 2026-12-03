@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Een standaardexpressie schrijven',
   'componentProps.defaults.badCode': 'De standaardwaarde voor {value} is geen geldige code.',
   'componentProps.defaults.computed': 'Berekend',
-  'componentProps.defaults.conditional': 'Bepaald door voorwaarden',
   'componentProps.defaults.discard': 'Wijzigingen verwerpen',
   'componentProps.defaults.entryRead': 'De code leest {value} rechtstreeks uit {name}. Wijzig het in de broncode.',
   'componentProps.defaults.insertedWithoutAsset':

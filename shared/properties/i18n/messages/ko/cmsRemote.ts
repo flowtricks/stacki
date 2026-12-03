@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': '각 항목의 필드',
   'cmsRemote.items.group': '필드 그룹',
   'cmsRemote.items.hint': '목록의 각 항목이 담는 내용입니다. 팀원의 이름과 사진처럼 각 항목에 고유한 필드를 주려면 그룹을 선택하세요.',
-  'cmsRemote.items.other': '직접 작성됨',
   'cmsRemote.items.removeField': '필드 제거',
   'cmsRemote.items.title': '목록 항목',
   'cmsRemote.list.add': '{name} 추가',

@@ -31,7 +31,6 @@ export const messages = {
     many: 'Usuń go wraz z {count} użyciami',
     other: 'Usuń go wraz z {count} użyciami',
   },
-  'frontmatter.drag': 'Przeciągnij, aby zmienić kolejność. Alt+Up i Alt+Down również go przesuwają.',
   'frontmatter.editInCode': 'Edytuj w kodzie',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kod',

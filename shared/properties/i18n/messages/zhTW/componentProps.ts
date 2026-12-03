@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': '撰寫預設運算式',
   'componentProps.defaults.badCode': '{value} 的預設值不是有效的程式碼。',
   'componentProps.defaults.computed': '計算值',
-  'componentProps.defaults.conditional': '由條件設定',
   'componentProps.defaults.discard': '捨棄變更',
   'componentProps.defaults.entryRead': '程式碼直接從 {name} 讀取 {value}。請在原始碼中變更。',
   'componentProps.defaults.insertedWithoutAsset': '{file} 已不在專案中，插入時已略過。請重新設定此元件的預設值。',

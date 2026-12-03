@@ -272,7 +272,6 @@ export const messages = {
   'props.edit.limit': 'De limiet voor componenteigenschappen is bereikt.',
   'props.edit.missing': 'Deze eigenschap bestaat niet meer. Laad het paneel opnieuw.',
   'props.edit.nameInScope': 'De naam {name} is al in scope. Voeg een standaardwaarde met alias toe in de TypeScript-bron.',
-  'props.edit.notFound': 'Eigenschap niet gevonden.',
   'props.edit.optionMismatch': 'Een optiehernoeming komt niet overeen met de opgeslagen union.',
   'props.edit.optionNeedsExisting': 'Alleen een bestaande eigenschap kan opties hernoemen.',
   'props.edit.optionNeedsUnion': 'Optiehernoemingen vereisen een bewerkbare literal union.',
@@ -353,7 +352,6 @@ export const messages = {
   'props.list.noAltTip': 'Deze afbeelding heeft geen alt-tekst. Open het item om haar te beschrijven voor schermlezers.',
   'props.list.noItems': 'Geen items',
   'props.list.removeItem': '{item} verwijderen',
-  'props.list.value': 'Waarde',
   'props.loop.binding.closeSettings': 'Eigenschapsinstellingen sluiten',
   'props.loop.binding.comesFrom': '{title} komt uit de eigenschap {name}',
   'props.loop.binding.component': 'Component', // same
@@ -662,10 +660,6 @@ export const messages = {
   'props.sources.comment': 'Commentaar',
   'props.sources.commentPlaceholder': 'Notitie boven dit element…',
   'props.sources.condition': 'Voorwaarde',
-  'props.sources.conditionNote':
-    'Waar rendert <strong>then</strong>; anders wordt er niets gerenderd. Sleep elementen in een van beide vertakkingen in de navigator.',
-  'props.sources.conditionNoteElse':
-    'Waar rendert <strong>then</strong>, onwaar rendert <strong>else</strong>. Sleep elementen in een van beide vertakkingen in de navigator.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Letterlijk bovenaan de pagina geschreven. Geen element — het heeft geen tag of attributen.',
   'props.sources.editCode': 'Code bewerken',

@@ -57,8 +57,6 @@ export const messages = {
   'emdash.install.heading.running': 'Menambahkan EmDash',
   'emdash.install.intro': 'Tambahkan CMS ke proyek ini tanpa memulai dari awal.',
   'emdash.install.log': 'Tampilkan log',
-  'emdash.install.manual.admin': 'Selesaikan penyiapan di /_emdash/admin',
-  'emdash.install.manual.astroConfig': 'Tambahkan EmDash ke astro.config',
   'emdash.install.manual.liveConfig': 'Tambahkan _emdash ke src/live.config.ts',
   'emdash.install.manual.secrets': 'Buat kunci lokal',
   'emdash.install.notReverted': 'Tidak ada yang dikembalikan.',
@@ -113,5 +111,4 @@ export const messages = {
   'emdash.template.routeHint': 'Setiap entri di EmDash mendapat halamannya sendiri di alamat ini, selalu menampilkan kontennya saat ini.',
   'emdash.template.title': 'Template halaman EmDash baru',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash dibaca dari folder proyek, jadi untuk saat ini hanya tersedia di Stacki Desktop.',
 } as const satisfies CatalogOf<MessageKey>;

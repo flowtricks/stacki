@@ -22,9 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': '此訂閱源的結構過大，無法安全讀取（第 {line} 行，第 {column} 欄）。',
   'cmsFeed.problem.tooLarge': '此訂閱源超過 5 MB。',
   'cmsFeed.problem.tooManyItems': '此訂閱源的文章超過 1,000 篇。',
-  'cmsFeed.refresh.done': {
-    other: '訂閱源已更新：{count} 篇文章。',
-  },
   'cmsFeed.remove.tip': '文章的已儲存副本也會一併刪除。復原可以全部找回。',
   'cmsFeed.replace.action': '取代',
   'cmsFeed.replace.title': '取代訂閱源連結',

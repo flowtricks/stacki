@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'The content collection could not be read.',
   'cmsBackend.data.parseFailed': '{file} could not be parsed — {detail}',
   'cmsBackend.data.readFailed': 'Could not read {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} is too large to edit here.',
   'cmsBackend.data.unreadableFormat': 'Stacki cannot read {extension} data files yet.',
   'cmsBackend.entries.customLoader':
     '{collection} is built by a loader in this project, not stored in a file. Its entries are rebuilt from scratch on every sync, so anything written here would be overwritten.',

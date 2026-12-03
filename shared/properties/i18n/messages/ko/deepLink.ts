@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': '열기 링크 복사',
   'deepLink.copy.none': '이 프로젝트는 GitHub나 다른 호스트에 연결되어 있지 않아 아직 열기 링크가 없습니다.',
   'deepLink.dialog.branch': '브랜치',
-  'deepLink.dialog.destination': '저장 위치',
   'deepLink.dialog.download.body': 'Stacki가 이 프로젝트를 {destination}에 다운로드하고 엽니다.',
   'deepLink.dialog.download.title': '{source}에서 {project}을(를) 열까요?',
   'deepLink.dialog.downloading': '다운로드 중…',

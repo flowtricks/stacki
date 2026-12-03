@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': '{name} verwijderen',
   'roles.studio.changeRole': 'Rol van {name}',
   'roles.studio.noFile': 'Er is nog geen rollenbestand. Zodra je iemand uitnodigt, wordt het gemaakt met jou als beheerder.',
-  'roles.studio.saved': 'Opgeslagen',
   'roles.studio.failed': 'De wijziging kon niet worden opgeslagen.',
   'roles.studio.close': 'Sluiten',
   'roles.error.rolesMax': { one: 'Een project heeft maximaal {count} rol', other: 'Een project heeft maximaal {count} rollen' },

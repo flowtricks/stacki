@@ -22,10 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'इस फ़ीड की बनावट सुरक्षित रूप से पढ़ने के लिए बहुत बड़ी है (लाइन {line}, कॉलम {column})।',
   'cmsFeed.problem.tooLarge': 'यह फ़ीड 5 MB से बड़ी है।',
   'cmsFeed.problem.tooManyItems': 'इस फ़ीड में 1,000 से ज़्यादा पोस्ट हैं।',
-  'cmsFeed.refresh.done': {
-    one: 'फ़ीड अपडेट हुई: {count} पोस्ट।',
-    other: 'फ़ीड अपडेट हुई: {count} पोस्ट।',
-  },
   'cmsFeed.remove.tip': 'पोस्ट की सेव की हुई कॉपी भी हट जाएगी। पूर्ववत करने पर सब कुछ वापस आ जाता है।',
   'cmsFeed.replace.action': 'बदलें',
   'cmsFeed.replace.title': 'फ़ीड का लिंक बदलें',

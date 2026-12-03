@@ -56,8 +56,6 @@ export const messages = {
   'emdash.install.heading.running': '正在加入 EmDash',
   'emdash.install.intro': '將 CMS 加入此專案，不必從頭開始。',
   'emdash.install.log': '顯示記錄',
-  'emdash.install.manual.admin': '在 /_emdash/admin 完成設定',
-  'emdash.install.manual.astroConfig': '將 EmDash 加入 astro.config',
   'emdash.install.manual.liveConfig': '將 _emdash 加入 src/live.config.ts',
   'emdash.install.manual.secrets': '產生本機金鑰',
   'emdash.install.notReverted': '未還原任何內容。',
@@ -112,5 +110,4 @@ export const messages = {
   'emdash.template.routeHint': 'EmDash 中的每個項目都會在此網址擁有自己的頁面，並一律顯示其最新內容。',
   'emdash.template.title': '新增 EmDash 頁面範本',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash 是從專案資料夾讀取的，因此目前只能在 Stacki Desktop 中使用。',
 } as const satisfies CatalogOf<MessageKey>;

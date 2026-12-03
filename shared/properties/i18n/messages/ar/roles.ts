@@ -112,7 +112,6 @@ export const messages = {
   'roles.studio.remove': 'إزالة {name}',
   'roles.studio.changeRole': 'دور {name}',
   'roles.studio.noFile': 'لا يوجد ملف أدوار بعد. دعوة شخص ما تنشئه وأنت المسؤول.',
-  'roles.studio.saved': 'تم الحفظ',
   'roles.studio.failed': 'تعذّر حفظ التغيير.',
   'roles.studio.close': 'إغلاق',
   'roles.error.rolesMax': {

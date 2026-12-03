@@ -271,7 +271,6 @@ export const messages = {
   'props.edit.limit': 'Batas properti komponen telah tercapai.',
   'props.edit.missing': 'Properti ini sudah tidak ada. Muat ulang panel.',
   'props.edit.nameInScope': 'Nama {name} sudah ada dalam cakupan. Tambahkan nilai bawaan beralias di sumber TypeScript.',
-  'props.edit.notFound': 'Properti tidak ditemukan.',
   'props.edit.optionMismatch': 'Penggantian nama opsi tidak cocok dengan union yang tersimpan.',
   'props.edit.optionNeedsExisting': 'Hanya properti yang sudah ada yang dapat mengganti nama opsi.',
   'props.edit.optionNeedsUnion': 'Penggantian nama opsi memerlukan literal union yang dapat diedit.',
@@ -350,7 +349,6 @@ export const messages = {
   'props.list.noAltTip': 'Gambar ini tidak memiliki teks alt. Buka item untuk mendeskripsikannya bagi pembaca layar.',
   'props.list.noItems': 'Tidak ada item',
   'props.list.removeItem': 'Hapus {item}',
-  'props.list.value': 'Nilai',
   'props.loop.binding.closeSettings': 'Tutup pengaturan properti',
   'props.loop.binding.comesFrom': '{title} berasal dari properti {name}',
   'props.loop.binding.component': 'Komponen',
@@ -655,10 +653,6 @@ export const messages = {
   'props.sources.comment': 'Komentar',
   'props.sources.commentPlaceholder': 'Catatan di atas elemen ini…',
   'props.sources.condition': 'Kondisi',
-  'props.sources.conditionNote':
-    'Jika benar, <strong>then</strong> dirender; jika tidak, tidak ada yang dirender. Letakkan elemen ke cabang mana pun di navigator.',
-  'props.sources.conditionNoteElse':
-    'Jika benar, <strong>then</strong> dirender; jika salah, <strong>else</strong> dirender. Letakkan elemen ke cabang mana pun di navigator.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Ditulis apa adanya di bagian atas halaman. Bukan elemen — tidak memiliki tag atau atribut.',
   'props.sources.editCode': 'Edit kode',

@@ -111,7 +111,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': '无法移除旧的已存储资源',
   'assets.error.storageSaveFailed': '无法将资源保存到持久存储',
   'assets.error.tooBig': '资源超过 {size} MB',
-  'assets.error.tooLarge': '该文件太大，无法在应用中编辑（超过 5 MB）。',
   'assets.error.uploadMax': '一次最多上传 {count} 个文件。',
   'assets.filter.all': '所有类型',
   'assets.filter.audio': '音频',

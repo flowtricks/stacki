@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { other: '이 페이지에서 {count}번 사용됩니다:' },
   'frontmatter.delete.withInstances': { other: '가져오기와 인스턴스 {count}개 제거' },
   'frontmatter.delete.withUses': { other: '이 항목과 사용 {count}건 제거' },
-  'frontmatter.drag': '끌어서 순서를 바꿉니다. Alt+Up과 Alt+Down으로도 옮길 수 있습니다.',
   'frontmatter.editInCode': '코드에서 편집',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': '코드',

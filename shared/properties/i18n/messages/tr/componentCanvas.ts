@@ -54,10 +54,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Tüm çerçeveler',
   'componentCanvas.panel.scope.component': 'Bu bileşen',
   'componentCanvas.panel.scope.frame': 'Bu çerçeve',
-  'componentCanvas.panel.scope.hint':
-    'Ayarladığınız boyut, arka plan ve prop değerlerinin uygulanacağı yer: bu çerçeve, tek bir değerin tüm çerçeveleri veya tüm çerçeveler. Çerçevenin kendi ayarı, daha geniş kapsamlı ayara üstün gelir.',
   'componentCanvas.panel.scope.label': 'Uygulama kapsamı',
-  'componentCanvas.panel.scope.part': 'Tüm {part} çerçeveleri',
   'componentCanvas.panel.scope.project': 'Tüm bileşenler',
   'componentCanvas.panel.size': 'Boyut',
   'componentCanvas.panel.transparent': 'Saydam',

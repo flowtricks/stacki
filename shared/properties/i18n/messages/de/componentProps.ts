@@ -35,7 +35,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Standardausdruck schreiben',
   'componentProps.defaults.badCode': 'Der Standard für {value} ist kein gültiger Code.', // review
   'componentProps.defaults.computed': 'Berechnet', // review
-  'componentProps.defaults.conditional': 'Nach Bedingungen festlegen', // review
   'componentProps.defaults.discard': 'Änderungen verwerfen',
   'componentProps.defaults.entryRead': 'Der Code liest {value} direkt aus {name}. Ändere es im Quellcode.', // review
   'componentProps.defaults.insertedWithoutAsset':

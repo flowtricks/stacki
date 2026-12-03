@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': 'Salin tautan buka',
   'deepLink.copy.none': 'Proyek ini belum terhubung ke GitHub atau host lain, jadi belum punya tautan buka.',
   'deepLink.dialog.branch': 'Branch', // same
-  'deepLink.dialog.destination': 'Disimpan di',
   'deepLink.dialog.download.body': 'Stacki akan mengunduh proyek ini ke {destination} dan membukanya.',
   'deepLink.dialog.download.title': 'Buka {project} dari {source}?',
   'deepLink.dialog.downloading': 'Mengunduh…',

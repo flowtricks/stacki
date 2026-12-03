@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': 'Açma bağlantısını kopyala',
   'deepLink.copy.none': 'Bu proje GitHub’a veya başka bir ana bilgisayara bağlı değil, bu yüzden henüz açma bağlantısı yok.',
   'deepLink.dialog.branch': 'Dal',
-  'deepLink.dialog.destination': 'Kaydedilen yer',
   'deepLink.dialog.download.body': 'Stacki bu projeyi {destination} konumuna indirip açacak.',
   'deepLink.dialog.download.title': '{project} projesi {source} kaynağından açılsın mı?',
   'deepLink.dialog.downloading': 'İndiriliyor…',

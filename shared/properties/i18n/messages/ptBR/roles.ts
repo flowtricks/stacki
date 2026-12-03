@@ -108,7 +108,6 @@ export const messages = {
   'roles.studio.remove': 'Remover {name}',
   'roles.studio.changeRole': 'Função de {name}',
   'roles.studio.noFile': 'Ainda não há arquivo de funções. Convidar alguém o cria com você como administrador.',
-  'roles.studio.saved': 'Salvo',
   'roles.studio.failed': 'Não foi possível salvar a alteração.',
   'roles.studio.close': 'Fechar',
   'roles.error.rolesMax': { one: 'Um projeto tem no máximo {count} papel', other: 'Um projeto tem no máximo {count} papéis' },

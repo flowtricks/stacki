@@ -114,7 +114,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': '저장된 이전 에셋을 제거할 수 없습니다',
   'assets.error.storageSaveFailed': '에셋을 영구 스토리지에 저장할 수 없습니다',
   'assets.error.tooBig': '에셋이 {size}MB를 초과합니다',
-  'assets.error.tooLarge': '파일이 너무 커서(5MB 초과) 앱에서 편집할 수 없습니다.',
   'assets.error.uploadMax': '한 번에 최대 {count}개의 파일만 업로드할 수 있습니다.',
   'assets.filter.all': '모든 유형',
   'assets.filter.audio': '오디오',

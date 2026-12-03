@@ -148,7 +148,6 @@ export const messages = {
   'studioSetup.upgrade.details.more': {
     other: '외 {count}개',
   },
-  'studioSetup.upgrade.label': 'Studio 업그레이드',
   'studioSetup.upgrade.manual': '직접 실행',
   'studioSetup.upgrade.restore': 'Studio {version} 복원',
   'studioSetup.upgrade.restored': 'Studio {version}을(를) 복원했습니다',

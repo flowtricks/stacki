@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Het wordt één keer gebruikt op deze pagina:', other: 'Het wordt {count} keer gebruikt op deze pagina:' },
   'frontmatter.delete.withInstances': { one: 'De import en de instantie ervan verwijderen', other: 'De import en {count} instanties verwijderen' },
   'frontmatter.delete.withUses': { one: 'Het met het gebruik ervan verwijderen', other: 'Het met de {count} gebruiken ervan verwijderen' },
-  'frontmatter.drag': 'Sleep om te herordenen. Alt+Up en Alt+Down verplaatsen het ook.',
   'frontmatter.editInCode': 'Bewerken in de code',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same

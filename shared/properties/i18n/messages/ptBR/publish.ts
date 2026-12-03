@@ -380,7 +380,6 @@ export const messages = {
   'publish.site.hint': 'Opcional. Usado pela seta de abrir o site, mesmo quando a detecção da hospedagem não está disponível.',
   'publish.site.label': 'URL do site publicado',
   'publish.site.saveFailed': 'Não foi possível salvar o link do site publicado. Reabra as opções de publicação para tentar novamente.',
-  'publish.status.close': 'Fechar',
   'publish.status.destinationDone': 'Deploy de {label} concluído',
   'publish.status.destinationPushed': 'Enviado somente ao branch dele',
   'publish.status.githubDone': 'Alterações enviadas ao GitHub',

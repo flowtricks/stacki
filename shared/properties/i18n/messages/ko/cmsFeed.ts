@@ -22,9 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': '이 피드는 구조가 너무 커서 안전하게 읽을 수 없습니다({line}번째 줄, {column}번째 열).',
   'cmsFeed.problem.tooLarge': '이 피드는 5 MB보다 큽니다.',
   'cmsFeed.problem.tooManyItems': '이 피드에는 게시물이 1,000개가 넘습니다.',
-  'cmsFeed.refresh.done': {
-    other: '피드를 업데이트했습니다: 게시물 {count}개.',
-  },
   'cmsFeed.remove.tip': '저장된 게시물 사본도 함께 삭제됩니다. 실행 취소하면 모두 복원됩니다.',
   'cmsFeed.replace.action': '바꾸기',
   'cmsFeed.replace.title': '피드 링크 바꾸기',

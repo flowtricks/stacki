@@ -106,7 +106,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'לא ניתן להסיר את הנכס הישן מהאחסון',
   'assets.error.storageSaveFailed': 'לא ניתן לשמור את הנכס באחסון קבוע',
   'assets.error.tooBig': 'הנכס חורג מ-{size} MB',
-  'assets.error.tooLarge': 'הקובץ הזה גדול מדי לעריכה באפליקציה (מעל 5 MB).',
   'assets.error.uploadMax': 'אפשר להעלות לכל היותר {count} קבצים בבת אחת.',
   'assets.filter.all': 'כל הסוגים',
   'assets.filter.audio': 'אודיו',

@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'ليس لهذه الملفات مسار على هذا الكمبيوتر للرفع منه.',
   'error.bridge.sanityUnreachable': 'تعذّر الوصول إلى تسجيل الدخول إلى Sanity. حاول مرة أخرى.',
   'error.cms.connectionSaveFailed': 'تعذّر حفظ الاتصال.',
-  'error.cms.fileTooLarge': 'هذا الملف أكبر من أن يُعدَّل هنا (أكثر من 2 ميغابايت).',
   'error.cms.invalidJson': 'JSON غير صالح — {detail}',
   'error.component.alreadyThere': 'يوجد ملف هناك بالفعل',
   'error.component.foreignFiles': 'يحتوي هذا المجلد على ملفات ليست مكوّنات، لذا تُرك كما هو.',

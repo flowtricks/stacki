@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': 'העתקת קישור פתיחה',
   'deepLink.copy.none': 'הפרויקט הזה לא מחובר ל-GitHub או למארח אחר, ולכן עדיין אין לו קישור פתיחה.',
   'deepLink.dialog.branch': 'ענף',
-  'deepLink.dialog.destination': 'נשמר ב',
   'deepLink.dialog.download.body': '‏Stacki יוריד את הפרויקט הזה אל {destination} ויפתח אותו.',
   'deepLink.dialog.download.title': 'לפתוח את {project} מ-{source}?',
   'deepLink.dialog.downloading': 'מוריד…',

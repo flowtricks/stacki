@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Écrire une expression par défaut',
   'componentProps.defaults.badCode': 'La valeur par défaut de {value} n’est pas du code valide.', // review
   'componentProps.defaults.computed': 'Calculé', // review
-  'componentProps.defaults.conditional': 'Définir par conditions', // review
   'componentProps.defaults.discard': 'Annuler les modifications',
   'componentProps.defaults.entryRead': 'Le code lit {value} directement dans {name}. Modifiez-le dans le source.', // review
   'componentProps.defaults.insertedWithoutAsset': 'Inséré sans {file}, qui n’est plus dans le projet. Redéfinissez les valeurs par défaut de ce composant.',

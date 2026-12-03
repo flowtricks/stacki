@@ -20,7 +20,6 @@ export const messages = {
   },
   'frontmatter.delete.withInstances': { one: 'הסרת הייבוא והמופע שלו', two: 'הסרת הייבוא ושני המופעים שלו', other: 'הסרת הייבוא ו-{count} מופעים' },
   'frontmatter.delete.withUses': { one: 'הסרתו יחד עם השימוש בו', two: 'הסרתו יחד עם שני השימושים בו', other: 'הסרתו יחד עם {count} שימושים' },
-  'frontmatter.drag': 'גררו כדי לשנות סדר. גם Alt+Up ו-Alt+Down מזיזים אותו.',
   'frontmatter.editInCode': 'עריכה בקוד',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'קוד',

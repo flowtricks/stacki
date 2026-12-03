@@ -31,7 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Alamat itu tidak mengembalikan data JSON.',
   'cmsRest.problem.otherHost': 'Alamat itu mengarahkan Stacki ke situs lain. Gunakan alamat akhirnya.',
   'cmsRest.problem.tooDeep': 'Balasan itu terlalu bersarang dalam untuk dibaca Stacki.',
-  'cmsRest.refresh.done': { other: '{count} item diperbarui.' },
   'cmsRest.remove.deleteKey': 'Hapus juga kunci dari .env',
   'cmsRest.remove.deleteSnapshot': 'Hapus juga salinan yang tersimpan',
   'cmsRest.remove.keeps': 'Data API Anda tetap di tempatnya. Hanya tautan situs ini ke API tersebut yang dihapus.',

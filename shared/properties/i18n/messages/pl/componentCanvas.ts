@@ -62,10 +62,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Wszystkie ramki',
   'componentCanvas.panel.scope.component': 'Ten komponent',
   'componentCanvas.panel.scope.frame': 'Ta ramka',
-  'componentCanvas.panel.scope.hint':
-    'Zakres ustawianego rozmiaru, tła i wartości właściwości: ta ramka, wszystkie ramki jednej wartości lub wszystkie ramki. Własne ustawienie ramki ma pierwszeństwo przed szerszym.',
   'componentCanvas.panel.scope.label': 'Zastosuj do',
-  'componentCanvas.panel.scope.part': 'Wszystkie ramki {part}',
   'componentCanvas.panel.scope.project': 'Wszystkie komponenty',
   'componentCanvas.panel.size': 'Rozmiar',
   'componentCanvas.panel.transparent': 'Przezroczyste',

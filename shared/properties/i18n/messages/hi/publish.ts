@@ -382,7 +382,6 @@ export const messages = {
   'publish.site.hint': 'वैकल्पिक। साइट खोलने वाले तीर में उपयोग होता है, भले ही होस्टिंग की खोज उपलब्ध न हो।',
   'publish.site.label': 'प्रकाशित साइट का URL',
   'publish.site.saveFailed': 'प्रकाशित साइट का लिंक सहेजा नहीं जा सका। फिर कोशिश करने के लिए प्रकाशन विकल्प दोबारा खोलें।',
-  'publish.status.close': 'बंद करें',
   'publish.status.destinationDone': '{label} डिप्लॉयमेंट पूरा हुआ',
   'publish.status.destinationPushed': 'सिर्फ़ इसकी ब्रांच पर पुश किया गया',
   'publish.status.githubDone': 'बदलाव GitHub पर पुश हो गए',

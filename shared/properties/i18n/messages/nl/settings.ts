@@ -402,7 +402,6 @@ export const messages = {
   'settings.roles.invite.passkeyNote': 'Passkey-uitnodigingen worden in Studio gemaakt',
   'settings.roles.invite.email.label': 'Een e-mailadres toevoegen aan {name}',
   'settings.roles.invite.email.placeholder': 'E-mailadres toevoegen',
-  'settings.roles.permissions.all': 'Alle',
   'settings.roles.permissions.allLabel': 'Alle {group}',
   'settings.roles.permissions.count': 'Aan voor {granted} van {total}',
   'settings.roles.permissions.everyApp': 'Elke app',
@@ -485,7 +484,6 @@ export const messages = {
   'settings.secrets.title': 'Secrets', // same
   'settings.secrets.tracked.warning': '{file} is gecommit naar Git',
   'settings.secrets.value': 'Waarde',
-  'settings.secrets.valueHidden': 'Verborgen waarde',
   'settings.back': 'Terug naar instellingen',
   'settings.collapseAll': 'Alles samenvouwen',
   'settings.expandAll': 'Alles uitvouwen',
@@ -810,7 +808,6 @@ export const messages = {
   'settings.audits.allowed.title': 'Onbewerkte waarden die prima zijn',
   'settings.audits.allowed.add': 'Voeg een waarde toe, zoals 1px',
   'settings.audits.chip.remove': '{item} verwijderen',
-  'settings.roles.loading': 'Rollen laden…',
   'settings.element.lockedAria': 'Status van elementbewerking',
   'settings.element.currentlyEditing': 'Wordt nu bewerkt',
   'settings.element.beingEdited': 'Dit element wordt bewerkt',

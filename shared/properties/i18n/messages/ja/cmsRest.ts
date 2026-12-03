@@ -30,7 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'そのアドレスはJSONデータを返しませんでした。',
   'cmsRest.problem.otherHost': 'そのアドレスはStackiを別のサイトに転送します。最終的なアドレスを使ってください。',
   'cmsRest.problem.tooDeep': 'そのレスポンスは階層が深すぎて、Stackiでは読み取れません。',
-  'cmsRest.refresh.done': { other: '{count}件を更新しました。' },
   'cmsRest.remove.deleteKey': '.envからキーも削除する',
   'cmsRest.remove.deleteSnapshot': '保存したコピーも削除する',
   'cmsRest.remove.keeps': 'APIのデータはそのまま残ります。このサイトからのリンクだけが削除されます。',

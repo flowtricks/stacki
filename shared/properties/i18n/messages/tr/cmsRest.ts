@@ -31,7 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Bu adres JSON verisi döndürmedi.',
   'cmsRest.problem.otherHost': 'Bu adres Stacki’yi başka bir siteye yönlendiriyor. Bunun yerine son adresi kullanın.',
   'cmsRest.problem.tooDeep': 'Bu yanıt Stacki’nin okuyamayacağı kadar iç içe.',
-  'cmsRest.refresh.done': { one: '{count} öğe güncellendi.', other: '{count} öğe güncellendi.' },
   'cmsRest.remove.deleteKey': 'Anahtarı .env dosyasından da sil',
   'cmsRest.remove.deleteSnapshot': 'Kaydedilmiş kopyayı da sil',
   'cmsRest.remove.keeps': 'API’nizin verileri olduğu yerde kalır. Yalnızca bu sitenin ona olan bağlantısı kaldırılır.',

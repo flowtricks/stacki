@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'У этих файлов нет пути на этом компьютере, откуда их можно загрузить.',
   'error.bridge.sanityUnreachable': 'Не удалось связаться со службой входа Sanity. Повторите попытку.',
   'error.cms.connectionSaveFailed': 'Не удалось сохранить подключение.',
-  'error.cms.fileTooLarge': 'Этот файл слишком большой для редактирования здесь (больше 2 МБ).',
   'error.cms.invalidJson': 'Недопустимый JSON — {detail}',
   'error.component.alreadyThere': 'там уже есть файл',
   'error.component.foreignFiles': 'В этой папке есть файлы, не являющиеся компонентами, поэтому она не тронута.',

@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Te pliki nie mają ścieżki na tym komputerze, z której można je przesłać.',
   'error.bridge.sanityUnreachable': 'Nie można połączyć się z logowaniem do Sanity. Spróbuj ponownie.',
   'error.cms.connectionSaveFailed': 'Nie można zapisać połączenia.',
-  'error.cms.fileTooLarge': 'Ten plik jest zbyt duży, aby edytować go tutaj (ponad 2 MB).',
   'error.cms.invalidJson': 'Nieprawidłowy JSON — {detail}',
   'error.component.alreadyThere': 'plik już tam jest',
   'error.component.foreignFiles': 'Ten folder zawiera pliki, które nie są komponentami, więc zostaje nietknięty.',

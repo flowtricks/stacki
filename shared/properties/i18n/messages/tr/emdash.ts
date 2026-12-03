@@ -57,8 +57,6 @@ export const messages = {
   'emdash.install.heading.running': 'EmDash ekleniyor',
   'emdash.install.intro': 'CMS’i baştan başlamadan bu projeye ekleyin.',
   'emdash.install.log': 'Günlüğü göster',
-  'emdash.install.manual.admin': 'Kurulumu /_emdash/admin adresinde tamamlayın',
-  'emdash.install.manual.astroConfig': 'EmDash’i astro.config dosyasına ekleyin',
   'emdash.install.manual.liveConfig': '_emdash’i src/live.config.ts dosyasına ekleyin',
   'emdash.install.manual.secrets': 'Yerel anahtarı oluşturun',
   'emdash.install.notReverted': 'Hiçbir şey geri alınmadı.',
@@ -113,5 +111,4 @@ export const messages = {
   'emdash.template.routeHint': 'EmDash’teki her girdi bu adreste kendi sayfasını alır ve her zaman güncel içeriğini gösterir.',
   'emdash.template.title': 'Yeni EmDash sayfa şablonu',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash proje klasöründen okunur, bu yüzden şimdilik Stacki Desktop’ta kullanılabilir.',
 } as const satisfies CatalogOf<MessageKey>;

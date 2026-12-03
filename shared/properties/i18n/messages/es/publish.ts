@@ -382,7 +382,6 @@ export const messages = {
   'publish.site.hint': 'Opcional. Lo usa la flecha de abrir sitio, incluso si no se puede detectar el alojamiento.',
   'publish.site.label': 'URL del sitio publicado',
   'publish.site.saveFailed': 'No se pudo guardar el enlace del sitio publicado. Vuelve a abrir las opciones de publicación para reintentar.',
-  'publish.status.close': 'Cerrar',
   'publish.status.destinationDone': 'Despliegue de {label} completado',
   'publish.status.destinationPushed': 'Enviado solo a su rama',
   'publish.status.githubDone': 'Cambios enviados a GitHub',

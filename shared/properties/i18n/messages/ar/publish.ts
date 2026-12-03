@@ -374,7 +374,6 @@ export const messages = {
   'publish.site.hint': 'اختياري. يستخدمه سهم فتح الموقع، حتى عند عدم توفر اكتشاف الاستضافة.',
   'publish.site.label': 'عنوان URL للموقع المنشور',
   'publish.site.saveFailed': 'تعذّر حفظ رابط الموقع المنشور. أعد فتح خيارات النشر للمحاولة مرة أخرى.',
-  'publish.status.close': 'إغلاق',
   'publish.status.destinationDone': 'اكتمل النشر على {label}',
   'publish.status.destinationPushed': 'دُفع إلى فرعها فقط',
   'publish.status.githubDone': 'تم دفع التغييرات إلى GitHub',

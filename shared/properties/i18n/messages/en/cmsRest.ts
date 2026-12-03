@@ -31,7 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'That address didn’t return JSON data.',
   'cmsRest.problem.otherHost': 'That address sends Stacki to another site. Use the final address instead.',
   'cmsRest.problem.tooDeep': 'That reply is nested too deeply for Stacki to read.',
-  'cmsRest.refresh.done': { one: 'Updated {count} item.', other: 'Updated {count} items.' },
   'cmsRest.remove.deleteKey': 'Also delete the key from .env',
   'cmsRest.remove.deleteSnapshot': 'Also delete the saved copy',
   'cmsRest.remove.keeps': 'Your API’s data stays where it is. Only this site’s link to it is removed.',

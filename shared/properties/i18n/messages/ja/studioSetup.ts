@@ -144,7 +144,6 @@ export const messages = {
   'studioSetup.upgrade.copyAria': 'アップグレードコマンドをコピー',
   'studioSetup.upgrade.current': '最新です',
   'studioSetup.upgrade.details.more': { other: '他 {count} 件' },
-  'studioSetup.upgrade.label': 'Studio のアップグレード',
   'studioSetup.upgrade.manual': '自分で実行する',
   'studioSetup.upgrade.restore': 'Studio {version} を復元',
   'studioSetup.upgrade.restored': 'Studio {version} を復元しました',

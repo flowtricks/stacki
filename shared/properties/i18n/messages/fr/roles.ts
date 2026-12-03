@@ -108,7 +108,6 @@ export const messages = {
   'roles.studio.remove': 'Retirer {name}',
   'roles.studio.changeRole': 'Rôle de {name}',
   'roles.studio.noFile': 'Il n’y a pas encore de fichier de rôles. Inviter quelqu’un le crée avec vous comme administrateur.',
-  'roles.studio.saved': 'Enregistré',
   'roles.studio.failed': 'La modification n’a pas pu être enregistrée.',
   'roles.studio.close': 'Fermer',
   'roles.error.rolesMax': { one: 'Un projet compte au plus {count} rôle', other: 'Un projet compte au plus {count} rôles' },

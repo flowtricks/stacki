@@ -108,7 +108,6 @@ export const messages = {
   'roles.studio.remove': 'Quitar a {name}',
   'roles.studio.changeRole': 'Rol de {name}',
   'roles.studio.noFile': 'Aún no hay archivo de roles. Al invitar se crea contigo como administrador.',
-  'roles.studio.saved': 'Guardado',
   'roles.studio.failed': 'No se pudo guardar el cambio.',
   'roles.studio.close': 'Cerrar',
   'roles.error.rolesMax': { one: 'Un proyecto tiene como máximo {count} rol', other: 'Un proyecto tiene como máximo {count} roles' },

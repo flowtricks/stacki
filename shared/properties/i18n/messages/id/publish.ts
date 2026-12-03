@@ -376,7 +376,6 @@ export const messages = {
   'publish.site.hint': 'Opsional. Dipakai oleh panah buka situs, bahkan saat penemuan hosting tidak tersedia.',
   'publish.site.label': 'URL situs yang dipublikasikan',
   'publish.site.saveFailed': 'Tidak dapat menyimpan tautan situs yang dipublikasikan. Buka kembali opsi Publikasi untuk mencoba lagi.',
-  'publish.status.close': 'Tutup',
   'publish.status.destinationDone': 'Deployment {label} selesai',
   'publish.status.destinationPushed': 'Di-push hanya ke branch-nya',
   'publish.status.githubDone': 'Perubahan di-push ke GitHub',

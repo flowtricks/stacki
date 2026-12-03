@@ -30,7 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'הכתובת הזאת לא החזירה נתוני JSON.',
   'cmsRest.problem.otherHost': 'הכתובת הזאת מפנה את Stacki לאתר אחר. השתמשו בכתובת הסופית במקום.',
   'cmsRest.problem.tooDeep': 'התשובה הזאת מקוננת עמוק מדי ל-Stacki לקרוא אותה.',
-  'cmsRest.refresh.done': { one: 'עודכן {count} פריט.', two: 'עודכנו {count} פריטים.', other: 'עודכנו {count} פריטים.' },
   'cmsRest.remove.deleteKey': 'למחוק גם את המפתח מ-.env',
   'cmsRest.remove.deleteSnapshot': 'למחוק גם את העותק השמור',
   'cmsRest.remove.keeps': 'הנתונים של ה-API שלך נשארים במקומם. רק הקישור של האתר הזה אליהם יוסר.',

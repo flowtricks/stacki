@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': '各項目のフィールド',
   'cmsRemote.items.group': 'フィールドのグループ',
   'cmsRemote.items.hint': 'リストの各項目が保持する内容です。グループを選ぶと、チームメンバーの名前と写真のように、各項目が独自のフィールドを持てます。',
-  'cmsRemote.items.other': '手書き',
   'cmsRemote.items.removeField': 'フィールドを削除',
   'cmsRemote.items.title': 'リストの項目',
   'cmsRemote.list.add': '{name}を追加',

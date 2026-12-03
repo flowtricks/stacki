@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'לקבצים האלה אין נתיב במחשב הזה שאפשר להעלות ממנו.',
   'error.bridge.sanityUnreachable': 'לא ניתן להגיע להתחברות ל־Sanity. יש לנסות שוב.',
   'error.cms.connectionSaveFailed': 'שמירת החיבור נכשלה.',
-  'error.cms.fileTooLarge': 'הקובץ גדול מדי לעריכה כאן (מעל 2 MB).',
   'error.cms.invalidJson': 'JSON לא תקין: {detail}',
   'error.component.alreadyThere': 'כבר יש שם קובץ',
   'error.component.foreignFiles': 'התיקייה הזו מכילה קבצים שאינם רכיבים, ולכן לא נוגעים בה.',

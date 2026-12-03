@@ -48,7 +48,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'كتابة تعبير افتراضي',
   'componentProps.defaults.badCode': 'القيمة الافتراضية لـ {value} ليست شيفرة صالحة.',
   'componentProps.defaults.computed': 'محسوب',
-  'componentProps.defaults.conditional': 'يحدده الشروط',
   'componentProps.defaults.discard': 'تجاهل التغييرات',
   'componentProps.defaults.entryRead': 'تقرأ الشيفرة {value} من {name} مباشرة. غيّره في المصدر.',
   'componentProps.defaults.insertedWithoutAsset': 'تم الإدراج بدون {file} لأنه لم يعد في المشروع. عيّن القيم الافتراضية لهذا المكوّن من جديد.',

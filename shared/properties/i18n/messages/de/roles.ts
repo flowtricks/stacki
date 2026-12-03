@@ -108,7 +108,6 @@ export const messages = {
   'roles.studio.remove': '{name} entfernen',
   'roles.studio.changeRole': 'Rolle von {name}',
   'roles.studio.noFile': 'Es gibt noch keine Rollendatei. Beim Einladen wird sie mit dir als Admin angelegt.',
-  'roles.studio.saved': 'Gespeichert',
   'roles.studio.failed': 'Die Änderung konnte nicht gespeichert werden.',
   'roles.studio.close': 'Schließen',
   'roles.error.rolesMax': { one: 'Ein Projekt hat höchstens {count} Rolle', other: 'Ein Projekt hat höchstens {count} Rollen' },

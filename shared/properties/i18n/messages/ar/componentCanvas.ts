@@ -70,10 +70,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'كل الإطارات',
   'componentCanvas.panel.scope.component': 'هذا المكوّن',
   'componentCanvas.panel.scope.frame': 'هذا الإطار',
-  'componentCanvas.panel.scope.hint':
-    'أين يُطبَّق الحجم والخلفية وقيم الخصائص التي تعيّنها: على هذا الإطار، أو على كل إطارات قيمة واحدة، أو على كل الإطارات. ويتقدّم إعداد الإطار الخاص على الإعداد الأوسع نطاقًا.',
   'componentCanvas.panel.scope.label': 'تطبيق على',
-  'componentCanvas.panel.scope.part': 'كل إطارات {part}',
   'componentCanvas.panel.scope.project': 'كل المكوّنات',
   'componentCanvas.panel.size': 'الحجم',
   'componentCanvas.panel.transparent': 'شفاف',

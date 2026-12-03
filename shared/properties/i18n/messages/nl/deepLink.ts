@@ -8,7 +8,6 @@ export const messages = {
   'deepLink.copy.menu': 'Open-link kopiëren',
   'deepLink.copy.none': 'Dit project is niet verbonden met GitHub of een andere host, dus het heeft nog geen open-link.',
   'deepLink.dialog.branch': 'Branch', // same
-  'deepLink.dialog.destination': 'Opgeslagen in',
   'deepLink.dialog.download.body': 'Stacki downloadt dit project naar {destination} en opent het.',
   'deepLink.dialog.download.title': '{project} openen vanaf {source}?',
   'deepLink.dialog.downloading': 'Downloaden…',

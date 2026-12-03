@@ -599,7 +599,6 @@ export const messages = {
   'style.spacingSection.margin': 'Margine',
   'style.spacingSection.padding': 'Padding', // same
   'style.stylePanel.loadError': 'Impossibile caricare i sorgenti dei fogli di stile. {error}',
-  'style.stylePanel.elementChanged': 'Questo elemento è cambiato mentre veniva caricato il successivo, quindi non è stato scritto nulla. Riprova.',
   'style.stylePanel.selectElement': 'Seleziona un elemento per applicargli uno stile.',
   'style.textStrokeShadow.addShadow': 'Aggiungi un’ombra',
   'style.textStrokeShadow.addTextShadow': 'Aggiungi un’ombra del testo',
@@ -739,7 +738,6 @@ export const messages = {
   'style.typographySection.textTransform': 'Trasformazione del testo',
   'style.typographySection.transformCapitalize': 'Ogni Parola Maiuscola',
   'style.typographySection.transformLower': 'minuscolo',
-  'style.typographySection.transformNone': 'Nessuna',
   'style.typographySection.transformUpper': 'MAIUSCOLO',
   'style.variableHint.inheritedAria': '{name} ereditata: scegli variabile',
   'style.variableHint.inheritedTitle': 'Ereditato: {value}',

@@ -134,7 +134,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'تعذّرت إزالة الأصل المخزَّن القديم',
   'assets.error.storageSaveFailed': 'تعذّر حفظ الأصل في التخزين الدائم',
   'assets.error.tooBig': 'يتجاوز الأصل {size} MB',
-  'assets.error.tooLarge': 'هذا الملف كبير جدًا بحيث لا يمكن تعديله في التطبيق (أكثر من 5 MB).',
   'assets.error.uploadMax': 'ارفع {count} ملفات كحد أقصى دفعة واحدة.',
   'assets.filter.all': 'كل الأنواع',
   'assets.filter.audio': 'صوت',

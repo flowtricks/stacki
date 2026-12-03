@@ -120,7 +120,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Pola każdego elementu',
   'cmsRemote.items.group': 'Grupa pól',
   'cmsRemote.items.hint': 'Co zawiera każdy element listy. Wybierz grupę, aby nadać każdemu elementowi własne pola, np. imię i zdjęcie członka zespołu.',
-  'cmsRemote.items.other': 'Zapisane ręcznie',
   'cmsRemote.items.removeField': 'Usuń pole',
   'cmsRemote.items.title': 'Elementy listy',
   'cmsRemote.list.add': 'Dodaj: {name}',

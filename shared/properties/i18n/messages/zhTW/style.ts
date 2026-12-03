@@ -588,7 +588,6 @@ export const messages = {
   'style.spacingSection.margin': '外距',
   'style.spacingSection.padding': '內距',
   'style.stylePanel.loadError': '無法載入樣式表來源。{error}',
-  'style.stylePanel.elementChanged': '在載入下一個元素時此元素已變更，因此未寫入任何內容。請再試一次。',
   'style.stylePanel.selectElement': '選取元素以設定其樣式。',
   'style.textStrokeShadow.addShadow': '新增陰影',
   'style.textStrokeShadow.addTextShadow': '新增文字陰影',
@@ -725,7 +724,6 @@ export const messages = {
   'style.typographySection.textTransform': '大小寫轉換',
   'style.typographySection.transformCapitalize': 'Capitalize Every Word', // same
   'style.typographySection.transformLower': 'lowercase', // same
-  'style.typographySection.transformNone': '無',
   'style.typographySection.transformUpper': 'ALL CAPS', // same
   'style.variableHint.inheritedAria': '繼承的 {name}：選擇變數',
   'style.variableHint.inheritedTitle': '繼承：{value}',

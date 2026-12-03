@@ -63,10 +63,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Все фреймы',
   'componentCanvas.panel.scope.component': 'Этот компонент',
   'componentCanvas.panel.scope.frame': 'Этот фрейм',
-  'componentCanvas.panel.scope.hint':
-    'Где действуют заданные вами размер, фон и значения свойств: в этом фрейме, во всех фреймах одного значения или во всех фреймах. Собственная настройка фрейма важнее более общей.',
   'componentCanvas.panel.scope.label': 'Применить к',
-  'componentCanvas.panel.scope.part': 'Все фреймы {part}',
   'componentCanvas.panel.scope.project': 'Все компоненты',
   'componentCanvas.panel.size': 'Размер',
   'componentCanvas.panel.transparent': 'Прозрачный',

@@ -140,7 +140,6 @@ export const messages = {
   'shell.publish.commitMessage': 'הודעת commit',
   'shell.publish.commitPlaceholder': 'תיאור השינויים',
   'shell.publish.commitTitle': 'Commit לשינויים',
-  'shell.publish.preparing': 'מכין פרסום…',
   'shell.refusal.classAdd': 'Stacki לא הצליח להוסיף את ה־class “{name}”. יש לבדוק את שם ה־class ולנסות שוב.',
   'shell.refusal.elementGone': 'האלמנט נעלם',
   'shell.refusal.noElement': 'לא נבחר אלמנט',

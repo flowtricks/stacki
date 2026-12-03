@@ -54,10 +54,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Alle frames',
   'componentCanvas.panel.scope.component': 'Dit component',
   'componentCanvas.panel.scope.frame': 'Dit frame',
-  'componentCanvas.panel.scope.hint':
-    'Waar het formaat, de achtergrond en de propwaarden die je instelt gelden: voor dit frame, voor elk frame van één waarde of voor alle frames. De eigen instelling van een frame gaat voor op een bredere.',
   'componentCanvas.panel.scope.label': 'Toepassen op',
-  'componentCanvas.panel.scope.part': 'Elk frame met {part}',
   'componentCanvas.panel.scope.project': 'Alle componenten',
   'componentCanvas.panel.size': 'Grootte',
   'componentCanvas.panel.transparent': 'Transparant',

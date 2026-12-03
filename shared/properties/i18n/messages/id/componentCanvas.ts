@@ -50,10 +50,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Semua frame',
   'componentCanvas.panel.scope.component': 'Komponen ini',
   'componentCanvas.panel.scope.frame': 'Frame ini',
-  'componentCanvas.panel.scope.hint':
-    'Tempat berlakunya ukuran, latar belakang, dan nilai prop yang Anda atur: frame ini, setiap frame dengan satu nilai, atau semua frame. Pengaturan milik frame mengalahkan pengaturan yang lebih luas.',
   'componentCanvas.panel.scope.label': 'Terapkan ke',
-  'componentCanvas.panel.scope.part': 'Setiap frame {part}',
   'componentCanvas.panel.scope.project': 'Semua komponen',
   'componentCanvas.panel.size': 'Ukuran',
   'componentCanvas.panel.transparent': 'Transparan',

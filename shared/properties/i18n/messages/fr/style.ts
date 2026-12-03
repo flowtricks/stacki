@@ -600,7 +600,6 @@ export const messages = {
   'style.spacingSection.margin': 'Marge', // review
   'style.spacingSection.padding': 'Remplissage', // review
   'style.stylePanel.loadError': 'Impossible de charger les sources des feuilles de style. {error}',
-  'style.stylePanel.elementChanged': 'Cet élément a changé pendant le chargement du suivant, rien n’a donc été écrit. Réessayez.',
   'style.stylePanel.selectElement': 'Sélectionnez un élément pour le styler.',
   'style.textStrokeShadow.addShadow': 'Ajouter une ombre',
   'style.textStrokeShadow.addTextShadow': 'Ajouter une ombre de texte',
@@ -740,7 +739,6 @@ export const messages = {
   'style.typographySection.textTransform': 'Transformation du texte',
   'style.typographySection.transformCapitalize': 'Mettre Chaque Mot En Capitales',
   'style.typographySection.transformLower': 'minuscules',
-  'style.typographySection.transformNone': 'Aucune',
   'style.typographySection.transformUpper': 'MAJUSCULES',
   'style.variableHint.inheritedAria': '{name} hérité : choisir une variable',
   'style.variableHint.inheritedTitle': 'Hérité : {value}',

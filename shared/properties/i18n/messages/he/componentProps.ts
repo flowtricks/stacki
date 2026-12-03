@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'כתיבת ביטוי ברירת מחדל',
   'componentProps.defaults.badCode': 'ברירת המחדל של {value} אינה קוד תקין.',
   'componentProps.defaults.computed': 'מחושב',
-  'componentProps.defaults.conditional': 'נקבע לפי תנאים',
   'componentProps.defaults.discard': 'ביטול השינויים',
   'componentProps.defaults.entryRead': 'הקוד קורא את {value} מ־{name} ישירות. יש לשנות זאת במקור.',
   'componentProps.defaults.insertedWithoutAsset': 'הוכנס בלי {file}, שכבר לא נמצא בפרויקט. הגדירו מחדש את ערכי ברירת המחדל של הרכיב.',

@@ -272,7 +272,6 @@ export const messages = {
   'props.edit.limit': 'La limite de propriétés du composant est atteinte.',
   'props.edit.missing': 'Cette propriété n’existe plus. Rechargez le panneau.',
   'props.edit.nameInScope': 'Le nom {name} est déjà utilisé dans cette portée. Ajoutez une valeur par défaut avec alias dans le code TypeScript.',
-  'props.edit.notFound': 'Propriété introuvable.',
   'props.edit.optionMismatch': 'Le renommage d’une option ne correspond pas à l’union enregistrée.', // review
   'props.edit.optionNeedsExisting': 'Seule une propriété existante peut renommer des options.',
   'props.edit.optionNeedsUnion': 'Renommer des options exige une union littérale modifiable.', // review
@@ -354,7 +353,6 @@ export const messages = {
   'props.list.noAltTip': 'Cette image n’a pas de texte alternatif. Ouvre l’élément pour la décrire aux lecteurs d’écran.',
   'props.list.noItems': 'Aucun élément',
   'props.list.removeItem': 'Retirer {item}',
-  'props.list.value': 'Valeur',
   'props.loop.binding.closeSettings': 'Fermer les réglages de la propriété',
   'props.loop.binding.comesFrom': '{title} : proviennent de la propriété {name}',
   'props.loop.binding.component': 'Composant',
@@ -671,10 +669,6 @@ export const messages = {
   'props.sources.comment': 'Commentaire',
   'props.sources.commentPlaceholder': 'Note au-dessus de cet élément…',
   'props.sources.condition': 'Condition', // same
-  'props.sources.conditionNote':
-    'Si c’est vrai, <strong>then</strong> s’affiche ; sinon, rien ne s’affiche. Déposez des éléments dans l’une ou l’autre branche dans le navigateur.',
-  'props.sources.conditionNoteElse':
-    'Si c’est vrai, <strong>then</strong> s’affiche ; si c’est faux, <strong>else</strong>. Déposez des éléments dans l’une ou l’autre branche dans le navigateur.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Écrit tel quel en haut de la page. Ce n’est pas un élément : il n’a ni balise ni attributs.',
   'props.sources.editCode': 'Modifier le code',

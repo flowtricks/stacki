@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Das zuvor gespeicherte Asset konnte nicht entfernt werden',
   'assets.error.storageSaveFailed': 'Das Asset konnte nicht im dauerhaften Speicher gesichert werden',
   'assets.error.tooBig': 'Das Asset überschreitet {size} MB',
-  'assets.error.tooLarge': 'Diese Datei ist zu groß, um sie in der App zu bearbeiten (über 5 MB).',
   'assets.error.uploadMax': 'Lade höchstens {count} Dateien auf einmal hoch.',
   'assets.filter.all': 'Alle Typen',
   'assets.filter.audio': 'Audio', // same

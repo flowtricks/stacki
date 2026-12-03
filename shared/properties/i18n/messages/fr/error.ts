@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Ces fichiers n’ont pas de chemin sur cet ordinateur à partir duquel les envoyer.',
   'error.bridge.sanityUnreachable': 'Impossible d’atteindre la connexion Sanity. Veuillez réessayer.',
   'error.cms.connectionSaveFailed': 'Impossible d’enregistrer la connexion.',
-  'error.cms.fileTooLarge': 'Ce fichier est trop volumineux pour être modifié ici (plus de 2 Mo).',
   'error.cms.invalidJson': 'JSON non valide — {detail}',
   'error.component.alreadyThere': 'un fichier s’y trouve déjà',
   'error.component.foreignFiles': 'Ce dossier contient des fichiers qui ne sont pas des composants, il reste donc intact.',

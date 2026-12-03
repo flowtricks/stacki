@@ -30,7 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'उस पते ने JSON डेटा नहीं लौटाया।',
   'cmsRest.problem.otherHost': 'यह पता Stacki को किसी दूसरी साइट पर भेजता है। इसके बजाय अंतिम पता इस्तेमाल करें।',
   'cmsRest.problem.tooDeep': 'वह जवाब इतनी गहराई में बना है कि Stacki उसे पढ़ नहीं सकता।',
-  'cmsRest.refresh.done': { one: '{count} आइटम अपडेट किया गया।', other: '{count} आइटम अपडेट किए गए।' },
   'cmsRest.remove.deleteKey': 'कुंजी को .env से भी हटाएँ',
   'cmsRest.remove.deleteSnapshot': 'सहेजी हुई प्रति भी हटाएँ',
   'cmsRest.remove.keeps': 'आपके API का डेटा जहाँ है वहीं रहेगा। सिर्फ़ इस साइट का उससे जुड़ाव हटेगा।',

@@ -53,10 +53,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'すべてのフレーム',
   'componentCanvas.panel.scope.component': 'このコンポーネント',
   'componentCanvas.panel.scope.frame': 'このフレーム',
-  'componentCanvas.panel.scope.hint':
-    '設定するサイズ、背景、プロパティ値の適用先です。このフレーム、ある値のすべてのフレーム、またはすべてのフレームから選びます。フレーム自体の設定は、より広い範囲の設定より優先されます。',
   'componentCanvas.panel.scope.label': '適用先',
-  'componentCanvas.panel.scope.part': '{part} のすべてのフレーム',
   'componentCanvas.panel.scope.project': 'すべてのコンポーネント',
   'componentCanvas.panel.size': 'サイズ',
   'componentCanvas.panel.transparent': '透明',

@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Tulis ekspresi bawaan',
   'componentProps.defaults.badCode': 'Bawaan untuk {value} bukan kode yang valid.',
   'componentProps.defaults.computed': 'Dihitung',
-  'componentProps.defaults.conditional': 'Diatur oleh kondisi',
   'componentProps.defaults.discard': 'Buang perubahan',
   'componentProps.defaults.entryRead': 'Kode membaca {value} langsung dari {name}. Ubah di sumber.',
   'componentProps.defaults.insertedWithoutAsset': 'Disisipkan tanpa {file}, yang sudah tidak ada di proyek. Atur lagi nilai bawaan komponen ini.',

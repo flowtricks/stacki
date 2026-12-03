@@ -58,8 +58,6 @@ export const messages = {
   'emdash.install.heading.running': 'EmDash wird hinzugefügt',
   'emdash.install.intro': 'Füge das CMS diesem Projekt hinzu, ohne neu anzufangen.',
   'emdash.install.log': 'Protokoll anzeigen',
-  'emdash.install.manual.admin': 'Einrichtung unter /_emdash/admin abschließen',
-  'emdash.install.manual.astroConfig': 'EmDash zu astro.config hinzufügen',
   'emdash.install.manual.liveConfig': '_emdash zu src/live.config.ts hinzufügen',
   'emdash.install.manual.secrets': 'Lokalen Schlüssel erzeugen',
   'emdash.install.notReverted': 'Nichts wurde zurückgesetzt.',
@@ -115,5 +113,4 @@ export const messages = {
   'emdash.template.routeHint': 'Jeder Eintrag in EmDash bekommt unter dieser Adresse eine eigene Seite, die immer den aktuellen Inhalt zeigt.',
   'emdash.template.title': 'Neue EmDash-Seitenvorlage',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash wird aus dem Projektordner gelesen und ist deshalb vorerst nur in Stacki Desktop verfügbar.',
 } as const satisfies CatalogOf<MessageKey>;

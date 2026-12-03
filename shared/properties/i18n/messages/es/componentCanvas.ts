@@ -55,10 +55,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Todos los marcos',
   'componentCanvas.panel.scope.component': 'Este componente',
   'componentCanvas.panel.scope.frame': 'Este marco',
-  'componentCanvas.panel.scope.hint':
-    'Dónde se aplican el tamaño, el fondo y los valores de props que definas: en este marco, en todos los marcos de un valor o en todos los marcos. El ajuste propio de un marco prevalece sobre uno más amplio.',
   'componentCanvas.panel.scope.label': 'Aplicar a',
-  'componentCanvas.panel.scope.part': 'Todos los marcos de {part}',
   'componentCanvas.panel.scope.project': 'Todos los componentes',
   'componentCanvas.panel.size': 'Tamaño',
   'componentCanvas.panel.transparent': 'Transparente',

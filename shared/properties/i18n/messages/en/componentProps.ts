@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Write a default expression',
   'componentProps.defaults.badCode': 'The default for {value} is not valid code.',
   'componentProps.defaults.computed': 'Computed',
-  'componentProps.defaults.conditional': 'Set by conditions',
   'componentProps.defaults.discard': 'Discard changes',
   'componentProps.defaults.entryRead': 'The code reads {value} from {name} directly. Change it in source.',
   'componentProps.defaults.insertedWithoutAsset': 'Inserted without {file}, which is no longer in the project. Set this component’s defaults again.',

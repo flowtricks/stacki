@@ -31,7 +31,6 @@ export const messages = {
     many: 'Удалить вместе с {count} использованиями',
     other: 'Удалить вместе с {count} использованиями',
   },
-  'frontmatter.drag': 'Перетащите, чтобы изменить порядок. Alt+Up и Alt+Down тоже перемещают его.',
   'frontmatter.editInCode': 'Изменить в коде',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Код',

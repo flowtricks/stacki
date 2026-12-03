@@ -280,7 +280,6 @@ export const messages = {
   'props.edit.limit': 'Достигнут предел числа свойств компонента.',
   'props.edit.missing': 'Этого свойства больше нет. Перезагрузите панель.',
   'props.edit.nameInScope': 'Имя {name} уже есть в области видимости. Добавьте значение по умолчанию с псевдонимом в исходном коде TypeScript.',
-  'props.edit.notFound': 'Свойство не найдено.',
   'props.edit.optionMismatch': 'Переименование варианта не соответствует сохранённому union.',
   'props.edit.optionNeedsExisting': 'Варианты можно переименовать только у существующего свойства.',
   'props.edit.optionNeedsUnion': 'Для переименования вариантов нужен редактируемый литеральный union.',
@@ -366,7 +365,6 @@ export const messages = {
   'props.list.noAltTip': 'У этого изображения нет альтернативного текста. Откройте элемент, чтобы описать его для программ чтения с экрана.',
   'props.list.noItems': 'Нет элементов',
   'props.list.removeItem': 'Удалить {item}',
-  'props.list.value': 'Значение',
   'props.loop.binding.closeSettings': 'Закрыть настройки свойства',
   'props.loop.binding.comesFrom': '{title}: берётся из свойства {name}',
   'props.loop.binding.component': 'Компонент',
@@ -711,9 +709,6 @@ export const messages = {
   'props.sources.comment': 'Комментарий',
   'props.sources.commentPlaceholder': 'Заметка над этим элементом…',
   'props.sources.condition': 'Условие',
-  'props.sources.conditionNote': 'Если истина, выводится <strong>then</strong>; иначе ничего не выводится. Перетащите элементы в любую из веток в навигаторе.',
-  'props.sources.conditionNoteElse':
-    'Если истина, выводится <strong>then</strong>, если ложь — <strong>else</strong>. Перетащите элементы в любую из веток в навигаторе.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Записывается дословно в начале страницы. Это не элемент: у него нет тега и атрибутов.',
   'props.sources.editCode': 'Изменить код',

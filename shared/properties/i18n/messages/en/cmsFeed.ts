@@ -24,10 +24,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'This feed is built in a way that is too large to read safely (line {line}, column {column}).',
   'cmsFeed.problem.tooLarge': 'This feed is larger than 5 MB.',
   'cmsFeed.problem.tooManyItems': 'This feed has more than 1,000 posts.',
-  'cmsFeed.refresh.done': {
-    one: 'Feed updated: {count} post.',
-    other: 'Feed updated: {count} posts.',
-  },
   'cmsFeed.remove.tip': 'The saved copy of the posts goes too. Undo brings everything back.',
   'cmsFeed.replace.action': 'Replace',
   'cmsFeed.replace.title': 'Replace feed link',

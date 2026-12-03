@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'Koleksi konten tidak dapat dibaca.',
   'cmsBackend.data.parseFailed': '{file} tidak dapat diurai — {detail}',
   'cmsBackend.data.readFailed': 'Tidak dapat membaca {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} terlalu besar untuk diedit di sini.',
   'cmsBackend.data.unreadableFormat': 'Stacki belum dapat membaca file data {extension}.',
   'cmsBackend.entries.customLoader':
     '{collection} dibangun oleh loader di proyek ini, bukan disimpan di file. Entrinya dibangun ulang dari awal pada setiap sinkronisasi, sehingga apa pun yang ditulis di sini akan tertimpa.',

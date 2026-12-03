@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'पुराना संग्रहीत एसेट हटाया नहीं जा सका',
   'assets.error.storageSaveFailed': 'एसेट को स्थायी स्टोरेज में सहेजा नहीं जा सका',
   'assets.error.tooBig': 'एसेट {size} MB से बड़ा है',
-  'assets.error.tooLarge': 'यह फ़ाइल ऐप में संपादित करने के लिए बहुत बड़ी है (5 MB से अधिक)।',
   'assets.error.uploadMax': 'एक बार में अधिकतम {count} फ़ाइलें अपलोड करें।',
   'assets.filter.all': 'सभी प्रकार',
   'assets.filter.audio': 'ऑडियो',

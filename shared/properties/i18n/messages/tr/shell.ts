@@ -140,7 +140,6 @@ export const messages = {
   'shell.publish.commitMessage': 'Commit mesajı',
   'shell.publish.commitPlaceholder': 'Değişikliklerinizi açıklayın',
   'shell.publish.commitTitle': 'Değişiklikleri commit et',
-  'shell.publish.preparing': 'Yayımlama hazırlanıyor…',
   'shell.refusal.classAdd': 'Stacki “{name}” sınıfını ekleyemedi. Sınıf adını kontrol edip yeniden deneyin.',
   'shell.refusal.elementGone': 'Öğe artık yok',
   'shell.refusal.noElement': 'Seçili öğe yok',

@@ -135,7 +135,6 @@ export const messages = {
   'shell.publish.commitMessage': '提交信息',
   'shell.publish.commitPlaceholder': '描述你的更改',
   'shell.publish.commitTitle': '提交更改',
-  'shell.publish.preparing': '正在准备发布…',
   'shell.refusal.classAdd': 'Stacki 无法添加 class“{name}”。请检查 class 名称后重试。',
   'shell.refusal.elementGone': '该元素已不存在',
   'shell.refusal.noElement': '未选择任何元素',

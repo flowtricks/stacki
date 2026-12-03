@@ -271,7 +271,6 @@ export const messages = {
   'props.edit.limit': 'Se alcanzó el límite de propiedades del componente.',
   'props.edit.missing': 'Esta propiedad ya no existe. Vuelve a cargar el panel.',
   'props.edit.nameInScope': 'El nombre {name} ya está en uso en este ámbito. Añade un valor por defecto con alias en el código TypeScript.',
-  'props.edit.notFound': 'No se encontró la propiedad.',
   'props.edit.optionMismatch': 'El cambio de nombre de una opción no coincide con la unión guardada.', // review
   'props.edit.optionNeedsExisting': 'Solo una propiedad existente puede renombrar opciones.',
   'props.edit.optionNeedsUnion': 'Renombrar opciones requiere una unión literal editable.', // review
@@ -351,7 +350,6 @@ export const messages = {
   'props.list.noAltTip': 'Esta imagen no tiene texto alternativo. Abre el elemento para describirla para lectores de pantalla.',
   'props.list.noItems': 'Sin elementos',
   'props.list.removeItem': 'Quitar {item}',
-  'props.list.value': 'Valor',
   'props.loop.binding.closeSettings': 'Cerrar los ajustes de la propiedad',
   'props.loop.binding.comesFrom': '{title}: vienen de la propiedad {name}',
   'props.loop.binding.component': 'Componente',
@@ -663,10 +661,6 @@ export const messages = {
   'props.sources.comment': 'Comentario',
   'props.sources.commentPlaceholder': 'Nota sobre este elemento…',
   'props.sources.condition': 'Condición',
-  'props.sources.conditionNote':
-    'Si es verdadera, se muestra <strong>then</strong>; si no, no se muestra nada. Suelta elementos en cualquiera de las ramas en el navegador.',
-  'props.sources.conditionNoteElse':
-    'Si es verdadera, se muestra <strong>then</strong>; si es falsa, <strong>else</strong>. Suelta elementos en cualquiera de las ramas en el navegador.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Se escribe tal cual al principio de la página. No es un elemento: no tiene etiqueta ni atributos.',
   'props.sources.editCode': 'Editar código',

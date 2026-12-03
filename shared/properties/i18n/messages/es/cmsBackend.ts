@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'No se pudo leer la colección de contenido.',
   'cmsBackend.data.parseFailed': '{file} no se pudo analizar — {detail}',
   'cmsBackend.data.readFailed': 'No se pudo leer {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} es demasiado grande para editarlo aquí.',
   'cmsBackend.data.unreadableFormat': 'Stacki aún no puede leer archivos de datos {extension}.',
   'cmsBackend.entries.customLoader':
     '{collection} la construye un loader de este proyecto; no se guarda en un archivo. Sus entradas se reconstruyen desde cero en cada sincronización, así que lo que escribas aquí se sobrescribiría.', // review

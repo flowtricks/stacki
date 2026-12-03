@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': 'שדות של כל פריט',
   'cmsRemote.items.group': 'קבוצת שדות',
   'cmsRemote.items.hint': 'מה כל פריט ברשימה מכיל. אפשר לבחור קבוצה כדי לתת לכל פריט שדות משלו, כמו שם ותמונה של חבר צוות.',
-  'cmsRemote.items.other': 'כתוב ידנית',
   'cmsRemote.items.removeField': 'הסרת שדה',
   'cmsRemote.items.title': 'פריטי הרשימה',
   'cmsRemote.list.add': 'הוספת {name}',

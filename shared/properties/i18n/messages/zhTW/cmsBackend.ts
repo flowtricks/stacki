@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': '無法讀取內容集合。',
   'cmsBackend.data.parseFailed': '無法解析 {file}：{detail}',
   'cmsBackend.data.readFailed': '無法讀取 {file}：{detail}',
-  'cmsBackend.data.tooLarge': '{file} 太大，無法在此編輯。',
   'cmsBackend.data.unreadableFormat': 'Stacki 目前還無法讀取 {extension} 資料檔。',
   'cmsBackend.entries.customLoader': '{collection} 由此專案中的 loader 建立，而非儲存在檔案中。每次同步都會從頭重建其項目，因此在此寫入的任何內容都會被覆寫。',
   'cmsBackend.entries.idsGenerated': '{collection} 在 loader 中依項目本身的欄位產生 ID。這裡顯示的 ID 是檔案路徑，並非其他集合所參照的值。',

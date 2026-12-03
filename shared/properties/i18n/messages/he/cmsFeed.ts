@@ -22,11 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'המבנה של הפיד הזה גדול מדי לקריאה בטוחה (שורה {line}, עמודה {column}).',
   'cmsFeed.problem.tooLarge': 'הפיד הזה גדול מ-5 MB.',
   'cmsFeed.problem.tooManyItems': 'בפיד הזה יש יותר מ-1,000 פוסטים.',
-  'cmsFeed.refresh.done': {
-    one: 'הפיד עודכן: פוסט אחד.',
-    two: 'הפיד עודכן: שני פוסטים.',
-    other: 'הפיד עודכן: {count} פוסטים.',
-  },
   'cmsFeed.remove.tip': 'גם העותק השמור של הפוסטים יימחק. ביטול מחזיר הכול.',
   'cmsFeed.replace.action': 'החלפה',
   'cmsFeed.replace.title': 'החלפת קישור הפיד',

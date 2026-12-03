@@ -22,9 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': '此订阅源的结构过大，无法安全读取（第 {line} 行，第 {column} 列）。',
   'cmsFeed.problem.tooLarge': '此订阅源超过 5 MB。',
   'cmsFeed.problem.tooManyItems': '此订阅源的文章超过 1,000 篇。',
-  'cmsFeed.refresh.done': {
-    other: '订阅源已更新：{count} 篇文章。',
-  },
   'cmsFeed.remove.tip': '文章的已保存副本也会一并删除。撤销可以全部恢复。',
   'cmsFeed.replace.action': '替换',
   'cmsFeed.replace.title': '替换订阅源链接',

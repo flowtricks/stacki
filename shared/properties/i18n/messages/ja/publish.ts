@@ -383,7 +383,6 @@ export const messages = {
   'publish.site.hint': '任意。ホスティングの検出が利用できない場合でも、サイトを開く矢印で使用されます。',
   'publish.site.label': '公開サイトのURL',
   'publish.site.saveFailed': '公開サイトのリンクを保存できませんでした。公開オプションを開き直して再試行してください。',
-  'publish.status.close': '閉じる',
   'publish.status.destinationDone': '{label}へのデプロイが完了しました',
   'publish.status.destinationPushed': '専用ブランチにのみプッシュしました',
   'publish.status.githubDone': '変更をGitHubにプッシュしました',

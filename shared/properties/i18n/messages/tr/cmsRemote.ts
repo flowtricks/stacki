@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Her öğenin alanları',
   'cmsRemote.items.group': 'Alan grubu',
   'cmsRemote.items.hint': 'Listedeki her öğenin tuttuğu şey. Her öğeye kendi alanlarını (ör. bir ekip üyesinin adı ve fotoğrafı) vermek için bir grup seçin.',
-  'cmsRemote.items.other': 'Elle yazılmış',
   'cmsRemote.items.removeField': 'Alanı kaldır',
   'cmsRemote.items.title': 'Liste öğeleri',
   'cmsRemote.list.add': '{name} ekle',

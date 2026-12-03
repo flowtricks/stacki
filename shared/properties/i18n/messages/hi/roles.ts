@@ -108,7 +108,6 @@ export const messages = {
   'roles.studio.remove': '{name} को हटाएँ',
   'roles.studio.changeRole': '{name} की भूमिका',
   'roles.studio.noFile': 'अभी कोई भूमिका फ़ाइल नहीं है। किसी को आमंत्रित करने पर वह आपके एडमिन होने के साथ बन जाती है।',
-  'roles.studio.saved': 'सहेजा गया',
   'roles.studio.failed': 'बदलाव सहेजा नहीं जा सका।',
   'roles.studio.close': 'बंद करें',
   'roles.error.rolesMax': { one: 'एक प्रोजेक्ट में अधिकतम {count} भूमिका हो सकती है', other: 'एक प्रोजेक्ट में अधिकतम {count} भूमिकाएँ हो सकती हैं' },

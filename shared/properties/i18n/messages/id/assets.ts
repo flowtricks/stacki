@@ -107,7 +107,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Tidak dapat menghapus aset lama yang tersimpan',
   'assets.error.storageSaveFailed': 'Tidak dapat menyimpan aset ke penyimpanan permanen',
   'assets.error.tooBig': 'Aset melebihi {size} MB',
-  'assets.error.tooLarge': 'File itu terlalu besar untuk diedit di aplikasi (lebih dari 5 MB).',
   'assets.error.uploadMax': 'Unggah maksimal {count} file sekaligus.',
   'assets.filter.all': 'Semua jenis',
   'assets.filter.audio': 'Audio', // same

@@ -50,10 +50,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': '모든 프레임',
   'componentCanvas.panel.scope.component': '이 컴포넌트',
   'componentCanvas.panel.scope.frame': '이 프레임',
-  'componentCanvas.panel.scope.hint':
-    '설정한 크기, 배경, 속성 값이 적용되는 범위입니다. 이 프레임, 한 값의 모든 프레임, 또는 모든 프레임 중에서 선택합니다. 프레임 자체의 설정이 더 넓은 범위의 설정보다 우선합니다.',
   'componentCanvas.panel.scope.label': '적용 대상',
-  'componentCanvas.panel.scope.part': '모든 {part} 프레임',
   'componentCanvas.panel.scope.project': '모든 컴포넌트',
   'componentCanvas.panel.size': '크기',
   'componentCanvas.panel.transparent': '투명',

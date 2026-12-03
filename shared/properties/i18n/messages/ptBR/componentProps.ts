@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Escrever uma expressão padrão',
   'componentProps.defaults.badCode': 'O padrão de {value} não é um código válido.', // review
   'componentProps.defaults.computed': 'Calculado', // review
-  'componentProps.defaults.conditional': 'Definir por condições', // review
   'componentProps.defaults.discard': 'Descartar alterações',
   'componentProps.defaults.entryRead': 'O código lê {value} de {name} diretamente. Altere no código-fonte.', // review
   'componentProps.defaults.insertedWithoutAsset': 'Inserido sem {file}, que não está mais no projeto. Defina novamente os padrões deste componente.',

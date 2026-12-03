@@ -110,7 +110,6 @@ export const messages = {
   'roles.studio.remove': 'Usuń: {name}',
   'roles.studio.changeRole': 'Rola: {name}',
   'roles.studio.noFile': 'Nie ma jeszcze pliku ról. Zaproszenie kogoś tworzy go z Tobą jako administratorem.',
-  'roles.studio.saved': 'Zapisano',
   'roles.studio.failed': 'Nie udało się zapisać zmiany.',
   'roles.studio.close': 'Zamknij',
   'roles.error.rolesMax': {

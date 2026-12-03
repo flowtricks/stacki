@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': '기본 표현식 작성',
   'componentProps.defaults.badCode': '{value}의 기본값이 유효한 코드가 아닙니다.',
   'componentProps.defaults.computed': '계산됨',
-  'componentProps.defaults.conditional': '조건에 따라 설정됨',
   'componentProps.defaults.discard': '변경 사항 취소',
   'componentProps.defaults.entryRead': '코드가 {name}에서 {value}을(를) 직접 읽습니다. 소스에서 변경하세요.',
   'componentProps.defaults.insertedWithoutAsset': '{file} 파일이 프로젝트에 없어 제외하고 삽입했습니다. 이 컴포넌트의 기본값을 다시 설정하세요.',

@@ -151,7 +151,6 @@ export const messages = {
     one: 'en nog {count}',
     other: 'en nog {count}',
   },
-  'studioSetup.upgrade.label': 'Studio-upgrade',
   'studioSetup.upgrade.manual': 'Zelf uitvoeren',
   'studioSetup.upgrade.restore': 'Studio {version} herstellen',
   'studioSetup.upgrade.restored': 'Studio {version} hersteld',

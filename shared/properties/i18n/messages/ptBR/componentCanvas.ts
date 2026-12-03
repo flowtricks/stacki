@@ -54,10 +54,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Todos os quadros',
   'componentCanvas.panel.scope.component': 'Este componente',
   'componentCanvas.panel.scope.frame': 'Este quadro',
-  'componentCanvas.panel.scope.hint':
-    'Onde se aplicam o tamanho, o plano de fundo e os valores de props que você definir: neste quadro, em todos os quadros de um valor ou em todos os quadros. A configuração do próprio quadro prevalece sobre uma mais ampla.',
   'componentCanvas.panel.scope.label': 'Aplicar a',
-  'componentCanvas.panel.scope.part': 'Todos os quadros de {part}',
   'componentCanvas.panel.scope.project': 'Todos os componentes',
   'componentCanvas.panel.size': 'Tamanho',
   'componentCanvas.panel.transparent': 'Transparente',

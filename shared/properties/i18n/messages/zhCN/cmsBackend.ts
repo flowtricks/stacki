@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': '无法读取内容集合。',
   'cmsBackend.data.parseFailed': '无法解析 {file} — {detail}',
   'cmsBackend.data.readFailed': '无法读取 {file} — {detail}',
-  'cmsBackend.data.tooLarge': '{file} 过大，无法在此编辑。',
   'cmsBackend.data.unreadableFormat': 'Stacki 暂时无法读取 {extension} 数据文件。',
   'cmsBackend.entries.customLoader': '{collection} 由此项目中的 loader 生成，并未存储在文件中。每次同步都会从头重建其条目，因此在此写入的任何内容都会被覆盖。',
   'cmsBackend.entries.idsGenerated': '{collection} 在 loader 中根据条目自身的字段生成 ID。此处显示的 ID 是文件路径，而不是其他集合所引用的 ID。',

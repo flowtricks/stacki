@@ -107,7 +107,6 @@ export const messages = {
   'roles.studio.remove': 'Hapus {name}',
   'roles.studio.changeRole': 'Peran {name}',
   'roles.studio.noFile': 'Belum ada file peran. Mengundang seseorang akan membuatnya dengan Anda sebagai admin.',
-  'roles.studio.saved': 'Tersimpan',
   'roles.studio.failed': 'Perubahan tidak dapat disimpan.',
   'roles.studio.close': 'Tutup',
   'roles.error.rolesMax': { other: 'Sebuah proyek memiliki maksimal {count} peran' },

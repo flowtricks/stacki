@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'इन फ़ाइलों का इस कंप्यूटर पर कोई पाथ नहीं है, जहाँ से अपलोड किया जा सके।',
   'error.bridge.sanityUnreachable': 'Sanity साइन-इन तक नहीं पहुँचा जा सका। कृपया फिर कोशिश करें।',
   'error.cms.connectionSaveFailed': 'कनेक्शन सहेजा नहीं जा सका।',
-  'error.cms.fileTooLarge': 'यह फ़ाइल यहाँ संपादित करने के लिए बहुत बड़ी है (2 MB से अधिक)।',
   'error.cms.invalidJson': 'मान्य JSON नहीं है — {detail}',
   'error.component.alreadyThere': 'वहाँ पहले से एक फ़ाइल है',
   'error.component.foreignFiles': 'इस फ़ोल्डर में ऐसी फ़ाइलें हैं जो कंपोनेंट नहीं हैं, इसलिए इसे छोड़ दिया गया है।',

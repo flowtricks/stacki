@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Esos archivos no tienen una ruta en este equipo desde la que subirlos.',
   'error.bridge.sanityUnreachable': 'No se pudo acceder al inicio de sesión de Sanity. Inténtalo de nuevo.',
   'error.cms.connectionSaveFailed': 'No se pudo guardar la conexión.',
-  'error.cms.fileTooLarge': 'Este archivo es demasiado grande para editarlo aquí (más de 2 MB).',
   'error.cms.invalidJson': 'JSON no válido — {detail}',
   'error.component.alreadyThere': 'ya hay un archivo ahí',
   'error.component.foreignFiles': 'Esta carpeta contiene archivos que no son componentes, así que se deja como está.',

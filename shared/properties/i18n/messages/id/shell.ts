@@ -141,7 +141,6 @@ export const messages = {
   'shell.publish.commitMessage': 'Pesan commit',
   'shell.publish.commitPlaceholder': 'Jelaskan perubahan Anda',
   'shell.publish.commitTitle': 'Commit perubahan',
-  'shell.publish.preparing': 'Menyiapkan publikasi…',
   'shell.refusal.classAdd': 'Stacki tidak dapat menambahkan class “{name}”. Periksa nama class lalu coba lagi.',
   'shell.refusal.elementGone': 'Elemen sudah tidak ada',
   'shell.refusal.noElement': 'Tidak ada elemen yang dipilih',

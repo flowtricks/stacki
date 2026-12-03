@@ -165,7 +165,6 @@ export const messages = {
   'shell.publish.commitMessage': 'رسالة commit',
   'shell.publish.commitPlaceholder': 'صف تغييراتك',
   'shell.publish.commitTitle': 'تنفيذ commit للتغييرات',
-  'shell.publish.preparing': 'جارٍ تجهيز النشر…',
   'shell.refusal.classAdd': 'تعذّر على Stacki إضافة الـ class «{name}». تحقق من اسم الـ class وأعد المحاولة.',
   'shell.refusal.elementGone': 'العنصر لم يعد موجودًا',
   'shell.refusal.noElement': 'لم يتم تحديد أي عنصر',

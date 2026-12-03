@@ -127,7 +127,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Не удалось удалить старый сохранённый ресурс',
   'assets.error.storageSaveFailed': 'Не удалось сохранить ресурс в постоянном хранилище',
   'assets.error.tooBig': 'Ресурс больше {size} МБ',
-  'assets.error.tooLarge': 'Этот файл слишком большой для редактирования в приложении (больше 5 МБ).',
   'assets.error.uploadMax': 'Загружайте не более {count} файлов за раз.',
   'assets.filter.all': 'Все типы',
   'assets.filter.audio': 'Аудио',

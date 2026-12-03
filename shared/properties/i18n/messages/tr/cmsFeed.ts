@@ -22,10 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Bu akış güvenle okunamayacak kadar büyük bir yapıda (satır {line}, sütun {column}).',
   'cmsFeed.problem.tooLarge': 'Bu akış 5 MB’tan büyük.',
   'cmsFeed.problem.tooManyItems': 'Bu akışta 1.000’den fazla yazı var.',
-  'cmsFeed.refresh.done': {
-    one: 'Akış güncellendi: {count} yazı.',
-    other: 'Akış güncellendi: {count} yazı.',
-  },
   'cmsFeed.remove.tip': 'Yazıların kayıtlı kopyası da silinir. Geri al her şeyi geri getirir.',
   'cmsFeed.replace.action': 'Değiştir',
   'cmsFeed.replace.title': 'Akış bağlantısını değiştir',

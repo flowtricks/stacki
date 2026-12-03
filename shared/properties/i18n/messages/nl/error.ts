@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Die bestanden hebben geen pad op deze computer om vanaf te uploaden.',
   'error.bridge.sanityUnreachable': 'Inloggen bij Sanity is niet bereikbaar. Probeer het opnieuw.',
   'error.cms.connectionSaveFailed': 'De verbinding kon niet worden opgeslagen.',
-  'error.cms.fileTooLarge': 'Dit bestand is te groot om hier te bewerken (meer dan 2 MB).',
   'error.cms.invalidJson': 'Geen geldige JSON — {detail}',
   'error.component.alreadyThere': 'er staat al een bestand',
   'error.component.foreignFiles': 'Deze map bevat bestanden die geen componenten zijn, dus ze blijft ongemoeid.',

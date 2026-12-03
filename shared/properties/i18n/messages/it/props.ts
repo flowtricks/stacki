@@ -274,7 +274,6 @@ export const messages = {
   'props.edit.limit': 'È stato raggiunto il limite di proprietà del componente.',
   'props.edit.missing': 'Questa proprietà non esiste più. Ricarica il pannello.',
   'props.edit.nameInScope': 'Il nome {name} è già nell’ambito. Aggiungi un valore predefinito con alias nel sorgente TypeScript.',
-  'props.edit.notFound': 'Proprietà non trovata.',
   'props.edit.optionMismatch': 'La rinomina di un’opzione non corrisponde all’unione salvata.',
   'props.edit.optionNeedsExisting': 'Solo una proprietà esistente può rinominare le opzioni.',
   'props.edit.optionNeedsUnion': 'Rinominare le opzioni richiede un’unione di letterali modificabile.',
@@ -356,7 +355,6 @@ export const messages = {
   'props.list.noAltTip': 'Questa immagine non ha testo alternativo. Apri l’elemento per descriverla ai lettori di schermo.',
   'props.list.noItems': 'Nessun elemento',
   'props.list.removeItem': 'Rimuovi {item}',
-  'props.list.value': 'Valore',
   'props.loop.binding.closeSettings': 'Chiudi le impostazioni della proprietà',
   'props.loop.binding.comesFrom': '{title} provengono dalla proprietà {name}',
   'props.loop.binding.component': 'Componente',
@@ -671,10 +669,6 @@ export const messages = {
   'props.sources.comment': 'Commento',
   'props.sources.commentPlaceholder': 'Nota sopra questo elemento…',
   'props.sources.condition': 'Condizione',
-  'props.sources.conditionNote':
-    'Se vero, viene mostrato <strong>allora</strong>; altrimenti non viene mostrato nulla. Trascina gli elementi in uno dei due rami nel navigatore.',
-  'props.sources.conditionNoteElse':
-    'Se vero, viene mostrato <strong>allora</strong>; se falso, viene mostrato <strong>altrimenti</strong>. Trascina gli elementi in uno dei due rami nel navigatore.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': 'Scritto così com’è in cima alla pagina. Non è un elemento: non ha tag né attributi.',
   'props.sources.editCode': 'Modifica codice',

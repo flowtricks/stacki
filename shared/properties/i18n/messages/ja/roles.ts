@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': '{name}を削除',
   'roles.studio.changeRole': '{name}のロール',
   'roles.studio.noFile': 'ロールファイルはまだありません。誰かを招待すると、あなたを管理者としてファイルが作成されます。',
-  'roles.studio.saved': '保存しました',
   'roles.studio.failed': '変更を保存できませんでした。',
   'roles.studio.close': '閉じる',
   'roles.error.rolesMax': { other: '1つのプロジェクトに作成できるロールは最大{count}個です' },

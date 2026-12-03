@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Varsayılan bir ifade yaz',
   'componentProps.defaults.badCode': '{value} için varsayılan geçerli bir kod değil.',
   'componentProps.defaults.computed': 'Hesaplanan',
-  'componentProps.defaults.conditional': 'Koşullarla belirlenir',
   'componentProps.defaults.discard': 'Değişiklikleri at',
   'componentProps.defaults.entryRead': 'Kod {value} değerini doğrudan {name} içinden okuyor. Kaynakta değiştirin.',
   'componentProps.defaults.insertedWithoutAsset': '{file} artık projede olmadığı için o olmadan eklendi. Bu bileşenin varsayılanlarını yeniden ayarlayın.',

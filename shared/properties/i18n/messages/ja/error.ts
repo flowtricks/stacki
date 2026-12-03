@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'これらのファイルには、アップロード元となるこのコンピューター上のパスがありません。',
   'error.bridge.sanityUnreachable': 'Sanityのサインインに接続できませんでした。もう一度お試しください。',
   'error.cms.connectionSaveFailed': '接続を保存できませんでした。',
-  'error.cms.fileTooLarge': 'このファイルは大きすぎるため、ここでは編集できません（2 MB超）。',
   'error.cms.invalidJson': '有効なJSONではありません：{detail}',
   'error.component.alreadyThere': 'すでにファイルが存在します',
   'error.component.foreignFiles': 'このフォルダにはコンポーネント以外のファイルがあるため、変更しません。',

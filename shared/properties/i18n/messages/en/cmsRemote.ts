@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Fields of each item',
   'cmsRemote.items.group': 'Group of fields',
   'cmsRemote.items.hint': 'What each item in the list holds. Pick a group to give every item its own fields, like a team member’s name and photo.',
-  'cmsRemote.items.other': 'Written by hand',
   'cmsRemote.items.removeField': 'Remove field',
   'cmsRemote.items.title': 'List items',
   'cmsRemote.list.add': 'Add {name}',

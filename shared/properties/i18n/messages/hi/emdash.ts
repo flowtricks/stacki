@@ -57,8 +57,6 @@ export const messages = {
   'emdash.install.heading.running': 'EmDash जोड़ा जा रहा है',
   'emdash.install.intro': 'दोबारा शुरू किए बिना इस प्रोजेक्ट में CMS जोड़ें।',
   'emdash.install.log': 'लॉग दिखाएँ',
-  'emdash.install.manual.admin': '/_emdash/admin पर सेटअप पूरा करें',
-  'emdash.install.manual.astroConfig': 'astro.config में EmDash जोड़ें',
   'emdash.install.manual.liveConfig': 'src/live.config.ts में _emdash जोड़ें',
   'emdash.install.manual.secrets': 'लोकल कुंजी बनाएँ',
   'emdash.install.notReverted': 'कुछ भी वापस नहीं किया गया।',
@@ -113,5 +111,4 @@ export const messages = {
   'emdash.template.routeHint': 'EmDash की हर एंट्री को इस पते पर अपना पेज मिलता है, जिसमें हमेशा उसकी मौजूदा सामग्री दिखती है।',
   'emdash.template.title': 'नया EmDash पेज टेम्पलेट',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash प्रोजेक्ट फ़ोल्डर से पढ़ा जाता है, इसलिए फ़िलहाल यह Stacki Desktop में उपलब्ध है।',
 } as const satisfies CatalogOf<MessageKey>;

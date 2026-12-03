@@ -403,7 +403,6 @@ export const messages = {
   'settings.roles.invite.passkeyNote': 'Convites com passkey são criados no Studio',
   'settings.roles.invite.email.label': 'Adicionar um e-mail a {name}',
   'settings.roles.invite.email.placeholder': 'Adicionar e-mail',
-  'settings.roles.permissions.all': 'Tudo',
   'settings.roles.permissions.allLabel': 'Tudo em {group}',
   'settings.roles.permissions.count': '{granted} de {total} ativas',
   'settings.roles.permissions.everyApp': 'Todos os apps',
@@ -486,7 +485,6 @@ export const messages = {
   'settings.secrets.title': 'Segredos',
   'settings.secrets.tracked.warning': '{file} está commitado no Git', // review
   'settings.secrets.value': 'Valor',
-  'settings.secrets.valueHidden': 'Valor oculto',
   'settings.back': 'Voltar às configurações',
   'settings.collapseAll': 'Recolher tudo',
   'settings.expandAll': 'Expandir tudo',
@@ -810,7 +808,6 @@ export const messages = {
   'settings.audits.allowed.title': 'Valores brutos permitidos',
   'settings.audits.allowed.add': 'Adicione um valor, como 1px',
   'settings.audits.chip.remove': 'Remover {item}',
-  'settings.roles.loading': 'Carregando papéis…',
   'settings.element.lockedAria': 'Status de edição do elemento',
   'settings.element.currentlyEditing': 'Editando agora',
   'settings.element.beingEdited': 'Este elemento está sendo editado',

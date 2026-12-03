@@ -128,7 +128,6 @@ export const messages = {
   'cmsRemote.items.fields': 'حقول كل عنصر',
   'cmsRemote.items.group': 'مجموعة حقول',
   'cmsRemote.items.hint': 'ما يحتويه كل عنصر في القائمة. اختر مجموعة لمنح كل عنصر حقوله الخاصة، مثل اسم عضو الفريق وصورته.',
-  'cmsRemote.items.other': 'مكتوب يدويًا',
   'cmsRemote.items.removeField': 'إزالة الحقل',
   'cmsRemote.items.title': 'عناصر القائمة',
   'cmsRemote.list.add': 'إضافة {name}',

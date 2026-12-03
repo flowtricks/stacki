@@ -56,8 +56,6 @@ export const messages = {
   'emdash.install.heading.running': 'מוסיפים את EmDash',
   'emdash.install.intro': 'אפשר להוסיף את ה-CMS לפרויקט הזה בלי להתחיל מחדש.',
   'emdash.install.log': 'הצגת יומן',
-  'emdash.install.manual.admin': 'סיום ההגדרה בכתובת /_emdash/admin',
-  'emdash.install.manual.astroConfig': 'הוספת EmDash ל-astro.config',
   'emdash.install.manual.liveConfig': 'הוספת _emdash ל-src/live.config.ts',
   'emdash.install.manual.secrets': 'יצירת המפתח המקומי',
   'emdash.install.notReverted': 'דבר לא בוטל.',
@@ -116,5 +114,4 @@ export const messages = {
   'emdash.template.routeHint': 'כל רשומה ב-EmDash מקבלת דף משלה בכתובת הזו, שמציג תמיד את התוכן הנוכחי שלה.',
   'emdash.template.title': 'תבנית דף חדשה של EmDash',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash נקרא מתיקיית הפרויקט, ולכן בינתיים הוא זמין רק ב-Stacki Desktop.',
 } as const satisfies CatalogOf<MessageKey>;

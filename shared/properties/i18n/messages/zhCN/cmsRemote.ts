@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': '每个项目的字段',
   'cmsRemote.items.group': '字段组',
   'cmsRemote.items.hint': '列表中每个项目包含的内容。选择“组”可为每个项目设置各自的字段，例如团队成员的姓名和照片。',
-  'cmsRemote.items.other': '手动编写',
   'cmsRemote.items.removeField': '移除字段',
   'cmsRemote.items.title': '列表项',
   'cmsRemote.list.add': '添加{name}',

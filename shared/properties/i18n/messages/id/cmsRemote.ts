@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Kolom setiap item',
   'cmsRemote.items.group': 'Grup kolom',
   'cmsRemote.items.hint': 'Isi setiap item dalam daftar. Pilih grup agar setiap item memiliki kolomnya sendiri, seperti nama dan foto anggota tim.',
-  'cmsRemote.items.other': 'Ditulis manual',
   'cmsRemote.items.removeField': 'Hapus kolom',
   'cmsRemote.items.title': 'Item daftar',
   'cmsRemote.list.add': 'Tambah {name}',

@@ -58,8 +58,6 @@ export const messages = {
   'emdash.install.heading.running': 'EmDash toevoegen',
   'emdash.install.intro': 'Voeg de CMS aan dit project toe zonder opnieuw te beginnen.',
   'emdash.install.log': 'Logboek tonen',
-  'emdash.install.manual.admin': 'Rond de installatie af op /_emdash/admin',
-  'emdash.install.manual.astroConfig': 'Voeg EmDash toe aan astro.config',
   'emdash.install.manual.liveConfig': 'Voeg _emdash toe aan src/live.config.ts',
   'emdash.install.manual.secrets': 'Genereer de lokale sleutel',
   'emdash.install.notReverted': 'Er is niets teruggedraaid.',
@@ -115,5 +113,4 @@ export const messages = {
   'emdash.template.routeHint': 'Elke entry in EmDash krijgt op dit adres een eigen pagina, die altijd de huidige content toont.',
   'emdash.template.title': 'Nieuw EmDash-paginasjabloon',
   'emdash.title': 'EmDash', // same
-  'emdash.unavailable': 'EmDash wordt uit de projectmap gelezen, dus het is voorlopig beschikbaar in Stacki Desktop.',
 } as const satisfies CatalogOf<MessageKey>;

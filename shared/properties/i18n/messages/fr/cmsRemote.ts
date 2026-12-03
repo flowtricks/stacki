@@ -116,7 +116,6 @@ export const messages = {
   'cmsRemote.items.group': 'Groupe de champs',
   'cmsRemote.items.hint':
     'Ce que contient chaque élément de la liste. Choisissez un groupe pour que chaque élément ait ses propres champs, comme le nom et la photo d’un membre d’équipe.',
-  'cmsRemote.items.other': 'Écrit à la main',
   'cmsRemote.items.removeField': 'Retirer le champ',
   'cmsRemote.items.title': 'Éléments de la liste',
   'cmsRemote.list.add': 'Ajouter : {name}',

@@ -114,7 +114,6 @@ export const messages = {
   'cmsRemote.items.fields': 'हर आइटम के फ़ील्ड',
   'cmsRemote.items.group': 'फ़ील्ड का समूह',
   'cmsRemote.items.hint': 'सूची के हर आइटम में क्या रहता है। हर आइटम को अपने फ़ील्ड देने के लिए समूह चुनें, जैसे टीम सदस्य का नाम और फ़ोटो।',
-  'cmsRemote.items.other': 'हाथ से लिखा गया',
   'cmsRemote.items.removeField': 'फ़ील्ड हटाएँ',
   'cmsRemote.items.title': 'सूची के आइटम',
   'cmsRemote.list.add': '{name} जोड़ें',

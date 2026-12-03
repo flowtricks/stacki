@@ -9,7 +9,6 @@ export const messages = {
   'deepLink.copy.menu': 'Copy open link',
   'deepLink.copy.none': 'This project isn’t connected to GitHub or another host, so it has no open link yet.',
   'deepLink.dialog.branch': 'Branch',
-  'deepLink.dialog.destination': 'Saved to',
   'deepLink.dialog.download.body': 'Stacki will download this project to {destination} and open it.',
   'deepLink.dialog.download.title': 'Open {project} from {source}?',
   'deepLink.dialog.downloading': 'Downloading…',

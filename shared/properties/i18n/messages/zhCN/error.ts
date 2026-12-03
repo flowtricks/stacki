@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': '这些文件在此电脑上没有可用于上传的路径。',
   'error.bridge.sanityUnreachable': '无法连接到 Sanity 登录，请重试。',
   'error.cms.connectionSaveFailed': '无法保存连接。',
-  'error.cms.fileTooLarge': '此文件太大，无法在此编辑（超过 2 MB）。',
   'error.cms.invalidJson': '不是有效的 JSON：{detail}',
   'error.component.alreadyThere': '该位置已有文件',
   'error.component.foreignFiles': '此文件夹包含非组件文件，因此不做处理。',

@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': 'Remove {name}',
   'roles.studio.changeRole': 'Role of {name}',
   'roles.studio.noFile': 'There is no roles file yet. Inviting someone creates it with you as admin.',
-  'roles.studio.saved': 'Saved',
   'roles.studio.failed': 'Could not save the change.',
   'roles.studio.close': 'Close',
   'roles.error.rolesMax': { one: 'A project has at most {count} role', other: 'A project has at most {count} roles' },

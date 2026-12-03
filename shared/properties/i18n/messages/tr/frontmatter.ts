@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Bu sayfada bir kez kullanılıyor:', other: 'Bu sayfada {count} kez kullanılıyor:' },
   'frontmatter.delete.withInstances': { one: 'İçe aktarmayı ve örneğini kaldır', other: 'İçe aktarmayı ve {count} örneği kaldır' },
   'frontmatter.delete.withUses': { one: 'Kullanımıyla birlikte kaldır', other: '{count} kullanımıyla birlikte kaldır' },
-  'frontmatter.drag': 'Yeniden sıralamak için sürükleyin. Alt+Up ve Alt+Down da onu taşır.',
   'frontmatter.editInCode': 'Kodda düzenle',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kod',

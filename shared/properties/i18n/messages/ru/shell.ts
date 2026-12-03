@@ -154,7 +154,6 @@ export const messages = {
   'shell.publish.commitMessage': 'Сообщение коммита',
   'shell.publish.commitPlaceholder': 'Опишите изменения',
   'shell.publish.commitTitle': 'Коммит изменений',
-  'shell.publish.preparing': 'Подготовка публикации…',
   'shell.refusal.classAdd': 'Stacki не удалось добавить класс «{name}». Проверьте имя класса и повторите.',
   'shell.refusal.elementGone': 'Элемента больше нет',
   'shell.refusal.noElement': 'Элемент не выбран',

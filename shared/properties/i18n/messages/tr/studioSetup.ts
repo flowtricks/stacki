@@ -151,7 +151,6 @@ export const messages = {
     one: 've {count} tane daha',
     other: 've {count} tane daha',
   },
-  'studioSetup.upgrade.label': 'Studio yükseltmesi',
   'studioSetup.upgrade.manual': 'Kendiniz çalıştırın',
   'studioSetup.upgrade.restore': 'Studio {version} sürümünü geri yükle',
   'studioSetup.upgrade.restored': 'Studio {version} geri yüklendi',

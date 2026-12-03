@@ -385,7 +385,6 @@ export const messages = {
   'publish.site.hint': 'Opcjonalne. Używane przez strzałkę otwierania witryny, nawet gdy wykrywanie hostingu jest niedostępne.',
   'publish.site.label': 'Adres URL opublikowanej witryny',
   'publish.site.saveFailed': 'Nie można zapisać linku do opublikowanej witryny. Otwórz ponownie opcje publikowania, aby spróbować jeszcze raz.',
-  'publish.status.close': 'Zamknij',
   'publish.status.destinationDone': 'Wdrożenie {label} zakończone',
   'publish.status.destinationPushed': 'Wypchnięto tylko do jego gałęzi',
   'publish.status.githubDone': 'Zmiany wypchnięte do GitHub',

@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'File tersebut tidak memiliki path di komputer ini untuk diunggah.',
   'error.bridge.sanityUnreachable': 'Tidak dapat menjangkau layanan masuk Sanity. Silakan coba lagi.',
   'error.cms.connectionSaveFailed': 'Tidak dapat menyimpan koneksi.',
-  'error.cms.fileTooLarge': 'File ini terlalu besar untuk diedit di sini (lebih dari 2 MB).',
   'error.cms.invalidJson': 'JSON tidak valid — {detail}',
   'error.component.alreadyThere': 'sudah ada file di sana',
   'error.component.foreignFiles': 'Folder ini berisi file yang bukan komponen, jadi dibiarkan apa adanya.',

@@ -119,7 +119,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Поля каждого элемента',
   'cmsRemote.items.group': 'Группа полей',
   'cmsRemote.items.hint': 'Что хранит каждый элемент списка. Выберите группу, чтобы у каждого элемента были свои поля, например имя и фото участника команды.',
-  'cmsRemote.items.other': 'Записано вручную',
   'cmsRemote.items.removeField': 'Удалить поле',
   'cmsRemote.items.title': 'Элементы списка',
   'cmsRemote.list.add': 'Добавить: {name}',

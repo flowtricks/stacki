@@ -109,7 +109,6 @@ export const messages = {
   'roles.studio.remove': 'הסרת {name}',
   'roles.studio.changeRole': 'התפקיד של {name}',
   'roles.studio.noFile': 'עדיין אין קובץ תפקידים. הזמנת מישהו תיצור אותו, כשאתם המנהל.',
-  'roles.studio.saved': 'נשמר',
   'roles.studio.failed': 'לא ניתן לשמור את השינוי.',
   'roles.studio.close': 'סגירה',
   'roles.error.rolesMax': {

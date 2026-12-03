@@ -30,7 +30,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Esa dirección no devolvió datos JSON.',
   'cmsRest.problem.otherHost': 'Esa dirección lleva a Stacki a otro sitio. Usa la dirección final.',
   'cmsRest.problem.tooDeep': 'Esa respuesta está anidada a demasiada profundidad para que Stacki la lea.',
-  'cmsRest.refresh.done': { one: '{count} elemento actualizado.', many: '{count} elementos actualizados.', other: '{count} elementos actualizados.' },
   'cmsRest.remove.deleteKey': 'Borrar también la clave de .env',
   'cmsRest.remove.deleteSnapshot': 'Borrar también la copia guardada',
   'cmsRest.remove.keeps': 'Los datos de tu API se quedan donde están. Solo se quita el vínculo de este sitio con ellos.',

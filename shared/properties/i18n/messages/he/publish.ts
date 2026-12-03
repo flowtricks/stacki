@@ -369,7 +369,6 @@ export const messages = {
   'publish.site.hint': 'לא חובה. משמש את חץ פתיחת האתר, גם כשזיהוי האחסון אינו זמין.',
   'publish.site.label': 'כתובת האתר שפורסם',
   'publish.site.saveFailed': 'לא ניתן לשמור את הקישור לאתר שפורסם. יש לפתוח שוב את אפשרויות הפרסום ולנסות שוב.',
-  'publish.status.close': 'סגירה',
   'publish.status.destinationDone': 'הפריסה ל־{label} הושלמה',
   'publish.status.destinationPushed': 'בוצע push ל־branch של היעד בלבד',
   'publish.status.githubDone': 'השינויים נשלחו ל־GitHub',

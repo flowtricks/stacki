@@ -390,7 +390,6 @@ export const messages = {
   'settings.roles.invite.passkeyNote': 'הזמנות passkey נוצרות ב־Studio',
   'settings.roles.invite.email.label': 'הוספת כתובת אימייל אל {name}',
   'settings.roles.invite.email.placeholder': 'הוספת כתובת אימייל',
-  'settings.roles.permissions.all': 'הכול',
   'settings.roles.permissions.allLabel': 'כל {group}',
   'settings.roles.permissions.count': 'פועל ב־{granted} מתוך {total}',
   'settings.roles.permissions.everyApp': 'כל אפליקציה',
@@ -473,7 +472,6 @@ export const messages = {
   'settings.secrets.title': 'Secrets', // same
   'settings.secrets.tracked.warning': '{file} נמצא תחת commit ב־Git',
   'settings.secrets.value': 'ערך',
-  'settings.secrets.valueHidden': 'ערך מוסתר',
   'settings.back': 'חזרה להגדרות',
   'settings.collapseAll': 'כיווץ הכול',
   'settings.expandAll': 'הרחבת הכול',
@@ -794,7 +792,6 @@ export const messages = {
   'settings.audits.allowed.title': 'ערכים גולמיים שתקינים',
   'settings.audits.allowed.add': 'הוספת ערך, כמו 1px',
   'settings.audits.chip.remove': 'הסרת {item}',
-  'settings.roles.loading': 'טוען תפקידים…',
   'settings.element.lockedAria': 'מצב עריכת האלמנט',
   'settings.element.currentlyEditing': 'עורך כרגע',
   'settings.element.beingEdited': 'האלמנט הזה בעריכה',

@@ -110,7 +110,6 @@ export const messages = {
   'roles.studio.remove': 'Удалить {name}',
   'roles.studio.changeRole': 'Роль: {name}',
   'roles.studio.noFile': 'Файла ролей пока нет. Он будет создан, когда вы кого-нибудь пригласите, и вы станете администратором.',
-  'roles.studio.saved': 'Сохранено',
   'roles.studio.failed': 'Не удалось сохранить изменение.',
   'roles.studio.close': 'Закрыть',
   'roles.error.rolesMax': {

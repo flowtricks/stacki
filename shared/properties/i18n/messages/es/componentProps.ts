@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Escribir una expresión predeterminada',
   'componentProps.defaults.badCode': 'El valor predeterminado de {value} no es código válido.', // review
   'componentProps.defaults.computed': 'Calculado', // review
-  'componentProps.defaults.conditional': 'Definir por condiciones', // review
   'componentProps.defaults.discard': 'Descartar cambios',
   'componentProps.defaults.entryRead': 'El código lee {value} de {name} directamente. Cámbialo en el código fuente.', // review
   'componentProps.defaults.insertedWithoutAsset':

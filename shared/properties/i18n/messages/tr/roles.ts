@@ -105,7 +105,6 @@ export const messages = {
   'roles.studio.remove': '{name} kaldır',
   'roles.studio.changeRole': '{name} rolü',
   'roles.studio.noFile': 'Henüz bir roller dosyası yok. Birini davet etmek, onu sizi yönetici yaparak oluşturur.',
-  'roles.studio.saved': 'Kaydedildi',
   'roles.studio.failed': 'Değişiklik kaydedilemedi.',
   'roles.studio.close': 'Kapat',
   'roles.error.rolesMax': { one: 'Bir projede en fazla {count} rol olabilir', other: 'Bir projede en fazla {count} rol olabilir' },

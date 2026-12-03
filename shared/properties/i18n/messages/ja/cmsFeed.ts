@@ -22,9 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'このフィードは構造が大きすぎて、安全に読み込めません（{line}行目、{column}列目）。',
   'cmsFeed.problem.tooLarge': 'このフィードは5 MBを超えています。',
   'cmsFeed.problem.tooManyItems': 'このフィードには1,000件を超える投稿があります。',
-  'cmsFeed.refresh.done': {
-    other: 'フィードを更新しました：{count}件の投稿。',
-  },
   'cmsFeed.remove.tip': '保存済みの投稿のコピーも削除されます。元に戻すと、すべて復元されます。',
   'cmsFeed.replace.action': '置き換え',
   'cmsFeed.replace.title': 'フィードのリンクを置き換え',

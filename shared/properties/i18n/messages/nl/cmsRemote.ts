@@ -115,7 +115,6 @@ export const messages = {
   'cmsRemote.items.fields': 'Velden van elk item',
   'cmsRemote.items.group': 'Groep velden',
   'cmsRemote.items.hint': 'Wat elk item in de lijst bevat. Kies een groep om elk item eigen velden te geven, zoals de naam en foto van een teamlid.',
-  'cmsRemote.items.other': 'Handmatig geschreven',
   'cmsRemote.items.removeField': 'Veld verwijderen',
   'cmsRemote.items.title': 'Lijstitems',
   'cmsRemote.list.add': '{name} toevoegen',

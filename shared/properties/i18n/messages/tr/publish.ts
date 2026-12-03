@@ -378,7 +378,6 @@ export const messages = {
   'publish.site.hint': 'İsteğe bağlı. Barındırma keşfi kullanılamasa bile siteyi açma okuyla kullanılır.',
   'publish.site.label': 'Yayımlanan site URL’si',
   'publish.site.saveFailed': 'Yayımlanan site bağlantısı kaydedilemedi. Yeniden denemek için Yayımlama seçeneklerini yeniden açın.',
-  'publish.status.close': 'Kapat',
   'publish.status.destinationDone': '{label} dağıtımı tamamlandı',
   'publish.status.destinationPushed': 'Yalnızca kendi dalına push edildi',
   'publish.status.githubDone': 'Değişiklikler GitHub’a push edildi',

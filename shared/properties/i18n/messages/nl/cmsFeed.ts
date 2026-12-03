@@ -22,10 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Deze feed is zo opgebouwd dat hij te groot is om veilig te lezen (regel {line}, kolom {column}).',
   'cmsFeed.problem.tooLarge': 'Deze feed is groter dan 5 MB.',
   'cmsFeed.problem.tooManyItems': 'Deze feed heeft meer dan 1.000 berichten.',
-  'cmsFeed.refresh.done': {
-    one: 'Feed bijgewerkt: {count} bericht.',
-    other: 'Feed bijgewerkt: {count} berichten.',
-  },
   'cmsFeed.remove.tip': 'De opgeslagen kopie van de berichten gaat ook weg. Met Ongedaan maken komt alles terug.',
   'cmsFeed.replace.action': 'Vervangen',
   'cmsFeed.replace.title': 'Feedlink vervangen',

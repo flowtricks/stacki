@@ -31,7 +31,6 @@ export const messages = {
   'cmsRest.problem.notJson': 'Diese Adresse hat keine JSON-Daten geliefert.',
   'cmsRest.problem.otherHost': 'Diese Adresse leitet Stacki auf eine andere Website weiter. Verwende stattdessen die endgültige Adresse.',
   'cmsRest.problem.tooDeep': 'Diese Antwort ist zu tief verschachtelt, als dass Stacki sie lesen könnte.',
-  'cmsRest.refresh.done': { one: '{count} Eintrag aktualisiert.', other: '{count} Einträge aktualisiert.' },
   'cmsRest.remove.deleteKey': 'Schlüssel auch aus .env löschen',
   'cmsRest.remove.deleteSnapshot': 'Gespeicherte Kopie auch löschen',
   'cmsRest.remove.keeps': 'Die Daten deiner API bleiben, wo sie sind. Nur die Verknüpfung dieser Website damit wird entfernt.',

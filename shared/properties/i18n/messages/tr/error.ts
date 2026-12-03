@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Bu dosyaların bu bilgisayarda yüklenebilecek bir yolu yok.',
   'error.bridge.sanityUnreachable': 'Sanity girişine ulaşılamadı. Lütfen yeniden deneyin.',
   'error.cms.connectionSaveFailed': 'Bağlantı kaydedilemedi.',
-  'error.cms.fileTooLarge': 'Bu dosya burada düzenlemek için çok büyük (2 MB üzeri).',
   'error.cms.invalidJson': 'Geçerli bir JSON değil: {detail}',
   'error.component.alreadyThere': 'orada zaten bir dosya var',
   'error.component.foreignFiles': 'Bu klasör bileşen olmayan dosyalar içeriyor, bu yüzden dokunulmadı.',

@@ -22,12 +22,6 @@ export const messages = {
   'cmsFeed.problem.tooBig': 'Эта лента устроена так, что она слишком велика для безопасного чтения (строка {line}, столбец {column}).',
   'cmsFeed.problem.tooLarge': 'Эта лента больше 5 MB.',
   'cmsFeed.problem.tooManyItems': 'В этой ленте больше 1000 записей.',
-  'cmsFeed.refresh.done': {
-    one: 'Лента обновлена: {count} запись.',
-    few: 'Лента обновлена: {count} записи.',
-    many: 'Лента обновлена: {count} записей.',
-    other: 'Лента обновлена: {count} записи.',
-  },
   'cmsFeed.remove.tip': 'Сохранённая копия записей тоже удалится. Отмена вернёт всё обратно.',
   'cmsFeed.replace.action': 'Заменить',
   'cmsFeed.replace.title': 'Заменить ссылку на ленту',

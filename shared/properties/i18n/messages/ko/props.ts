@@ -270,7 +270,6 @@ export const messages = {
   'props.edit.limit': '컴포넌트 속성 한도에 도달했습니다.',
   'props.edit.missing': '이 속성이 더 이상 없습니다. 패널을 다시 불러오세요.',
   'props.edit.nameInScope': '{name} 이름이 이미 스코프에 있습니다. TypeScript 소스에서 별칭을 지정한 기본값을 추가하세요.',
-  'props.edit.notFound': '속성을 찾을 수 없습니다.',
   'props.edit.optionMismatch': '옵션 이름 변경이 저장된 유니언과 일치하지 않습니다.',
   'props.edit.optionNeedsExisting': '기존 속성만 옵션 이름을 바꿀 수 있습니다.',
   'props.edit.optionNeedsUnion': '옵션 이름을 바꾸려면 편집 가능한 리터럴 유니언이 필요합니다.',
@@ -350,7 +349,6 @@ export const messages = {
   'props.list.noAltTip': '이 이미지에는 대체 텍스트가 없습니다. 항목을 열어 스크린 리더용 설명을 추가하세요.',
   'props.list.noItems': '항목 없음',
   'props.list.removeItem': '{item} 제거',
-  'props.list.value': '값',
   'props.loop.binding.closeSettings': '속성 설정 닫기',
   'props.loop.binding.comesFrom': '{title}은(는) {name} 속성에서 가져옵니다',
   'props.loop.binding.component': '컴포넌트',
@@ -653,10 +651,6 @@ export const messages = {
   'props.sources.comment': '주석',
   'props.sources.commentPlaceholder': '이 요소 위에 둘 메모…',
   'props.sources.condition': '조건',
-  'props.sources.conditionNote':
-    '참이면 <strong>then</strong>을 렌더링하고, 그렇지 않으면 아무것도 렌더링하지 않습니다. 내비게이터에서 요소를 어느 분기에든 놓을 수 있습니다.',
-  'props.sources.conditionNoteElse':
-    '참이면 <strong>then</strong>을, 거짓이면 <strong>else</strong>를 렌더링합니다. 내비게이터에서 요소를 어느 분기에든 놓을 수 있습니다.',
   'props.sources.doctype': 'Doctype', // same
   'props.sources.doctypeNote': '페이지 맨 위에 그대로 작성됩니다. 요소가 아니므로 태그나 속성이 없습니다.',
   'props.sources.editCode': '코드 편집',

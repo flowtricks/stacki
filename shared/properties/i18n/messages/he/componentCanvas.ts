@@ -58,10 +58,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'כל המסגרות',
   'componentCanvas.panel.scope.component': 'הרכיב הזה',
   'componentCanvas.panel.scope.frame': 'המסגרת הזו',
-  'componentCanvas.panel.scope.hint':
-    'היכן חלים הגודל, הרקע וערכי ה־props שמגדירים: במסגרת הזו, בכל המסגרות של ערך אחד, או בכל המסגרות. הגדרה של מסגרת עצמה גוברת על הגדרה רחבה יותר.',
   'componentCanvas.panel.scope.label': 'החלה על',
-  'componentCanvas.panel.scope.part': 'כל מסגרות {part}',
   'componentCanvas.panel.scope.project': 'כל הרכיבים',
   'componentCanvas.panel.size': 'גודל',
   'componentCanvas.panel.transparent': 'שקוף',

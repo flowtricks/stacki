@@ -55,10 +55,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'Tutti i frame',
   'componentCanvas.panel.scope.component': 'Questo componente',
   'componentCanvas.panel.scope.frame': 'Questo frame',
-  'componentCanvas.panel.scope.hint':
-    'Dove si applicano la dimensione, lo sfondo e i valori delle props che imposti: a questo frame, a tutti i frame di un valore o a tutti i frame. L’impostazione propria di un frame prevale su una più ampia.',
   'componentCanvas.panel.scope.label': 'Applica a',
-  'componentCanvas.panel.scope.part': 'Tutti i frame con {part}',
   'componentCanvas.panel.scope.project': 'Tutti i componenti',
   'componentCanvas.panel.size': 'Dimensioni',
   'componentCanvas.panel.transparent': 'Trasparente',

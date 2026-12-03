@@ -145,7 +145,6 @@ export const messages = {
   'shell.publish.commitMessage': 'Commit-Nachricht',
   'shell.publish.commitPlaceholder': 'Beschreibe deine Änderungen',
   'shell.publish.commitTitle': 'Änderungen committen',
-  'shell.publish.preparing': 'Veröffentlichung wird vorbereitet …',
   'shell.refusal.classAdd': 'Stacki konnte die Klasse „{name}“ nicht hinzufügen. Prüfe den Klassennamen und versuche es erneut.',
   'shell.refusal.elementGone': 'Das Element ist nicht mehr vorhanden',
   'shell.refusal.noElement': 'Es ist kein Element ausgewählt',

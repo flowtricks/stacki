@@ -406,7 +406,6 @@ export const messages = {
   'publish.site.label': 'URL der veröffentlichten Website',
   'publish.site.saveFailed':
     'Der Link zur veröffentlichten Website konnte nicht gespeichert werden. Öffne die Veröffentlichungsoptionen erneut, um es noch einmal zu versuchen.',
-  'publish.status.close': 'Schließen',
   'publish.status.destinationDone': 'Deployment auf {label} abgeschlossen',
   'publish.status.destinationPushed': 'Nur in den eigenen Branch gepusht',
   'publish.status.githubDone': 'Änderungen zu GitHub gepusht',

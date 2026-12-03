@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Those files have no path on this computer to upload from.',
   'error.bridge.sanityUnreachable': 'Could not reach Sanity sign-in. Please try again.',
   'error.cms.connectionSaveFailed': 'Could not save the connection.',
-  'error.cms.fileTooLarge': 'This file is too large to edit here (over 2 MB).',
   'error.cms.invalidJson': 'Not valid JSON — {detail}',
   'error.component.alreadyThere': 'a file is already there',
   'error.component.foreignFiles': 'This folder holds files that are not components, so it is left alone.',

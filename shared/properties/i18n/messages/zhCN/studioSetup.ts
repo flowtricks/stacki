@@ -146,7 +146,6 @@ export const messages = {
   'studioSetup.upgrade.details.more': {
     other: '以及另外 {count} 项',
   },
-  'studioSetup.upgrade.label': 'Studio 升级',
   'studioSetup.upgrade.manual': '自行运行',
   'studioSetup.upgrade.restore': '恢复 Studio {version}',
   'studioSetup.upgrade.restored': '已恢复 Studio {version}',

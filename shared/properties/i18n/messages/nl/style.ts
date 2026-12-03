@@ -601,7 +601,6 @@ export const messages = {
   'style.spacingSection.margin': 'Marge',
   'style.spacingSection.padding': 'Padding', // same
   'style.stylePanel.loadError': 'Bronnen van stylesheets konden niet worden geladen. {error}',
-  'style.stylePanel.elementChanged': 'Dit element is gewijzigd terwijl het volgende werd geladen, dus er is niets geschreven. Probeer het opnieuw.',
   'style.stylePanel.selectElement': 'Selecteer een element om het op te maken.',
   'style.textStrokeShadow.addShadow': 'Een schaduw toevoegen',
   'style.textStrokeShadow.addTextShadow': 'Een tekstschaduw toevoegen',
@@ -741,7 +740,6 @@ export const messages = {
   'style.typographySection.textTransform': 'Teksttransformatie',
   'style.typographySection.transformCapitalize': 'Elk Woord Met Hoofdletter',
   'style.typographySection.transformLower': 'kleine letters',
-  'style.typographySection.transformNone': 'Geen',
   'style.typographySection.transformUpper': 'HOOFDLETTERS',
   'style.variableHint.inheritedAria': 'Geërfde {name}: variabele kiezen',
   'style.variableHint.inheritedTitle': 'Geërfd: {value}',

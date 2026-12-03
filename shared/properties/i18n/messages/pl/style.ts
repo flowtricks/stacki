@@ -603,7 +603,6 @@ export const messages = {
   'style.spacingSection.margin': 'Margines',
   'style.spacingSection.padding': 'Padding', // same
   'style.stylePanel.loadError': 'Nie można wczytać źródeł arkuszy stylów. {error}',
-  'style.stylePanel.elementChanged': 'Ten element zmienił się podczas wczytywania następnego, więc nic nie zapisano. Spróbuj ponownie.',
   'style.stylePanel.selectElement': 'Zaznacz element, aby go ostylować.',
   'style.textStrokeShadow.addShadow': 'Dodaj cień',
   'style.textStrokeShadow.addTextShadow': 'Dodaj cień tekstu',
@@ -743,7 +742,6 @@ export const messages = {
   'style.typographySection.textTransform': 'Transformacja tekstu',
   'style.typographySection.transformCapitalize': 'Wielkie Litery Każdego Słowa',
   'style.typographySection.transformLower': 'małe litery',
-  'style.typographySection.transformNone': 'Brak',
   'style.typographySection.transformUpper': 'WIELKIE LITERY',
   'style.variableHint.inheritedAria': 'Odziedziczone {name}: wybierz zmienną',
   'style.variableHint.inheritedTitle': 'Odziedziczone: {value}',

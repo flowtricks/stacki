@@ -119,7 +119,6 @@ export const messages = {
   'assets.error.storageRemoveFailed': 'Impossible de supprimer l’ancienne ressource stockée',
   'assets.error.storageSaveFailed': 'Impossible d’enregistrer la ressource dans le stockage durable',
   'assets.error.tooBig': 'La ressource dépasse {size} Mo',
-  'assets.error.tooLarge': 'Ce fichier est trop volumineux pour être modifié dans l’app (plus de 5 Mo).',
   'assets.error.uploadMax': 'Téléversez au plus {count} fichiers à la fois.',
   'assets.filter.all': 'Tous les types',
   'assets.filter.audio': 'Audio', // same

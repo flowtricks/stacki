@@ -15,7 +15,6 @@ export const messages = {
   'cmsBackend.content.unreadable': 'İçerik koleksiyonu okunamadı.',
   'cmsBackend.data.parseFailed': '{file} ayrıştırılamadı — {detail}',
   'cmsBackend.data.readFailed': '{file} okunamadı — {detail}',
-  'cmsBackend.data.tooLarge': '{file} burada düzenlenemeyecek kadar büyük.',
   'cmsBackend.data.unreadableFormat': 'Stacki henüz {extension} veri dosyalarını okuyamıyor.',
   'cmsBackend.entries.customLoader':
     '{collection}, bir dosyada saklanmaz; bu projedeki bir loader ile oluşturulur. Girdileri her eşitlemede sıfırdan yeniden oluşturulur, bu yüzden buraya yazılan her şey üzerine yazılır.',

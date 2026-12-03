@@ -44,7 +44,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'Napisz wyrażenie domyślne',
   'componentProps.defaults.badCode': 'Wartość domyślna dla {value} nie jest poprawnym kodem.',
   'componentProps.defaults.computed': 'Obliczana',
-  'componentProps.defaults.conditional': 'Ustawiana warunkami',
   'componentProps.defaults.discard': 'Odrzuć zmiany',
   'componentProps.defaults.entryRead': 'Kod odczytuje {value} bezpośrednio z {name}. Zmień to w kodzie źródłowym.',
   'componentProps.defaults.insertedWithoutAsset':

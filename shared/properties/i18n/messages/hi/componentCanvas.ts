@@ -54,10 +54,7 @@ export const messages = {
   'componentCanvas.panel.scope.all': 'सभी फ़्रेम',
   'componentCanvas.panel.scope.component': 'यह कंपोनेंट',
   'componentCanvas.panel.scope.frame': 'यह फ़्रेम',
-  'componentCanvas.panel.scope.hint':
-    'आपके सेट किए गए आकार, पृष्ठभूमि और प्रॉप मान कहाँ लागू हों: इस फ़्रेम पर, किसी एक मान के हर फ़्रेम पर, या हर फ़्रेम पर। फ़्रेम की अपनी सेटिंग ज़्यादा व्यापक सेटिंग से ऊपर रहती है।',
   'componentCanvas.panel.scope.label': 'इस पर लागू करें',
-  'componentCanvas.panel.scope.part': 'हर {part} फ़्रेम',
   'componentCanvas.panel.scope.project': 'सभी कंपोनेंट',
   'componentCanvas.panel.size': 'आकार',
   'componentCanvas.panel.transparent': 'पारदर्शी',

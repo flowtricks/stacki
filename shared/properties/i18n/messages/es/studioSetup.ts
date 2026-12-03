@@ -148,7 +148,6 @@ export const messages = {
   'studioSetup.upgrade.copyAria': 'Copiar el comando de actualización',
   'studioSetup.upgrade.current': 'Al día',
   'studioSetup.upgrade.details.more': { one: 'y {count} más', other: 'y {count} más' },
-  'studioSetup.upgrade.label': 'Actualización de Studio',
   'studioSetup.upgrade.manual': 'Hazlo tú mismo',
   'studioSetup.upgrade.restore': 'Restaurar Studio {version}',
   'studioSetup.upgrade.restored': 'Studio {version} restaurado',

@@ -156,7 +156,6 @@ export const messages = {
     many: 'و{count} آخر',
     other: 'و{count} آخر',
   },
-  'studioSetup.upgrade.label': 'ترقية Studio',
   'studioSetup.upgrade.manual': 'شغّله بنفسك',
   'studioSetup.upgrade.restore': 'استعادة Studio {version}',
   'studioSetup.upgrade.restored': 'تمت استعادة Studio {version}',

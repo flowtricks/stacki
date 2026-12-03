@@ -34,7 +34,6 @@ export const messages = {
   'componentProps.default.writeExpression': 'डिफ़ॉल्ट एक्सप्रेशन लिखें',
   'componentProps.defaults.badCode': '{value} का डिफ़ॉल्ट मान्य कोड नहीं है।',
   'componentProps.defaults.computed': 'गणना किया गया',
-  'componentProps.defaults.conditional': 'शर्तों से तय',
   'componentProps.defaults.discard': 'बदलाव छोड़ें',
   'componentProps.defaults.entryRead': 'कोड {name} से {value} सीधे पढ़ता है। इसे सोर्स में बदलें।',
   'componentProps.defaults.insertedWithoutAsset': '{file} के बिना डाला गया, क्योंकि वह अब प्रोजेक्ट में नहीं है। इस कंपोनेंट के डिफ़ॉल्ट फिर से सेट करें।',

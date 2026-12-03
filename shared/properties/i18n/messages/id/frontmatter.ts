@@ -16,7 +16,6 @@ export const messages = {
   'frontmatter.delete.used': { other: 'Digunakan {count} kali di halaman ini:' },
   'frontmatter.delete.withInstances': { other: 'Hapus impor dan {count} instans' },
   'frontmatter.delete.withUses': { other: 'Hapus beserta {count} penggunaannya' },
-  'frontmatter.drag': 'Seret untuk mengurutkan ulang. Alt+Up dan Alt+Down juga memindahkannya.',
   'frontmatter.editInCode': 'Edit di kode',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kode',

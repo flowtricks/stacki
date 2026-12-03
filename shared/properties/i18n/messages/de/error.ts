@@ -12,7 +12,6 @@ export const messages = {
   'error.bridge.noFilePaths': 'Diese Dateien haben keinen Pfad auf diesem Computer, von dem aus sie hochgeladen werden könnten.',
   'error.bridge.sanityUnreachable': 'Die Sanity-Anmeldung ist nicht erreichbar. Bitte versuche es erneut.',
   'error.cms.connectionSaveFailed': 'Die Verbindung konnte nicht gespeichert werden.',
-  'error.cms.fileTooLarge': 'Diese Datei ist zu groß, um sie hier zu bearbeiten (über 2 MB).',
   'error.cms.invalidJson': 'Kein gültiges JSON — {detail}',
   'error.component.alreadyThere': 'dort liegt bereits eine Datei',
   'error.component.foreignFiles': 'Dieser Ordner enthält Dateien, die keine Komponenten sind, daher bleibt er unberührt.',
