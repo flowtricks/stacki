@@ -12,6 +12,7 @@
 // ("Campus › Pastors") rather than calling it custom code.
 
 import { assert } from '../../shared/core/assert';
+import { codeLiteral } from '../../shared/core/codeLiteral';
 import type { LoopSource } from './loopQuery';
 import { parseExpression, parseFrontmatter, type Js } from './loopSyntax';
 
@@ -65,8 +66,9 @@ export function fieldListOf(frontmatter: string, data: string, readers: FieldLis
 // Every step optional: an item without the field adds nothing rather than
 // stopping the page.
 function astroCode(list: FieldList, reader: string): string {
-  const access = list.path.map((key) => (IDENTIFIER.test(key) ? `?.${key}` : `?.[${JSON.stringify(key)}]`)).join('');
-  return `(await ${reader}(${JSON.stringify(list.source.collection)})).flatMap((entry) => entry.data${access} ?? [])`;
+  assert(IDENTIFIER.test(reader), 'astroCode: the reader is an identifier written into code as it is');
+  const access = list.path.map((key) => (IDENTIFIER.test(key) ? `?.${key}` : `?.[${codeLiteral(key)}]`)).join('');
+  return `(await ${reader}(${codeLiteral(list.source.collection)})).flatMap((entry) => entry.data${access} ?? [])`;
 }
 
 // `[]` flattens every document's list into one; `->` follows references.

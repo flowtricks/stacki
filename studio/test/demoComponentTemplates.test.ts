@@ -590,6 +590,12 @@ test('a template page renders its probes with one entry only', () => {
   const store: Record<string, unknown> = {};
   const run = new Function('globalThis', `return ${condition};`) as (scope: Record<string, unknown>) => unknown;
   assert.deepEqual([run(store), run(store), run(store)], [true, false, false], 'The first entry renders them, no later one does');
+  // Code scanning: the key is written into template code, so a hostile one cannot end the expression or a script.
+  const hostile = onceGuard('src/pages/[slug].astro', '<X />', '"})</script><script>alert(1)</script>');
+  assert.ok(!hostile.includes('</script>'), 'No closing tag survives in the guard');
+  const hostileCondition = hostile.slice(1, hostile.indexOf(' && <X'));
+  const hostileRun = new Function('globalThis', `return ${hostileCondition};`) as (scope: Record<string, unknown>) => unknown;
+  assert.deepEqual([hostileRun(store), hostileRun(store)], [true, false], 'The hostile key is one key like any other');
 });
 
 test('an instance that reads the page’s code is probed and kept per template entry', () => {
