@@ -1,0 +1,41 @@
+// Polish `formatting` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/formatting';
+
+export const messages = {
+  'formatting.action.format': 'Formatuj',
+  'formatting.action.formatWith': 'Formatuj za pomocą {formatter}',
+  'formatting.choice.none': 'Brak formatera',
+  'formatting.choice.notInstalled': 'Niezainstalowany w tym projekcie',
+  'formatting.choice.project': 'Z tego projektu',
+  'formatting.choice.projectDetected': 'Z tego projektu ({formatter})',
+  'formatting.choice.projectNothing': 'Z tego projektu (nie znaleziono)',
+  'formatting.create.label': 'Formater',
+  'formatting.error.busy': 'Inne formatowanie wciąż trwa. Spróbuj ponownie za chwilę.',
+  'formatting.error.failed': '{formatter} nie mógł sformatować tego kodu.',
+  'formatting.error.failedDetail': '{formatter} nie mógł sformatować tego kodu: {detail}',
+  'formatting.error.nodeMissing': 'Nie znaleziono Node.js, więc formater nie mógł działać.',
+  'formatting.error.outputInvalid': '{formatter} odpowiedział czymś, co nie jest kodem, więc nic nie zmieniono.',
+  'formatting.error.outputTooLarge': '{formatter} odpowiedział większą ilością tekstu, niż akceptuje Stacki, więc nic nie zmieniono.',
+  'formatting.error.timeout': '{formatter} działał dłużej niż 10 sekund i został zatrzymany.',
+  'formatting.error.tooLarge': 'Ten kod jest zbyt duży, aby go sformatować.',
+  'formatting.formatterFallback': 'Formater',
+  'formatting.reason.failedInfo': 'Stacki nie mógł odczytać formatera tego projektu.',
+  'formatting.reason.noProject': 'Otwórz projekt, aby sformatować jego kod.',
+  'formatting.reason.nothing': 'Ten projekt nie ma formatera. Wybierz go w Ustawienia > Ustawienia edytora.',
+  'formatting.reason.notInstalled': '{formatter} nie jest zainstalowany w tym projekcie. Zainstaluj go i spróbuj ponownie.',
+  'formatting.reason.other': 'Ten projekt formatuje za pomocą {formatter}, którego Stacki jeszcze nie potrafi uruchomić.',
+  'formatting.reason.reading': 'Sprawdzanie formatera tego projektu…',
+  'formatting.reason.setting': 'Formatowanie jest wyłączone dla tego projektu w Ustawienia > Ustawienia edytora.',
+  'formatting.reason.unhosted': 'Formatowanie działa w aplikacji Stacki, z formaterem samego projektu.',
+  'formatting.reason.unsupported': '{formatter} nie formatuje plików {extension}.',
+  'formatting.reason.unsupportedFile': '{formatter} nie formatuje tego kodu.',
+  'formatting.settings.formatOnSave.info':
+    'Formatuje plik w edytorze plików przy każdym zapisie. Jeśli formatowanie się nie powiedzie, plik zostanie zapisany tak, jak go wpisano.',
+  'formatting.settings.formatOnSave.label': 'Formatuj przy zapisie',
+  'formatting.settings.formatter.info': 'Formatuje kod za pomocą formatera zainstalowanego w tym projekcie, według jego własnych ustawień. Skrót: {shortcut}.',
+  'formatting.settings.formatter.label': 'Formater',
+  'formatting.settings.noProject': 'Otwórz projekt, aby wybrać jego formater.',
+  'formatting.settings.saveFailed': 'Stacki nie mógł zapisać ustawienia formatera.',
+  'formatting.settings.unreadable': 'Nie udało się odczytać ustawienia formatera projektu, więc używane są wartości domyślne. Zmiana tutaj je zastąpi.',
+} as const satisfies CatalogOf<MessageKey>;

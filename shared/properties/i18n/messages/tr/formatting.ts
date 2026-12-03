@@ -1,0 +1,41 @@
+// Turkish `formatting` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/formatting';
+
+export const messages = {
+  'formatting.action.format': 'Biçimlendir',
+  'formatting.action.formatWith': '{formatter} ile biçimlendir',
+  'formatting.choice.none': 'Biçimlendirici yok',
+  'formatting.choice.notInstalled': 'Bu projede kurulu değil',
+  'formatting.choice.project': 'Bu projeden',
+  'formatting.choice.projectDetected': 'Bu projeden ({formatter})',
+  'formatting.choice.projectNothing': 'Bu projeden (bulunamadı)',
+  'formatting.create.label': 'Biçimlendirici',
+  'formatting.error.busy': 'Başka bir biçimlendirme hâlâ çalışıyor. Birazdan tekrar dene.',
+  'formatting.error.failed': '{formatter} bu kodu biçimlendiremedi.',
+  'formatting.error.failedDetail': '{formatter} bu kodu biçimlendiremedi: {detail}',
+  'formatting.error.nodeMissing': 'Node.js bulunamadı, bu yüzden biçimlendirici çalışamadı.',
+  'formatting.error.outputInvalid': '{formatter} kod olmayan bir yanıt verdi, bu yüzden hiçbir şey değişmedi.',
+  'formatting.error.outputTooLarge': '{formatter} Stacki’nin kabul ettiğinden fazla metin döndürdü, bu yüzden hiçbir şey değişmedi.',
+  'formatting.error.timeout': '{formatter} 10 saniyeden uzun sürdü ve durduruldu.',
+  'formatting.error.tooLarge': 'Bu kod biçimlendirmek için çok büyük.',
+  'formatting.formatterFallback': 'Biçimlendirici',
+  'formatting.reason.failedInfo': 'Stacki bu projenin biçimlendiricisini okuyamadı.',
+  'formatting.reason.noProject': 'Kodunu biçimlendirmek için bir proje aç.',
+  'formatting.reason.nothing': 'Bu projenin biçimlendiricisi yok. Ayarlar > Düzenleyici ayarları bölümünden birini seç.',
+  'formatting.reason.notInstalled': '{formatter} bu projede kurulu değil. Kur, sonra tekrar dene.',
+  'formatting.reason.other': 'Bu proje {formatter} ile biçimlendiriliyor, Stacki bunu henüz çalıştıramıyor.',
+  'formatting.reason.reading': 'Bu projenin biçimlendiricisi denetleniyor…',
+  'formatting.reason.setting': 'Biçimlendirme bu proje için Ayarlar > Düzenleyici ayarları bölümünde kapalı.',
+  'formatting.reason.unhosted': 'Biçimlendirme Stacki uygulamasında, projenin kendi biçimlendiricisiyle çalışır.',
+  'formatting.reason.unsupported': '{formatter} {extension} dosyalarını biçimlendirmez.',
+  'formatting.reason.unsupportedFile': '{formatter} bu kodu biçimlendirmez.',
+  'formatting.settings.formatOnSave.info':
+    'Dosyalar düzenleyicisindeki bir dosyayı her kaydedildiğinde biçimlendirir. Biçimlendirme başarısız olursa dosya yazıldığı gibi kaydedilir.',
+  'formatting.settings.formatOnSave.label': 'Kaydederken biçimlendir',
+  'formatting.settings.formatter.info': 'Kodu bu projede kurulu biçimlendiriciyle, onun kendi ayarlarını kullanarak biçimlendirir. Kısayol: {shortcut}.',
+  'formatting.settings.formatter.label': 'Biçimlendirici',
+  'formatting.settings.noProject': 'Biçimlendiricisini seçmek için bir proje aç.',
+  'formatting.settings.saveFailed': 'Stacki biçimlendirici ayarını kaydedemedi.',
+  'formatting.settings.unreadable': 'Projenin biçimlendirici ayarı okunamadı, bu yüzden varsayılanlar kullanılıyor. Buradaki bir değişiklik onu değiştirir.',
+} as const satisfies CatalogOf<MessageKey>;
