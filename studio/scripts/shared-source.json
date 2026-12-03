@@ -324,6 +324,7 @@
     "electron/properties/variantRuleModel.ts",
     "electron/properties/variantRulePlan.ts",
     "scripts/eslintPlugin/noNativeSelect.mts",
+    "scripts/eslintPlugin/noNativeTitle.mts",
     "shared/core/assert.ts",
     "shared/core/boundary.ts",
     "shared/core/brand.ts",
