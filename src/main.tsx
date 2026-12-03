@@ -8,6 +8,7 @@ import { LocaleProvider } from './lib/i18n/LocaleProvider';
 import { runAfterFirstPaint } from './app/startupMarks';
 import { bootSeed } from './lib/bootSeed';
 import { loadShell } from './app/shell/lazyShell';
+import GlobalTooltip from './ui/GlobalTooltip';
 import './app/styles.css';
 // The design tokens are app-wide (:root): shared controls drawn outside the Style panel read them too.
 import './features/style/tokens.css';
@@ -35,6 +36,7 @@ void shellReady.then(() => {
         <React.Suspense fallback={undefined}>
           <App />
         </React.Suspense>
+        <GlobalTooltip />
       </AppBoundary>
     </LocaleProvider>,
   );

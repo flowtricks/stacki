@@ -1,4 +1,3 @@
-import { ToolbarTooltip } from './ToolbarTooltip';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { MoreIcon } from '../../ui/Icons';
@@ -37,7 +36,6 @@ export function ToolbarOverflow({
   return (
     <div className="preview-toolbar" ref={toolbar}>
       {children}
-      <ToolbarTooltip container={toolbar} />
       {items.map((item) => (
         <div
           key={item.id}

@@ -19,6 +19,7 @@ esbuild.buildSync({
       "  from './src/features/preview/PreviewPane.tsx';",
       "export { hasCanvas, queryCanvas } from './src/editor/canvasQuery.ts';",
       "export { useCanvasMessages } from './src/app/state/appNodeEdits.ts';",
+      "export { default as GlobalTooltip } from './src/ui/GlobalTooltip.tsx';",
     ].join('\n'),
     resolveDir: ROOT,
     loader: 'jsx',
@@ -1130,12 +1131,15 @@ test('toolbar tooltips wait for hover and dismiss without native titles', async 
   const dom = installHoverDOM();
   const React = require('react');
   const { createRoot } = require('react-dom/client');
-  const { PreviewPane } = require(path.join(directory, 'preview.js'));
+  const { PreviewPane, GlobalTooltip } = require(path.join(directory, 'preview.js'));
   const root = createRoot(document.getElementById('root'));
   try {
-    await React.act(async () => root.render(React.createElement(PreviewPane, hoverPreviewProps())));
+    // The app mounts GlobalTooltip once at its root (src/main.tsx); the toolbar's tips are its `data-tooltip`s.
+    await React.act(async () =>
+      root.render(React.createElement(React.Fragment, {}, React.createElement(PreviewPane, hoverPreviewProps()), React.createElement(GlobalTooltip))),
+    );
     const button = document.querySelector('[aria-label="Interact with canvas"]');
-    assert.equal(button.hasAttribute('title'), false);
+    assert.equal(button.hasAttribute('title'), false, 'no native title');
     await React.act(async () =>
       button.dispatchEvent(
         new dom.window.MouseEvent('mouseover', {
