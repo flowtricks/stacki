@@ -167,7 +167,7 @@ test('members are shown as plain logins, emails and handles, whatever their prov
     assert.ok(html.includes(shown), shown);
   }
   assert.doesNotMatch(html, />google:ann/);
-  assert.match(html, /title="google:ann@corp\.test"/, 'the full identity stays in the tooltip');
+  assert.match(html, /data-tooltip="google:ann@corp\.test"/, 'the full identity stays in the tooltip');
 });
 
 test('the outcome shows the sign-in link and the instruction, with the Access reminder only for Access', async () => {
