@@ -73,7 +73,6 @@ export function TableHeader(props: HeaderProps) {
             <button
               type="button"
               className={`ghost cms-table-heading-button${sort ? ` is-${sort.direction}` : ''}`}
-              title={translate('cmsGrid.header.menu', { field: column.label })}
               aria-haspopup="menu"
               onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
                 if (index > 0) {
@@ -166,7 +165,7 @@ function ResizeHandle(props: {
       role="separator"
       aria-orientation="vertical"
       aria-label={translate('cms.table.resize', { field: props.column.label })}
-      title={translate('cmsGrid.header.resizeHint')}
+      data-tip={translate('cmsGrid.header.resizeHint')}
       onPointerDown={start}
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => {
