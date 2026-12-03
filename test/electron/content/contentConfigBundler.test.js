@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { bundlerOf, readContentConfig, stopAllServices } = require('#dist/electron/content/contentConfig.js');
+const { bundlerOf, liveRunnerCount, readContentConfig, stopAllServices, stopAllServicesSettled } = require('#dist/electron/content/contentConfig.js');
 const { parseContentConfig } = require('#dist/electron/app/mainValidation.js');
 const { astroRemoteService } = require('#dist/electron/content/astroRemoteService.js');
 const { repoPath } = require('../../helpers/sources.js');
@@ -177,4 +177,18 @@ test('the first open of Content Collections on a fresh Astro 7 project: empty, t
   );
   const entry = await service.create('posts');
   assert.equal((await service.documents('posts')).documents[0]?.id, entry.id);
+});
+
+// Windows refuses to remove a folder a live process works in (EBUSY), and the runner works in its project folder; a
+// stop only asks it to end. So whatever removes a project after closing it waits for the runners to have exited.
+test('stopping the services can be waited on until every runner has exited', realOnly, async () => {
+  const directory = astro7Project({ 'src/content.config.ts': CONFIG, 'src/content/posts/hello.md': '---\ntitle: Hello\n---\nHi\n' });
+  const result = await readContentConfig(directory, { force: true });
+  assert.ok(Array.isArray(result.collections), JSON.stringify(result));
+  assert.ok(liveRunnerCount() >= 1, 'the runner that read the config is still running');
+  assert.equal(await stopAllServicesSettled(), 'exited');
+  assert.equal(liveRunnerCount(), 0, 'no runner is left once the wait ends');
+  assert.equal(await stopAllServicesSettled(), 'exited', 'with nothing running the wait ends at once');
+  fs.rmSync(directory, { recursive: true, force: true });
+  assert.equal(fs.existsSync(directory), false);
 });

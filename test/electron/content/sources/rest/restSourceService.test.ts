@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { stopAllServices } from '#dist/electron/content/contentConfig.js';
+import { stopAllServicesSettled } from '#dist/electron/content/contentConfig.js';
 import { parseSourcePlan } from '#dist/shared/properties/cmsSources/csvSourceContract.js';
 import { parseRestPreview, parseRestSourceSpec } from '#dist/shared/properties/cmsSources/rest/restSourceContract.js';
 import { parseRestSnapshot } from '#dist/shared/properties/cmsSources/rest/restSnapshot.js';
@@ -35,8 +35,10 @@ test.before(() => {
   }
 });
 
-test.after(() => {
-  stopAllServices();
+test.after(async () => {
+  // Waited for, not only stopped: a runner works in its project folder, and Windows refuses to remove a folder a
+  // live process works in (EBUSY).
+  assert.equal(await stopAllServicesSettled(), 'exited', 'every content config runner exited');
   for (const directory of projects) {
     fs.rmSync(directory, { recursive: true, force: true });
   }
@@ -181,7 +183,11 @@ test('add, list, refresh, edit and remove: the key stays in .env', realOnly, asy
   const written = await rest.add(spec, plan.revision, FIXTURE_KEY);
   assert.equal(written.envIgnore, 'not-ignored');
   assert.match(fs.readFileSync(path.join(projectPath, '.env'), 'utf8'), new RegExp(`^STACKI_API_PRODUCTS=${FIXTURE_KEY}$`, 'm'));
-  assert.equal(fs.statSync(path.join(projectPath, '.env')).mode & 0o777, 0o600, 'a new .env is private');
+  // Windows keeps no POSIX mode bits (a file reads 0o666 unless read-only); the user profile's ACL is what keeps it
+  // private there, as envSecrets.test.ts notes.
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(path.join(projectPath, '.env')).mode & 0o777, 0o600, 'a new .env is private');
+  }
   assert.match(fs.readFileSync(path.join(projectPath, '.env.example'), 'utf8'), /^STACKI_API_PRODUCTS=$/m);
   const config = fs.readFileSync(path.join(projectPath, 'src/content.config.ts'), 'utf8');
   assert.match(config, /headers: \[\{ name: 'Authorization', env: 'STACKI_API_PRODUCTS', scheme: 'bearer' \}\]/);

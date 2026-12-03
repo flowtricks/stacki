@@ -10,6 +10,7 @@ import * as https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { stopAllServicesSettled } from '#dist/electron/content/contentConfig.js';
 import { createTestSafeFetch, TEST_SEAMS_VARIABLE } from '#dist/electron/lib/safeFetch/safeFetchTesting.js';
 import { longTemporaryFolder } from './longTemporaryFolder.ts';
 
@@ -147,9 +148,18 @@ export function preloadImportFlag(file: string, options: { readonly windows: boo
   return `--import=${url.href}`;
 }
 
-/** A temporary folder, removed when the test ends. */
-export function scratchFolder(context: { after: (run: () => void) => void }, prefix: string): string {
+/**
+ * A temporary folder, removed when the test ends. Stacki's content config runners are stopped first, and waited for:
+ * a runner works in its project folder, and Windows refuses to remove a folder a live process works in (EBUSY).
+ */
+export function scratchFolder(context: { after: (run: () => Promise<void>) => void }, prefix: string): string {
   const folder = longTemporaryFolder(prefix);
-  context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  context.after(async () => {
+    const settled = await stopAllServicesSettled();
+    if (settled !== 'exited') {
+      throw new Error(`scratchFolder: the content config runners did not exit before ${folder} was removed`);
+    }
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   return folder;
 }

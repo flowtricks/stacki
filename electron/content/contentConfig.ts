@@ -456,6 +456,7 @@ class ConfigService {
       stdio: ['pipe', 'pipe', 'pipe'] as const,
     });
     this.child = child;
+    trackRunner(child);
     const manifest = new Promise<unknown>((resolve, reject) => {
       this.resolveManifest = resolve;
       this.rejectManifest = reject;
@@ -627,4 +628,49 @@ const stopAllServices = (): void => {
   }
 };
 
-export { readContentConfig, validateEntry, runCollectionParser, configPathOf, stopService, stopAllServices };
+// Every runner process not yet exited, a stopped service's included: `kill` only asks a process to end. Bounded by
+// the services (one per open project) and the replaced ones still exiting.
+const runners = new Set<ChildProcess>();
+const RUNNERS_MAX = 1024;
+const RUNNER_EXIT_WAIT_MS = 5000;
+
+function trackRunner(child: ChildProcess): void {
+  assert(runners.size < RUNNERS_MAX, 'Runner processes are bounded');
+  runners.add(child);
+  // A process that never started sends 'error' and no 'exit'.
+  child.once('exit', () => runners.delete(child));
+  child.once('error', () => runners.delete(child));
+}
+
+/** How many runner processes have not exited yet: what a caller waiting on stopAllServicesSettled can check. */
+const liveRunnerCount = (): number => runners.size;
+
+/**
+ * Stops every service and waits until each runner process has exited, or until RUNNER_EXIT_WAIT_MS has passed.
+ * Why: a runner works in its project folder, and Windows will not remove a folder a live process works in (EBUSY),
+ * so whatever removes a project folder after closing it waits for this first.
+ */
+async function stopAllServicesSettled(): Promise<'exited' | 'timed-out'> {
+  stopAllServices();
+  assert(services.size === 0, 'Stopping every service leaves none registered');
+  const exits = [...runners].map(
+    (child) =>
+      new Promise<void>((resolve) => {
+        if (child.exitCode !== null || child.signalCode !== null) {
+          resolve();
+          return;
+        }
+        child.once('exit', () => resolve());
+        child.once('error', () => resolve());
+      }),
+  );
+  let timer: NodeJS.Timeout | undefined = undefined;
+  const timeout = new Promise<'timed-out'>((resolve) => {
+    timer = setTimeout(() => resolve('timed-out'), RUNNER_EXIT_WAIT_MS);
+  });
+  const outcome = await Promise.race([Promise.all(exits).then(() => 'exited' as const), timeout]);
+  clearTimeout(timer);
+  return outcome;
+}
+
+export { readContentConfig, validateEntry, runCollectionParser, configPathOf, stopService, stopAllServices, stopAllServicesSettled, liveRunnerCount };
