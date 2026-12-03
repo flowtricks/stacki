@@ -1,14 +1,15 @@
-// Rules other files hold (astro.config beside a `_redirects` list, vercel.json, netlify.toml, .htaccess), shown
-// read-only: a host may apply them as well as, or before, the list. They are changed in their own file.
+// Rules other files hold (astro.config beside a `_redirects` list, vercel.json, netlify.toml, .htaccess), listed
+// read-only under the list: a host may apply them as well as, or before, it. Each file is a quiet heading with a "?"
+// on what that host does with it and "Open as code"; its rules are the same one-line rows, every one of them, without
+// edit actions. They are changed in their own file.
 import type { OtherRedirects as Other } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { BracesIcon } from '../../ui/Icons';
+import HelpTip from '../../ui/HelpTip';
+import { BracesIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
-import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
+import TipAnchor from '../../ui/TipAnchor';
 import { RedirectRow } from './RedirectRow';
 import { OTHER_SOURCE_KEYS } from './redirectsText';
-
-const SHOWN_MAX = 20;
 
 export function OtherRedirects({ others, openFile }: { readonly others: readonly Other[]; readonly openFile: ((file: string) => void) | undefined }) {
   const translate = useTranslate();
@@ -16,32 +17,46 @@ export function OtherRedirects({ others, openFile }: { readonly others: readonly
   return (
     <>
       {others.map((other) => (
-        <SeoSection
-          key={`${other.source}:${other.file}`}
-          title={translate(OTHER_SOURCE_KEYS[other.source].label, { file: other.file })}
-          help={translate(OTHER_SOURCE_KEYS[other.source].help, { file: other.file })}
-          action={
-            openFile === undefined ? undefined : (
+        <section key={`${other.source}:${other.file}`} className="redirects-other" data-other={other.source} aria-label={other.file}>
+          <div className="redirects-other-head" data-help-for="other">
+            <span className="redirects-other-title">{translate(OTHER_SOURCE_KEYS[other.source].label, { file: other.file })}</span>
+            <HelpTip text={translate(OTHER_SOURCE_KEYS[other.source].help, { file: other.file })} />
+            {other.unreadable && (
+              <TipAnchor text={translate('redirects.other.unreadableHelp')} className="redirects-mark-anchor">
+                <span className="redirects-problem" tabIndex={0} data-control="row-problem" role="img" aria-label={translate('redirects.other.unreadable')}>
+                  <WarningTriangleIcon size={12} />
+                </span>
+              </TipAnchor>
+            )}
+            {openFile !== undefined && (
               <button
                 type="button"
-                className="redirects-open"
+                className="redirects-text-button"
+                data-control="other-open"
                 // astro.config's rules open at their own lines; another file opens at its top.
                 onClick={() => (other.source === 'astro-config' ? openSetting(['redirects'], () => openFile(other.file)) : openFile(other.file))}
               >
                 <BracesIcon size={12} />
                 {translate('redirects.openCode')}
               </button>
-            )
-          }
-        >
-          <div className="seo-list" data-other={other.source}>
-            {other.unreadable && <SeoChip tone="warn" label={translate('redirects.other.unreadable')} help={translate('redirects.other.unreadableHelp')} />}
-            {other.rules.slice(0, SHOWN_MAX).map((rule) => (
-              <RedirectRow key={rule.id} rule={rule} problems={[]} editable={false} onEdit={() => undefined} onRemove={() => undefined} />
-            ))}
-            {other.rules.length > SHOWN_MAX && <span className="seo-muted">{translate('redirects.more', { count: other.rules.length - SHOWN_MAX })}</span>}
+            )}
           </div>
-        </SeoSection>
+          <ol className="redirects-list">
+            {other.rules.map((rule) => (
+              <RedirectRow
+                key={rule.id}
+                rule={rule}
+                problems={[]}
+                editable={false}
+                draggable={false}
+                rowProps={{}}
+                rowClass=""
+                gap={undefined}
+                actions={undefined}
+              />
+            ))}
+          </ol>
+        </section>
       ))}
     </>
   );

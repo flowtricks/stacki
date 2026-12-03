@@ -1,34 +1,51 @@
-// The Redirects screen (Settings > Redirects): old addresses that send visitors to new ones, as a list a designer
-// can read. It says where the list is kept (a `_redirects` file the host answers with real 301s, or astro.config)
-// and, honestly, when astro.config's redirects are only forwarding pages. Each edit is reviewed before it is saved,
-// and one undo reverses it. Rules it cannot edit are kept exactly as written, and rules other hosting files hold are
-// shown beside it, read-only. The `{}` switch shows the list's own file.
-import { useEffect, useRef, useState } from 'react';
-import type { RedirectEdit, RedirectsPlan, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
+// Settings > Redirects: send visitors from one page to another. The screen leads with what a designer does, then is
+// one calm list, a redirect a line (RedirectRow.tsx), with a search and a blue Add. Adding and editing happen in a
+// window (RedirectDialog.tsx); a pasted list (ImportDialog.tsx) and "Test an address" (TestDialog.tsx) live in the ⋯
+// menu. Every edit is written at once and said in a toast with Undo; nothing asks "are you sure". Something wrong with
+// a redirect shows only then, as a warning mark whose tip says what and how one press fixes it; the screen's own state
+// (forwarding pages, look only) shows as a chip only when it needs a look. Where the list is kept is the quiet last
+// line. In a `_redirects` file, where the host uses the first rule that matches, rules are reordered by dragging,
+// with the app's blue insertion line; astro.config's order decides nothing, so its rows do not drag. Rules other
+// files hold are listed below, read-only. This screen is the one home of Astro's `redirects` option; Astro's other
+// redirect option (building redirect pages) is one menu row away, in Config.
+import { useEffect, useMemo, useState } from 'react';
+import type { RedirectEdit, RedirectsState, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
+import { isNewAddress, isOldAddress } from '../../../shared/properties/redirects/redirectValues';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { subscribeRedirectDrafts, takeRedirectDraft } from '../../lib/redirectDraft';
 import type { RedirectsHost } from '../../lib/redirectsHost';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { arrowRight as centralArrowRight } from '../../ui/central/centralGeometry';
+import { CodeInline } from '../../ui/CodeBlock';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { BracesIcon, PlusIcon } from '../../ui/Icons';
-import InfoHint from '../../ui/InfoHint';
-import Popup from '../../ui/Popup';
-import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
+import HelpTip from '../../ui/HelpTip';
+import { BracesIcon, GearIcon, PlayIcon, PlusIcon, UploadIcon } from '../../ui/Icons';
+import MoreMenu from '../../ui/MoreMenu';
+import { SearchField } from '../../ui/SearchField';
+import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
-import { ChangeReview } from '../../ui/settingsSource/ChangeReview';
-import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import TipAnchor from '../../ui/TipAnchor';
+import useListReorder from '../../ui/useListReorder';
+import { ImportDialog } from './ImportDialog';
 import { OtherRedirects } from './OtherRedirects';
 import { RedirectDialog, type RedirectDraftForm } from './RedirectDialog';
-import { RedirectRow } from './RedirectRow';
+import { editableStatus, fixFor } from './redirectFixes';
+import { RedirectRow, type AddressField } from './RedirectRow';
 import { REDIRECT_ERROR_KEYS, targetText } from './redirectsText';
-import { useRedirects } from './useRedirects';
+import { TestDialog } from './TestDialog';
+import { useRedirects, type RedirectsScreen as Screen } from './useRedirects';
 import './redirects.css';
 
 const RedirectsIcon = centralIcon(centralArrowRight);
+
+type Window =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'edit'; readonly form: RedirectDraftForm }
+  | { readonly kind: 'import' }
+  | { readonly kind: 'test'; readonly start: string };
 
 function canEdit(host: RedirectsHost, state: RedirectsState): boolean {
   if (state.target.kind === 'none') {
@@ -37,113 +54,67 @@ function canEdit(host: RedirectsHost, state: RedirectsState): boolean {
   return state.target.kind === 'file' || host.access.kind === 'all';
 }
 
+/** The screen's own states that need a look, as chips; none when all is well. */
 function chips(
   translate: Translator,
   host: RedirectsHost,
   state: RedirectsState,
-): readonly { readonly label: string; readonly help: string; readonly tone: 'plain' | 'warn' }[] {
-  const found: { label: string; help: string; tone: 'plain' | 'warn' }[] = [];
-  if (state.target.kind === 'file' && state.target.host !== 'existing') {
-    found.push({ label: translate('redirects.real'), help: translate('redirects.realHelp'), tone: 'plain' });
+): readonly { readonly key: string; readonly label: string; readonly help: string }[] {
+  const found: { key: string; label: string; help: string }[] = [];
+  // Forwarding pages matter only once there is something to forward.
+  if (state.forwarding && state.rules.length > 0) {
+    found.push({ key: 'forwarding', label: translate('redirects.forwarding'), help: translate('redirects.forwardingHelp') });
   }
-  if (state.forwarding) {
-    found.push({ label: translate('redirects.forwarding'), help: translate('redirects.forwardingHelp'), tone: 'warn' });
-  }
-  if (state.target.kind !== 'none' && !canEdit(host, state)) {
-    found.push({ label: translate('redirects.lookOnly'), help: translate('redirects.lookOnlyHelp'), tone: 'warn' });
-  }
-  if (state.others.length > 0) {
-    found.push({ label: translate('redirects.alsoElsewhere', { count: state.others.length }), help: translate('redirects.alsoElsewhereHelp'), tone: 'plain' });
+  if (state.target.kind === 'none') {
+    const made = targetText(translate, state.target);
+    found.push({ key: 'look-only', label: made.line, help: made.help });
+  } else if (!canEdit(host, state)) {
+    found.push({ key: 'look-only', label: translate('redirects.lookOnly'), help: translate('redirects.lookOnlyHelp') });
   }
   return found;
 }
 
-function RemoveReview({
-  edit,
-  onPreview,
-  onSave,
-  onClose,
-}: {
-  readonly edit: RedirectEdit;
-  readonly onPreview: (edit: RedirectEdit) => Promise<RedirectsPlan | undefined>;
-  readonly onSave: (edit: RedirectEdit) => Promise<boolean>;
-  readonly onClose: () => void;
-}) {
-  const translate = useTranslate();
-  const [plan, setPlan] = useState<RedirectsPlan | 'loading' | 'busy'>('loading');
-  // Previewed once, when the window opens: the rule and the list it came from do not change while it is open.
-  const opened = useRef({ edit, onPreview, onClose });
-  useEffect(() => {
-    let current = true;
-    const { edit: removed, onPreview: preview, onClose: close } = opened.current;
-    void preview(removed).then((found) => {
-      if (!current) {
-        return;
-      }
-      if (found === undefined) {
-        close();
-      } else {
-        setPlan(found);
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, []);
+// The lead and its "?", which never wraps alone onto a line of its own: it is kept with the sentence's last word. A
+// language written without spaces keeps its one word, which may wrap anywhere, and the "?" follows it.
+function LeadText({ text, help }: { readonly text: string; readonly help: string }) {
+  const cut = text.lastIndexOf(' ');
+  const head = cut < 0 ? '' : text.slice(0, cut + 1);
+  const tail = cut < 0 ? text : text.slice(cut + 1);
   return (
-    <Popup className="modal redirects-dialog" role="dialog" label={translate('redirects.removeTitle')} onClose={onClose}>
-      {({ close }) => (
-        <>
-          <div className="modal-header">{translate('redirects.removeTitle')}</div>
-          <div className="modal-body redirects-dialog-body">
-            {typeof plan === 'string' ? (
-              <SkeletonRows count={3} row={(width) => <Skeleton width={`${width}%`} height="18px" />} />
-            ) : (
-              <ChangeReview changes={[plan.change]} />
-            )}
-          </div>
-          <div className="modal-footer">
-            <button type="button" onClick={close}>
-              {translate('redirects.dialog.cancel')}
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={typeof plan === 'string'}
-              onClick={() => {
-                setPlan('busy');
-                void onSave(edit).then(() => close());
-              }}
-            >
-              {translate('redirects.remove')}
-            </button>
-          </div>
-        </>
-      )}
-    </Popup>
+    <span className="redirects-lead-text" data-help-for="lead">
+      {head}
+      <span className={cut < 0 ? undefined : 'redirects-lead-last'}>
+        {tail}
+        <HelpTip text={help} />
+      </span>
+    </span>
   );
 }
 
-export default function RedirectsScreen({ host, notify }: { readonly host: RedirectsHost; readonly notify: (message: string) => void }) {
+function matches(rule: RedirectView, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return needle.length === 0 || rule.from.toLowerCase().includes(needle) || rule.to.toLowerCase().includes(needle);
+}
+
+export default function RedirectsScreen({ host }: { readonly host: RedirectsHost; readonly notify?: (message: string) => void }) {
   const translate = useTranslate();
   const screen = useRedirects(host);
   const code = useCodeToggle();
-  const [editing, setEditing] = useState<RedirectDraftForm | undefined>(undefined);
-  const [removing, setRemoving] = useState<RedirectEdit | undefined>(undefined);
+  const [open, setOpen] = useState<Window>({ kind: 'none' });
   const ready = screen.load.kind === 'ready';
-  // A page renamed or deleted elsewhere may hand over a redirect to add (src/lib/redirectDraft.ts).
+  // A page renamed or deleted elsewhere may hand over a redirect to add (src/app/shell/redirectOffer.ts).
   useEffect(() => {
     if (!ready) {
       return undefined;
     }
-    const open = (): void => {
+    const take = (): void => {
       const draft = takeRedirectDraft();
       if (draft !== undefined) {
-        setEditing({ id: undefined, from: draft.from, to: draft.to ?? '', status: 301 });
+        setOpen({ kind: 'edit', form: { id: undefined, from: draft.from, to: draft.to ?? '', status: 301 } });
       }
     };
-    open();
-    return subscribeRedirectDrafts(open);
+    take();
+    return subscribeRedirectDrafts(take);
   }, [ready]);
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
@@ -161,48 +132,98 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
       />
     );
   }
-  const state = screen.load.state;
+  return <ReadyScreen host={host} screen={screen} state={screen.load.state} code={code} open={open} setOpen={setOpen} />;
+}
+
+function ReadyScreen({
+  host,
+  screen,
+  state,
+  code,
+  open,
+  setOpen,
+}: {
+  readonly host: RedirectsHost;
+  readonly screen: Screen;
+  readonly state: RedirectsState;
+  readonly code: ReturnType<typeof useCodeToggle>;
+  readonly open: Window;
+  readonly setOpen: (window: Window) => void;
+}) {
+  const translate = useTranslate();
+  const [query, setQuery] = useState('');
   const editable = canEdit(host, state);
-  const made = targetText(translate, state.target);
   const file = state.target.file;
-  const openFile = host.access.kind === 'all' ? host.openFile : undefined;
-  const showCode = code.on && host.access.kind === 'all' && file !== undefined;
-  const save = async (edit: RedirectEdit): Promise<boolean> => {
-    const written = await screen.save(edit);
-    if (written) {
-      notify(translate(edit.kind === 'remove' ? 'redirects.removed' : 'redirects.saved'));
+  const codeView = host.access.kind === 'all' && file !== undefined;
+  const showCode = code.on && codeView;
+  const filtering = query.trim().length > 0;
+  const shown = useMemo(() => state.rules.flatMap((rule, index) => (matches(rule, query) ? [{ rule, index }] : [])), [state.rules, query]);
+  // Order decides which rule wins only in `_redirects`; Astro sorts its own routes.
+  const orderMatters = state.target.kind === 'file' && editable && state.rules.length > 1;
+  const write = (edit: RedirectEdit, message: string): Promise<boolean> => screen.write(edit, message);
+  const move = (source: number, gap: number): void => {
+    const rule = state.rules[source];
+    // Dropped where it already is: before itself or just after it.
+    if (rule === undefined || gap === source || gap === source + 1) {
+      return;
     }
-    return written;
+    void write({ kind: 'move', id: rule.id, before: state.rules[gap]?.id }, translate('redirects.moved'));
   };
+  const reorder = useListReorder({ count: state.rules.length, onMove: move, disabled: !orderMatters || filtering });
+  const editForm = (rule: RedirectView): RedirectDraftForm => ({ id: rule.id, from: rule.from, to: rule.to, status: editableStatus(rule.status) });
+  const rename = (rule: RedirectView, field: AddressField, value: string): void => {
+    const valid = field === 'from' ? isOldAddress(value) : isNewAddress(value);
+    if (!valid) {
+      reportErrorToast(translate(field === 'from' ? 'redirects.invalid.from' : 'redirects.invalid.to'));
+      return;
+    }
+    const next = { from: rule.from, to: rule.to, status: editableStatus(rule.status), [field]: value };
+    void write({ kind: 'update', id: rule.id, rule: next }, translate('redirects.saved'));
+  };
+  const lineGap = reorder.dragIndex === undefined ? undefined : reorder.dropIndex;
+  const made = targetText(translate, state.target);
+  const menu = [
+    editable && { label: translate('redirects.import.title'), icon: <UploadIcon size={13} />, onSelect: () => setOpen({ kind: 'import' }) },
+    state.rules.length > 0 && {
+      label: translate('redirects.test.title'),
+      icon: <PlayIcon size={13} />,
+      onSelect: () => setOpen({ kind: 'test', start: state.rules[0]?.from ?? '/' }),
+    },
+    codeView &&
+      host.openFile !== undefined && { label: translate('redirects.openCode'), icon: <BracesIcon size={13} />, onSelect: () => host.openFile?.(file) },
+    host.openAstroOptions !== undefined && { label: translate('redirects.astroOptions'), icon: <GearIcon size={13} />, onSelect: host.openAstroOptions },
+  ];
   return (
-    <div className="seo redirects-screen" data-redirects-screen="">
-      <div className="seo-head">
-        <div className="seo-head-row">
-          <div className="seo-heading">
-            <span className="seo-made" title={made.line}>
-              {made.line}
-            </span>
-            <InfoHint text={made.help} />
-          </div>
-          {host.access.kind === 'all' && file !== undefined && (
-            <button
-              type="button"
-              className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-              aria-pressed={code.on}
-              aria-label={translate('seo.code.show')}
-              title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
-              onClick={code.toggle}
-            >
-              <BracesIcon size={13} />
-            </button>
+    <div className="redirects" data-redirects-screen="">
+      <div className="redirects-lead">
+        <LeadText text={translate('redirects.lead')} help={translate('redirects.leadHelp')} />
+        <span className="redirects-lead-actions">
+          {codeView && (
+            <TipAnchor text={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}>
+              <button
+                type="button"
+                className={code.on ? 'redirects-icon-button is-on' : 'redirects-icon-button'}
+                data-control="code"
+                aria-pressed={code.on}
+                aria-label={translate('seo.code.show')}
+                onClick={code.toggle}
+              >
+                <BracesIcon size={13} />
+              </button>
+            </TipAnchor>
           )}
-        </div>
-        <div className="seo-chips">
-          {chips(translate, host, state).map((chip) => (
-            <SeoChip key={chip.label} tone={chip.tone} label={chip.label} help={chip.help} />
-          ))}
-        </div>
+          <span data-control="menu" className="redirects-menu">
+            <MoreMenu items={menu} title={translate('redirects.menu')} width={190} className="redirects-icon-button" tooltip="custom" />
+          </span>
+        </span>
       </div>
+      {chips(translate, host, state).map((chip) => (
+        <TipAnchor key={chip.key} text={chip.help} className="redirects-chip-anchor">
+          <span className="redirects-chip" data-control={chip.key} tabIndex={0}>
+            {chip.label}
+          </span>
+        </TipAnchor>
+      ))}
       {showCode ? (
         <SourceCodeView
           revision={state.revision}
@@ -217,39 +238,120 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
           }}
           save={(revision, text) => screen.run(() => host.saveSource({ revision, text }))}
         />
+      ) : state.rules.length === 0 ? (
+        <EmptyState
+          icon={<RedirectsIcon size={18} />}
+          title={translate('redirects.empty.title')}
+          description={translate('redirects.empty.description')}
+          action={
+            editable ? (
+              <button
+                type="button"
+                className="primary redirects-add"
+                data-control="empty-add"
+                onClick={() => setOpen({ kind: 'edit', form: { id: undefined, from: '', to: '', status: 301 } })}
+              >
+                <PlusIcon size={13} />
+                {translate('redirects.add')}
+              </button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
-          {editable && (
-            <button type="button" className="primary seo-wide-button" onClick={() => setEditing({ id: undefined, from: '', to: '', status: 301 })}>
-              <PlusIcon size={13} />
-              {translate('redirects.add')}
-            </button>
-          )}
-          <SeoSection title={translate('redirects.yours', { count: state.rules.length })} help={translate('redirects.yoursHelp')}>
-            {state.rules.length === 0 ? (
-              <div className="seo-empty-line">{translate('redirects.none')}</div>
-            ) : (
-              <div className="seo-list" data-list="mine">
-                {state.rules.map((rule, index) => (
+          <div className="redirects-toolbar">
+            <span data-control="search" className="redirects-search">
+              <SearchField label={translate('redirects.search')} clearLabel={translate('redirects.searchClear')} value={query} onChange={setQuery} />
+            </span>
+            {editable && (
+              <TipAnchor text={translate('redirects.add')}>
+                <button
+                  type="button"
+                  className="primary redirects-add-icon"
+                  data-control="add"
+                  aria-label={translate('redirects.add')}
+                  onClick={() => setOpen({ kind: 'edit', form: { id: undefined, from: '', to: '', status: 301 } })}
+                >
+                  <PlusIcon size={14} />
+                </button>
+              </TipAnchor>
+            )}
+          </div>
+          {shown.length === 0 ? (
+            <div className="redirects-quiet" data-no-match="">
+              {translate('redirects.noMatch')}
+            </div>
+          ) : (
+            <ol className="redirects-list" data-list="mine" aria-label={translate('redirects.title')}>
+              {shown.map(({ rule, index }) => {
+                const problems = state.problems.filter((problem) => problem.index === index);
+                return (
                   <RedirectRow
                     key={rule.id}
                     rule={rule}
-                    problems={state.problems.filter((problem) => problem.index === index)}
+                    problems={problems}
                     editable={editable}
-                    onEdit={() => setEditing({ id: rule.id, from: rule.from, to: rule.to, status: rule.status === 302 ? 302 : 301 })}
-                    onRemove={() => setRemoving({ kind: 'remove', id: rule.id })}
+                    draggable={orderMatters && !filtering}
+                    rowProps={reorder.rowProps(index)}
+                    rowClass={reorder.dragIndex === index ? 'is-dragging' : ''}
+                    gap={lineGap === index ? 'before' : lineGap === state.rules.length && index === state.rules.length - 1 ? 'after' : undefined}
+                    actions={{
+                      onEdit: () => setOpen({ kind: 'edit', form: editForm(rule) }),
+                      onRemove: () => void write({ kind: 'remove', id: rule.id }, translate('redirects.removed')),
+                      onFix: () => {
+                        const first = problems[0];
+                        if (first === undefined) {
+                          return;
+                        }
+                        const fix = fixFor(rule, first);
+                        if (fix.kind === 'write') {
+                          void write(fix.edit, translate('redirects.fixed'));
+                        } else {
+                          setOpen({ kind: 'edit', form: editForm(rule) });
+                        }
+                      },
+                      onRename: (field, value) => rename(rule, field, value),
+                    }}
                   />
-                ))}
-              </div>
+                );
+              })}
+            </ol>
+          )}
+          <div className="redirects-footer">
+            {file !== undefined && (
+              <TipAnchor text={made.help} className="redirects-saved-anchor">
+                <span className="redirects-saved" data-control="saved-in" tabIndex={0}>
+                  <span className="redirects-saved-label">{translate('redirects.savedIn')}</span>
+                  <CodeInline text={file} className="redirects-saved-file" />
+                </span>
+              </TipAnchor>
             )}
-          </SeoSection>
-          <OtherRedirects others={state.others} openFile={openFile} />
+            {orderMatters && (
+              <span className="redirects-order" data-help-for="order">
+                {translate('redirects.order')}
+                <HelpTip text={translate('redirects.orderHelp')} />
+              </span>
+            )}
+          </div>
         </>
       )}
-      {editing !== undefined && (
-        <RedirectDialog start={editing} pages={state.pages} onPreview={screen.preview} onSave={save} onClose={() => setEditing(undefined)} />
+      {!showCode && <OtherRedirects others={state.others} openFile={host.access.kind === 'all' ? host.openFile : undefined} />}
+      {open.kind === 'edit' && (
+        <RedirectDialog
+          start={open.form}
+          state={state}
+          onSave={(edit) => write(edit, translate('redirects.saved'))}
+          onClose={() => setOpen({ kind: 'none' })}
+        />
       )}
-      {removing !== undefined && <RemoveReview edit={removing} onPreview={screen.preview} onSave={save} onClose={() => setRemoving(undefined)} />}
+      {open.kind === 'import' && (
+        <ImportDialog
+          state={state}
+          onSave={(edit, count) => write(edit, translate('redirects.imported', { count }))}
+          onClose={() => setOpen({ kind: 'none' })}
+        />
+      )}
+      {open.kind === 'test' && <TestDialog state={state} start={open.start} onClose={() => setOpen({ kind: 'none' })} />}
     </div>
   );
 }

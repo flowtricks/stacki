@@ -1,5 +1,5 @@
-// The Site settings and Redirects screens and their "Review changes" windows, drawn by Chromium with the app's own
-// stylesheets.
+// The Site settings screen and its "Review changes" window, drawn by Chromium with the app's own stylesheets. (The
+// Redirects screen has its own probe: test/renderer/redirects/redirectsPanel.test.js.)
 //
 //   node test/renderer/siteSettings/siteSettingsScreen.test.js
 //
@@ -14,10 +14,7 @@
 // controls are two aligned columns. A search leaves the matching rows (marked, folded groups opened, one quiet line
 // when nothing matches) and "Changed" leaves the changed ones. The Hosting rows read in Page settings' words with
 // the adapter's brand mark, in custom dropdowns (siteHostingChromium.test.js drives them). The keyboard walks the rows in order, shows the focused row's tip and turns a switch with
-// Space. The Redirects screen lists the rules with their problems (a loop, a page
-// with no page behind it), says honestly that astro.config's redirects are forwarding pages, lists another hosting
-// file's rules read-only, and its add window reviews the change before saving. Nothing on these screens draws a
-// border (blocks are set apart by fills), and nothing scrolls sideways.
+// Space. Nothing on the screen draws a border (blocks are set apart by fills), and nothing scrolls sideways.
 // Methodology: copies of the Lumos test site (studio/test/fixtures/site) are described by the real services in
 // Node (a stand-in installed Astro, no network); the states and real plans are handed to a host page
 // (test/helpers/siteSettingsScreenHost.tsx), bundled fresh from source and served from 127.0.0.1 to a hidden
@@ -80,44 +77,28 @@ function copySite(parent, name, extra, configOf = (text) => text.replace('site: 
 async function states() {
   const load = async (file) => import(pathToFileURL(repoPath(`dist/electron/project/${file}`)).href);
   const { SiteSettingsService } = await load('siteSettings/siteSettingsService.js');
-  const { RedirectsService } = await load('redirects/redirectsService.js');
   const { plainTextPort } = await load('changeSteps/textFiles.js');
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-site-screen-')));
   const all = { siteSettings: true, code: true };
   const main = copySite(parent, 'main', { 'vercel.json': '{ "redirects": [{ "source": "/blog/:slug", "destination": "/news/:slug", "permanent": true }] }\n' });
-  const hosted = copySite(parent, 'hosted', {
-    'wrangler.toml': 'name = "site"\n',
-    'public/_redirects': '# Moved pages\n/old-pricing   /   301\n/docs/*  /guides/:splat  302\n/fr/*  /fr/index.html  200  Country=fr\n',
-  });
   const hosting = copySite(parent, 'hosting', {}, HOSTING_CONFIG);
   const site = new SiteSettingsService({ port: plainTextPort });
-  const redirects = new RedirectsService({ port: plainTextPort });
   const siteState = site.read(main, all);
   const hostingState = site.read(hosting, all);
   const sitePlan = site.preview(main, { revision: siteState.value.revision, changes: [{ field: 'base', value: '/docs' }] }, all);
-  const configRedirects = redirects.read(main, all);
-  const fileRedirects = redirects.read(hosted, all);
-  const redirectsPlan = redirects.preview(
-    main,
-    { revision: configRedirects.value.revision, edit: { kind: 'add', rule: { from: '/pricing', to: '/', status: 301 } } },
-    all,
-  );
   fs.rmSync(parent, { recursive: true, force: true });
   check(
     'the fixtures describe',
-    siteState.ok && hostingState.ok && sitePlan.ok && configRedirects.ok && fileRedirects.ok && redirectsPlan.ok,
-    JSON.stringify([siteState, hostingState, sitePlan, configRedirects, fileRedirects, redirectsPlan].map((each) => (each.ok ? 'ok' : each.error.code))),
+    siteState.ok && hostingState.ok && sitePlan.ok,
+    JSON.stringify([siteState, hostingState, sitePlan].map((each) => (each.ok ? 'ok' : each.error.code))),
   );
   return {
     panels: [
       { name: 'site', kind: 'site', state: siteState.value, look: false },
       { name: 'site-look', kind: 'site', state: siteState.value, look: true },
       { name: 'site-hosting', kind: 'site', state: hostingState.value, look: false },
-      { name: 'redirects-config', kind: 'redirects', state: configRedirects.value, look: false },
-      { name: 'redirects-file', kind: 'redirects', state: fileRedirects.value, look: true },
     ],
     sitePlan: sitePlan.value,
-    redirectsPlan: redirectsPlan.value,
   };
 }
 
@@ -162,7 +143,7 @@ app.whenReady().then(async () => { try {
     try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + String(error)); }
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
-  await until('document.querySelectorAll("[data-site-screen]").length === 3 && document.querySelectorAll("[data-redirects-screen]").length === 2');
+  await until('document.querySelectorAll("[data-site-screen]").length === 3');
   // Folded at first: More options and Hosting draw no rows until opened.
   const folded = await steady('(() => { const site = document.querySelector("[data-panel=site]"); return Object.fromEntries([...site.querySelectorAll("[data-settings-group]")].map((g) => [g.dataset.settingsGroup, g.dataset.open + ":" + g.querySelectorAll(".settings-row").length])); })()');
   await js('document.querySelectorAll("[data-panel^=site] .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
@@ -234,21 +215,7 @@ app.whenReady().then(async () => { try {
   await js('[...document.querySelectorAll(".site-review-dialog .modal-footer button")][0].click()');
   await until('!document.querySelector(".site-review-dialog")');
   const order = await js('[...document.querySelectorAll("[data-panel=site] .settings-row")].map((row) => row.dataset.field || row.dataset.part || row.dataset.fact || "")');
-  const redirects = await js('(() => { const config = document.querySelector("[data-panel=redirects-config]"); const file = document.querySelector("[data-panel=redirects-file]"); return { rules: [...config.querySelectorAll("[data-list=mine] [data-rule]")].map((r) => r.dataset.rule), configChips: config.querySelector(".seo-chips").textContent, problems: [...config.querySelectorAll("[data-rule]")].find((r) => r.dataset.rule === "/loop-a/").textContent, others: [...config.querySelectorAll("[data-other]")].map((o) => o.dataset.other), fileRules: [...file.querySelectorAll("[data-list=mine] [data-rule]")].map((r) => r.dataset.rule + ":" + r.dataset.lock), fileMade: file.querySelector(".seo-made").textContent, fileEdit: file.querySelectorAll(".redirects-actions").length, fileAdd: !!file.querySelector(".seo-wide-button") }; })()');
-  await shot('redirects-config', '[data-panel=redirects-config]');
-  await shot('redirects-file', '[data-panel=redirects-file]');
-  await js('document.querySelector("[data-panel=redirects-config] .seo-wide-button").click()');
-  await until('document.querySelector(".redirects-dialog input")');
-  await type('.redirects-dialog .redirects-field:nth-of-type(1) input', '/pricing');
-  await type('.redirects-dialog .redirects-field:nth-of-type(2) input', '/');
-  await motionSettled();
-  await shot('redirects-add', '.redirects-dialog');
-  await js('[...document.querySelectorAll(".redirects-dialog .modal-footer button")].find((b) => b.classList.contains("primary")).click()');
-  const redirectReview = await until('document.querySelector(".redirects-dialog [data-review]") && document.querySelectorAll(".redirects-dialog .source-lines-added").length');
-  await motionSettled();
-  await shot('redirects-review', '.redirects-dialog');
-  const redirectBorders = await js('[...document.querySelectorAll("[data-redirects-screen] *, .redirects-dialog-body *")].filter((e) => !e.closest("button, input, .dd-trigger, .u-segmented")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  console.log('RESULT ' + JSON.stringify({ folded, narrow, wide, searchSlash, searchPort, searchNone, changedOnly, screen, design, hosting, hoverTip, walk, order, focusTip, spaceReview, review, siteBorders, redirects, redirectReview, redirectBorders }));
+  console.log('RESULT ' + JSON.stringify({ folded, narrow, wide, searchSlash, searchPort, searchNone, changedOnly, screen, design, hosting, hoverTip, walk, order, focusTip, spaceReview, review, siteBorders }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -403,23 +370,6 @@ app.whenReady().then(async () => { try {
       );
       check('the review’s code is highlighted', seen.review && seen.review.highlighted > 0, JSON.stringify(seen.review));
       check('the Site screen draws no border', seen.siteBorders.length === 0, JSON.stringify(seen.siteBorders));
-      check(
-        'the config’s redirects are listed',
-        JSON.stringify(seen.redirects.rules) === JSON.stringify(['/old-home', '/team', '/loop-a/', '/loop-b/']),
-        JSON.stringify(seen.redirects.rules),
-      );
-      check('it says they are forwarding pages', seen.redirects.configChips.includes('Forwarding pages'), seen.redirects.configChips);
-      check('a loop is flagged on its rule', seen.redirects.problems.includes('Loop'), seen.redirects.problems);
-      check('vercel.json’s rules are shown beside them', seen.redirects.others.includes('vercel'), JSON.stringify(seen.redirects.others));
-      check(
-        'a _redirects list keeps rules it cannot edit, marked',
-        JSON.stringify(seen.redirects.fileRules) === JSON.stringify(['/old-pricing:', '/docs/*:', '/fr/*:conditions']),
-        JSON.stringify(seen.redirects.fileRules),
-      );
-      check('it says where the list is kept', seen.redirects.fileMade.includes('public/_redirects'), seen.redirects.fileMade);
-      check('a designer without Code may still edit _redirects', seen.redirects.fileAdd && seen.redirects.fileEdit === 2, JSON.stringify(seen.redirects));
-      check('adding a redirect reviews the change first', Boolean(seen.redirectReview), String(seen.redirectReview));
-      check('the Redirects screen draws no border', seen.redirectBorders.length === 0, JSON.stringify(seen.redirectBorders));
     }
   }
   if (failures.length > 0) {
