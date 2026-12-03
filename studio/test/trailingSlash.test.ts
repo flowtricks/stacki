@@ -116,7 +116,10 @@ test('Studio API bypasses site slash policy without changing page routing', { ti
         }
       } finally {
         await server.stop();
-        await rm(root, { recursive: true, force: true });
+        // Vite's dependency optimizer can still be renaming its node_modules/.vite/deps_temp_* folder for a moment
+        // after the server stops, so a single removal can meet a folder that was refilled (ENOTEMPTY, seen in the
+        // local gate). Node's own bounded retry for exactly those codes covers it: 10 tries, 50 ms apart.
+        await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
       }
     });
   }
