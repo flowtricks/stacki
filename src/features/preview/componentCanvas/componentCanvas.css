@@ -194,7 +194,9 @@
   border-radius: 6px;
   background: var(--bg-input);
 }
-.component-canvas-color input.u-input {
+/* The value inside it (the Style panel's variable editor, a black inset field of its own) takes the field's fill. */
+.component-canvas-panel .component-canvas-color input.u-input,
+.component-canvas-panel .component-canvas-color .embed-editor_varconnect .embed-editor_varconnect-editor {
   background: transparent;
 }
 .component-canvas-length > :first-child {
