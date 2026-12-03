@@ -226,6 +226,7 @@ export const messages = {
   'packages.job.remove': 'Menghapus {name}',
   'packages.job.undo': 'Membatalkan perubahan pada {name}',
   'packages.job.update': 'Memperbarui {name}',
+  'packages.job.updateMany': { other: 'Memperbarui {count} paket' },
   'packages.jobFinished': '{subject}: selesai',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'Yang dicantumkan package.json, yang terpasang, dan kegunaan masing-masing. Tidak ada yang di sini keluar dari komputer Anda.',
@@ -295,6 +296,7 @@ export const messages = {
   'packages.review.stillUsed': 'Masih dipakai',
   'packages.review.stillUsedHelp': 'Menghapus paket yang masih dipakai akan menghentikan build situs, jadi perubahan akan dikembalikan.',
   'packages.review.update': 'Perbarui {name}',
+  'packages.review.updateMany': { other: 'Perbarui {count} paket' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'Situs',
   'packages.section.devDependencies': 'Hanya untuk build',

@@ -8,20 +8,21 @@
 import { assert } from '../../../shared/core/assert';
 import { err, ok } from '../../../shared/core/result';
 import type { PackageManager } from '../../../shared/properties/packageManager';
-import type {
-  Advisory,
-  JobStatus,
-  LatestState,
-  OnlineCheck,
-  PackageDetails,
-  PackageFlag,
-  PackageRow,
-  PackagesChangeRequest,
-  PackagesPlan,
-  PackagesResult,
-  PackagesStartRequest,
-  PackagesState,
-  SearchHit,
+import {
+  changeNames,
+  type Advisory,
+  type JobStatus,
+  type LatestState,
+  type OnlineCheck,
+  type PackageDetails,
+  type PackageFlag,
+  type PackageRow,
+  type PackagesChangeRequest,
+  type PackagesPlan,
+  type PackagesResult,
+  type PackagesStartRequest,
+  type PackagesState,
+  type SearchHit,
 } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { updateKindOf, versionMeets } from '../../../shared/properties/packages/semver';
@@ -289,7 +290,7 @@ export class PackagesService {
       this.registry.latest(request.name),
       this.registry.search(request.name),
       this.registry.weeklyDownloads(request.name),
-      this.registry.firstPublished(request.name, this.deps.now()),
+      this.registry.packument(request.name, this.deps.now()),
     ]);
     if (!latest.ok) {
       return err({ code: latest.error });
@@ -305,13 +306,16 @@ export class PackagesService {
       maintainers: manifest.maintainers,
       maintainersCount: manifest.maintainersCount,
       published: hit?.version === manifest.version ? hit.published : undefined,
-      firstPublished: created.ok ? created.value : undefined,
+      firstPublished: created.ok ? created.value.created : undefined,
       downloadsWeekly: downloads.ok ? downloads.value : hit?.downloadsWeekly,
       installScripts: manifest.installScripts,
       deprecated: manifest.deprecated,
       integration: manifest.integration,
       nodeRange: manifest.nodeRange,
       peers: manifest.peers,
+      homepage: manifest.homepage,
+      repository: manifest.repository,
+      readme: created.ok ? created.value.readme : undefined,
     });
   }
 
@@ -360,7 +364,9 @@ export class PackagesService {
       if (step === undefined || step.root !== root) {
         return err({ code: 'undo-gone' });
       }
-      const id = this.jobs.start(root, request.direction, step.name, (control) => runRevert(step, request.direction, this.deps, control));
+      const id = this.jobs.start(root, request.direction, { name: step.name, count: step.count }, (control) =>
+        runRevert(step, request.direction, this.deps, control),
+      );
       return id === undefined ? err({ code: 'busy' }) : ok({ id });
     }
     const planned = await this.planFor(root, request.request, caller);
@@ -379,7 +385,10 @@ export class PackagesService {
       packageManagerField: read.manifest.kind === 'read' ? read.manifest.value.packageManager : undefined,
     };
     const change = request.request.change;
-    const id = this.jobs.start(root, change.kind, change.name, (control) =>
+    const names = changeNames(change);
+    const first = names[0];
+    assert(first !== undefined, 'start: a change names a package');
+    const id = this.jobs.start(root, change.kind, { name: first, count: names.length }, (control) =>
       runChange(planned.value.planned, { installer, unsaved, deps: this.deps, undo: this.undo }, control),
     );
     assert(id !== undefined || this.jobs.busy(), 'A start is refused only while another run is out');

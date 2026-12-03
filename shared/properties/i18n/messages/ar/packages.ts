@@ -283,6 +283,14 @@ export const messages = {
   'packages.job.remove': 'جارٍ إزالة {name}',
   'packages.job.undo': 'جارٍ التراجع عن التغيير على {name}',
   'packages.job.update': 'جارٍ تحديث {name}',
+  'packages.job.updateMany': {
+    zero: 'لا حزم للتحديث',
+    one: 'جارٍ تحديث حزمة واحدة',
+    two: 'جارٍ تحديث حزمتين',
+    few: 'جارٍ تحديث {count} حزم',
+    many: 'جارٍ تحديث {count} حزمة',
+    other: 'جارٍ تحديث {count} حزمة',
+  },
   'packages.jobFinished': '{subject}: انتهى',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'ما يسرده package.json، وما هو مثبّت، وفيمَ تُستخدم كل حزمة. لا شيء هنا يغادر حاسوبك.',
@@ -377,6 +385,14 @@ export const messages = {
   'packages.review.stillUsed': 'ما زالت مستخدمة',
   'packages.review.stillUsedHelp': 'تؤدي إزالة حزمة ما زال شيء يستخدمها إلى توقف بناء الموقع، لذلك سيُتراجع عن التغيير.',
   'packages.review.update': 'تحديث {name}',
+  'packages.review.updateMany': {
+    zero: 'لا حزم للتحديث',
+    one: 'تحديث حزمة واحدة',
+    two: 'تحديث حزمتين',
+    few: 'تحديث {count} حزم',
+    many: 'تحديث {count} حزمة',
+    other: 'تحديث {count} حزمة',
+  },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'الموقع',
   'packages.section.devDependencies': 'للبناء فقط',

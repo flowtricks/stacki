@@ -238,6 +238,7 @@ export const messages = {
   'packages.job.remove': 'Removendo {name}',
   'packages.job.undo': 'Desfazendo a alteração em {name}',
   'packages.job.update': 'Atualizando {name}',
+  'packages.job.updateMany': { one: 'Atualizando {count} pacote', other: 'Atualizando {count} pacotes' },
   'packages.jobFinished': '{subject}: concluído',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'O que o package.json lista, o que está instalado e para que cada um é usado. Nada aqui sai do seu computador.',
@@ -307,6 +308,7 @@ export const messages = {
   'packages.review.stillUsed': 'Ainda em uso',
   'packages.review.stillUsedHelp': 'Remover um pacote que ainda é usado faz o site parar de compilar, então a alteração seria revertida.',
   'packages.review.update': 'Atualizar {name}',
+  'packages.review.updateMany': { one: 'Atualizar {count} pacote', other: 'Atualizar {count} pacotes' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'O site',
   'packages.section.devDependencies': 'Só para compilar',

@@ -228,6 +228,7 @@ export const messages = {
   'packages.job.remove': '{name} 제거 중',
   'packages.job.undo': '{name} 변경을 되돌리는 중',
   'packages.job.update': '{name} 업데이트 중',
+  'packages.job.updateMany': { other: '패키지 {count}개 업데이트 중' },
   'packages.jobFinished': '{subject}: 끝남',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'package.json에 적힌 것, 설치된 것, 각각의 용도입니다. 여기 있는 어떤 것도 컴퓨터 밖으로 나가지 않습니다.',
@@ -295,6 +296,7 @@ export const messages = {
   'packages.review.stillUsed': '아직 사용 중',
   'packages.review.stillUsedHelp': '아직 쓰이는 패키지를 제거하면 사이트가 빌드되지 않으므로 변경이 되돌려집니다.',
   'packages.review.update': '{name} 업데이트',
+  'packages.review.updateMany': { other: '패키지 {count}개 업데이트' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': '사이트',
   'packages.section.devDependencies': '빌드 전용',

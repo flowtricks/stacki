@@ -233,6 +233,7 @@ export const messages = {
   'packages.job.remove': 'מסיר את {name}',
   'packages.job.undo': 'מבטל את השינוי ב-{name}',
   'packages.job.update': 'מעדכן את {name}',
+  'packages.job.updateMany': { one: 'מעדכן חבילה {count}', two: 'מעדכן {count} חבילות', other: 'מעדכן {count} חבילות' },
   'packages.jobFinished': '{subject}: הסתיים',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'מה package.json מפרט, מה מותקן ולמה כל חבילה משמשת. שום דבר כאן לא יוצא מהמחשב שלכם.',
@@ -304,6 +305,7 @@ export const messages = {
   'packages.review.stillUsed': 'עדיין בשימוש',
   'packages.review.stillUsedHelp': 'הסרת חבילה שמשהו עדיין משתמש בה מפסיקה את בניית האתר, ולכן השינוי יוחזר.',
   'packages.review.update': 'עדכון {name}',
+  'packages.review.updateMany': { one: 'עדכון חבילה {count}', two: 'עדכון {count} חבילות', other: 'עדכון {count} חבילות' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'האתר',
   'packages.section.devDependencies': 'רק לבנייה',

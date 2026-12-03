@@ -219,6 +219,7 @@ export const messages = {
   'packages.job.remove': '正在移除 {name}',
   'packages.job.undo': '正在復原對 {name} 的變更',
   'packages.job.update': '正在更新 {name}',
+  'packages.job.updateMany': { other: '正在更新 {count} 個套件' },
   'packages.jobFinished': '{subject}：已完成',
   'packages.jobRunning': '{subject}：{phase}',
   'packages.list.help': 'package.json 列出了什麼、安裝了什麼，以及每個套件的用途。這裡的任何內容都不會離開你的電腦。',
@@ -285,6 +286,7 @@ export const messages = {
   'packages.review.stillUsed': '仍在使用',
   'packages.review.stillUsedHelp': '移除仍被使用的套件會導致網站無法建置，因此變更會被還原。',
   'packages.review.update': '更新 {name}',
+  'packages.review.updateMany': { other: '更新 {count} 個套件' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': '網站',
   'packages.section.devDependencies': '僅用於建置',

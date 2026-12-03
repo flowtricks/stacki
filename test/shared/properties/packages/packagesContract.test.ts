@@ -14,6 +14,7 @@ import {
   parsePackagesSearchRequest,
   parsePackagesStartRequest,
 } from '#dist/shared/properties/packages/packagesContract.js';
+import { PACKAGES_LIMITS } from '#dist/shared/properties/packages/packagesLimits.js';
 import { parseJobStatus, parsePackagesPlan, parsePackagesResult, parseSearchHits, parseUseFile } from '#dist/shared/properties/packages/packagesReplies.js';
 import { parseAdvisories, parseLatestManifest, parseSearchPage, parseWeeklyDownloads } from '#dist/shared/properties/packages/registryReplies.js';
 
@@ -122,12 +123,13 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
   };
   assert.equal(parsePackagesPlan(plan).command, plan.command);
   assert.throws(() => parsePackagesPlan({ ...plan, files: [{ ...plan.files[0], file: '../etc/passwd' }] }));
-  assert.throws(() => parsePackagesPlan({ ...plan, targets: Array.from({ length: 7 }, () => 'a') }));
+  assert.throws(() => parsePackagesPlan({ ...plan, targets: Array.from({ length: PACKAGES_LIMITS.updateNamesMax + 1 }, () => 'a') }));
   assert.throws(() => parsePackagesPlan({ ...plan, integration: 'maybe' }));
   const status = parseJobStatus({
     job: {
       id: 'j1',
       kind: 'update',
+      count: 1,
       name: 'astro',
       state: 'finished',
       startedAt: 5,

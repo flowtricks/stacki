@@ -233,6 +233,7 @@ export const messages = {
   'packages.job.remove': '{name} を削除中',
   'packages.job.undo': '{name} の変更を元に戻し中',
   'packages.job.update': '{name} を更新中',
+  'packages.job.updateMany': { other: '{count} 個のパッケージを更新中' },
   'packages.jobFinished': '{subject}: 終了',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help':
@@ -302,6 +303,7 @@ export const messages = {
   'packages.review.stillUsed': 'まだ使用中',
   'packages.review.stillUsedHelp': '何かがまだ使っているパッケージを削除するとサイトをビルドできなくなるため、変更は元に戻されます。',
   'packages.review.update': '{name} を更新',
+  'packages.review.updateMany': { other: '{count} 個のパッケージを更新' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'サイト',
   'packages.section.devDependencies': 'ビルド専用',

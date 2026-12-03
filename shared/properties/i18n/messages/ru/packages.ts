@@ -270,6 +270,12 @@ export const messages = {
   'packages.job.remove': 'Удаляем {name}',
   'packages.job.undo': 'Отменяем изменение для {name}',
   'packages.job.update': 'Обновляем {name}',
+  'packages.job.updateMany': {
+    one: 'Обновление {count} пакета',
+    few: 'Обновление {count} пакетов',
+    many: 'Обновление {count} пакетов',
+    other: 'Обновление {count} пакетов',
+  },
   'packages.jobFinished': '{subject}: завершено',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'Что перечислено в package.json, что установлено и для чего используется каждый пакет. Ничего из этого не покидает ваш компьютер.',
@@ -349,6 +355,12 @@ export const messages = {
   'packages.review.stillUsed': 'Всё ещё используется',
   'packages.review.stillUsedHelp': 'Если удалить пакет, который ещё используется, сайт перестанет собираться, и изменение будет отменено.',
   'packages.review.update': 'Обновить {name}',
+  'packages.review.updateMany': {
+    one: 'Обновить {count} пакет',
+    few: 'Обновить {count} пакета',
+    many: 'Обновить {count} пакетов',
+    other: 'Обновить {count} пакета',
+  },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'Сайт',
   'packages.section.devDependencies': 'Только для сборки',

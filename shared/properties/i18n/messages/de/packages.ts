@@ -238,6 +238,7 @@ export const messages = {
   'packages.job.remove': '{name} wird entfernt',
   'packages.job.undo': 'Änderung an {name} wird rückgängig gemacht',
   'packages.job.update': '{name} wird aktualisiert',
+  'packages.job.updateMany': { one: '{count} Paket wird aktualisiert', other: '{count} Pakete werden aktualisiert' },
   'packages.jobFinished': '{subject}: abgeschlossen',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'Was package.json auflistet, was installiert ist und wofür jedes Paket dient. Nichts davon verlässt deinen Computer.',
@@ -308,6 +309,7 @@ export const messages = {
   'packages.review.stillUsedHelp':
     'Entfernst du ein Paket, das noch verwendet wird, lässt sich die Website nicht mehr bauen, und die Änderung würde zurückgesetzt.',
   'packages.review.update': '{name} aktualisieren',
+  'packages.review.updateMany': { one: '{count} Paket aktualisieren', other: '{count} Pakete aktualisieren' },
   'packages.running': '{subject} …',
   'packages.section.dependencies': 'Die Website',
   'packages.section.devDependencies': 'Nur zum Bauen',

@@ -234,6 +234,7 @@ export const messages = {
   'packages.job.remove': '{name} हटा रहा है',
   'packages.job.undo': '{name} का बदलाव पूर्ववत कर रहा है',
   'packages.job.update': '{name} अपडेट कर रहा है',
+  'packages.job.updateMany': { one: '{count} पैकेज अपडेट हो रहा है', other: '{count} पैकेज अपडेट हो रहे हैं' },
   'packages.jobFinished': '{subject}: पूरा हुआ',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'package.json में क्या सूचीबद्ध है, क्या इंस्टॉल है और हर एक किस काम आता है। यहाँ से कुछ भी आपके कंप्यूटर से बाहर नहीं जाता।',
@@ -303,6 +304,7 @@ export const messages = {
   'packages.review.stillUsed': 'अब भी इस्तेमाल में',
   'packages.review.stillUsedHelp': 'जिस पैकेज को कोई अब भी इस्तेमाल करता है उसे हटाने से साइट बनना बंद हो जाती है, इसलिए बदलाव वापस रख दिया जाएगा।',
   'packages.review.update': '{name} अपडेट करें',
+  'packages.review.updateMany': { one: '{count} पैकेज अपडेट करें', other: '{count} पैकेज अपडेट करें' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'साइट',
   'packages.section.devDependencies': 'सिर्फ़ बनाने के लिए',

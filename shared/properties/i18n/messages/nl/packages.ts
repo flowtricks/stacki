@@ -235,6 +235,7 @@ export const messages = {
   'packages.job.remove': '{name} verwijderen',
   'packages.job.undo': 'De wijziging van {name} ongedaan maken',
   'packages.job.update': '{name} bijwerken',
+  'packages.job.updateMany': { one: '{count} pakket bijwerken', other: '{count} pakketten bijwerken' },
   'packages.jobFinished': '{subject}: klaar',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'Wat package.json vermeldt, wat is geïnstalleerd en waarvoor elk pakket wordt gebruikt. Niets hiervan verlaat je computer.',
@@ -303,6 +304,7 @@ export const messages = {
   'packages.review.stillUsed': 'Nog in gebruik',
   'packages.review.stillUsedHelp': 'Een pakket verwijderen dat nog wordt gebruikt, stopt het bouwen van de site, dus de wijziging zou worden teruggezet.',
   'packages.review.update': '{name} bijwerken',
+  'packages.review.updateMany': { one: '{count} pakket bijwerken', other: '{count} pakketten bijwerken' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'De site',
   'packages.section.devDependencies': 'Alleen bouwen',

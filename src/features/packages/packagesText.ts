@@ -92,6 +92,7 @@ export const PHASE_KEYS: Readonly<Record<JobPhase, MessageKey>> = {
 export const JOB_KEYS: Readonly<Record<JobKind, MessageKey>> = {
   add: 'packages.job.add',
   update: 'packages.job.update',
+  'update-many': 'packages.job.updateMany',
   remove: 'packages.job.remove',
   undo: 'packages.job.undo',
   redo: 'packages.job.redo',

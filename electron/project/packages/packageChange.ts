@@ -9,8 +9,16 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { err, ok, type Result } from '../../../shared/core/result';
+import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { knownIntegration } from '../../../shared/properties/packages/packageGlossary';
-import type { PackageChange, PackagesError, PackagesPlan, PackageSection, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
+import type {
+  PackageChange,
+  PackagesError,
+  PackagesPlan,
+  PackageSection,
+  PackageUpdate,
+  ScriptsChoice,
+} from '../../../shared/properties/packages/packagesContract';
 import { parseVersion, updateKindOf } from '../../../shared/properties/packages/semver';
 import { previewOf, type ChangePreview } from '../../../shared/properties/siteSettings/changePreview';
 import { addIntegration, quoted, styleOf } from '../astroConfig/configEdit';
@@ -18,12 +26,13 @@ import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import type { TextChange } from '../changeSteps/textSteps';
 import { predictedManifest } from './manifestPreview';
 import { commandText, installTarget, type ManagerAction } from './packageCommands';
-import { commandFor } from './packageInstaller';
+import { commandFor, type InstallerContext } from './packageInstaller';
 import type { ProjectRead } from './projectPackages';
 
 export interface PlannedChange {
   readonly plan: PackagesPlan;
-  readonly action: ManagerAction;
+  /** The manager's commands, in order: one, or for "Update all" one per package.json section and version style. */
+  readonly actions: readonly ManagerAction[];
   /** astro.config's change, written after the install, when an integration is switched on. */
   readonly config: TextChange | undefined;
   readonly scripts: ScriptsChoice;
@@ -72,6 +81,52 @@ function configChange(
   return { kind: 'added', config: { file: config.configFile, before: config.configText, after: written }, snippet: undefined };
 }
 
+/** One "Update all" command: the packages that share a package.json section and a version style. */
+interface UpdateBatch {
+  readonly section: PackageSection;
+  readonly exact: boolean;
+  readonly updates: readonly PackageUpdate[];
+}
+
+/**
+ * Splits "Update all" into commands: npm writes every package of one command into one section with one version
+ * style, so a dev dependency or an exact version goes in a command of its own. Refused when any package cannot be
+ * updated (not listed, not from the public registry, or already at that version).
+ */
+function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): readonly UpdateBatch[] | undefined {
+  assert(updates.length >= 2, 'Update all names at least two packages');
+  const batches = new Map<string, { readonly section: PackageSection; readonly exact: boolean; readonly updates: PackageUpdate[] }>();
+  for (const update of updates) {
+    const listed = sectionOf(read, update.name);
+    const row = read.rows.find((each) => each.name === update.name);
+    if (listed === undefined || row === undefined || row.source !== 'registry' || row.installed === update.version) {
+      return undefined;
+    }
+    const exact = parseVersion(row.wanted) !== undefined;
+    const key = `${listed}:${String(exact)}`;
+    const batch = batches.get(key) ?? { section: listed, exact, updates: [] };
+    batch.updates.push(update);
+    batches.set(key, batch);
+  }
+  const result = [...batches.values()];
+  assert(result.reduce((total, batch) => total + batch.updates.length, 0) === updates.length, 'Every update is in one command');
+  return result;
+}
+
+/** package.json after every update of "Update all", one at a time, as npm writes each. */
+function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[]): string | undefined {
+  let current: string | undefined = text;
+  for (const batch of batches) {
+    for (const update of batch.updates) {
+      current =
+        current === undefined
+          ? undefined
+          : predictedManifest(current, { kind: 'update', ...update }, { section: batch.section, exact: batch.exact, extras: [] });
+    }
+  }
+  return current;
+}
+
 /** Plans `change` against what was read; an error when it cannot be made at all. */
 export async function planChange(
   read: ProjectRead,
@@ -83,6 +138,9 @@ export async function planChange(
     return err({ code: 'blocked' });
   }
   const { change } = request;
+  if (change.kind === 'update-many') {
+    return planUpdates(read, { change, scripts: request.scripts }, context);
+  }
   const listed = sectionOf(read, change.name);
   const row = read.rows.find((each) => each.name === change.name);
   let action: ManagerAction;
@@ -136,18 +194,7 @@ export async function planChange(
       return exhaustive;
     }
   }
-  const command = commandFor(
-    {
-      root: read.root,
-      manager: read.manager.manager,
-      run: () => Promise.resolve(''),
-      onLog: () => undefined,
-      ...(context.homePath === undefined ? {} : { homePath: context.homePath }),
-      packageManagerField: context.packageManagerField,
-    },
-    action,
-    request.scripts,
-  );
+  const command = commandFor(planningContext(read, context), action, request.scripts);
   const files: ChangePreview[] = [];
   const before = read.manifestText;
   const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, exact, extras });
@@ -167,10 +214,81 @@ export async function planChange(
     major,
     integration: integration.kind,
     snippet: integration.snippet,
-    savePoint: context.unsaved === undefined ? ('no-history' as const) : context.unsaved ? ('will-save' as const) : ('clean' as const),
+    savePoint: savePointOf(context),
     uses: change.kind === 'remove' && row !== undefined ? row.uses : [],
     useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles.map((file) => file.path) : [],
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, action, config: integration.config, scripts: request.scripts });
+  return ok({ plan, actions: [action], config: integration.config, scripts: request.scripts });
+}
+
+interface PlanContext {
+  readonly unsaved: boolean | undefined;
+  readonly homePath: string | undefined;
+  readonly packageManagerField: string | undefined;
+}
+
+/** What commandFor needs to write a command for the review; nothing runs through it. */
+function planningContext(read: ProjectRead, context: PlanContext): InstallerContext {
+  return {
+    root: read.root,
+    manager: read.manager.manager,
+    run: () => Promise.resolve(''),
+    onLog: () => undefined,
+    ...(context.homePath === undefined ? {} : { homePath: context.homePath }),
+    packageManagerField: context.packageManagerField,
+  };
+}
+
+function savePointOf(context: PlanContext): PackagesPlan['savePoint'] {
+  if (context.unsaved === undefined) {
+    return 'no-history';
+  }
+  return context.unsaved ? 'will-save' : 'clean';
+}
+
+/** Plans "Update all": its commands, package.json after every update, and whether any is a major version. */
+function planUpdates(
+  read: ProjectRead,
+  request: { readonly change: Extract<PackageChange, { readonly kind: 'update-many' }>; readonly scripts: ScriptsChoice },
+  context: PlanContext,
+): Result<PlannedChange, PackagesError> {
+  const batches = updateBatches(read, request.change.updates);
+  if (batches === undefined) {
+    return err({ code: 'invalid' });
+  }
+  // One command per batch, split so no command line names more than updateCommandNamesMax packages.
+  const actions: ManagerAction[] = batches.flatMap((batch) => {
+    const targets = batch.updates.map((update) => installTarget(update.name, update.version));
+    const chunks = Math.ceil(targets.length / PACKAGES_LIMITS.updateCommandNamesMax);
+    return Array.from({ length: chunks }, (_, index): ManagerAction => ({
+      kind: 'add',
+      targets: targets.slice(index * PACKAGES_LIMITS.updateCommandNamesMax, (index + 1) * PACKAGES_LIMITS.updateCommandNamesMax),
+      section: batch.section,
+      exact: batch.exact,
+    }));
+  });
+  const commands = actions.map((action) => commandText(commandFor(planningContext(read, context), action, request.scripts)));
+  const before = read.manifestText;
+  const predicted = before === undefined ? undefined : predictedAfterUpdates(before, batches);
+  const files: ChangePreview[] = before !== undefined && predicted !== undefined && predicted !== before ? [previewOf('package.json', before, predicted)] : [];
+  const major = request.change.updates.some((update) => {
+    const installed = read.rows.find((row) => row.name === update.name)?.installed;
+    return installed !== undefined && updateKindOf(installed, update.version) === 'major';
+  });
+  const shown = {
+    change: request.change,
+    targets: actions.flatMap((action) => (action.kind === 'add' ? action.targets : [])),
+    command: commands.join('\n'),
+    files,
+    major,
+    integration: 'none' as const,
+    snippet: undefined,
+    savePoint: savePointOf(context),
+    uses: [],
+    useFiles: [],
+  };
+  assert(shown.targets.length === request.change.updates.length, 'planUpdates: one target per update');
+  const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
+  return ok({ plan, actions, config: undefined, scripts: request.scripts });
 }

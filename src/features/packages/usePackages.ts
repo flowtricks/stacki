@@ -40,7 +40,7 @@ export interface PackagesScreen {
 }
 
 function announce(translate: Translator, job: Extract<PackageJob, { readonly state: 'finished' }>, outcome: JobOutcome): void {
-  const subject = translate(JOB_KEYS[job.kind], { name: job.name });
+  const subject = translate(JOB_KEYS[job.kind], { name: job.name, count: job.count });
   switch (outcome.kind) {
     case 'kept':
       reportActionToast(translate('packages.done.kept', { subject }), 'success', []);
@@ -142,10 +142,14 @@ export function usePackages(host: PackagesHost): PackagesScreen {
       }
       if (current.state === 'running') {
         if (toast.current === undefined) {
-          toast.current = reportActionToast(translate('packages.running', { subject: translate(JOB_KEYS[current.kind], { name: current.name }) }), 'info', [
-            { label: translate('packages.cancel'), run: () => hostRef.current.cancel().then(() => undefined) },
-            { label: translate('packages.output.show'), run: () => setOutputOpen(true) },
-          ]);
+          toast.current = reportActionToast(
+            translate('packages.running', { subject: translate(JOB_KEYS[current.kind], { name: current.name, count: current.count }) }),
+            'info',
+            [
+              { label: translate('packages.cancel'), run: () => hostRef.current.cancel().then(() => undefined) },
+              { label: translate('packages.output.show'), run: () => setOutputOpen(true) },
+            ],
+          );
         }
         setTimeout(() => void step(pollDepth + 1), FOLLOW_LIMITS.pollMs);
         return;

@@ -219,6 +219,7 @@ export const messages = {
   'packages.job.remove': '正在移除 {name}',
   'packages.job.undo': '正在撤销对 {name} 的更改',
   'packages.job.update': '正在更新 {name}',
+  'packages.job.updateMany': { other: '正在更新 {count} 个软件包' },
   'packages.jobFinished': '{subject}：已完成',
   'packages.jobRunning': '{subject}：{phase}',
   'packages.list.help': 'package.json 列出了什么、安装了什么，以及每个软件包的用途。这里的任何内容都不会离开你的电脑。',
@@ -285,6 +286,7 @@ export const messages = {
   'packages.review.stillUsed': '仍在使用',
   'packages.review.stillUsedHelp': '移除仍被使用的软件包会导致网站无法构建，因此更改会被还原。',
   'packages.review.update': '更新 {name}',
+  'packages.review.updateMany': { other: '更新 {count} 个软件包' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': '网站',
   'packages.section.devDependencies': '仅用于构建',

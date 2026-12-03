@@ -6,6 +6,7 @@
 import { createRoot } from 'react-dom/client';
 import PackagesScreen from '../../src/features/packages/PackagesScreen';
 import type { PackagesHost } from '../../src/lib/packagesHost';
+import { changeNames } from '../../shared/properties/packages/packagesContract';
 import { parsePackageDetails, parsePackagesPlan, parsePackagesState, parseSearchHits } from '../../shared/properties/packages/packagesReplies';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
 
@@ -62,7 +63,7 @@ function host(state: unknown, options: { readonly look: boolean }): PackagesHost
       return Promise.resolve({ ok: true, value: details });
     },
     plan: (request) => {
-      asked.push(`plan:${request.change.kind}:${request.change.name}:${request.scripts}`);
+      asked.push(`plan:${request.change.kind}:${changeNames(request.change).join(',')}:${request.scripts}`);
       return Promise.resolve({ ok: true, value: plan });
     },
     start: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),

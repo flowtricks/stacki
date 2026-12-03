@@ -236,6 +236,7 @@ export const messages = {
   'packages.job.remove': '{name} kaldırılıyor',
   'packages.job.undo': '{name} için değişiklik geri alınıyor',
   'packages.job.update': '{name} güncelleniyor',
+  'packages.job.updateMany': { one: '{count} paket güncelleniyor', other: '{count} paket güncelleniyor' },
   'packages.jobFinished': '{subject}: bitti',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'package.json’ın listelediği, kurulu olan ve her birinin ne için kullanıldığı. Burada hiçbir şey bilgisayarınızdan çıkmaz.',
@@ -304,6 +305,7 @@ export const messages = {
   'packages.review.stillUsed': 'Hâlâ kullanılıyor',
   'packages.review.stillUsedHelp': 'Hâlâ kullanılan bir paketi kaldırmak sitenin derlenmesini durdurur, bu yüzden değişiklik geri alınır.',
   'packages.review.update': '{name} güncelle',
+  'packages.review.updateMany': { one: '{count} paketi güncelle', other: '{count} paketi güncelle' },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'Site',
   'packages.section.devDependencies': 'Yalnızca derleme',

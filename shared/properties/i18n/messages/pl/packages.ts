@@ -270,6 +270,12 @@ export const messages = {
   'packages.job.remove': 'Usuwanie {name}',
   'packages.job.undo': 'Cofanie zmiany {name}',
   'packages.job.update': 'Aktualizowanie {name}',
+  'packages.job.updateMany': {
+    one: 'Aktualizowanie {count} pakietu',
+    few: 'Aktualizowanie {count} pakietów',
+    many: 'Aktualizowanie {count} pakietów',
+    other: 'Aktualizowanie {count} pakietów',
+  },
   'packages.jobFinished': '{subject}: zakończono',
   'packages.jobRunning': '{subject}: {phase}', // same
   'packages.list.help': 'Co wymienia package.json, co jest zainstalowane i do czego służy każdy pakiet. Nic stąd nie opuszcza Twojego komputera.',
@@ -354,6 +360,12 @@ export const messages = {
   'packages.review.stillUsed': 'Nadal używany',
   'packages.review.stillUsedHelp': 'Usunięcie pakietu, którego coś jeszcze używa, zatrzymuje budowanie witryny, więc zmiana zostałaby cofnięta.',
   'packages.review.update': 'Zaktualizuj {name}',
+  'packages.review.updateMany': {
+    one: 'Zaktualizuj {count} pakiet',
+    few: 'Zaktualizuj {count} pakiety',
+    many: 'Zaktualizuj {count} pakietów',
+    other: 'Zaktualizuj {count} pakietów',
+  },
   'packages.running': '{subject}…', // same
   'packages.section.dependencies': 'Witryna',
   'packages.section.devDependencies': 'Tylko budowanie',

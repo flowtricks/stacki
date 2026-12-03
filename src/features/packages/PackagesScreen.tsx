@@ -118,7 +118,7 @@ function JobBar({ screen }: { readonly screen: Screen }) {
   if (job === undefined) {
     return undefined;
   }
-  const subject = translate(JOB_KEYS[job.kind], { name: job.name });
+  const subject = translate(JOB_KEYS[job.kind], { name: job.name, count: job.count });
   const running = job.state === 'running';
   return (
     <div className="packages-job" data-job={job.state} aria-live="polite">
