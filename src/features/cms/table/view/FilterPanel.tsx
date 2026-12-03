@@ -132,7 +132,7 @@ function ConditionEditor(props: {
       <button
         type="button"
         className="ghost cms-grid-icon-button"
-        title={translate('cmsGrid.remove')}
+        data-tip={translate('cmsGrid.remove')}
         aria-label={translate('cmsGrid.remove')}
         onClick={props.onRemove}
       >

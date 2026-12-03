@@ -16,12 +16,20 @@
   flex-direction: column;
 }
 
+/* The fill of a cell being typed into, here and in the long-text box (which is drawn on the body, outside the view). */
+.cms-table-view,
+.cms-grid-panel {
+  --cms-cell-editor-fill: color-mix(in srgb, var(--bg-panel), #fff 8%);
+}
+
 .cms-table-view {
   --cms-table-fill: var(--bg-panel);
   --cms-table-fill-odd: color-mix(in srgb, var(--bg-panel), #fff 2.5%);
   --cms-table-fill-head: color-mix(in srgb, var(--bg-panel), #fff 5%);
   --cms-table-fill-pinned: color-mix(in srgb, var(--bg-panel), #fff 3.5%);
   --cms-table-chosen: color-mix(in srgb, var(--accent) 18%, transparent);
+  /* A row under the pointer: a lighter wash over whatever fill it has, pinned cells included. */
+  --cms-table-hover: rgba(255, 255, 255, 0.035);
   --cms-table-lead: 36px;
   /* Where pinned columns start: after the box column and the notch. Each pinned cell adds its offset inline. */
   --cms-table-pin-start: calc(var(--cms-table-lead) + env(safe-area-inset-left));
@@ -76,14 +84,46 @@
   gap: 6px;
 }
 
+/* The scroller's frame: the box the end shade (below) is drawn in. */
+.cms-table-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+/* Columns lie past the end edge: a shade there says so, as the pinned edge's shadow does at the start. Drawn inside
+   the scrollbar's gutter's start, never over it, and never taking a press. */
+.cms-table-frame::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 18px;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.45));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.cms-table-frame[data-more]::after {
+  opacity: 1;
+}
+[dir='rtl'] .cms-table-frame::after {
+  background: linear-gradient(to left, transparent, rgba(0, 0, 0, 0.45));
+}
+
 /* One scroller for both axes, so the header and the title column stay pinned
-   to it and a touch scroll glides either way. */
+   to it and a touch scroll glides either way. Sideways it snaps to column starts at the pinned edge
+   (useColumnSnap.ts), so no column rests half under the pinned ones. */
 .cms-table-scroller {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: var(--cms-table-snap-start, 0px);
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
@@ -95,6 +135,8 @@
   display: flex;
   width: max-content;
   min-width: 100%;
+  /* Room after the last column so the farthest scroll is a column start too (useColumnSnap.ts). */
+  padding-inline-end: var(--cms-table-end-pad, 0px);
   height: var(--cms-table-row);
   background: var(--cms-table-fill);
 }
@@ -103,6 +145,19 @@
 }
 .cms-table-row.is-checked {
   background-image: linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+}
+/* The row under a mouse lights, its pinned cells with it (they carry their own fill). */
+@media (hover: hover) {
+  .cms-table-row[aria-rowindex]:not(.cms-table-head):hover,
+  .cms-table-row[aria-rowindex]:not(.cms-table-head):hover .cms-table-lead,
+  .cms-table-row[aria-rowindex]:not(.cms-table-head):hover .cms-table-pinned {
+    background-image: linear-gradient(var(--cms-table-hover), var(--cms-table-hover));
+  }
+  .cms-table-row.is-checked[aria-rowindex]:hover,
+  .cms-table-row.is-checked[aria-rowindex]:hover .cms-table-lead,
+  .cms-table-row.is-checked[aria-rowindex]:hover .cms-table-pinned {
+    background-image: linear-gradient(var(--cms-table-hover), var(--cms-table-hover)), linear-gradient(var(--cms-table-chosen), var(--cms-table-chosen));
+  }
 }
 
 .cms-table-head {
@@ -160,9 +215,13 @@
   font-weight: 500;
   color: var(--text);
 }
-/* A shadow, not a line, at the last pinned column: it shows only while columns pass under it. */
-.cms-table-cell.is-pin-edge {
-  box-shadow: 8px 0 12px -10px rgba(0, 0, 0, 0.6);
+/* A shadow, not a line, at the last pinned column: it shows only while columns pass under it (useColumnSnap.ts
+   marks the frame). The header's scrolling cells are the snap points: a column's start meets the pinned edge. */
+.cms-table-frame[data-scrolled] .cms-table-cell.is-pin-edge {
+  box-shadow: 8px 0 12px -8px rgba(0, 0, 0, 0.7);
+}
+.cms-table-head .cms-table-cell:not(.cms-table-pinned) {
+  scroll-snap-align: start;
 }
 .cms-table-head .cms-table-lead,
 .cms-table-head .cms-table-pinned,
@@ -391,6 +450,19 @@
   padding: 0;
   color: var(--text-faint);
 }
+/* With a mouse the open arrow waits for its row (hovered or holding the active cell), as Airtable's expand button
+   does, so the title column reads as names rather than a column of arrows crowding the next one. A finger cannot
+   hover, so there it always shows (the coarse rules below). */
+@media (hover: hover) {
+  .cms-table-open {
+    opacity: 0;
+  }
+  .cms-table-row:hover .cms-table-open,
+  .cms-table-cell.is-active .cms-table-open,
+  .cms-table-open:focus-visible {
+    opacity: 1;
+  }
+}
 
 .cms-table-chips {
   display: flex;
@@ -485,18 +557,23 @@
   color: var(--amber);
 }
 
-.cms-table-input {
+/* Typing in a cell: the input IS the cell's box, one opaque surface with the focus ring drawn inside its own edge,
+   so the ring and the surface are the same rectangle and no fill of the cell shows around or under it. The text
+   keeps the cell's own inset, so it does not jump when the edit starts. */
+.cms-table-input,
+.cms-table-input:focus {
   position: absolute;
-  inset: 2px;
-  width: calc(100% - 4px);
-  height: calc(100% - 4px);
-  padding: 0 8px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
   border: 0;
-  border-radius: 4px;
-  background: var(--bg);
+  border-radius: 0;
+  background: var(--cms-cell-editor-fill);
   color: var(--text);
   font: inherit;
   outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Header names sort; their edge resizes with a mouse. */
@@ -540,25 +617,45 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Required: an asterisk hugging the name, as the item editor writes it (remoteCms.css), not a red mark a gap away.
+   It sits outside the name so an ellipsis never cuts it off. */
 .cms-table-required {
-  color: var(--red);
+  flex: none;
+  margin-inline-start: -5px;
+  color: inherit;
 }
+/* A column's edge: a bar of the accent colour shows where it is held, a fill not a line around anything. */
 .cms-table-resize {
   flex: none;
   align-self: stretch;
   width: 8px;
   cursor: col-resize;
   touch-action: none;
+  background: linear-gradient(var(--accent), var(--accent)) center / 2px 60% no-repeat;
+  background-size: 0 60%;
+  transition: background-size 0.1s;
 }
-.cms-table-resize:hover {
-  background: var(--bg-active);
+.cms-table-resize:hover,
+.cms-table-resize:active {
+  background-size: 2px 60%;
 }
 
 .cms-table-empty {
   position: sticky;
   inset-inline-start: 0;
+  display: flex;
+  justify-content: center;
   width: 100%;
   padding: 32px 16px;
+}
+/* The table's tip: a cell's full words wrap instead of running off the window. */
+.rail-tooltip.cms-table-tip {
+  z-index: 10001;
+  max-width: min(360px, calc(100vw - 16px));
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* The bar for chosen rows, above the bottom edge and the home indicator. */
@@ -649,6 +746,7 @@
     border-radius: 5px;
   }
   .cms-table-open {
+    opacity: 1;
     width: 44px;
     height: 44px;
     margin-inline-end: -10px;

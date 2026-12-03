@@ -36,6 +36,9 @@ type Props<T extends string> = {
   /** Dim and block interaction while still showing the current value — e.g. a
    *  source toggle on a selector that only the embed can style. */
   disabled?: boolean;
+  /** Where a segment's tooltip goes first: above (default), or below for a control at the top of a pane, where a tip
+   *  above would cover the window's own bar. Either flips when there is no room. */
+  tooltipSide?: 'above' | 'below';
 };
 
 /**
@@ -44,7 +47,16 @@ type Props<T extends string> = {
  * real geometry, so it lands correctly whether segments are equal-width ('fill')
  * or content-width ('hug'). Fills its container width; constrain via `className`.
  */
-export default function SegmentedControl<T extends string>({ options, value, onChange, ariaLabel, className, widthMode = 'fill', disabled = false }: Props<T>) {
+export default function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  className,
+  widthMode = 'fill',
+  disabled = false,
+  tooltipSide = 'above',
+}: Props<T>) {
   // -1 when nothing matches (an unset control) → the indicator hides.
   const selectedIndex = options.findIndex((option) => option.value === value);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,7 +106,11 @@ export default function SegmentedControl<T extends string>({ options, value, onC
         </button>
       ))}
 
-      {activeTooltip && hoveredButton ? <HoverTooltip anchor={hoveredButton}>{activeTooltip}</HoverTooltip> : undefined}
+      {activeTooltip && hoveredButton ? (
+        <HoverTooltip anchor={hoveredButton} side={tooltipSide}>
+          {activeTooltip}
+        </HoverTooltip>
+      ) : undefined}
     </div>
   );
 }
@@ -203,7 +219,7 @@ function useSegmentHover<T extends string>(options: ReadonlyArray<SegmentedOptio
 // any `overflow: hidden` ancestor; re-measures on scroll/resize so it tracks the
 // anchor. Measured hidden first, then revealed, so there's no first-paint jump.
 // Exported for reuse by any control that wants the same rich hover tooltip.
-export function HoverTooltip({ anchor, children }: { anchor: HTMLElement; children: ReactNode }) {
+export function HoverTooltip({ anchor, side = 'above', children }: { anchor: HTMLElement; side?: 'above' | 'below'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({
     position: 'fixed',
@@ -226,10 +242,12 @@ export function HoverTooltip({ anchor, children }: { anchor: HTMLElement; childr
       const centerX = anchorRect.left + anchorRect.width / 2;
       const left = Math.max(margin, Math.min(centerX - width / 2, window.innerWidth - margin - width));
       const fitsAbove = anchorRect.top - gap - height >= margin;
+      const fitsBelow = anchorRect.bottom + gap + height <= window.innerHeight - margin;
+      const goesAbove = side === 'below' ? !fitsBelow && fitsAbove : fitsAbove;
       const below = Math.max(margin, Math.min(anchorRect.bottom + gap, window.innerHeight - margin - height));
-      const top = fitsAbove ? anchorRect.top - gap - height : below;
+      const top = goesAbove ? anchorRect.top - gap - height : below;
       const arrowLeft = Math.max(12, Math.min(centerX - left, width - 12));
-      setArrow({ left: arrowLeft, above: fitsAbove });
+      setArrow({ left: arrowLeft, above: goesAbove });
       setStyle({ position: 'fixed', top, left, visibility: 'visible' });
     };
     place();
@@ -248,7 +266,7 @@ export function HoverTooltip({ anchor, children }: { anchor: HTMLElement; childr
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [anchor]);
+  }, [anchor, side]);
 
   return createPortal(
     <div ref={ref} className={`u-segmented-popup ${arrow.above ? 'is-above' : 'is-below'}`} role="tooltip" style={tooltipStyle(style, arrow.left)}>

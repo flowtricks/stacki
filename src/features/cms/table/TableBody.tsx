@@ -212,7 +212,7 @@ function BodyCell(props: BodyProps & { readonly row: TableRow; readonly column: 
           type="button"
           tabIndex={-1}
           className="ghost cms-table-open"
-          title={translate('cms.table.openItem')}
+          data-tip={translate('cms.table.openItem')}
           aria-label={translate('cms.table.openItemNamed', { title: row.title })}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
