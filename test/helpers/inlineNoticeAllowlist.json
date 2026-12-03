@@ -16,6 +16,11 @@
       "reason": "The Fonts review dialog's own body: what the planned change will do and what to watch for, read before confirming it, as a confirm dialog states its consequences."
     },
     {
+      "file": "src/features/fonts/card/UsageSection.tsx",
+      "pattern": "className=\"fonts-usage-hint\"",
+      "reason": "The folder that tells two same-named files apart, inside the usage row beside the file name, as a file tab shows it: part of the row, never text that appears under it."
+    },
+    {
       "file": "src/features/git/GitChipView.tsx",
       "pattern": "className=\"rail-tooltip-note\"",
       "reason": "A second sentence inside the Git tab's tooltip (CommitReminderRailTip, shared by Desktop and Studio): tooltip text, never drawn in the panel."
