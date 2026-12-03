@@ -642,14 +642,16 @@ test('recovery leaves a file edited since the crash alone, and Keep as it is for
 
 /**
  * Makes the system refuse to delete any file in `folder`, while files stay readable, and returns the undo. macOS and
- * Linux refuse through the folder's mode. Windows ignores a folder's mode, so there the files and the folder get a
- * deny-Delete entry for Everyone (S-1-1-0); a deny entry outranks the runner's administrator rights.
+ * Linux refuse through the folder's mode. Windows ignores a folder's mode, so there the files get a deny entry for
+ * Everyone (S-1-1-0) on the specific right DE (delete) and the folder one on DC (delete child); a deny entry outranks
+ * the runner's administrator rights. Not the simple right D: icacls maps it to DELETE with SYNCHRONIZE, and every
+ * open asks for SYNCHRONIZE, so the font could no longer be read and the change kept it instead of deleting it.
  */
 function refuseDeletion(folder: string): () => void {
   if (process.platform === 'win32') {
     execFileSync('icacls', [folder, '/deny', '*S-1-1-0:(DC)'], { stdio: 'ignore' });
     for (const name of fs.readdirSync(folder)) {
-      execFileSync('icacls', [path.join(folder, name), '/deny', '*S-1-1-0:(D)'], { stdio: 'ignore' });
+      execFileSync('icacls', [path.join(folder, name), '/deny', '*S-1-1-0:(DE)'], { stdio: 'ignore' });
     }
     return () => execFileSync('icacls', [folder, '/remove:d', '*S-1-1-0', '/T'], { stdio: 'ignore' });
   }
@@ -665,8 +667,11 @@ test('a font file the system will not delete stops the change and nothing is lef
   const before = contents(root);
   const allow = refuseDeletion(folder);
   try {
-    // The system really refuses, or this test proves nothing.
+    // The system really refuses deletion and still lets the files be read, or this test proves nothing: a font that
+    // cannot be read is kept by the plan, never deleted, and the change would succeed.
     assert.throws(() => fs.rmSync(path.join(folder, 'refusal-probe.txt')), /EPERM|EACCES/);
+    assert.equal(fs.readFileSync(path.join(folder, 'refusal-probe.txt'), 'utf8'), 'probe\n', 'the probe stays readable');
+    assert.ok(fs.readFileSync(path.join(folder, 'inter-400.woff2')).length > 0, 'the font stays readable');
     assert.equal(code(service.change(root, { kind: 'remove', revision: state.revision, cssVariable: '--font-inter', deleteFiles: true }, ALL)), 'filesystem');
   } finally {
     allow();
