@@ -225,6 +225,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'This field takes on or off',
   'props.dataPicker.accepts.image': 'This field takes an image',
   'props.dataPicker.accepts.list': 'This field takes a list',
+  'props.dataPicker.accepts.media': 'This field takes text or an image',
   'props.dataPicker.accepts.number': 'This field takes a number',
   'props.dataPicker.accepts.object': 'This field takes a group of fields',
   'props.dataPicker.accepts.text': 'This field takes text',

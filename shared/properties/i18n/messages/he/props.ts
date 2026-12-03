@@ -224,6 +224,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'השדה הזה מקבל הפעלה או כיבוי',
   'props.dataPicker.accepts.image': 'השדה הזה מקבל תמונה',
   'props.dataPicker.accepts.list': 'השדה הזה מקבל רשימה',
+  'props.dataPicker.accepts.media': 'השדה הזה מקבל טקסט או תמונה',
   'props.dataPicker.accepts.number': 'השדה הזה מקבל מספר',
   'props.dataPicker.accepts.object': 'השדה הזה מקבל קבוצת שדות',
   'props.dataPicker.accepts.text': 'השדה הזה מקבל טקסט',

@@ -19,7 +19,9 @@ import { LIMITS } from '../../../shared/core/limits';
 import { BINDING_ACCEPTS, type BindingAccepts } from '../../../shared/properties/bindingAccepts';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
 import type { PropField } from '../../../shared/properties/propSchema';
-import { mediaWord } from '../../editor/fieldNames';
+import { MEDIA_WORDS, mediaWord } from '../../editor/fieldNames';
+import { kindOfFormat, type StringFieldKind } from '../../editor/itemFields';
+import { PROP_TAG_LIMITS, readPropTags } from '../../../shared/properties/propTags';
 import { chipValueOfNode, type ChipNodeShape } from '../../ui/chipKind/chipScope';
 
 /**
@@ -30,6 +32,7 @@ export type RowFit = 'pick' | 'reach' | 'blocked';
 
 /** A row of the picker's tree, as far as fitting reads it. */
 export interface AcceptNode extends ChipNodeShape {
+  readonly path: string;
   readonly key: string;
   readonly children?: readonly AcceptNode[] | undefined;
   readonly lazy?: boolean | undefined;
@@ -43,9 +46,10 @@ const NO_FITS: RowFits = new Map();
 /**
  * Every row of `tree` with how it fits a field taking `accepts`. Undefined
  * `accepts` (a field that takes anything) answers an empty map: every row is
- * picked as it was.
+ * picked as it was. The row at `current`, the value the field holds now, is
+ * never dimmed: the field already takes it, whatever its kind is read as.
  */
-export function rowFitsOf(tree: readonly AcceptNode[], accepts: BindingAccepts | undefined): RowFits {
+export function rowFitsOf(tree: readonly AcceptNode[], accepts: BindingAccepts | undefined, current?: string): RowFits {
   assert(tree.length <= LIMITS.treeNodesMax, 'rowFitsOf: the roots are bounded');
   if (accepts === undefined) {
     return NO_FITS;
@@ -57,14 +61,16 @@ export function rowFitsOf(tree: readonly AcceptNode[], accepts: BindingAccepts |
   for (let index = order.length - 1; index >= 0; index--) {
     const node = order[index];
     assert(node !== undefined, 'rowFitsOf: a visited row');
-    fits.set(node, fitOfRow(node, accepts, fits));
+    fits.set(node, node.path === current ? 'pick' : fitOfRow(node, accepts, fits));
   }
   assert(fits.size <= order.length, 'rowFitsOf: one fit per row at most');
   return fits;
 }
 
 /** The kind of value a field takes, from its prop's declared type and name; undefined when it takes anything or the type does not say. */
-export function acceptsOfField(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'>): BindingAccepts | undefined {
+export function acceptsOfField(
+  field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly doc?: string | undefined },
+): BindingAccepts | undefined {
   assert(field.name.length <= LIMITS.attrCharsMax, 'acceptsOfField: a field name is bounded');
   const accepts = acceptsOfType(field);
   assert(accepts === undefined || BINDING_ACCEPTS.includes(accepts), 'acceptsOfField: a known kind or none');
@@ -86,6 +92,8 @@ export function acceptsReasonKey(accepts: BindingAccepts): MessageKey {
       return 'props.dataPicker.accepts.object';
     case 'image':
       return 'props.dataPicker.accepts.image';
+    case 'media':
+      return 'props.dataPicker.accepts.media';
     default: {
       const exhaustive: never = accepts;
       return exhaustive;
@@ -93,15 +101,16 @@ export function acceptsReasonKey(accepts: BindingAccepts): MessageKey {
   }
 }
 
-// The media words that name a picture. `src`, `icon`, `video` and `audio` are
-// left out: a `src` may be a video's, and an icon is as often a name as a picture.
+// The media words that name a picture. `src`, `icon`, `video` and `audio` take
+// text or an image instead: a `src` may be a video's address or an imported
+// picture, and an icon is as often a name as a picture.
 const IMAGE_WORDS: ReadonlySet<string> = new Set(['image', 'poster', 'logo', 'avatar', 'thumb', 'thumbnail', 'photo', 'banner', 'cover']);
 
-function acceptsOfType(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'>): BindingAccepts | undefined {
+function acceptsOfType(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly doc?: string | undefined }): BindingAccepts | undefined {
   const image = IMAGE_WORDS.has(mediaWord(field.name));
   switch (field.type) {
     case 'string':
-      return image ? 'image' : 'text';
+      return acceptsOfString(field.name, formatOf(field.doc));
     case 'other':
       // A value typed only in code: an image's ImageMetadata when the name says so, anything otherwise.
       if (field.codeKind === undefined) {
@@ -121,6 +130,47 @@ function acceptsOfType(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'nu
     default:
       return undefined;
   }
+}
+
+// A string field: its `@format` (a list item's Text/Image choice) first, then its name.
+function acceptsOfString(name: string, format: StringFieldKind | undefined): BindingAccepts {
+  const word = mediaWord(name);
+  switch (format) {
+    case 'image':
+      return 'image';
+    case undefined:
+      if (IMAGE_WORDS.has(word)) {
+        return 'image';
+      }
+      return MEDIA_WORDS.has(word) ? 'media' : 'text';
+    case 'text':
+    case 'longText':
+    case 'richText':
+    case 'video':
+    case 'file':
+    case 'link':
+    case 'email':
+    case 'phone':
+    case 'color':
+    case 'date':
+      // Text mode, or a video or file address: a media name still takes an imported picture.
+      return MEDIA_WORDS.has(word) ? 'media' : 'text';
+    default: {
+      const exhaustive: never = format;
+      return exhaustive;
+    }
+  }
+}
+
+// The string kind a field's `@format` tag names, or undefined when it has none.
+function formatOf(documentation: string | undefined): StringFieldKind | undefined {
+  if (documentation === undefined) {
+    return undefined;
+  }
+  if (documentation.length <= PROP_TAG_LIMITS.docCharsMax) {
+    return kindOfFormat(readPropTags(documentation).format);
+  }
+  return undefined;
 }
 
 // A list or a tuple is edited as rows, and either is an array; an object's fields are its own control.
@@ -157,7 +207,7 @@ function fitOfRow(node: AcceptNode, accepts: BindingAccepts, fits: ReadonlyMap<A
   if (kinds === 'unknown') {
     return 'pick';
   }
-  if (kinds.has(accepts)) {
+  if (takes(kinds, accepts)) {
     return 'pick';
   }
   const children = node.children ?? [];
@@ -173,6 +223,14 @@ function fitOfRow(node: AcceptNode, accepts: BindingAccepts, fits: ReadonlyMap<A
     }
   }
   return 'blocked';
+}
+
+// Whether a value of `kinds` is one a field taking `accepts` takes: `media` takes text and images both.
+function takes(kinds: ReadonlySet<BindingAccepts>, accepts: BindingAccepts): boolean {
+  if (accepts === 'media') {
+    return kinds.has('text') || kinds.has('image');
+  }
+  return kinds.has(accepts);
 }
 
 const TEXT: ReadonlySet<BindingAccepts> = new Set(['text']);

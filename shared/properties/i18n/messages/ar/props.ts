@@ -238,6 +238,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'هذا الحقل يقبل التشغيل أو الإيقاف',
   'props.dataPicker.accepts.image': 'هذا الحقل يقبل صورة',
   'props.dataPicker.accepts.list': 'هذا الحقل يقبل قائمة',
+  'props.dataPicker.accepts.media': 'هذا الحقل يقبل نصًا أو صورة',
   'props.dataPicker.accepts.number': 'هذا الحقل يقبل رقمًا',
   'props.dataPicker.accepts.object': 'هذا الحقل يقبل مجموعة حقول',
   'props.dataPicker.accepts.text': 'هذا الحقل يقبل نصًا',

@@ -4,8 +4,8 @@
 // fits is drawn as a way down and a click opens it. The services example: a
 // list field picks `services`, opens `services[0]` to reach its `tags`, and dims
 // `title` and the item's words. Without a kind, nothing is dimmed and every row
-// picks, as before. Enter in the search does not pick a dimmed row the picker
-// was opened on.
+// picks, as before. The row the field holds now is never dimmed, and Enter in
+// the search keeps it.
 // Method: the real DataPicker is bundled with esbuild and rendered into jsdom
 // with React's act, fed a hand-built tree; rows are found by their path (the
 // tooltip's first part), clicked, and the picks recorded.
@@ -78,7 +78,8 @@ async function mount(props) {
 
 test('a list field dims the words, opens the item to its list, and picks only lists', async () => {
   const picks = [];
-  const root = await mount({ accepts: 'list', onPick: (picked) => picks.push(picked) });
+  // Opened on the item's list, so the tree is open down to the words beside it.
+  const root = await mount({ accepts: 'list', current: 'services[0].tags', onPick: (picked) => picks.push(picked) });
   for (const dimmed of ['title', 'count', 'services[0].name']) {
     const row = rowOf(dimmed);
     assert.equal(row.getAttribute('aria-disabled'), 'true', `${dimmed} is dimmed`);
@@ -101,16 +102,16 @@ test('a list field dims the words, opens the item to its list, and picks only li
   await act(async () => root.unmount());
 });
 
-test('Enter does not pick a dimmed row the picker opened on', async () => {
+test('the row the field holds now is never dimmed, and Enter keeps it', async () => {
   const picks = [];
   const root = await mount({ accepts: 'list', onPick: (picked) => picks.push(picked) });
+  const held = rowOf('services[0].name');
+  assert.equal(held.classList.contains('disabled'), false, 'the current words stay pickable in a list field');
+  assert.equal(held.getAttribute('aria-selected'), 'true');
+  assert.equal(rowOf('title').classList.contains('disabled'), true, 'other words are still dimmed');
   await press(document.querySelector('.dp-search input'), 'Enter');
-  assert.deepEqual(picks, []);
+  assert.deepEqual(picks, ['services[0].name']);
   await act(async () => root.unmount());
-  const open = await mount({ accepts: 'text', onPick: (picked) => picks.push(picked) });
-  await press(document.querySelector('.dp-search input'), 'Enter');
-  assert.deepEqual(picks, ['services[0].name'], 'the same row is picked where the field takes text');
-  await act(async () => open.unmount());
 });
 
 test('a number field says so on its dimmed rows', async () => {

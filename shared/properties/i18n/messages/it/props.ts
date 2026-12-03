@@ -228,6 +228,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Questo campo accetta acceso o spento',
   'props.dataPicker.accepts.image': 'Questo campo accetta un’immagine',
   'props.dataPicker.accepts.list': 'Questo campo accetta un elenco',
+  'props.dataPicker.accepts.media': 'Questo campo accetta testo o un’immagine',
   'props.dataPicker.accepts.number': 'Questo campo accetta un numero',
   'props.dataPicker.accepts.object': 'Questo campo accetta un gruppo di campi',
   'props.dataPicker.accepts.text': 'Questo campo accetta testo',

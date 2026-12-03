@@ -225,6 +225,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': '이 필드는 켜짐 또는 꺼짐 값을 받습니다',
   'props.dataPicker.accepts.image': '이 필드는 이미지를 받습니다',
   'props.dataPicker.accepts.list': '이 필드는 목록을 받습니다',
+  'props.dataPicker.accepts.media': '이 필드는 텍스트 또는 이미지를 받습니다',
   'props.dataPicker.accepts.number': '이 필드는 숫자를 받습니다',
   'props.dataPicker.accepts.object': '이 필드는 필드 그룹을 받습니다',
   'props.dataPicker.accepts.text': '이 필드는 텍스트를 받습니다',

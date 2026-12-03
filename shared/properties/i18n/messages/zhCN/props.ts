@@ -224,6 +224,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': '此字段接受开或关',
   'props.dataPicker.accepts.image': '此字段接受图片',
   'props.dataPicker.accepts.list': '此字段接受列表',
+  'props.dataPicker.accepts.media': '此字段接受文本或图片',
   'props.dataPicker.accepts.number': '此字段接受数字',
   'props.dataPicker.accepts.object': '此字段接受一组字段',
   'props.dataPicker.accepts.text': '此字段接受文本',

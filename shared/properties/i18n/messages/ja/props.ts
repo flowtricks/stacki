@@ -226,6 +226,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'このフィールドにはオンかオフを指定できます',
   'props.dataPicker.accepts.image': 'このフィールドには画像を指定できます',
   'props.dataPicker.accepts.list': 'このフィールドにはリストを指定できます',
+  'props.dataPicker.accepts.media': 'このフィールドにはテキストか画像を指定できます',
   'props.dataPicker.accepts.number': 'このフィールドには数値を指定できます',
   'props.dataPicker.accepts.object': 'このフィールドにはフィールドのグループを指定できます',
   'props.dataPicker.accepts.text': 'このフィールドにはテキストを指定できます',
