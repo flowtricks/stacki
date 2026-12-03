@@ -107,12 +107,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'Переименован или перемещён из {from}',
   'workspace.files.git.tooMany': 'Изменено больше {limit} файлов, поэтому на панели «Файлы» нет отметок Git. Добавьте генерируемые папки в .gitignore.',
   'workspace.files.git.untracked': 'Не отслеживается: новый файл, который Git пока не отслеживает',
-  'workspace.files.more': {
-    one: 'Ещё {count} элемент не показан',
-    few: 'Ещё {count} элемента не показаны',
-    many: 'Ещё {count} элементов не показано',
-    other: 'Ещё {count} элемента не показано',
-  },
   'workspace.files.name': 'Имя',
   'workspace.files.nameProblem.control': 'Имя не может содержать управляющие символы',
   'workspace.files.nameProblem.empty': 'Введите имя',

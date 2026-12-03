@@ -389,22 +389,6 @@ export function FileTree(props: FileTreeProps) {
                 </div>
               );
             }
-            if (row.kind === 'more') {
-              return (
-                <div
-                  key={`more:${row.path}`}
-                  id={rowId(index)}
-                  className="files-row files-row-more"
-                  role="treeitem"
-                  aria-level={row.depth + 1}
-                  aria-disabled="true"
-                  aria-selected="false"
-                  style={{ top, paddingInlineStart: indent(row.depth) + 18 }}
-                >
-                  {translate('workspace.files.more', { count: row.hidden })}
-                </div>
-              );
-            }
             const renaming = editing?.kind === 'rename' && editing.path === row.path;
             const selected = view.selected.has(row.path);
             const cut = view.clipboard?.mode === 'cut' && view.clipboard.paths.includes(row.path);

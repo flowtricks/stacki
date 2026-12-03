@@ -105,10 +105,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'Renommé ou déplacé depuis {from}',
   'workspace.files.git.tooMany': 'Plus de {limit} fichiers ont changé, donc Fichiers n’affiche aucune marque Git. Ajoutez les dossiers générés à .gitignore.',
   'workspace.files.git.untracked': 'Non suivi : un nouveau fichier que Git ne suit pas encore',
-  'workspace.files.more': {
-    one: '{count} élément de plus non affiché',
-    other: '{count} éléments de plus non affichés',
-  },
   'workspace.files.name': 'Nom',
   'workspace.files.nameProblem.control': 'Un nom ne peut pas contenir de caractères de contrôle',
   'workspace.files.nameProblem.empty': 'Saisissez un nom',

@@ -106,10 +106,6 @@ export const messages = {
   'workspace.files.git.tooMany':
     '{limit} sayısından fazla dosya değişti, bu yüzden Dosyalar Git işaretlerini göstermiyor. Oluşturulan klasörleri .gitignore dosyasına ekleyin.',
   'workspace.files.git.untracked': 'Takip edilmiyor: Git’in henüz takip etmediği yeni bir dosya',
-  'workspace.files.more': {
-    one: '{count} öğe daha gösterilmiyor',
-    other: '{count} öğe daha gösterilmiyor',
-  },
   'workspace.files.name': 'Ad',
   'workspace.files.nameProblem.control': 'Ad, denetim karakterleri içeremez',
   'workspace.files.nameProblem.empty': 'Bir ad yazın',

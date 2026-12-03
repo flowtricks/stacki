@@ -106,11 +106,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'השם שונה או שהקובץ הועבר מ-{from}',
   'workspace.files.git.tooMany': 'יותר מ-{limit} קבצים השתנו, ולכן חלונית הקבצים לא מציגה סימוני Git. הוסיפו תיקיות שנוצרות אוטומטית אל .gitignore.',
   'workspace.files.git.untracked': 'לא במעקב: קובץ חדש ש-Git עדיין לא עוקב אחריו',
-  'workspace.files.more': {
-    one: 'עוד פריט אחד לא מוצג',
-    two: 'עוד שני פריטים לא מוצגים',
-    other: 'עוד {count} פריטים לא מוצגים',
-  },
   'workspace.files.name': 'שם',
   'workspace.files.nameProblem.control': 'שם לא יכול להכיל תווי בקרה',
   'workspace.files.nameProblem.empty': 'יש להקליד שם',

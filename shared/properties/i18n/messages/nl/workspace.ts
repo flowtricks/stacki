@@ -106,10 +106,6 @@ export const messages = {
   'workspace.files.git.tooMany':
     'Er zijn meer dan {limit} bestanden gewijzigd, dus Bestanden toont geen Git-markeringen. Voeg gegenereerde mappen toe aan .gitignore.',
   'workspace.files.git.untracked': 'Niet gevolgd: een nieuw bestand dat Git nog niet volgt',
-  'workspace.files.more': {
-    one: 'Nog {count} item niet getoond',
-    other: 'Nog {count} items niet getoond',
-  },
   'workspace.files.name': 'Naam',
   'workspace.files.nameProblem.control': 'Een naam mag geen besturingstekens bevatten',
   'workspace.files.nameProblem.empty': 'Typ een naam',

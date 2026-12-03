@@ -58,7 +58,6 @@
 .files-row[data-drop='true'] {
   background: var(--accent-soft);
 }
-.files-row-more,
 .files-results-more {
   color: var(--text-faint);
   font-size: 11px;

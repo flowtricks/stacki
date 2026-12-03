@@ -104,9 +104,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': '從 {from} 重新命名或移動',
   'workspace.files.git.tooMany': '變更的檔案超過 {limit} 個，因此「檔案」不顯示 Git 標記。請將產生的資料夾加入 .gitignore。',
   'workspace.files.git.untracked': '未追蹤：Git 尚未追蹤的新檔案',
-  'workspace.files.more': {
-    other: '還有 {count} 個項目未顯示',
-  },
   'workspace.files.name': '名稱',
   'workspace.files.nameProblem.control': '名稱不能包含控制字元',
   'workspace.files.nameProblem.empty': '請輸入名稱',

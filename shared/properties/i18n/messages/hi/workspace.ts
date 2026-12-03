@@ -105,10 +105,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': '{from} से नाम बदला या खिसकाया गया',
   'workspace.files.git.tooMany': '{limit} से ज़्यादा फ़ाइलें बदली हैं, इसलिए फ़ाइलें पैनल Git के निशान नहीं दिखाता। अपने-आप बने फ़ोल्डर .gitignore में जोड़ें।',
   'workspace.files.git.untracked': 'ट्रैक नहीं की गई: नई फ़ाइल जिसे Git अभी ट्रैक नहीं कर रहा',
-  'workspace.files.more': {
-    one: '{count} और आइटम नहीं दिखाया गया',
-    other: '{count} और आइटम नहीं दिखाए गए',
-  },
   'workspace.files.name': 'नाम',
   'workspace.files.nameProblem.control': 'नाम में कंट्रोल वर्ण नहीं हो सकते',
   'workspace.files.nameProblem.empty': 'कोई नाम लिखें',

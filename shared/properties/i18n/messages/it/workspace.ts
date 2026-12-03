@@ -105,10 +105,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'Rinominato o spostato da {from}',
   'workspace.files.git.tooMany': 'Sono cambiati più di {limit} file, quindi File non mostra i segni di Git. Aggiungi le cartelle generate a .gitignore.',
   'workspace.files.git.untracked': 'Non tracciato: un nuovo file che Git non traccia ancora',
-  'workspace.files.more': {
-    one: '{count} altro elemento non mostrato',
-    other: '{count} altri elementi non mostrati',
-  },
   'workspace.files.name': 'Nome',
   'workspace.files.nameProblem.control': 'Un nome non può contenere caratteri di controllo',
   'workspace.files.nameProblem.empty': 'Scrivi un nome',

@@ -106,10 +106,6 @@ export const messages = {
   'workspace.files.git.tooMany':
     'Mehr als {limit} Dateien wurden geändert, daher zeigt „Dateien“ keine Git-Markierungen. Füge generierte Ordner zu .gitignore hinzu.',
   'workspace.files.git.untracked': 'Nicht verfolgt: eine neue Datei, die Git noch nicht verfolgt',
-  'workspace.files.more': {
-    one: '{count} weiteres Element nicht angezeigt',
-    other: '{count} weitere Elemente nicht angezeigt',
-  },
   'workspace.files.name': 'Name', // same
   'workspace.files.nameProblem.control': 'Ein Name darf keine Steuerzeichen enthalten',
   'workspace.files.nameProblem.empty': 'Gib einen Namen ein',

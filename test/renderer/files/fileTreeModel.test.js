@@ -1,5 +1,5 @@
 // Goal: the Files panel's tree behaves as a WAI-ARIA tree and its edits are guarded: the rows on screen follow the open
-// folders (with a "more" row past a listing's bound), the keyboard moves as the tree pattern says, Shift and ⌘ build a
+// folders (every entry of each, however many), the keyboard moves as the tree pattern says, Shift and ⌘ build a
 // selection, a drop never lands in `.git` or inside itself, and the editor's unsaved text is never replaced or closed
 // without the settler's answer.
 // Method: the real modules bundled by the app's bundler (test/helpers/rendererModule.js), driven with plain values.
@@ -10,21 +10,20 @@ const loadRenderer = require('../../helpers/rendererModule.js');
 const tree = loadRenderer('src/features/files/fileTreeModel.ts');
 const control = loadRenderer('src/features/files/fileEditorControl.ts');
 
-function listing(path, names, totalCount) {
+function listing(path, names) {
   return {
     path,
     entries: names.map((name) => ({ name: name.replace(/\/$/, ''), kind: name.endsWith('/') ? 'directory' : 'file' })),
-    totalCount: totalCount ?? names.length,
   };
 }
 
 const listings = new Map([
   ['', listing('', ['.git/', 'src/', '.env', 'package.json'])],
-  ['src', listing('src', ['pages/', 'a.ts'], 9)],
+  ['src', listing('src', ['pages/', 'a.ts'])],
   ['.git', listing('.git', ['HEAD'])],
 ]);
 
-test('rows follow open folders, depth first, with a more row past the bound', () => {
+test('rows follow open folders, depth first', () => {
   const closed = tree.visibleRows({ listings, open: new Set() });
   assert.deepEqual(
     closed.map((row) => row.path),
@@ -34,10 +33,18 @@ test('rows follow open folders, depth first, with a more row past the bound', ()
   const open = tree.visibleRows({ listings, open: new Set(['src', 'src/pages']) });
   assert.deepEqual(
     open.map((row) => `${row.kind}:${row.path}:${row.depth}`),
-    ['entry:.git:0', 'entry:src:0', 'entry:src/pages:1', 'entry:src/a.ts:1', 'more:src:1', 'entry:.env:0', 'entry:package.json:0'],
+    ['entry:.git:0', 'entry:src:0', 'entry:src/pages:1', 'entry:src/a.ts:1', 'entry:.env:0', 'entry:package.json:0'],
   );
   assert.equal(open[2].loading, true, 'an open folder with no listing yet is loading');
-  assert.equal(open[4].hidden, 7);
+});
+
+test('every entry of a huge open folder is a row: nothing is held back', () => {
+  const names = Array.from({ length: 120_000 }, (_, index) => `f${index}`);
+  const huge = new Map([...listings, ['src', listing('src', names)]]);
+  const rows = tree.visibleRows({ listings: huge, open: new Set(['src']) });
+  assert.equal(rows.length, 4 + names.length, 'the root, then every entry of src');
+  assert.equal(rows.at(-3).path, `src/f${names.length - 1}`);
+  assert.deepEqual(tree.keyMove(rows, '.git', 'End', 5), { kind: 'focus', path: 'package.json' });
 });
 
 test('the keyboard moves as the tree pattern says', () => {

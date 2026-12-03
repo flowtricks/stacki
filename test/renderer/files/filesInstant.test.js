@@ -2,6 +2,7 @@
 // The keeper (FilesKeeper.tsx), mounted for as long as the project is open, reads the root and the folders left open
 // before the panel is ever shown, never a closed folder, and keeps them current while the panel is closed. A listing
 // that rejects, or is never answered (a main process older than the renderer), ends in a Refresh button and one toast.
+// A folder of any size is listed whole and the tree draws only the rows in view.
 //
 // Method: the real panel and keeper, bundled with esbuild and mounted in jsdom over a fake `window.avb` whose replies
 // go through the real boundary parsers. A first frame is the DOM of the first commit, read in a layout effect, before
@@ -43,7 +44,7 @@ const listing = (folder) => {
     return { ok: false, error: { code: 'missing' } };
   }
   const entries = names.map((name) => ({ name: name.replace(/\/$/, ''), kind: name.endsWith('/') ? 'directory' : 'file' }));
-  return { ok: true, value: { path: folder, entries, totalCount: entries.length } };
+  return { ok: true, value: { path: folder, entries } };
 };
 dom.window.avb = {
   platform: 'darwin',
@@ -268,4 +269,54 @@ test('a root that is gone is read once, not over and over', async () => {
   assert.deepEqual(main.listed, ['']);
   assert.equal(snapshot(app.host).retry, true);
   app.unmount();
+});
+
+test('a folder of 50,000 entries draws only the rows in view, and scrolling moves the window', async () => {
+  // The panel once cut a listing at 5,000 entries; every entry is now a row (AGENTS.md rule 11), so the tree must draw
+  // a window of them, never all. jsdom lays nothing out, so the tree's height is stated here: 640 px is 20 rows of 32.
+  reset();
+  const count = 50_000;
+  main.disk.set(
+    '',
+    Array.from({ length: count }, (_, index) => `file-${index}.md`),
+  );
+  const heightDescriptor = Object.getOwnPropertyDescriptor(dom.window.HTMLElement.prototype, 'clientHeight');
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get() {
+      return this.classList.contains('files-tree') ? 640 : 0;
+    },
+  });
+  try {
+    const app = mountApp('/projects/huge');
+    app.open();
+    await settle();
+    const treeElement = app.host.querySelector('.files-tree');
+    const space = app.host.querySelector('.files-tree-space');
+    const drawn = () => [...app.host.querySelectorAll('[role="treeitem"] .files-name')].map((row) => row.textContent);
+    const top = drawn();
+    assert.equal(space.style.height, `${count * 32}px`, 'the spacer stands for every entry');
+    assert.equal(top[0], 'file-0.md');
+    assert.ok(top.length >= 20, `the rows in view are drawn (${top.length})`);
+    assert.ok(top.length <= 20 + 2 * 12 + 1, `only the rows in view and their overscan are drawn (${top.length})`);
+
+    const scrollTo = (px) =>
+      act(() => {
+        Object.defineProperty(treeElement, 'scrollTop', { configurable: true, value: px });
+        treeElement.dispatchEvent(new dom.window.Event('scroll'));
+      });
+    scrollTo((count - 20) * 32);
+    const bottom = drawn();
+    assert.equal(bottom.at(-1), `file-${count - 1}.md`, 'the last entry is reachable');
+    assert.ok(bottom.length <= 20 + 2 * 12 + 1, `the window stays bounded at the end (${bottom.length})`);
+    scrollTo(25_000 * 32);
+    assert.ok(drawn().includes('file-25000.md'), 'the middle of the folder draws on scroll');
+    app.unmount();
+  } finally {
+    if (heightDescriptor === undefined) {
+      delete dom.window.HTMLElement.prototype.clientHeight;
+    } else {
+      Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', heightDescriptor);
+    }
+  }
 });
