@@ -222,6 +222,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': '{file}의 Frontmatter 설정에서 {name}을(를) 엽니다.',
   'props.dataHome.tip.remote':
     'CMS 패널에서 {collection} 컬렉션을 엽니다. 행은 웹에서 가져오므로 표는 읽기 전용이며 새로고침을 사용할 수 있습니다. {file}에서 읽습니다.',
+  'props.dataPicker.accepts.boolean': '이 필드는 켜짐 또는 꺼짐 값을 받습니다',
+  'props.dataPicker.accepts.image': '이 필드는 이미지를 받습니다',
+  'props.dataPicker.accepts.list': '이 필드는 목록을 받습니다',
+  'props.dataPicker.accepts.number': '이 필드는 숫자를 받습니다',
+  'props.dataPicker.accepts.object': '이 필드는 필드 그룹을 받습니다',
+  'props.dataPicker.accepts.text': '이 필드는 텍스트를 받습니다',
   'props.dataPicker.contentCollection': '콘텐츠 컬렉션',
   'props.dataPicker.editPropSettings': '{name} 설정 편집',
   'props.dataPicker.editSettings': '설정 편집',

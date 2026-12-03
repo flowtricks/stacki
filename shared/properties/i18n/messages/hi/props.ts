@@ -223,6 +223,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': '{file} की Frontmatter सेटिंग में {name} खोलता है।',
   'props.dataHome.tip.remote':
     'CMS पैनल में {collection} कलेक्शन खोलता है। इसकी पंक्तियाँ वेब से आती हैं, इसलिए वहाँ तालिका केवल पढ़ने के लिए है, और रीफ़्रेश करें उपलब्ध है। इसे {file} में पढ़ा जाता है।',
+  'props.dataPicker.accepts.boolean': 'यह फ़ील्ड चालू या बंद मान लेता है',
+  'props.dataPicker.accepts.image': 'यह फ़ील्ड छवि लेता है',
+  'props.dataPicker.accepts.list': 'यह फ़ील्ड सूची लेता है',
+  'props.dataPicker.accepts.number': 'यह फ़ील्ड संख्या लेता है',
+  'props.dataPicker.accepts.object': 'यह फ़ील्ड फ़ील्ड का समूह लेता है',
+  'props.dataPicker.accepts.text': 'यह फ़ील्ड टेक्स्ट लेता है',
   'props.dataPicker.contentCollection': 'कंटेंट कलेक्शन',
   'props.dataPicker.editPropSettings': '{name} की सेटिंग संपादित करें',
   'props.dataPicker.editSettings': 'सेटिंग संपादित करें',

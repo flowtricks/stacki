@@ -223,6 +223,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': '{file} dosyasının Frontmatter ayarlarında {name} öğesini açar.',
   'props.dataHome.tip.remote':
     'CMS panelinde {collection} koleksiyonunu açar. Satırları web’den geldiği için tablo orada salt okunurdur ve Yenile kullanılabilir. {file} içinde okunur.',
+  'props.dataPicker.accepts.boolean': 'Bu alan açık veya kapalı değerini alır',
+  'props.dataPicker.accepts.image': 'Bu alan bir görsel alır',
+  'props.dataPicker.accepts.list': 'Bu alan bir liste alır',
+  'props.dataPicker.accepts.number': 'Bu alan bir sayı alır',
+  'props.dataPicker.accepts.object': 'Bu alan bir alan grubu alır',
+  'props.dataPicker.accepts.text': 'Bu alan metin alır',
   'props.dataPicker.contentCollection': 'İçerik koleksiyonu',
   'props.dataPicker.editPropSettings': '{name} ayarlarını düzenle',
   'props.dataPicker.editSettings': 'Ayarları düzenle',

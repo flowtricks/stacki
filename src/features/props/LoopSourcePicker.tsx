@@ -168,6 +168,8 @@ export function SourcePicker(props: {
               current={props.current}
               footer={false}
               sources="open"
+              // A loop goes over a list: every other row is dimmed, and an item holding a list opens to it.
+              accepts="list"
               origin={{ file: props.data?.file, page: undefined }}
               propSettings={newList?.host.propSettings}
               {...(props.data?.onStepItem ? { onStepItem: props.data.onStepItem } : {})}

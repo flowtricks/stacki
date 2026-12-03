@@ -226,6 +226,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Öffnet {name} in den Frontmatter-Einstellungen von {file}.',
   'props.dataHome.tip.remote':
     'Öffnet die Collection {collection} im CMS-Bereich. Ihre Zeilen kommen aus dem Web, daher ist die Tabelle dort schreibgeschützt, mit Aktualisieren. Sie wird in {file} gelesen.',
+  'props.dataPicker.accepts.boolean': 'Dieses Feld akzeptiert Ein oder Aus',
+  'props.dataPicker.accepts.image': 'Dieses Feld akzeptiert ein Bild',
+  'props.dataPicker.accepts.list': 'Dieses Feld akzeptiert eine Liste',
+  'props.dataPicker.accepts.number': 'Dieses Feld akzeptiert eine Zahl',
+  'props.dataPicker.accepts.object': 'Dieses Feld akzeptiert eine Gruppe von Feldern',
+  'props.dataPicker.accepts.text': 'Dieses Feld akzeptiert Text',
   'props.dataPicker.contentCollection': 'Content Collection', // same
   'props.dataPicker.editPropSettings': 'Einstellungen von {name} bearbeiten',
   'props.dataPicker.editSettings': 'Einstellungen bearbeiten',

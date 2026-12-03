@@ -224,6 +224,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Opent {name} in de Frontmatter-instellingen van {file}.',
   'props.dataHome.tip.remote':
     'Opent de collectie {collection} in het CMS-paneel. De rijen komen van het web, dus de tabel is daar alleen-lezen, met Vernieuwen. Ze wordt gelezen in {file}.',
+  'props.dataPicker.accepts.boolean': 'Dit veld accepteert aan of uit',
+  'props.dataPicker.accepts.image': 'Dit veld accepteert een afbeelding',
+  'props.dataPicker.accepts.list': 'Dit veld accepteert een lijst',
+  'props.dataPicker.accepts.number': 'Dit veld accepteert een getal',
+  'props.dataPicker.accepts.object': 'Dit veld accepteert een groep velden',
+  'props.dataPicker.accepts.text': 'Dit veld accepteert tekst',
   'props.dataPicker.contentCollection': 'Contentcollectie',
   'props.dataPicker.editPropSettings': 'Instellingen van {name} bewerken',
   'props.dataPicker.editSettings': 'Instellingen bewerken',

@@ -11,6 +11,7 @@ import { dataPickerPosition } from './dataPickerPosition';
 import { ResetMenu } from '../../ui/ResetLabel';
 import { valueFromParts } from '../../editor/bindings';
 import { BindHandle, FieldDataPicker } from './propBindings';
+import { acceptsOfField } from './dataPickerAccepts';
 import PropTip from './PropTip';
 import { BracesIcon } from '../../ui/Icons';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
@@ -272,6 +273,8 @@ export function PropFieldPicker({ state }: { readonly state: PropState }) {
           bindContext={bindContext}
           seed={seed}
           classList={state.classList}
+          // A list prop takes a list, a text prop text: rows of any other kind are dimmed.
+          accepts={acceptsOfField(field)}
           // A prop made for this field is the whole of its value, as a builder binds one.
           onBindNew={(path) => {
             setInsertAt(undefined);

@@ -23,7 +23,17 @@ import {
   type DataOrigin,
   type EntryPages,
 } from './dataPickerModel';
-import { DataSearch, DataSection, DataSubsection, DataTreeRow, ItemNavigation, PreviewValue, dataRowIndentPx, type ItemPosition } from '../../ui/DataTree';
+import {
+  DataSearch,
+  DataSection,
+  DataSubsection,
+  DataTreeRow,
+  ItemNavigation,
+  PreviewValue,
+  dataRowIndentPx,
+  type DataRowTone,
+  type ItemPosition,
+} from '../../ui/DataTree';
 import type { PropSettingsOffer } from './newPropModel';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
 import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
@@ -39,6 +49,8 @@ import { PROJECT_FILES_GROUP, foldKeysOf, orderFrontmatterParts, partContext, pa
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
 import { DataEditRow, type DataEditRowProps } from './dataHome/DataEditRow';
+import type { BindingAccepts } from '../../../shared/properties/bindingAccepts';
+import { acceptsReasonKey, rowFitsOf, type RowFit } from './dataPickerAccepts';
 
 // The data behind the page, as something you can look through rather than
 // something you have to already know. Every row is a value that is in scope
@@ -237,6 +249,13 @@ export interface DataPickerProps {
    * conditional). `data`, the default: the search and the tree under them.
    */
   readonly rows?: 'data' | 'lead';
+  /**
+   * The one kind of value the field takes (a loop's Source takes a list, a text
+   * prop text). Every row of another kind is dimmed, says why and picks nothing;
+   * a row holding one that fits stays open to reach it (dataPickerAccepts.ts).
+   * Absent, the field takes anything and nothing is dimmed.
+   */
+  readonly accepts?: BindingAccepts | undefined;
 }
 
 export default function DataPicker(props: DataPickerProps) {
@@ -364,7 +383,7 @@ function useImportPictures(tree: readonly PickerNode[]): { readonly site: Import
   return { site, paths };
 }
 
-function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, propSettings }: DataPickerProps) {
+function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, propSettings, accepts }: DataPickerProps) {
   const translate = useTranslate();
   // The row the chip reads, as the tree keys it (`services?.[0]` is `services[0]`,
   // `Astro.props.x` is the prop `x`), or none for a chip that computes its value.
@@ -375,6 +394,9 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
   const [query, setQuery] = useState('');
   const [settingsKey, setSettingsKey] = useState<string | undefined>(undefined);
   const tree = useMemo(() => orderFrontmatterParts(withCurrent(rawTree ?? [], current, translate)), [rawTree, current, translate]);
+  // How each row fits the kind the field takes: once per tree, read by every row and by Enter in the search.
+  const fits = useMemo(() => rowFitsOf(tree, accepts), [tree, accepts]);
+  const fitOf = (node: PickerNode): RowFit => fits.get(node) ?? 'pick';
   // Which entry each list of entries shows: the one the binding names, else the first.
   const [pages, setPages] = useState<EntryPages>(() => pagesOfPath(current));
   const [open, setOpen] = useState(() => {
@@ -428,6 +450,9 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
     }
     const found = withRoots(tree).find(({ node }) => node.path === current);
     if (found === undefined || found.node.unbindable !== undefined || found.node.pickable === false) {
+      return false;
+    }
+    if (fitOf(found.node) !== 'pick') {
       return false;
     }
     onPick(found.node.path, needOf(found.root));
@@ -528,6 +553,8 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
     openSettings: setSettingsKey,
     closeSettings,
     keyOf: propSettings?.keyOf,
+    fitOf,
+    acceptsReason: accepts === undefined ? undefined : acceptsReasonKey(accepts),
   };
 }
 
@@ -556,18 +583,20 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
   const shown = page === undefined ? undefined : shownEntryRows(node.path, node.children ?? [], page);
   const from = root || node;
   const isCurrent = node.path === current;
+  const fit = state.fitOf(node);
+  const passage = isPassage(node, fit);
   return (
     <React.Fragment key={node.path}>
       <DataTreeRow
         depth={depth}
         inset={inset}
         label={showPath ? node.path : node.key}
-        title={`${node.path} — ${node.unbindableRef !== undefined ? translateRef(node.unbindableRef) : (node.unbindable ?? treeKindLabel(node.kind, translate))}`}
+        title={`${node.path} — ${rowReason(node, fit, state.acceptsReason, translate, translateRef)}`}
         detail={node.detailRef !== undefined ? translateRef(node.detailRef) : node.detail}
         expandable={expandable === true}
         open={isOpen}
         selected={isCurrent}
-        tone={node.missing ? 'missing' : node.unbindable !== undefined ? 'disabled' : node.pickable === false ? 'path-only' : 'plain'}
+        tone={rowTone(node, fit)}
         check="selected-only"
         rowRef={isCurrent ? selectedRef : undefined}
         id={isCurrent && !showPath ? selectedId : undefined}
@@ -595,7 +624,7 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
         // anything — a collection the page doesn't read yet needs its query
         // written first. A row kept only so a list beneath it can be reached
         // opens instead of being chosen — there is no looping over an object.
-        onPick={() => (node.pickable === false ? toggle(node) : onPick(node.path, needOf(from)))}
+        onPick={() => (passage ? toggle(node) : onPick(node.path, needOf(from)))}
       />
       {isOpen &&
         (shown !== undefined ? (
@@ -641,6 +670,50 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
     </React.Fragment>
   );
 }
+// How a row is drawn: a binding the data does not hold, a choice that cannot
+// work here (an imported function, a value of a kind the field does not take),
+// a row kept only for the way down, or a plain choice.
+function rowTone(node: PickerNode, fit: RowFit): DataRowTone {
+  if (node.missing === true) {
+    return 'missing';
+  }
+  if (node.unbindable !== undefined) {
+    return 'disabled';
+  }
+  if (fit === 'blocked') {
+    return 'disabled';
+  }
+  return isPassage(node, fit) ? 'path-only' : 'plain';
+}
+
+// Kept only so a row beneath it can be reached: a click opens it rather than choosing it.
+function isPassage(node: PickerNode, fit: RowFit): boolean {
+  if (node.pickable === false) {
+    return true;
+  }
+  return fit === 'reach';
+}
+
+// What a row's tooltip says after its path: why it cannot be picked, else what kind of value it holds.
+function rowReason(
+  node: PickerNode,
+  fit: RowFit,
+  acceptsReason: MessageKey | undefined,
+  translate: Translator,
+  translateRef: (ref: TypedMessageRef) => string,
+): string {
+  if (node.unbindableRef !== undefined) {
+    return translateRef(node.unbindableRef);
+  }
+  if (node.unbindable !== undefined) {
+    return node.unbindable;
+  }
+  if (fit !== 'pick' && acceptsReason !== undefined) {
+    return translate(acceptsReason);
+  }
+  return treeKindLabel(node.kind, translate);
+}
+
 // What every row leads with, at every depth: a prop's kind on a prop, the CMS
 // mark on a collection — a collection is a CMS collection to the person reading
 // the list, as in the left rail, and its section heading carries Astro's — and

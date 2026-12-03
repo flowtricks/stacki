@@ -224,6 +224,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Ouvre {name} dans les réglages Frontmatter de {file}.',
   'props.dataHome.tip.remote':
     'Ouvre la collection {collection} dans le panneau CMS. Ses lignes viennent du web ; le tableau y est donc en lecture seule, avec Actualiser. Elle est lue dans {file}.',
+  'props.dataPicker.accepts.boolean': 'Ce champ accepte activé ou désactivé',
+  'props.dataPicker.accepts.image': 'Ce champ accepte une image',
+  'props.dataPicker.accepts.list': 'Ce champ accepte une liste',
+  'props.dataPicker.accepts.number': 'Ce champ accepte un nombre',
+  'props.dataPicker.accepts.object': 'Ce champ accepte un groupe de champs',
+  'props.dataPicker.accepts.text': 'Ce champ accepte du texte',
   'props.dataPicker.contentCollection': 'Collection de contenu',
   'props.dataPicker.editPropSettings': 'Modifier les réglages de {name}',
   'props.dataPicker.editSettings': 'Modifier les réglages',
