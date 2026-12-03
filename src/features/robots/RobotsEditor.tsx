@@ -5,7 +5,8 @@
 // file) and needs code permission. Any other file made by code is shown as what it produces, every value plain
 // words (from the running preview, worked out from settings, a build, or the last build), its text one `{}` away
 // and its code in the `⋯` (generatedHeader.tsx). A change that would newly shut a search engine out, or take
-// written path rules with it, is confirmed first.
+// written path rules with it, is confirmed first. The controls lead with a one-line summary and presets, and end
+// with a preview of the exact file they write (RobotsOverview.tsx).
 import { useMemo, useState } from 'react';
 import type { RobotsReadOnly, RobotsState, RobotsView, SeoPlanned } from '../../../shared/properties/seo/seoContract';
 import { newlyBlockedSearchEngines } from '../../../shared/properties/seo/robots/robotsAccess';
@@ -35,6 +36,7 @@ import { useSeoEditor, type SeoEditor } from '../../ui/seo/useSeoEditor';
 import { SourceIcon } from '../../ui/seo/SourceIcon';
 import { CrawlerAccess } from './CrawlerAccess';
 import { pagePaths, pathChoices, removesPathRules } from './robotsModel';
+import { RobotsPreview, RobotsSummary } from './RobotsOverview';
 import { RobotsReviewDialog } from './RobotsReview';
 import { RobotsRules } from './RobotsRules';
 import { RobotsSitemaps } from './RobotsSitemaps';
@@ -121,6 +123,7 @@ function Controls({
   const readOnly = robotsReadOnly(host, view);
   return (
     <>
+      <RobotsSummary outline={outline} />
       <CrawlerAccess outline={outline} readOnly={readOnly} onChoose={(agents, access, name) => void choose(agents, access, name)} />
       <RobotsRules outline={outline} paths={paths} pages={pages} readOnly={readOnly} onEdit={(change) => void edit(change)} />
       <RobotsSitemaps
@@ -129,13 +132,14 @@ function Controls({
         readOnly={readOnly}
         onEdit={(change) => void edit(change)}
         onOpenSitemap={host.openSitemapSettings}
-        onOpenSite={host.openSiteSettings}
+        onOpenSite={host.openWebAddress}
       />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.unreadableLines', { count: outline.unreadable.length })} help={translate('seo.robots.group.othersHelp')} />
         </div>
       )}
+      <RobotsPreview file="robots.txt" text={text} />
       {review !== undefined && (
         <RobotsReviewDialog
           planned={review.planned}
@@ -170,6 +174,7 @@ function ReadOnlyRobots({ state, text }: { readonly state: RobotsState; readonly
   const ignore = (): void => undefined;
   return (
     <div className="seo-generated-view" data-seo-generated-view>
+      <RobotsSummary outline={outline} />
       <CrawlerAccess outline={outline} readOnly onChoose={ignore} />
       <RobotsRules outline={outline} paths={paths} pages={pages} readOnly onEdit={ignore} />
       <RobotsSitemaps outline={outline} detection={state.sitemap} readOnly onEdit={ignore} onOpenSitemap={undefined} onOpenSite={undefined} />

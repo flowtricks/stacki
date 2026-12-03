@@ -1,0 +1,39 @@
+/* The loop's Then row (LoopThenRow.tsx): what the steps after the loop call do, in words, and the steps as
+   highlighted code on a fill, never a border. Read-only, so nothing here looks like a field. */
+
+.loop-then-row {
+  align-items: start;
+}
+.loop-then-row > label {
+  padding-top: 4px;
+}
+
+.loop-then-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.loop-then-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--bg-input, rgba(255, 255, 255, 0.04));
+}
+
+.loop-then-text {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.loop-then-code {
+  display: block;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  white-space: pre;
+  font-size: 10.5px;
+}

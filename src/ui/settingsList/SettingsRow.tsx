@@ -1,13 +1,13 @@
-// One setting as a plain row, in one layout for every setting. In a narrow group the label sits on top and the
-// control below it at full width, so every control shares one left edge and one width; a switch is the only
-// control beside its label. In a wide group (560px and up) the label and the control are two aligned columns, the
-// control column a fixed width. The label is plain text (no icon); its help is the label's tip; small cues (a
+// One setting as a plain row, in one layout for every setting at every width (the Props panel's field language): the
+// label sits on top and the control below it at full width, so every control shares one left edge and one width; a
+// switch is the only control beside its label. The label is plain text; its help is the app's one "?" tip right after it
+// (src/ui/PropTip.tsx, the same one prop labels carry), so a designer sees there is an explanation; small cues (a
 // "changed" dot, a version chip) follow the label, and small actions (reset, "Open") end the label's line. `below`
 // sits under the control: chips, a value as written. The row is a labelled group, so keyboard focus moves row by
 // row and a screen reader names the row before its control.
 import { useId, type ReactNode } from 'react';
+import PropTip from '../PropTip';
 import { HighlightedLabel } from './settingsQuery';
-import { useHelpTip } from './useHelpTip';
 import './settingsList.css';
 
 /** Markers a caller keeps on the row for tests and requests (`data-field`, `data-state`). */
@@ -15,7 +15,7 @@ export type SettingsRowAttributes = Readonly<Record<`data-${string}`, string>>;
 
 export interface SettingsRowProps {
   readonly label: string;
-  /** The setting's explanation, shown as a tip on the label. */
+  /** The setting's explanation, one or two plain sentences, shown by the "?" after the label. */
   readonly help?: string;
   /** Small marks after the label: a changed dot, a chip. */
   readonly cues?: ReactNode;
@@ -31,30 +31,23 @@ export interface SettingsRowProps {
 
 export function SettingsRow({ label, help, cues, actions, control, controlKind, below, attributes }: SettingsRowProps) {
   const labelId = useId();
-  const tip = useHelpTip(help);
   const kind = control === undefined ? 'none' : (controlKind ?? 'field');
   return (
-    <div
-      {...attributes}
-      className="settings-row"
-      data-control={kind}
-      role="group"
-      aria-labelledby={labelId}
-      aria-describedby={tip.describedBy}
-      {...tip.rowHandlers}
-    >
+    <div {...attributes} className="settings-row" data-control={kind} role="group" aria-labelledby={labelId}>
       <div className="settings-row-head">
         <span className="settings-row-label" id={labelId}>
-          <span ref={tip.anchorRef} className="settings-help-anchor" data-help={help === undefined ? undefined : ''} {...tip.labelHandlers}>
-            <HighlightedLabel text={label} />
-          </span>
+          <HighlightedLabel text={label} />
+          {help !== undefined && help !== '' && (
+            <span className="settings-row-tip" data-help="">
+              <PropTip text={help} />
+            </span>
+          )}
         </span>
         {cues !== undefined && <span className="settings-row-cues">{cues}</span>}
         {actions !== undefined && <span className="settings-row-actions">{actions}</span>}
       </div>
       {control !== undefined && <div className="settings-row-control">{control}</div>}
       {below !== undefined && <div className="settings-row-below">{below}</div>}
-      {tip.node}
     </div>
   );
 }

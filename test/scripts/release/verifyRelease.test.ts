@@ -101,6 +101,17 @@ test('evaluateNpm and evaluateSite flag each wrong value', () => {
   assert.equal(evaluateSite(VERSION, { ...site, builtFrom: ok('1.4.3') })[2]?.verdict, 'fail');
   assert.equal(evaluateSite(VERSION, { ...site, admin: ok({ status: 200, location: undefined }) })[3]?.verdict, 'fail');
   assert.equal(evaluateSite(VERSION, { ...site, admin: ok({ status: 302, location: 'https://evil.test/' }) })[3]?.verdict, 'fail');
+  // Code scanning: the Access domain must be the redirect's host, not text anywhere in the URL.
+  for (const location of [
+    'https://evil.test/?next=cloudflareaccess.com',
+    'https://cloudflareaccess.com.evil.test/login',
+    'https://evilcloudflareaccess.com/login',
+    'http://x.cloudflareaccess.com/login',
+    'javascript:cloudflareaccess.com',
+  ]) {
+    assert.equal(evaluateSite(VERSION, { ...site, admin: ok({ status: 302, location }) })[3]?.verdict, 'fail', location);
+  }
+  assert.equal(evaluateSite(VERSION, { ...site, admin: ok({ status: 302, location: 'https://cloudflareaccess.com/login' }) })[3]?.verdict, 'pass');
   assert.equal(evaluateSite(VERSION, { ...site, home: fail('http-failed', 'down'), studio: ok(404) }).filter((row) => row.verdict === 'fail').length, 2);
 });
 

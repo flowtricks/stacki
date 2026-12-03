@@ -5,6 +5,7 @@ import { canStudioPanel } from '../features/roles/roleStore';
 import { can } from '../../vendor/stacki/shared/properties/projectRoles';
 import { useEffect, useRef, useState } from 'react';
 import { onAssetRequest, type AssetRequest } from '../../vendor/stacki/src/ui/assetPick';
+import { followComponentPicks } from '../../vendor/stacki/src/ui/componentPick';
 import type { PreviewDevice } from '../../vendor/stacki/src/features/preview/PreviewToolbar';
 import type { Panel } from './EditorRail';
 import { usePreviewDimensions } from '../../vendor/stacki/src/features/preview/usePreviewSizing';
@@ -46,6 +47,9 @@ export function useEditorView() {
       }),
     [],
   );
+  // A Switch component… from the page's frontmatter opens the Components panel to choose; a pick or a Cancel goes back
+  // to the panel that was open, and leaving the panel for another ends it there (src/ui/componentPick.ts).
+  useEffect(() => followComponentPicks<Panel | undefined>('components', setPanel), []);
   return {
     role,
     studioRole,

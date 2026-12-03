@@ -15,6 +15,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 
 const WAIT_MS_MAX = 20000;
 const POLL_MS = 100;
@@ -103,8 +104,7 @@ async function runInElectron({ window, project, options }) {
     }
     await driver.pointerPress(point, { label });
   };
-  const railButton = (name) =>
-    `[...document.querySelectorAll('.rail-btn')].find((b) => String(b.getAttribute('aria-label')).startsWith(${JSON.stringify(name)}))`;
+  const railButton = (name) => `[...document.querySelectorAll('.rail-btn')].find((b) => String(b.getAttribute('aria-label')).startsWith(${jsLiteral(name)}))`;
   const constsFile = path.join(project, 'src', 'consts.ts');
   const original = fs.readFileSync(constsFile, 'utf8');
   try {
@@ -154,7 +154,7 @@ async function runInElectron({ window, project, options }) {
     check('only the edited constant changed', fs.readFileSync(constsFile, 'utf8') === original.replace('"Lumos Framework"', JSON.stringify(EDITED_NAME)));
     const editorText = await until('the editor shows the edited text', () =>
       driver.evaluate(
-        `(() => { const c = document.querySelector('.files-editor-body .cm-content'); return c && c.textContent.includes(${JSON.stringify(EDITED_NAME)}) ? c.textContent : ''; })()`,
+        `(() => { const c = document.querySelector('.files-editor-body .cm-content'); return c && c.textContent.includes(${jsLiteral(EDITED_NAME)}) ? c.textContent : ''; })()`,
       ),
     );
     check('the editor holds the edit', typeof editorText === 'string' && editorText.includes(EDITED_NAME));

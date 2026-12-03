@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': '在主機上執行你的網站的套件。發布時會設定好。',
   'configSite.buildAssets': '資源資料夾名稱',
   'configSite.buildAssetsHelp': '存放建置出的樣式和指令碼的資料夾，例如 _astro。僅當你的主機需要其他名稱時才變更。',
   'configSite.buildConcurrency': '同時建置的頁面數',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': '擴充 Astro 的附加元件，例如網站地圖或 React。',
   'configSite.outDir': '建置資料夾',
   'configSite.outDirHelp': '建置出的網站的儲存位置，例如 ./dist。這就是會被發布的內容。',
-  'configSite.outputHelp': '頁面是提前建置，還是在被造訪時產生。由網站的發布方式決定。',
   'configSite.prerenderConflict': '兩個頁面位址相同時',
   'configSite.prerenderConflict.error': '停止建置',
   'configSite.prerenderConflict.ignore': '忽略',

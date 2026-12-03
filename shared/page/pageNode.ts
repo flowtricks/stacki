@@ -9,6 +9,7 @@ import type { NodeId } from '../core/brand';
 import { toNodeId, toUtf16Offset } from '../core/brand';
 import { LIMITS } from '../core/limits';
 import { parseImportSlots } from './frontmatter';
+import { LOOP_TAIL_LIMITS, readLoopTail } from './loopTail';
 import { parseUtf16Span, spanContains, spansAscending, type Utf16Span } from '../core/span';
 import type {
   Attr,
@@ -390,6 +391,13 @@ function parseMap(record: Record<string, unknown>, where: string, depth: number,
       fail(where, `fragment: unknown wrapper ${JSON.stringify(record['fragment'])}`);
     }
     out['fragment'] = fragment;
+  }
+  if (record['tail'] !== undefined) {
+    const tail = asString(record['tail'], `${where}.tail`, LOOP_TAIL_LIMITS.charsMax);
+    if (readLoopTail(tail) === undefined) {
+      fail(where, 'tail: not a step the editor keeps');
+    }
+    out['tail'] = tail;
   }
   return out as unknown as MapNode;
 }

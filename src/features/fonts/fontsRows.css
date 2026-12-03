@@ -1,20 +1,24 @@
-/* The Fonts screen's rows and opened cards (docs/fonts-screen.md). A font is one row (src/ui/rowSurface.css: one
-   surface, its states defined once); opened, its sections sit in one fill below the row, set apart by space,
-   never by a border or a divider. Logical properties throughout, so right-to-left languages mirror. */
+/* The Fonts screen's rows and opened cards (docs/fonts-screen.md). A font is one card, one surface
+   (src/ui/rowSurface.css: its states defined once): the header is its top, and opened, its details continue below
+   on the same fill, set apart by space, never by a border, a divider or a second fill. Logical properties
+   throughout, so right-to-left languages mirror. */
 .fonts-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
-.fonts-item {
-  display: flex;
+.ui-row.fonts-item {
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
+/* The header passes the card's radius on to its trigger (`border-radius: inherit`), so a focus or hover shape
+   matches the card's corners. */
 .fonts-row {
+  display: flex;
   align-items: center;
+  min-width: 0;
+  border-radius: inherit;
   gap: 4px;
   padding-inline-end: 6px;
 }
@@ -101,35 +105,58 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The `{}` switch: quiet, purple when on, as a field's `{}` is. */
-.fonts-code-toggle {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-faint);
+
+/* An opened card: its details continue the card's own surface under the header, with no gap, no second fill and
+   no radius of their own; sections are set apart by space. Only inner controls (fields, the usage list) carry a
+   fill. Opened, the card keeps its resting fill while the header is hovered or pressed, so a tall card never
+   flashes; the chevron answers the pointer instead. */
+.ui-row.fonts-item[data-expanded='true']:has(> .ui-row-main > .ui-row-trigger:hover:not(:disabled)),
+.ui-row.fonts-item[data-expanded='true']:has(> .ui-row-main > .ui-row-trigger:active:not(:disabled)) {
+  background: var(--bg-hover);
 }
-.fonts-code-toggle:hover:not(:disabled) {
-  background: var(--bg-active);
+.ui-row.fonts-item[data-expanded='true'] > .fonts-row:hover .fonts-row-chevron {
   color: var(--text);
 }
-.fonts-code-toggle.on,
-.fonts-code-toggle.on:hover:not(:disabled) {
-  background: rgba(146, 116, 255, 0.2);
-  color: #9274ff;
+/* The details' one grid track grows from nothing to their height and back (card/cardMotion.ts), so the cards below
+   slide rather than jump. The clip hides the details only while they move: open, nothing clips a menu or a ring. */
+.fonts-item-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 200ms ease,
+    opacity 200ms ease;
 }
-
-/* An opened card: one fill under the row, sections spaced, rows flat. */
+.fonts-item-slot[data-phase='closing'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.fonts-item-slot:is([data-phase='opening'], [data-phase='closing']) > .fonts-item-clip {
+  overflow: hidden;
+}
+@starting-style {
+  .fonts-item-slot[data-phase='opening'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fonts-item-slot {
+    transition: none;
+  }
+}
+.fonts-item-clip {
+  min-width: 0;
+  min-height: 0;
+}
 .fonts-item-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--bg-hover);
+  padding: 2px 8px 10px;
 }
 .fonts-item-body[hidden] {
   display: none;
@@ -140,134 +167,62 @@
   gap: 14px;
   min-width: 0;
 }
-.fonts-detail-section {
+/* The name, variable, weights and styles fields are the Props panel's (styles.css `.props-field`: label above, the
+   app's filled input below, its one focus); in a card they sit flush, set apart by the field rhythm only. */
+.fonts-name-fields,
+.fonts-choice-fields {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
 }
-.fonts-detail-title {
+.fonts-details .props-field {
   margin: 0;
-  color: var(--text-faint);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-.fonts-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-input.fonts-sample-line {
-  width: 100%;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.22);
-  color: var(--text);
-  line-height: 1.25;
-}
-.fonts-size {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-faint);
-  font-size: 10.5px;
-}
-.fonts-size-label {
-  flex: 0 0 auto;
-  min-width: 40px;
-  font-variant-numeric: tabular-nums;
-}
-.fonts-size-slider {
-  flex: 1 1 auto;
-}
-.fonts-detail-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.fonts-detail-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  font-size: 11px;
-}
-.fonts-detail-name {
-  flex: 0 0 auto;
-  min-width: 56px;
-  padding-top: 3px;
-  color: var(--text-faint);
-}
-.fonts-detail-value {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
-}
-/* A name edited in place (NameSection.tsx): reads as text, gains the input fill on hover and focus. No border. */
-.fonts-detail-row.is-field {
-  align-items: center;
-}
-.fonts-detail-row.is-field .fonts-detail-name {
-  padding-top: 0;
 }
 .fonts-name-anchor {
-  display: flex;
-  flex: 1;
+  display: block;
   min-width: 0;
 }
-.fonts-name-field {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text);
-  font-size: 11.5px;
+.fonts-name-input {
   text-overflow: ellipsis;
 }
-.fonts-name-field.is-code {
-  font-family: var(--mono);
-  font-size: 11px;
-}
-.fonts-name-field:not([readonly]):hover,
-.fonts-name-field:not([readonly]):focus {
-  background: var(--bg-input);
-  outline: none;
-}
-.fonts-name-field:not([readonly]):focus-visible {
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.fonts-name-field[readonly] {
+.fonts-name-input[readonly] {
   color: var(--text-dim);
   cursor: default;
 }
-.fonts-variable-chip {
-  max-width: 100%;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--bg-input);
-  font-weight: 400;
+/* The variable is code: at rest its own text is transparent and the highlighted copy (CodeInline) shows through,
+   in the same place; focused, the plain text edits and the copy steps aside. */
+.fonts-code-input {
+  position: relative;
+  display: block;
+  min-width: 0;
 }
-.fonts-variable-chip .code-inline {
+.fonts-name-input.is-code {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.fonts-name-input.is-code:not(:focus) {
+  color: transparent;
+  caret-color: var(--text);
+}
+.fonts-code-input-mirror {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  font-size: 10.5px;
+  padding: 7px 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: normal;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre;
+  pointer-events: none;
 }
-.fonts-more {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 10.5px;
-  font-weight: 400;
+.fonts-name-input.is-code:focus + .fonts-code-input-mirror {
+  visibility: hidden;
+}
+.fonts-usage-none {
+  color: var(--text-faint);
+  font-size: 11px;
 }
 .fonts-disclosure {
   align-self: flex-start;
@@ -336,11 +291,24 @@ input.fonts-sample-line {
   gap: 6px;
   padding: 8px;
 }
+/* A "not set up" row's head: the name keeps at least room to be read; in a narrow panel the actions (Set up or Move,
+   `{}`, `⋯`) wrap under it as one group rather than squeezing it to a letter. */
 .fonts-loose-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   min-width: 0;
+}
+.fonts-loose-head > .fonts-row-text {
+  flex: 1 1 9em;
+}
+.fonts-loose-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
 }
 .fonts-loose-files {
   display: inline-flex;
@@ -367,26 +335,16 @@ input.fonts-sample-line {
 .fonts-setup {
   flex: 0 0 auto;
 }
+/* The faces as one quiet line, as a card's subtitle: each word in its own face, no chip fill. */
 .fonts-loose-faces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: block;
   padding-inline-start: 42px;
 }
 .fonts-loose-face {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 12px;
-}
-.fonts-loose-sample {
-  padding-inline-start: 42px;
-  min-width: 0;
+  font-size: 11px;
 }
 @media (pointer: coarse), (max-width: 760px) {
   .fonts-row-trigger,
-  .fonts-code-toggle,
   .fonts-setup {
     min-height: 44px;
   }
@@ -399,12 +357,17 @@ input.fonts-sample-line {
   gap: 6px;
   min-width: 0;
 }
+/* In a narrow panel the role chips give way before the name does: the name keeps its width and the chips clip. */
 .fonts-row-line .fonts-card-name {
-  flex: 0 1 auto;
-}
-.fonts-row-line .fonts-role-chips {
   flex: 0 0 auto;
-  flex-wrap: nowrap;
+  max-width: 100%;
+}
+/* Chips that do not fit wrap onto a second line the one-line height hides, so a chip is shown whole or not at all. */
+.fonts-row-line .fonts-role-chips {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-height: 17px;
+  flex-wrap: wrap;
   justify-content: flex-start;
   overflow: hidden;
   cursor: inherit;

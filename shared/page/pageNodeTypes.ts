@@ -78,6 +78,12 @@ export interface MapNode {
    * children are what the Navigator shows, and written back on saving.
    */
   readonly fragment?: LoopFragment;
+  /**
+   * What follows the loop call, as written: array steps that leave each rendered item as it is, such as
+   * `.flatMap((node) => [node, " "])` (a space after each) or `.filter(Boolean)`. Kept byte for byte on every
+   * write and shown as a note in the loop's settings; shared/page/loopTail.ts reads it.
+   */
+  readonly tail?: string;
 }
 
 /**

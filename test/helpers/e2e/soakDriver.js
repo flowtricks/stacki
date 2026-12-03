@@ -15,6 +15,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { jsLiteral } = require('../codeLiteral.js');
 
 const CANVAS_WAIT_MS_MAX = 120000;
 const CANVAS_POLL_MS = 250;
@@ -43,7 +44,7 @@ const CANVAS_POINT_WAIT_MS_MAX = 20000;
 // The canvas iframe the person sees: PreviewFrame loads `<route>#avb-design` and marks the
 // frames it keeps from the previous page aria-hidden.
 const CANVAS_IFRAME_SELECTOR = 'iframe[src$="#avb-design"]:not([aria-hidden="true"])';
-const CURRENT_CANVAS_SOURCE = `(() => { const f = document.querySelector(${JSON.stringify(CANVAS_IFRAME_SELECTOR)}); return f ? f.src : undefined; })()`;
+const CURRENT_CANVAS_SOURCE = `(() => { const f = document.querySelector(${jsLiteral(CANVAS_IFRAME_SELECTOR)}); return f ? f.src : undefined; })()`;
 const CANVAS_URL_SUFFIX = '#avb-design';
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -84,7 +85,7 @@ function createDriver(window, project) {
       );
     });
   const evaluate = (source) => bounded(contents.executeJavaScript(source), 'the app page');
-  const note = (detail) => evaluate(`window.__soak && window.__soak.note(${JSON.stringify(detail)}); 0`);
+  const note = (detail) => evaluate(`window.__soak && window.__soak.note(${jsLiteral(detail)}); 0`);
 
   // The canvas is the shown `#avb-design` iframe. Matching any dev-server frame is not enough:
   // the palette renders component pictures in off-screen frames from the same server
@@ -130,12 +131,12 @@ function createDriver(window, project) {
     for (let waitedMs = 0; waitedMs < CANVAS_POINT_WAIT_MS_MAX; waitedMs += CANVAS_POLL_MS) {
       const frameBox =
         (await evaluate(
-          `(() => { const f = document.querySelector(${JSON.stringify(CANVAS_IFRAME_SELECTOR)}); if (!f || f.getClientRects().length === 0) return undefined; const r = f.getBoundingClientRect(); return { x: r.left + f.clientLeft, y: r.top + f.clientTop, scale: r.width / (f.clientWidth || r.width) }; })()`,
+          `(() => { const f = document.querySelector(${jsLiteral(CANVAS_IFRAME_SELECTOR)}); if (!f || f.getClientRects().length === 0) return undefined; const r = f.getBoundingClientRect(); return { x: r.left + f.clientLeft, y: r.top + f.clientTop, scale: r.width / (f.clientWidth || r.width) }; })()`,
         )) ?? undefined;
       // A frame swapped out under the call, or no canvas frame yet, is the same "not yet".
       const inner =
         (await canvasEvaluate(
-          `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return undefined; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(); for (let row = 1; row < ${HIT_GRID_ROWS}; row += 1) { for (let column = 1; column < ${HIT_GRID_COLUMNS}; column += 1) { const x = r.left + (r.width * column) / ${HIT_GRID_COLUMNS}; const y = r.top + (r.height * row) / ${HIT_GRID_ROWS}; if (e.contains(document.elementFromPoint(x, y))) return { x, y }; } } return { x: r.left + Math.min(r.width / 2, 40), y: r.top + Math.min(r.height / 2, 20) }; })()`,
+          `(() => { const e = document.querySelector(${jsLiteral(selector)}); if (!e) return undefined; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(); for (let row = 1; row < ${HIT_GRID_ROWS}; row += 1) { for (let column = 1; column < ${HIT_GRID_COLUMNS}; column += 1) { const x = r.left + (r.width * column) / ${HIT_GRID_COLUMNS}; const y = r.top + (r.height * row) / ${HIT_GRID_ROWS}; if (e.contains(document.elementFromPoint(x, y))) return { x, y }; } } return { x: r.left + Math.min(r.width / 2, 40), y: r.top + Math.min(r.height / 2, 20) }; })()`,
         ).catch(() => undefined)) ?? undefined;
       if (frameBox !== undefined && inner !== undefined) {
         return { x: Math.round(frameBox.x + inner.x * frameBox.scale), y: Math.round(frameBox.y + inner.y * frameBox.scale) };

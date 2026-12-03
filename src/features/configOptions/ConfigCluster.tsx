@@ -1,8 +1,8 @@
 // One row of a section's dialog (configSections.ts): a single option as its plain settings row, or options that
 // belong together (image domains and address patterns; layout, fit and position) as ONE row that names them and
 // previews what they say in words ("Default", "Image layout: Constrained · Responsive styles on"), opening into
-// their own rows. Under "More options", an option Astro's default decides is a single muted line too (its label
-// and the default in words) until opened, so a dialog shows few controls and every option is one press away.
+// their own rows. A lone option is always its plain row, never a line to open first (owner feedback, 2026-12-03:
+// "Redirects > Astro decides" made a person click to reach one setting).
 import { useId, type ReactNode } from 'react';
 import type { ConfigCluster as ConfigClusterSpec } from '../../../shared/properties/configOptions/configSections';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -13,14 +13,12 @@ import TipAnchor from '../../ui/TipAnchor';
 import { isChanged, type ConfigRowModel } from './configModel';
 import { ConfigRow, type ConfigRowProps } from './ConfigRow';
 import { rowsSummary } from './configSummary';
-import { fallbackText, optionHelp, optionLabel } from './configText';
+import { optionLabel } from './configText';
 
 export interface ConfigClusterProps {
   readonly cluster: ConfigClusterSpec;
   /** The cluster's options with their (drafted) views, in the cluster's order. */
   readonly rows: readonly ConfigRowModel[];
-  /** Under "More options": an option at its default is a muted line until opened. */
-  readonly quietDefaults: boolean;
   readonly open: boolean;
   readonly onToggle: () => void;
   /** The option "Find a setting" opened the dialog at, if any. */
@@ -87,25 +85,17 @@ export function ConfigCluster(props: ConfigClusterProps) {
   const translate = useTranslate();
   const { cluster, rows } = props;
   const drawn = rows.map((row) => <ConfigRow key={row.option.id} row={row} found={props.found === row.option.id} {...props.row(row)} />);
-  const single = rows.length === 1 ? rows[0] : undefined;
-  if (single !== undefined) {
-    // A single option is its plain row, except a default one under "More options": one muted line until opened.
-    const quiet = props.quietDefaults && !isChanged(single.view) && !props.open;
-    if (!quiet) {
-      return drawn;
-    }
+  if (rows.length === 1) {
+    return drawn;
+  }
+  if (cluster.display === 'group') {
     return (
-      <Disclosure
-        id={cluster.id}
-        label={optionLabel(translate, single.option)}
-        help={optionHelp(translate, single.option)}
-        preview={fallbackText(translate, single.option)}
-        changed={false}
-        open={false}
-        onToggle={props.onToggle}
-      >
+      <div className="config-group" data-cluster={cluster.id} role="group" aria-label={clusterLabel(translate, cluster, rows)}>
+        <div className="config-group-heading">
+          <HighlightedLabel text={clusterLabel(translate, cluster, rows)} />
+        </div>
         {drawn}
-      </Disclosure>
+      </div>
     );
   }
   return (

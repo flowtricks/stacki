@@ -7,7 +7,10 @@
 // the option; "Changed" lists only what the config sets. Edits in a dialog are drafted and Done sends them to one
 // "Review changes" and one undo step. Each option is not set (Astro's default in effect), set plainly (editable,
 // marked changed), or set by code (shown as written, never rewritten). The `{}` switch at the top shows astro.config
-// itself; each dialog opens astro.config at its section's lines.
+// itself; each dialog opens astro.config at its section's lines. Config is the one home of astro.config's settings
+// (shared/properties/settingHomes.ts): it took in the old Site screen, whose basics lead "Site and URLs" and whose
+// Hosting and add-ons rows sit in "Build and output"; options another panel owns (fonts, redirects) are not rows
+// here, but "Find a setting" finds them and opens that panel.
 import { useState } from 'react';
 import type { ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
 import { configSection } from '../../../shared/properties/configOptions/configSections';
@@ -21,7 +24,6 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { toggle as centralToggle } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { BracesIcon } from '../../ui/Icons';
 import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
@@ -31,7 +33,7 @@ import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
 import { draftChanges, draftedView, draftFits, draftWith, EMPTY_DRAFT, type ConfigDraft } from './configDraft';
 import { ConfigFilters } from './ConfigFilters';
 import { ConfigFindResults } from './ConfigFindResults';
-import { allRowsById, changedTotal, findResults, isFiltering, type ConfigRowModel } from './configModel';
+import { allRowsById, changedTotal, findElsewhere, findResults, isFiltering, type ConfigRowModel } from './configModel';
 import { ConfigReviewDialog } from './ConfigReview';
 import { ConfigSectionDialog } from './ConfigSectionDialog';
 import { ConfigSectionIndex } from './ConfigSectionIndex';
@@ -39,6 +41,7 @@ import { CONFIG_ERROR_KEYS } from './configText';
 import { useConfigOptions } from './useConfigOptions';
 import '../../ui/seo/seo.css';
 import './configOptions.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 const ConfigIcon = centralIcon(centralToggle);
 
@@ -63,6 +66,14 @@ function lookChips(translate: Translator, state: ConfigOptionsState, host: Confi
   return chips;
 }
 
+/** Why nothing may be written, in the words of the header's chip; undefined when it may. */
+function lockOf(translate: Translator, state: ConfigOptionsState, host: ConfigOptionsHost): string | undefined {
+  if (state.block !== undefined) {
+    return translate(BLOCK_KEYS[state.block].help, { version: state.astroVersion ?? '' });
+  }
+  return host.access.kind === 'look' ? translate('config.lookOnlyHelp') : undefined;
+}
+
 /** The section dialog open now, and the option "Find a setting" opened it at. */
 interface OpenSection {
   readonly group: ConfigGroupId;
@@ -83,7 +94,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const code = useCodeToggle();
   const [search, setSearch] = useState('');
   const [changedOnly, setChangedOnly] = useState(false);
-  // A link that asked for one group (Site settings' "All config options") opens that section's dialog.
+  // A link that asked for one group (robots.txt's "Set address", an old link to Site settings) opens that section's dialog.
   const [open, setOpen] = useState<OpenSection | undefined>(() => {
     const group = takeConfigGroup();
     return group === undefined ? undefined : { group, focus: undefined };
@@ -129,6 +140,8 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const filter = { query: settingsQueryOf(search), changedOnly: changedOnly && changed > 0 };
   const filtering = isFiltering(filter);
   const results = filtering ? findResults(translate, state, filter) : [];
+  const elsewhere = filtering ? findElsewhere(translate, filter) : [];
+  const own = { hosting: host.hosting, integrations: host.integrations, lock: lockOf(translate, state, host) };
   const closeSection = (): void => {
     setOpen(undefined);
     setDraft(EMPTY_DRAFT);
@@ -162,16 +175,12 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
               ))}
             </div>
             {host.access.kind === 'change' && configFile !== undefined && (
-              <button
-                type="button"
-                className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-                aria-pressed={code.on}
-                aria-label={translate('config.code.show')}
-                title={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+              <CodeBraceButton
+                label={translate('config.code.show')}
+                tip={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+                pressed={code.on}
                 onClick={code.toggle}
-              >
-                <BracesIcon size={13} />
-              </button>
+              />
             )}
           </div>
           {!showCode && (
@@ -194,7 +203,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
           />
         ) : !filtering ? (
           <ConfigSectionIndex rows={rows} onOpen={(group) => setOpen({ group, focus: undefined })} />
-        ) : results.length === 0 ? (
+        ) : results.length === 0 && elsewhere.length === 0 ? (
           <div className="config-no-match" role="status">
             <SettingsValue>
               {filter.query.length > 0 ? translate('config.empty.search', { query: search.trim() }) : translate('config.empty.changed')}
@@ -202,7 +211,12 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
           </div>
         ) : (
           <SettingsQueryProvider query={filter.query}>
-            <ConfigFindResults results={results} onOpen={(group, option) => setOpen({ group, focus: option })} />
+            <ConfigFindResults
+              results={results}
+              elsewhere={elsewhere}
+              onOpen={(group, option) => setOpen({ group, focus: option })}
+              onOpenView={host.openView}
+            />
           </SettingsQueryProvider>
         )}
         {open !== undefined && (
@@ -217,6 +231,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
             propose={(changes) => setDraft((current) => draftWith(current, rows, changes))}
             openCode={openCode}
             openView={host.openView}
+            own={own}
             onDone={done}
             onClose={closeSection}
           />

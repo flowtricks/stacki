@@ -182,12 +182,6 @@ interface InvokeChannels {
   readonly previewOnlineFont: 'fonts:onlinePreview';
   readonly fontSample: 'fonts:sample';
   readonly fontFileSample: 'fonts:fileSample';
-  readonly readSiteSettings: 'site:read';
-  readonly previewSiteSettings: 'site:preview';
-  readonly changeSiteSettings: 'site:change';
-  readonly revertSiteSettings: 'site:revert';
-  readonly readSiteSource: 'site:readSource';
-  readonly saveSiteSource: 'site:saveSource';
   readonly readRedirects: 'redirects:read';
   readonly previewRedirects: 'redirects:preview';
   readonly changeRedirects: 'redirects:change';
@@ -424,6 +418,9 @@ interface InvokeChannels {
   readonly fileCommittedText: 'files:committedText';
   readonly guardFilesClose: 'files:guardClose';
   readonly allowFilesClose: 'files:allowClose';
+  readonly formatText: 'format:text';
+  readonly formatInfo: 'format:info';
+  readonly addAstroSupport: 'format:addAstroSupport';
 }
 
 type InvokeSurface = {

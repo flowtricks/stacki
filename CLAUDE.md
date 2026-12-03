@@ -1,5 +1,9 @@
 @AGENTS.md
 
+## Non-negotiable
+
+Stacki works with any size page or project: never cap user content (AGENTS.md rule 11).
+
 ## Gates
 
 - Before you finish, run `npm run check:changed`. It is the same check the stop hook runs.

@@ -21,12 +21,14 @@ import type {
 } from '../../../shared/properties/configOptions/configOptionsContract';
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { previewOf } from '../../../shared/properties/siteSettings/changePreview';
+import type { SiteImpact } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { readConfigTree } from '../astroConfig/configAst';
 import { applyTextStep, revertTextStep, TextUndoStore, type TextChange, type TextFilePort } from '../changeSteps/textSteps';
 import { textDigest } from '../seo/seoFiles';
 import { UnreadableFileError } from '../seo/seoStore';
-import { readSiteConfig } from '../siteSettings/siteSettingsState';
-import { plannedOptions } from './configOptionsPlan';
+import { readSiteConfig, type SiteConfig } from '../siteSettings/siteSettingsState';
+import { siteImpact } from '../siteSettings/siteImpact';
+import { plannedOptions, siteChangesOf } from './configOptionsPlan';
 import { describeConfig } from './configOptionsState';
 
 export interface ConfigCaller {
@@ -38,7 +40,9 @@ export interface ConfigHost {
   readonly port: (root: string) => TextFilePort;
 }
 
-type Planned = { readonly file: string; readonly before: string; readonly after: string };
+type Planned = { readonly file: string; readonly before: string; readonly after: string; readonly config: SiteConfig };
+
+const NO_IMPACT: SiteImpact = { examples: [], files: [], filesMore: 0, searchFiles: false };
 
 export class ConfigOptionsService {
   private readonly undo = new TextUndoStore(CONFIG_OPTIONS_LIMITS.undoEntriesMax);
@@ -79,7 +83,7 @@ export class ConfigOptionsService {
     assert(file !== undefined, 'A config that may be written exists');
     assert(before !== undefined, 'A config that may be written was read');
     const after = plannedOptions(before, request.changes);
-    return after.ok ? ok({ file, before, after: after.value }) : after;
+    return after.ok ? ok({ file, before, after: after.value, config }) : after;
   }
 
   preview(root: string, request: ConfigChangeRequest, caller: ConfigCaller): ConfigResult<ConfigPlan> {
@@ -87,8 +91,11 @@ export class ConfigOptionsService {
     if (!planned.ok) {
       return planned;
     }
-    const { file, before, after } = planned.value;
-    return ok({ changes: before === after ? [] : [previewOf(file, before, after)] });
+    const { file, before, after, config } = planned.value;
+    // A change to how addresses are made shows a few addresses before and after and the files worth a look.
+    const site = siteChangesOf(request.changes);
+    const impact = site.length === 0 ? NO_IMPACT : siteImpact(config, after, site);
+    return ok({ changes: before === after ? [] : [previewOf(file, before, after)], impact });
   }
 
   change(root: string, request: ConfigChangeRequest, caller: ConfigCaller): ConfigResult<ConfigChanged> {

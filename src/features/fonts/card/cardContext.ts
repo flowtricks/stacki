@@ -1,6 +1,5 @@
-// What every part of a font card reads: the host, the description, what the person may do, the shared sample
-// text and size, and the one way to ask the screen for a window (`act`). One object, so the small section
-// components take one prop instead of a dozen.
+// What every part of a font card reads: the host, the description, what the person may do, and the one way to
+// ask the screen for a window (`act`). One object, so the small section components take one prop instead of a dozen.
 import type { CatalogFamily } from '../../../../shared/properties/fonts/fontCatalog';
 import type { FontFamilyView, FontsState } from '../../../../shared/properties/fonts/fontsContract';
 import type { FontsHost } from '../../../lib/fontsHost';
@@ -15,10 +14,6 @@ export interface CardContext {
   /** Whether the person agreed to contact Fontsource, so online fonts may be previewed from there. */
   readonly online: boolean;
   readonly catalog: readonly CatalogFamily[] | undefined;
-  readonly sampleText: string;
-  readonly setSampleText: (text: string) => void;
-  readonly sampleSize: number;
-  readonly setSampleSize: (size: number) => void;
   readonly act: (action: FontAction) => void;
   /** Says something short in a toast (a copied variable). */
   readonly notify: (message: string) => void;

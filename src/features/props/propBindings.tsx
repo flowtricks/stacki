@@ -20,6 +20,7 @@ import { boundValueChoices } from './boundValueModel';
 import { BindOverrideWaiting, pickerPaths, useBindOverride } from './bindOverride';
 import ExprInput from '../../ui/ExprInput';
 import { expectedKindOfField } from '../../ui/chipKind/chipScope';
+import { acceptsOfField } from './dataPickerAccepts';
 import { type FieldPosition, type Chip, type BindFieldProps } from './bindingTypes';
 import { referencedName, symbolTarget, VarSourceEditor } from './BindingEditors';
 import { useDataHome } from './dataHome/useDataHome';
@@ -341,6 +342,8 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
           origin={bindContext?.origin}
           edit={edit}
           propSettings={bindContext?.newProp?.propSettings}
+          // A prop's field takes its declared kind; an attribute with no schema takes anything.
+          accepts={field === undefined ? undefined : acceptsOfField(field)}
           lead={
             choices === undefined || onLiteral === undefined ? undefined : (
               <BoundValueChoices

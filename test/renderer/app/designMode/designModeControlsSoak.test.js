@@ -13,6 +13,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { jsLiteral } = require('../../../helpers/codeLiteral.js');
 
 const WAIT_MS_MAX = 12_000;
 const OPEN_WAIT_MS_MAX = 90_000;
@@ -145,9 +146,9 @@ async function runInElectron({ window, project, options }) {
   };
   const FRAME = `document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-document:not([style*="visibility: hidden"])')?.contentDocument`;
   const inFrame = (selector, expression) =>
-    `(() => { const d = ${FRAME}; const e = d && d.querySelector(${JSON.stringify(selector)}); if (!e) return undefined; const style = d.defaultView.getComputedStyle(e); const rect = e.getBoundingClientRect(); return ${expression}; })()`;
+    `(() => { const d = ${FRAME}; const e = d && d.querySelector(${jsLiteral(selector)}); if (!e) return undefined; const style = d.defaultView.getComputedStyle(e); const rect = e.getBoundingClientRect(); return ${expression}; })()`;
   const framePoint = (selector, fx = 0.5, fy = 0.5) =>
-    `(() => { const d = ${FRAME}; const e = d && d.querySelector(${JSON.stringify(selector)}); const body = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); if (!e || !body) return undefined; const o = body.getBoundingClientRect(); const z = o.width / body.offsetWidth; const r = e.getBoundingClientRect(); return { x: Math.round(o.left + (r.left + r.width * ${fx}) * z), y: Math.round(o.top + (r.top + r.height * ${fy}) * z), zoom: z }; })()`;
+    `(() => { const d = ${FRAME}; const e = d && d.querySelector(${jsLiteral(selector)}); const body = document.querySelector('.dm-tile[data-dm-tile="f1"] .dm-body'); if (!e || !body) return undefined; const o = body.getBoundingClientRect(); const z = o.width / body.offsetWidth; const r = e.getBoundingClientRect(); return { x: Math.round(o.left + (r.left + r.width * ${fx}) * z), y: Math.round(o.top + (r.top + r.height * ${fy}) * z), zoom: z }; })()`;
   const liveRootNow = () => {
     const fence = designFenceState();
     return fence.kind === 'on' ? path.join(fence.sandboxRoot, 'site', path.basename(project)) : '';
@@ -520,7 +521,7 @@ async function runInElectron({ window, project, options }) {
     check('no Set component defaults', !/component defaults/i.test(menu), menu);
     await shot('08-menu');
     await driver.key('Escape');
-    for (const call of [`window.avb.writeProjectMetadata({ projectPath: ${JSON.stringify(liveRootNow())}, kind: 'components', text: '{}' })`]) {
+    for (const call of [`window.avb.writeProjectMetadata({ projectPath: ${jsLiteral(liveRootNow())}, kind: 'components', text: '{}' })`]) {
       const said = await driver.evaluate(`${call}.then(() => 'ran', (error) => String(error && error.message))`);
       check('main refuses a project settings write', said !== 'ran', said);
     }

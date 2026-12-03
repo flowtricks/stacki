@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'مقاطع الكود',
   'configSection.cluster.dependencies': 'التبعيات',
   'configSection.cluster.devServer': 'خادم التطوير',
-  'configSection.cluster.elsewhere': 'يُضبط في شاشات أخرى',
   'configSection.cluster.folders': 'المجلدات',
   'configSection.cluster.layoutFit': 'التخطيط والملاءمة',
   'configSection.cluster.plugins': 'الإضافات',

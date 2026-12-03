@@ -33,8 +33,8 @@ export const messages = {
   'fonts.advanced.axisName.slnt': 'Inclinaison',
   'fonts.advanced.axisName.wdth': 'Largeur',
   'fonts.advanced.axisName.wght': 'Graisse',
-  'fonts.advanced.axisPreview': 'Aperçu avec les valeurs les plus hautes',
   'fonts.advanced.codeHelp': 'astro.config définit ceci par du code, donc Stacki le laisse tel quel. Ouvrez la vue code pour le voir.',
+  'fonts.advanced.customAxis': 'Axe personnalisé…',
   'fonts.advanced.customTags': 'Fonctionnalités personnalisées',
   'fonts.advanced.defaultValue': 'Par défaut ({value})',
   'fonts.advanced.display': 'Affichage de la police',
@@ -49,12 +49,16 @@ export const messages = {
   'fonts.advanced.fallbackCustomPlaceholder': 'Nom de la police',
   'fonts.advanced.fallbackGeneric': 'Familles génériques',
   'fonts.advanced.fallbackPick': 'Ajouter une police de secours',
-  'fonts.advanced.fallbackPreview': 'Aperçu dans les polices de secours, tel que les lecteurs le voient pendant le chargement de la police',
   'fonts.advanced.fallbackSearch': 'Rechercher des polices',
   'fonts.advanced.fallbackSystem': 'Polices du système',
   'fonts.advanced.fallbacks': 'Polices de secours',
   'fonts.advanced.fallbacksHelp':
     'Polices que le navigateur utilise, dans l’ordre, pendant le chargement de celle-ci ou si elle ne peut pas se charger. Terminez par une famille générique comme sans-serif.',
+  'fonts.advanced.featureGroup.alternates': 'Variantes',
+  'fonts.advanced.featureGroup.capitals': 'Capitales',
+  'fonts.advanced.featureGroup.ligatures': 'Ligatures', // same
+  'fonts.advanced.featureGroup.numbers': 'Chiffres',
+  'fonts.advanced.featureGroup.spacing': 'Espacement',
   'fonts.advanced.featureName.c2sc': 'Capitales en petites capitales',
   'fonts.advanced.featureName.calt': 'Alternatives contextuelles',
   'fonts.advanced.featureName.case': 'Formes sensibles à la casse',
@@ -72,13 +76,9 @@ export const messages = {
   'fonts.advanced.featureName.swsh': 'Lettres à fioritures',
   'fonts.advanced.featureName.tnum': 'Chiffres tabulaires',
   'fonts.advanced.featureName.zero': 'Zéro barré',
-  'fonts.advanced.featureOff': '{name} est désactivée. Cliquez pour ne plus la définir.',
-  'fonts.advanced.featureOffLabel': '{name} désactivée',
-  'fonts.advanced.featureOn': '{name} est activée. Cliquez pour la désactiver.',
   'fonts.advanced.featureSettings': 'Réglages des fonctionnalités',
   'fonts.advanced.featureSettingsHelp':
     'Fonctionnalités OpenType activées ou désactivées pour cette police, comme les ligatures (liga) ou un jeu stylistique (ss01).',
-  'fonts.advanced.featureUnset': '{name} suit la valeur par défaut de la police. Cliquez pour la définir.',
   'fonts.advanced.formatWoff2': 'Le WOFF2 suffit aux navigateurs actuels.',
   'fonts.advanced.formats': 'Formats', // same
   'fonts.advanced.formatsHelp':
@@ -91,8 +91,7 @@ export const messages = {
   'fonts.advanced.group.width': 'Largeur',
   'fonts.advanced.groupChanged': 'Modifié par rapport aux valeurs par défaut d’Astro',
   'fonts.advanced.groupReset': 'Rétablir {group} aux valeurs par défaut d’Astro',
-  'fonts.advanced.moveDown': 'Descendre {name}',
-  'fonts.advanced.moveUp': 'Monter {name}',
+  'fonts.advanced.lastChoice': 'Astro en a besoin d’au moins un, donc le dernier reste.',
   'fonts.advanced.noFallbacks': 'Aucune police de secours',
   'fonts.advanced.optimizedFallbacks': 'Secours optimisés',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -147,6 +146,7 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Chiffres',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnamien',
   'fonts.advanced.unicodePresets': 'Plages courantes',
+  'fonts.advanced.unicodePresetsNone': 'Aucune plage courante',
   'fonts.advanced.unicodeRange': 'Plage Unicode',
   'fonts.advanced.unicodeRangeHelp':
     'Les caractères pour lesquels cette police est utilisée. Le navigateur ne la télécharge que pour les pages qui en affichent un.',
@@ -183,7 +183,6 @@ export const messages = {
   'fonts.card.italic': 'Italique',
   'fonts.card.moreActions': 'Plus d’actions pour {family}',
   'fonts.card.name': 'Nom',
-  'fonts.card.namesTitle': 'Nom et variable',
   'fonts.card.noTag': 'Chargée sur aucune page',
   'fonts.card.noTagHelp':
     'Aucune balise <Font> ne charge cette police, donc les pages utilisent la police de secours. Ajoutez la balise là où vos pages construisent leur head.',
@@ -193,15 +192,8 @@ export const messages = {
   'fonts.card.plusMore': { one: '+{count} de plus', other: '+{count} de plus' },
   'fonts.card.remove': 'Retirer',
   'fonts.card.replace': 'Remplacer…',
-  'fonts.card.rolesTitle': 'Utilisée pour',
-  'fonts.card.sampleLabel': 'Texte d’exemple',
-  'fonts.card.samplePlaceholder': 'Portez ce vieux whisky au juge blond qui fume',
-  'fonts.card.showMoreFiles': { one: 'Afficher {count} fichier de plus', other: 'Afficher {count} fichiers de plus' },
-  'fonts.card.size': '{size} px', // same
-  'fonts.card.sizeLabel': 'Taille de l’aperçu',
   'fonts.card.useCss': 'Style', // same
   'fonts.card.useTag': 'Chargée ici',
-  'fonts.card.usedAs': 'Utilisée comme',
   'fonts.card.usedFor': 'Utilisée pour {purposes}',
   'fonts.card.usedIn': { one: 'Utilisée à {count} endroit', other: 'Utilisée à {count} endroits' },
   'fonts.card.usedInPlaces': { one: 'Utilisée à {count} endroit', other: 'Utilisée à {count} endroits' },
@@ -269,6 +261,13 @@ export const messages = {
   'fonts.face.style': 'Style', // same
   'fonts.face.weight': 'Graisse',
   'fonts.faces.title': 'Ajouter des fichiers à {family}',
+  'fonts.help.label': 'Qu’est-ce que c’est ?',
+  'fonts.help.name': 'Le nom de la famille de polices, tel que les styles et le fournisseur le connaissent.',
+  'fonts.help.styles': 'Normal est le texte droit. Italique est le style penché utilisé pour l’emphase ; chaque style ajoute au téléchargement.',
+  'fonts.help.variable':
+    'La variable CSS que vos styles utilisent pour choisir cette police, sous la forme var(--name). La renommer met à jour tous les styles qui l’utilisent.',
+  'fonts.help.weights':
+    'L’épaisseur des lettres, de Thin (100) à Black (900). Chaque graisse que le site charge alourdit le téléchargement pour les visiteurs.',
   'fonts.loadFailed': 'Impossible de lire les polices de ce projet',
   'fonts.lookOnly': 'Lecture seule',
   'fonts.lookOnly.assets': 'Ajouter des polices ajoute des fichiers, ce que votre rôle ne permet pas. Demandez l’autorisation Ressources.',
@@ -429,6 +428,10 @@ export const messages = {
   'fonts.setup.serif': 'Serif', // same
   'fonts.setup.variable': 'Variable CSS',
   'fonts.setup.variableHelp': 'Le nom que les styles utilisent pour choisir cette police, sous la forme var(--name).',
+  'fonts.styles.field': 'Styles', // same
+  'fonts.styles.last': 'Une police garde au moins un style.',
+  'fonts.styles.normal': 'Normal', // same
+  'fonts.styles.normalKept': 'Normal est toujours chargé. Seul l’italique peut être ajouté ou retiré.',
   'fonts.summary': { one: '{count} police configurée', other: '{count} polices configurées' },
   'fonts.title': 'Polices',
   'fonts.undo.label': 'Ajouter une police',
@@ -443,16 +446,12 @@ export const messages = {
   'fonts.weight.semibold': 'Demi-gras',
   'fonts.weight.thin': 'Fine',
   'fonts.weights.addFiles': 'Ajouter des fichiers',
-  'fonts.weights.files': { one: '{count} fichier', other: '{count} fichiers' },
+  'fonts.weights.count': { one: '{count} graisse', other: '{count} graisses' },
+  'fonts.weights.field': 'Graisses',
   'fonts.weights.italicUsed': { one: 'L’italique est utilisé à {count} endroit.', other: 'L’italique est utilisé à {count} endroits.' },
-  'fonts.weights.label': 'Graisses et styles',
   'fonts.weights.last': 'Une police garde au moins une graisse.',
-  'fonts.weights.moreHelp': 'La liste complète de cette police n’est pas encore connue. Affichez toutes les graisses pour choisir.',
   'fonts.weights.rangeHelp': 'Cette police charge une plage de graisses. Modifiez la plage dans la vue code.',
-  'fonts.weights.removeFile': 'Retirer {file}',
-  'fonts.weights.summary': { one: '{loaded} sur {count} graisse', other: '{loaded} sur {count} graisses' },
+  'fonts.weights.unknownHelp': 'La liste complète de cette police n’est pas encore connue, cette graisse n’existe donc peut-être pas.',
   'fonts.weights.used': { one: 'La graisse {weight} est utilisée à {count} endroit.', other: 'La graisse {weight} est utilisée à {count} endroits.' },
-  'fonts.weights.variable': 'Variable', // same
-  'fonts.weights.withItalic': 'avec italique',
   'fonts.yours': 'Les polices de votre site',
 } as const satisfies CatalogOf<MessageKey>;

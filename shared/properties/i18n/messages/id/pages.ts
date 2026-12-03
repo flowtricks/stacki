@@ -111,6 +111,7 @@ export const messages = {
   'pages.select.stop': 'Selesai',
   'pages.select.stopTitle': 'Keluar dari mode pilih',
   'pages.select.undo': 'Hapus {what}',
+  'pages.settings.address': 'Terbuka di {url}',
   'pages.settings.confirm.confirm': 'Konfirmasi',
   'pages.settings.confirm.delete': 'Hapus halaman',
   'pages.settings.confirm.deleteErrorPage': 'Ini adalah halaman error situs. Tanpa halaman ini, alamat yang tidak ditemukan menampilkan halaman default Astro.',
@@ -150,7 +151,8 @@ export const messages = {
   'pages.settings.folder.root': 'Halaman (root)',
   'pages.settings.home.confirm': 'Jadikan beranda',
   'pages.settings.home.isHome': 'Halaman ini adalah beranda, disajikan di /.',
-  'pages.settings.home.label': 'Ubah menjadi beranda',
+  'pages.settings.home.help':
+    'Menukar alamat: halaman ini pindah ke / dan beranda saat ini pindah ke alamat halaman ini. Tautan ke keduanya diperbarui, dan satu kali Urungkan mengembalikan semuanya.',
   'pages.settings.home.make': 'Jadikan halaman ini beranda',
   'pages.settings.home.refusal.alreadyHome': 'Halaman ini sudah menjadi beranda.',
   'pages.settings.home.refusal.collision': 'Halaman lain sudah menjawab di alamat halaman ini. Selesaikan itu terlebih dahulu.',

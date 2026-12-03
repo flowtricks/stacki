@@ -1,9 +1,37 @@
 /* A page's rendering: the mark on a Pages panel row, the Rendering field and the "Add a server adapter" dialog.
    Areas are told apart by fills, never lines. */
+/* A page row's first line: the name, then the mark. The name shrinks and ellipsizes; the mark never shrinks, so a
+   long name in a 280px panel is cut before the mark is. The line is the name's height, so the mark centres on the
+   name and never reaches the route beneath it. */
+.list-item .page-list-copy .page-name-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.list-item .page-list-copy .page-name-line .label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .page-server-mark {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  color: var(--text-faint);
+}
+.page-server-mark [data-page-rendering] {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+}
+/* Keyboard focus is a fill, as Stacki marks focus and areas with fills, never lines. */
+.page-server-mark [data-page-rendering]:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.list-item:hover .page-server-mark,
+.list-item.active .page-server-mark {
   color: var(--text-dim);
 }
 .page-rendering-mode {

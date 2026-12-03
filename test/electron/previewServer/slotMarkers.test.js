@@ -41,6 +41,7 @@ const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const { parsePage, serializePageMarked } = require('#dist/electron/parse/astroParser.js');
 const { repoPath } = require('../../helpers/sources.js');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 
 // ── What the serializer writes ──────────────────────────────────────────────
 {
@@ -62,7 +63,7 @@ const { repoPath } = require('../../helpers/sources.js');
   check('the page parses', parsed.editable, parsed.reason);
   const marked = serializePageMarked(parsed.model);
 
-  const tagged = (tag, nodePath) => new RegExp(`<${tag}\\b[^>]*\\bdata-avb-p="${nodePath.replace(/\./g, '\\.')}"`).test(marked);
+  const tagged = (tag, nodePath) => new RegExp(`<${tag}\\b[^>]*\\bdata-avb-p="${escapeRegExp(nodePath)}"`).test(marked);
 
   // A component instance carries it as a prop. It only reaches the DOM where
   // that component spreads its rest props — most do, and where one doesn't

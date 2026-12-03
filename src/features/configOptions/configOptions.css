@@ -1,5 +1,5 @@
 /* The Config screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css), in
-   the same design as Site settings (docs/site-settings-screen.md), on the settings editors' frame
+   the design docs/config-options.md describes, on the settings editors' frame
    (src/ui/seo/seo.css); what is here is only what the screen adds. Nothing draws a border, a divider or a card:
    whitespace and fills set things apart. Every side is logical, so the screen mirrors in right-to-left languages,
    and every row wraps rather than scrolls sideways in the panel's width. */
@@ -251,8 +251,9 @@
   color: var(--text-faint);
 }
 
-/* A section's dialog: sized for a form, its body scrolled inside under a header and over a footer that stay put. Its
-   body is the settings list's width container, so from 560px a row is label left, control right. */
+/* A section's dialog: sized for a form, its body scrolled inside under a header and over a footer that stay put. Rows
+   are the Props panel's field language at every width: label and "?" above a full-width control; only a switch sits
+   beside its label. */
 .popup-surface.config-section-dialog {
   display: flex;
   flex-direction: column;
@@ -288,7 +289,6 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  container: settings-group / inline-size;
 }
 .config-section-foot {
   flex: 0 0 auto;
@@ -323,15 +323,13 @@
   font-size: 11px;
 }
 
-/* A cluster (or a default option under "More options") as one line: its name, what it says in words, a chevron. */
+/* A cluster as one line: its name, what it says in words, a chevron. Open, its rows follow on the same surface (no
+   fill: never a card inside the dialog). */
 .config-disclosure {
   display: flex;
   flex-direction: column;
   min-width: 0;
   border-radius: 6px;
-}
-.config-disclosure[data-open='true'] {
-  background: var(--bg-hover);
 }
 .config-disclosure-line {
   display: flex;
@@ -390,9 +388,20 @@
   min-width: 0;
   padding-block-end: 4px;
 }
-.config-disclosure-body .settings-row:hover,
-.config-disclosure-body .settings-row:focus-within {
-  background: var(--bg-active);
+
+/* A group: settings changed together (the site's languages) under a plain heading, on the dialog's own surface. */
+.config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-block-start: 8px;
+}
+.config-group-heading {
+  padding-inline: 8px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* "More options": a quiet fold after the settings a section leads with. */
@@ -461,4 +470,28 @@
   padding: 0;
   background: transparent;
   overflow-wrap: anywhere;
+}
+
+/* "Site and URLs": what the settings make of a page's address, one quiet line under them; a long address is cut
+   with "…" rather than widening the dialog. */
+.config-address-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  font-size: 11.5px;
+}
+.config-address-preview-label {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.config-address-preview-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

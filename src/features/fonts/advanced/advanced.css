@@ -1,69 +1,95 @@
-/* The Advanced section of a font card (AdvancedSection.tsx): a few groups, each one quiet row with an icon, a name
-   and a one-line summary that opens to its settings. Fills, never borders; the accent stays the accent on hover. */
+/* The Advanced section of a font card (AdvancedSection.tsx), part of the card's one surface: the fallbacks field,
+   then a few flat groups of Props-panel fields (styles.css `.props-field`), set apart by space. No group is a card:
+   no fill, no border, no radius of its own. Muted text uses --text-dim, which keeps AA contrast on the card's fill
+   (test/renderer/fonts/fontCardContrast.test.js); the accent stays the accent on hover. */
 .fonts-settings {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 14px;
   min-width: 0;
 }
 
-/* One group. */
+/* One group: a header line (a disclosure's button, or a small heading), then its fields. */
 .fonts-group {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   min-width: 0;
-  border-radius: 7px;
-}
-.fonts-group[data-open='true'] {
-  background: var(--bg-hover);
 }
 .fonts-group-head {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding-inline-end: 4px;
+  min-height: 24px;
 }
 .fonts-group-toggle {
   display: grid;
   flex: 1;
-  grid-template-columns: 16px auto minmax(0, 1fr) 12px;
+  grid-template-columns: 12px auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  min-height: 30px;
-  padding: 0 6px;
+  min-height: 24px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px;
   background: transparent;
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 500;
   text-align: start;
 }
-.fonts-group-toggle:hover {
-  background: var(--bg-active);
-}
-.fonts-group[data-open='true'] .fonts-group-toggle:hover {
+.fonts-group-toggle:hover:not(:disabled) {
   background: transparent;
+  color: var(--text);
 }
-.fonts-group-icon {
-  display: inline-flex;
-  color: var(--text-faint);
+.fonts-group-chevron {
+  color: var(--text-dim);
 }
 .fonts-group-title {
   white-space: nowrap;
 }
-.fonts-group-summary {
+/* A group's heading reads above its fields' labels: the text colour and a heavier weight, the labels stay dim. */
+.fonts-group-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
-  color: var(--text-faint);
-  font-size: 10.5px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.fonts-group-summary {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fonts-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The one changed indicator: a dot and its undo, at the end of a header or a field's name line. */
+.fonts-changed {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
 }
 .fonts-group-mark {
   flex: 0 0 auto;
   width: 6px;
   height: 6px;
+  margin: 0 4px;
   border-radius: 999px;
   background: var(--accent);
 }
@@ -71,58 +97,58 @@
   background: #b9a6ff;
 }
 .fonts-group-reset {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   width: 22px;
   height: 22px;
   padding: 0;
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
-.fonts-group-reset:hover {
+.fonts-group-reset:hover:not(:disabled) {
   background: var(--bg-active);
   color: var(--text);
 }
-.fonts-group-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 4px 10px 10px 30px;
-}
 
-/* One setting inside a group: a quiet name with its tip, the control at the end or below. */
-.fonts-setting {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+/* One setting: the Props panel's field. Its name line holds the name, the "?", a "Set in code" chip, the changed
+   mark and, for a switch, the switch at its end. The control below takes the card's width. */
+.fonts-settings .props-field {
+  margin: 0;
 }
 .fonts-setting-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
-  min-height: 24px;
+  min-height: 18px;
 }
 .fonts-setting-name {
-  color: var(--text-dim);
-  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.fonts-setting-control {
+.fonts-setting.is-switch .fonts-setting-head {
+  margin-bottom: 0;
+}
+.fonts-setting-switch {
   display: inline-flex;
-  justify-content: flex-end;
-  min-width: 0;
+  flex: 0 0 auto;
   margin-inline-start: auto;
 }
-.fonts-setting-dropdown {
-  min-width: 120px;
-  max-width: 180px;
+.fonts-setting-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 .fonts-provider-call {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
   font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fonts-code-chip {
   padding: 1px 6px;
@@ -130,12 +156,6 @@
   background: rgba(146, 116, 255, 0.2);
   color: #b9a6ff;
   font-size: 10px;
-}
-.fonts-setting-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
 }
 .fonts-setting-add {
   display: flex;
@@ -145,25 +165,24 @@
   min-width: 0;
 }
 .fonts-setting-input {
-  flex: 1 1 120px;
+  display: block;
   min-width: 0;
 }
 .fonts-setting-input input {
   width: 100%;
   min-width: 0;
 }
-.fonts-setting-wide {
-  flex-basis: 100%;
-}
 .fonts-draft-review {
-  margin-inline-start: auto;
+  align-self: flex-start;
 }
-.fonts-quiet {
-  color: var(--text-faint);
+.fonts-quiet,
+.fonts-helper {
+  color: var(--text-dim);
   font-size: 10.5px;
 }
 .fonts-icon-button {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   width: 22px;
@@ -172,18 +191,14 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .fonts-icon-button:hover:not(:disabled) {
   background: var(--bg-active);
   color: var(--text);
 }
-/* A chosen chip that is kept (the last subset or format) still reads as chosen. */
-.fonts-settings .fonts-toggle.on:disabled {
-  opacity: 1;
-}
 
-/* Fallbacks: rows drawn in their own font, dragged by the grip; a sample drawn in the fallbacks alone. */
+/* Fallbacks: rows drawn in their own font, dragged by the grip. */
 .fonts-fallbacks {
   display: flex;
   flex-direction: column;
@@ -191,23 +206,26 @@
   min-width: 0;
 }
 .fonts-fallback {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
   min-height: 28px;
-  padding: 0 4px;
-  border-radius: 5px;
+  padding: 0 2px 0 6px;
+  border-radius: 6px;
   background: var(--bg-input);
 }
-.fonts-fallback[draggable='true'] {
-  cursor: grab;
-}
-.fonts-fallback.is-dragged {
+.fonts-fallback.is-dragging {
   opacity: 0.5;
 }
 .fonts-fallback-grip {
   display: inline-flex;
-  color: var(--text-faint);
+  color: var(--text-dim);
+}
+.fonts-fallback-tools {
+  display: inline-flex;
+  gap: 0;
 }
 .fonts-fallback-name {
   flex: 1;
@@ -217,74 +235,73 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fonts-fallback-tools {
-  display: inline-flex;
-  gap: 0;
-}
-.fonts-fallback-preview,
-.fonts-axis-preview {
-  overflow: hidden;
-  padding: 6px 8px;
-  border-radius: 5px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 18px;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fonts-fallback-pick {
-  min-width: 140px;
-}
 
-/* Axes and variations: a name, the tag as small code, the values, and the app's slider. */
+/* Axes and variations: one row each, the name and tag, then the number fields and the remove. */
 .fonts-axes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
 }
+/* In a narrow panel the number fields wrap under the axis name rather than cutting the name short. */
 .fonts-axis {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.fonts-axis-head {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   min-width: 0;
-  font-size: 11px;
 }
 .fonts-axis-name {
+  display: inline-flex;
+  flex: 1 1 7em;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.fonts-axis-label {
+  overflow: hidden;
   color: var(--text);
+  text-overflow: ellipsis;
 }
 .fonts-axis-tag {
   font-size: 10px;
 }
+.fonts-axis-values-tip {
+  flex: 0 0 auto;
+}
 .fonts-axis-values {
-  margin-inline-start: auto;
-  color: var(--text-dim);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+/* The Props panel stacks two inputs with a gap above the second; side by side they sit on one line. */
+.fonts-settings .fonts-axis-values input + input {
+  margin-top: 0;
+}
+.fonts-number-input {
+  width: 64px;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
 }
-.fonts-axis-sliders {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  min-width: 0;
+.fonts-number-input[aria-invalid='true'],
+.fonts-setting-input input[aria-invalid='true'] {
+  background: rgba(255, 69, 58, 0.18);
 }
 
-/* Quiet "Add" chips: suggestions and the custom tag button. */
+/* The custom tag button and field (CustomTagAdder.tsx). */
 .fonts-suggestion {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-dim);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
   font-size: 11px;
 }
 .fonts-suggestion:hover:not(:disabled) {
@@ -295,32 +312,10 @@
   width: 72px;
   min-width: 0;
 }
-.fonts-number-input {
-  width: 80px;
-  min-width: 0;
-}
-
-/* OpenType features: the friendly name with its tag as small code; off is a struck-through name. */
-.fonts-feature {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.fonts-feature-tag {
-  font-size: 9.5px;
-  opacity: 0.75;
-}
-.fonts-feature.is-off {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.fonts-feature.is-off .fonts-feature-name {
-  text-decoration: line-through;
-}
 .fonts-custom-tags {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .fonts-custom-tags:empty {

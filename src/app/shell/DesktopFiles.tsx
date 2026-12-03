@@ -7,22 +7,29 @@
 //     `.stacki/components.json` recipe keys follow it, with its own Undo);
 //   - anything else is a plain move, and nothing in the project's code is rewritten.
 //
+// An `.astro` file the canvas has a place for gets Open in canvas, in the tree's menu and the editor's header: the
+// place is filesCanvasTarget.ts's, and the open is the one the Components and Pages panels already use.
+//
 // A file the canvas has open is edited in the Code panel's editor, inside the file editor's frame: the page editor is
 // that file's one writer, so the two can never write over each other.
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { isComponentFileName } from '../../../shared/properties/componentNaming';
 import { baseName, parentPath, parseExplorerPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { revealInFiles } from '../../features/files/fileEditorControl';
-import { canRailTab } from '../../lib/roleAccess';
+import { can, type RoleView } from '../../../shared/properties/projectRoles';
+import type { ScanComponent } from '../../../shared/properties/projectScan';
+import { canPanel, canRailTab } from '../../lib/roleAccess';
+import { useComponentCanvas, type ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
 import FilesPanel from '../../features/files/FilesPanel';
 import FileEditorView from '../../features/files/FileEditorView';
 import { codeIntelAnswers } from '../../features/codeIntel/codeIntelSession';
 import { useCodeIntel } from '../../features/codeIntel/useCodeIntel';
-import type { FilesHost, ReferenceMove } from '../../features/files/filesHost';
+import type { CanvasOpener, FilesHost, ReferenceMove } from '../../features/files/filesHost';
 import { useFilesView } from '../../features/files/filesState';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import type { ShellView } from '../App';
 import { CodeTab } from './AppShell';
+import { filesCanvasTargetOf } from './filesCanvasTarget';
 import { useComponentManagement } from './useComponentManagement';
 
 const PAGE_FILE = /\.(astro|md|mdx)$/i;
@@ -65,6 +72,7 @@ export function FilesCover({ app }: { readonly app: ShellView }) {
   const view = useFilesView(projectPath);
   const editor = view.editor;
   const intelligence = useCodeIntel(projectPath, editor?.path);
+  const canvasOpener = useCanvasOpener(app);
   // Which editor a file gets is decided when it opens and kept: switching it later would unmount the other with its
   // unsaved text. Both writers are witnessed by the bytes they read, so neither can write over the other.
   const decided = useRef<{ readonly opening: number; readonly live: boolean } | undefined>(undefined);
@@ -88,12 +96,14 @@ export function FilesCover({ app }: { readonly app: ShellView }) {
       codeExtensions={codeIntelAnswers(editor.path) ? intelligence : undefined}
       // The Code panel's editor carries the change markers itself (CodeTab).
       liveEditor={live ? <CodeTab app={app} /> : undefined}
+      canvasOpener={canvasOpener}
     />
   );
 }
 
 function useFilesHost(app: ShellView): FilesHost {
   const management = useComponentManagement(app);
+  const canvasOpener = useCanvasOpener(app);
   const { project, showToast, pushCommand } = app;
   // The latest app state, read when a move runs rather than when the host was made.
   const latest = useRef(app);
@@ -105,9 +115,69 @@ function useFilesHost(app: ShellView): FilesHost {
       showToast,
       recordUndo: (command) => pushCommand({ label: command.label, undo: command.undo, redo: command.redo }),
       referenceMove: (from, to) => referenceMoveFor(latest.current, management.rename, { from, to }),
+      canvasOpener,
     }),
-    [project.path, showToast, pushCommand, latest, management.rename],
+    [project.path, showToast, pushCommand, latest, management.rename, canvasOpener],
   );
+}
+
+/**
+ * Open in canvas for the Files panel. A component opens in the component canvas (the Components panel's Open in
+ * canvas); a layout, which that canvas does not take, opens as the edited document (the Components panel's open); a
+ * page opens as the open page. The editor covering the canvas gives way to the Navigator, so the canvas is in view.
+ * A role that may not edit components gets the page open only, as the Components panel leaves its item out.
+ */
+function useCanvasOpener(app: ShellView): CanvasOpener {
+  const canvas = useComponentCanvas();
+  const role = useCurrentRole();
+  // The latest app state, read when the menu or the header asks rather than when the opener was made.
+  const latest = useRef(app);
+  latest.current = app;
+  return useCallback(
+    (path: ExplorerPath) => {
+      const shell = latest.current;
+      const target = filesCanvasTargetOf({ scan: shell.scan, projectPath: shell.project.path, platform: window.avb.platform }, path);
+      if (target === undefined) {
+        return undefined;
+      }
+      switch (target.kind) {
+        case 'page':
+          return () => {
+            showCanvas(shell, role);
+            shell.onSelectPage(target.page);
+          };
+        case 'layout':
+          return can(role, 'component:edit') ? () => openAsDocument(shell, role, target.component) : undefined;
+        case 'component':
+          return can(role, 'component:edit') ? componentOpen(shell, role, canvas, target.component) : undefined;
+        default: {
+          const exhaustive: never = target;
+          return exhaustive;
+        }
+      }
+    },
+    [canvas, role],
+  );
+}
+
+// The component canvas when it can take the component; otherwise the Components panel's plain open.
+function componentOpen(app: ShellView, role: RoleView, canvas: ComponentCanvasControl | undefined, component: ScanComponent): () => void {
+  if (canvas !== undefined && canvas.canOpen(component)) {
+    // The canvas shows the Navigator itself (useDesktopComponentCanvas.ts openCanvas).
+    return () => canvas.open(component);
+  }
+  return () => openAsDocument(app, role, component);
+}
+
+function openAsDocument(app: ShellView, role: RoleView, component: ScanComponent): void {
+  showCanvas(app, role);
+  void app.openComponent(component.name, undefined, 0, component.path, 'jump').catch(app.reportFailure);
+}
+
+// The Files editor covers the canvas while the Files panel is shown: the Navigator takes the left side, or, for a role
+// without it, the left panel closes.
+function showCanvas(app: ShellView, role: RoleView): void {
+  app.setLeftTab(canPanel(role, 'navigator') ? 'navigator' : undefined);
 }
 
 function referenceMoveFor(

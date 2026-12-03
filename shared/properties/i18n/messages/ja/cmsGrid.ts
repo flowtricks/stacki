@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': '低',
   'cmsGrid.height.tall': '高',
   'cmsGrid.height.title': '行の高さ',
-  'cmsGrid.moveDown': '下へ移動',
-  'cmsGrid.moveUp': '上へ移動',
   'cmsGrid.remove': '削除',
   'cmsGrid.sort.add': '並べ替えを追加',
   'cmsGrid.sort.checkDown': 'オンが先',

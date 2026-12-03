@@ -4,11 +4,11 @@
 // (src/ui/central).
 import type { MessageKey } from '../i18n/messageRef';
 
-export const CONFIG_GROUPS = ['site', 'build', 'server', 'images', 'markdown', 'i18n', 'prefetch', 'security', 'env', 'experimental', 'vite', 'more'] as const;
+export const CONFIG_GROUPS = ['site', 'build', 'server', 'images', 'markdown', 'prefetch', 'security', 'env', 'experimental', 'vite', 'more'] as const;
 export type ConfigGroupId = (typeof CONFIG_GROUPS)[number];
 
 /** The Central icon of each group heading, one distinct icon per group (src/features/configOptions/configIcons.ts). */
-export const CONFIG_ICONS = ['globe', 'box', 'server', 'image', 'markdown', 'bubbleText', 'gauge', 'lock', 'variables', 'sparkle', 'code', 'more'] as const;
+export const CONFIG_ICONS = ['globe', 'box', 'server', 'image', 'markdown', 'gauge', 'lock', 'variables', 'sparkle', 'code', 'more'] as const;
 export type ConfigIcon = (typeof CONFIG_ICONS)[number];
 
 export interface GroupWords {
@@ -23,7 +23,6 @@ export const CONFIG_GROUP_WORDS: Readonly<Record<ConfigGroupId, GroupWords>> = {
   server: { label: 'config.group.server', help: 'config.group.serverHelp', icon: 'server' },
   images: { label: 'config.group.images', help: 'config.group.imagesHelp', icon: 'image' },
   markdown: { label: 'config.group.markdown', help: 'config.group.markdownHelp', icon: 'markdown' },
-  i18n: { label: 'config.group.i18n', help: 'config.group.i18nHelp', icon: 'bubbleText' },
   prefetch: { label: 'config.group.prefetch', help: 'config.group.prefetchHelp', icon: 'gauge' },
   security: { label: 'config.group.security', help: 'config.group.securityHelp', icon: 'lock' },
   env: { label: 'config.group.env', help: 'config.group.envHelp', icon: 'variables' },

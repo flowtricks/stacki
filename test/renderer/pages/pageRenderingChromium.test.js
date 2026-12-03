@@ -1,15 +1,20 @@
-// Goal: a page's rendering reads right in real Chromium. A page row built on each visit carries the Central "server"
-// mark and one built once carries nothing; the Page settings dialog's Rendering dropdown offers "Build once (SSG)"
-// and "Build on each visit (SSR)" (the custom dropdown, never a native select) with a plain-words tooltip on each;
-// and choosing "each visit" in a site with no adapter opens the "Add a server adapter" dialog with a highlighted
-// diff of every file it writes, and nothing written until it is confirmed.
+// Goal: a page's rendering reads right in real Chromium. A page row built on each visit carries the shared
+// rendering-mode mark (Central's "zap" bolt, src/ui/renderingModeIcon.tsx) on the name's own line, straight after the
+// name, and one built once carries nothing; the right of the row keeps only the row's actions. The mark is centred on
+// the name's line, never reaches the route beneath it, and is never pushed out of a 280px panel by a long name (the
+// name is cut with an ellipsis instead), for plain, dynamic-route and collection-backed pages alike. The Page settings
+// dialog's Rendering dropdown offers "Build once (SSG)" and "Build on each visit (SSR)" (the custom dropdown, never a
+// native select) with a plain-words tooltip on each and the same icons; and choosing "each visit" in a site with no
+// adapter opens the "Add a server adapter" dialog with a highlighted diff of every file it writes, and nothing written
+// until it is confirmed.
 //
 //   node test/renderer/pages/pageRenderingChromium.test.js
 //
 // Method: run under the Electron binary, because only Chromium lays the dialog out. A harness bundles the real
-// PageSettingsDialog, ServerPageMark and DiffView with styles.css and a stand-in host that records calls; it is
-// loaded in one hidden window (mock keychain, a temporary profile), driven by clicks, and closed. Each step polls
-// once per animation frame (bounded) until its element is drawn. Screenshots are written to
+// PageSettingsDialog, PageNameLine, PageSettingsButton and DiffView with styles.css and a stand-in host that records
+// calls; the rows are drawn at the Pages panel's least width (280px). It is loaded in one hidden window (mock
+// keychain, a temporary profile), driven by clicks, and closed. Each step polls once per animation frame (bounded)
+// until its element is drawn, and boxes are read with getBoundingClientRect. Screenshots are written to
 // node_modules/.stacki-test/page-rendering/.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -22,12 +27,19 @@ const HARNESS = `
 import { createRoot } from 'react-dom/client';
 import './src/app/styles.css';
 import { PageSettingsDialog } from './src/features/pages/PageSettingsDialog';
-import { ServerPageMark } from './src/features/pages/rendering/ServerPageMark';
+import { PageNameLine } from './src/features/pages/rendering/ServerPageMark';
+import { PageSettingsButton } from './src/features/pages/PageSettingsButton';
 import { DiffView } from './src/features/ai/transcript/DiffView';
-import { FileIcon } from './src/ui/Icons';
+import { CmsIcon, FileIcon } from './src/ui/Icons';
 
 const page = (name, route, rendering) => ({ path: '/site/src/pages/' + name, name, route, rendering });
 const pages = [page('index.astro', '/', 'static'), page('live.astro', '/live', 'server'), page('about.astro', '/about', 'static')];
+// The placement cases: a long name, a dynamic route and a collection-backed page, all built on each visit.
+const marked = [
+  page('a-page-whose-name-runs-far-past-the-panel-width.astro', '/a-page-whose-name-runs-far-past-the-panel-width', 'server'),
+  page('blog/[slug].astro', '/blog/[slug]', 'server'),
+  { ...page('posts/[...slug].astro', '/posts/[...slug]', 'server'), collection: true },
+];
 window.calls = [];
 const config = "import { defineConfig } from 'astro/config';\\n\\nexport default defineConfig({\\n  site: 'https://example.com',\\n});\\n";
 const plan = {
@@ -51,11 +63,11 @@ const host = { unavailable: undefined, plan: undefined, apply: async () => ({ ok
 function Rows() {
   return (
     <div className="panel-body" style={{ width: 280, background: 'var(--bg-panel)' }}>
-      {pages.map((entry) => (
-        <div key={entry.path} className="list-item file-row" data-row={entry.name}>
-          <span className="icon"><FileIcon size={13} /></span>
-          <span className="page-list-copy"><span className="label">{entry.name}</span><span className="sub">{entry.route}</span></span>
-          <ServerPageMark page={entry} />
+      {[...pages, ...marked].map((entry) => (
+        <div key={entry.path} className={'list-item file-row' + (entry.collection ? ' collection' : '')} data-row={entry.name}>
+          <span className="icon">{entry.collection ? <CmsIcon size={13} /> : <FileIcon size={13} />}</span>
+          <span className="page-list-copy"><PageNameLine page={entry}>{entry.name}</PageNameLine><span className="sub">{entry.route}</span></span>
+          <PageSettingsButton open={() => {}} />
         </div>
       ))}
     </div>
@@ -111,9 +123,20 @@ app.whenReady().then(async () => {
     await win.loadFile(path.join(DIRECTORY, 'host.html'));
     result.rows = await win.webContents.executeJavaScript(until(\`
       const rows = [...document.querySelectorAll('[data-row]')];
-      if (rows.length < 3 || document.fonts.status !== 'loaded') { return undefined; }
-      return rows.map((row) => [row.dataset.row, row.querySelector('[data-central-icon="server"]') !== null, row.querySelector('.page-server-mark [aria-label]')?.getAttribute('aria-label') ?? '']);
+      if (rows.length < 6 || document.fonts.status !== 'loaded') { return undefined; }
+      return rows.map((row) => [row.dataset.row, row.querySelector('[data-central-icon="zap"]') !== null, row.querySelector('.page-server-mark [aria-label]')?.getAttribute('aria-label') ?? '']);
     \`));
+    result.placement = await win.webContents.executeJavaScript(until(\`
+      const box = (element) => { if (element === null) { return undefined; } const r = element.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+      return [...document.querySelectorAll('[data-row]')].map((row) => {
+        const mark = row.querySelector('.page-server-mark [data-page-rendering]');
+        const label = row.querySelector('.page-name-line .label');
+        return { name: row.dataset.row, row: box(row), label: box(label), mark: box(mark), icon: box(mark?.querySelector('svg') ?? null),
+          sub: box(row.querySelector('.sub')), action: box(row.querySelector('.settings-action')), cut: label.scrollWidth > label.clientWidth,
+          focusable: mark?.tabIndex === 0, tip: mark?.closest('.tip-anchor')?.querySelector('.info-hint-text')?.textContent ?? '' };
+      });
+    \`));
+    await shot('rows');
     result.field = await win.webContents.executeJavaScript(until(\`
       const trigger = document.querySelector('.page-rendering-mode');
       if (trigger === null) { return undefined; }
@@ -159,7 +182,7 @@ function check(output) {
       failures.push(message);
     }
   };
-  for (const key of ['rows', 'field', 'options', 'adapter', 'after']) {
+  for (const key of ['rows', 'placement', 'field', 'options', 'adapter', 'after']) {
     if (output[key]?.error !== undefined) {
       failures.push(`${key}: ${output[key].error}`);
       return failures;
@@ -171,8 +194,28 @@ function check(output) {
         ['index.astro', false, ''],
         ['live.astro', true, 'Built on each visit'],
         ['about.astro', false, ''],
+        ['a-page-whose-name-runs-far-past-the-panel-width.astro', true, 'Built on each visit'],
+        ['blog/[slug].astro', true, 'Built on each visit'],
+        ['posts/[...slug].astro', true, 'Built on each visit'],
       ]),
     `only the page built on each visit carries the server mark: ${JSON.stringify(output.rows)}`,
+  );
+  for (const row of output.placement.filter((each) => each.mark !== undefined)) {
+    const detail = JSON.stringify(row);
+    const centre = (box) => (box.top + box.bottom) / 2;
+    expect(row.mark.left >= row.label.right && row.mark.left - row.label.right <= 6, `${row.name}: the mark sits straight after the name: ${detail}`);
+    expect(Math.abs(centre(row.icon) - centre(row.label)) <= 0.5, `${row.name}: the mark is centred on the name's line: ${detail}`);
+    expect(row.mark.bottom <= row.sub.top, `${row.name}: the mark never reaches the route beneath: ${detail}`);
+    expect(row.mark.right <= row.action.left, `${row.name}: the mark stays left of the row's actions: ${detail}`);
+    expect(row.mark.right <= row.row.right, `${row.name}: the mark is never pushed out of the row: ${detail}`);
+    expect(row.focusable, `${row.name}: the mark takes keyboard focus for its tooltip: ${detail}`);
+    expect(row.tip === 'Built on each visit', `${row.name}: the tooltip says it in plain words: ${detail}`);
+  }
+  const long = output.placement.find((row) => row.name.startsWith('a-page-whose'));
+  expect(long?.cut === true, `a long name is cut with an ellipsis before the mark: ${JSON.stringify(long)}`);
+  expect(
+    JSON.stringify(output.placement.filter((row) => row.mark === undefined).map((row) => row.name)) === JSON.stringify(['index.astro', 'about.astro']),
+    `a page built once carries nothing: ${JSON.stringify(output.placement.map((row) => [row.name, row.mark !== undefined]))}`,
   );
   expect(output.field.label.includes('Build once (SSG)'), `the field shows the page's mode: ${output.field.label}`);
   expect(output.field.title?.startsWith('Made once when the site is published') === true, `the field's tooltip explains the mode: ${output.field.title}`);
@@ -183,7 +226,8 @@ function check(output) {
     `options: ${JSON.stringify(output.options)}`,
   );
   expect(output.options[1]?.title?.startsWith('Made fresh by a server') === true, `the SSR option has its tooltip: ${output.options[1]?.title}`);
-  expect(output.options[1]?.icon === 'server', 'the SSR option carries the server icon');
+  expect(output.options[0]?.icon === 'file', `the SSG option carries the page icon: ${output.options[0]?.icon}`);
+  expect(output.options[1]?.icon === 'zap', `the SSR option carries the shared built-on-each-visit icon: ${output.options[1]?.icon}`);
   expect(output.adapter.title === 'Add a server adapter', `the adapter dialog opens: ${output.adapter.title}`);
   expect(output.adapter.diffs === 2, 'both files are shown as diffs');
   expect(output.adapter.host === 'Node.js', `an unknown host offers the picker, starting at Node.js: ${output.adapter.host}`);

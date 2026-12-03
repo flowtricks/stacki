@@ -29,8 +29,8 @@ import {
   LinkIcon,
   PencilIcon,
   PreviewIcon,
-  ServerIcon,
 } from '../../ui/Icons';
+import { renderingModeIcon } from '../../ui/renderingModeIcon';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
 import TipAnchor from '../../ui/TipAnchor';
 import { factOf, rowIcon, rowTitle, type PageFacts, type RowIcon } from './sitemapFacts';
@@ -187,7 +187,7 @@ function RowMarks({ page, shared }: { readonly page: PageItem; readonly shared: 
       {page.server === true && (
         <TipAnchor text={translate('pages.rendering.serverRow')} className="sitemap-mark-anchor">
           <span className="sitemap-mark-icon" role="img" aria-label={translate('pages.rendering.serverRow')} tabIndex={0} data-sitemap-mark="server">
-            <ServerIcon size={12} />
+            {renderingModeIcon('server', 12)}
           </span>
         </TipAnchor>
       )}

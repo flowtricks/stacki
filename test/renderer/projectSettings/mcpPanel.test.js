@@ -730,7 +730,7 @@ test('the header has the `{}` switch and the file chip, not Servers/JSON tabs or
   assert.equal(button('Servers'), undefined);
   assert.equal(button('JSON'), undefined);
   const toggle = codeToggle();
-  assert.ok(toggle.classList.contains('seo-code-toggle'), 'the same `{}` button as the other Settings headers');
+  assert.ok(toggle.classList.contains('prop-expr-toggle'), 'the app’s one `{}` button (CodeBraceButton), as in the Props panel');
   assert.equal(toggle.getAttribute('aria-pressed'), 'false');
   assert.equal(toggle.getAttribute('title'), 'Show code');
   assert.equal(toggle.getAttribute('aria-label'), 'Show code');

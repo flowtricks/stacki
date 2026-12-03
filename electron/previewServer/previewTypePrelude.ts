@@ -102,7 +102,8 @@ export function resolveImportFile(
       }
       const middle = star < 0 ? '' : specifier.slice(star, specifier.length - (pattern.length - star - 1));
       for (const target of targets) {
-        bases.push(path.resolve(aliases.baseDirectory, target.replace('*', middle)));
+        // Every `*` takes the match, and split/join reads no `$` pattern in the matched path as `replace` would.
+        bases.push(path.resolve(aliases.baseDirectory, target.split('*').join(middle)));
       }
     }
   }

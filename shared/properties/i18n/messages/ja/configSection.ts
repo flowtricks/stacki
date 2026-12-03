@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'コードブロック',
   'configSection.cluster.dependencies': '依存関係',
   'configSection.cluster.devServer': '開発サーバー',
-  'configSection.cluster.elsewhere': '他の画面で設定',
   'configSection.cluster.folders': 'フォルダー',
   'configSection.cluster.layoutFit': 'レイアウトとフィット',
   'configSection.cluster.plugins': 'プラグイン',

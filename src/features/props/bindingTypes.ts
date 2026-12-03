@@ -6,6 +6,7 @@ import type { MutableRefObject, RefObject } from 'react';
 import type { Completion } from '@codemirror/autocomplete';
 import type { Attr } from '../../../shared/page/pageNode';
 import type { FieldDefinition } from './propRules';
+import type { BindingAccepts } from '../../../shared/properties/bindingAccepts';
 import type { TemplateHole } from '../../editor/bindings';
 import type { RichContext } from './RichContent';
 import type { ChipsOf } from '../../ui/ExprInput';
@@ -96,6 +97,8 @@ export interface FieldDataPickerProps extends BindingContextProps {
   readonly rows?: 'data' | 'lead' | undefined;
   /** Offers "New Class list property" in a component, for an element's classes (classListProp.ts). Absent, the row is not drawn. */
   readonly classList?: ClassListOffer | undefined;
+  /** The one kind of value the field takes, so the picker dims rows of any other (DataPicker.tsx). Absent, it takes anything. */
+  readonly accepts?: BindingAccepts | undefined;
   readonly onClose: () => void;
 }
 export interface BindFieldProps extends BindingContextProps {

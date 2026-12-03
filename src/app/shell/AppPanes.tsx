@@ -1045,6 +1045,8 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
       title={codeWin.title}
       language={codeWin.language}
       indentation={codeWin.indentation}
+      // A whole project file formats as itself; a page's frontmatter, script or style as a piece of its language.
+      format={wholeFile === undefined ? undefined : { path: wholeFile, fragment: 'file' }}
       value={codeWinValue}
       editorKey={isFileWin ? `file:${codeWin.rel}` : targetId}
       revealLine={codeWin.revealLine}

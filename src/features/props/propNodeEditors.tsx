@@ -7,6 +7,7 @@ import type { LoopReadInput } from '../../editor/loopQueryRead';
 import type { TreeNode } from '../../editor/dataSuggest';
 import type { SourcePickerData } from './LoopSourcePicker';
 import LoopSettings, { type LoopListOption, type LoopSettingsProps } from './LoopSettings';
+import { LoopThenRow } from './LoopThenRow';
 import type { RichContext } from './RichContent';
 import type { FieldPosition, SourceContext } from './propBindings';
 import { assert } from '../../../shared/core/assert';
@@ -17,7 +18,7 @@ import { HTML_TAGS } from '../../editor/elementSchemas';
 import { dataTree, listsOnly } from '../../editor/dataSuggest';
 import ExprInput from '../../ui/ExprInput';
 import { SourceEditButton } from './propBindings';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, CodeIcon, TagIcon } from '../../ui/Icons';
 
 export interface Rename {
@@ -158,6 +159,7 @@ export function MapEditor(props: MapEditorProps) {
           onCommit={commitCode}
         />
       </div>
+      <LoopThenRow tail={node.tail} />
       <ErrorToast message={problem} />
     </>
   );

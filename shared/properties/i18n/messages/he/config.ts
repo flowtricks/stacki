@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'כל אפשרויות התצורה',
+  'config.addressPreview': 'כתובת של עמוד:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'הגרסה המותקנת בפרויקט הזה. אפשרויות שעדיין אין בה מוצגות, אך אי אפשר להפעיל אותן.',
   'config.cancel': 'ביטול',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'המשתנים שהאתר שלכם מצפה להם. הערכים שלהם נשארים בקובצי .env ואצל מארח האתר, אף פעם לא ב-astro.config.',
   'config.group.experimental': 'ניסיוני',
   'config.group.experimentalHelp': 'יכולות מוקדמות של Astro. הן עשויות להשתנות או להיעלם בגרסה מאוחרת יותר, אז נסו אותן בזהירות.',
-  'config.group.i18n': 'שפות',
-  'config.group.i18nHelp': 'איך הכתובות נושאות את שפות האתר שלכם. דפים לא נוצרים ולא מתורגמים כאן.',
   'config.group.images': 'תמונות',
   'config.group.imagesHelp': 'איך Astro משנה גודל לתמונות ומעצב אותן כברירת מחדל.',
   'config.group.markdown': 'Markdown ו-MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'פתיחה כקוד',
   'config.openPackages': 'ניהול בחבילות',
   'config.openRedirects': 'פתיחת הפניות',
+  'config.openSitemap': 'פתיחת מפת אתר',
   'config.other': 'ערך אחר…',
   'config.otherPlaceholder': 'הקלידו ערך',
   'config.rawHelp': 'אפשרות Astro בשם {key}, מסוג {type}.',
   'config.readOnly.packages': 'נוסף ומוסר בחבילות.',
   'config.readOnly.project': 'Stacki פותח את הפרויקט מהתיקייה שלו עצמו, ולכן זה מוצג ולא משתנה.',
-  'config.readOnly.publishing': 'נקבע לפי האופן שבו האתר מפורסם.',
   'config.readOnly.redirects': 'נערך בהגדרות > הפניות.',
   'config.readOnly.secrets': 'מוצג לפי שם בלבד. ערכים וסוגים נשארים בקוד ובקובצי .env.',
+  'config.readOnly.sitemap': 'אפשרויות מפת האתר משתנות בהגדרות > מפת אתר.',
   'config.reset': 'שימוש בברירת המחדל של Astro',
   'config.retry': 'ניסיון חוזר',
   'config.review.save': 'שמירה',

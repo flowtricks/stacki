@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { withoutRawTextElements } from '../vendor/stacki/shared/core/markupStrip';
 import { loginPage } from '../src/features/auth/githubLogin';
 import { formatLoginWait } from '../src/features/auth/loginCountdown';
 
@@ -39,7 +40,7 @@ test('the wait is a disabled button that counts down, catches up after suspensio
   assert.match(html, /<a id="login-button" href="\/studio\/auth\/login" aria-disabled="true" tabindex="-1">/);
   assert.match(html, /<span id="login-button-label">Try again in 4:55<\/span>/);
   // One message only: no seconds sentence, no second paragraph about the wait.
-  const visible = html.replace(/<script[\s\S]*<\/script>/, '');
+  const visible = withoutRawTextElements(html, ['script'], { comments: 'keep' });
   assert.doesNotMatch(visible, /Wait at least|seconds|295/);
   assert.equal(visible.match(/<p\b/g)?.length, 1);
   let now = 1_000_000;

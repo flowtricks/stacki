@@ -3,7 +3,6 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
-  'configSite.adapterHelp': 'The package that runs your site on its host. It’s set up when you publish.',
   'configSite.buildAssets': 'Asset folder name',
   'configSite.buildAssetsHelp': 'The folder built styles and scripts go in, like _astro. Change it only if your host needs another name.',
   'configSite.buildConcurrency': 'Pages built at once',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Add-ons that extend Astro, like the sitemap or React.',
   'configSite.outDir': 'Build folder',
   'configSite.outDirHelp': 'Where the built site is saved, like ./dist. This is what gets published.',
-  'configSite.outputHelp': 'Whether pages are built ahead of time or made when visited. It’s set by how the site is published.',
   'configSite.prerenderConflict': 'When two pages share an address',
   'configSite.prerenderConflict.error': 'Stop the build',
   'configSite.prerenderConflict.ignore': 'Ignore it',

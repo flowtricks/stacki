@@ -22,7 +22,7 @@ import { PageTemplateDialog, type ConnectSanity } from './PageTemplateDialog';
 import { EmDashTemplateDialog } from './EmDashTemplateDialog';
 import { EMDASH_HOST, readEmDashProject } from '../../ipc/emdashBridge';
 import { PageSearchPath } from './PageSearchPath';
-import { ServerPageMark } from './rendering/ServerPageMark';
+import { PageNameLine } from './rendering/ServerPageMark';
 import { PageTreeView, type PageEditing, type PageSelectionView, type PageTreeActions } from './PageTreeView';
 import { PageSelectBox, PageSelectionBar } from './PageSelectionBar';
 import { usePageBulkRemoveFlow, type PageBulkRemoveHost } from './PageBulkRemoveFlow';
@@ -386,10 +386,9 @@ function SearchResults({
         )}
         <span className="icon">{isCollectionRoute(page.name) ? <CmsIcon size={13} /> : <FileIcon size={13} />}</span>
         <span className="page-list-copy">
-          <span className="label">{pageDisplayLabel(page, translate)}</span>
+          <PageNameLine page={page}>{pageDisplayLabel(page, translate)}</PageNameLine>
           <PageSearchPath path={page.route} query={query} />
         </span>
-        <ServerPageMark page={page} />
       </div>
     );
   });

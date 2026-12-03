@@ -11,6 +11,7 @@ import type { ParserNode, MapNode, CondNode, FunctionNode, ValueNode } from './a
 import { serializeCodeWithMarkup, serializeMapCallback } from './astroMapSerialize';
 import { attrsAsWritten, serializeAttrs, required } from './astroAttrs';
 import { normalizeHead, blockHead, readBlockLoop } from './astroScan';
+import { parseLoopHead } from '../../shared/page/loopSource';
 
 // The unit of a printed comparison. Edits compare two printings of a node and
 // place the difference on the file's bytes, so these must stay the printer's own
@@ -204,15 +205,31 @@ function blockAsWritten(node: ParserNode, indent: string, depth: number, unit: s
   // A trailing callback comma belongs to `.map(...)`, not to the returned
   // conditional. The rebuilt form may omit that optional separator while the
   // untouched source must retain its original spelling.
-  const comparedSource =
-    node.kind === 'map' && node.children.length === 1 && node.children[0]?.kind === 'cond' ? node.source.replace(/,(\s*\)\s*\})$/, '$1') : node.source;
+  const comparedSource = node.kind === 'map' && node.children.length === 1 && node.children[0]?.kind === 'cond' ? conditionalMapCompared(node, node.source) : node.source;
   if (flat(rebuilt.join('\n')) !== flat(comparedSource)) {
     return undefined;
   }
   const sourceLines = node.source.split('\n');
-  const finalLine = required(sourceLines[sourceLines.length - 1], 'Source has a final line');
+  // A loop's steps after its call (MapNode.tail) may stand on lines of their own, indented under the call; the
+  // line the call itself closes on is the one the loop is indented by.
+  const tail = node.kind === 'map' ? (node.tail ?? '') : '';
+  const callLines = node.source.slice(0, node.source.length - tail.length - 1).split('\n');
+  assert(callLines.length <= sourceLines.length, 'A loop call is part of its source');
+  const finalLine = required(callLines[callLines.length - 1], 'Source has a final line');
   const base = (finalLine.match(/^[ \t]*/) || [''])[0];
   return sourceLines.map((line, i) => (i === 0 ? indent + line : line.startsWith(base) ? indent + line.slice(base.length) : line));
+}
+
+// The comma a conditional loop's callback may end with, taken out of its source for the comparison above; the
+// steps after the call (MapNode.tail) stay where they are, after the call's closing parenthesis.
+function conditionalMapCompared(node: MapNode, source: string): string {
+  const closing = (node.tail ?? '') + '}';
+  if (!source.endsWith(closing)) {
+    return source;
+  }
+  const call = source.slice(0, source.length - closing.length);
+  assert(call.length + closing.length === source.length, 'A loop source is its call and what closes it');
+  return call.replace(/,(\s*\)\s*)$/, '$1') + closing;
 }
 
 // A conditional without the { } that put it in markup context. An else-if
@@ -525,7 +542,87 @@ function serializeNodeText(node: ValueNode, indent: string, lines: string[]): vo
 }
 
 function serializeNodeMap(node: MapNode, indent: string, lines: string[], depth: number, unit: string): void {
-  const keptMap = blockAsWritten(node, indent, depth, unit);
+  if (node.tail !== undefined) {
+    return serializeNodeMapTail(node, node.tail, indent, lines, depth, unit);
+  }
+  return serializeNodeMapCall(node, indent, lines, depth, unit);
+}
+
+// A loop with steps after its call (MapNode.tail): unedited, as the file had it; edited, the loop as any loop is
+// written, then the steps, each on a line of its own as the file wrote them, and the closing brace after the last.
+function serializeNodeMapTail(node: MapNode, tail: string, indent: string, lines: string[], depth: number, unit: string): void {
+  const kept = blockAsWritten(node, indent, depth, unit) ?? listChangedAsWritten(node, indent, depth, unit);
+  if (kept) {
+    for (const line of kept) {
+      lines.push(line);
+    }
+    return;
+  }
+  const call: string[] = [];
+  serializeNodeMapCall({ ...node, tail: undefined, source: undefined }, indent, call, depth, unit);
+  const last = call.pop();
+  assert(last !== undefined, 'A loop is written on at least one line');
+  assert(last.endsWith('}'), 'A loop is written in braces');
+  let before = last.slice(0, -1);
+  if (before.trim() === '') {
+    before = call.pop() ?? before;
+  }
+  const steps = tail.split('\n');
+  assert(steps.length <= LIMITS.treeNodesMax, 'A tail has a bounded number of lines');
+  const written = steps.map((step, index) => (index === 0 ? before + step : step.trim() === '' ? '' : indent + unit + step.trimStart()));
+  const final = written.pop();
+  assert(final !== undefined, 'A tail has a line');
+  for (const line of call) {
+    lines.push(line);
+  }
+  for (const line of written) {
+    lines.push(line);
+  }
+  lines.push(final.trimEnd() + '}');
+}
+
+// A loop whose list is all that changed (the Source field: `tokens` to `words`), written as the file had it with only
+// the list's own text replaced, so a loop written across lines, a callback without parentheses around its markup or
+// a trailing comma all stay as they were. blockAsWritten proves the result says what the model says; anything else
+// it cannot prove is printed fresh, as before.
+function listChangedAsWritten(node: MapNode, indent: string, depth: number, unit: string): string[] | undefined {
+  const source = node.source;
+  if (source === undefined || node.bodyParts !== undefined) {
+    return undefined;
+  }
+  const written = parseLoopHead(sourceHead(source) ?? '');
+  const after = parseLoopHead(node.head);
+  if (written === undefined || after === undefined) {
+    return undefined;
+  }
+  // A renamed item or index is a rename (loopScope.ts), carried into every binding; only the list is placed here.
+  if (written.item !== after.item) {
+    return undefined;
+  }
+  if (written.index !== after.index) {
+    return undefined;
+  }
+  if (written.source === after.source) {
+    return undefined;
+  }
+  const lead = source.length - source.slice(1).trimStart().length;
+  if (!source.startsWith(written.source, lead)) {
+    return undefined;
+  }
+  const replaced = source.slice(0, lead) + after.source + source.slice(lead + written.source.length);
+  assert(replaced.length <= LIMITS.nodeValueCharsMax + source.length, 'A replaced list is bounded by the head it came from');
+  return blockAsWritten({ ...node, source: replaced }, indent, depth, unit);
+}
+
+// The loop head a loop's source starts with, normalized: what `{list.map((item, i) =>` says, up to its arrow.
+function sourceHead(source: string): string | undefined {
+  const arrow = /^\{([\s\S]*?\.\s*map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)/.exec(source);
+  const head = arrow?.[1];
+  return head === undefined ? undefined : normalizeHead(head + ' (');
+}
+
+function serializeNodeMapCall(node: MapNode, indent: string, lines: string[], depth: number, unit: string): void {
+  const keptMap = blockAsWritten(node, indent, depth, unit) ?? listChangedAsWritten(node, indent, depth, unit);
   if (keptMap) {
     for (const line of keptMap) {
       lines.push(line);

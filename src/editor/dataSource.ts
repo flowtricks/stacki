@@ -3,6 +3,7 @@
 // (dataSuggest.ts).
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 export const DATA_SUGGEST_LIMITS = {
   // One level in is the useful depth for completions: `post.data` earns its place, every
   // field of every collection does not — the picker is for browsing.
@@ -150,7 +151,7 @@ export function findDeclaration(code: unknown, name: unknown): DeclarationSpan |
     return undefined;
   }
   const re = new RegExp(
-    `(?:^|\\n)([ \\t]*)((?:export\\s+)?(?:const|let|var)\\s+` + `${ident.replace(/\$/g, '\\$')}\\s*` + DECLARATION_TYPE + String.raw`\s*=(?!>)\s*)`,
+    `(?:^|\\n)([ \\t]*)((?:export\\s+)?(?:const|let|var)\\s+` + `${escapeRegExp(ident)}\\s*` + DECLARATION_TYPE + String.raw`\s*=(?!>)\s*)`,
     'g',
   );
   const match = re.exec(source);

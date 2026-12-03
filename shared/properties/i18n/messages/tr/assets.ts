@@ -200,6 +200,7 @@ export const messages = {
   'assets.pick.audio': 'Ses dosyası seçin',
   'assets.pick.file': 'Dosya seçin',
   'assets.pick.image': 'Görsel seçin',
+  'assets.pick.replacing': '{name} değiştiriliyor',
   'assets.pick.video': 'Video seçin',
   'assets.provider.s3': 'S3 uyumlu',
   'assets.request.failed': 'Medya isteği başarısız oldu.',

@@ -11,6 +11,7 @@
 import ts from 'typescript';
 
 import { assert } from '../../shared/core/assert';
+import { codeLiteral } from '../../shared/core/codeLiteral';
 import type { FieldSettings, SettingsFieldKind } from '../../shared/properties/collectionSettings';
 import { FIELD_CHECKS, type FieldCheckKey, type FieldChecks, type FieldDefault, type NumberSign } from '../../shared/properties/fieldChecks';
 
@@ -337,12 +338,16 @@ const IMAGE_BOUNDS: readonly (readonly [FieldCheckKey, 'width' | 'height', '>=' 
 function imageRefine(checks: FieldChecks): string[] {
   const conditions = IMAGE_BOUNDS.flatMap(([key, side, operator]) => {
     const value = checks[key];
-    return typeof value === 'number' ? [`image.${side} ${operator} ${value}`] : [];
+    if (typeof value === 'number') {
+      assert(Number.isFinite(value), 'imageRefine: a size bound is a finite number');
+      return [`image.${side} ${operator} ${codeLiteral(value)}`];
+    }
+    return [];
   });
   if (conditions.length === 0) {
     return [];
   }
-  const message = JSON.stringify('The image is outside the allowed size.');
+  const message = codeLiteral('The image is outside the allowed size.');
   return [`.refine((image) => ${conditions.join(' && ')}, { message: ${message} })`];
 }
 

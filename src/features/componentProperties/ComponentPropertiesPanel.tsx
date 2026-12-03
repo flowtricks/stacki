@@ -14,7 +14,8 @@ import type { EditorNode } from '../../editor/pageView';
 import { AttributesPropertyEditor, AttributesPropertyRow, type AttributesHost } from './PropertyAttributes';
 import { readAttributesProperty } from './attributesProperty';
 import { kindIcon } from './PropertyType';
-import { PropertyGrip, movePropertyItem } from './PropertyReorder';
+import { movePropertyItem } from './PropertyReorder';
+import ReorderGrip from '../../ui/ReorderGrip';
 import { PropertiesIcon } from './PropertiesIcon';
 import { PropertyEditor, withListSettingType } from './PropertyEditor';
 import { SlotEditingEditor, SlotEditingRows } from './PropertyEditingSettings';
@@ -246,7 +247,7 @@ function PropertyList({ data, busy, onSelect, onOpenSlot, onChange }: PropertyLi
           rowProps={reorder.rowProps(index)}
           triggerClassName="property-row-main"
           icon={kindIcon(withListSettingType(property, listProps))}
-          grip={<PropertyGrip label={property.name} index={index} count={properties.length} disabled={disabled} onMove={move} />}
+          grip={<ReorderGrip className="list-field-grip" label={property.name} index={index} count={properties.length} disabled={disabled} onMove={move} />}
           disabled={busy}
           // An inherited attribute (an override) has no local declaration to delete, as its settings form says.
           removeDisabled={busy || property.editing?.kind === 'override'}

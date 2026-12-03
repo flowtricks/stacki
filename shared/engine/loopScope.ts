@@ -43,14 +43,16 @@ export interface SourceReplacement {
 export const UNBOUND_TEXT = 'content';
 
 // The renderer's form (src/editor/loopBindings.ts, MAP_HEAD_RE): parenthesized
-// parameters, then an arrow to markup `(` or to a statement body `{`.
+// parameters, then an arrow to markup `(`, to a statement body `{`, or straight
+// to an expression that chooses the markup (`=> item.on ? (`, a loop holding a
+// condition), whose test the condition's own node covers.
 const IDENTIFIER = '[A-Za-z_$][\\w$]*';
 const HEAD_RE = new RegExp(
   [
     '^\\{(\\s*)([\\s\\S]+?)', // `{` and the data expression
     `\\.map\\(\\s*\\(\\s*(${IDENTIFIER})`, // `.map((item`
     `\\s*(?:,\\s*(${IDENTIFIER})\\s*)?`, // `, index`
-    '\\)\\s*=>\\s*([({])', // `) => (` or `) => {`
+    '\\)\\s*=>\\s*([({]?)', // `) => (`, `) => {`, or `) =>` and the expression
   ].join(''),
 );
 const TEST_RE = /^(\s*)([\s\S]*?)(\s*(?:&&|\?)\s*\(?\s*)$/;

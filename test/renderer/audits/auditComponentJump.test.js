@@ -17,6 +17,7 @@ const { parsePage } = require('#dist/electron/parse/astroParser.js');
 const { repoPath, stubPanels, stubSources } = require('../../helpers/sources.js');
 
 const { waitForSteady } = require('../../helpers/waitFor.js');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 
 // One turn of the event loop: the promises a bridge call resolves, and the render they cause, run before the next line.
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -25,7 +26,7 @@ const pageState = (label) => {
   const source = `<div data-label="${label}"></div>\n`;
   return { ...parsePage(source, { locs: true }), source, checksum: sha256(source) };
 };
-const recorder = (name) => `export default function Stub(props) { globalThis.__panels[${JSON.stringify(name)}] = props; return null; }`;
+const recorder = (name) => `export default function Stub(props) { globalThis.__panels[${jsLiteral(name)}] = props; return null; }`;
 
 // A failed assertion skips the unmount, leaving the App's timers alive; exit regardless once the tests are done.
 test.after(() => {

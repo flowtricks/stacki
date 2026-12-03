@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'الحزمة التي تشغّل موقعك على مزوّد الاستضافة. تُعدّ عند النشر.',
   'configSite.buildAssets': 'اسم مجلد الأصول',
   'configSite.buildAssetsHelp': 'المجلد الذي تذهب إليه الأنماط والنصوص البرمجية المبنية، مثل _astro. غيّره فقط إذا احتاج مزوّد الاستضافة اسمًا آخر.',
   'configSite.buildConcurrency': 'صفحات تُبنى في وقت واحد',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'إضافات توسّع Astro، مثل خريطة الموقع أو React.',
   'configSite.outDir': 'مجلد البناء',
   'configSite.outDirHelp': 'أين يُحفظ الموقع المبني، مثل ./dist. هذا ما يُنشر.',
-  'configSite.outputHelp': 'هل تُبنى الصفحات مسبقًا أم تُنشأ عند زيارتها. يحدّده أسلوب نشر الموقع.',
   'configSite.prerenderConflict': 'حين تتشارك صفحتان العنوان نفسه',
   'configSite.prerenderConflict.error': 'إيقاف البناء',
   'configSite.prerenderConflict.ignore': 'تجاهل الأمر',

@@ -18,6 +18,7 @@ import { VARIABLE_VISIBILITY_FILE, parseVariableVisibilitySource } from './varia
 import { COMPONENT_CANVAS_FILE, parseComponentCanvasSource } from './componentCanvas';
 import { CMS_VIEWS_FILE } from './cmsViews';
 import { parseCmsViewsSource } from './cmsViewsParse';
+import { FORMATTING_FILE, parseFormattingSource } from './formatting/formattingSetting';
 
 export const METADATA_FILES = {
   audits: AUDIT_IGNORES_FILE,
@@ -28,6 +29,7 @@ export const METADATA_FILES = {
   componentSources: COMPONENT_SOURCE_FILE,
   components: '.stacki/components.json',
   folders: PROJECT_FOLDERS_FILE,
+  formatting: FORMATTING_FILE,
   guide: '.stacki/guide.json',
   instructions: INSTRUCTIONS_FILE,
   pages: '.stacki/pages.json',
@@ -53,6 +55,7 @@ export function metadataKind(input: unknown): MetadataKind {
     input === 'pages' ||
     input === 'styles' ||
     input === 'folders' ||
+    input === 'formatting' ||
     input === 'roles' ||
     input === 'instructions' ||
     input === 'audits' ||
@@ -125,6 +128,14 @@ export function validateMetadata(kind: MetadataKind, source: string): void {
   if (kind === 'cmsViews') {
     // Saved table views: a file the parser refuses never reaches disk, as with every other kind.
     const parsed = parseCmsViewsSource(source);
+    if (!parsed.ok) {
+      throw new Error(parsed.error.message);
+    }
+    return;
+  }
+  if (kind === 'formatting') {
+    // The formatter choice and Format on save (docs/formatting.md): a refused file never reaches disk.
+    const parsed = parseFormattingSource(source);
     if (!parsed.ok) {
       throw new Error(parsed.error.message);
     }

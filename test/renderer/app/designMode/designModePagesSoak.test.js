@@ -13,6 +13,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { jsLiteral } = require('../../../helpers/codeLiteral.js');
 
 /** How long the page is watched after it should have arrived: longer than any late navigation seen. */
 const WATCH_MS = 8_000;
@@ -124,14 +125,14 @@ async function runInElectron({ window, project, options }) {
   };
   const switchTo = async (item) => {
     await press('the page switcher', `document.querySelector('.page-switch-btn')`);
-    await press(`the ${item} page`, `[...document.querySelectorAll('.page-menu-item')].find((b) => b.textContent.includes(${JSON.stringify(item)}))`);
+    await press(`the ${item} page`, `[...document.querySelectorAll('.page-menu-item')].find((b) => b.textContent.includes(${jsLiteral(item)}))`);
     await driver.settle();
   };
   const pickEntry = async (entry) => {
     await press('the entry list', `document.querySelector('.route-dd')`);
     await press(
       `the ${entry} entry`,
-      `[...document.querySelectorAll('.u-select-option, .dd-option, .dd-menu button, [role="option"], [role="menuitemradio"], .menu-row')].find((o) => o.textContent.includes(${JSON.stringify(entry)}))`,
+      `[...document.querySelectorAll('.u-select-option, .dd-option, .dd-menu button, [role="option"], [role="menuitemradio"], .menu-row')].find((o) => o.textContent.includes(${jsLiteral(entry)}))`,
     );
     await driver.settle();
   };

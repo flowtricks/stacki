@@ -1,8 +1,10 @@
 // The Page settings dialog: one sheet per page, opened from the gear on a page row. Grouped sections, top to bottom:
-// General (the URL name, or the Homepage badge for `/`), Homepage (make this page the homepage), Rendering (built once
+// General (the URL name, the folder with the page's address as its helper line, and the homepage action row, or the
+// Homepage badge for `/`), Rendering (built once
 // or on each visit: ./rendering/RenderingField.tsx), Layout props (the
 // layout instance's props, drawn by the host with the Properties panel's own editors) and Template (a CMS template's
-// settings, also from the host). The header holds Duplicate, Delete and Close. Every step that writes asks first,
+// settings, also from the host). The sections share the dialog's one surface: a heading and space set them apart,
+// never a card inside the dialog's card. The header holds Duplicate, Delete and Close. Every step that writes asks first,
 // inside the dialog, with what will happen (the plan main worked out without writing); nothing here is a native dialog.
 // Host-agnostic: Desktop and Studio pass what they can do, and say why in place of what they cannot.
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -31,6 +33,7 @@ import { CopyIcon, FolderIcon, FolderPlusIcon, HomeIcon, TrashIcon } from '../..
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportErrorToast } from '../../ui/errorNotices';
 import Popup from '../../ui/Popup';
+import InfoHint from '../../ui/InfoHint';
 import TipAnchor from '../../ui/TipAnchor';
 import Dropdown, { popupBox } from '../../ui/Dropdown';
 import { SkeletonRows } from '../../ui/Skeleton';
@@ -409,15 +412,10 @@ function UrlNameField({ model, props }: { readonly model: Model; readonly props:
           }}
         />
         <div className="page-settings-address" aria-label={translate('pages.sample.address') + ': ' + props.page.route}>
-          {props.page.route}
+          {translate('pages.settings.address', { url: props.page.route })}
         </div>
       </div>
-      {!dynamic && (
-        <div className="props-field">
-          <label>{translate('pages.settings.home.label')}</label>
-          <HomeButton model={model} props={props} />
-        </div>
-      )}
+      {!dynamic && <HomeButton model={model} props={props} />}
       {offered !== undefined && anchor.current !== null && (
         <StepPopover
           step={offered}
@@ -506,7 +504,8 @@ function StepPopover(props: {
   );
 }
 
-// "Make this page the homepage": a compact button in General; what it replaces, or why it cannot, is its tooltip.
+// "Make this page the homepage": one action row in General, a field-height button and a '?' that says what the swap
+// does. What it replaces, or why it cannot, is the button's own tooltip.
 function HomeButton({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
@@ -520,39 +519,43 @@ function HomeButton({ model, props }: { readonly model: Model; readonly props: P
   const tip = reason ?? replaces;
   const offered = model.step.kind !== 'settings' && model.step.action.kind === 'home' ? model.step : undefined;
   return (
-    <span ref={host} className="page-settings-tip page-settings-home-button" onMouseEnter={tooltip.show} onMouseLeave={tooltip.hide}>
-      <button
-        type="button"
-        aria-description={tip}
-        disabled={model.busy || !props.allowed.rename || reason !== undefined}
-        onClick={() => {
-          if (swap.ok) {
-            void model.begin({ kind: 'home', moves: swap.value });
-          }
-        }}
-      >
-        <HomeIcon size={12} />
-        {translate('pages.settings.home.make')}
-      </button>
-      {offered !== undefined && host.current !== null && (
-        <StepPopover
-          step={offered}
-          anchor={host.current}
-          props={props}
-          confirmLabel={translate('pages.settings.home.confirm')}
-          confirm={() => void model.confirm()}
-          cancel={model.cancel}
-        />
-      )}
-      {tooltip.value !== undefined &&
-        tip !== undefined &&
-        createPortal(
-          <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
-            {tip}
-          </div>,
-          tooltipHost(host.current ?? undefined),
+    <div className="props-field page-settings-home-row">
+      <span ref={host} className="page-settings-tip page-settings-home-button" onMouseEnter={tooltip.show} onMouseLeave={tooltip.hide}>
+        <button
+          type="button"
+          className="page-settings-home-action"
+          aria-description={tip}
+          disabled={model.busy || !props.allowed.rename || reason !== undefined}
+          onClick={() => {
+            if (swap.ok) {
+              void model.begin({ kind: 'home', moves: swap.value });
+            }
+          }}
+        >
+          <HomeIcon size={12} />
+          {translate('pages.settings.home.make')}
+        </button>
+        {offered !== undefined && host.current !== null && (
+          <StepPopover
+            step={offered}
+            anchor={host.current}
+            props={props}
+            confirmLabel={translate('pages.settings.home.confirm')}
+            confirm={() => void model.confirm()}
+            cancel={model.cancel}
+          />
         )}
-    </span>
+        {tooltip.value !== undefined &&
+          tip !== undefined &&
+          createPortal(
+            <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+              {tip}
+            </div>,
+            tooltipHost(host.current ?? undefined),
+          )}
+      </span>
+      <InfoHint mark="help" text={translate('pages.settings.home.help')} label={translate('pages.settings.home.make')} />
+    </div>
   );
 }
 

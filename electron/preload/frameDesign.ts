@@ -263,7 +263,7 @@ function forwardShortcut(event: KeyboardEvent): void {
   const isAddToChat = mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l';
   // The rail's panel chords, Option and a letter (src/app/railShortcuts.ts RAIL_SHORTCUTS, held to this list by
   // test/renderer/app/railSettings.test.js; the preload imports nothing). A field, handled above, keeps them to type.
-  const panelCodes = 'KeyE KeyP KeyN KeyK KeyD KeyV KeyG KeyC KeyB KeyO KeyF KeyS KeyU KeyZ KeyA KeyR KeyM KeyI KeyQ KeyT KeyX KeyY KeyW KeyL KeyH KeyJ';
+  const panelCodes = 'KeyE KeyP KeyN KeyK KeyD KeyV KeyG KeyC KeyB KeyO KeyF KeyS KeyU KeyZ KeyA KeyR KeyM KeyI KeyQ KeyT KeyX KeyY KeyL KeyH KeyJ';
   if (event.altKey && !mod && !event.shiftKey && panelCodes.split(' ').includes(event.code)) {
     event.preventDefault();
     try {

@@ -118,19 +118,21 @@ export function FrontmatterPanel(props: NodePanelProps<'frontmatter'>) {
 
   return (
     <div className="panel-section grow" style={{ flex: '1 1 50%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-      {/* What the frontmatter is lives in the title's tooltip: an explanation never takes a paragraph of the panel. */}
-      <TipAnchor text={translate('props.sources.frontmatterNote')} className="props-title-tip">
-        <div className="props-title" tabIndex={0}>
-          <CodeIcon size={14} className="props-title-icon" />
-          {translate('props.sources.frontmatter')}
-        </div>
-      </TipAnchor>
+      {/* What the frontmatter is lives in the title's tooltip: an explanation never takes a paragraph of the panel. Edit
+          code is the header's own compact action: a full-width blue button over the sections outweighed everything in
+          them, while a labelled button at the title's end stays as easy to find. */}
+      <div className="fm-title-row">
+        <TipAnchor text={translate('props.sources.frontmatterNote')} className="props-title-tip">
+          <div className="props-title" tabIndex={0}>
+            <CodeIcon size={14} className="props-title-icon" />
+            {translate('props.sources.frontmatter')}
+          </div>
+        </TipAnchor>
+        <button type="button" className="fm-edit-code" onClick={onOpenCode}>
+          <CodeIcon size={12} /> {translate('props.sources.editCode')}
+        </button>
+      </div>
       <div className="fm-scroll">
-        <div className="props-field" style={{ marginTop: 4 }}>
-          <button className="primary" style={{ width: '100%' }} onClick={onOpenCode}>
-            <CodeIcon size={13} /> {translate('props.sources.editCode')}
-          </button>
-        </div>
         {/* The manager's Variables section answers a data picker's "Edit … in Frontmatter" itself (VariablesSection.tsx);
             without a manager host the variable's declaration is shown instead. */}
         {frontmatterManager !== undefined ? (

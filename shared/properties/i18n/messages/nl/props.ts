@@ -224,6 +224,13 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Opent {name} in de Frontmatter-instellingen van {file}.',
   'props.dataHome.tip.remote':
     'Opent de collectie {collection} in het CMS-paneel. De rijen komen van het web, dus de tabel is daar alleen-lezen, met Vernieuwen. Ze wordt gelezen in {file}.',
+  'props.dataPicker.accepts.boolean': 'Dit veld accepteert aan of uit',
+  'props.dataPicker.accepts.image': 'Dit veld accepteert een afbeelding',
+  'props.dataPicker.accepts.list': 'Dit veld accepteert een lijst',
+  'props.dataPicker.accepts.media': 'Dit veld accepteert tekst of een afbeelding',
+  'props.dataPicker.accepts.number': 'Dit veld accepteert een getal',
+  'props.dataPicker.accepts.object': 'Dit veld accepteert een groep velden',
+  'props.dataPicker.accepts.text': 'Dit veld accepteert tekst',
   'props.dataPicker.contentCollection': 'Contentcollectie',
   'props.dataPicker.editPropSettings': 'Instellingen van {name} bewerken',
   'props.dataPicker.editSettings': 'Instellingen bewerken',
@@ -526,6 +533,11 @@ export const messages = {
   'props.loop.when': 'Wanneer',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Lege items weggelaten',
+  'props.map.tail.join': 'Samengevoegd met {separator}',
+  'props.map.tail.joinSpace': 'Samengevoegd met een spatie',
+  'props.map.tail.tip': 'Code na de lus die op de weergegeven items werkt. Stacki laat deze precies zoals geschreven; wijzig hem in de code.',
+  'props.map.then': 'Daarna',
   'props.map.tooLong': 'Deze code is te lang.',
   'props.map.why.nestedPattern':
     'Deze lus pakt zijn item uit met een geneste patroon of standaardwaarden die de instellingen niet kunnen volgen. Bewerk hem als code.',

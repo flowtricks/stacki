@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'Paket yang menjalankan situs Anda di hostnya. Diatur saat Anda memublikasikan.',
   'configSite.buildAssets': 'Nama folder aset',
   'configSite.buildAssetsHelp': 'Folder tempat gaya dan skrip hasil build disimpan, seperti _astro. Ubah hanya jika host Anda butuh nama lain.',
   'configSite.buildConcurrency': 'Halaman yang dibangun sekaligus',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Pengaya yang memperluas Astro, seperti sitemap atau React.',
   'configSite.outDir': 'Folder build',
   'configSite.outDirHelp': 'Tempat situs hasil build disimpan, seperti ./dist. Inilah yang dipublikasikan.',
-  'configSite.outputHelp': 'Apakah halaman dibangun lebih dulu atau dibuat saat dikunjungi. Ditentukan oleh cara situs dipublikasikan.',
   'configSite.prerenderConflict': 'Saat dua halaman berbagi alamat',
   'configSite.prerenderConflict.error': 'Hentikan build',
   'configSite.prerenderConflict.ignore': 'Abaikan',

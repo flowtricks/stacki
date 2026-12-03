@@ -21,6 +21,7 @@ import { registerStudioHandlers } from './handlers/studioHandlers';
 import { registerDictationHandlers } from './handlers/dictationHandlers';
 import { registerFileExplorerHandlers } from './handlers/fileExplorerHandlers';
 import { registerCodeIntelHandlers } from './handlers/codeIntelHandlers';
+import { registerFormattingHandlers } from './handlers/formattingHandlers';
 import { intelligenceProcess } from './lib/codeIntel/utilityChild';
 import { MODEL_SCHEME, MODEL_SCHEME_PRIVILEGES, serveModelRequest } from './app/dictationProtocol';
 import { whisperRoot } from './app/dictationStore';
@@ -89,7 +90,7 @@ import { registerMcpHandlers } from './handlers/mcpHandlers';
 import { registerSeoHandlers } from './handlers/seoHandlers';
 import { registerFontHandlers } from './handlers/fontHandlers';
 import { desktopFontServices } from './project/fonts/fontDesktop';
-import { registerSiteSettingsHandlers } from './handlers/siteSettingsHandlers';
+import { registerRedirectsHandlers } from './handlers/redirectsHandlers';
 import { registerConfigOptionsHandlers } from './handlers/configOptionsHandlers';
 import { registerSettingTraceHandlers } from './handlers/settingTraceHandlers';
 import { registerPackagesHandlers } from './handlers/packagesHandlers';
@@ -1531,7 +1532,7 @@ registerRestSourceHandlers(host, (projectPath) => {
 registerMcpHandlers(host);
 registerSeoHandlers(host, { devServer: () => devServers.current() });
 registerFontHandlers(host, desktopFontServices(utilityProcess, app.getPath('userData')));
-registerSiteSettingsHandlers(host);
+registerRedirectsHandlers(host);
 registerConfigOptionsHandlers(host);
 registerSettingTraceHandlers(host);
 registerPackagesHandlers(host, { userData: () => app.getPath('userData') });
@@ -1586,6 +1587,8 @@ const fileExplorer = registerFileExplorerHandlers(host, {
 });
 // The code editor's intelligence: a separate process, started by the first question about a code file.
 const codeIntel = registerCodeIntelHandlers(host, { spawn: () => intelligenceProcess(utilityProcess) });
+// Code formatting with the project's own formatter (docs/formatting.md).
+registerFormattingHandlers(host);
 registerDictationHandlers(host, { root: () => whisperRoot(app.getPath('userData')), fetch: (url, init) => fetch(url, init) });
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
-// Opening Settings > Config at one group (Site settings' "All config options" link opens it at the group of the
-// settings it was showing). Features may not import each other, so the request waits here, below both: the link
+// Opening Settings > Config at one group (robots.txt's "Set address" opens it at "Site and URLs", where the web
+// address is set). Features may not import each other, so the request waits here, below both: the link
 // leaves the group and opens the view; the Config screen takes it once when it draws, opens that group and
 // scrolls to it. One pending request at most; a newer one replaces it.
 import { CONFIG_GROUPS, type ConfigGroupId } from '../../shared/properties/configOptions/configGroups';

@@ -224,6 +224,13 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Ouvre {name} dans les réglages Frontmatter de {file}.',
   'props.dataHome.tip.remote':
     'Ouvre la collection {collection} dans le panneau CMS. Ses lignes viennent du web ; le tableau y est donc en lecture seule, avec Actualiser. Elle est lue dans {file}.',
+  'props.dataPicker.accepts.boolean': 'Ce champ accepte activé ou désactivé',
+  'props.dataPicker.accepts.image': 'Ce champ accepte une image',
+  'props.dataPicker.accepts.list': 'Ce champ accepte une liste',
+  'props.dataPicker.accepts.media': 'Ce champ accepte du texte ou une image',
+  'props.dataPicker.accepts.number': 'Ce champ accepte un nombre',
+  'props.dataPicker.accepts.object': 'Ce champ accepte un groupe de champs',
+  'props.dataPicker.accepts.text': 'Ce champ accepte du texte',
   'props.dataPicker.contentCollection': 'Collection de contenu',
   'props.dataPicker.editPropSettings': 'Modifier les réglages de {name}',
   'props.dataPicker.editSettings': 'Modifier les réglages',
@@ -528,6 +535,11 @@ export const messages = {
   'props.loop.when': 'Quand',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Balise',
+  'props.map.tail.filter': 'Éléments vides ignorés',
+  'props.map.tail.join': 'Joints par {separator}',
+  'props.map.tail.joinSpace': 'Joints par une espace',
+  'props.map.tail.tip': 'Code après la boucle, appliqué à ses éléments rendus. Stacki le conserve tel quel ; modifiez-le dans le code.',
+  'props.map.then': 'Ensuite',
   'props.map.tooLong': 'Ce code est trop long.',
   'props.map.why.nestedPattern':
     'Cette boucle déstructure son élément avec un motif imbriqué ou des valeurs par défaut que les réglages ne peuvent pas suivre. Modifiez-la en code.',

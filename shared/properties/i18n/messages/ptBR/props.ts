@@ -225,6 +225,13 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Abre {name} nas configurações de Frontmatter de {file}.',
   'props.dataHome.tip.remote':
     'Abre a coleção {collection} no painel CMS. As linhas vêm da web, então a tabela fica somente leitura lá, com Atualizar. Ela é lida em {file}.',
+  'props.dataPicker.accepts.boolean': 'Este campo aceita ligado ou desligado',
+  'props.dataPicker.accepts.image': 'Este campo aceita uma imagem',
+  'props.dataPicker.accepts.list': 'Este campo aceita uma lista',
+  'props.dataPicker.accepts.media': 'Este campo aceita texto ou uma imagem',
+  'props.dataPicker.accepts.number': 'Este campo aceita um número',
+  'props.dataPicker.accepts.object': 'Este campo aceita um grupo de campos',
+  'props.dataPicker.accepts.text': 'Este campo aceita texto',
   'props.dataPicker.contentCollection': 'Coleção de conteúdo',
   'props.dataPicker.editPropSettings': 'Editar as configurações de {name}',
   'props.dataPicker.editSettings': 'Editar configurações',
@@ -526,6 +533,11 @@ export const messages = {
   'props.loop.when': 'Quando',
   'props.map.code': 'Código',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Itens vazios omitidos',
+  'props.map.tail.join': 'Unidos com {separator}',
+  'props.map.tail.joinSpace': 'Unidos com um espaço',
+  'props.map.tail.tip': 'Código após o loop que atua nos itens renderizados. O Stacki o mantém exatamente como está; altere-o no código.',
+  'props.map.then': 'Depois',
   'props.map.tooLong': 'Este código é muito longo.',
   'props.map.why.nestedPattern':
     'Este loop desestrutura o item com um padrão aninhado ou com valores padrão que os controles não conseguem seguir. Edite-o como código.',

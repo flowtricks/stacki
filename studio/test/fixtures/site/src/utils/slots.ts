@@ -9,6 +9,12 @@ export async function slotContent(
   name = "default",
 ): Promise<string> {
   if (!slots.has(name)) return "";
-  const html = await slots.render(name);
-  return html.replace(/<!--[\s\S]*?-->/g, "").trim();
+  // Removal repeats until no comment is left: one pass can join the text around a comment into a new one.
+  let text = await slots.render(name);
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<!--[\s\S]*?--!?>/g, "");
+  } while (text !== previous);
+  return text.trim();
 }

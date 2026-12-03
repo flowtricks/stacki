@@ -1,18 +1,19 @@
 // A font's one-line row, the whole of a closed card: the "Aa" tile and the name drawn in the font itself, one
 // quiet line (weights · styles · where it comes from) and chips for the parts of the site it is used for
 // ("Headings", "Code"). The row is one surface (src/ui/rowSurface.css): the button that opens it covers the row
-// and draws no fill of its own. The `{}` button beside it switches the card between these controls and the
+// and draws no fill of its own; the card around it (FontCard.tsx) is that surface. The `{}` button beside it switches the card between these controls and the
 // font's code; it is its own button, never nested inside the row's.
 import type { RolePurpose } from '../../../../shared/properties/fonts/fontsContract';
 import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
-import { BracesIcon, ChevronDownIcon, ChevronRightIcon, WarningTriangleIcon } from '../../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, WarningTriangleIcon } from '../../../ui/Icons';
 import { Skeleton } from '../../../ui/Skeleton';
 import TipAnchor from '../../../ui/TipAnchor';
 import { PROVIDER_KEYS, SAMPLE_MISSING_KEYS } from '../fontsText';
 import { weightsLine } from '../fontWords';
 import type { SampleState } from '../useFontSample';
 import type { CardContext, Family } from './cardContext';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 const SPECIMEN = 'Aa'; // i18n-ignore: a type specimen, the same in every language.
 
@@ -75,7 +76,7 @@ export function FontRowHead({
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
   const missingTip = sample.kind === 'missing' ? translate(SAMPLE_MISSING_KEYS[sample.reason]) : undefined;
   return (
-    <div className="ui-row fonts-row" data-open={open ? 'true' : 'false'}>
+    <div className="ui-row-main fonts-row" data-open={open ? 'true' : 'false'}>
       <button
         type="button"
         className="ui-row-trigger fonts-row-trigger"
@@ -113,16 +114,12 @@ export function FontRowHead({
             </span>
           </TipAnchor>
         )}
-        <button
-          type="button"
-          className={code ? 'fonts-code-toggle on' : 'fonts-code-toggle'}
-          aria-pressed={code}
-          aria-label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family.name })}
-          data-code-toggle=""
+        <CodeBraceButton
+          label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family.name })}
+          pressed={code}
+          marker="data-code-toggle"
           onClick={onCode}
-        >
-          <BracesIcon size={12} />
-        </button>
+        />
         <span className="fonts-row-chevron" aria-hidden="true" onClick={onToggle}>
           <Chevron size={12} />
         </span>

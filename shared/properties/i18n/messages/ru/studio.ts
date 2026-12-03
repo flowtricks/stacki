@@ -70,6 +70,8 @@ export const messages = {
   'studio.components.createInSource': 'Создавайте шаблоны компонентов в исходном коде проекта.',
   'studio.dataFile.tooLarge': 'Этот файл слишком большой, чтобы сохранить его из Studio (максимум {size} МБ)',
   'studio.draft.queueFull': 'Очередь сохранения черновика переполнена. Сделайте паузу в наборе и повторите.',
+  'studio.format.action': 'Форматировать',
+  'studio.format.unavailable': 'Форматирование работает в приложении Stacki с собственным форматировщиком проекта.',
   'studio.gateway.unavailable': 'Studio пока недоступен. Развёртывание ещё настраивается.',
   'studio.header.backToPage': 'Назад к странице',
   'studio.header.goToSelection': 'Перейти к выделению пользователя {name}',

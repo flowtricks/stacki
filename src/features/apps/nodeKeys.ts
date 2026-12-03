@@ -35,12 +35,28 @@ export interface NodeKeyHost {
 const KEY_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 const KEY_RANDOM_CHARS = 12;
 
+// A random byte picks a character only below the largest multiple of the alphabet's length (252 of 256), so each
+// character is equally likely: `byte % 36` would favour the first four. The rest are drawn again.
+const KEY_BYTES_PER_CHAR = Math.floor(256 / KEY_ALPHABET.length);
+const KEY_BYTE_LIMIT = KEY_BYTES_PER_CHAR * KEY_ALPHABET.length;
+// A byte is refused 4 times in 256, so 16 draws of 12 bytes all but never fall short of 12 characters; past them the
+// random source is broken, a programmer error.
+const KEY_DRAWS_MAX = 16;
+
 /** A fresh key: `k` and 12 random letters or digits (about 62 bits, so two never meet in one project). */
 export function mintNodeKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(KEY_RANDOM_CHARS));
   let key = 'k';
-  for (const byte of bytes) {
-    key += KEY_ALPHABET[byte % KEY_ALPHABET.length] ?? '0';
+  for (let draw = 0; draw < KEY_DRAWS_MAX; draw += 1) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(KEY_RANDOM_CHARS))) {
+      if (key.length <= KEY_RANDOM_CHARS) {
+        if (byte < KEY_BYTE_LIMIT) {
+          key += KEY_ALPHABET.charAt(Math.floor(byte / KEY_BYTES_PER_CHAR));
+        }
+      }
+    }
+    if (key.length > KEY_RANDOM_CHARS) {
+      break;
+    }
   }
   assert(key.length === KEY_RANDOM_CHARS + 1, 'A key has its fixed length');
   assert(parseNodeKey(key) === key, 'A minted key is one find accepts');

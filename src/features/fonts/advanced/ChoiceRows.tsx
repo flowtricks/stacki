@@ -30,7 +30,7 @@ export function DisplayRow({ setting, editable, version, send }: RowProps<FontDi
     ...FONT_DISPLAYS.map((display) => ({ value: display, label: display, description: translate(DISPLAY_HINTS[display]) })),
   ];
   return (
-    <SettingRow name="display" status={statusOf(setting)} version={version} layout="inline">
+    <SettingRow name="display" status={statusOf(setting)} version={version} layout="field">
       <Dropdown<string>
         ariaLabel={translate(ROW_KEYS.display.label)}
         className="fonts-setting-dropdown"
@@ -62,7 +62,7 @@ export function StretchRow({ setting, editable, version, send }: RowProps<string
     ...written.map((each) => ({ value: each, label: each })),
   ];
   return (
-    <SettingRow name="stretch" status={statusOf(setting)} version={version} layout="inline">
+    <SettingRow name="stretch" status={statusOf(setting)} version={version} layout="field">
       <Dropdown<string>
         ariaLabel={translate(ROW_KEYS.stretch.label)}
         className="fonts-setting-dropdown"
@@ -84,7 +84,7 @@ export function OptimizedFallbacksRow({ setting, editable, version, send }: RowP
   // Astro's default is on.
   const checked = setting.kind === 'value' ? setting.value : true;
   return (
-    <SettingRow name="optimizedFallbacks" status={statusOf(setting)} version={version} layout="inline">
+    <SettingRow name="optimizedFallbacks" status={statusOf(setting)} version={version} layout="switch">
       <Switch
         label={translate(ROW_KEYS.optimizedFallbacks.label)}
         checked={checked}

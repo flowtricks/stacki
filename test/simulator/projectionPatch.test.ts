@@ -307,7 +307,7 @@ const ALPHABET = [...Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fr
 
 function propertyBody(prng: Prng, depth: number): string {
   const text = (): string => prng.pick(TEXTS);
-  const value = (): string => prng.pick(ORIGINALS).replace('"', '');
+  const value = (): string => prng.pick(ORIGINALS).replaceAll('"', '');
   const host = `<a title="${value()}" data-x="${value()}">${text()}</a>`;
   const [before, after] = prng.pick(AROUND);
   const element = `<p>${text()} ${before} ${host} ${after} ${text()}</p>`;

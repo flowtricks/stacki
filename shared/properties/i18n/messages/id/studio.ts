@@ -70,6 +70,8 @@ export const messages = {
   'studio.components.createInSource': 'Buat templat komponen di sumber proyek.',
   'studio.dataFile.tooLarge': 'File ini terlalu besar untuk disimpan dari Studio (maks. {size} MB)',
   'studio.draft.queueFull': 'Antrean penyimpanan draf penuh. Berhenti mengetik sejenak lalu coba lagi.',
+  'studio.format.action': 'Format',
+  'studio.format.unavailable': 'Pemformatan berjalan di aplikasi Stacki, dengan formatter milik proyek.',
   'studio.gateway.unavailable': 'Studio belum tersedia. Penyiapan deployment masih berlangsung.',
   'studio.header.backToPage': 'Kembali ke halaman',
   'studio.header.goToSelection': 'Buka pilihan {name}',

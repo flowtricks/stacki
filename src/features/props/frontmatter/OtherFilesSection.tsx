@@ -3,12 +3,14 @@
 // Packages screen; Astro's own modules (`astro:content`) wear Astro's mark and open its docs, since there is no file
 // to switch. Rows are grouped by kind with small labels. A switch is offered only among files of the same family,
 // after checking that the new module exports every name the page imports from it.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FrontmatterInventory, ImportGroup, ManagedImport } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { bareSpec, packageNameOf, sameFamily, isAssetFile, isComponentFile } from '../../../../shared/engine/frontmatterManager/importGroup';
 import { takenNames, uniqueBindingName } from '../../../../shared/engine/frontmatterManager/bindingNames';
 import { missingExports, readModuleExports } from '../../../../shared/engine/frontmatterManager/switchChecks';
 import { importGroupOf } from '../../../../shared/engine/frontmatterManager/importGroup';
+import { declarationLines, importedNameOf } from '../../../../shared/engine/declarationLines';
+import type { CodeReveal } from '../../../lib/codeReveal';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
 import { FileTypeIcon } from '../../../ui/ElementIcons';
 import { FileIcon, AstroIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
@@ -31,6 +33,8 @@ const FILES_OPEN_ROWS_MAX = 12;
 /** Rows drawn before "Show N more". */
 const FILE_ROWS_SHOWN_MAX = 100;
 const ASTRO_DOCS_URL = 'https://docs.astro.build/en/reference/modules/';
+/** Modules whose declarations can be read: script files, not JSON, CSS or Markdown. */
+const SCRIPT_MODULE = /\.(m|c)?[jt]sx?$/i;
 
 const GROUP_ORDER: readonly ImportGroup[] = ['code', 'data', 'content', 'style', 'package', 'astro'];
 const GROUP_LABELS: Readonly<Record<ImportGroup, MessageKey>> = {
@@ -58,6 +62,13 @@ export default function OtherFilesSection(props: {
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [picking, setPicking] = useState<Picking | undefined>(undefined);
   const editable = host.apply !== undefined && inventory.valid;
+  // A variable that holds an import alone offers Switch file… from its own row: the picker is still this section's.
+  useEffect(() => {
+    fileSwitchOpener = (entry, anchor) => setPicking({ kind: 'switch', entry, anchor });
+    return () => {
+      fileSwitchOpener = undefined;
+    };
+  }, []);
   // Grouped in a fixed order; within a group, as written. Reordering moves an import among the section's rows.
   const rows = GROUP_ORDER.flatMap((group) => props.rows.filter((entry) => entry.group === group));
   return (
@@ -76,7 +87,10 @@ export default function OtherFilesSection(props: {
           : undefined
       }
       renderRow={(entry, index, reorder) => {
-        const label = index === 0 || rows[index - 1]?.group !== entry.group ? translate(GROUP_LABELS[entry.group]) : undefined;
+        // A kind's small heading, only where there are several kinds: a lone label over one group names nothing apart.
+        const several = new Set(rows.map((candidate) => candidate.group)).size > 1;
+        const first = index === 0 || rows[index - 1]?.group !== entry.group;
+        const label = several && first ? translate(GROUP_LABELS[entry.group]) : undefined;
         const names = entry.bindings.map((binding) => binding.local);
         const only = entry.bindings.length === 1 ? entry.bindings[0] : undefined;
         const key = `${entry.order}:${entry.spec}`;
@@ -149,6 +163,18 @@ export default function OtherFilesSection(props: {
   );
 }
 
+// The Other files section's switch picker, for a row drawn elsewhere (a variable holding its import alone).
+let fileSwitchOpener: ((entry: ManagedImport, anchor: HTMLElement) => void) | undefined;
+
+/** Opens Switch file… for `entry` beside `anchor`; false where no Other files section is drawn to hold the picker. */
+export function requestFileSwitch(entry: ManagedImport, anchor: HTMLElement): boolean {
+  if (fileSwitchOpener === undefined) {
+    return false;
+  }
+  fileSwitchOpener(entry, anchor);
+  return true;
+}
+
 /** How a row names what it imports: `{ getServices }`, `SITE_URL`, `* as icons`, or `side effect`. */
 function bindingText(entry: ManagedImport, sideEffect: string): string {
   if (entry.bindings.length === 0) {
@@ -211,7 +237,29 @@ export function openAction(host: FrontmatterManagerHost, entry: ManagedImport): 
   if (resolve === undefined || openFile === undefined) {
     return undefined;
   }
-  return { label: 'frontmatter.open.file', run: () => void resolve(entry.spec).then((path) => path !== undefined && openFile(path)) };
+  return { label: 'frontmatter.open.file', run: () => void openAtDeclaration(host, { entry, resolve, openFile }) };
+}
+
+// Opens the module on the declaration the row imports (`{ getServices }` opens content.ts on `getServices`), its
+// lines centred and banded. A module this cannot read, or a name it cannot find there (a barrel's re-export, a
+// namespace import), still opens, at the top: the file is the right one, so nothing more is said.
+export async function openAtDeclaration(
+  host: FrontmatterManagerHost,
+  opening: {
+    readonly entry: ManagedImport;
+    readonly resolve: (spec: string) => Promise<string | undefined>;
+    readonly openFile: (path: string, at?: CodeReveal) => void;
+  },
+): Promise<void> {
+  const { entry, resolve, openFile } = opening;
+  const path = await resolve(entry.spec);
+  if (path === undefined) {
+    return;
+  }
+  const wanted = SCRIPT_MODULE.test(path) ? importedNameOf(entry.bindings) : undefined;
+  const text = wanted === undefined || host.readText === undefined ? undefined : await host.readText(path).catch(() => undefined);
+  const lines = text === undefined || wanted === undefined ? undefined : declarationLines({ text, path }, wanted);
+  openFile(path, lines === undefined ? undefined : { line: lines.line, lineLast: lines.lineLast });
 }
 
 async function fileChoices(

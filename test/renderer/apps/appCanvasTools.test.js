@@ -26,7 +26,7 @@ const load = require('../../helpers/rendererModule');
 const { placeOverlays, anchorPoint } = load('src/features/apps/overlayPlacement.ts');
 const { clusterOverlays } = load('src/features/apps/overlayClusters.ts');
 const { createCanvasCapture, canvasClickPayload } = load('src/features/apps/canvasCapture.ts');
-const { nodeKey, findNodeByKey, keyHolders } = load('src/features/apps/nodeKeys.ts');
+const { nodeKey, findNodeByKey, keyHolders, mintNodeKey } = load('src/features/apps/nodeKeys.ts');
 const { createAppPageIndex, attributeMatches } = load('src/features/apps/appPageIndex.ts');
 const { createOverlayMeasure } = load('src/features/apps/overlayMeasure.ts');
 const rpc = load('shared/properties/appsRpc.ts');
@@ -376,4 +376,23 @@ test('the dispatcher gates reading other pages by panel:pages and wires the new 
   assert.equal(capture.owner().appId, 'pins');
   const missing = await host.answerAppMessage(session, request(5, 'node.find', { key: 'kabcdef123456' }), context(roles.ADMIN_VIEW));
   assert.deepEqual(missing.value, { nodeId: undefined });
+});
+
+// Code scanning: a key character was `byte % 36`, which favours the first four characters. Bytes past the largest
+// multiple of 36 are now drawn again. A forced random source pins the mapping: bytes 252 to 255 are refused, and 0, 7,
+// 251 give the first, second and last characters.
+test('a minted key takes each character with equal odds', (context) => {
+  const draws = [
+    [255, 252, 0, 7, 251, 14, 21, 28, 35, 42, 49, 56],
+    [63, 70, 77, 84, 91, 98, 105, 112, 119, 126, 133, 140],
+  ];
+  let call = 0;
+  context.mock.method(globalThis.crypto, 'getRandomValues', (array) => {
+    array.set(draws[call] ?? []);
+    call += 1;
+    return array;
+  });
+  const key = mintNodeKey();
+  assert.equal(key, 'k01z23456789a');
+  assert.equal(call, 2, 'the refused bytes were drawn again');
 });

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
+import { isStringQuote, plainStringBody, stringBody } from '../../shared/core/codeLiteral';
 import { pageURLPath, type PageRename } from '../../shared/properties/pageRename';
 
 export interface LinkRenameContext {
@@ -26,14 +27,18 @@ export function renamePageLinks(source: string, context: LinkRenameContext): str
     (match: string, quote: string | undefined, quotedBody: string | undefined, templateBody: string | undefined) => {
       const body = quotedBody ?? templateBody ?? '';
       const mark = quote ?? '`';
-      const escaped = body.includes('\\/');
-      const literal = escaped ? body.replace(/\\\//g, '/') : body;
+      assert(isStringQuote(mark), 'Link rename: a literal opens with a quote or a backtick');
+      // A literal spelled with escapes beyond one character each is more than a plain path: it is left as written.
+      const literal = plainStringBody(body);
+      if (literal === undefined) {
+        return match;
+      }
       const next = renamePageLink(literal, context);
       // Only a link that changes is written: re-spelling anything else would edit text the rename does not own.
       if (next === literal) {
         return match;
       }
-      return mark + (escaped ? next.replace(/\//g, '\\/') : next) + mark;
+      return mark + stringBody(next, mark, { escapedSlashes: body.includes('\\/') }) + mark;
     },
   );
   // Markdown destinations, unquoted HTML links and XML sitemap locations are not JS strings.

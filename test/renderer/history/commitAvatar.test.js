@@ -10,6 +10,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 
 async function bundle(entry, name) {
   const directory = repoPath('node_modules/.stacki-test/commit-avatar');
@@ -133,7 +134,7 @@ test('a malformed avatar reply leaves the initials', async () => {
 test('the meta line centres the avatar on the text and fits the fixed row', () => {
   const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
   const rule = (selector) => {
-    const match = new RegExp(`\\n${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(css);
+    const match = new RegExp(`\\n${escapeRegExp(selector)} \\{([^}]*)\\}`).exec(css);
     assert.ok(match, `${selector} has a rule`);
     return match[1];
   };

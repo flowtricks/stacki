@@ -103,25 +103,8 @@ export interface SiteIntegration {
   readonly direct: boolean;
 }
 
-export interface SiteSettingsState {
-  readonly revision: Digest;
-  /** Project-relative; undefined when the project has no astro.config. */
-  readonly configFile: string | undefined;
-  readonly block: SiteBlock | undefined;
-  readonly astroVersion: string | undefined;
-  readonly fields: readonly SiteFieldView[];
-  /** Hosting mode (`output`), read-only: changing it belongs to publishing. */
-  readonly output: ReadOnlySetting;
-  /** The adapter's package, read-only. */
-  readonly adapter: ReadOnlySetting;
-  readonly integrations: readonly SiteIntegration[];
-  /** `integrations` is built by code: the list may not be all of them. */
-  readonly integrationsByCode: boolean;
-  /** Names in `env.schema`; read-only. */
-  readonly envNames: { readonly kind: 'none' } | { readonly kind: 'code' } | { readonly kind: 'names'; readonly names: readonly string[] };
-  /** How many redirects astro.config lists; undefined when none, -1 when they are code. */
-  readonly redirectsCount: number | undefined;
-}
+/** Names in `env.schema`, read without running anything: none written, decided by code, or the names. */
+export type EnvNames = { readonly kind: 'none' } | { readonly kind: 'code' } | { readonly kind: 'names'; readonly names: readonly string[] };
 
 export const SITE_ERROR_CODES = [
   'changed',
@@ -150,11 +133,6 @@ export interface SiteChange {
   readonly value: SiteValue | undefined;
 }
 
-export interface SiteChangeRequest {
-  readonly revision: Digest;
-  readonly changes: readonly SiteChange[];
-}
-
 export const IMPACT_REASONS = ['site-address', 'root-link'] as const;
 export type ImpactReason = (typeof IMPACT_REASONS)[number];
 
@@ -167,17 +145,6 @@ export interface SiteImpact {
   readonly filesMore: number;
   /** The site has a sitemap or robots.txt that takes the address from this setting. */
   readonly searchFiles: boolean;
-}
-
-export interface SitePlan {
-  readonly changes: readonly ChangePreview[];
-  readonly impact: SiteImpact;
-}
-
-export interface SiteChanged {
-  readonly state: SiteSettingsState;
-  /** Names the step for undo and redo; undefined when nothing was written. */
-  readonly undo: string | undefined;
 }
 
 export interface SiteRevertRequest {
@@ -215,7 +182,9 @@ function plain(input: unknown): string {
 /** A base path: `/`, or `/docs` and deeper, written as a folder of web-safe characters. */
 export function basePathValue(input: unknown): string {
   const value = plain(input);
-  if (!/^\/(?:[A-Za-z0-9._~%-]+\/?)*$/.test(value) || value.includes('//')) {
+  // Segments joined by single slashes: each character has one place in the pattern, so a long hostile path is read in
+  // one pass (the old `(segment/?)*` retried every way of splitting a segment).
+  if (!/^\/(?:[A-Za-z0-9._~%-]+(?:\/[A-Za-z0-9._~%-]+)*\/?)?$/.test(value) || value.includes('//')) {
     throw new Error('A base path starts with / and holds letters, numbers, dots, dashes and slashes');
   }
   return value;
@@ -319,24 +288,6 @@ export function parseSiteFieldId(input: unknown): SiteFieldId {
     throw new Error('Unknown setting');
   }
   return found;
-}
-
-function parseChange(input: unknown): SiteChange {
-  const value = record(input);
-  const field = parseSiteFieldId(value['field']);
-  return { field, value: value['value'] === undefined ? undefined : parseFieldValue(field, value['value']) };
-}
-
-export function parseSiteChangeRequest(input: unknown): SiteChangeRequest {
-  const value = record(input);
-  const changes = list(parseChange)(value['changes']);
-  if (changes.length === 0 || changes.length > SITE_SETTINGS_LIMITS.changesMax) {
-    throw new Error('A request changes one to a few settings');
-  }
-  if (new Set(changes.map((change) => change.field)).size !== changes.length) {
-    throw new Error('A request names each setting once');
-  }
-  return { revision: digest(value['revision']), changes };
 }
 
 export function parseSiteRevertRequest(input: unknown): SiteRevertRequest {

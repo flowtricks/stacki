@@ -33,9 +33,36 @@ import {
 import { isInlineRun } from './astroSerialize';
 import { scanTag } from './astroTag';
 import { readMapSyntax, type MapSyntax } from './astroMapSyntax';
+import { splitMapTail } from './astroMapTail';
 import { readFunctionSyntax, type FunctionHoleKind } from './astroFunctionSyntax';
 
 function tryParseMap(exprText: string, base: number | undefined = undefined): MapNode | undefined {
+  return tryParseMapWithTail(exprText, base) ?? tryParseMapCall(exprText, base);
+}
+
+// A loop followed by steps that leave each item as it renders (`.flatMap((n) => [n, " "])`, `.filter(Boolean)`):
+// the call is read as any loop is, and the steps are kept on it as written. The loop must hold markup; a loop the
+// call alone would not make visual leaves the whole expression to the readers below, exactly as before.
+function tryParseMapWithTail(exprText: string, base: number | undefined): MapNode | undefined {
+  const split = splitMapTail(exprText.slice(1, -1));
+  if (split === undefined) {
+    return undefined;
+  }
+  assert('{' + split.core + split.tail + '}' === exprText, 'A loop and its tail are the whole expression');
+  const count = parseState.nodes;
+  const previousBail = parseState.lastBail;
+  // The call starts where the expression does, so the offsets of everything inside it are unchanged.
+  const node = tryParseMapCall('{' + split.core + '}', base);
+  if (node === undefined || node.children.length === 0) {
+    parseState.nodes = count;
+    parseState.lastBail = previousBail;
+    return undefined;
+  }
+  node.tail = split.tail;
+  return node;
+}
+
+function tryParseMapCall(exprText: string, base: number | undefined = undefined): MapNode | undefined {
   const inner = exprText.slice(1, -1); // strip the outer { }
   const syntax = readMapSyntax(inner);
   if (!syntax) {

@@ -162,16 +162,16 @@ function electronEnvironment(bin) {
     await shot('02-root-layout-default.png');
     expect('the root’s Layout says Mixed while groups sit side by side under a stacked top', results.rootShown === 'mixed', results.rootShown);
 
-    results.stacked = await choose('Stacked', (state) => every(state, 'column nowrap'));
+    results.stacked = await choose('Column', (state) => every(state, 'column nowrap'));
     await shot('03-root-stacked.png');
     expect('Stacked stacks every variant group’s frames', every(results.stacked, 'column nowrap'), results.stacked);
     expect('and the top level', results.stacked.top === 'column', results.stacked);
-    results.sideBySide = await choose('Side by side', (state) => state.top === 'row' && every(state, 'row nowrap'));
+    results.sideBySide = await choose('Row', (state) => state.top === 'row' && every(state, 'row nowrap'));
     expect('Side by side lays out every level in a row', results.sideBySide.top === 'row' && every(results.sideBySide, 'row nowrap'), results.sideBySide);
     results.wrap = await choose('Wrap', (state) => state.topWrap === 'wrap' && every(state, 'row wrap'));
     await shot('04-root-wrap.png');
     expect('Wrap wraps every level', results.wrap.topWrap === 'wrap' && every(results.wrap, 'row wrap'), results.wrap);
-    results.stackedAgain = await choose('Stacked', (state) => every(state, 'column nowrap'));
+    results.stackedAgain = await choose('Column', (state) => every(state, 'column nowrap'));
     const savedStacked = () => {
       const saved = read().levelLayouts?.[BUTTON];
       return saved !== undefined && GROUPS_SEVERAL.every((label) => saved[label.replace(': ', '=')] === 'column');
@@ -212,13 +212,13 @@ function electronEnvironment(bin) {
     expect('and the root’s theme still reaches the frames', results.reloaded.linkText === WHITE, results.reloaded);
     await selectRoot();
     results.rootAfterReload = await checked();
-    expect('and the root’s Layout says Stacked', results.rootAfterReload === 'Stacked', results.rootAfterReload);
+    expect('and the root’s Layout says Stacked', results.rootAfterReload === 'Column', results.rootAfterReload);
     await shot('06-reloaded-root.png');
 
     // A group arranged on its own changes only itself, and makes the whole canvas Mixed.
     await window.locator('[data-node-id]', { hasText: 'variant: play' }).first().click();
     await waitFor(async () => (await layout().count()) === 1, 'the group’s Layout shows');
-    results.groupOnly = await choose('Side by side', (state) => state.groups['variant: play'] === 'row nowrap');
+    results.groupOnly = await choose('Row', (state) => state.groups['variant: play'] === 'row nowrap');
     expect(
       'a group’s own choice changes it alone',
       results.groupOnly.groups['variant: play'] === 'row nowrap' && results.groupOnly.groups['variant: main'] === 'column nowrap',

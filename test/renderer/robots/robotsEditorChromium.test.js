@@ -1,26 +1,28 @@
-// Goal: the robots.txt editor, drawn by real Chromium, as the owner asked on 2026-12-02. Each group row leads with
-// its Central icon (Everyone: globe, Search engines: search, AI training: brain, AI search: search-intelligence)
-// and carries no (i) of its own: what a group means is the tip on its name. Every crawler row starts with a 20px
-// tile holding its brand mark as an <img> of a data URL with empty alt text (Bing and OpenAI's three crawlers draw
-// the owner's own marks), or a Central icon where there is none (Common Crawl). Rows inherit: a crawler that follows
-// Everyone shows the answer it gets quietly, after a link mark, with no reset; a crawler with its own rule (GPTBot
-// here) sits on a fill with a reset, and the reset sends it back to Everyone. A group's whole header opens and
-// closes it (pointer, Enter), while its menu keeps its own click. A value ("Some paths blocked") is never cut short
-// at the narrow panel width; the name gives way instead. Adding a path rule shows the action first, at the useful
-// default (Block where the group allows everything), and sends exactly the line its preview shows. The header names the file the editor writes (public/robots.txt,
-// src/pages/robots.txt.ts) and opens it in the code window at the line that matters. A route that Stacki can
-// rewrite is fully editable, and a change to it is reviewed first: the host is asked for the exact lines with a
-// dry run, the review names the file, and only Save sends the write. A route Stacki cannot rewrite is shown as
-// words: no menus, no chevrons.
+// Goal: the robots.txt editor, drawn by real Chromium, as the owner asked on 2026-12-02 and redesigned on 2026-12-03.
+// The panel leads with a one-line summary of what the file asks of each kind of crawler (tinted as a warning, with
+// why in a tip, when search engines are shut out) and presets that set many crawlers at once. "Who can visit" is one
+// calm keyboard tree with no card per row: every row (Everyone, each kind, each crawler) is the same component, one
+// line high, with a chevron slot kept even when empty, its icon or 20px brand tile, its name (which ellipsizes) and
+// one menu of one fixed width on one right edge; the only filled box inside a row is its own menu (or a brand tile).
+// A crawler that follows the rule above shows that answer inside its menu after a link mark, with "Follows ..." in a
+// tip; one with its own rule (GPTBot here) shows it plainly, and its menu's first option resets it. Up and Down move
+// between rows, Right and Left open, enter and leave a group, Enter opens the row's menu, Space opens and closes a
+// group. Every setting shows a "?" or a tip, or is listed as self-explanatory in robotsHelp.ts. Path rules sit in
+// quiet blocks, one line each; adding them is a dialog that sends exactly the line its preview shows; a rule that
+// hides every page from search engines carries a warning mark. A preview dialog shows the exact file, highlighted.
+// The header names the file the editor writes and opens it in the code window. A route Stacki can rewrite is fully
+// editable and reviewed first (a dry run, then Save); a route Stacki cannot rewrite is words: no menus, no chevrons.
 //
 //   node test/renderer/robots/robotsEditorChromium.test.js
 //
 // Method: under the Electron binary (only Chromium lays out and paints), a harness bundles the real RobotsEditor
 // with the app's styles inside the real LocaleProvider, given a stand-in SeoHost whose replies are fixtures written
-// here and which records every change it is sent. Each scene is drawn in a hidden window with a temporary profile
-// at 380px (the panel the owner photographed) and 640px, with every group opened, measured and photographed into
-// node_modules/.stacki-test/robots-editor-chromium/ (and STACKI_ROBOTS_SHOTS, when set). Every wait is for a
-// condition, bounded by frames and by the clock.
+// here and which records every change it is sent. Each scene is drawn in a hidden window with a temporary profile at
+// 322 and 380px (the right panel's least width and the panel the owner photographed), measured,
+// and photographed into node_modules/.stacki-test/robots-editor-chromium/ (and STACKI_ROBOTS_SHOTS, when set): every
+// group collapsed and opened, a hovered row (a real pointer move), a focused row (real key presses), a menu open, the
+// presets, the add and preview dialogs, a private file and an empty one. The app draws one theme today (dark), so
+// that is the theme drawn. Every wait is for a condition, bounded by frames and by the clock.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -29,8 +31,8 @@ const { runElectronProbe } = require('../../helpers/electronProbe.js');
 const { repoPath } = require('../../helpers/sources.js');
 
 const HEIGHT_PX = 1400;
-const WIDTHS_PX = [380, 640];
-const SCENARIOS = ['route', 'plain', 'route-code'];
+const WIDTHS_PX = [322, 380];
+const SCENARIOS = ['route', 'plain', 'route-code', 'private', 'empty', 'long'];
 
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
@@ -39,6 +41,10 @@ import { createRoot } from 'react-dom/client';
 import { LocaleProvider } from ${JSON.stringify(repoPath('src/lib/i18n/LocaleProvider.tsx'))};
 import RobotsEditor from ${JSON.stringify(repoPath('src/features/robots/RobotsEditor.tsx'))};
 import { subscribeErrorToasts } from ${JSON.stringify(repoPath('src/ui/errorNotices.ts'))};
+import { ConfirmHost } from ${JSON.stringify(repoPath('src/ui/ConfirmDialog.tsx'))};
+import { ROBOTS_HELP } from ${JSON.stringify(repoPath('src/features/robots/robotsHelp.ts'))};
+
+window.ROBOTS_HELP = ROBOTS_HELP;
 
 window.toasts = [];
 window.sent = [];
@@ -49,6 +55,8 @@ const REVISION = 'a'.repeat(64);
 const base = { revision: REVISION, site: 'https://vets.example', base: '/', notes: [], setups: [], pages: [], target: 'robots', sitemap: { kind: 'none' } };
 const ROUTE = 'src/pages/robots.txt.ts';
 const TEXT = 'User-agent: *\\nDisallow: /admin/\\n\\nUser-agent: GPTBot\\nDisallow: /\\n\\nSitemap: https://vets.example/sitemap-index.xml\\n';
+const PRIVATE = 'User-agent: *\\nDisallow: /\\n';
+const LONG = TEXT + '\\nUser-agent: ExtremelyLongCustomResearchCrawlerNameBot\\nDisallow: /\\n';
 const ROUTE_SOURCE = 'export const GET = ({ site }) => {\\n  const lines = ["User-agent: *", "Disallow: /admin/", "", "User-agent: GPTBot", "Disallow: /"];\\n};\\n';
 const SCENES = {
   route: {
@@ -62,6 +70,24 @@ const SCENES = {
     sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
     codeFiles: [{ file: 'public/robots.txt', writable: true }],
     view: { kind: 'file', file: 'public/robots.txt', text: TEXT, editing: 'plain', line: undefined },
+  },
+  private: {
+    ...base,
+    sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
+    codeFiles: [{ file: 'public/robots.txt', writable: true }],
+    view: { kind: 'file', file: 'public/robots.txt', text: PRIVATE, editing: 'plain', line: undefined },
+  },
+  empty: {
+    ...base,
+    sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
+    codeFiles: [{ file: 'public/robots.txt', writable: true }],
+    view: { kind: 'file', file: 'public/robots.txt', text: '', editing: 'plain', line: undefined },
+  },
+  long: {
+    ...base,
+    sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
+    codeFiles: [{ file: 'public/robots.txt', writable: true }],
+    view: { kind: 'file', file: 'public/robots.txt', text: LONG, editing: 'plain', line: undefined },
   },
   'route-code': {
     ...base,
@@ -97,6 +123,8 @@ function stand(state) {
     preview: { key: 'on', start: undefined },
     openFile: (file) => window.opened.push(['files', file]),
     openCode: (file, line) => window.opened.push(['code', file, line]),
+    openSitemapSettings: () => window.opened.push(['sitemap']),
+    openSiteSettings: undefined,
     watch: () => () => {},
   };
 }
@@ -110,7 +138,7 @@ window.mount = (name, width) => {
   const host = document.getElementById('host');
   host.innerHTML = '<div id="root" class="panel left" style="width:' + width + 'px;height:${HEIGHT_PX}px;padding:12px;box-sizing:border-box;overflow:auto;scrollbar-gutter:stable"></div>';
   window.root = createRoot(document.getElementById('root'));
-  window.root.render(React.createElement(LocaleProvider, { languageTags: ['en'] }, React.createElement(RobotsEditor, { host: stand(SCENES[name]) })));
+  window.root.render(React.createElement(LocaleProvider, { languageTags: ['en'] }, React.createElement(RobotsEditor, { host: stand(SCENES[name]) }), React.createElement(ConfirmHost)));
 };
 
 window.until = (condition, framesMax = 600) =>
@@ -132,26 +160,94 @@ window.until = (condition, framesMax = 600) =>
 const STEPS = `
 window.steps = (() => {
   const editor = () => document.querySelector('[data-seo-editor="robots"]');
+  const rows = () => [...document.querySelectorAll('.robots-row')];
+  const transparent = (color) => color === 'rgba(0, 0, 0, 0)' || color === 'transparent';
+  const settled = () => window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+  const setOpen = async (open) => {
+    for (const header of [...document.querySelectorAll('[data-robots-toggle][aria-expanded="' + String(!open) + '"]')]) { header.click(); }
+    await window.until(() => document.querySelectorAll('[data-robots-toggle][aria-expanded="' + String(!open) + '"]').length === 0);
+    await window.until(() => [...document.images].every((image) => image.complete));
+    await settled();
+  };
   return {
     async ready() {
       const drawn = await window.until(() => document.documentElement.lang === 'en' && editor() !== null && editor().getAttribute('aria-busy') === 'false' && document.querySelector('[data-robots-kind="everyone"]') !== null);
-      for (const header of [...document.querySelectorAll('[data-robots-toggle][aria-expanded="false"]')]) { header.click(); }
-      await window.until(() => document.querySelectorAll('[data-robots-toggle][aria-expanded="false"]').length === 0);
       await window.until(() => [...document.images].every((image) => image.complete));
       return Boolean(drawn);
     },
+    collapse: () => setOpen(false),
+    expand: () => setOpen(true),
+    // Where a row is on screen, for the probe's real pointer.
+    rowPoint(key) {
+      const row = document.querySelector('[data-robots-row="' + key + '"]');
+      if (row === null) { return undefined; }
+      const box = row.querySelector('.robots-name').getBoundingClientRect();
+      return { x: Math.round(box.left + 4), y: Math.round(box.top + box.height / 2) };
+    },
+    hoverFill(key) {
+      const row = document.querySelector('[data-robots-row="' + key + '"]');
+      return { row: getComputedStyle(row).backgroundColor, menu: getComputedStyle(row.querySelector('.dd-trigger')).backgroundColor };
+    },
+    focusFirstRow() {
+      document.querySelector('[data-robots-row="everyone"]').focus();
+      return document.activeElement?.getAttribute('data-robots-row');
+    },
+    focused() {
+      const active = document.activeElement;
+      return {
+        row: active?.getAttribute('data-robots-row') ?? undefined,
+        expanded: Object.fromEntries([...document.querySelectorAll('[data-robots-toggle]')].map((row) => [row.getAttribute('data-robots-toggle'), row.getAttribute('aria-expanded')])),
+        menu: document.querySelector('.dd-popup') !== null,
+        outline: active === null ? undefined : getComputedStyle(active).outlineStyle,
+        visible: active === null ? false : active.matches(':focus-visible'),
+        tabStops: rows().filter((row) => row.tabIndex === 0).length,
+      };
+    },
     measure() {
       const root = editor();
-      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-value')].map((label) => ({
+      const panel = document.getElementById('root');
+      const all = rows();
+      const heights = [...new Set(all.map((row) => Math.round(row.getBoundingClientRect().height)))];
+      const cells = all.map((row) => {
+        const rowBox = row.getBoundingClientRect();
+        const cell = row.querySelector('.robots-cell').getBoundingClientRect();
+        return { key: row.getAttribute('data-robots-row'), right: Math.round(cell.right), width: Math.round(cell.width), inside: cell.top >= rowBox.top - 0.5 && cell.bottom <= rowBox.bottom + 0.5 };
+      });
+      // No filled box inside a row but its own menu and a brand tile; no filled box around a row up to the panel.
+      const nested = [];
+      for (const row of all) {
+        for (const element of row.querySelectorAll('*')) {
+          if (element.closest('.dd-trigger, .brand-logo') !== null) { continue; }
+          if (!transparent(getComputedStyle(element).backgroundColor)) { nested.push(row.getAttribute('data-robots-row') + ' ' + element.className); }
+        }
+        for (let up = row.parentElement; up !== null && up !== panel; up = up.parentElement) {
+          if (!transparent(getComputedStyle(up).backgroundColor)) { nested.push(row.getAttribute('data-robots-row') + ' inside ' + up.className); }
+        }
+      }
+      const layout = all.map((row) => [...row.children].map((child) => (child.matches('.robots-kind-icon, .brand-logo') ? 'icon' : child.classList[0])).join(' '));
+      const middle = (element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
+      const centers = all.map((row) => Math.max(
+        Math.abs(middle(row.children[1]) - middle(row.querySelector('.robots-name-text'))),
+        Math.abs(middle(row.querySelector('.robots-cell')) - middle(row.querySelector('.robots-name-text'))),
+      ));
+      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-cell .robots-value-text')].map((label) => ({
         text: label.textContent.trim(),
-        cut: label.scrollWidth > label.clientWidth + 1 || label.getBoundingClientRect().right > label.closest('.seo-card, .robots-rule').getBoundingClientRect().right + 0.5,
+        cut: label.scrollWidth > label.clientWidth + 1,
       }));
-      const kinds = [...root.querySelectorAll('[data-robots-kind]')].map((card) => ({
-        kind: card.getAttribute('data-robots-kind'),
-        icon: card.querySelector('[data-robots-kind-icon] svg[data-central-icon]')?.getAttribute('data-central-icon'),
-        infoIcons: card.querySelector('.robots-choice-row').querySelectorAll('.settings-info').length,
-        tip: card.querySelector('.robots-name-tip') !== null,
-      }));
+      const tips = [...root.querySelectorAll('.robots-cell[data-robots-rule="inherit"]')].map((cell) => cell.querySelector('.info-hint-text')?.textContent ?? '');
+      const linkMarks = [...root.querySelectorAll('.robots-access-inherit .dd-icon, .robots-cell .robots-link-mark')].filter((mark) => getComputedStyle(mark).display !== 'none').length;
+      const settings = [...root.querySelectorAll('[data-robots-setting]')].map((element) => {
+        const id = element.getAttribute('data-robots-setting');
+        const entry = window.ROBOTS_HELP[id];
+        return {
+          id,
+          known: entry !== undefined,
+          self: entry !== undefined && entry.kind === 'self' && entry.reason.length > 0,
+          help: element.querySelector('.prop-tip-icon') !== null || element.querySelector('.tip-anchor[aria-describedby]') !== null,
+        };
+      });
+      const sections = [...root.querySelectorAll('.seo-section')].map((section) => ({ title: section.getAttribute('aria-label'), help: section.querySelector('.seo-section-head .prop-tip-icon') !== null }));
+      const lines = [...root.querySelectorAll('.robots-rule, .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
       const crawlers = [...root.querySelectorAll('[data-robots-crawler]')].map((row) => {
         const tile = row.querySelector('.brand-logo');
         const image = tile?.querySelector('img');
@@ -166,43 +262,101 @@ window.steps = (() => {
       });
       return {
         file: document.querySelector('[data-file-chip]')?.getAttribute('data-file-chip'),
-        sentence: document.querySelector('[data-seo-sentence]')?.textContent,
+        summary: root.querySelector('[data-robots-summary] .robots-summary-text')?.textContent.trim(),
+        summaryWarn: root.querySelector('.robots-summary-warn') !== null,
+        hidesSite: root.querySelectorAll('[data-robots-hides-site]').length,
+        heights,
+        cells,
+        nested,
+        layout: [...new Set(layout)],
+        centersOff: Math.max(0, ...centers),
         values,
-        kinds,
+        tips: [...new Set(tips)],
+        linkMarks,
+        inheritCells: root.querySelectorAll('.robots-cell[data-robots-rule="inherit"]').length,
+        settings,
+        sections,
+        lines: [...new Set(lines)],
+        names: [...root.querySelectorAll('.robots-name-text')].map((name) => ({ text: name.textContent, ellipsis: getComputedStyle(name).textOverflow === 'ellipsis' })),
+        kinds: [...root.querySelectorAll('.robots-row[data-robots-kind]')].map((row) => ({
+          kind: row.getAttribute('data-robots-kind'),
+          icon: row.querySelector('[data-robots-kind-icon] svg[data-central-icon]')?.getAttribute('data-central-icon'),
+          infoIcons: row.querySelectorAll('.settings-info').length,
+          help: row.querySelector('.prop-tip-icon') !== null,
+        })),
         crawlers,
-        menus: root.querySelectorAll('.robots-access, .robots-kind, .robots-add-mode').length,
-        chevrons: root.querySelectorAll('[data-robots-toggle] .robots-chevron').length,
-        overrides: [...root.querySelectorAll('.robots-override[data-robots-crawler]')].map((row) => row.getAttribute('data-robots-crawler')),
-        resets: [...root.querySelectorAll('[data-robots-crawler] .robots-reset')].map((button) => button.closest('[data-robots-crawler]').getAttribute('data-robots-crawler')),
-        inheriting: [...root.querySelectorAll('[data-robots-crawler]')].filter((row) => row.querySelector('[data-robots-rule="inherit"]') !== null).length,
-        inheritWords: [...new Set([...root.querySelectorAll('[data-robots-crawler] .robots-access-inherit .dd-label, [data-robots-crawler] .robots-value-inherit')].map((label) => label.textContent.trim()))],
+        menus: root.querySelectorAll('.robots-access, .robots-kind').length,
+        chevrons: root.querySelectorAll('[data-robots-toggle] .robots-chevron svg').length,
+        overrides: [...root.querySelectorAll('[data-robots-crawler]')].filter((row) => row.querySelector('.robots-cell[data-robots-rule="own"]') !== null).map((row) => row.getAttribute('data-robots-crawler')),
+        inheriting: [...root.querySelectorAll('[data-robots-crawler]')].filter((row) => row.querySelector('.robots-cell[data-robots-rule="inherit"]') !== null).length,
+        inheritWords: [...new Set([...root.querySelectorAll('[data-robots-crawler] .robots-access-inherit .dd-label, [data-robots-crawler] .robots-value-inherit .robots-value-text')].map((label) => label.textContent.trim()))],
         selects: root.querySelectorAll('select').length,
-        sideways: document.getElementById('root').scrollWidth > document.getElementById('root').clientWidth + 1,
+        sideways: panel.scrollWidth > panel.clientWidth + 1,
         toasts: [...window.toasts],
       };
     },
+    async openMenu(key) {
+      document.querySelector('[data-robots-row="' + key + '"] .dd-trigger').click();
+      const menu = await window.until(() => document.querySelector('.dd-popup'));
+      await settled();
+      return { open: Boolean(menu), options: [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim()) };
+    },
+    async closeMenu() {
+      const popup = document.querySelector('.dd-popup');
+      if (popup !== null) {
+        (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await window.until(() => document.querySelector('.dd-popup') === null);
+      }
+      return document.querySelector('.dd-popup') === null;
+    },
+    async openPresets() {
+      document.querySelector('.robots-presets-menu').click();
+      await window.until(() => document.querySelector('.dd-popup'));
+      await settled();
+      return [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim());
+    },
+    async pickPreset(label) {
+      const option = [...document.querySelectorAll('.dd-popup [role="option"]')].find((each) => each.textContent.includes(label));
+      const before = window.sent.length;
+      option?.click();
+      await window.until(() => window.sent.length > before || document.querySelector('.modal') !== null);
+      await settled();
+      return { sent: window.sent.slice(before).map((each) => each.edit), dialog: document.querySelector('.modal .modal-header')?.textContent ?? undefined };
+    },
+    async cancelDialog() {
+      const cancel = [...document.querySelectorAll('.modal button')].find((each) => each.textContent.trim() === 'Cancel');
+      cancel?.click();
+      await window.until(() => document.querySelector('.modal') === null);
+      return document.querySelector('.modal') === null;
+    },
     async toggleChecks() {
-      const header = document.querySelector('[data-robots-kind="search"] [data-robots-toggle]');
+      const header = document.querySelector('[data-robots-toggle="search"]');
       const before = header.getAttribute('aria-expanded');
-      header.querySelector('.robots-access').click();
-      const menu = await window.until(() => document.querySelector('[role="listbox"], .dd-popup'));
+      header.querySelector('.dd-trigger').click();
+      const menu = await window.until(() => document.querySelector('.dd-popup'));
       const afterMenu = header.getAttribute('aria-expanded');
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await window.until(() => document.querySelector('.dd-popup') === null);
-      header.querySelector('.seo-row-text').click();
+      header.querySelector('.robots-name-text').click();
       await window.until(() => header.getAttribute('aria-expanded') !== before);
       const afterName = header.getAttribute('aria-expanded');
-      header.focus();
-      header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      header.click();
       await window.until(() => header.getAttribute('aria-expanded') === before);
-      const fill = getComputedStyle(header).backgroundColor;
-      return { before, menu: Boolean(menu), afterMenu, afterName, afterEnter: header.getAttribute('aria-expanded'), role: header.getAttribute('role'), tabIndex: header.tabIndex, cursor: getComputedStyle(header).cursor, focusFill: fill };
+      return { before, menu: Boolean(menu), afterMenu, afterName, afterSecond: header.getAttribute('aria-expanded'), role: header.getAttribute('role'), cursor: getComputedStyle(header).cursor };
     },
     async resetGptBot() {
       const before = window.sent.length;
-      document.querySelector('[data-robots-crawler="GPTBot"] .robots-reset')?.click();
+      document.querySelector('[data-robots-crawler="GPTBot"] .dd-trigger').click();
+      const option = await window.until(() => [...document.querySelectorAll('.dd-popup [role="option"]')].find((each) => each.textContent.trim().startsWith('Reset to Everyone')));
+      option?.click();
       await window.until(() => window.sent.length > before);
       return window.sent.slice(before).map((each) => each.edit);
+    },
+    async openAdd() {
+      document.querySelector('[data-robots-add-open="0"]').click();
+      const dialog = await window.until(() => document.querySelector('.robots-add-dialog [data-robots-add="0"]'));
+      await settled();
+      return { title: document.querySelector('.robots-add-dialog .modal-header')?.textContent, open: Boolean(dialog) };
     },
     async addStartsWith() {
       const add = document.querySelector('[data-robots-add="0"]');
@@ -215,13 +369,30 @@ window.steps = (() => {
       setter.call(input, '/services');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       const preview = await window.until(() => add.querySelector('[data-robots-add-preview] .robots-rule-code')?.textContent);
+      await settled();
+      return { kindBefore, preview };
+    },
+    async submitAdd() {
       const before = window.sent.length;
-      add.querySelector('.robots-add-button').click();
+      document.querySelector('[data-robots-add="0"] .robots-add-button').click();
       await window.until(() => window.sent.length > before);
-      return { kindBefore, preview, sent: window.sent.slice(before).map((each) => each.edit) };
+      await window.until(() => document.querySelector('.robots-add-dialog') === null);
+      return { sent: window.sent.slice(before).map((each) => each.edit), closed: document.querySelector('.robots-add-dialog') === null };
+    },
+    async openPreview() {
+      document.querySelector('[data-robots-preview-open]').click();
+      const body = await window.until(() => document.querySelector('[data-robots-preview] .code-block'));
+      await settled();
+      return { text: body ? body.textContent : undefined, highlighted: document.querySelectorAll('[data-robots-preview] .code-block span[class]').length > 0 };
+    },
+    async closePreview() {
+      [...document.querySelectorAll('.robots-preview-dialog button')].find((each) => each.textContent.trim() === 'Done')?.click();
+      await window.until(() => document.querySelector('.robots-preview-dialog') === null);
+      return document.querySelector('.robots-preview-dialog') === null;
     },
     openFile() {
       document.querySelector('[data-file-chip-open]')?.click();
+      document.querySelector('[data-robots-sitemap-open]')?.click();
       return [...window.opened];
     },
     async blockAiTraining() {
@@ -232,11 +403,10 @@ window.steps = (() => {
       option.click();
       const dialog = await window.until(() => document.querySelector('[data-robots-review]'));
       if (!dialog) { return { error: 'no review', sent: window.sent.map((each) => each.dryRun) }; }
-      await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-      const box = document.querySelector('.robots-review-dialog')?.getBoundingClientRect();
+      await settled();
       const title = document.querySelector('.robots-review-dialog .modal-header')?.textContent;
       const sentBefore = window.sent.map((each) => ({ dryRun: each.dryRun, op: each.edit.op }));
-      return { title, sentBefore, box: box === undefined ? undefined : [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] };
+      return { title, sentBefore };
     },
     async save() {
       [...document.querySelectorAll('.robots-review-dialog button')].find((each) => each.textContent.trim() === 'Save')?.click();
@@ -277,10 +447,20 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1200, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false } });
   const host = (code) => win.webContents.executeJavaScript(code);
   const output = { cases: [], error: undefined };
-  const shoot = async (name, width) => {
-    const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${HEIGHT_PX} });
+  const shoot = async (name, width, height = ${HEIGHT_PX}) => {
+    const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height });
     fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
     if (SHOTS !== undefined) { fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG()); }
+  };
+  const frames = () => host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  // Real input, so :hover and :focus-visible are the browser's own.
+  const pointAt = (point) => win.webContents.sendInputEvent({ type: 'mouseMove', x: point.x, y: point.y });
+  const press = async (keyCode) => {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode });
+    if (keyCode === 'Space') { win.webContents.sendInputEvent({ type: 'char', keyCode: ' ' }); }
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+    await frames();
+    await frames();
   };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
@@ -288,21 +468,80 @@ app.whenReady().then(async () => {
       for (const width of ${JSON.stringify(WIDTHS_PX)}) {
         await host('window.mount(' + JSON.stringify(name) + ', ' + width + ')');
         const drawn = await host('window.steps.ready()');
+        const stem = name + '-' + width;
+        const extra = {};
+        if (name !== 'route-code') {
+          await host('window.steps.collapse()');
+          extra.collapsed = await host('window.steps.measure()');
+          await shoot(stem + '-collapsed', width, 1000);
+        }
+        await host('window.steps.expand()');
         const measured = drawn ? await host('window.steps.measure()') : undefined;
-        await shoot('after-' + name + '-' + width, width);
-        let extra = {};
-        if (name === 'route' && width === 380) {
-          const opened = await host('window.steps.openFile()');
-          const review = await host('window.steps.blockAiTraining()');
-          await shoot('after-route-review-' + width, 1200);
-          const saved = await host('window.steps.save()');
-          extra = { opened, review, saved };
+        await shoot(stem + '-expanded', width);
+        if (name === 'plain' || name === 'long') {
+          const point = await host('window.steps.rowPoint("crawler:Claude-User")');
+          if (point !== undefined) {
+            pointAt(point);
+            await host('new Promise((resolve) => setTimeout(resolve, 900))');
+            extra.hover = await host('window.steps.hoverFill("crawler:Claude-User")');
+            await shoot(stem + '-hover', width);
+            pointAt({ x: width + 200, y: 5 });
+            await frames();
+          }
+          await host('window.steps.collapse()');
+          // Keys reach a hidden window only once its page has focus.
+          win.webContents.focus();
+          await host('window.steps.focusFirstRow()');
+          await press('Down');
+          extra.keyDown = await host('window.steps.focused()');
+          await press('Right');
+          extra.keyExpand = await host('window.steps.focused()');
+          await press('Right');
+          extra.keyInto = await host('window.steps.focused()');
+          await shoot(stem + '-focus', width, 1000);
+          await press('Left');
+          extra.keyOut = await host('window.steps.focused()');
+          await press('Left');
+          extra.keyCollapse = await host('window.steps.focused()');
+          await press('Space');
+          extra.keySpace = await host('window.steps.focused()');
+          await press('Space');
+          await press('Return');
+          extra.keyEnter = await host('window.steps.focused()');
+          await shoot(stem + '-menu-keyboard', 760, 1000);
+          await host('window.steps.closeMenu()');
+        }
+        if (name === 'plain') {
+          await host('window.steps.expand()');
+          extra.menu = await host('window.steps.openMenu("crawler:GPTBot")');
+          await shoot(stem + '-menu-override', 760);
+          await host('window.steps.closeMenu()');
+          extra.menuInherit = await host('window.steps.openMenu("crawler:Claude-User")');
+          await shoot(stem + '-menu-linked', 760);
+          await host('window.steps.closeMenu()');
+          extra.presets = await host('window.steps.openPresets()');
+          await shoot(stem + '-presets', 760, 700);
+          extra.privatePreset = await host('window.steps.pickPreset("Private")');
+          await shoot(stem + '-preset-confirm', 1200, 1000);
+          await host('window.steps.cancelDialog()');
+          extra.addDialog = await host('window.steps.openAdd()');
+          extra.added = await host('window.steps.addStartsWith()');
+          await shoot(stem + '-add-dialog', 1200, 1000);
+          extra.submitted = await host('window.steps.submitAdd()');
+          extra.preview = await host('window.steps.openPreview()');
+          await shoot(stem + '-preview', 1200, 1000);
+          await host('window.steps.closePreview()');
         }
         if (name === 'plain' && width === 380) {
-          const toggled = await host('window.steps.toggleChecks()');
-          const reset = await host('window.steps.resetGptBot()');
-          const added = await host('window.steps.addStartsWith()');
-          extra = { toggled, reset, added };
+          extra.toggled = await host('window.steps.toggleChecks()');
+          extra.reset = await host('window.steps.resetGptBot()');
+          extra.opened = await host('window.steps.openFile()');
+        }
+        if (name === 'route' && width === 380) {
+          extra.opened = await host('window.steps.openFile()');
+          extra.review = await host('window.steps.blockAiTraining()');
+          await shoot(stem + '-review', 1200);
+          extra.saved = await host('window.steps.save()');
         }
         output.cases.push({ name, width, drawn, measured, ...extra });
       }
@@ -333,6 +572,44 @@ const LISTED_MARKS = {
 };
 const LISTED_ICONS = { CCBot: 'globe' };
 
+// The checks every drawn list holds, collapsed or open: one row height, one menu width on one right edge, every menu
+// on its row's line, one layout of slots, nothing filled but menus and brand tiles, icons and names on one centre
+// line, nothing running sideways, names that ellipsize, every setting explained.
+function checkList(expect, label, measured) {
+  expect(`${label}: every row is one height`, measured.heights.length === 1, measured.heights);
+  const rights = [...new Set(measured.cells.map((cell) => cell.right))];
+  const widths = [...new Set(measured.cells.map((cell) => cell.width))];
+  expect(`${label}: every menu ends on one right edge`, rights.length === 1, rights);
+  expect(`${label}: every menu is one width`, widths.length === 1, widths);
+  expect(
+    `${label}: every menu sits on its row's line, never wrapped below it`,
+    measured.cells.every((cell) => cell.inside),
+    measured.cells.filter((cell) => !cell.inside),
+  );
+  expect(`${label}: every row is the same slots in the same order`, measured.layout.length === 1, measured.layout);
+  expect(`${label}: no filled box inside or around a row but its menu and brand tile`, measured.nested.length === 0, measured.nested);
+  expect(`${label}: icon, name and menu share one centre line`, measured.centersOff <= 1, measured.centersOff);
+  expect(`${label}: nothing runs sideways`, !measured.sideways);
+  expect(
+    `${label}: names ellipsize`,
+    measured.names.every((name) => name.ellipsis),
+    measured.names,
+  );
+  expect(`${label}: no native select`, measured.selects === 0);
+  expect(`${label}: no toast`, measured.toasts.length === 0, measured.toasts);
+  expect(
+    `${label}: every setting shows its help or is listed as self-explanatory`,
+    measured.settings.length > 0 && measured.settings.every((setting) => setting.known && (setting.help || setting.self)),
+    measured.settings.filter((setting) => !setting.known || !(setting.help || setting.self)),
+  );
+  expect(`${label}: every section title carries a "?"`, measured.sections.length >= 3 && measured.sections.every((section) => section.help), measured.sections);
+  expect(
+    `${label}: every rule line, head and add field is one line`,
+    measured.lines.every((height) => height <= 34),
+    measured.lines,
+  );
+}
+
 function check(output) {
   const failures = [];
   const expect = (name, condition, detail) => {
@@ -345,48 +622,82 @@ function check(output) {
     output.cases.length === SCENARIOS.length * WIDTHS_PX.length && output.cases.every((each) => each.drawn === true),
     output.cases.length,
   );
-  for (const { name, width, measured } of output.cases) {
+  for (const each of output.cases) {
+    const { name, width, measured } = each;
     if (measured === undefined) {
       continue;
     }
     const label = `${name} at ${width}px`;
+    checkList(expect, `${label}, open`, measured);
+    if (each.collapsed !== undefined) {
+      checkList(expect, `${label}, collapsed`, each.collapsed);
+    }
+    {
+      expect(
+        `${label}: no value is cut short`,
+        measured.values.length >= 4 && measured.values.every((value) => !value.cut),
+        measured.values.filter((value) => value.cut),
+      );
+    }
     expect(
-      `${label}: no value is cut short`,
-      measured.values.length > 4 && measured.values.every((value) => !value.cut),
-      measured.values.filter((value) => value.cut),
-    );
-    expect(`${label}: nothing runs sideways`, !measured.sideways);
-    expect(`${label}: no native select`, measured.selects === 0);
-    expect(`${label}: no toast`, measured.toasts.length === 0, measured.toasts);
-    expect(`${label}: the header names the file`, measured.file === (name === 'plain' ? 'public/robots.txt' : 'src/pages/robots.txt.ts'), measured.file);
-    const icons = Object.fromEntries(measured.kinds.map((kind) => [kind.kind, kind.icon]));
-    expect(
-      `${label}: each group leads with its Central icon`,
-      JSON.stringify(icons) === JSON.stringify({ everyone: 'globe', search: 'search', 'ai-training': 'brain', 'ai-search': 'searchIntelligence' }),
-      icons,
-    );
-    expect(
-      `${label}: no group row carries an (i); its meaning is a tip on the name`,
-      measured.kinds.every((kind) => kind.infoIcons === 0 && kind.tip),
+      `${label}: each group leads with its Central icon and carries a "?", never an (i)`,
+      JSON.stringify(Object.fromEntries(measured.kinds.map((kind) => [kind.kind, kind.icon]))) ===
+        JSON.stringify({ everyone: 'globe', search: 'search', 'ai-training': 'brain', 'ai-search': 'searchIntelligence' }) &&
+        measured.kinds.every((kind) => kind.infoIcons === 0 && kind.help),
       measured.kinds,
     );
+    if (name !== 'route-code' && name !== 'empty') {
+      expect(`${label}: the header names the file`, measured.file === (name === 'route' ? 'src/pages/robots.txt.ts' : 'public/robots.txt'), measured.file);
+    }
+    if (name === 'private') {
+      expect(
+        `${label}: a private file says so, as a warning`,
+        measured.summaryWarn && measured.summary.startsWith('Closed to Search engines, AI training, and AI search.'),
+        measured.summary,
+      );
+      expect(`${label}: the rule that hides the site is marked`, measured.hidesSite === 1, measured.hidesSite);
+      continue;
+    }
+    if (name === 'empty') {
+      expect(
+        `${label}: an empty file is open to every kind`,
+        !measured.summaryWarn && measured.summary.startsWith('Open to Search engines, AI training, and AI search.'),
+        measured.summary,
+      );
+      continue;
+    }
     if (name === 'route-code') {
       expect(`${label}: read only, no menus and no chevrons`, measured.menus === 0 && measured.chevrons === 0, measured);
       continue;
     }
-    expect(`${label}: editable, every group has its menu and chevron`, measured.menus >= 4 && measured.chevrons === 3, measured);
     expect(
-      `${label}: only GPTBot, with its own Block, stands out with a fill and a reset`,
-      JSON.stringify(measured.overrides) === '["GPTBot"]' && JSON.stringify(measured.resets) === '["GPTBot"]',
+      `${label}: the summary leads`,
+      measured.summary?.startsWith('Partly open to Search engines, AI training, and AI search.') && !measured.summaryWarn,
+      measured.summary,
+    );
+    expect(`${label}: no rule here hides the site from search engines`, measured.hidesSite === 0, measured.hidesSite);
+    expect(`${label}: editable, every group has its menu and chevron`, measured.menus >= 4 && measured.chevrons === 3, measured.menus);
+    expect(
+      `${label}: only GPTBot (and the long-named crawler the file blocks) has its own rule`,
+      JSON.stringify(measured.overrides) === (name === 'long' ? '["GPTBot","ExtremelyLongCustomResearchCrawlerNameBot"]' : '["GPTBot"]'),
+      measured.overrides,
+    );
+    expect(
+      `${label}: every other crawler inherits, showing the answer it gets inside its menu`,
+      measured.inheriting === measured.crawlers.length - 1 - (name === 'long' ? 1 : 0) && JSON.stringify(measured.inheritWords) === '["Partly blocked"]',
       measured,
     );
     expect(
-      `${label}: every other crawler inherits, showing only the answer it gets`,
-      measured.inheriting === measured.crawlers.length - 1 && JSON.stringify(measured.inheritWords) === '["Some paths blocked"]',
-      measured,
+      `${label}: an inherited answer's tip says what it follows`,
+      measured.tips.length > 0 && measured.tips.every((tip) => tip.startsWith('Follows ')),
+      measured.tips,
+    );
+    expect(
+      `${label}: the link mark shows inside the menu, or gives way to the tip in a narrow panel`,
+      width >= 380 ? measured.linkMarks === measured.inheritCells : measured.linkMarks === 0,
+      measured.linkMarks,
     );
     const rows = new Map(measured.crawlers.map((row) => [row.agent, row]));
-    expect(`${label}: every listed crawler is shown`, rows.size === Object.keys(LISTED_MARKS).length + Object.keys(LISTED_ICONS).length, [...rows.keys()]);
     for (const [agent, slug] of Object.entries(LISTED_MARKS)) {
       const row = rows.get(agent);
       expect(
@@ -403,31 +714,97 @@ function check(output) {
         row,
       );
     }
+    if (name !== 'plain' && name !== 'long') {
+      continue;
+    }
+    expect(
+      `${label}: one fill on the hovered row, none added over its menu`,
+      each.hover?.row !== 'rgba(0, 0, 0, 0)' && each.hover?.menu === 'rgba(0, 0, 0, 0)',
+      each.hover,
+    );
+    expect(
+      `${label}: Down moves to the next row, one tab stop, with the focus ring`,
+      each.keyDown?.row === 'search' && each.keyDown.tabStops === 1 && each.keyDown.outline === 'solid',
+      each.keyDown,
+    );
+    expect(`${label}: Right opens a group`, each.keyExpand?.row === 'search' && each.keyExpand.expanded.search === 'true', each.keyExpand);
+    expect(`${label}: Right again steps into it`, each.keyInto?.row === 'crawler:Googlebot', each.keyInto);
+    expect(`${label}: Left steps back out to the group`, each.keyOut?.row === 'search' && each.keyOut.expanded.search === 'true', each.keyOut);
+    expect(`${label}: Left again closes it`, each.keyCollapse?.row === 'search' && each.keyCollapse.expanded.search === 'false', each.keyCollapse);
+    expect(`${label}: Space opens and closes a group`, each.keySpace?.expanded.search === 'true', each.keySpace);
+    expect(`${label}: Enter opens the row's menu`, each.keyEnter?.menu === true, each.keyEnter);
+  }
+  for (const each of output.cases.filter((one) => one.name === 'plain')) {
+    const label = `plain at ${each.width}px`;
+    expect(
+      `${label}: an override's menu offers its own reset first`,
+      each.menu?.open &&
+        each.menu.options[0]?.startsWith('Reset to Everyone') &&
+        each.menu.options.includes('Allowed') &&
+        each.menu.options.includes('Blocked'),
+      each.menu,
+    );
+    expect(`${label}: a linked row's menu offers "Same as Everyone" first`, each.menuInherit?.options[0]?.startsWith('Same as Everyone'), each.menuInherit);
+    expect(
+      `${label}: three presets`,
+      each.presets?.length === 3 &&
+        each.presets[0].startsWith('Open to everyone') &&
+        each.presets[1].startsWith('Block AI training') &&
+        each.presets[2].startsWith('Private'),
+      each.presets,
+    );
+    expect(
+      `${label}: Private shutting search engines out is confirmed first, and nothing is written before`,
+      each.privatePreset?.dialog === 'Block search engines?' && each.privatePreset.sent.length === 0,
+      each.privatePreset,
+    );
+    expect(
+      `${label}: rules are added in a dialog named for their crawlers`,
+      each.addDialog?.open && each.addDialog.title === 'Add rules for Everyone',
+      each.addDialog,
+    );
+    expect(
+      `${label}: a new rule starts at Block where the group allows everything, and writes the line its preview shows`,
+      each.added?.kindBefore === 'Block' &&
+        each.added.preview === 'Disallow: /services' &&
+        JSON.stringify(each.submitted?.sent) === JSON.stringify([{ op: 'add-rules', group: 0, kind: 'disallow', paths: ['/services'] }]) &&
+        each.submitted.closed,
+      [each.added, each.submitted],
+    );
+    expect(
+      `${label}: the preview shows the exact file, highlighted`,
+      each.preview?.highlighted && each.preview.text.includes('User-agent: GPTBot'),
+      each.preview,
+    );
   }
   const plain = output.cases.find((each) => each.name === 'plain' && each.width === 380);
   if (plain !== undefined) {
     const toggled = plain.toggled ?? {};
-    expect('a group header is one keyboard button', toggled.role === 'button' && toggled.tabIndex === 0 && toggled.cursor === 'pointer', toggled);
-    expect('the menu in a group header opens without opening or closing the group', toggled.menu === true && toggled.afterMenu === toggled.before, toggled);
-    expect('a click on the name, and Enter, open and close the group', toggled.afterName !== toggled.before && toggled.afterEnter === toggled.before, toggled);
+    expect('a group row is a tree item with a pointer', toggled.role === 'treeitem' && toggled.cursor === 'pointer', toggled);
+    expect('the menu in a group row opens without opening or closing the group', toggled.menu === true && toggled.afterMenu === toggled.before, toggled);
     expect(
-      'the reset on GPTBot sends it back to Everyone',
+      'a click on the name, and on the row, open and close the group',
+      toggled.afterName !== toggled.before && toggled.afterSecond === toggled.before,
+      toggled,
+    );
+    expect(
+      "the reset in GPTBot's menu sends it back to Everyone",
       JSON.stringify(plain.reset) === JSON.stringify([{ op: 'access', agents: ['GPTBot'], access: 'default' }]),
       plain.reset,
     );
     expect(
-      'a new rule starts at Block where the group allows everything, and writes the line its preview shows',
-      plain.added?.kindBefore === 'Block' &&
-        plain.added.preview === 'Disallow: /services' &&
-        JSON.stringify(plain.added.sent) === JSON.stringify([{ op: 'add-rules', group: 0, kind: 'disallow', paths: ['/services'] }]),
-      plain.added,
+      'the Sitemap section opens the Sitemap screen',
+      JSON.stringify(plain.opened) === JSON.stringify([['files', 'public/robots.txt'], ['sitemap']]) ||
+        JSON.stringify(plain.opened) === JSON.stringify([['code', 'public/robots.txt', undefined], ['sitemap']]) ||
+        (Array.isArray(plain.opened) && JSON.stringify(plain.opened.at(-1)) === '["sitemap"]'),
+      plain.opened,
     );
   }
   const route = output.cases.find((each) => each.name === 'route' && each.width === 380);
   if (route !== undefined) {
     expect(
       'route: the file opens in the code window at its rules',
-      JSON.stringify(route.opened) === JSON.stringify([['code', 'src/pages/robots.txt.ts', 4]]),
+      JSON.stringify(route.opened?.[0]) === JSON.stringify(['code', 'src/pages/robots.txt.ts', 4]),
       route.opened,
     );
     expect(

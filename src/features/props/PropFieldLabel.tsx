@@ -11,8 +11,9 @@ import { dataPickerPosition } from './dataPickerPosition';
 import { ResetMenu } from '../../ui/ResetLabel';
 import { valueFromParts } from '../../editor/bindings';
 import { BindHandle, FieldDataPicker } from './propBindings';
-import PropTip from './PropTip';
-import { BracesIcon } from '../../ui/Icons';
+import { acceptsOfField } from './dataPickerAccepts';
+import PropTip from '../../ui/PropTip';
+import { CODE_BRACE_BOX_CLASS, CodeBraceButton } from '../../ui/CodeBraceButton';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
 import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
@@ -150,17 +151,13 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
           the code somebody had in mind. */}
       <PropFieldActions extra={<PropFieldExtraAction name={field.name} />} hasExtra={hasExtra}>
         {bindable && (
-          <button
-            type="button"
-            className={`prop-expr-toggle${showExpr ? ' on' : ''}`}
-            title={showExpr ? (normalBlockedText ?? controlLabel(field, translate)) : translate('props.field.writeExpression')}
-            aria-disabled={showExpr && normalBlockedText !== undefined}
-            aria-pressed={showExpr}
-            aria-label={translate('props.field.writeExpression')}
+          <CodeBraceButton
+            label={translate('props.field.writeExpression')}
+            tip={showExpr ? (normalBlockedText ?? controlLabel(field, translate)) : translate('props.field.writeExpression')}
+            pressed={showExpr}
+            availability={showExpr && normalBlockedText !== undefined ? 'refused' : 'enabled'}
             onClick={() => (showExpr ? fromCustom() : setCustom(true))}
-          >
-            <BracesIcon size={12} />
-          </button>
+          />
         )}
       </PropFieldActions>
       {bindable && (
@@ -210,7 +207,7 @@ function PropFieldExtraAction({ name }: { readonly name: string }) {
     <>
       <button
         type="button"
-        className={`prop-expr-toggle prop-field-extra${action.pressed ? ' on' : ''}`}
+        className={`${CODE_BRACE_BOX_CLASS} prop-field-extra${action.pressed ? ' on' : ''}`}
         aria-pressed={action.pressed}
         aria-disabled={action.refused}
         aria-label={action.label}
@@ -272,6 +269,8 @@ export function PropFieldPicker({ state }: { readonly state: PropState }) {
           bindContext={bindContext}
           seed={seed}
           classList={state.classList}
+          // A list prop takes a list, a text prop text: rows of any other kind are dimmed.
+          accepts={acceptsOfField(field)}
           // A prop made for this field is the whole of its value, as a builder binds one.
           onBindNew={(path) => {
             setInsertAt(undefined);

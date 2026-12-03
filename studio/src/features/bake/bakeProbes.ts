@@ -7,6 +7,7 @@
 // comments and cut out of the page again before the page is baked.
 import { serializeAttrs } from '../../../vendor/stacki/electron/parse/astroAttrs';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
+import { codeLiteral } from '../../../vendor/stacki/shared/core/codeLiteral';
 import type { Attr } from '../../../vendor/stacki/shared/page/pageNodeTypes';
 import { pathFor } from '../project/previewSelection';
 import { parsePage, type ParserNode } from '../source/source';
@@ -707,8 +708,10 @@ export function onceGuard(page: string, markup: string, key: string = page): str
   if (!page.includes('[')) {
     return markup;
   }
-  const seen = `(globalThis[${JSON.stringify(PROBED_GLOBAL)}] ??= new Set())`;
-  return `{((seen) => (seen.has(${JSON.stringify(key)}) ? false : (seen.add(${JSON.stringify(key)}), true)))(${seen}) && ${markup}}`;
+  // The key is a page path placed in template code: a literal that cannot end the expression or the block around it.
+  const literal = codeLiteral(key);
+  const seen = `(globalThis[${codeLiteral(PROBED_GLOBAL)}] ??= new Set())`;
+  return `{((seen) => (seen.has(${literal}) ? false : (seen.add(${literal}), true)))(${seen}) && ${markup}}`;
 }
 
 /** Whether an instance's rendering can depend on what its page computes: any attribute

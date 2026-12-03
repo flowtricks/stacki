@@ -1,4 +1,5 @@
-/* The Page settings dialog. Sections are told apart by fills, never lines; long text clips with an ellipsis. */
+/* The Page settings dialog. Its sections share the dialog's one surface: a heading and space tell them apart, never a
+   card inside the dialog's card or a line. Long text clips with an ellipsis. */
 .modal.page-settings {
   width: 460px;
   display: flex;
@@ -50,7 +51,7 @@
 .page-settings-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 20px;
   padding: 0 16px 16px;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -59,16 +60,14 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--bg-input);
+  gap: 10px;
 }
+/* A section heading: the text colour at the label size, set apart from the dim field labels by weight and colour. */
 .page-settings-section h3 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-dim);
+  color: var(--text);
 }
 .page-settings-field {
   display: flex;
@@ -95,13 +94,14 @@
   flex: 0 0 auto;
 }
 
-/* Plain secondary text under the Folder dropdown, on the field's left edge: no fill, no padding. Its gap above is
-   the props-field label gap, the one step the card's rhythm already uses. */
+/* The Folder field's helper line: where the page opens, plain faint text on the field's left edge, no fill and no
+   padding, the label gap below the control (one step of the props-field rhythm). */
 .page-settings-address {
   margin-top: 5px;
   max-width: 100%;
-  color: var(--text-dim);
+  color: var(--text-faint);
   font-size: 11px;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -131,16 +131,41 @@
   font-size: 11px;
   font-weight: 500;
 }
-.page-settings-home-button {
-  align-self: flex-start;
-}
-.page-settings-home-button button {
-  display: inline-flex;
+/* The homepage action row: a field-height button that fills the row, and its '?' at the row's end. */
+.page-settings-home-row {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  font-size: 11.5px;
+  gap: 4px;
+}
+.page-settings-home-button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.page-settings-home-row > .settings-info {
+  flex: 0 0 auto;
+  margin-inline-start: 0;
+  padding: 6px;
+}
+.page-settings-home-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  text-align: start;
+}
+.page-settings-home-action:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+.page-settings-home-action:disabled {
+  color: var(--text-faint);
 }
 .page-settings-layout .panel-section {
   flex: 0 0 auto;
@@ -150,9 +175,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--bg-input);
 }
 .page-settings-confirm-title {
   font-size: 13px;
@@ -244,11 +266,16 @@
   outline: none;
   min-width: 0;
 }
-/* Both cards draw their fields as the Properties panel's props-field (label, 5px, control; 12px to the next group),
-   flush with the card's heading: the panel's own side margin would inset them from it. */
+/* Every section draws its fields as the Properties panel's props-field (label, 5px, control; 12px to the next group),
+   flush with the section's heading: the panel's own side margin would inset them from it. */
 .page-settings-section .props-field {
   margin-inline-start: 0;
   margin-inline-end: 0;
+}
+/* A section's last field ends the section: its 12px rhythm gap would add to the gap between sections. */
+.page-settings-general > .props-field:last-child,
+.page-settings-layout .panel-body > .props-field:last-child {
+  margin-bottom: 0;
 }
 .page-settings-general {
   display: flex;
@@ -263,4 +290,12 @@
    the one scroller, so the props sit in the card at full width with no second gutter. */
 .page-settings-layout .panel-body {
   overflow: visible;
+}
+/* One control height in General, the Props panel's text field: the Folder dropdown's 16px icon would otherwise make
+   its trigger 2px taller than the URL field above it and the homepage action below it. */
+.page-settings-general .props-field > input,
+.page-settings-general .dd-trigger,
+.page-settings-home-action {
+  height: 28px;
+  padding-block: 0;
 }

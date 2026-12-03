@@ -82,7 +82,7 @@ function useSpotSteps(props: Pick<CodeWindowProps, 'revealLine' | 'revealLineLas
 // A single pointer session owns movement and cleanup, including closing mid-drag.
 export default function CodeWindow(props: CodeWindowProps) {
   const translate = useTranslate();
-  const { title, language, indentation, value, onChange, onClose, editorKey, revealSerial, extensions, overlay } = props;
+  const { title, language, indentation, value, onChange, onClose, editorKey, revealSerial, extensions, overlay, format } = props;
   const reveal = useSpotSteps(props);
   const windowState = useWindowRectangle({ width: 340, height: 220 });
   const { rectangle } = windowState;
@@ -120,6 +120,7 @@ export default function CodeWindow(props: CodeWindowProps) {
           key={editorKey}
           language={language}
           indentation={indentation}
+          format={format}
           stickyHeaders={codeWindowPinsHeaders(language)}
           value={value}
           onChange={onChange}

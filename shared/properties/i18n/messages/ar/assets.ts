@@ -214,6 +214,7 @@ export const messages = {
   'assets.pick.audio': 'اختر ملفًا صوتيًا',
   'assets.pick.file': 'اختر ملفًا',
   'assets.pick.image': 'اختر صورة',
+  'assets.pick.replacing': 'جارٍ استبدال {name}',
   'assets.pick.video': 'اختر فيديو',
   'assets.provider.s3': 'متوافق مع S3',
   'assets.request.failed': 'فشل طلب الوسائط.',

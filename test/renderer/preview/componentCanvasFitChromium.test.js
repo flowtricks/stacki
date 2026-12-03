@@ -1,0 +1,205 @@
+// Goal: Fit on the component canvas fills the part of the canvas the Frame settings card leaves, centred there, at the
+// largest zoom that fits, and at that zoom no group heading or frame caption is cut short ("emphasis: pri…") or hidden.
+// The owner's report: frames tiny and off centre, dead space beside them, and labels truncated at fit zoom.
+//
+//   node test/renderer/preview/componentCanvasFitChromium.test.js
+//
+// Method: run under the Electron binary, because only Chromium lays out and zooms the canvas. The page is built as the
+// canvas page is: the real chrome styles and script (canvasChrome.ts) around groups and frames for a Button split by
+// variant and emphasis, each frame holding a 120 by 40 stand-in. The editor's messages are posted as the editor posts
+// them: the card's cover on the right (324 px, the card's width and inset), then each arrangement (row, column, wrap)
+// for every level, then Fit. After each, the probe waits (once per animation frame, bounded) until the world's
+// transform holds still, then reads the world's box on screen, each label's drawn width against its text's width at
+// its drawn font, and the crowded and hidden flags. Screenshots go to node_modules/.stacki-test/component-canvas-fit/.
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { buildSync } = require('esbuild');
+const { repoPath } = require('../../helpers/sources.js');
+
+const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const COVER_PX = 324;
+const WINDOW = { width: 1200, height: 800 };
+const ARRANGEMENTS = ['row', 'column', 'wrap'];
+const VARIANTS = ['main', 'play'];
+const EMPHASES = ['primary', 'secondary', 'tertiary'];
+
+const ENTRY = `
+import { chromeScript, chromeStyles } from './src/features/preview/componentCanvas/canvasChrome';
+import { CANVAS_LEVEL } from './shared/properties/componentCanvas';
+window.canvasPage = { styles: chromeStyles('dark'), script: chromeScript(${JSON.stringify(ID)}, 'dark'), level: CANVAS_LEVEL };
+`;
+
+function markup() {
+  const frame = (variant, emphasis) =>
+    `<stacki-frame data-frame="variant=${variant}&amp;emphasis=${emphasis}" data-label="size: medium"><div style="width:120px;height:40px;background:#2f80ff;border-radius:6px"></div></stacki-frame>`;
+  const inner = (variant) =>
+    EMPHASES.map(
+      (emphasis) =>
+        `<stacki-group data-group="variant=${variant}&amp;emphasis=${emphasis}" data-label="emphasis: ${emphasis}" data-depth="1">${frame(variant, emphasis)}</stacki-group>`,
+    ).join('');
+  return VARIANTS.map(
+    (variant) => `<stacki-group data-group="variant=${variant}" data-label="variant: ${variant}" data-depth="0">${inner(variant)}</stacki-group>`,
+  ).join('');
+}
+
+const PROBE = (directory) => `
+const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const fs = require('fs');
+const path = require('path');
+const DIRECTORY = ${JSON.stringify(directory)};
+const ARRANGEMENTS = ${JSON.stringify(ARRANGEMENTS)};
+const SETTLE = \`new Promise((resolve) => {
+  let frames = 0, last = '', still = 0;
+  const step = () => {
+    frames += 1;
+    const shape = document.body.style.transform + '|' + document.body.offsetWidth + 'x' + document.body.offsetHeight;
+    still = shape === last ? still + 1 : 0;
+    last = shape;
+    if (still >= 3 && document.fonts.status === 'loaded') { resolve(true); return; }
+    if (frames > 600) { resolve(false); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})\`;
+const MEASURE = \`(() => {
+  const context = document.createElement('canvas').getContext('2d');
+  const world = document.body.getBoundingClientRect();
+  const labels = [...document.querySelectorAll('stacki-group, stacki-frame')].map((box) => {
+    const before = getComputedStyle(box, '::before');
+    context.font = before.fontWeight + ' ' + before.fontSize + ' ' + before.fontFamily;
+    const text = context.measureText(box.getAttribute('data-label')).width;
+    return {
+      label: box.getAttribute('data-label'),
+      drawn: parseFloat(before.width),
+      text,
+      fontSize: parseFloat(before.fontSize),
+      hidden: before.visibility === 'hidden' || box.hasAttribute('data-crowded'),
+    };
+  });
+  const match = /scale\\\\(([0-9.]+)\\\\)/.exec(document.body.style.transform);
+  return { world: { left: world.left, right: world.right, top: world.top, bottom: world.bottom }, scale: match ? Number(match[1]) : undefined, labels };
+})()\`;
+app.on('window-all-closed', () => {});
+app.whenReady().then(async () => {
+  const results = [];
+  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
+  try {
+    await win.loadFile(path.join(DIRECTORY, 'canvas.html'));
+    const post = (message) => win.webContents.executeJavaScript('window.postMessage(' + JSON.stringify(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message)) + ', "*")');
+    await post({ command: 'inset', right: ${COVER_PX} });
+    for (const arrangement of ARRANGEMENTS) {
+      const levels = await win.webContents.executeJavaScript('Object.fromEntries([window.canvasLevel, ...[...document.querySelectorAll("stacki-group")].map((group) => group.getAttribute("data-group"))].map((level) => [level, ' + JSON.stringify(arrangement) + ']))');
+      await post({ command: 'arrange', levels });
+      await win.webContents.executeJavaScript(SETTLE);
+      await post({ command: 'zoom', action: 'fit' });
+      const settled = await win.webContents.executeJavaScript(SETTLE);
+      const measured = await win.webContents.executeJavaScript(MEASURE);
+      fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      results.push({ arrangement, settled, ...measured });
+    }
+    console.log('RESULT ' + JSON.stringify({ results }));
+  } catch (error) {
+    console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
+  }
+  app.exit(0);
+});
+`;
+
+function check(result) {
+  const failures = [];
+  const where = result.arrangement;
+  const room = WINDOW.width - COVER_PX;
+  if (!result.settled) {
+    failures.push(`${where}: the canvas never held still`);
+  }
+  const { world } = result;
+  if (world.left < -0.5 || world.right > room + 0.5 || world.top < -0.5 || world.bottom > WINDOW.height + 0.5) {
+    failures.push(`${where}: the fitted frames leave the room beside the card: ${JSON.stringify(world)} in ${room}x${WINDOW.height}`);
+  }
+  const centreX = (world.left + world.right) / 2;
+  const centreY = (world.top + world.bottom) / 2;
+  if (Math.abs(centreX - room / 2) > 1 || Math.abs(centreY - WINDOW.height / 2) > 1) {
+    failures.push(`${where}: the frames are off centre: (${centreX}, ${centreY}), not (${room / 2}, ${WINDOW.height / 2})`);
+  }
+  const tight = Math.abs(world.right - world.left - room) <= 1 || Math.abs(world.bottom - world.top - WINDOW.height) <= 1 || result.scale >= 2 - 0.001;
+  if (!tight) {
+    failures.push(`${where}: Fit is not at the largest zoom (scale ${result.scale}, drawn ${world.right - world.left}x${world.bottom - world.top})`);
+  }
+  for (const label of result.labels) {
+    if (label.hidden) {
+      failures.push(`${where}: "${label.label}" is hidden at fit`);
+    }
+    if (label.drawn + 0.5 < label.text) {
+      failures.push(`${where}: "${label.label}" is cut short at fit (${label.drawn.toFixed(1)} of ${label.text.toFixed(1)} px)`);
+    }
+    if (label.fontSize < 9) {
+      failures.push(`${where}: "${label.label}" is drawn at ${label.fontSize}px, under the 9px least`);
+    }
+  }
+  return failures;
+}
+
+(async () => {
+  let electronPath;
+  try {
+    electronPath = require('electron');
+  } catch {
+    electronPath = undefined;
+  }
+  if (typeof electronPath !== 'string') {
+    console.log('component-canvas-fit: skipped  [needs the Electron binary]');
+    return;
+  }
+  const directory = repoPath('node_modules/.stacki-test/component-canvas-fit');
+  fs.rmSync(directory, { recursive: true, force: true });
+  fs.mkdirSync(directory, { recursive: true });
+  const built = buildSync({
+    stdin: { contents: ENTRY, resolveDir: repoPath('.'), loader: 'ts', sourcefile: 'entry.ts' },
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+    logLevel: 'silent',
+  });
+  const sandbox = { window: {} };
+  new Function('window', built.outputFiles[0].text)(sandbox.window);
+  const page = sandbox.window.canvasPage;
+  const html =
+    '<!doctype html><html><head><meta charset="utf-8"><style>' +
+    page.styles +
+    '</style></head><body data-flow="column">' +
+    markup() +
+    '<script>window.canvasLevel = ' +
+    JSON.stringify(page.level) +
+    ';</script><script>' +
+    page.script +
+    '</script></body></html>';
+  fs.writeFileSync(path.join(directory, 'canvas.html'), html);
+  const probe = path.join(directory, 'probe.js');
+  fs.writeFileSync(probe, PROBE(directory));
+  const environment = { ...process.env };
+  delete environment.ELECTRON_RUN_AS_NODE;
+  const run = spawnSync(electronPath, [probe], { encoding: 'utf8', timeout: 120_000, env: environment, maxBuffer: 16 * 1024 * 1024 });
+  const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
+  const failures = [];
+  if (line === undefined) {
+    failures.push(`the browser probe ran\n    ${(run.stderr || run.stdout || '').slice(0, 1500)}`);
+  } else {
+    const output = JSON.parse(line.slice('RESULT '.length));
+    if (output.error !== undefined) {
+      failures.push(`the probe ran to the end\n    ${output.error}`);
+    } else {
+      for (const result of output.results) {
+        failures.push(...check(result));
+      }
+    }
+  }
+  if (failures.length > 0) {
+    console.error(`component-canvas-fit: ${failures.length} checks failed\n  ${failures.join('\n  ')}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`component-canvas-fit: passed  [screenshots in ${directory}]`);
+  }
+})();

@@ -28,6 +28,27 @@ export const GROUPS: readonly GroupDefinition[] = [
   { id: 'width', title: 'fonts.advanced.group.width', keys: ['stretch'] },
 ];
 
+/**
+ * The owner's rule for every disclosure in a font card: one exists only when it hides at least this many fields, or
+ * fields that are both rare and risky. Why: a disclosure over one to three fields costs a click to find what could
+ * simply be shown, and hides less than it adds. Smaller groups are shown in place.
+ */
+export const DISCLOSURE_FIELDS_MIN = 4;
+
+/** Groups in one section before each wears a small muted heading; with fewer, space alone sets them apart. */
+export const GROUP_HEADINGS_MIN = 3;
+
+/** Whether a set of fields goes behind a disclosure (the rule above). */
+export function needsDisclosure(fields: { readonly fieldCount: number; readonly rareAndRisky: boolean }): boolean {
+  const { fieldCount } = fields;
+  assert(Number.isSafeInteger(fieldCount), 'needsDisclosure: a count of fields');
+  assert(fieldCount >= 0, 'needsDisclosure: a count of fields');
+  if (fields.rareAndRisky) {
+    return fieldCount > 0;
+  }
+  return fieldCount >= DISCLOSURE_FIELDS_MIN;
+}
+
 export interface ShownGroup extends GroupDefinition {
   /** The group's keys this font's provider takes, in the group's order. */
   readonly shown: readonly AdvancedKey[];

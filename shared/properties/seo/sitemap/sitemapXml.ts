@@ -5,6 +5,7 @@
 // It is deliberately strict: a document type declaration (where XML entity attacks live), unmatched tags or a
 // root that is neither `urlset` nor `sitemapindex` make the file unreadable here, and it is edited as code.
 import { assert } from '../../../core/assert';
+import { withoutHtmlComments } from '../../../core/markupStrip';
 import { SEO_LIMITS } from '../seoLimits';
 
 export const ENTRY_FIELDS = ['lastmod', 'changefreq', 'priority'] as const;
@@ -111,7 +112,7 @@ function innerText(source: string, start: number, end: number): string {
   assert(start <= end, 'An element ends after it starts');
   const inner = source.slice(start, end);
   const data = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(inner)?.[1];
-  return data !== undefined ? data.trim() : unescapeXml(inner.replace(/<!--[\s\S]*?-->/g, '').trim());
+  return data !== undefined ? data.trim() : unescapeXml(withoutHtmlComments(inner).trim());
 }
 
 interface OpenEntry {

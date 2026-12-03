@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'すべての設定オプション',
+  'config.addressPreview': 'ページのアドレス：',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'このプロジェクトにインストールされているバージョンです。まだ備わっていないオプションは表示されますが、オンにはできません。',
   'config.cancel': 'キャンセル',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'サイトが必要とする変数です。値は .env ファイルとホスティング先に置かれ、astro.config には入りません。',
   'config.group.experimental': '実験的機能',
   'config.group.experimentalHelp': 'Astro の初期段階の機能です。今後のバージョンで変更や廃止があるかもしれないので、慎重にお試しください。',
-  'config.group.i18n': '言語',
-  'config.group.i18nHelp': 'アドレスにサイトの言語をどう含めるかを設定します。ページの作成や翻訳はここでは行いません。',
   'config.group.images': '画像',
   'config.group.imagesHelp': 'Astro が画像をサイズ変更しスタイルを付ける既定の方法です。',
   'config.group.markdown': 'Markdown と MDX',
@@ -77,14 +75,15 @@ export const messages = {
   'config.openCode': 'コードとして開く',
   'config.openPackages': 'パッケージで管理',
   'config.openRedirects': 'リダイレクトを開く',
+  'config.openSitemap': 'サイトマップを開く',
   'config.other': '別の値…',
   'config.otherPlaceholder': '値を入力',
   'config.rawHelp': 'Astro オプション {key}（型: {type}）。',
   'config.readOnly.packages': 'パッケージで追加・削除します。',
   'config.readOnly.project': 'Stacki はプロジェクトを自身のフォルダから開くため、ここでは表示のみで変更しません。',
-  'config.readOnly.publishing': 'サイトの公開方法によって設定されます。',
   'config.readOnly.redirects': '設定 > リダイレクトで編集します。',
   'config.readOnly.secrets': '名前のみ表示します。値と型はコードと .env ファイルに残ります。',
+  'config.readOnly.sitemap': 'サイトマップのオプションは設定 > サイトマップで変更します。',
   'config.reset': 'Astro の初期設定を使う',
   'config.retry': '再試行',
   'config.review.save': '保存',

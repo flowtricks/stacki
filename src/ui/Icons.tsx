@@ -69,6 +69,7 @@ import {
   mapPin as centralMapPin,
   merge as centralMerge,
   more as centralMore,
+  moreVertical as centralMoreVertical,
   number as centralNumber,
   mathScientific as centralMathScientific,
   brackets1 as centralBrackets1,
@@ -89,6 +90,7 @@ import {
   shieldSearch as centralShieldSearch,
   flowDiagram as centralFlowDiagram,
   server as centralServer,
+  zap as centralZap,
   moveFolder as centralMoveFolder,
   roles as centralRoles,
   settings as centralSettings,
@@ -236,8 +238,13 @@ export const AstroIcon = ({ size = 16, className, style }: IconProps) => (
 );
 
 export const FileIcon = /* @__PURE__ */ centralIcon(centralFile);
-/** A page built on each visit (server-rendered); Central's "server" outline. */
+/** A server or a host machine (Central's "server" outline). A page built on each visit draws `BuildOnVisitIcon`. */
 export const ServerIcon = /* @__PURE__ */ centralIcon(centralServer);
+/**
+ * A page built on each visit (SSR): Central's "zap" bolt, made the moment a visitor asks. Drawn only through
+ * `renderingModeIcon` (src/ui/renderingModeIcon.tsx), so every place that shows a rendering mode shows the same mark.
+ */
+export const BuildOnVisitIcon = /* @__PURE__ */ centralIcon(centralZap);
 
 // A document with text lines: the Instructions panel holds the project's Markdown files.
 export const InstructionsIcon = /* @__PURE__ */ centralIcon(centralFileText);
@@ -457,6 +464,9 @@ export const AllBreakpointsIcon = /* @__PURE__ */ centralIcon(centralDevices);
 
 // Three dots: the row's own menu, shown on hover.
 export const MoreIcon = /* @__PURE__ */ centralIcon(centralMore);
+
+// Three dots stacked: a list row's menu that is always on show (the Frontmatter manager's rows).
+export const MoreVerticalIcon = /* @__PURE__ */ centralIcon(centralMoreVertical);
 
 export const CopyIcon = /* @__PURE__ */ centralIcon(centralCopy);
 

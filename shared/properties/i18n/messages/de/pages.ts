@@ -116,6 +116,7 @@ export const messages = {
   'pages.select.stop': 'Fertig',
   'pages.select.stopTitle': 'Auswahlmodus beenden',
   'pages.select.undo': '{what} löschen',
+  'pages.settings.address': 'Öffnet unter {url}',
   'pages.settings.confirm.confirm': 'Bestätigen',
   'pages.settings.confirm.delete': 'Seite löschen',
   'pages.settings.confirm.deleteErrorPage': 'Das ist die Fehlerseite der Website. Ohne sie zeigt eine fehlende Adresse die Standardseite von Astro.',
@@ -159,7 +160,8 @@ export const messages = {
   'pages.settings.folder.root': 'Seiten (oberste Ebene)',
   'pages.settings.home.confirm': 'Zur Startseite machen',
   'pages.settings.home.isHome': 'Diese Seite ist die Startseite unter /.',
-  'pages.settings.home.label': 'Zur Startseite machen',
+  'pages.settings.home.help':
+    'Tauscht die Adressen: Diese Seite wechselt zu / und die aktuelle Startseite an die Adresse dieser Seite. Links auf beide werden aktualisiert, und ein einziges Rückgängig stellt alles wieder her.',
   'pages.settings.home.make': 'Diese Seite zur Startseite machen',
   'pages.settings.home.refusal.alreadyHome': 'Diese Seite ist bereits die Startseite.',
   'pages.settings.home.refusal.collision': 'Unter der Adresse dieser Seite antwortet schon eine andere Seite. Kläre das zuerst.',

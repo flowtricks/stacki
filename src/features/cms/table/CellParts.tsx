@@ -77,8 +77,9 @@ export function plainText(html: string): string {
   return html
     .slice(0, TABLE_LIMITS.previewCharsMax * 8)
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>');
+    .replace(/&(nbsp|amp|lt|gt);/g, (_entity: string, name: string) => PLAIN_ENTITIES[name] ?? '');
 }
+
+// The entities a preview decodes, in one pass: decoding `&amp;` before the others would turn `&amp;lt;` (the text
+// `&lt;`) into `<`, a second decoding of what the first produced.
+const PLAIN_ENTITIES: Readonly<Record<string, string>> = { nbsp: ' ', amp: '&', lt: '<', gt: '>' };

@@ -1067,3 +1067,16 @@ console.log('selected items: ok');
   assert.deepEqual(astroBack.sorts, [bySlug]);
   console.log('nested paths: ok');
 }
+
+// Code scanning: a single-quoted GROQ string was turned into JSON by two separate replacements, so an escaped
+// backslash could pair with the quote after it. One pass now reads each escape whole.
+{
+  const { groqStringValue } = load('src/editor/groqSyntax.ts');
+  assert.equal(groqStringValue("'it\\'s'"), "it's");
+  assert.equal(groqStringValue('\'say "hi"\''), 'say "hi"');
+  assert.equal(groqStringValue("'a\\\\'"), 'a\\', 'an escaped backslash ends the text, not an escaped quote');
+  assert.equal(groqStringValue("'a\\\\\"b'"), 'a\\"b', 'a bare quote after an escaped backslash is text');
+  assert.equal(groqStringValue('"plain"'), 'plain');
+  assert.equal(groqStringValue("'trailing\\'"), undefined, 'a lone backslash before the closing quote is not a string');
+  console.log('GROQ string escapes: ok');
+}

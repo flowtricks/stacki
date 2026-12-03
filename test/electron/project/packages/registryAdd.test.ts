@@ -148,7 +148,7 @@ test('a slow registry is offline, never a hang; a redirect is refused and its ta
   assert.deepEqual(await client.search('away'), { ok: false, error: 'registry' });
   assert.deepEqual(await firstPublished(client, 'moved', NOW), { ok: false, error: 'registry' });
   assert.deepEqual(
-    seen.filter((each) => each.startsWith('other.example.com')),
+    seen.filter((each) => new URL(`http://${each}`).hostname === 'other.example.com'),
     [],
     'the redirect target was never asked',
   );

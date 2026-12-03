@@ -66,6 +66,8 @@ export const messages = {
   'studio.components.createInSource': '请在项目源码中创建组件模板。',
   'studio.dataFile.tooLarge': '此文件过大，无法从 Studio 保存（上限 {size} MB）',
   'studio.draft.queueFull': '草稿保存队列已满。请暂停输入后重试。',
+  'studio.format.action': '格式化',
+  'studio.format.unavailable': '格式化在 Stacki 应用中运行，使用项目自己的格式化工具。',
   'studio.gateway.unavailable': 'Studio 暂不可用，部署设置仍在进行中。',
   'studio.header.backToPage': '返回页面',
   'studio.header.goToSelection': '转到 {name} 的选择',

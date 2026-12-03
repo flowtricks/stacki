@@ -50,7 +50,7 @@ import { listPropOf } from '../../editor/propDeclaration';
 import type { BindingContext } from './LoopBinding';
 import { LOOP_SETTINGS, type LoopSetting, type SettingHome } from '../../editor/optionsQuery';
 import { reportActionToast } from '../../ui/errorNotices';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { LoopLineage, tracedCollection, useLoopTrace, type TracedCollection } from './LoopLineage';
 import { FilterSection } from './LoopFilters';
 import { itemSamples, type ItemSamples } from '../../editor/loopRemove';

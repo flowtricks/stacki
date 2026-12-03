@@ -47,6 +47,8 @@ type NodeFields =
       bare?: boolean;
       /** The body's `<>` / `<Fragment>` wrapper, unwrapped into children (shared MapNode.fragment). */
       fragment?: '<>' | 'Fragment';
+      /** Array steps after the loop call that leave each item as it renders (shared MapNode.tail). */
+      tail?: string | undefined;
     }
   | { kind: 'function'; parts: readonly string[]; children: ParserNode[] }
   | { kind: 'cond'; op: '?' | '&&'; test: string; children: ParserNode[] }

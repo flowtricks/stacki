@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Все параметры конфигурации',
+  'config.addressPreview': 'Адрес страницы:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Версия, установленная в этом проекте. Параметры, которых в ней ещё нет, показаны, но включить их нельзя.',
   'config.cancel': 'Отмена',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Переменные, которых ждёт ваш сайт. Их значения остаются в файлах .env и у вашего хостинга, но не в astro.config.',
   'config.group.experimental': 'Экспериментальное',
   'config.group.experimentalHelp': 'Ранние возможности Astro. В следующих версиях они могут измениться или исчезнуть, поэтому пробуйте их осторожно.',
-  'config.group.i18n': 'Языки',
-  'config.group.i18nHelp': 'Как адреса несут языки вашего сайта. Страницы здесь не создаются и не переводятся.',
   'config.group.images': 'Изображения',
   'config.group.imagesHelp': 'Как Astro по умолчанию меняет размер и оформляет изображения.',
   'config.group.markdown': 'Markdown и MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'Открыть как код',
   'config.openPackages': 'Управлять в «Пакетах»',
   'config.openRedirects': 'Открыть «Редиректы»',
+  'config.openSitemap': 'Открыть карту сайта',
   'config.other': 'Другое значение…',
   'config.otherPlaceholder': 'Введите значение',
   'config.rawHelp': 'Параметр Astro {key} типа {type}.',
   'config.readOnly.packages': 'Добавляется и удаляется в «Пакетах».',
   'config.readOnly.project': 'Stacki открывает проект из его собственной папки, поэтому это показано, но не меняется.',
-  'config.readOnly.publishing': 'Задаётся тем, как сайт публикуется.',
   'config.readOnly.redirects': 'Правится в «Настройки» > «Редиректы».',
   'config.readOnly.secrets': 'Показаны только имена. Значения и типы остаются в коде и файлах .env.',
+  'config.readOnly.sitemap': 'Параметры карты сайта меняются в «Настройки» > «Карта сайта».',
   'config.reset': 'Использовать значение Astro по умолчанию',
   'config.retry': 'Повторить',
   'config.review.save': 'Сохранить',

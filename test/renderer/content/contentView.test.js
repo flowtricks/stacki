@@ -135,7 +135,7 @@ const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
   const text = () => container.textContent;
   const find = (selector) => container.querySelector(selector);
   const all = (selector) => [...container.querySelectorAll(selector)];
-  const labelled = (label) => all('.cms-field').find((node) => node.querySelector('label')?.textContent.replace('*', '').trim() === label);
+  const labelled = (label) => all('.cms-field').find((node) => node.querySelector('label')?.textContent.replaceAll('*', '').trim() === label);
   // A picker is the app's dropdown: its options are drawn only while it is open,
   // in a popup outside the panel, so they are read from the document and it is closed again.
   const optionLabels = async (trigger) => {

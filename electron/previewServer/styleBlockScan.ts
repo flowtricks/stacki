@@ -25,6 +25,7 @@
 // its own, no backtracking regular expression, every loop bounded by the
 // source's length (STYLE_SCAN_LIMITS).
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { readFence } from '../parse/astroFence';
 import { findMatchingBrace, skipStringOrComment } from '../parse/astroLexical';
 
@@ -273,7 +274,7 @@ function closeElement(source: string, at: number, open: OpenElement[]): number |
 // and finish with `>`. The search runs from `from` only, so a file of many
 // blocks is still read once.
 function rawTextClose(source: string, from: number, name: string): { readonly bodyEnd: number; readonly end: number } | string {
-  const closing = new RegExp(`</${name.replace(/[.$]/g, '\\$&')}`, 'gi');
+  const closing = new RegExp(`</${escapeRegExp(name)}`, 'gi');
   closing.lastIndex = from;
   const found = closing.exec(source);
   if (found === null) {

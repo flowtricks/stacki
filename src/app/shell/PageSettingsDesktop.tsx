@@ -25,12 +25,13 @@ import { useCurrentRole } from '../../lib/useCurrentRole';
 import { CodeBlock } from '../../ui/CodeBlock';
 import { ErrorToast } from '../../ui/ErrorToast';
 import TipAnchor from '../../ui/TipAnchor';
-import { BracesIcon, PlusIcon } from '../../ui/Icons';
+import { PlusIcon } from '../../ui/Icons';
 import { SkeletonRows } from '../../ui/Skeleton';
 import type { ShellView } from '../App';
 import { settingsHandlers, settingsValues } from './AppPanes';
 import { offerRedirect, redirectFor } from './redirectOffer';
 import { useDesktopRenderingHost } from './pageRenderingDesktop';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 /** Props a layout passes to the page's head, shown first when the layout declares them; never invented. */
 const SEO_PROPS = ['title', 'description', 'image', 'ogImage', 'canonical', 'noindex', 'keywords'] as const;
@@ -356,16 +357,12 @@ function ContentTemplateForm(props: {
       {showCode && <CodeBlock className="page-settings-template-code" text={reading.code} language="typescript" />}
       <ErrorToast message={problem} />
       <div className="page-settings-row">
-        <button
-          type="button"
-          className={`page-template-code-toggle ${showCode ? 'is-on' : ''}`}
-          title={translate('pages.settings.template.showCode')}
-          aria-label={translate('pages.settings.template.showCode')}
-          aria-pressed={showCode}
+        <CodeBraceButton
+          className="page-template-code-toggle"
+          label={translate('pages.settings.template.showCode')}
+          pressed={showCode}
           onClick={() => setShowCode((shown) => !shown)}
-        >
-          <BracesIcon size={13} />
-        </button>
+        />
         {isNew ? <TipAnchor text={translate('pages.settings.template.newCollection')}>{applyButton}</TipAnchor> : applyButton}
       </div>
     </div>

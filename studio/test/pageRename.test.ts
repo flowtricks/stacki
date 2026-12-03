@@ -19,6 +19,7 @@ import { createGitWorkspaceFixture } from './gitWorkspaceFixture';
 import { readGitWorkspace, gitDraftHeaders } from '../src/features/history/gitWorkspaceStorage';
 import { gitWorkspaceRun, initializeGitWorkspace } from '../src/features/history/gitWorkspaceObjects';
 import { gitWorkspaceBranch } from '../src/features/history/gitWorkspaceContract';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-page-rename-'));
@@ -35,7 +36,7 @@ async function fixture() {
       return body;
     }).catch((error: unknown) => {
       response.statusCode = 409;
-      response.end(JSON.stringify({ error: String(error) }));
+      response.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
     });
   });
   server.listen(0, '127.0.0.1');

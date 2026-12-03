@@ -201,6 +201,7 @@ export const messages = {
   'assets.pick.audio': 'Kies een audiobestand',
   'assets.pick.file': 'Kies een bestand',
   'assets.pick.image': 'Kies een afbeelding',
+  'assets.pick.replacing': '{name} vervangen',
   'assets.pick.video': 'Kies een video',
   'assets.provider.s3': 'S3-compatibel',
   'assets.request.failed': 'Het mediaverzoek is mislukt.',

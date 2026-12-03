@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'Het pakket dat je site op zijn host draait. Het wordt ingesteld als je publiceert.',
   'configSite.buildAssets': 'Naam van de assetmap',
   'configSite.buildAssetsHelp': 'De map waar gebouwde stijlen en scripts in komen, zoals _astro. Wijzig dit alleen als je host een andere naam nodig heeft.',
   'configSite.buildConcurrency': 'Tegelijk gebouwde pagina’s',
@@ -19,7 +18,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Add-ons die Astro uitbreiden, zoals de sitemap of React.',
   'configSite.outDir': 'Buildmap',
   'configSite.outDirHelp': 'Waar de gebouwde site wordt opgeslagen, zoals ./dist. Dit is wat gepubliceerd wordt.',
-  'configSite.outputHelp': 'Of pagina’s vooraf worden gebouwd of pas bij een bezoek worden gemaakt. Dit wordt bepaald door hoe de site wordt gepubliceerd.',
   'configSite.prerenderConflict': 'Als twee pagina’s hetzelfde adres hebben',
   'configSite.prerenderConflict.error': 'De build stoppen',
   'configSite.prerenderConflict.ignore': 'Negeren',

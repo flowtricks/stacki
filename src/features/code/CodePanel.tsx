@@ -18,6 +18,10 @@ import { SparkleIcon } from '../../ui/Icons';
 import { currentDesktopPlatform, isAddToChatKey, shortcutLabel } from '../../lib/shortcutLabel';
 import { PanelHeader } from '../../ui/PanelHeader';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { FormatButton } from '../../ui/codeFormat/FormatButton';
+import { createCodeFormatController } from '../../ui/codeFormat/editorFormat';
+import { snippetTarget, type CodeFormatTarget } from '../../ui/codeFormat/formatCode';
+import { useCodeFormatProject } from '../../ui/codeFormat/projectFormatting';
 
 interface CodePanelProps {
   readonly source: string;
@@ -45,6 +49,11 @@ export default function CodePanel(props: CodePanelProps) {
   const components = useMemo(() => componentSourceRanges(model?.nodes ?? [], source), [model, source]);
   const chat = useCodeSelection({ source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat });
   const lineLabel = sourceLineLabel(source, chat.textRange ?? activeRange);
+  // Format (the header's button and Shift+Alt+F) formats the page's file as the project's formatter would; a page known
+  // only by its name formats as an Astro snippet of the project (docs/formatting.md).
+  const formatter = useMemo(() => createCodeFormatController(), []);
+  const formatTarget = useMemo((): CodeFormatTarget => (relativePath.includes('.') ? { path: relativePath, fragment: 'file' } : snippetTarget('astro')), [relativePath]);
+  const formatProject = useCodeFormatProject();
   return (
     <section className="code-panel" onKeyDown={chat.onKeyDown}>
       <PanelHeader
@@ -56,6 +65,7 @@ export default function CodePanel(props: CodePanelProps) {
               <bdi dir="ltr">{relativePath}</bdi>
             </span>
             {lineLabel && <span className="code-panel-lines">{lineLabel}</span>}
+            <FormatButton projectPath={formatProject} target={formatTarget} controller={formatter} />
             {onAddToChat !== undefined && chat.selection !== undefined && <AddToChatButton onAdd={chat.add} />}
           </>
         }
@@ -63,6 +73,8 @@ export default function CodePanel(props: CodePanelProps) {
       <div className="code-panel-editor" onContextMenu={chat.onContextMenu}>
         <CodeEditor
           language="astro"
+          format={formatTarget}
+          formatController={formatter}
           value={source}
           activeRange={activeRange}
           componentRanges={components}

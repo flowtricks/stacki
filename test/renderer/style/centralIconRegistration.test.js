@@ -52,14 +52,14 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['downsize', 'downsize'],
     ['minimize', 'minimize'],
     ['mouseScrollDown', 'mouseScrollDown'],
+    // The Frontmatter manager rows' always-visible menu (ManagedRow.tsx).
+    ['moreVertical', 'moreVertical'],
     ['squarePlaceholder', 'squarePlaceholder'],
     ['brackets1', 'brackets-1'],
     ['openQuote2', 'open-quote-2'],
     // The Style panel's overflow: scroll segment (SizeSection.tsx).
     ['arrowExpandVertical', 'arrowExpandVertical'],
     ['liveFull', 'live-full'],
-    // The Site settings screen's Hosting group icon (src/features/siteSettings/siteIcons.ts).
-    ['cloud', 'cloud'],
     // The robots.txt editor's AI training and AI search groups (CrawlerAccess.tsx).
     ['brain', 'brain'],
     ['searchIntelligence', 'searchIntelligence'],

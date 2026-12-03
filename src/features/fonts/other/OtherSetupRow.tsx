@@ -66,43 +66,45 @@ export function OtherSetupRow({ context, setup }: { readonly context: CardContex
             <span className="fonts-loose-names">{setup.file.split('/').at(-1)}</span>
           </TipAnchor>
         </span>
-        <TipAnchor text={blocked}>
-          <button
-            type="button"
-            className="fonts-setup"
-            disabled={blocked !== undefined}
-            data-action="move"
-            onClick={() => (family === undefined ? undefined : move(family))}
-          >
-            {translate('fonts.other.move')}
-          </button>
-        </TipAnchor>
-        {setup.code !== undefined && (
-          <button
-            type="button"
-            className={code ? 'fonts-code-toggle on' : 'fonts-code-toggle'}
-            aria-pressed={code}
-            aria-label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family ?? kind })}
-            data-code-toggle=""
-            onClick={() => setCode(!code)}
-          >
-            <BracesIcon size={12} />
-          </button>
-        )}
-        {openFile !== undefined && (
-          <MoreMenu
-            title={translate('fonts.other.more', { name: family ?? kind })}
-            className="fonts-more-menu"
-            width={220}
-            items={[
-              {
-                label: translate('fonts.other.showInFiles', { file: setup.file.split('/').at(-1) ?? setup.file }),
-                icon: <FolderOpenIcon size={12} />,
-                onSelect: () => openFile(setup.file, undefined),
-              },
-            ]}
-          />
-        )}
+        <span className="fonts-loose-actions">
+          <TipAnchor text={blocked}>
+            <button
+              type="button"
+              className="fonts-setup"
+              disabled={blocked !== undefined}
+              data-action="move"
+              onClick={() => (family === undefined ? undefined : move(family))}
+            >
+              {translate('fonts.other.move')}
+            </button>
+          </TipAnchor>
+          {setup.code !== undefined && (
+            <button
+              type="button"
+              className={code ? 'fonts-code-toggle on' : 'fonts-code-toggle'}
+              aria-pressed={code}
+              aria-label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family ?? kind })}
+              data-code-toggle=""
+              onClick={() => setCode(!code)}
+            >
+              <BracesIcon size={12} />
+            </button>
+          )}
+          {openFile !== undefined && (
+            <MoreMenu
+              title={translate('fonts.other.more', { name: family ?? kind })}
+              className="fonts-more-menu"
+              width={220}
+              items={[
+                {
+                  label: translate('fonts.other.showInFiles', { file: setup.file.split('/').at(-1) ?? setup.file }),
+                  icon: <FolderOpenIcon size={12} />,
+                  onSelect: () => openFile(setup.file, undefined),
+                },
+              ]}
+            />
+          )}
+        </span>
       </div>
       {code && setup.code !== undefined && (
         <CodeBlock

@@ -9,13 +9,13 @@ import {
   parseRedirectsState,
 } from '../../shared/properties/redirects/redirectsReplies';
 import type { RedirectsAccess, RedirectsHost } from '../lib/redirectsHost';
-import type { SiteUndo } from '../lib/siteSettingsHost';
+import type { SettingsUndo } from '../lib/settingsSteps';
 import { onWindowReturn } from '../lib/windowReturn';
 
 export function desktopRedirectsHost(options: {
   readonly projectPath: string;
   readonly access: RedirectsAccess;
-  readonly record: (step: SiteUndo) => void;
+  readonly record: (step: SettingsUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
 }): RedirectsHost {
   const { projectPath } = options;

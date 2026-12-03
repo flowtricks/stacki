@@ -2,6 +2,7 @@
 // Authored defaults run inside the component; preview data never evaluates source expressions.
 import { parsePropSchema } from '../parse/astroParser';
 import { assert } from '../../shared/core/assert';
+import { codeLiteral } from '../../shared/core/codeLiteral';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { componentPreviewStylesModule, componentPreviewStyleText } from './componentPreviewStyles';
@@ -287,8 +288,8 @@ function instanceRecipe(index: PreviewProjectIndex, relative: string, host: stri
   }
   const file = [...index.pages, ...index.others].find((candidate) => candidate.relative === host);
   assert(file !== undefined, 'Preview instance: the sampled host is in the index');
-  const children = instanceMarkupNodes(sample.markup, file.imports);
-  return children === undefined ? undefined : instancePreviewRecipe(relative, sample.props, children);
+  const markup = instanceMarkupNodes(sample.markup, file.imports);
+  return markup === undefined ? undefined : instancePreviewRecipe(relative, sample.props, markup);
 }
 
 function readTextFile(file: string): string | undefined {
@@ -433,14 +434,15 @@ function packagePreviewModule(sources: readonly PackagePreviewSource[], root: st
   const files: PreludeFiles = { read: readTextFile };
   const entries = sources.map(({ file, importPath, source }) => {
     const inputs = previewModuleData(root, path.resolve(root, file), file, source, path.basename(file, '.astro'), undefined, '', undefined, files);
-    return { key: JSON.stringify('/' + file), specifier: JSON.stringify(importPath), inputs };
+    // Each value is placed in a generated module, so each is a literal that cannot end the code around it.
+    return { key: codeLiteral('/' + file), specifier: codeLiteral(importPath), inputs: codeLiteral(inputs) };
   });
   return (
     'export const packageModules = {' +
     entries.map((entry) => `${entry.key}: () => import(${entry.specifier})`).join(',') +
     '};\n' +
     'export const packageInputs = {' +
-    entries.map((entry) => `${entry.key}: async () => (${JSON.stringify(entry.inputs)})`).join(',') +
+    entries.map((entry) => `${entry.key}: async () => (${entry.inputs})`).join(',') +
     '};'
   );
 }

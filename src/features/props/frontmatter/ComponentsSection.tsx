@@ -1,8 +1,10 @@
 // The Components section: every component the frontmatter imports, with the cube the Navigator gives components,
 // its file and how many instances the page draws. Rename renames the import and every open and close tag; Switch
-// component rewrites only the path, after saying which props the new component would not take or misses; Delete
-// asks first and lists the instances that would go with it.
+// component opens the Components panel to choose the replacement (src/ui/componentPick.ts) and rewrites only the
+// path, after saying which props the new component would not take or misses; Delete asks first and lists the
+// instances that would go with it.
 import { useState, type ReactNode } from 'react';
+import { assert } from '../../../../shared/core/assert';
 import type { FrontmatterInventory, ManagedImport } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { takenNames, uniqueName } from '../../../../shared/engine/frontmatterManager/bindingNames';
 import { propMismatch, propsPassed } from '../../../../shared/engine/frontmatterManager/switchChecks';
@@ -17,13 +19,15 @@ import ManagedSection from './ManagedSection';
 import { applyOperation, deleteImport, importable, moveImportRow, refOf, specInStyle, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
 import { rowUsage } from './rowUsage';
-import { rowElement } from './rowElement';
+import { requestComponent, usePickedComponentName } from '../../../ui/componentPick';
 
 /** Component rows drawn before "Show N more". */
 const COMPONENT_ROWS_SHOWN_MAX = 50;
 
-type Picking =
-  { readonly kind: 'switch'; readonly entry: ManagedImport; readonly anchor: HTMLElement } | { readonly kind: 'add'; readonly anchor: HTMLElement };
+/** Adding a component picks it from the popup beside the section's Add; a switch picks it in the Components panel. */
+interface Adding {
+  readonly anchor: HTMLElement;
+}
 
 export default function ComponentsSection(props: {
   readonly host: FrontmatterManagerHost;
@@ -34,7 +38,9 @@ export default function ComponentsSection(props: {
   const translate = useTranslate();
   const acting: Acting = { host, inventory, translate };
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
-  const [picking, setPicking] = useState<Picking | undefined>(undefined);
+  const [adding, setAdding] = useState<Adding | undefined>(undefined);
+  // The row the Components panel is choosing a replacement for, marked until the pick ends.
+  const replacing = usePickedComponentName();
   const editable = host.apply !== undefined && inventory.valid;
   const firstInstance = (name: string): string | undefined => inventory.usages.get(name)?.find((usage) => usage.form === 'tag')?.nodeId;
   return (
@@ -47,28 +53,20 @@ export default function ComponentsSection(props: {
       omitted={0}
       openAtFirst={true}
       onMove={editable && rows.length > 1 ? (source, target) => moveImportRow(acting, rows, { source, target }) : undefined}
-      add={
-        editable && host.components.length > 0
-          ? { label: translate('frontmatter.add.component'), onAdd: (anchor) => setPicking({ kind: 'add', anchor }) }
-          : undefined
-      }
+      add={editable && host.components.length > 0 ? { label: translate('frontmatter.add.component'), onAdd: (anchor) => setAdding({ anchor }) } : undefined}
       renderRow={(entry, index, reorder) => {
         const binding = entry.bindings[0];
         const name = binding?.local ?? entry.spec;
         const instance = firstInstance(name);
         const select = instance === undefined || host.selectNode === undefined ? undefined : () => host.selectNode?.(instance);
-        const startSwitch = (): void => {
-          const anchor = rowElement(`${entry.order}:${entry.spec}`);
-          if (anchor !== undefined) {
-            setPicking({ kind: 'switch', entry, anchor });
-          }
-        };
+        const startSwitch = (): void => void switchInPanel(acting, entry, name);
         return (
           <ManagedRow
             key={`${entry.order}:${entry.spec}`}
             rowKey={`${entry.order}:${entry.spec}`}
             leading={<ComponentIcon size={14} />}
             name={name}
+            selected={replacing === name}
             detail={entry.spec}
             usage={rowUsage(inventory, binding === undefined ? [] : [binding.local], { translate, instances: true })}
             reorder={reorder}
@@ -101,13 +99,13 @@ export default function ComponentsSection(props: {
         );
       }}
     >
-      {picking !== undefined && (
+      {adding !== undefined && (
         <ChoicePicker
-          anchor={picking.anchor}
+          anchor={adding.anchor}
           label={translate('frontmatter.picker.searchComponents')}
           choices={(query) => componentChoices(host.components, query)}
-          onClose={() => setPicking(undefined)}
-          onPick={(choice) => void picked(acting, picking, choice.key)}
+          onClose={() => setAdding(undefined)}
+          onPick={(choice) => void picked(acting, undefined, choice.key)}
         />
       )}
     </ManagedSection>
@@ -136,11 +134,20 @@ function componentChoices(components: readonly ScanComponent[], query: string): 
   return choices;
 }
 
-async function picked(acting: Acting, picking: Picking, file: string): Promise<void> {
+// Switch component…: the Components panel opens on the request, the component in use marked, and the pick comes back
+// to `picked` exactly as the popup's did. The file in use is the resolved one when the host can tell, else the spec.
+async function switchInPanel(acting: Acting, entry: ManagedImport, name: string): Promise<void> {
+  const resolved = acting.host.resolve === undefined ? undefined : await acting.host.resolve(entry.spec);
+  const current = resolved ?? entry.spec;
+  assert(current.length > 0, 'A switched import names its file');
+  requestComponent({ name, current, onPick: (file) => void picked(acting, entry, file) });
+}
+
+/** A component chosen for `entry` (a switch) or for a new import (`entry` undefined). */
+async function picked(acting: Acting, entry: ManagedImport | undefined, file: string): Promise<void> {
   if (!importable(acting, file)) {
     return;
   }
-  const entry = picking.kind === 'switch' ? picking.entry : undefined;
   const spec = await specInStyle(acting, file, entry ?? acting.inventory.imports.find((existing) => existing.group === 'component'));
   if (spec === undefined) {
     return;

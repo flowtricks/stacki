@@ -200,6 +200,7 @@ export const messages = {
   'assets.pick.audio': 'Elige un archivo de audio',
   'assets.pick.file': 'Elige un archivo',
   'assets.pick.image': 'Elige una imagen',
+  'assets.pick.replacing': 'Reemplazando {name}',
   'assets.pick.video': 'Elige un vídeo',
   'assets.provider.s3': 'Compatible con S3',
   'assets.request.failed': 'Falló la solicitud de medios.',

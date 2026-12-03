@@ -9,6 +9,7 @@
 //
 // Pure text in, text out; every offset is the located parse's (UTF-16).
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import type { PropBinding, SlotChild } from './designUnlinkMarkup';
@@ -77,7 +78,7 @@ function bindingOf(entry: string): { readonly local: string; readonly key: strin
 }
 
 function assignedIn(text: string, name: string): boolean {
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   return new RegExp(`(^|[^\\w$.])${escaped}\\s*(\\+\\+|--|([-+*/%&|^]|\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?)?=(?!=))`).test(text);
 }
 
@@ -205,7 +206,7 @@ export function pageImportOf(decl: ImportDecl, spec: string, pageImports: readon
 }
 
 function nameUsed(text: string, name: string): boolean {
-  return new RegExp(`(^|[^\\w$])${name.replace(/\$/g, '\\$')}($|[^\\w$])`).test(text);
+  return new RegExp(`(^|[^\\w$])${escapeRegExp(name)}($|[^\\w$])`).test(text);
 }
 
 /** Where the page reaches a file a component imports with `spec`: a relative spec is rebased onto the page's folder. */
@@ -308,8 +309,8 @@ export function editedPage(
  */
 export function importStatementOf(source: string, decl: ImportDecl): string | undefined {
   const frontmatter = frontmatterOf(source);
-  const name = decl.name.replace(/\$/g, '\\$');
-  const spec = decl.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = escapeRegExp(decl.name);
+  const spec = escapeRegExp(decl.path);
   const binding =
     decl.named === true ? `\\{\\s*${decl.imported !== undefined && decl.imported !== decl.name ? `${decl.imported}\\s+as\\s+` : ''}${name}\\s*\\}` : name;
   const pattern = new RegExp(`import\\s+${binding}\\s+from\\s+(["'])${spec}\\1[ \\t]*;?`, 'g');

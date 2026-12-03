@@ -2,7 +2,7 @@
 // its add button, a closed filter or sort as a row, and the pop-up its editor
 // opens in, under the row (LoopSettings.tsx).
 
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';

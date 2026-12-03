@@ -26,6 +26,7 @@ import {
   withSplit,
   withLevelArrangement,
   levelArrangement,
+  defaultArrangement,
   type CanvasArrangement,
   CANVAS_LEVEL,
   CANVAS_LIMITS,
@@ -348,7 +349,16 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
           const component = current.component.file;
           return (file) => withSplit(file, component, split);
         }),
-      setArrangement: (levels, arrange) => update((current) => arrangementChange(current, levels, arrange)),
+      setArrangement: (levels, arrange) => {
+        const current = stateRef.current;
+        if (current.kind === 'open') {
+          // Drawn at once by the canvas page's own script; the rewrite the saved file brings writes the same attributes.
+          // Waiting for the rewrite alone left the frames as they were for as long as the dev server took to render the
+          // page again: a second or more on a real site, and the choice looked like it did nothing.
+          postToCanvas(current.id, { command: 'arrange', levels: arrangementShown(current, levels, arrange) });
+        }
+        update((now) => arrangementChange(now, levels, arrange));
+      },
       coverRight,
       showFramePanel: () => {
         const current = stateRef.current;
@@ -450,6 +460,22 @@ export function arrangementChange(current: CanvasOpen, targets: readonly string[
   const levels = canvasLevels(groupFrames(current.layout.frames), current.layout.frames);
   assert(targets.length <= CANVAS_LIMITS.entriesMax, 'A canvas has a bounded number of levels');
   return (file) => targets.reduce((next, level) => withLevelArrangement(next, component, level, arrange, levels), file);
+}
+
+/**
+ * How each level a Layout choice reaches is drawn after it: the choice, or each level's own default where it is reset.
+ * What the canvas page's script is told at once (canvasChrome.ts `arrange`). Exported for its test.
+ */
+export function arrangementShown(
+  current: Pick<CanvasOpen, 'layout'>,
+  targets: readonly string[],
+  arrange: CanvasArrangement | undefined,
+): Readonly<Record<string, CanvasArrangement>> {
+  assert(targets.length <= CANVAS_LIMITS.entriesMax, 'A canvas has a bounded number of levels');
+  const levels = canvasLevels(groupFrames(current.layout.frames), current.layout.frames);
+  const shown = Object.fromEntries(targets.map((level) => [level, arrange ?? defaultArrangement(level, levels)]));
+  assert(Object.keys(shown).length === new Set(targets).size, 'Every level reached is drawn');
+  return shown;
 }
 
 // An All components edit leaves this component's own value in place, so nothing changes in front of the person: say why.

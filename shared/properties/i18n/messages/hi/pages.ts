@@ -115,6 +115,7 @@ export const messages = {
   'pages.select.stop': 'हो गया',
   'pages.select.stopTitle': 'चयन मोड छोड़ें',
   'pages.select.undo': '{what} हटाएँ',
+  'pages.settings.address': '{url} पर खुलता है',
   'pages.settings.confirm.confirm': 'पुष्टि करें',
   'pages.settings.confirm.delete': 'पेज हटाएँ',
   'pages.settings.confirm.deleteErrorPage': 'यह साइट का एरर पेज है। इसके बिना, अनुपस्थित पता Astro का डिफ़ॉल्ट पेज दिखाता है।',
@@ -157,7 +158,8 @@ export const messages = {
   'pages.settings.folder.root': 'पेज (रूट)',
   'pages.settings.home.confirm': 'होमपेज बनाएँ',
   'pages.settings.home.isHome': 'यह पेज होमपेज है, जो / पर परोसा जाता है।',
-  'pages.settings.home.label': 'होम में बदलें',
+  'pages.settings.home.help':
+    'पतों की अदला-बदली करता है: यह पेज / पर चला जाता है और मौजूदा होमपेज इस पेज के पते पर। दोनों के लिंक अपडेट हो जाते हैं, और एक बार पूर्ववत करने से सब पहले जैसा हो जाता है।',
   'pages.settings.home.make': 'इस पेज को होमपेज बनाएँ',
   'pages.settings.home.refusal.alreadyHome': 'यह पेज पहले से होमपेज है।',
   'pages.settings.home.refusal.collision': 'कोई दूसरा पेज पहले से इस पेज के पते पर उत्तर देता है। पहले उसे सुलझाएँ।',

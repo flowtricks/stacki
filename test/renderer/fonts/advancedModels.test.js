@@ -1,9 +1,9 @@
 // Goal: the redesigned Advanced section's pure rules hold on their own. Groups show only the keys a provider takes
 // and never an empty group; a closed group's summary says the written values, Astro's defaults or "Set in code";
 // the changed mark and the one reset follow what is written (code is never reset); a reset is one change with every
-// written key. Axes get friendly names and slider spans that never clamp a written value, ends that never cross,
-// and suggestions for the registered axes only. Features step through not set, on and off (off first for those
-// fonts turn on by themselves). Unicode presets add and take out their ranges and the character count counts
+// written key. A disclosure exists only over four fields or more, or rare and risky ones. Axes get friendly names
+// and spans that never refuse a written value, and suggestions for the registered axes only. Features are chosen as
+// readers see them (checked when on, the ones fonts turn on by themselves checked while unwritten). Unicode presets add and take out their ranges and the character count counts
 // overlaps once. Fallbacks reorder within bounds and the picker offers generic and system fonts not yet listed.
 // Method: bundle the real modules with esbuild and call them over hand-made families, valid values and each shape
 // that must be refused or left alone.
@@ -143,14 +143,9 @@ test('axes: friendly names, spans that never clamp a written value, ends that ne
   assert.deepEqual(model.axisSpan('ZZZZ', []), { min: 0, max: 1000, step: 1 }, 'an unknown axis gets a broad span');
   assert.equal(model.axisSpan('wght', [-1e9]).min, -100_000, 'never past the bound');
   assert.throws(() => model.axisSpan('wght', [1, 2, 3]), /Assertion failed/);
-  const range = { tag: 'opsz', min: 9, max: 144 };
-  assert.deepEqual(model.movedEnd(range, 'min', 200), { tag: 'opsz', min: 200, max: 200 }, 'the low end pushes the high end');
-  assert.deepEqual(model.movedEnd(range, 'max', 4), { tag: 'opsz', min: 4, max: 4 }, 'the high end pushes the low end');
-  assert.deepEqual(model.movedEnd(range, 'max', 72), { tag: 'opsz', min: 9, max: 72 });
-  assert.throws(() => model.movedEnd(range, 'max', Number.NaN), /Assertion failed/);
 });
 
-test('axes: suggestions are the registered axes not listed, and previews use the chosen end', () => {
+test('axes: suggestions are the registered axes not listed', () => {
   assert.deepEqual(
     model.axisSuggestions(['opsz', 'SOFT']).map((axis) => axis.tag),
     ['wght', 'wdth', 'slnt', 'ital'],
@@ -158,41 +153,25 @@ test('axes: suggestions are the registered axes not listed, and previews use the
   assert.deepEqual(model.suggestedRange(model.axisInfo('wght')), { tag: 'wght', min: 1, max: 1000 });
   assert.deepEqual(model.suggestedSetting(model.axisInfo('wght')), { tag: 'wght', value: 501 });
   assert.deepEqual(model.suggestedSetting(model.axisInfo('ital')), { tag: 'ital', value: 1 });
-  assert.equal(
-    model.previewVariations(
-      [
-        { tag: 'opsz', min: 9, max: 144 },
-        { tag: 'SOFT', min: 0, max: 100 },
-      ],
-      'max',
-    ),
-    '"opsz" 144, "SOFT" 100',
-  );
-  assert.equal(model.previewVariations([{ tag: '', min: 0, max: 0 }], 'min'), 'normal', 'an unfinished tag is left out');
 });
 
-test('features step through not set, on and off; off first for ones fonts turn on themselves', () => {
+test('features are chosen as readers see them: on by default when fonts turn them on themselves, off written only then', () => {
   assert.equal(model.featureState([], 'smcp'), 'unset');
-  const on = model.steppedFeature([], 'smcp');
-  assert.deepEqual(on, [{ tag: 'smcp', value: 1 }]);
-  const off = model.steppedFeature(on, 'smcp');
-  assert.deepEqual(off, [{ tag: 'smcp', value: 0 }]);
-  assert.equal(model.featureState(off, 'smcp'), 'off');
-  assert.deepEqual(model.steppedFeature(off, 'smcp'), [], 'the third step takes it out');
-  assert.deepEqual(model.steppedFeature([], 'liga'), [{ tag: 'liga', value: 0 }], 'ligatures start at off');
-  assert.deepEqual(model.steppedFeature([{ tag: 'liga', value: 0 }], 'liga'), [{ tag: 'liga', value: 1 }]);
+  assert.deepEqual(model.featuresOn([]), ['liga', 'kern', 'calt'], 'nothing written: the features fonts turn on themselves');
+  assert.deepEqual(model.rowsWithFeatures([], ['liga', 'kern', 'calt', 'smcp']), [{ tag: 'smcp', value: 1 }], 'turning one on writes it on');
+  assert.deepEqual(model.rowsWithFeatures([], ['kern', 'calt']), [{ tag: 'liga', value: 0 }], 'turning a default one off writes it off');
+  assert.deepEqual(model.rowsWithFeatures([{ tag: 'liga', value: 0 }], ['liga', 'kern', 'calt']), [], 'turning it back on takes the row out');
+  assert.deepEqual(model.rowsWithFeatures([{ tag: 'smcp', value: 1 }], ['liga', 'kern', 'calt']), [], 'turning one off takes it out');
+  assert.equal(model.featureState([{ tag: 'smcp', value: 0 }], 'smcp'), 'off');
   const kept = [
     { tag: 'ss04', value: 1 },
     { tag: 'tnum', value: 1 },
   ];
-  assert.deepEqual(model.steppedFeature(kept, 'tnum'), [
-    { tag: 'ss04', value: 1 },
-    { tag: 'tnum', value: 0 },
-  ]);
+  assert.deepEqual(model.rowsWithFeatures(kept, ['liga', 'kern', 'calt', 'tnum']), kept, 'an unchanged choice keeps every row, custom ones too');
   assert.deepEqual(model.customIndexes(kept), [0], 'only tags without a friendly name are custom rows');
-  assert.throws(() => model.steppedFeature([], 'ss04'), /Assertion failed/);
+  assert.throws(() => model.rowsWithFeatures([], ['ss04']), /Assertion failed: Only known features are chosen/);
   const full = Array.from({ length: 32 }, (_, index) => ({ tag: `x${String(index).padStart(3, '0')}`, value: 1 }));
-  assert.equal(model.steppedFeature(full, 'smcp'), full, 'a full list takes no more');
+  assert.deepEqual(model.rowsWithFeatures(full, ['liga', 'kern', 'calt', 'smcp']), full, 'a full list takes no more');
 });
 
 test('unicode presets add and take out their ranges; the count counts overlaps once', () => {
@@ -243,4 +222,22 @@ test('chips: plain-words hints for common character sets, formats a provider ser
   assert.deepEqual(model.formatChoices('fontsource', ['woff2']), ['woff2', 'woff', 'ttf']);
   assert.deepEqual(model.formatChoices('fontsource', ['eot']), ['woff2', 'woff', 'ttf', 'eot'], 'a written format stays a choice');
   assert.deepEqual(model.formatChoices('google', []), ['woff2', 'woff', 'otf', 'ttf', 'eot']);
+});
+
+test('a disclosure hides four fields or more, or rare and risky ones; every Advanced group under four is shown in place', () => {
+  assert.equal(model.DISCLOSURE_FIELDS_MIN, 4);
+  assert.equal(model.needsDisclosure({ fieldCount: 3, rareAndRisky: false }), false);
+  assert.equal(model.needsDisclosure({ fieldCount: 4, rareAndRisky: false }), true);
+  assert.equal(model.needsDisclosure({ fieldCount: 1, rareAndRisky: true }), true, 'rare and risky fields may hide alone');
+  assert.equal(model.needsDisclosure({ fieldCount: 0, rareAndRisky: true }), false, 'nothing to hide, nothing to disclose');
+  assert.throws(() => model.needsDisclosure({ fieldCount: -1, rareAndRisky: false }), /Assertion failed: needsDisclosure: a count of fields/);
+  for (const group of model.GROUPS) {
+    assert.equal(
+      model.needsDisclosure({ fieldCount: group.keys.length, rareAndRisky: false }),
+      false,
+      `${group.id} holds fewer than four fields, so it is shown in place`,
+    );
+  }
+  const all = model.GROUPS.reduce((sum, group) => sum + group.keys.length, 0);
+  assert.equal(model.needsDisclosure({ fieldCount: all, rareAndRisky: false }), true, 'Advanced as a whole hides enough to be one disclosure');
 });

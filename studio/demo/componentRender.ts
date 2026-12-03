@@ -4,6 +4,7 @@
 // slot content in between, so the slot content is lifted out as written and put back
 // into the new output untouched. Everything else on the page stays as baked.
 import { assert } from '../vendor/stacki/shared/core/assert';
+import { withoutHtmlComments } from '../vendor/stacki/shared/core/markupStrip';
 import type { Attr } from '../vendor/stacki/shared/page/pageNodeTypes';
 import { BAKE_HEAD_INSERTION } from '../src/features/bake/bakeHtml';
 import {
@@ -352,7 +353,7 @@ function escapePattern(text: string): string {
 }
 
 function withoutComments(output: TemplateOutput): TemplateOutput {
-  return output.map((part) => (typeof part === 'string' ? part.replace(/<!--[\s\S]*?-->/g, '') : part));
+  return output.map((part) => (typeof part === 'string' ? withoutHtmlComments(part) : part));
 }
 
 /** The output without whitespace at its two ends. */

@@ -314,6 +314,7 @@ export function FieldDataPicker({
   onConditional,
   rows,
   classList,
+  accepts,
   onClose,
 }: FieldDataPickerProps) {
   // In a component, the field's own props come first and a new one can be
@@ -396,6 +397,7 @@ export function FieldDataPicker({
           }
           rows={rows ?? 'data'}
           propSettings={host?.propSettings}
+          accepts={accepts}
         />
       )}
     </Popup>

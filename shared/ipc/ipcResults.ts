@@ -1,7 +1,6 @@
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { FontCatalog } from '../properties/fonts/fontCatalog';
 import type { FontSample } from '../properties/fonts/fontChanges';
-import type { SiteChanged, SitePlan, SiteResult, SiteSettingsState, SiteSource } from '../properties/siteSettings/siteSettingsContract';
 import type { LiteralChanged, LiteralPlan, SettingTrace, TraceResult } from '../properties/settingTrace/settingTraceContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
 import type { ConfigChanged, ConfigOptionsState, ConfigPlan, ConfigResult, ConfigSource } from '../properties/configOptions/configOptionsContract';
@@ -20,6 +19,7 @@ import type { ClaudeBillingReply } from './claudeBillingChannel';
 import type { AgentResults } from './projectAgentChannels';
 import type { CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';
+import type { FormattingResults } from './formattingChannels';
 import type { DesignSessionResults } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import type { AppFileAnswer } from '../properties/appFiles';
 import type { AppAccessToken, AppAuthStatus } from '../properties/appAuth';
@@ -184,7 +184,7 @@ export type WirePageEdit =
   | { readonly ok: false; readonly error: WirePageEditError };
 
 // DesignSessionResults: Design mode (experimental), docs/design-mode/REMOVE.md.
-export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, DesignSessionResults {
+export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, FormattingResults, DesignSessionResults {
   readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
   readonly 'project:createDefaultsCanvas': { readonly file: string };
@@ -814,12 +814,6 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
   readonly 'fonts:sample': FontsResult<FontSample>;
   readonly 'fonts:fileSample': FontsResult<FontSample>;
-  readonly 'site:read': SiteResult<SiteSettingsState>;
-  readonly 'site:preview': SiteResult<SitePlan>;
-  readonly 'site:change': SiteResult<SiteChanged>;
-  readonly 'site:revert': SiteResult<SiteChanged>;
-  readonly 'site:readSource': SiteResult<SiteSource>;
-  readonly 'site:saveSource': SiteResult<SiteChanged>;
   readonly 'redirects:read': RedirectsResult<RedirectsState>;
   readonly 'redirects:preview': RedirectsResult<RedirectsPlan>;
   readonly 'redirects:change': RedirectsResult<RedirectsChanged>;

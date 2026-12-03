@@ -267,7 +267,7 @@ test('a blank item has each kind’s blank, in the quote the file uses', () => {
   ];
   assert.equal(arrays.arrayText([shape.blankItemOf(fields, "'")]), "[{ t: '', n: 0, o: 'a', k: [], g: { y: '', z: false } }]");
   const [like] = arrays.arrayItems('[{ t: "q", k: [{ x: "1" }], g: { y: "w", z: true } }]');
-  assert.equal(arrays.arrayText([arrays.blankLike([like])]), '[{ t: "", k: [], g: { y: "", z: "" } }]'.replace('z: ""', 'z: ""'));
+  assert.equal(arrays.arrayText([arrays.blankLike([like])]), '[{ t: "", k: [], g: { y: "", z: "" } }]');
   assert.throws(() => shape.blankItemOf([], '"'), /blankItemOf: an item has a field/);
 });
 

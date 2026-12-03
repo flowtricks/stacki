@@ -29,6 +29,7 @@ import {
 } from '#dist/shared/properties/pasteImport.js';
 import { parseCanvasTextEvent, parseRichImageReply } from '#dist/shared/properties/canvasText.js';
 import { PUBLIC_IPV4, startTestServer, testFetch } from '../../helpers/safeFetchServer.ts';
+import { ownValue } from '../../helpers/allowlist.js';
 
 function png(shade: number): Buffer {
   const chunk = (type: string, data: Buffer) => {
@@ -92,7 +93,7 @@ const redirect =
 
 async function imageServer(context: TestContext, routes: Readonly<Record<string, Route>>) {
   const server = await startTestServer(context, (request, response) => {
-    const route = routes[request.url ?? ''];
+    const route = ownValue(routes, request.url ?? '');
     if (route === undefined) {
       response.writeHead(404);
       response.end();

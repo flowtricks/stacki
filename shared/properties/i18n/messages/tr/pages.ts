@@ -116,6 +116,7 @@ export const messages = {
   'pages.select.stop': 'Bitti',
   'pages.select.stopTitle': 'Seçim modundan çık',
   'pages.select.undo': '{what} sil',
+  'pages.settings.address': '{url} adresinde açılır',
   'pages.settings.confirm.confirm': 'Onayla',
   'pages.settings.confirm.delete': 'Sayfayı sil',
   'pages.settings.confirm.deleteErrorPage': 'Bu, sitenin hata sayfasıdır. O olmadan, bulunamayan bir adres Astro’nun varsayılan sayfasını gösterir.',
@@ -158,7 +159,8 @@ export const messages = {
   'pages.settings.folder.root': 'Sayfalar (kök)',
   'pages.settings.home.confirm': 'Ana sayfa yap',
   'pages.settings.home.isHome': 'Bu sayfa, / adresinde sunulan ana sayfadır.',
-  'pages.settings.home.label': 'Ana sayfaya dönüştür',
+  'pages.settings.home.help':
+    'Adresleri değiştirir: bu sayfa / adresine, mevcut ana sayfa da bu sayfanın adresine taşınır. İkisine giden bağlantılar güncellenir ve tek bir Geri al her şeyi eski haline getirir.',
   'pages.settings.home.make': 'Bu sayfayı ana sayfa yap',
   'pages.settings.home.refusal.alreadyHome': 'Bu sayfa zaten ana sayfa.',
   'pages.settings.home.refusal.collision': 'Başka bir sayfa bu sayfanın adresinde zaten yanıt veriyor. Önce onu çözün.',

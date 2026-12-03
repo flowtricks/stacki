@@ -7,7 +7,7 @@
 // instead of one preview per frame. Panning and zooming transform the world, which the canvas measures through, so
 // the outlines stay on what they outline at every zoom.
 import { assert } from '../../../../shared/core/assert';
-import { CANVAS_LIMITS } from '../../../../shared/properties/componentCanvas';
+import { CANVAS_ARRANGEMENTS, CANVAS_LEVEL, CANVAS_LIMITS, DEFAULT_ARRANGEMENT } from '../../../../shared/properties/componentCanvas';
 
 export const CHROME_LIMITS = {
   /** The widest a frame grows while it hugs its component: the Desktop frame width of the all-breakpoints canvas. */
@@ -32,6 +32,13 @@ export const CHROME_LIMITS = {
   wrapWidthPx: 1_440,
   zoomMin: 0.05,
   zoomMax: 4,
+  /**
+   * The largest zoom Fit chooses: a small component (a button) is fitted larger than 100% so it is not lost in the
+   * canvas, never so far that it stops reading as the component it is.
+   */
+  fitZoomMax: 2,
+  /** Rounds Fit takes to settle a zoom and the label room that zoom needs (each round changes the layout's width). */
+  fitRoundsMax: 6,
   /**
    * The least a caption or heading shrinks to on screen, against its size at 100%, when the canvas is zoomed out past
    * the room it keeps for them: 9px captions, still read at a glance. Below it, a label that has no room is hidden.
@@ -200,6 +207,10 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   var moved = false;
   // The part of the canvas the editor covers on its right (the frame settings popover), left out when fitting.
   var insetRight = 0;
+  // The room the layout keeps for each caption and heading, in canvas pixels per pixel of the label at 100%. Labels keep
+  // their size on screen, so zoomed out they need more of the canvas's own pixels: Fit sets this for the zoom it
+  // chooses, so at that zoom no label is cut short. Panning and zooming by hand leave it, so the frames never shift.
+  var labelRoom = 1;
   try { var stored = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (stored && isFinite(stored.x) && isFinite(stored.y) && stored.scale > 0) { view = { x: stored.x, y: stored.y, scale: stored.scale }; restoredMoved = stored.moved === true; } } catch (e) {}
   function post(message) { message.type = TYPE; message.canvas = ID; try { window.parent.postMessage(message, '*'); } catch (e) {} }
   function clamp(value, low, high) { return Math.min(Math.max(value, low), high); }
@@ -310,9 +321,21 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var all = boxesByRank(), rects = all.map(function (box) { return box.getBoundingClientRect(); });
     var steps = [1, 0.9, 0.8, Math.max(scale, TYPE_MIN)];
     for (var i = 0; i < steps.length; i++) {
-      if (steps[i] >= scale && placeLabels(scale, steps[i], all, rects).indexOf(true) < 0) return steps[i];
+      if (steps[i] >= scale && !truncates(scale, steps[i], all, rects) && placeLabels(scale, steps[i], all, rects).indexOf(true) < 0) return steps[i];
     }
     return Math.max(scale, TYPE_MIN);
+  }
+  // Whether a label at this size is wider than its box gives it on screen, so it would be cut short with an ellipsis.
+  function truncates(scale, type, all, rects) {
+    for (var i = 0; i < all.length; i++) {
+      var box = all[i];
+      if (box.hasAttribute('data-captionless')) continue;
+      var isGroup = box.tagName.toLowerCase() === 'stacki-group';
+      var text = textWidth(box, isGroup ? (box.getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') : '400 12px') * type;
+      var room = rects[i].width - (isGroup ? 2 * ${String(CHROME_LIMITS.groupPaddingPx)} * scale : 0);
+      if (text > room + 0.5) return true;
+    }
+    return false;
   }
   // Labels that overlap even at the size chosen are hidden.
   function crowd(scale) {
@@ -336,13 +359,32 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   }
   function remember() { try { sessionStorage.setItem(KEY, JSON.stringify({ x: view.x, y: view.y, scale: view.scale, moved: moved })); } catch (e) {} post({ event: 'view', scale: view.scale }); }
   function set(next) { view = next; apply(); remember(); }
+  // The largest zoom at which the frames fit the part of the canvas the popover leaves, centred there. The labels keep
+  // their size on screen, so the room they need in the layout depends on the zoom: each round makes the room for the
+  // zoom the last one chose and fits again, first with labels at full size, else at the least size they shrink to.
+  // A canvas whose labels cannot fit at any zoom keeps the last round's, its labels then shrinking as they do anyway.
   function fit() {
-    var width = world.offsetWidth, height = world.offsetHeight;
     var boxWidth = window.innerWidth, boxHeight = window.innerHeight;
     var room = Math.max(boxWidth - insetRight, boxWidth / 3);
-    if (!width || !height || !room || !boxHeight) return;
-    var scale = clamp(Math.min(room / width, boxHeight / height), ZOOM_MIN, 1);
-    set({ scale: scale, x: Math.max((room - width * scale) / 2, 0), y: Math.max((boxHeight - height * scale) / 2, 0) });
+    if (!room || !boxHeight) return;
+    var types = [1, ${String(CHROME_LIMITS.labelScaleMin)}], chosen = null;
+    for (var t = 0; t < types.length && !chosen; t++) {
+      labelRoom = 1;
+      captionRoom();
+      for (var round = 0; round < ${String(CHROME_LIMITS.fitRoundsMax)}; round++) {
+        var width = world.offsetWidth, height = world.offsetHeight;
+        if (!width || !height) return;
+        var scale = clamp(Math.min(room / width, boxHeight / height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)});
+        var need = Math.max(1, types[t] / scale);
+        if (need <= labelRoom + 0.001) { chosen = { scale: scale, width: width, height: height }; break; }
+        // A little over what this zoom needs, so the slightly smaller zoom the wider layout brings still holds them.
+        labelRoom = need * 1.02;
+        captionRoom();
+      }
+    }
+    if (!chosen) chosen = { scale: clamp(Math.min(room / world.offsetWidth, boxHeight / world.offsetHeight), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}), width: world.offsetWidth, height: world.offsetHeight };
+    var drawnWidth = chosen.width * chosen.scale, drawnHeight = chosen.height * chosen.scale;
+    set({ scale: chosen.scale, x: Math.max((room - drawnWidth) / 2, 0), y: Math.max((boxHeight - drawnHeight) / 2, 0) });
   }
   function zoomAt(scale, x, y) {
     moved = true;
@@ -377,13 +419,18 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       if (frame.hasAttribute('data-fixed-width') || frame.hasAttribute('data-fallback') || frame.hasAttribute('data-captionless')) continue;
       var key = frame.getAttribute('data-frame');
       var natural = frame.offsetWidth - 2 * (widened[key] || 0);
-      var extra = Math.max(0, Math.ceil((textWidth(frame, '400 12px') - natural) / 2));
+      var extra = Math.max(0, Math.ceil((textWidth(frame, '400 12px') * labelRoom - natural) / 2));
       next[key] = extra;
       if (extra > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + extra) + 'px !important; } ';
     }
+    // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose.
+    if (labelRoom > 1) {
+      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame] { margin-top: ' + Math.ceil(${String(CAPTION_ROOM_PX)} * labelRoom) + 'px !important; } ';
+      rules += 'html[data-stacki-ready] > body stacki-group { padding-top: ' + Math.ceil(${String(CHROME_LIMITS.groupPaddingPx)} + ${String(CHROME_LIMITS.headingHeightPx + CHROME_LIMITS.headingGapPx)} * labelRoom) + 'px !important; } ';
+    }
     var boxes = groups();
     for (var g = 0; g < boxes.length; g++) {
-      var header = textWidth(boxes[g], boxes[g].getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') + ${String(CHROME_LIMITS.groupPaddingPx * 2)};
+      var header = Math.ceil(textWidth(boxes[g], boxes[g].getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') * labelRoom) + ${String(CHROME_LIMITS.groupPaddingPx * 2)};
       rules += 'html[data-stacki-ready] > body stacki-group[data-group="' + boxes[g].getAttribute('data-group') + '"] { min-width: ' + header + 'px !important; } ';
     }
     var rule = '@layer ${CHROME_LAYER} { ' + rules + '}';
@@ -506,6 +553,20 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var side = right && bottom ? 'xy' : right ? 'x' : bottom ? 'y' : null;
     return side ? { frame: frame, side: side } : null;
   }
+  var ARRANGEMENTS = ${JSON.stringify(CANVAS_ARRANGEMENTS)};
+  function arrange(level, value) {
+    if (ARRANGEMENTS.indexOf(value) < 0) return;
+    if (level === ${JSON.stringify(CANVAS_LEVEL)}) {
+      var flow = world.getAttribute('data-flow') === 'column' ? 'column' : ${JSON.stringify(DEFAULT_ARRANGEMENT)};
+      if (value === flow) root.removeAttribute('data-stacki-arrange'); else root.setAttribute('data-stacki-arrange', value);
+      return;
+    }
+    var all = groups();
+    for (var g = 0; g < all.length; g++) {
+      if (all[g].getAttribute('data-group') !== level) continue;
+      if (value === ${JSON.stringify(DEFAULT_ARRANGEMENT)}) all[g].removeAttribute('data-arrange'); else all[g].setAttribute('data-arrange', value);
+    }
+  }
   function sizeOf(frame) { return { width: frame.offsetWidth, height: frame.offsetHeight }; }
   function tellResize(phase) {
     if (!resizing) return;
@@ -615,6 +676,15 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
           element.style.setProperty('background', color, 'important');
         }
       }
+    }
+    // A Layout choice, drawn at once: each level's arrangement on the element that holds its children, written as the
+    // page writes it (canvasPage.ts: no attribute for a level's default). The page's rewrite then brings the same.
+    // A changed layout changes the canvas's whole shape, so the view fits it again, as it does when it first opens.
+    if (data.command === 'arrange' && data.levels && typeof data.levels === 'object') {
+      var names = Object.keys(data.levels).slice(0, ${String(CANVAS_LIMITS.entriesMax)});
+      for (var n = 0; n < names.length; n++) arrange(names[n], data.levels[names[n]]);
+      moved = false;
+      requestAnimationFrame(function () { fit(); });
     }
     if (data.command === 'cancelResize') endResize('cancel');
     if (data.command === 'targets' && Array.isArray(data.frames)) {

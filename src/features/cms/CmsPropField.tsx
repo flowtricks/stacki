@@ -20,12 +20,12 @@ import { REMOTE_SCHEMA_LIMITS } from '../../../shared/properties/cmsRemoteSchema
 import AutoTextarea from '../../ui/AutoTextarea';
 import type { Attr } from '../../../shared/page/pageNodeTypes';
 import { CodeAccess } from '../../ui/CodeAccess';
-import { BracesIcon, DropletIcon, FieldSwitchIcon, TextIcon } from '../../ui/Icons';
+import { DropletIcon, FieldSwitchIcon, TextIcon } from '../../ui/Icons';
 import { CmsColorInput } from './CmsColorInput';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CSS_COLOR } from './cmsSchema';
 import PropField from '../props/PropField';
-import PropTip from '../props/PropTip';
+import PropTip from '../../ui/PropTip';
 import { PropHoverPreviewContext, PropValuePolicyContext } from '../props/propValuePolicy';
 import { suggestedOptions } from './cmsSuggestions';
 import { videoLinkOf } from '../../../shared/properties/linkPreview';
@@ -33,6 +33,7 @@ import { VideoLinkCard } from './VideoLinkCard';
 import { CAPTION_LABEL_FOR } from '../../ui/captionLabel';
 import { FieldMarksContext, NO_FIELD_MARKS } from '../../ui/fieldIssue';
 import { FieldIssueMark } from '../../ui/FieldIssueMark';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export type CmsScalar = string | number | boolean;
 export type CmsScalarKind = 'string' | 'text' | 'number' | 'boolean';
@@ -205,15 +206,7 @@ export function CmsFieldFrame(props: {
         </span>
         <PropTip {...(props.help ? { text: props.help } : {})} />
         {plain && (
-          <button
-            type="button"
-            className={`prop-expr-toggle${plain.on ? ' on' : ''}`}
-            title={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))}
-            aria-pressed={plain.on}
-            onClick={plain.onToggle}
-          >
-            <BracesIcon size={12} />
-          </button>
+          <CodeBraceButton label={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))} pressed={plain.on} onClick={plain.onToggle} />
         )}
         <FieldIssueMark marks={marks} />
       </label>

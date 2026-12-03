@@ -204,6 +204,8 @@ test('a paste with no shape, too much text, too many elements, broken markup or 
   refused(`<svg viewBox="0 0 10 10">${triangle}<script>alert(1)</script></svg>`, 'a script');
   refused(`<svg viewBox="0 0 10 10" onload="alert(1)">${triangle}</svg>`, 'a handler attribute');
   refused(`<svg viewBox="0 0 10 10">${triangle}<foreignObject><div/></foreignObject></svg>`, 'embedded HTML');
+  // Code scanning (js/xml-bomb): no document type reaches the parser, so no entity is ever expanded.
+  refused(`<svg viewBox="0 0 10 10"><!DOCTYPE svg [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]>${triangle}<text>&b;</text></svg>`, 'an entity declaration');
   // The bounds, and the valid side of each: one under the limit still converts.
   const padded = (length) => `<svg viewBox="0 0 10 10">${triangle}<!--${'x'.repeat(length)}--></svg>`;
   const fixedLength = padded(0).length;

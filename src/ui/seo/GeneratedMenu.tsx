@@ -8,6 +8,8 @@ import type { SeoHost } from '../../lib/seoHost';
 import { CodeIcon, MoreIcon, PlayIcon, RefreshIcon } from '../Icons';
 import Menu, { useMenuTrigger, type MenuEntry } from '../Menu';
 import TipAnchor from '../TipAnchor';
+// Beside the header's `{}`, so it wears the `{}`'s box: one size, fill and hover for the row's icon buttons.
+import { CODE_BRACE_BOX_CLASS, CODE_BRACE_ICON_PX } from '../CodeBraceButton';
 import type { GeneratedView } from './useGenerated';
 
 const ENTRIES_MAX = 3;
@@ -67,14 +69,14 @@ export function GeneratedMenu({ entries }: { readonly entries: readonly MenuEntr
         <button
           ref={menu.ref}
           type="button"
-          className="seo-code-toggle"
+          className={CODE_BRACE_BOX_CLASS}
           aria-label={translate('seo.generated.more')}
           aria-haspopup="menu"
           aria-expanded={menu.open}
           data-seo-menu
           onClick={menu.toggle}
         >
-          <MoreIcon size={13} />
+          <MoreIcon size={CODE_BRACE_ICON_PX} />
         </button>
       </TipAnchor>
       <Menu

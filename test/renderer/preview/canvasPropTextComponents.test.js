@@ -19,6 +19,7 @@ for (const name of ['document', 'window', 'HTMLElement', 'Node', 'Element', 'Tex
   global[name] = name === 'document' ? dom.window.document : name === 'window' ? dom.window : dom.window[name];
 }
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
+const { stripTags } = require('../../helpers/codeLiteral.js');
 const { canvasPropEdits } = loadRenderer('src/app/model/canvasPropText.ts');
 const { boundPropReader } = loadRenderer('src/app/model/canvasBoundText.ts');
 const { createTreeIndex } = loadRenderer('src/editor/editorTree.ts');
@@ -168,7 +169,7 @@ test('typing in the heading writes that attribute on the instance, and unchanged
   const [heading] = named(found, 'heading');
   await heading.apply('Lorem ipsum');
   assert.deepEqual(writes, [], 'a look is never an edit');
-  await heading.apply('A new <b>title</b>'.replace(/<[^>]+>/g, ''));
+  await heading.apply(stripTags('A new <b>title</b>'));
   assert.equal(writes.length, 1);
   assert.deepEqual([writes[0].prop, writes[0].value], ['heading', { type: 'string', value: 'A new title' }]);
 });

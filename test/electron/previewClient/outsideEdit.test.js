@@ -104,6 +104,21 @@ const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
     window.document.getElementById('probe')?.textContent,
   );
 
+  // The <body>'s own attributes follow the rendering too (the component canvas's chosen theme lands there): they were
+  // left as the first load drew them, so a theme class moved onto the body showed only after a reload.
+  window.document.body.setAttribute('data-script-own', '');
+  served = PAGE('two').replace('<body>', '<body class="theme-light">');
+  await say({ type: 'avb:patch-now' });
+  check('a class a rendering puts on the body reaches it', window.document.body.className === 'theme-light', window.document.body.className);
+  served = PAGE('two').replace('<body>', '<body class="theme-dark">');
+  await say({ type: 'avb:patch-now' });
+  check('and a changed one replaces it', window.document.body.className === 'theme-dark', window.document.body.className);
+  check('what the page’s own script set on the body stays', window.document.body.hasAttribute('data-script-own'));
+  served = PAGE('two');
+  await say({ type: 'avb:patch-now' });
+  check('and a removed one goes', window.document.body.className === '', window.document.body.className);
+  window.document.body.removeAttribute('data-script-own');
+
   served = PAGE('three');
   await say({ type: 'something-else' });
   check(

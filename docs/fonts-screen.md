@@ -14,17 +14,31 @@ once). The rules below say what changed and why. Behaviour behind the screen is 
 
 ## An opened card
 
-Flat sections in one fill under the row, separated by space, no card in a card, no borders.
+One card, one surface (owner's review of 2026-12-03): the header is the top of the card and the details continue
+under it on the same fill, with no gap, no second background and no card inside the card. Opening grows the
+details out of the header and closing shrinks them back (one grid track, 200 ms; `card/cardMotion.ts`), so the
+cards below slide instead of jumping; an opened card keeps its fill while its header is hovered. There is no sample
+text or size slider anywhere on the screen (a guard test, `test/renderer/fonts/noSampleText.test.js`, keeps
+pangrams out of the source).
 
-| Section | Content | Why |
+The card shows the four fields a designer needs first, drawn as the Props panel draws fields (`.props-field`: the
+label with its kind icon and "?" above, a full-width filled control below, the app's one input focus):
+
+| Field | Control | Why |
 |---|---|---|
-| Preview | One line, typed straight into the font, plus the app's own `DragSlider` (`src/ui/DragSlider.tsx`, the Style panel's slider: arrows, Shift ×10, Home/End). Text and size are kept per project and shared by all cards and the "not set up" rows. | One field, not a field and a copy; one slider look and keyboard everywhere. |
-| Name and variable | The font's name and its main CSS variable, edited in place. Enter or leaving the field checks it (`shared/properties/fonts/fontRename.ts`); a refused name is a toast, an accepted one opens Review changes. An online font's name is read-only (the provider names it). | Renaming is a field, not a dialog behind a menu. |
-| Weights and styles | One strip of only the weights the font comes in, each drawn in its weight (loaded: accent fill; offered: grey fill), italic as the last chip, and a quiet summary ("3 of 9 weights · Light to Bold · with italic"). A variable range (`"300 700"`) is summarised and locked, with a tip. | Nine dim and bright chips plus a switch did not scan. |
-| Used for | Read-only: the role variables that point at the font as copyable chips, behind "+N more". Shown only when there are any. Roles are set in the Variables panel. | The owner sets roles in the Variables panel; a dropdown of raw variable names here confused. |
-| Where it is used | Closed: "Used in 24 places". Open: one row per file: a file-kind icon (the Files panel's and Audits panel's icons), the file name (a folder hint only when names collide) and a plain kind ("Loaded here", "Style"), no line numbers; a row opens the file at its first use; a page of 8 files with "Show more"; a scroll box with a stable gutter. | Twenty usage lines were most of the card's height. |
-| Advanced | Closed. Six collapsible groups (Fallbacks, Loading, Languages and files, Variable font axes, OpenType features, Width), each with an icon, a one-line summary, a changed mark and one reset for the whole group (one review, one undo). | Few people need it; a flat form of fifteen settings was a wall. |
-| Actions | "Replace…" visible; `⋯` holds Copy variable and Remove (red, last). | A red button in the main flow invited accidents; Remove still goes through Review changes. |
+| Name, Variable | Text fields edited in place; Enter or leaving checks the name (`shared/properties/fonts/fontRename.ts`), a refused one is a toast, an accepted one opens Review changes. The variable is drawn highlighted at rest. An online font's name is read-only. | No "Name and variable" heading: the labels say it. |
+| Weights | Multi-select (`src/ui/DropdownMulti.tsx`) of only the weights the font comes in; the closed field says "Regular, Medium" or "4 weights". Toggles collect while the menu is open; closing opens Review changes once. The last weight stays, its tip says why. A variable range shows its span ("Light to Bold") and is changed in the code view. | Chips plus a summary line did not scan. |
+| Styles | Multi-select of Normal and Italic (only those the font has). Normal always loads for an online font. | Same. |
+| Provider | Dropdown with each provider's mark (`src/ui/ProviderLogo.tsx`) and name, the config call (`fontProviders.google()`) as a code line under it; another provider opens Replace for the same family; Bunny, Fontshare, Adobe and NPM are listed off. | Where a font comes from is a first question. |
+
+Then: **Used in N places** (closed to the count; open, one row per file with its icon, name and plain kind, a row
+opens the file at its first use; the list grows as it is scrolled, `card/growingSlice.ts`, 12 files a step, every
+file reachable, no "Show more" button), **Advanced** (closed), and the actions ("Replace…" visible; `⋯` holds Copy variable
+and Remove). Which roles a font fills is not repeated in the card: the header's chips name them, the CSS that points
+a role at the font is one of its uses, and roles are set in the Variables panel.
+
+A disclosure exists only over four fields or more, or rare and risky ones (`DISCLOSURE_FIELDS_MIN`,
+`advanced/advancedGroups.ts`); smaller groups are shown in place.
 
 ## `{}` code view
 
@@ -37,24 +51,21 @@ Leaving with unreviewed edits asks first. "Not set up" rows show their `@font-fa
 ## Advanced settings
 
 Only keys the provider takes in the installed Astro (7.4.13's `FontFamilySchema`); each tip says what a setting
-does and "Astro 7.x reads this setting". The settings sit in six collapsible groups, each with a Central icon, a
-one-line summary of its values, a mark when it differs from Astro's default, and one reset that takes every
-written key of the group out as one change (the `advanced` request's bounded `also` list): one Review changes,
-one undo step. Every other edit is one key of one entry. A value written as code shows "Set in code" and is never
-rewritten or reset; `{}` is the way to it.
+does and "Astro 7.x reads this setting" (the field's "?"). Opened, Advanced is part of the card's one surface: the
+Fallbacks field first, then the other settings in flat groups under small muted headings, each group shown in place
+(none holds four fields). A group's name line ends with the one changed indicator (a dot, purple for code) and one
+undo that takes every written key of the group out as one change (the `advanced` request's bounded `also` list): one
+Review changes, one undo step. Every other edit is one key of one entry. A value written as code shows "Set in code"
+and is never rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |
 |---|---|---|
-| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder, up/down/remove for the keyboard; one searchable dropdown of generic families and system fonts, plus "Another font name…"; a sample line in the fallback stack. |
-| Loading | optimizedFallbacks, display | Switch (default on); dropdown with a plain-words line under each value. |
-| Languages and files | subsets, formats, unicodeRange | Chips with plain-words tips (latin: English and most Western European languages); formats limited to what the provider serves; unicode presets plus the raw field with its check and a character count. |
-| Variable font axes | variableAxis (Google) | Per axis: friendly name, tag as code, two linked `DragSlider`s (lowest, highest) that never cross, a sample line; registered axes not listed are one-tap "Add". |
-| OpenType features | featureSettings, variationSettings | Common features as chips in plain words with the tag as code (not set, on, off), "Add custom" for raw tags; variations as friendly-named sliders. |
+| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder (the shared insertion line shows where; the grip lifts a row for the arrow keys, ReorderGrip.tsx), × to remove; one searchable dropdown of generic families and system fonts, plus "Another font name…". |
+| Loading | optimizedFallbacks, display | Switch at the end of its name line (default on); dropdown with a plain-words line under each value. |
+| Languages and files | subsets, formats, unicodeRange | Multi-selects with plain-words tips (latin: English and most Western European languages); formats limited to what the provider serves; a multi-select of common ranges plus the raw field (its problem as a tip) and a readable character count. |
+| Variable font axes | variableAxis (Google) | One row per axis: friendly name, tag as code, lowest and highest as number fields, ×; "Add an axis" dropdown with the registered axes and "Custom axis…". |
+| OpenType features | featureSettings, variationSettings | One searchable multi-select grouped as Ligatures, Spacing, Capitals, Numbers and Alternates, each row its plain name and tag as code; checked means on as readers see it. "Add custom" for raw tags; variations as rows of number fields. |
 | Width | stretch | Dropdown of keywords; a written percentage is kept as its own choice. |
-
-| Also | Control |
-|---|---|
-| Provider | The call (`fontProviders.google()`) as code, and a dropdown: Google, Fontsource and Local open Replace for the same family; Bunny, Fontshare, Adobe and NPM are listed disabled. |
 
 Not built: **preload** (it is a `<Font preload>` attribute on the tag, not a config key; the setup window sets
 it), **changing provider in place** (different files: Replace is the safe route), **googleicons and glyphs**

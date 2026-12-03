@@ -1,12 +1,17 @@
-// How often a row's names are used, worded for its count and its tooltip: reads for an asset, a file or a variable,
-// instances for a component. Read from the inventory's one usage pass, so a redraw counts nothing again.
+// How often a row's names are used, worded for the head of its menu: reads for an asset, a file or a variable,
+// instances for a component. Only the count: the places themselves (line numbers and code) made the menu a second
+// panel to read, and "Select the first instance" is the way to go to them. Read from the inventory's one usage pass,
+// so a redraw counts nothing again.
 import type { FrontmatterInventory, Usage } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
+import { assert } from '../../../../shared/core/assert';
 import type { Translator } from '../../../lib/i18n/localeContext';
-import type { RowUsage } from './ManagedRow';
 
-/** Lines quoted in a tooltip; the count above them stays exact. */
-const TOOLTIP_LINES_MAX = 8;
+export interface RowUsage {
+  readonly count: number;
+  /** `Used 3 times`, `2 instances`, or `Not used on this page`. */
+  readonly label: string;
+}
 
 /** Every listed use of `names`, in file order. */
 export function usagesOf(inventory: FrontmatterInventory, names: readonly string[]): readonly Usage[] {
@@ -26,11 +31,13 @@ export function rowUsage(
 ): RowUsage {
   const { translate } = options;
   const count = usageCount(inventory, names);
-  const listed = usagesOf(inventory, names);
-  const label = options.instances ? translate('frontmatter.usage.instances', { count }) : translate('frontmatter.usage.times', { count });
-  const lines = listed.slice(0, TOOLTIP_LINES_MAX).map((usage) => translate('frontmatter.usage.line', { line: usage.line, excerpt: usage.excerpt }));
-  if (count > lines.length && lines.length > 0) {
-    lines.push(translate('frontmatter.delete.more', { count: count - lines.length }));
-  }
-  return { count, label, where: lines.length === 0 ? undefined : lines.join('\n') };
+  assert(Number.isSafeInteger(count), 'A usage count is a whole number');
+  assert(count >= 0, 'A usage count is never negative');
+  const label =
+    count === 0
+      ? translate('frontmatter.unused')
+      : options.instances
+        ? translate('frontmatter.usage.instances', { count })
+        : translate('frontmatter.usage.times', { count });
+  return { count, label };
 }

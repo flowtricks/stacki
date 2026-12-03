@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': '사이트를 호스팅 서비스에서 실행하는 패키지입니다. 게시할 때 설정됩니다.',
   'configSite.buildAssets': '에셋 폴더 이름',
   'configSite.buildAssetsHelp': '빌드된 스타일과 스크립트가 들어가는 폴더입니다. _astro 같은 것입니다. 호스팅 서비스가 다른 이름을 요구할 때만 바꾸세요.',
   'configSite.buildConcurrency': '동시에 빌드하는 페이지 수',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': '사이트맵이나 React처럼 Astro를 확장하는 애드온입니다.',
   'configSite.outDir': '빌드 폴더',
   'configSite.outDirHelp': '빌드된 사이트가 저장되는 곳입니다. ./dist 같은 것입니다. 이것이 게시됩니다.',
-  'configSite.outputHelp': '페이지를 미리 빌드할지, 방문할 때 만들지를 정합니다. 사이트를 게시하는 방식에 따라 설정됩니다.',
   'configSite.prerenderConflict': '두 페이지의 주소가 같을 때',
   'configSite.prerenderConflict.error': '빌드 중단',
   'configSite.prerenderConflict.ignore': '무시',

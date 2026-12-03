@@ -24,13 +24,15 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { SettingTraceContext, SettingTraceStamp, type SettingTraceHost } from '../../lib/settingTraceHost';
 import { reportErrorToast } from '../errorNotices';
-import { BracesIcon, ChevronRightIcon, PencilIcon } from '../Icons';
+import { CodeInline } from '../CodeBlock';
+import { ChevronRightIcon, PencilIcon } from '../Icons';
 import Popup from '../Popup';
 import { SettingsIconAction, SettingsReadOnly } from '../settingsList/SettingsRowParts';
 import { ChangeReview } from '../settingsSource/ChangeReview';
 import { Skeleton, SkeletonRows } from '../Skeleton';
 import TipAnchor from '../TipAnchor';
 import './settingTrace.css';
+import { CodeBraceButton } from '../CodeBraceButton';
 
 const REASON_KEYS: Readonly<Record<TraceReason, MessageKey>> = {
   call: 'settingsSource.trace.reason.call',
@@ -71,6 +73,11 @@ export interface SettingCodeValueProps {
   readonly openCode: (() => void) | undefined;
   /** `row` when the row already has its own "Open as code" action, so the value shows no `{}` of its own. Default `value`. */
   readonly openPlace?: 'value' | 'row';
+  /**
+   * Where the value comes from: `chips` (default), one small chip per step; `line`, the field's quiet helper line
+   * (`SITE_URL · astro.config.mjs:4`, the name highlighted as code), for a screen that keeps one control per row.
+   */
+  readonly hops?: 'chips' | 'line';
 }
 
 type Edit =
@@ -158,7 +165,7 @@ function shownHops(hops: readonly TraceHop[]): readonly TraceHop[] {
   return hops.filter((hop, index) => hop.kind !== 'import' || index === hops.length - 1);
 }
 
-export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace }: SettingCodeValueProps) {
+export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace, hops: hopsLook }: SettingCodeValueProps) {
   const translate = useTranslate();
   const context = useContext(SettingTraceContext);
   // The trace shows the project's code, so it is read only where the row may open code.
@@ -245,9 +252,7 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
       {site !== undefined && host !== undefined && edit.kind === 'none' && (
         <SettingsIconAction label={translate('settingsSource.trace.edit')} icon={<PencilIcon size={12} />} presence="always" onClick={startEdit} />
       )}
-      {openCode !== undefined && openPlace !== 'row' && (
-        <SettingsIconAction label={openLabel} icon={<BracesIcon size={12} />} presence="always" onClick={open} />
-      )}
+      {openCode !== undefined && openPlace !== 'row' && <CodeBraceButton label={openLabel} onClick={open} />}
     </>
   );
   const box =
@@ -298,7 +303,7 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
     <span className="setting-trace" data-setting-trace={path?.join('.') ?? ''}>
       {box}
       {hops.length > 0 && host !== undefined && (
-        <span className="setting-trace-hops" aria-label={translate('settingsSource.trace.from')}>
+        <span className="setting-trace-hops" data-look={hopsLook ?? 'chips'} aria-label={translate('settingsSource.trace.from')}>
           {hops.map((hop, index) => (
             <span key={`${hop.span.file}:${hop.span.line}:${hop.label}`} className="setting-trace-step">
               {index > 0 && <ChevronRightIcon size={10} className="setting-trace-arrow" />}
@@ -309,7 +314,8 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
                   data-trace-hop={hop.kind}
                   onClick={() => host.open(hop.span.file, { line: hop.span.line, lineLast: hop.span.lineLast })}
                 >
-                  <span className="setting-trace-chip-name">{hop.label}</span>
+                  <span className="setting-trace-chip-name">{hopsLook === 'line' ? <CodeInline text={hop.label} language="typescript" /> : hop.label}</span>
+                  {hopsLook === 'line' && <span className="setting-trace-line-dot">·</span>}
                   <span className="setting-trace-chip-place">
                     {hop.span.file}:{hop.span.line}
                   </span>

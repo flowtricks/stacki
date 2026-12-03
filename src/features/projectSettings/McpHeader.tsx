@@ -1,14 +1,14 @@
 // The MCP view's header, in the shape of the other redesigned Settings screens (Robots, Site, Packages): the file the
 // view reads and writes, named by the same file chip as the Robots and Sitemap headers (src/ui/FileChip.tsx), and the
 // `{}` switch at the end of the row. The chip opens `.mcp.json` in the code window when the host can, and its copy
-// button puts the name on the clipboard; its tip is the one help affordance on the header, so no (i) mark sits beside it. The switch is the same 26px `{}` button
-// with the same purple "on" fill as the Robots, Sitemap and Site headers (`.seo-code-toggle`), and its tip names what
-// pressing it shows next: "Show code" from the servers, "Show servers" from the code.
+// button puts the name on the clipboard; its tip is the one help affordance on the header, so no (i) mark sits beside it. The switch is the app's one `{}`
+// button (src/ui/CodeBraceButton.tsx), as in the Props panel and the Robots, Sitemap and Site headers, centred on the
+// chip's row, and its tip names what pressing it shows next: "Show code" from the servers, "Show servers" from the code.
 import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { FileChip } from '../../ui/FileChip';
-import { BracesIcon } from '../../ui/Icons';
 import '../../ui/seo/seo.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 /** The file every MCP change goes to, relative to the project, as the Files panel names it. */
 export const MCP_FILE = '.mcp.json';
@@ -31,17 +31,13 @@ export function McpHeader({ code, onToggleCode, onOpenFile }: McpHeaderProps) {
         <div className="seo-heading">
           <FileChip file={{ path: MCP_FILE, tip, onOpen: onOpenFile }} />
         </div>
-        <button
-          type="button"
-          className={code ? 'seo-code-toggle on' : 'seo-code-toggle'}
-          aria-pressed={code}
-          aria-label={translate('settings.mcp.code.show')}
-          title={translate(code ? 'settings.mcp.code.hide' : 'settings.mcp.code.show')}
-          data-mcp-code-toggle=""
+        <CodeBraceButton
+          label={translate('settings.mcp.code.show')}
+          tip={translate(code ? 'settings.mcp.code.hide' : 'settings.mcp.code.show')}
+          pressed={code}
+          marker="data-mcp-code-toggle"
           onClick={onToggleCode}
-        >
-          <BracesIcon size={13} />
-        </button>
+        />
       </div>
     </div>
   );

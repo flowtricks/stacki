@@ -9,6 +9,7 @@ import { createRooms } from '../src/features/collaboration/rooms';
 import { saveSource } from '../src/features/settings/styleRoutes';
 import { styleTransport } from '../src/features/settings/styleTransport';
 import { record, string } from '../src/shared/validation';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 // Real room commits over HTTP: a newer scan must never make an older panel's
 // edit appear current and overwrite a collaborator's change.
@@ -38,7 +39,7 @@ test('style writes keep the originating source version despite background reads'
         response.end(JSON.stringify(result));
       } catch (error) {
         response.writeHead(409, { 'Content-Type': 'application/json' });
-        response.end(JSON.stringify({ error: String(error) }));
+        response.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
       }
     })();
   });

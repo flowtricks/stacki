@@ -14,7 +14,7 @@
 // What each piece does lives beside it: rows (ChatRow), headers (SectionHeader), the pure rules (sessionsModel).
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, RefCallback } from 'react';
-import type { ChatId, ChatSummary } from '../../../../shared/properties/ai/chatModel';
+import type { ChatId, ChatSection, ChatSummary } from '../../../../shared/properties/ai/chatModel';
 import { AI_LIMITS } from '../../../../shared/properties/ai/aiLimits';
 import { assert } from '../../../../shared/core/assert';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -23,14 +23,15 @@ import { PlusIcon } from '../../../ui/Icons';
 import { SearchField } from '../../../ui/SearchField';
 import { applyMove, resolveDrop } from '../../../ui/sectionedDragModel';
 import { useSectionedDrag } from '../../../ui/useSectionedDrag';
+import useListReorder from '../../../ui/useListReorder';
 import type { DropMove, DropTarget } from '../../../ui/useSectionedDrag';
-import { DEFAULT_CHAT_FILTER, moveChat, setChatListFilter, useAiState } from '../aiStore';
+import { DEFAULT_CHAT_FILTER, moveChat, moveSection, setChatListFilter, useAiState } from '../aiStore';
 import type { ChatLayout } from '../chatLayout';
 import { addSection } from './chatActions';
 import { ChatRow } from './ChatRow';
 import { takeSectionNameRequest, useSectionNameRequest } from './listMenu';
 import { ChatsNotRead, NoChats, NoMatchingChats } from './ListStates';
-import { SectionHeader } from './SectionHeader';
+import { SectionHeader, type SectionReorder } from './SectionHeader';
 import { SessionsFilter } from './SessionsFilter';
 import { NO_SECTION, applyOrder, dragSectionsOf, groupSessions, isNarrowing, listKeyStep, lockPinned } from './sessionsModel';
 import type { SessionGroup } from './sessionsModel';
@@ -103,6 +104,20 @@ export function SessionsView({ chats, selected, layout = 'stacked' }: SessionsVi
       void moveChat(chat.id, { section: section?.id, before: before?.id }).finally(() => setPending(undefined));
     },
   });
+  // Sections are reordered by dragging their headers, with the shared insertion line (never Move up / Move down);
+  // Alt+Up and Alt+Down on a focused header do the same from the keyboard (SectionHeader.tsx). Off while narrowing,
+  // when some sections are hidden and a drop could not say where among them it lands.
+  const headed = groups.flatMap((group) => (group.section === undefined ? [] : [group.section]));
+  const sectionReorder = useListReorder({
+    count: headed.length,
+    disabled: narrowing,
+    onMove: (source, gap) => {
+      const moving = headed[source];
+      if (moving !== undefined && gap !== source && gap !== source + 1) {
+        void moveSection(moving.id, { before: headed[gap]?.id });
+      }
+    },
+  });
   const { containerRef } = drag;
   const setListElement = useCallback<RefCallback<HTMLDivElement>>(
     (element) => {
@@ -158,6 +173,7 @@ export function SessionsView({ chats, selected, layout = 'stacked' }: SessionsVi
           <section key={group.key} className="ai-section" {...drag.sectionProps(group.key)}>
             {(group.section !== undefined || sections.length > 0) && (
               <SectionHeader
+                reorder={sectionReorderOf(sectionReorder, headed, group.section)}
                 name={group.section === undefined ? translate('ai.sessions.noSection') : group.name}
                 section={group.section}
                 sections={sections}
@@ -308,4 +324,18 @@ function settledDrop(sections: ReturnType<typeof dragSectionsOf>, pinned: Readon
 
 function settledTarget(sections: ReturnType<typeof dragSectionsOf>, pinned: ReadonlySet<string>, move: DropMove): DropTarget | undefined {
   return settledDrop(sections, pinned, move.itemId, { sectionId: move.sectionId, beforeId: move.beforeId });
+}
+
+// The header's part of the section drag: its row handlers and its drop mark, or none for the implicit first section.
+function sectionReorderOf(
+  reorder: ReturnType<typeof useListReorder>,
+  headed: readonly ChatSection[],
+  section: ChatSection | undefined,
+): SectionReorder | undefined {
+  if (section === undefined) {
+    return undefined;
+  }
+  const index = headed.indexOf(section);
+  assert(index >= 0, 'A drawn section header is one of the headed sections');
+  return { rowProps: reorder.rowProps(index), className: reorder.rowClass(index) };
 }

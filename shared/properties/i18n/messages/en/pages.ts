@@ -111,6 +111,7 @@ export const messages = {
   'pages.select.stop': 'Done',
   'pages.select.stopTitle': 'Leave select mode',
   'pages.select.undo': 'Delete {what}',
+  'pages.settings.address': 'Opens at {url}',
   'pages.settings.confirm.confirm': 'Confirm',
   'pages.settings.confirm.delete': 'Delete page',
   'pages.settings.confirm.deleteErrorPage': 'This is the site’s error page. Without it, a missing address shows Astro’s default page.',
@@ -150,7 +151,8 @@ export const messages = {
   'pages.settings.folder.root': 'Pages (root)',
   'pages.settings.home.confirm': 'Make homepage',
   'pages.settings.home.isHome': 'This page is the homepage, served at /.',
-  'pages.settings.home.label': 'Convert to home',
+  'pages.settings.home.help':
+    'Swaps addresses: this page moves to / and the current homepage moves to this page’s address. Links to both are updated, and one Undo puts it all back.',
   'pages.settings.home.make': 'Make this page the homepage',
   'pages.settings.home.refusal.alreadyHome': 'This page is already the homepage.',
   'pages.settings.home.refusal.collision': 'Another page already answers at this page’s address. Resolve that first.',

@@ -1046,9 +1046,8 @@ test('New section adds a section with a free name and puts its header into renam
   await view.press(view.container.querySelector('input.ai-section-rename'), { key: 'Escape' });
   // Delete "Apps" (three chats).
   await view.click(view.sectionOf('Apps').querySelector('.ai-row-more'));
-  assert.deepEqual(view.menuTexts(), ['Rename', 'Move up', 'Move down', 'Delete section']);
-  assert.deepEqual(view.menuKeys(), ['R', '', '', 'D']);
-  assert.equal(view.menuRow('Move up').disabled, true, 'the first section cannot go up');
+  assert.deepEqual(view.menuTexts(), ['Rename', 'Delete section'], 'A section moves by dragging its header, never by Move up / Move down');
+  assert.deepEqual(view.menuKeys(), ['R', 'D']);
   await view.press(document.activeElement, { key: 'd' });
   const dialog = document.querySelector('.confirm-dialog');
   assert.match(dialog.textContent, /3 chats move to No section/);
@@ -1065,7 +1064,7 @@ test('New section adds a section with a free name and puts its header into renam
   await view.unmount();
 });
 
-test('section headers rename in place and move', async () => {
+test('section headers rename in place and move with Alt+arrows', async () => {
   const view = await mountView('ListHarness');
   await view.click(view.sectionOf('Ideas').querySelector('.ai-row-more'));
   await view.press(document.activeElement, { key: 'r' });
@@ -1078,8 +1077,8 @@ test('section headers rename in place and move', async () => {
   });
   await view.press(input, { key: 'Enter' });
   assert.deepEqual(view.main.named('aiSections').at(-1).payload.action, { kind: 'rename', section: sectionId('2'), name: 'Sparks' });
-  await view.click(view.sectionOf('Sparks').querySelector('.ai-row-more'));
-  await view.click(view.menuRow('Move up'));
+  const toggle = view.sectionOf('Sparks').querySelector('.ai-section-toggle');
+  await view.press(toggle, { key: 'ArrowUp', altKey: true });
   assert.deepEqual(view.main.named('aiSections').at(-1).payload.action, { kind: 'move', section: sectionId('2'), before: sectionId('1') });
   assert.deepEqual(
     [...view.container.querySelectorAll('.ai-section-name')].map((element) => element.textContent),

@@ -49,6 +49,17 @@ structure (§16, and `docs/engineering-plan.md` for the boundary work).
    a stated upper bound (§10).
 10. **Assert invariants.** Preconditions, postconditions, and invariants that
     types cannot express are checked at runtime (§9).
+11. **No limit on user content — this rule overrides every other rule here,
+    including 9 and §10.** Stacki works with any size page, project, file,
+    collection, tree or stylesheet a user has. Code never rejects, truncates,
+    refuses to render, or asserts on user content because it exceeds a fixed
+    count or size. Loops over user content are still bounded, but the bound is
+    derived from the input itself (a walk visits at most the nodes it was
+    given), never a fixed constant. Fixed limits are allowed only where the
+    outside world imposes them: platform maximums, data from third-party
+    services, and untrusted input from outside the user's project. Where a huge
+    input would be slow, make it fast (batch, virtualize, work incrementally);
+    never cap it.
 
 ## tsconfig (required flags)
 
@@ -353,15 +364,20 @@ Rules:
 
 ### 10. Bounds — put a limit on everything
 
+Bounds on user content follow Non-negotiable 11: derived from the input, never
+a fixed cap.
+
 In reality, everything has a limit; code that doesn't state its limits will find
 them in production, as a tail-latency spike or an OOM. Violations must fail
 fast, near their cause.
 
 - **Every loop has a provable upper bound.** `while (true)` is reserved for
   event loops, and those must assert progress or an explicit iteration cap.
-- **Queues, retries, batches, pages, and caches are capped** — the constants
-  live in `LIMITS` (§5), enforcement lives at the boundary or the point of
-  accumulation. Hit the limit → backpressure or fail fast, never silent growth.
+- **Queues, retries, batches, caches, and data from outside the user's project
+  are capped** — the constants live in `LIMITS` (§5), enforcement lives at the
+  boundary or the point of accumulation. Hit the limit → backpressure or fail
+  fast, never silent growth. User content (pages, trees, files, entries, rules)
+  is never capped by a constant; its loops are bounded by the input's own size.
 - **Parsers enforce maximum lengths** on strings and arrays (§2).
 - **Prefer iteration to recursion.** Recursion needs a justified, asserted depth
   bound; an unbounded stack is an unbounded loop by another name.
@@ -566,6 +582,7 @@ installs; their cost is amplified through everything built on them.
 | non-null assertion `x!` | handle `undefined` explicitly; restructure so it's unneeded |
 | `null` and `undefined` both used | `undefined` for absence, consistently |
 | unbounded `while` / growing queue | stated limit in `LIMITS`; fail fast at the bound |
+| fixed count/size cap on user content (page nodes, files, entries, CSS rules) | a bound derived from the input; make large inputs fast, never reject them |
 | unbounded recursion | iteration, or a justified asserted depth bound |
 | `assert(a && b)` | `assert(a); assert(b);` |
 | `if (!(index >= count))` | positive form: `if (index < count) … else …` |

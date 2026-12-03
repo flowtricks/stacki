@@ -48,7 +48,6 @@ export const RAIL_SETTINGS_VIEWS = [
   'robots',
   'sitemap',
   'fonts',
-  'site',
   'redirects',
   'packages',
   'config',

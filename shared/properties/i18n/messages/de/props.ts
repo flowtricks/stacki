@@ -226,6 +226,13 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Öffnet {name} in den Frontmatter-Einstellungen von {file}.',
   'props.dataHome.tip.remote':
     'Öffnet die Collection {collection} im CMS-Bereich. Ihre Zeilen kommen aus dem Web, daher ist die Tabelle dort schreibgeschützt, mit Aktualisieren. Sie wird in {file} gelesen.',
+  'props.dataPicker.accepts.boolean': 'Dieses Feld akzeptiert Ein oder Aus',
+  'props.dataPicker.accepts.image': 'Dieses Feld akzeptiert ein Bild',
+  'props.dataPicker.accepts.list': 'Dieses Feld akzeptiert eine Liste',
+  'props.dataPicker.accepts.media': 'Dieses Feld akzeptiert Text oder ein Bild',
+  'props.dataPicker.accepts.number': 'Dieses Feld akzeptiert eine Zahl',
+  'props.dataPicker.accepts.object': 'Dieses Feld akzeptiert eine Gruppe von Feldern',
+  'props.dataPicker.accepts.text': 'Dieses Feld akzeptiert Text',
   'props.dataPicker.contentCollection': 'Content Collection', // same
   'props.dataPicker.editPropSettings': 'Einstellungen von {name} bearbeiten',
   'props.dataPicker.editSettings': 'Einstellungen bearbeiten',
@@ -533,6 +540,11 @@ export const messages = {
   'props.loop.when': 'Wenn',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Leere Elemente ausgelassen',
+  'props.map.tail.join': 'Verbunden mit {separator}',
+  'props.map.tail.joinSpace': 'Mit Leerzeichen verbunden',
+  'props.map.tail.tip': 'Code nach der Schleife, der auf ihre gerenderten Elemente angewendet wird. Stacki behält ihn genau so bei; ändere ihn im Code.',
+  'props.map.then': 'Danach',
   'props.map.tooLong': 'Dieser Code ist zu lang.',
   'props.map.why.nestedPattern':
     'Diese Schleife entpackt ihr Element mit einem verschachtelten Muster oder Standardwerten, denen die Steuerungen nicht folgen können. Bearbeite sie als Code.',

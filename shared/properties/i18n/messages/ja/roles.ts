@@ -38,7 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': 'プロジェクト設定（シークレット、MCPサーバー）',
   'roles.feature.panelSearchFiles': 'robots.txt とサイトマップ',
   'roles.feature.panelFonts': 'フォント',
-  'roles.feature.panelSiteSettings': 'サイト設定とリダイレクト',
+  'roles.feature.panelSiteSettings': 'リダイレクト',
   'roles.feature.panelPackages': 'パッケージ',
   'roles.feature.panelConfig': '設定オプション',
   'roles.feature.panelStyle': 'スタイルパネル',

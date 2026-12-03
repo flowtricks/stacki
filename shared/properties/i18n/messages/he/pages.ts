@@ -116,6 +116,7 @@ export const messages = {
   'pages.select.stop': 'סיום',
   'pages.select.stopTitle': 'יציאה ממצב בחירה',
   'pages.select.undo': 'מחיקת {what}',
+  'pages.settings.address': 'נפתח בכתובת {url}',
   'pages.settings.confirm.confirm': 'אישור',
   'pages.settings.confirm.delete': 'מחיקת דף',
   'pages.settings.confirm.deleteErrorPage': 'זהו דף השגיאה של האתר. בלעדיו, כתובת חסרה מציגה את דף ברירת המחדל של Astro.',
@@ -163,7 +164,8 @@ export const messages = {
   'pages.settings.folder.root': 'דפים (שורש)',
   'pages.settings.home.confirm': 'הפיכה לדף הבית',
   'pages.settings.home.isHome': 'הדף הזה הוא דף הבית, והוא מוגש ב-/.',
-  'pages.settings.home.label': 'המרה לדף הבית',
+  'pages.settings.home.help':
+    'מחליף כתובות: הדף הזה עובר ל-/ ודף הבית הנוכחי עובר לכתובת של הדף הזה. הקישורים לשניהם מתעדכנים, וביטול אחד מחזיר הכול למצבו הקודם.',
   'pages.settings.home.make': 'הפיכת הדף הזה לדף הבית',
   'pages.settings.home.refusal.alreadyHome': 'הדף הזה כבר דף הבית.',
   'pages.settings.home.refusal.collision': 'דף אחר כבר עונה בכתובת של הדף הזה. יש לפתור זאת קודם.',

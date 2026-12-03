@@ -40,6 +40,7 @@
 // `string` with nothing written after its name, optional unless Required.
 
 import type { SyntaxNode } from '@lezer/common';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { parser } from '@lezer/javascript';
 import { assert } from '../../shared/core/assert';
 import { indentUnitOf, withIndentUnit } from '../../shared/core/indent';
@@ -281,7 +282,7 @@ export function restReleased(frontmatter: string, local: string): string | undef
   if (rest?.local !== local || hasSyntaxError(frontmatter)) {
     return undefined;
   }
-  const word = new RegExp(`(?<![\\w$])${local.replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
+  const word = new RegExp(`(?<![\\w$])${escapeRegExp(local)}(?![\\w$])`, 'g');
   const reads = [...frontmatter.matchAll(word)].length;
   assert(reads >= 1, 'restReleased: the rest binding is read where it is declared');
   if (reads > 1) {

@@ -2,7 +2,7 @@ import { PageRenameButton } from '../../../vendor/stacki/src/features/pages/Page
 import { PageSettingsButton } from '../../../vendor/stacki/src/features/pages/PageSettingsButton';
 import { PageOrderGap } from '../../../vendor/stacki/src/features/pages/PageOrderGap';
 import { PageSearchPath } from '../../../vendor/stacki/src/features/pages/PageSearchPath';
-import { ServerPageMark } from '../../../vendor/stacki/src/features/pages/rendering/ServerPageMark';
+import { PageNameLine } from '../../../vendor/stacki/src/features/pages/rendering/ServerPageMark';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslate } from '../../../vendor/stacki/src/lib/i18n/useTranslate';
 import { buildPageTree, type PageTreeNode } from '../../../vendor/stacki/src/features/pages/pageTree';
@@ -171,12 +171,12 @@ function FileRow({
     >
       <span className="icon">{collection ? <CollectionIcon size={13} /> : <FileIcon size={13} />}</span>
       <span className="page-list-copy">
-        <span className="label file-row-name">
+        {/* A collection's file list shows files, not pages, so it carries no rendering mark. */}
+        <PageNameLine page={props.collection ? {} : page} labelClassName="file-row-name">
           {props.collection ? stripPageExtension(page.name.split('/').at(-1) ?? page.name) : pageDisplayLabel(page, translate)}
-        </span>
+        </PageNameLine>
         {!props.collection && <PageSearchPath path={page.route} query={props.query} />}
       </span>
-      {!props.collection && <ServerPageMark page={page} />}
       {!props.collection && <PagePresence peers={props.peers} page={page.path} />}
       {!props.collection && props.rename && <PageSettingsButton open={() => props.rename?.('page', page.name)} />}
     </div>

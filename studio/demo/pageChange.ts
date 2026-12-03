@@ -4,6 +4,7 @@
 // the plan, because a demo that guesses a rendering would be showing something the
 // real product would not.
 import { assert } from '../vendor/stacki/shared/core/assert';
+import { withoutRawTextElements } from '../vendor/stacki/shared/core/markupStrip';
 import { pathFor } from '../src/features/project/previewSelection';
 import { frontmatterRange } from '../src/features/source/frontmatter';
 import { flatten, parsePage, type ParserNode } from '../src/features/source/source';
@@ -691,5 +692,5 @@ function boundText(node: ParserNode): boolean {
 
 /** A component's template with its style blocks taken out, for comparing markup. */
 export function markupOf(source: string): string {
-  return source.replace(/<style\b[\s\S]*?<\/style>/g, '');
+  return withoutRawTextElements(source, ['style'], { comments: 'keep' });
 }

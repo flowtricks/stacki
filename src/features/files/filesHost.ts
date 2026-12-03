@@ -18,6 +18,14 @@ export interface FilesUndo {
  */
 export type ReferenceMove = () => Promise<boolean>;
 
+/**
+ * Where an `.astro` file opens on the canvas, as the app decides it: a component in the component canvas, a layout as
+ * the edited document, a page as the open page. Answers the open, or undefined for a file the canvas has no place for
+ * (a `.ts`, a `.css`, a folder, an `.astro` file the scan does not list). The caller saves the file's unsaved text
+ * first (fileEditorControl.ts `openInCanvas`), so the canvas always reads what the person typed.
+ */
+export type CanvasOpener = (path: ExplorerPath) => (() => void) | undefined;
+
 export interface FilesHost {
   readonly projectPath: string;
   /** `darwin`, `win32` or `linux`: name rules and path separators follow it. */
@@ -26,4 +34,6 @@ export interface FilesHost {
   readonly recordUndo: (command: FilesUndo) => void;
   /** The reference-updating move for `from` → `to`, when the app has one; undefined for a plain move. */
   readonly referenceMove: (from: ExplorerPath, to: ExplorerPath) => ReferenceMove | undefined;
+  /** Opens an `.astro` file on the canvas; absent in a host without a canvas, where the menu item is left out. */
+  readonly canvasOpener?: CanvasOpener | undefined;
 }

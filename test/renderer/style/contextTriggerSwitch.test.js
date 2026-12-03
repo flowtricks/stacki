@@ -16,6 +16,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { mountStylePanel, recordFrames, press, key } = require('../../helpers/stylePanelHarness.js');
 const loadRenderer = require('../../helpers/rendererModule.js');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 
 const FIXTURE = {
   sheets: [
@@ -286,7 +287,7 @@ test('group headers are labels: no icon, not focusable, not clickable, skipped b
 
 test('the follow toggle has its own hover and press fills, without touching the glyph opacity logic', () => {
   const css = require('node:fs').readFileSync(require('../../helpers/sources.js').repoPath('src/features/style/utilities.css'), 'utf8');
-  const rule = (selector) => [...css.matchAll(new RegExp(`${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g'))].map((match) => match[1]).join('\n');
+  const rule = (selector) => [...css.matchAll(new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g'))].map((match) => match[1]).join('\n');
   assert.match(rule('.u-select-pin:hover'), /background:\s*color-mix\(in srgb, var\(--color-text-primary\) 10%, transparent\)/, 'hover is a 10% fill');
   assert.match(rule('.u-select-pin:active'), /background:\s*color-mix\(in srgb, var\(--color-text-primary\) 16%, transparent\)/, 'press is a 16% fill');
   assert.match(rule('.u-select-pin'), /border-radius:\s*var\(--radius-sm\)/, 'the panel icon buttons radius');

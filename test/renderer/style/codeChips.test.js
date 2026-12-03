@@ -415,7 +415,11 @@ test('only the chips near the viewport are drawn, and every chip can still be fo
 // ─────────────────────────── Typed variables, and which references are chips ───────────────────────────
 
 // The text with `|` taken out, and where it was: the caret.
-const caretIn = (marked) => ({ text: marked.replace('|', ''), caret: marked.indexOf('|') });
+// The first `|` only: a marked text holds one caret, and CSS can hold other bars.
+const caretIn = (marked) => {
+  const caret = marked.indexOf('|');
+  return { text: caret === -1 ? marked : marked.slice(0, caret) + marked.slice(caret + 1), caret };
+};
 const typedAt = (marked, kind = 'stylesheet') => {
   const { text, caret } = caretIn(marked);
   return chips.chipTypedVariableAt(text, kind, caret);

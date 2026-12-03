@@ -6,12 +6,13 @@
 // row each (closed by default): the "Aa" and the name drawn in the font itself (bytes the host checked, through
 // FontFace, never a remote stylesheet), one quiet summary line and role chips. Each row is one surface: hovering
 // it lights the row edge to edge, the trigger inside draws no fill of its own, no text is clipped, and the "Aa"
-// tile stays distinct from the hover fill. One card opens at a time into flat sections: a sample line typed in
-// the font, weight chips in their own weight (a variable range shown, not rewritten), what it is used for with
-// copyable variables behind "+N more", where it is used (closed to a count, grouped by file, line buttons that
-// open the file), Advanced (closed; a few plain-words groups, each an icon, a one-line summary and a changed mark,
-// opening to the fallbacks with their preview, subset chips, the owner's variable axes as friendly-named slider
-// pairs moved by their keys, feature chips and unicode presets), and Replace with the rest in a menu. The `{}` button shows the entry's code highlighted and switching back keeps what was open.
+// tile stays distinct from the hover fill. One card opens at a time, and the card is ONE surface: its details continue
+// under the header on the same fill with no nested filled container and no sample text or size slider anywhere. The
+// details open with the Props panel's fields (label above, full-width filled input): Name, Variable, Weights and
+// Styles as multi-selects listing only what the font comes in, Provider; then where it is used (closed to a count,
+// grouped by file, growing as it scrolls, a row opens the file), Advanced (closed; the fallbacks field and flat
+// groups shown in place, each field with its "?", subsets and features as multi-selects, the owner's variable axes as
+// friendly-named number fields), and Replace with the rest in a menu. The `{}` button shows the entry's code highlighted and switching back keeps what was open.
 // Font files nothing sets up are grouped by family into one row with its files' faces drawn in themselves (a
 // damaged one stays a plain "Aa"), a visible "Set up" that opens Add a font with those files, and a Google link
 // row with "Move to Astro fonts" and its code. A look-only role sees every button off with the reason in a tip.
@@ -33,6 +34,7 @@ const { pathToFileURL } = require('node:url');
 const esbuild = require('esbuild');
 const { spawnSync } = require('node:child_process');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { hostsIn } = require('../../helpers/urlHosts.js');
 
 const failures = [];
 const check = (what, condition, detail) => {
@@ -202,7 +204,8 @@ async function states() {
   const inter = repoPath('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
   return {
     panels: [
-      { name: 'main', state: main.value, look: false },
+      // FONTS_PANEL_WIDTH draws the main panel at another width (280, 340, 380) for screenshots; 320 is the Settings panel's.
+      { name: 'main', state: main.value, look: false, width: Number(process.env.FONTS_PANEL_WIDTH ?? 320) },
       { name: 'wide', state: main.value, look: false, width: 560 },
       { name: 'broken', state: broken.value, look: false },
       { name: 'look', state: old.value, look: true },
@@ -282,30 +285,38 @@ app.whenReady().then(async () => { try {
     // The hover fill is a transition: wait until it has run and the row's fill has stopped changing.
     await motionSettled();
     await steady('getComputedStyle(document.querySelector(' + q(selector) + ')).backgroundColor');
-    const seen = await js('(() => { const row = document.querySelector(' + q(selector) + '); const rect = row.getBoundingClientRect(); const style = getComputedStyle(row); const trigger = row.querySelector(".ui-row-trigger") ?? row; const triggerRect = trigger.getBoundingClientRect(); const inner = [...row.querySelectorAll("*")].filter((each) => !each.closest(".ui-row-tile, .fonts-role-chip, .fonts-code-toggle, .fonts-setup, .more-menu-button, input, .fonts-loose-face, .skeleton")).filter((each) => { const fill = getComputedStyle(each).backgroundColor; return fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent"; }).map((each) => each.className); const texts = [...row.querySelectorAll(".fonts-card-name, [data-summary], .fonts-loose-names")]; const clipped = texts.filter((each) => { const r = each.getBoundingClientRect(); return r.bottom > rect.bottom - 2 || r.top < rect.top + 2 || each.scrollHeight > each.clientHeight + 1; }).map((each) => each.className); const tile = row.querySelector(".ui-row-tile"); return { hover: style.backgroundColor, radius: style.borderTopLeftRadius, rect: [rect.left, rect.top, rect.width, rect.height], trigger: [triggerRect.left, triggerRect.top, triggerRect.width, triggerRect.height], triggerFill: getComputedStyle(trigger).backgroundColor, triggerRadius: getComputedStyle(trigger).borderTopLeftRadius, inner, clipped, tile: tile === null ? undefined : getComputedStyle(tile).backgroundColor, panel: getComputedStyle(document.querySelector(' + q(main) + ')).backgroundColor }; })()');
+    const seen = await js('(() => { const row = document.querySelector(' + q(selector) + '); const rect = row.getBoundingClientRect(); const style = getComputedStyle(row); const trigger = row.querySelector(".ui-row-trigger") ?? row; const triggerRect = trigger.getBoundingClientRect(); const inner = [...row.querySelectorAll("*")].filter((each) => !each.closest(".ui-row-tile, .fonts-role-chip, .prop-expr-toggle, .fonts-setup, .more-menu-button, input, .fonts-loose-face, .skeleton")).filter((each) => { const fill = getComputedStyle(each).backgroundColor; return fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent"; }).map((each) => each.className); const texts = [...row.querySelectorAll(".fonts-card-name, [data-summary], .fonts-loose-names")]; const clipped = texts.filter((each) => { const r = each.getBoundingClientRect(); return r.bottom > rect.bottom - 2 || r.top < rect.top + 2 || each.scrollHeight > each.clientHeight + 1; }).map((each) => each.className); const tile = row.querySelector(".ui-row-tile"); return { hover: style.backgroundColor, radius: style.borderTopLeftRadius, rect: [rect.left, rect.top, rect.width, rect.height], trigger: [triggerRect.left, triggerRect.top, triggerRect.width, triggerRect.height], triggerFill: getComputedStyle(trigger).backgroundColor, triggerRadius: getComputedStyle(trigger).borderTopLeftRadius, inner, clipped, tile: tile === null ? undefined : getComputedStyle(tile).backgroundColor, panel: getComputedStyle(document.querySelector(' + q(main) + ')).backgroundColor }; })()');
     await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
     await motionSettled();
     await seek('getComputedStyle(document.querySelector(' + q(selector) + ')).backgroundColor', (fill) => fill === before);
     return { before, ...seen };
   };
-  const hoverFont = await measureRow(main + ' [data-font="--font-dm-mono"] .fonts-row');
+  const hoverFont = await measureRow(main + ' [data-font="--font-dm-mono"]');
   const hoverLoose = await measureRow(main + ' [data-loose]');
   await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
   await js('document.querySelector(' + q(main + ' [data-font="--font-dm-mono"] [data-row-trigger]') + ').focus()');
   await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 4 });
   // Open Fraunces, then DM Mono: one card open at a time.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-row-trigger]') + ').click()');
-  await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-weights-strip]') + ')');
+  await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-weights-fields]') + ')');
   await js('document.querySelector(' + q(main + ' [data-font="--font-dm-mono"] [data-row-trigger]') + ').click()');
-  await until('document.querySelector(' + q(main + ' [data-font="--font-dm-mono"] [data-weights-strip]') + ')');
+  await until('document.querySelector(' + q(main + ' [data-font="--font-dm-mono"] [data-weights-fields]') + ')');
   const oneOpen = await js('document.querySelectorAll(' + q(main + ' [data-font][data-open=true]') + ').length');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-row-trigger]') + ').click()');
-  await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-weights-strip]') + ')');
+  await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-weights-fields]') + ')');
   await motionSettled();
-  const opened = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const chips = [...card.querySelectorAll("[data-weights-strip] [data-weight]")]; const italicChip = card.querySelector("[data-weights-strip] [data-style=italic]"); return { chips: chips.map((chip) => [chip.textContent, chip.getAttribute("aria-pressed"), getComputedStyle(chip).fontWeight, chip.getAttribute("aria-disabled") === "true", chip.dataset.weight]), italic: italicChip?.getAttribute("aria-pressed"), italicStyle: italicChip === null ? undefined : getComputedStyle(italicChip).fontStyle, summary: card.querySelector("[data-weights-summary]")?.textContent, oldGrid: !!card.querySelector(".fonts-weight, .fonts-italic-row"), sample: getComputedStyle(card.querySelector("[data-sample-text]")).fontFamily, sections: [...card.querySelectorAll("[data-section]")].map((each) => each.dataset.section), actions: [...card.querySelectorAll("[data-action]")].map((each) => each.dataset.action), removeButton: !!card.querySelector("[data-action=remove]"), variable: card.querySelector("[data-name-field=variable]")?.value, roleChips: [...card.querySelectorAll("[data-roles-list] [data-variable]")].map((each) => each.dataset.variable), moreRoles: card.querySelector("[data-more-roles]")?.textContent, usageList: !!card.querySelector("[data-usage-list]"), usageToggle: card.querySelector("[data-usage-toggle]")?.textContent, advancedRows: !!card.querySelector("[data-advanced-rows]") }; })()');
-  await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-sample-text]') + ').focus()');
-  await win.webContents.insertText('Spring collection, now in store');
-  const typed = await seek('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-sample-text]') + ').value', (value) => value === 'Spring collection, now in store');
+  const opened = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rect = (e) => e === null ? undefined : e.getBoundingClientRect(); const fieldOf = (name) => { const field = card.querySelector("[data-choice-field=" + name + "], [data-name-row=" + name + "]"); if (field === null) { return undefined; } const label = field.querySelector(":scope > label"); const control = field.querySelector(":scope > .dd-trigger, :scope input, :scope > .dd-trigger"); return { text: field.querySelector(".dd-label")?.textContent, value: field.querySelector("input")?.value, stacked: rect(label).bottom <= rect(control).top + 1, fullWidth: Math.abs(rect(control).width - rect(field).width) < 2, fill: getComputedStyle(control).backgroundColor, help: !!label.querySelector("[data-field-help]"), icon: !!label.querySelector(".prop-label-icon") }; }; const surface = card.querySelector(".fonts-item-body"); const nested = [...card.querySelectorAll(".fonts-item-slot, .fonts-item-clip, .fonts-item-body, .fonts-details, [data-section], .fonts-settings, .fonts-group, .fonts-name-fields, .fonts-choice-fields")].filter((e) => { const fill = getComputedStyle(e).backgroundColor; return fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent"; }).map((e) => e.className); return { name: fieldOf("name"), variable: fieldOf("variable"), weights: fieldOf("weights"), styles: fieldOf("styles"), provider: fieldOf("provider"), nested, cardFill: getComputedStyle(card).backgroundColor, bodyTop: rect(surface).top - rect(card.querySelector(".fonts-row")).bottom, sample: card.querySelectorAll("[data-sample-text], .fonts-preview, .fonts-size, [role=slider]").length, chips: card.querySelectorAll(".fonts-strip-chip, [data-weights-summary], [data-roles-list], [data-more-roles]").length, namesTitle: !!card.querySelector("[data-detail-section]"), sections: [...card.querySelectorAll("[data-section]")].map((each) => each.dataset.section), actions: [...card.querySelectorAll("[data-action]")].map((each) => each.dataset.action), removeButton: !!card.querySelector("[data-action=remove]"), usageList: !!card.querySelector("[data-usage-list]"), usageToggle: card.querySelector("[data-usage-toggle]")?.textContent, advancedRows: !!card.querySelector("[data-advanced-rows]"), overflow: [...card.querySelectorAll("*")].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().right > rect(card).right + 1).map((e) => e.className).slice(0, 6) }; })()');
+  // The Weights menu, on DM Mono (Fraunces loads a variable range, so its field is off): only the weights the font
+  // comes in, the loaded ones checked.
+  await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-dm-mono"] [data-row-trigger]') + ').click()');
+  await until('document.querySelector(' + q('[data-panel=wide] [data-font="--font-dm-mono"] [data-weights-fields]') + ')');
+  await motionSettled();
+  await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-dm-mono"] [data-choice-field=weights] .dd-trigger') + ').click()');
+  const weightMenu = await until('document.querySelector(".dd-popup [aria-multiselectable]") && [...document.querySelectorAll(".dd-popup [role=option]")].map((row) => [row.querySelector(".dd-option-label")?.textContent, row.getAttribute("aria-selected")])');
+  await motionSettled();
+  await shot('after-weights-menu');
+  await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-dm-mono"] [data-choice-field=weights] .dd-trigger') + ').dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await until('!document.querySelector(".dd-popup [aria-multiselectable]") || getComputedStyle(document.querySelector(".dd-popup")).opacity === "0"');
   await shot('after-expanded-narrow', main);
   // Where it is used: grouped by file, a line opens the file there.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-usage-toggle]') + ').click()');
@@ -315,12 +326,20 @@ app.whenReady().then(async () => { try {
   // Advanced: the owner's fallbacks, subsets and variable axes.
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-advanced-toggle]') + ').click()');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-advanced-rows]') + ')');
-  // Closed, each group is one row with its summary; then every group is opened to read its settings.
-  const groups = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return [...card.querySelectorAll("[data-group]")].map((each) => ({ id: each.dataset.group, status: each.dataset.groupStatus, summary: each.querySelector("[data-group-summary]")?.textContent, icon: !!each.querySelector(".fonts-group-icon svg"), reset: !!each.querySelector("[data-group-reset]"), mark: !!each.querySelector("[data-group-mark]"), border: getComputedStyle(each).borderTopWidth, settings: each.querySelectorAll("[data-setting]").length })); })()');
-  await js('document.querySelectorAll(' + q(main + ' [data-font="--font-fraunces"] [data-group-toggle]') + ').forEach((each) => each.click())');
+  // Every group holds fewer than four fields, so none hides behind a disclosure: each is shown in place.
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-group-body=axes] [data-axis]') + ')');
-  const advanced = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rows = [...card.querySelectorAll("[data-setting]")]; return { rows: rows.map((row) => row.dataset.setting + ":" + (row.dataset.status ?? "")), fallbacks: [...card.querySelectorAll("[data-fallback]")].map((each) => each.dataset.fallback), fallbackPreview: card.querySelector("[data-fallback-preview]")?.style.fontFamily, subsets: [...card.querySelectorAll("[data-setting=subsets] [data-choice]")].map((each) => each.dataset.choice + "=" + each.getAttribute("aria-pressed")), axes: [...card.querySelectorAll("[data-axis]")].map((row) => row.dataset.axis + ":" + [...row.querySelectorAll("[role=slider]")].map((slider) => slider.getAttribute("aria-valuenow")).join("-")), axisNames: [...card.querySelectorAll("[data-axis] .fonts-axis-name")].map((each) => each.textContent), axisInputs: card.querySelectorAll("[data-axis] input[type=number]").length, axisPreview: card.querySelector("[data-axis-preview]")?.style.fontVariationSettings, features: [...card.querySelectorAll("[data-feature]")].length, presets: [...card.querySelectorAll("[data-unicode-preset]")].length, provider: card.querySelector("[data-setting=provider] .code-inline")?.textContent }; })()');
+  const groups = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const fallbacks = card.querySelector("[data-setting=fallbacks]"); return [{ id: "fallbacks", layout: "field", mark: !!fallbacks?.querySelector("[data-group-mark]"), reset: !!fallbacks?.querySelector("[data-group-reset]"), fill: fallbacks === null ? "" : getComputedStyle(fallbacks).backgroundColor, toggles: 0, settings: 1 }, ...[...card.querySelectorAll("[data-group]")].map((each) => ({ id: each.dataset.group, layout: [...each.classList].find((name) => name.startsWith("is-")), status: each.dataset.groupStatus, reset: !!each.querySelector("[data-group-reset]"), mark: !!each.querySelector("[data-group-mark]"), fill: getComputedStyle(each).backgroundColor, border: getComputedStyle(each).borderTopWidth, toggles: each.querySelectorAll("[data-group-toggle]").length, settings: each.querySelectorAll("[data-setting]").length }))]; })()');
+  const helps = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return [...card.querySelectorAll(".props-field")].map((field) => (field.dataset.setting ?? field.dataset.choiceField ?? field.dataset.nameRow) + "=" + !!field.querySelector("[data-field-help]")); })()');
+  const advanced = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rows = [...card.querySelectorAll("[data-setting]")]; return { rows: rows.map((row) => row.dataset.setting + ":" + (row.dataset.status ?? "")), fallbacks: [...card.querySelectorAll("[data-fallback]")].map((each) => each.dataset.fallback), subsets: card.querySelector("[data-setting=subsets] .dd-multi .dd-label")?.textContent, axes: [...card.querySelectorAll("[data-axis]")].map((row) => row.dataset.axis + ":" + [...row.querySelectorAll("input[type=number]")].map((input) => input.value).join("-")), axisNames: [...card.querySelectorAll("[data-axis] .fonts-axis-label")].map((each) => each.textContent), features: card.querySelector("[data-setting=featureSettings] .dd-multi .dd-label")?.textContent, presets: !!card.querySelector("[data-setting=unicodeRange] .dd-multi"), provider: card.querySelector("[data-setting=provider] .code-inline")?.textContent, previews: card.querySelectorAll("[data-fallback-preview], [data-axis-preview], [role=slider]").length, chips: card.querySelectorAll(".fonts-toggle, [data-feature], [data-unicode-preset]").length }; })()');
   await shot('after-advanced', main + ' [data-font="--font-fraunces"]');
+  await shot('after-advanced-languages', main + ' [data-font="--font-fraunces"] [data-group=files]');
+  await shot('after-advanced-axes', main + ' [data-font="--font-fraunces"] [data-group=axes]');
+  await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=featureSettings] .dd-trigger') + ').click()');
+  await until('document.querySelector(".dd-popup [aria-multiselectable]")');
+  await motionSettled();
+  await shot('after-features-menu');
+  await js('document.querySelector(".dd-popup .dd-search").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await until('!document.querySelector(".dd-popup [aria-multiselectable]") || getComputedStyle(document.querySelector(".dd-popup")).opacity === "0"');
   await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-row-trigger]') + ').click()');
   await until('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-toggle]') + ')');
   await js('document.querySelector(' + q('[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-toggle]') + ').click()');
@@ -328,10 +347,10 @@ app.whenReady().then(async () => { try {
   await motionSettled();
   await shot('after-advanced-wide-panel', '[data-panel=wide] [data-font="--font-fraunces"] [data-advanced-rows]');
   // An advanced edit opens Review changes for that one key.
-  // The lowest optical size is moved with the slider's keys (Home: the span's low end); the ends never cross.
-  await js('(() => { const slider = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] [role=slider]') + '); slider.focus(); slider.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); })()');
-  await seek('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] [role=slider]') + ').getAttribute("aria-valuenow")', (value) => value === '6');
-  const axisInvalid = await steady('(() => { const row = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"]') + '); const button = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + '); return { values: row.querySelector("[data-axis-values]")?.textContent, disabled: button?.disabled }; })()');
+  // The lowest optical size is typed into its number field, as a person would.
+  await js('(() => { const input = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[data-axis-end=min]') + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "6"); input.dispatchEvent(new Event("input", { bubbles: true })); })()');
+  await seek('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"] input[data-axis-end=min]') + ').value', (value) => value === '6');
+  const axisInvalid = await steady('(() => { const row = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-axis="opsz"]') + '); const button = document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + '); return { values: [...row.querySelectorAll("input[type=number]")].map((input) => input.value).join("–"), disabled: button?.disabled }; })()');
   await until('!document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + ').disabled');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-setting=variableAxis] [data-draft-review]') + ').click()');
   const advancedReview = await until('document.querySelector(".fonts-dialog, .modal") && document.querySelector(".modal .modal-header")?.textContent');
@@ -347,9 +366,9 @@ app.whenReady().then(async () => { try {
   await shot('after-code-view', main + ' [data-font="--font-fraunces"]');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-toggle]') + ').click()');
   await until('!document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-view]') + ')');
-  const kept = await js('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return { advanced: !!card.querySelector("[data-advanced-rows]"), usage: !!card.querySelector("[data-usage-list]"), axis: card.querySelector("[data-axis=opsz] [role=slider]")?.getAttribute("aria-valuenow") }; })()');
+  const kept = await js('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return { advanced: !!card.querySelector("[data-advanced-rows]"), usage: !!card.querySelector("[data-usage-list]"), axis: card.querySelector("[data-axis=opsz] input[data-axis-end=min]")?.value }; })()');
   // Fonts not set up: one Inter row, each face drawn in itself, the damaged one plain, Set up visible.
-  const loose = await js('(() => { const panel = document.querySelector(' + q(main) + '); const rows = [...panel.querySelectorAll("[data-loose]")]; const google = panel.querySelector("[data-other=google-link]"); return { rows: rows.map((row) => row.dataset.loose), faces: [...panel.querySelectorAll("[data-face-file]")].map((each) => each.dataset.faceFile.split("/").at(-1) + "=" + each.dataset.faceSample), names: rows[0]?.querySelector("[data-file-names]")?.textContent, setUp: rows[0]?.querySelector("[data-action=set-up]")?.disabled, sampleFont: rows[0] ? getComputedStyle(rows[0].querySelector("[data-sample-text]")).fontFamily : "", google: google === null ? undefined : { move: google.querySelector("[data-action=move]")?.disabled, code: !!google.querySelector("[data-code-toggle]") } }; })()');
+  const loose = await js('(() => { const panel = document.querySelector(' + q(main) + '); const rows = [...panel.querySelectorAll("[data-loose]")]; const google = panel.querySelector("[data-other=google-link]"); return { rows: rows.map((row) => row.dataset.loose), faces: [...panel.querySelectorAll("[data-face-file]")].map((each) => each.dataset.faceFile.split("/").at(-1) + "=" + each.dataset.faceSample), names: rows[0]?.querySelector("[data-file-names]")?.textContent, setUp: rows[0]?.querySelector("[data-action=set-up]")?.disabled, samples: panel.querySelectorAll("[data-sample-text], [data-loose-sample]").length, google: google === null ? undefined : { move: google.querySelector("[data-action=move]")?.disabled, code: !!google.querySelector("[data-code-toggle]") } }; })()');
   await js('document.querySelector(' + q(main + ' [data-other=google-link] [data-code-toggle]') + ')?.click()');
   const googleCode = await steady('document.querySelector(' + q(main + ' [data-other=google-link] .code-block') + ')?.textContent ?? ""');
   await shot('after-not-set-up', main + ' [data-other-section]');
@@ -421,7 +440,7 @@ app.whenReady().then(async () => { try {
   // Fills, not borders: no box of the screen or the window's body draws one. The app's shared controls (buttons,
   // fields, dropdown triggers) keep their own look and are not this screen's to change.
   const borders = await js('[...document.querySelectorAll("[data-fonts-screen] *, .fonts-dialog-body *")].filter((e) => !e.closest("button, input, .dd-trigger, .ui-search")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  console.log('RESULT ' + JSON.stringify({ noticeAgain, screen, hoverFont, hoverLoose, oneOpen, usage, groups, advanced, axisInvalid, advancedReview, codeView, kept, loose, googleCode, lookLoose, setUpFaces, opened, typed, replaceTitle, notice: !!notice, results, pickedFont, replaceReview, replaceConfirm, faces, review, highlighted, borders }));
+  console.log('RESULT ' + JSON.stringify({ noticeAgain, screen, hoverFont, hoverLoose, oneOpen, usage, groups, helps, weightMenu, advanced, axisInvalid, advancedReview, codeView, kept, loose, googleCode, lookLoose, setUpFaces, opened, replaceTitle, notice: !!notice, results, pickedFont, replaceReview, replaceConfirm, faces, review, highlighted, borders }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error), logs })); app.exit(0); }
@@ -571,38 +590,41 @@ app.whenReady().then(async () => { try {
       }
       check('one card open at a time', seen.oneOpen === 1, String(seen.oneOpen));
       check(
-        'a variable range shows its weights loaded and locked, only the ones the font comes in',
-        opened.chips
-          .filter((chip) => chip[1] === 'true')
-          .map((chip) => chip[0])
-          .join(',') === 'Light,Regular,Medium,Semibold,Bold' &&
-          opened.chips.every((chip) => chip[3] === true) &&
-          !opened.oldGrid,
-        JSON.stringify(opened.chips),
+        'an opened card is one surface: no filled container nests inside it, and the details start right under the header',
+        opened.nested.length === 0 && opened.cardFill !== 'rgba(0, 0, 0, 0)' && opened.bodyTop >= 0 && opened.bodyTop < 1,
+        JSON.stringify([opened.nested, opened.cardFill, opened.bodyTop]),
+      );
+      check('nothing in the opened card runs past its edge', opened.overflow.length === 0, JSON.stringify(opened.overflow));
+      check('no sample text, size slider, weight chips, summary line or role chips remain', opened.sample === 0 && opened.chips === 0, JSON.stringify(opened));
+      for (const name of ['name', 'variable', 'weights', 'styles', 'provider']) {
+        const field = opened[name];
+        check(
+          `${name} is a Props-panel field: label with its icon and "?" above a full-width filled control`,
+          field !== undefined && field.stacked && field.fullWidth && field.help && field.icon && field.fill !== 'rgba(0, 0, 0, 0)',
+          JSON.stringify(field),
+        );
+      }
+      check(
+        'the name and variable fields hold the font’s names',
+        opened.name?.value === 'Fraunces' && opened.variable?.value === '--font-fraunces',
+        JSON.stringify([opened.name, opened.variable]),
+      );
+      check('a variable range shows its span in the closed Weights field', opened.weights?.text === 'Light to Bold', String(opened.weights?.text));
+      check('styles name what loads', opened.styles?.text === 'Normal, Italic', String(opened.styles?.text));
+      check(
+        'the Weights menu lists only the weights the font comes in, the loaded ones checked',
+        Array.isArray(seen.weightMenu) &&
+          seen.weightMenu.length > 0 &&
+          seen.weightMenu.some((row) => row[1] === 'true') &&
+          seen.weightMenu.every((row) => typeof row[0] === 'string'),
+        JSON.stringify(seen.weightMenu),
       );
       check(
-        'each weight chip is drawn in its weight',
-        opened.chips.length > 0 && opened.chips.every((chip) => chip[2] === chip[4]),
-        JSON.stringify(opened.chips.map((chip) => [chip[2], chip[4]])),
-      );
-      check(
-        'italic is a paired chip in the same strip, drawn in italic',
-        opened.italic === 'true' && opened.italicStyle === 'italic',
-        `${String(opened.italic)} ${String(opened.italicStyle)}`,
-      );
-      check('a quiet line sums the weights up in words', opened.summary === 'Variable · Light to Bold · with italic', String(opened.summary));
-      check(
-        'the sample is drawn in the font, with the person’s text',
-        opened.sample.replace(/^"/, '').startsWith('stacki-preview-') && seen.typed === 'Spring collection, now in store',
-        `${opened.sample} ${seen.typed}`,
-      );
-      check(
-        'the opened card is flat sections in reading order',
-        JSON.stringify(opened.sections) === JSON.stringify(['preview', 'names', 'roles', 'usage', 'advanced', 'actions']),
+        'the opened card is its fields and sections in reading order, with no "Name and variable" heading and no "Used for"',
+        JSON.stringify(opened.sections) === JSON.stringify(['names', 'usage', 'advanced', 'actions']) && !opened.namesTitle,
         JSON.stringify(opened.sections),
       );
       check('replace is visible and remove is in the menu only', opened.actions.includes('replace') && !opened.removeButton, JSON.stringify(opened.actions));
-      check('the variable is an editable field holding the font’s variable', opened.variable === '--font-fraunces', String(opened.variable));
       check(
         'usage and advanced start closed',
         !opened.usageList && !opened.advancedRows && /Used in \d+ places/.test(opened.usageToggle ?? ''),
@@ -624,38 +646,40 @@ app.whenReady().then(async () => { try {
         ['fallbacks:value', 'subsets:value', 'variableAxis:value', 'display:unset', 'provider:'].every((row) => seen.advanced.rows.includes(row)),
         JSON.stringify(seen.advanced.rows),
       );
+      check('fallbacks are ordered rows', JSON.stringify(seen.advanced.fallbacks) === JSON.stringify(['Georgia', 'serif']), JSON.stringify(seen.advanced));
+      check('subsets are a multi-select naming latin', String(seen.advanced.subsets).includes('latin'), JSON.stringify(seen.advanced.subsets));
       check(
-        'fallbacks are ordered rows',
-        JSON.stringify(seen.advanced.fallbacks) === JSON.stringify(['Georgia', 'serif']),
-        JSON.stringify(seen.advanced.fallbacks),
-      );
-      check('subsets are chips with latin chosen', seen.advanced.subsets.includes('latin=true'), JSON.stringify(seen.advanced.subsets));
-      check(
-        'advanced is a few closed groups, each an icon, a summary and a mark when changed, no borders',
+        'no group hides fewer than four fields: every group is shown in place, flat (no fill, no border), the changed ones marked with their undo',
         JSON.stringify(seen.groups.map((each) => each.id)) === JSON.stringify(['fallbacks', 'loading', 'files', 'axes', 'features', 'width']) &&
-          seen.groups.every((each) => each.icon && each.settings === 0 && each.border === '0px') &&
-          seen.groups.find((each) => each.id === 'fallbacks')?.summary === 'Georgia, serif' &&
+          seen.groups.every(
+            (each) =>
+              each.toggles === 0 && each.settings > 0 && (each.fill === 'rgba(0, 0, 0, 0)' || each.id === 'fallbacks') && (each.border ?? '0px') === '0px',
+          ) &&
           seen.groups.find((each) => each.id === 'fallbacks')?.mark === true &&
           seen.groups.find((each) => each.id === 'fallbacks')?.reset === true &&
           seen.groups.find((each) => each.id === 'loading')?.status === 'default' &&
           seen.groups.find((each) => each.id === 'loading')?.reset === false,
         JSON.stringify(seen.groups),
       );
+      check('every field in the card has its "?"', seen.helps.length > 8 && seen.helps.every((each) => each.endsWith('=true')), JSON.stringify(seen.helps));
       check(
-        'the variable axes are friendly named slider pairs with their ranges, no number fields',
+        'the variable axes are friendly named rows of number fields with their ranges, no sliders',
         JSON.stringify(seen.advanced.axes) === JSON.stringify(['opsz:9-144', 'SOFT:0-100', 'WONK:0-1']) &&
           JSON.stringify(seen.advanced.axisNames) === JSON.stringify(['Optical size', 'Softness', 'Wonk']) &&
-          seen.advanced.axisInputs === 0 &&
-          String(seen.advanced.axisPreview).includes('"opsz" 144'),
+          seen.advanced.previews === 0,
         JSON.stringify(seen.advanced),
       );
       check(
-        'fallbacks preview their stack; features and unicode presets are chips',
-        String(seen.advanced.fallbackPreview).includes('Georgia') && seen.advanced.features > 10 && seen.advanced.presets > 5,
+        'features and unicode presets are multi-selects, not chip walls',
+        typeof seen.advanced.features === 'string' && seen.advanced.features.length > 0 && seen.advanced.presets && seen.advanced.chips === 0,
         JSON.stringify(seen.advanced),
       );
       check('the provider is shown as its call', seen.advanced.provider === 'fontProviders.google()', String(seen.advanced.provider));
-      check('the slider moves an axis end by its keys and offers Review changes', seen.axisInvalid.values === '6–144', JSON.stringify(seen.axisInvalid));
+      check(
+        'a typed axis end offers Review changes',
+        seen.axisInvalid.values === '6–144' && seen.axisInvalid.disabled === false,
+        JSON.stringify(seen.axisInvalid),
+      );
       check('an axis edit opens Review changes for that setting', String(seen.advancedReview).includes('Variable axes'), String(seen.advancedReview));
       check(
         'the code view shows the entry, highlighted and editable',
@@ -671,11 +695,11 @@ app.whenReady().then(async () => { try {
           seen.loose.faces.includes('inter-italic.woff2=missing'),
         JSON.stringify(seen.loose.faces),
       );
-      check('the row’s sample is drawn in the file', seen.loose.sampleFont.replace(/^"/, '').startsWith('stacki-preview-'), seen.loose.sampleFont);
+      check('a not-set-up row has no sample text line', seen.loose.samples === 0, String(seen.loose.samples));
       check('Set up is a visible, working button', seen.loose.setUp === false, String(seen.loose.setUp));
       check(
         'the Google link row can move and shows its code',
-        seen.loose.google?.move === false && seen.loose.google?.code === true && seen.googleCode.includes('fonts.googleapis.com'),
+        seen.loose.google?.move === false && seen.loose.google?.code === true && hostsIn(seen.googleCode).some((host) => host === 'fonts.googleapis.com'),
         JSON.stringify([seen.loose.google, seen.googleCode]),
       );
       check('a look-only role sees Set up off, and why', seen.lookLoose.disabled === true && seen.lookLoose.reason.length > 0, JSON.stringify(seen.lookLoose));

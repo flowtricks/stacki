@@ -397,12 +397,6 @@
 .loop-settings-picked-title.missing {
   color: var(--text-faint);
 }
-.loop-settings-picked.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.loop-settings-picked.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
 .loop-settings-picked.is-dragging {
   opacity: 0.4;
 }
@@ -944,12 +938,6 @@
 .loop-settings-sortable {
   cursor: grab;
 }
-.loop-settings-sortable.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.loop-settings-sortable.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
 .loop-settings-sortable.is-dragging {
   opacity: 0.4;
 }
@@ -1098,15 +1086,14 @@
 .new-prop-list-field .dd-trigger {
   white-space: nowrap;
 }
-/* A list or group's own fields: indented on a quiet fill, never a rule. */
+/* A list or group's own fields: indented under it and spaced, never a filled box (it sits inside the property
+   editor's card, and a group inside a group would be a third), never a rule. */
 .property-nested-fields {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-inline-start: 12px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--bg-hover);
+  padding-block: 2px;
 }
 .property-nested-title {
   color: var(--text-dim);

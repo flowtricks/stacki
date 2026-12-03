@@ -121,7 +121,7 @@ test('a check that could not be made is retried a bounded number of times, then 
 test('a retry that succeeds settles the state, and a newer answer is never overwritten by an older check', posix, async (context) => {
   const fake = fakeBin(context);
   const flag = path.join(fake.bin, 'ok');
-  fake.cli('claude', `if [ -f '${flag}' ]; then ${answer(SUBSCRIBED).replace('\n', '; ')}; fi\n: > '${flag}'\nexit 3`);
+  fake.cli('claude', `if [ -f '${flag}' ]; then ${answer(SUBSCRIBED).replaceAll('\n', '; ')}; fi\n: > '${flag}'\nexit 3`);
   const setup = fake.make({ statusRetryDelaysMs: [5] });
   assert.equal((await setup.act('claude', { kind: 'detect' })).step, 'unchecked');
   await waitFor({ what: 'the retry', read: () => fake.states.at(-1)?.step === 'ready', until: Boolean });
@@ -130,7 +130,7 @@ test('a retry that succeeds settles the state, and a newer answer is never overw
   fs.writeFileSync(slow, '');
   fake.cli(
     'claude',
-    `if [ -f '${slow}' ]; then /bin/rm '${slow}'; /bin/sleep 0.4; ${answer('{"loggedIn":false}', 1).replace('\n', '; ')}; fi\n${answer(SUBSCRIBED)}`,
+    `if [ -f '${slow}' ]; then /bin/rm '${slow}'; /bin/sleep 0.4; ${answer('{"loggedIn":false}', 1).replaceAll('\n', '; ')}; fi\n${answer(SUBSCRIBED)}`,
   );
   const older = setup.act('claude', { kind: 'detect' });
   await waitFor({ what: 'the slow check to start', read: () => !fs.existsSync(slow), until: Boolean });
@@ -143,7 +143,7 @@ test('a retry that succeeds settles the state, and a newer answer is never overw
 test('the agent’s own commands get the agent environment; the installer does not', posix, async (context) => {
   const fake = fakeBin(context);
   // Claude answers as signed in only where its own sign-in settings reach it.
-  fake.cli('claude', `if [ -n "$CLAUDE_CONFIG_DIR" ]; then ${answer(SUBSCRIBED).replace('\n', '; ')}; fi\n${answer('{"loggedIn":false}', 1)}`);
+  fake.cli('claude', `if [ -n "$CLAUDE_CONFIG_DIR" ]; then ${answer(SUBSCRIBED).replaceAll('\n', '; ')}; fi\n${answer('{"loggedIn":false}', 1)}`);
   const installs: (string | undefined)[] = [];
   const secret = 'fake-folder-for-this-test';
   const setup = fake.make({ agentEnvironment: async () => ({ PATH: fake.bin, HOME: fake.bin, CLAUDE_CONFIG_DIR: secret }) });

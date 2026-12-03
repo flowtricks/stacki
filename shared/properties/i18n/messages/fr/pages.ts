@@ -116,6 +116,7 @@ export const messages = {
   'pages.select.stop': 'Terminé',
   'pages.select.stopTitle': 'Quitter le mode sélection',
   'pages.select.undo': 'Supprimer {what}',
+  'pages.settings.address': 'S’ouvre à {url}',
   'pages.settings.confirm.confirm': 'Confirmer',
   'pages.settings.confirm.delete': 'Supprimer la page',
   'pages.settings.confirm.deleteErrorPage': 'C’est la page d’erreur du site. Sans elle, une adresse introuvable affiche la page par défaut d’Astro.',
@@ -158,7 +159,8 @@ export const messages = {
   'pages.settings.folder.root': 'Pages (racine)',
   'pages.settings.home.confirm': 'Définir comme accueil',
   'pages.settings.home.isHome': 'Cette page est la page d’accueil, servie à /.',
-  'pages.settings.home.label': 'Convertir en accueil',
+  'pages.settings.home.help':
+    'Échange les adresses : cette page passe à / et la page d’accueil actuelle prend l’adresse de cette page. Les liens vers les deux sont mis à jour, et un seul Annuler rétablit tout.',
   'pages.settings.home.make': 'Faire de cette page la page d’accueil',
   'pages.settings.home.refusal.alreadyHome': 'Cette page est déjà la page d’accueil.',
   'pages.settings.home.refusal.collision': 'Une autre page répond déjà à l’adresse de celle-ci. Réglez cela d’abord.',

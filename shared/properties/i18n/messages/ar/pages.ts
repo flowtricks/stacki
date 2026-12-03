@@ -164,6 +164,7 @@ export const messages = {
   'pages.select.stop': 'تم',
   'pages.select.stopTitle': 'مغادرة وضع التحديد',
   'pages.select.undo': 'حذف {what}',
+  'pages.settings.address': 'تُفتح على {url}',
   'pages.settings.confirm.confirm': 'تأكيد',
   'pages.settings.confirm.delete': 'حذف الصفحة',
   'pages.settings.confirm.deleteErrorPage': 'هذه صفحة الخطأ في الموقع. بدونها، يعرض أي عنوان مفقود صفحة Astro الافتراضية.',
@@ -231,7 +232,8 @@ export const messages = {
   'pages.settings.folder.root': 'الصفحات (الجذر)',
   'pages.settings.home.confirm': 'جعلها الصفحة الرئيسية',
   'pages.settings.home.isHome': 'هذه الصفحة هي الصفحة الرئيسية، وتُقدَّم عند /.',
-  'pages.settings.home.label': 'التحويل إلى الرئيسية',
+  'pages.settings.home.help':
+    'يبدّل العناوين: تنتقل هذه الصفحة إلى / وتنتقل الصفحة الرئيسية الحالية إلى عنوان هذه الصفحة. تُحدَّث الروابط إلى كلتيهما، وتراجع واحد يعيد كل شيء كما كان.',
   'pages.settings.home.make': 'جعل هذه الصفحة هي الصفحة الرئيسية',
   'pages.settings.home.refusal.alreadyHome': 'هذه الصفحة هي الصفحة الرئيسية بالفعل.',
   'pages.settings.home.refusal.collision': 'توجد صفحة أخرى تستجيب بالفعل لعنوان هذه الصفحة. عالج ذلك أولًا.',

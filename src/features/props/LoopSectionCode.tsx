@@ -15,11 +15,11 @@ import type { ReactNode } from 'react';
 import type { Completion } from '@codemirror/autocomplete';
 import ExprInput from '../../ui/ExprInput';
 import { useCodeAccess } from '../../ui/CodeAccess';
-import { BracesIcon } from '../../ui/Icons';
 import { AppliedLabel } from './LoopRows';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { LoopSection, LoopSections } from '../../editor/loopSections';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 /** What a list's sections need to be edited as code. */
 export interface SectionCodeContext {
@@ -143,15 +143,11 @@ function SectionCodeToggle(props: { readonly section: LoopSection; readonly on: 
   const translate = useTranslate();
   const title = translate(SECTION_TITLE_KEYS[props.section]);
   return (
-    <button
-      type="button"
-      className={`prop-expr-toggle${props.on ? ' on' : ''}`}
-      title={props.on ? translate('props.loop.section.useControls') : translate('props.loop.section.writeCode')}
-      aria-pressed={props.on}
-      aria-label={translate('props.loop.section.asCode', { title })}
+    <CodeBraceButton
+      label={translate('props.loop.section.asCode', { title })}
+      tip={props.on ? translate('props.loop.section.useControls') : translate('props.loop.section.writeCode')}
+      pressed={props.on}
       onClick={props.onPress}
-    >
-      <BracesIcon size={12} />
-    </button>
+    />
   );
 }

@@ -1,11 +1,13 @@
-// The frame of one advanced setting inside its group: its name (what it does is the name's tip, with the Astro
-// version that reads it), and either its control or, when astro.config writes it as code, a quiet "Set in code"
-// chip whose tip says the `{}` view shows it. Resetting is the group's one reset (AdvancedGroup.tsx), not a
-// button per setting.
+// The frame of one advanced setting, drawn as the Props panel draws a field (styles.css `.props-field`): its name
+// above with its "?" (what it does, and the Astro version that reads it; FieldHelp.tsx), its control below at the full width
+// of the card, or, when astro.config writes it as code, a quiet "Set in code" chip whose tip says the `{}` view shows
+// it. A switch is the one control that sits at the end of the name's line, as the Props panel's switches do. What a
+// field may carry at the end of its name's line (a changed mark and its undo) is the caller's `end`.
 import type { ReactNode } from 'react';
 import type { AdvancedKey } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import TipAnchor from '../../../ui/TipAnchor';
+import { FieldHelp } from '../card/FieldHelp';
 import { ROW_KEYS, rowTip } from './advancedModel';
 
 export type RowStatus = 'unset' | 'value' | 'code';
@@ -15,23 +17,25 @@ export function SettingRow({
   status,
   version,
   layout,
+  end,
   children,
 }: {
   readonly name: AdvancedKey;
   readonly status: RowStatus;
   readonly version: string | undefined;
-  /** `inline`: the control sits at the row's end (a switch, a dropdown); `stacked`: it takes the row's width below. */
-  readonly layout: 'inline' | 'stacked';
+  /** `switch`: the control ends the name's line; `field`: it takes the card's width below the name. */
+  readonly layout: 'switch' | 'field';
+  /** What ends the name's line besides a switch: a changed mark and its undo. */
+  readonly end?: ReactNode;
   readonly children: ReactNode;
 }) {
   const translate = useTranslate();
   const label = translate(ROW_KEYS[name].label);
   return (
-    <div className={`fonts-setting fonts-setting-${layout}`} data-setting={name} data-status={status}>
-      <div className="fonts-setting-head">
-        <TipAnchor text={rowTip(translate, name, version)} className="fonts-setting-name">
-          <span tabIndex={0}>{label}</span>
-        </TipAnchor>
+    <div className={`props-field fonts-setting is-${layout}`} data-setting={name} data-status={status}>
+      <div className="props-label-row fonts-setting-head">
+        <span className="prop-label fonts-setting-name">{label}</span>
+        <FieldHelp text={rowTip(translate, name, version)} />
         {status === 'code' && (
           <TipAnchor text={translate('fonts.advanced.codeHelp')} className="fonts-setting-code">
             <span tabIndex={0} className="fonts-code-chip">
@@ -39,9 +43,10 @@ export function SettingRow({
             </span>
           </TipAnchor>
         )}
-        {layout === 'inline' && status !== 'code' && <span className="fonts-setting-control">{children}</span>}
+        {end}
+        {layout === 'switch' && status !== 'code' && <span className="fonts-setting-switch">{children}</span>}
       </div>
-      {layout === 'stacked' && status !== 'code' && <div className="fonts-setting-body">{children}</div>}
+      {layout === 'field' && status !== 'code' && <div className="fonts-setting-body">{children}</div>}
     </div>
   );
 }
@@ -65,7 +70,7 @@ export function DraftReview({
   }
   return (
     <TipAnchor text={problem}>
-      <button type="button" className="fonts-draft-review" disabled={!changed || problem !== undefined} data-draft-review="" onClick={onReview}>
+      <button type="button" className="fonts-draft-review" disabled={problem !== undefined} data-draft-review="" onClick={onReview}>
         {translate('fonts.addDialog.review')}
       </button>
     </TipAnchor>

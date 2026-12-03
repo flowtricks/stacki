@@ -8,7 +8,7 @@ import { SelectableAssetTile } from './AssetSelection';
 import { AssetBatchTools, useAssetBatch, convertible, type AssetBatch } from './AssetBatchTools';
 import { assetDropLimit } from '../../ipc/editorEnvironment';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { AssetRequest } from '../../ui/assetPick';
+import { getPendingAsset, type AssetRequest } from '../../ui/assetPick';
 import type { AssetPanelEntry } from './assetPanelBridge';
 import type { Result } from '../../../shared/core/result';
 import { pathText } from '../../../shared/core/boundary';
@@ -659,14 +659,38 @@ function uploadTitle(scope: AssetScope, target: string, translate: Translator): 
   return scope === 'all' ? translate('assets.header.uploadTo', { folder: `/${target}` }) : translate('assets.header.upload');
 }
 
+// The pick's prompt, with Cancel. Escape cancels too, and leaving the panel ends the pick unanswered (as the Components
+// panel's does), so the row that asked never stays marked as being replaced.
 function PickBanner({ pick, onCancel }: { readonly pick?: AssetRequest | undefined; readonly onCancel?: () => void }) {
   const translate = useTranslate();
+  const picking = pick !== undefined;
+  // The host passes a new Cancel each render; the latest is read when it is needed, so a redraw never ends the pick.
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
+  useEffect(() => {
+    if (!picking) {
+      return undefined;
+    }
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        cancel.current?.();
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('keydown', escape);
+      // Unmounted while the request is still open: the person left the panel without choosing.
+      if (getPendingAsset() !== undefined) {
+        cancel.current?.();
+      }
+    };
+  }, [picking]);
   if (!pick) {
     return undefined;
   }
   return (
-    <div className="asset-picking">
-      <span>{pickPrompt(pick.mediaKind, translate)}</span>
+    <div className="asset-picking" role="status">
+      <span>{pick.replacing === undefined ? pickPrompt(pick.mediaKind, translate) : translate('assets.pick.replacing', { name: pick.replacing })}</span>
       <button className="ghost" onClick={onCancel}>
         {translate('ui.cancel')}
       </button>

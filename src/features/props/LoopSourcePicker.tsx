@@ -14,6 +14,7 @@
 // not. Picking one that is not imported writes its import with the loop.
 
 import { useCallback, useRef, useState } from 'react';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import type { ReactNode, RefCallback } from 'react';
 import DataPicker, { type DataPickerProps, type PickerNode } from './DataPicker';
 import NewPropForm from './NewPropForm';
@@ -168,6 +169,8 @@ export function SourcePicker(props: {
               current={props.current}
               footer={false}
               sources="open"
+              // A loop goes over a list: every other row is dimmed, and an item holding a list opens to it.
+              accepts="list"
               origin={{ file: props.data?.file, page: undefined }}
               propSettings={newList?.host.propSettings}
               {...(props.data?.onStepItem ? { onStepItem: props.data.onStepItem } : {})}
@@ -334,5 +337,5 @@ function calledIn(frontmatter: string, name: string): boolean {
   if (!/^[A-Za-z_$][\w$]*$/.test(name)) {
     return false;
   }
-  return new RegExp(`(^|[^\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\(`).test(frontmatter);
+  return new RegExp(`(^|[^\\w$.])${escapeRegExp(name)}\\s*\\(`).test(frontmatter);
 }

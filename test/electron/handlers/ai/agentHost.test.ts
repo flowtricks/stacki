@@ -26,6 +26,7 @@ import { EventPump } from '#dist/electron/handlers/ai/eventPump.js';
 import { AI_LIMITS } from '#dist/shared/properties/ai/aiLimits.js';
 import { toChatId, toPermissionRequestId, toTurnId, type ChatEvent } from '#dist/shared/properties/ai/chatModel.js';
 import { parseAiEventsPush } from '#dist/shared/ipc/aiChat.js';
+import { escapeRegExp } from '../../../helpers/codeLiteral.js';
 
 const FAKE_ADAPTER = path.resolve('test/fixtures/ai/fakeAdapter.mjs');
 
@@ -222,7 +223,7 @@ test('the shipped lockfiles are the pinned ones', () => {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), spec.lockSha256, spec.agent);
     const lock: unknown = JSON.parse(bytes.toString('utf8'));
     assert.ok(typeof lock === 'object' && lock !== null && 'packages' in lock);
-    assert.match(JSON.stringify(lock), new RegExp(`${spec.packageName}/-/[a-z-]+-${spec.version.replace(/\./g, '\\.')}\\.tgz`));
+    assert.match(JSON.stringify(lock), new RegExp(`${escapeRegExp(spec.packageName)}/-/[a-z-]+-${escapeRegExp(spec.version)}\\.tgz`));
   }
 });
 

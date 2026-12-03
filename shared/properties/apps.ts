@@ -14,6 +14,7 @@ import { parseAppPermissionDeclarations, type AppPermissionDeclaration } from '.
 import { parseSecretsAllowlist, type AppSecretAllowance } from './appSecrets';
 import { parseAppAuthProviders, parseAppNetwork, type AppAuthProvider, type AppNetworkHost } from './appAuth';
 import { assert } from '../core/assert';
+import { errorMessage } from '../core/errorText';
 import { record, text } from '../core/boundary';
 import { toArray } from '../core/record';
 import { parseGitHubLogin } from './projectRoles';
@@ -1221,10 +1222,13 @@ export function parseUpdateOutcomes(input: unknown): readonly AppUpdateOutcome[]
   return items.map(parseAppUpdateOutcome);
 }
 
+const APP_FAILURE_FALLBACK = 'The app operation failed.';
+
 /** A failure message, cut to the bound the wire allows. */
 export function appsFailureMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  const bounded = (message.trim() || 'The app operation failed.').slice(0, APP_LIMITS.messageCharsMax);
+  // The error's own sentence, never a printed object that could carry a stack to the client.
+  const message = errorMessage(error, APP_FAILURE_FALLBACK);
+  const bounded = (message.trim() || APP_FAILURE_FALLBACK).slice(0, APP_LIMITS.messageCharsMax);
   assert(bounded.length > 0, 'A failure message is never empty');
   return bounded;
 }

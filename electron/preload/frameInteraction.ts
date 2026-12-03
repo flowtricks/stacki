@@ -415,6 +415,13 @@ export function canvasLinkDestination(
   if (destination.protocol === SCRIPT_PROTOCOL) {
     return { kind: 'page' }; // Runs the page's script; it navigates nothing.
   }
+  // A data: or vbscript: link could put a document of the link's own making in the canvas: it does nothing.
+  if (destination.protocol === 'data:') {
+    return { kind: 'none' };
+  }
+  if (destination.protocol === 'vbscript:') {
+    return { kind: 'none' };
+  }
   const web = destination.protocol === 'http:' || destination.protocol === 'https:';
   if (web) {
     const sameFrame = !options.newContext && ['', '_self'].includes(link.target.trim().toLowerCase());

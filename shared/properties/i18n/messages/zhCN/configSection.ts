@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': '代码块',
   'configSection.cluster.dependencies': '依赖项',
   'configSection.cluster.devServer': '开发服务器',
-  'configSection.cluster.elsewhere': '在其他界面设置',
   'configSection.cluster.folders': '文件夹',
   'configSection.cluster.layoutFit': '布局与适配',
   'configSection.cluster.plugins': '插件',

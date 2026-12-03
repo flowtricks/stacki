@@ -9,7 +9,6 @@ import {
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
-import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
 import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
@@ -26,6 +25,7 @@ import { parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
+import { FORMATTING_PAYLOADS } from './formattingChannels';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
 import { parseMergeResolution } from './mergeResolution';
@@ -110,6 +110,7 @@ import { parseStyleMoveJournal, parseStyleMoveTarget } from '../properties/style
 import { parseGitHubLoginQuery } from '../properties/projectRoles';
 import { parseSelectorFileChanges, parseSelectorFileDigests, parseSelectorIds } from '../properties/selectorUsage';
 import { parseCreatePackageManager } from '../properties/packageManager';
+import { parseCreateFormatter } from '../properties/formatting/formatterRegistry';
 import { parseImageFormat, parseImagePath } from './assetConversion';
 import { parseGitHubRepository } from './githubRepository';
 import { parseCommitDiffRequest } from './gitCommitDiff';
@@ -352,6 +353,8 @@ export const IPC_PAYLOADS = {
   ...AGENT_PAYLOADS,
   // The Files panel (shared/ipc/fileExplorer.ts).
   ...FILE_EXPLORER_PAYLOADS,
+  // Code formatting with the project's own formatter (shared/ipc/formatting.ts).
+  ...FORMATTING_PAYLOADS,
   ...DESIGN_SESSION_PAYLOADS, // Design mode (experimental): docs/design-mode/REMOVE.md
   // The code editor's suggestions, hover and squiggles (shared/ipc/codeIntel.ts).
   'codeIntel:request': parseCodeIntelRequest,
@@ -774,15 +777,8 @@ export const IPC_PAYLOADS = {
   'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
   // A font file in the project that is not set up yet, drawn in itself on its row.
   'fonts:fileSample': object({ ...project, request: parseFontFileSampleRequest }),
-  // The Site settings screen (Settings > Site): describe astro.config's settings, preview and make a change, undo
-  // it, and the {} view's source.
-  'site:read': object({ ...project }),
-  'site:preview': object({ ...project, request: parseSiteChangeRequest }),
-  'site:change': object({ ...project, request: parseSiteChangeRequest }),
-  'site:revert': object({ ...project, request: parseSiteRevertRequest }),
-  'site:readSource': object({ ...project }),
-  'site:saveSource': object({ ...project, request: parseSiteSaveRequest }),
-  // The Redirects screen (Settings > Redirects): the same six, for the list in _redirects or astro.config.
+  // The Redirects screen (Settings > Redirects): describe the list in _redirects or astro.config, preview and make a
+  // change, undo it, and the {} view's source.
   'redirects:read': object({ ...project }),
   'redirects:preview': object({ ...project, request: parseRedirectsChangeRequest }),
   'redirects:change': object({ ...project, request: parseRedirectsChangeRequest }),
@@ -891,12 +887,14 @@ export const IPC_PAYLOADS = {
     git: maybeFlag,
     ai: maybeFlag,
     packageManager: optional(parseCreatePackageManager),
+    formatter: optional(parseCreateFormatter),
   }),
   'project:createStarter': object({
     starter: optional(text),
     parentPath: pathText,
     name: text,
     packageManager: optional(parseCreatePackageManager),
+    formatter: optional(parseCreateFormatter),
   }),
   'project:injectedRoutes': object({ ...project }),
   // The Welcome screen's "Open from folder" and the Astro copy of a plain website (shared/ipc/astroCopy.ts).

@@ -1,70 +1,9 @@
-/* Settings as calm, plain lists (SettingsGroup, SettingsRow). Groups are set apart by whitespace and a quiet
-   small-caps heading with one icon; rows are plain text, set apart by spacing and a hover fill. Never a card, a
-   border or a divider. One layout: in a narrow group the label sits over a full-width control (a switch sits beside
-   its label); from 560px the label and the control are two aligned columns, the control column a fixed width. All
-   sides are logical (inline-start/end), so the lists mirror in right-to-left languages. */
+/* Settings as calm, plain lists (SettingsRow). Rows are plain text, set apart by spacing and a hover fill. Never a
+   card, a border or a divider. One layout at every width, the Props panel's: the label (and its "?") over a
+   full-width control; a switch sits beside its label on one line. All sides are logical (inline-start/end), so the
+   lists mirror in right-to-left languages. */
 
-.settings-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.settings-group-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-}
-.settings-group-heading {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-}
-.settings-group-heading,
-.settings-group-fold {
-  gap: 6px;
-  color: var(--text-dim);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.settings-group-fold {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-width: 0;
-  min-height: 24px;
-  padding-block: 2px;
-  padding-inline: 4px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  text-align: start;
-}
-.settings-group-fold:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-.settings-group-fold:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 1px;
-}
-.settings-group-heading > .settings-group-icon {
-  margin-inline-start: 4px;
-}
-.settings-group-icon {
-  display: flex;
-  flex: 0 0 auto;
-  color: var(--text-faint);
-}
-.settings-group-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+/* How many settings a fold holds that the config decides (Config's "More options"). */
 .settings-group-count {
   padding: 0 5px;
   border-radius: 999px;
@@ -72,31 +11,6 @@
   color: var(--text-dim);
   font-size: 10px;
   letter-spacing: 0;
-}
-.settings-group-chevron {
-  display: flex;
-  margin-inline-start: auto;
-  color: var(--text-faint);
-}
-.settings-group-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  container: settings-group / inline-size;
-}
-.settings-subgroup {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding-block-start: 8px;
-}
-.settings-subgroup-title {
-  padding-inline: 8px;
-  color: var(--text-faint);
-  font-size: 11px;
-  font-weight: 500;
 }
 
 /* The row: label over control in a narrow group; a switch beside its label. */
@@ -162,41 +76,22 @@
 }
 .settings-row[data-control='switch'] .settings-row-head {
   grid-column: 1;
+  /* A long label wraps its own words; the row's small actions stay on its line, beside the switch. */
+  flex-wrap: nowrap;
 }
 .settings-row[data-control='switch'] .settings-row-control {
   grid-row: 1;
   grid-column: 2;
 }
-/* Wide: two aligned columns, the control column one fixed width for every row. */
-@container settings-group (min-width: 560px) {
-  /* The label line starts level with the control's top, so a tall control (a list, a pair of menus) keeps its label
-     beside its first line instead of centring it; the line is the field's height, so a one-line control is level. */
-  .settings-row {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: start;
-  }
-  .settings-row .settings-row-head {
-    min-height: 28px;
-  }
-  .settings-row[data-control='switch'] {
-    align-items: center;
-  }
-  .settings-row .settings-row-head,
-  .settings-row[data-control='switch'] .settings-row-head {
-    grid-column: 1;
-  }
-  .settings-row .settings-row-control,
-  .settings-row[data-control='switch'] .settings-row-control {
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .settings-row .settings-row-below {
-    grid-column: 2;
-  }
+/* The "?" right after the label (src/ui/PropTip.tsx): the label and its tip stay together on one line. */
+.settings-row input::placeholder {
+  color: var(--text-faint);
 }
-/* The label holds its explanation: a resting pointer shows it (useHelpTip). */
-.settings-help-anchor[data-help] {
-  cursor: help;
+.settings-row-tip {
+  display: inline-flex;
+  /* Centred on the label's line; the icon keeps its own 5px gap (PropTip's), as it has beside a prop's name. */
+  vertical-align: middle;
+  line-height: 0;
 }
 .settings-match {
   border-radius: 2px;

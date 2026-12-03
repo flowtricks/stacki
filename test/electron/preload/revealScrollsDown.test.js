@@ -55,6 +55,7 @@ const http = require('http');
 const path = require('path');
 const { spawn } = require('child_process');
 const { repoPath } = require('../../helpers/sources.js');
+const { oneOf, ownValue } = require('../../helpers/allowlist.js');
 
 const failures = [];
 let checked = 0;
@@ -327,16 +328,18 @@ const HOST_HELPERS = `
       return FRAME_PAGE;
     }
     if (name === 'host') {
-      return hostPage(`${url.searchParams.get('canvas') ?? 'frame'}.html`);
+      // Only a declared canvas is echoed into the host page.
+      const canvas = oneOf(['frame', ...Object.keys(PAGES)], url.searchParams.get('canvas') ?? 'frame');
+      return canvas === undefined ? undefined : hostPage(`${canvas}.html`);
     }
-    return PAGES[name];
+    return ownValue(PAGES, name);
   };
 
   const server = http.createServer((request, response) => {
     const url = new URL(request.url || '/', 'http://127.0.0.1');
     const page = pageFor(url);
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(page);
+    response.writeHead(page === undefined ? 404 : 200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(page ?? '');
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();

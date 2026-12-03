@@ -21,6 +21,7 @@
 // default. Disconnecting takes out the spread alone; every attribute stays.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { LIMITS } from '../../shared/core/limits';
 import type { Attr } from '../../shared/page/pageNode';
 import type { AttributeDefault } from './propDeclaration';
@@ -150,7 +151,7 @@ export function withDefaultAttribute(props: Props | undefined, local: string, na
 export function restUsedElsewhere(markup: string, local: string): boolean {
   assert(/^[A-Za-z_$][\w$]*$/.test(local), 'restUsedElsewhere: a rest binding is an identifier');
   assert(markup.length <= LIMITS.sourceBytesMax, 'restUsedElsewhere: the markup is bounded');
-  const word = new RegExp(`(?<![\\w$])${local.replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
+  const word = new RegExp(`(?<![\\w$])${escapeRegExp(local)}(?![\\w$])`, 'g');
   let count = 0;
   for (const match of markup.matchAll(word)) {
     assert(match.index <= markup.length, 'restUsedElsewhere: a match is in the markup');

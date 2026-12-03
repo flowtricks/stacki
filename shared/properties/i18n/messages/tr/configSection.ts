@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'Kod blokları',
   'configSection.cluster.dependencies': 'Bağımlılıklar',
   'configSection.cluster.devServer': 'Geliştirme sunucusu',
-  'configSection.cluster.elsewhere': 'Diğer ekranlarda ayarlanır',
   'configSection.cluster.folders': 'Klasörler',
   'configSection.cluster.layoutFit': 'Yerleşim ve sığdırma',
   'configSection.cluster.plugins': 'Eklentiler',

@@ -223,6 +223,13 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Membuka {name} di pengaturan Frontmatter milik {file}.',
   'props.dataHome.tip.remote':
     'Membuka koleksi {collection} di panel CMS. Barisnya berasal dari web, jadi tabel di sana hanya-baca, dengan Segarkan. Dibaca di {file}.',
+  'props.dataPicker.accepts.boolean': 'Kolom ini menerima nyala atau mati',
+  'props.dataPicker.accepts.image': 'Kolom ini menerima gambar',
+  'props.dataPicker.accepts.list': 'Kolom ini menerima daftar',
+  'props.dataPicker.accepts.media': 'Kolom ini menerima teks atau gambar',
+  'props.dataPicker.accepts.number': 'Kolom ini menerima angka',
+  'props.dataPicker.accepts.object': 'Kolom ini menerima sekelompok kolom',
+  'props.dataPicker.accepts.text': 'Kolom ini menerima teks',
   'props.dataPicker.contentCollection': 'Koleksi konten',
   'props.dataPicker.editPropSettings': 'Edit pengaturan {name}',
   'props.dataPicker.editSettings': 'Edit pengaturan',
@@ -521,6 +528,11 @@ export const messages = {
   'props.loop.when': 'Ketika',
   'props.map.code': 'Kode',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Item kosong dilewati',
+  'props.map.tail.join': 'Digabung dengan {separator}',
+  'props.map.tail.joinSpace': 'Digabung dengan spasi',
+  'props.map.tail.tip': 'Kode setelah loop yang bekerja pada item yang dirender. Stacki menyimpannya persis seperti yang ditulis; ubah di kode.',
+  'props.map.then': 'Lalu',
   'props.map.tooLong': 'Kode ini terlalu panjang.',
   'props.map.why.nestedPattern':
     'Perulangan ini membongkar itemnya dengan pola bersarang atau nilai bawaan yang tidak bisa diikuti kontrol. Edit sebagai kode.',

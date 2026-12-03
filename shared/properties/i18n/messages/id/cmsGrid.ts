@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': 'Pendek',
   'cmsGrid.height.tall': 'Tinggi',
   'cmsGrid.height.title': 'Tinggi baris',
-  'cmsGrid.moveDown': 'Pindah ke bawah',
-  'cmsGrid.moveUp': 'Pindah ke atas',
   'cmsGrid.remove': 'Hapus',
   'cmsGrid.sort.add': 'Tambah pengurutan',
   'cmsGrid.sort.checkDown': 'Aktif dulu',
