@@ -12,10 +12,7 @@ export type ConfigRedirect =
   | { readonly kind: 'plain'; readonly from: string; readonly to: string; readonly status: number | undefined; readonly form: 'text' | 'object' }
   | { readonly kind: 'code'; readonly from: string | undefined };
 
-export type ConfigRedirects =
-  | { readonly kind: 'unset' }
-  | { readonly kind: 'code' }
-  | { readonly kind: 'object'; readonly entries: readonly ConfigRedirect[]; readonly truncated: boolean };
+export type ConfigRedirects = { readonly kind: 'unset' } | { readonly kind: 'code' } | { readonly kind: 'object'; readonly entries: readonly ConfigRedirect[] };
 
 function isRecord(value: Literal | undefined): value is { readonly [key: string]: Literal } {
   return typeof value === 'object' && !Array.isArray(value);
@@ -55,8 +52,7 @@ export function readConfigRedirects(tree: ConfigTree | undefined): ConfigRedirec
   if (object === undefined || !ts.isObjectLiteralExpression(object) || hasSpread(object)) {
     return { kind: 'code' };
   }
-  const properties = object.properties.slice(0, REDIRECT_LIMITS.rulesMax);
-  const entries = properties.map(entryOf);
+  const entries = object.properties.map(entryOf);
   // A key written twice: Astro sees only the last one, so the earlier one is not what it does.
   const seen = new Set<string>();
   const effective = [...entries]
@@ -72,7 +68,7 @@ export function readConfigRedirects(tree: ConfigTree | undefined): ConfigRedirec
     })
     .reverse();
   assert(effective.length === entries.length, 'Every entry keeps its place');
-  return { kind: 'object', entries: effective, truncated: object.properties.length > properties.length };
+  return { kind: 'object', entries: effective };
 }
 
 /** An entry's value in the shape it was written in: a plain string for a 301 unless it was an object. */

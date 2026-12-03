@@ -14,8 +14,6 @@ export const messages = {
   'redirects.block.configUnreadableHelp': 'astro.config dosyanız çok büyük ya da hatalı, bu yüzden Stacki onu değiştirmez. Önce kod olarak düzeltin.',
   'redirects.block.fileUnreadable': '_redirects okunamıyor',
   'redirects.block.fileUnreadableHelp': '{file} çok büyük ya da düz metin değil, bu yüzden Stacki onu değiştirmez.',
-  'redirects.block.tooMany': 'Burada düzenlemek için çok fazla',
-  'redirects.block.tooManyHelp': 'Bu liste, Stacki’nin güvenle düzenleyebileceğinden uzun. {file} dosyasını kod olarak düzenleyin.',
   'redirects.dialog.cancel': 'İptal',
   'redirects.dialog.choosePage': 'Bir sayfa seçin',
   'redirects.dialog.close': 'Kapat',

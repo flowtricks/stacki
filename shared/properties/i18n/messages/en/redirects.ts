@@ -14,8 +14,6 @@ export const messages = {
   'redirects.block.configUnreadableHelp': 'Your astro.config is too large or has an error, so Stacki won’t change it. Fix it as code first.',
   'redirects.block.fileUnreadable': 'Can’t read _redirects',
   'redirects.block.fileUnreadableHelp': '{file} is too large or isn’t plain text, so Stacki won’t change it.',
-  'redirects.block.tooMany': 'Too many to edit here',
-  'redirects.block.tooManyHelp': 'This list is longer than Stacki edits safely. Edit {file} as code.',
   'redirects.dialog.cancel': 'Cancel',
   'redirects.dialog.choosePage': 'Choose a page',
   'redirects.dialog.close': 'Close',

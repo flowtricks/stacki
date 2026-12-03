@@ -85,7 +85,6 @@ const BLOCK_KEYS: Readonly<Record<RedirectTargetBlock, { readonly label: Message
   'config-unreadable': { label: 'redirects.block.configUnreadable', help: 'redirects.block.configUnreadableHelp' },
   'config-code': { label: 'redirects.block.configCode', help: 'redirects.block.configCodeHelp' },
   'file-unreadable': { label: 'redirects.block.fileUnreadable', help: 'redirects.block.fileUnreadableHelp' },
-  'too-many': { label: 'redirects.block.tooMany', help: 'redirects.block.tooManyHelp' },
 };
 
 /** The one line saying where the list is kept, and its tip. */

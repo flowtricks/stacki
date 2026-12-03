@@ -10,7 +10,6 @@ import test from 'node:test';
 import { editedRedirects, isPlainRule, parseRedirectsFile, parseRuleLine, ruleText } from '#dist/shared/properties/redirects/redirectsFile.js';
 import { htaccessRules, netlifyRules, vercelRules } from '#dist/shared/properties/redirects/hostRules.js';
 import { newAddress, oldAddress, redirectStatus } from '#dist/shared/properties/redirects/redirectValues.js';
-import { REDIRECT_LIMITS } from '#dist/shared/properties/redirects/redirectLimits.js';
 import { parseRedirectsChangeRequest } from '#dist/shared/properties/redirects/redirectsContract.js';
 
 const AWKWARD = [
@@ -74,13 +73,10 @@ test('a long file is read whole: no count cuts it short', () => {
   // Never cut to a count (AGENTS.md): 4,100 rules are all listed.
   const long = Array.from({ length: 4100 }, (_, index) => `/a${index} /b${index} 301`).join('\n');
   const file = parseRedirectsFile(long);
-  assert.equal(file.truncated, false);
   assert.equal(file.lines.length, 4100);
-  // Even a file of nothing but line breaks, as large as a file may be, is read whole.
-  const blank = parseRedirectsFile('\n'.repeat(REDIRECT_LIMITS.fileCharsMax));
-  assert.equal(blank.truncated, false);
-  assert.equal(blank.lines.length, REDIRECT_LIMITS.fileCharsMax);
-  assert.ok(REDIRECT_LIMITS.linesMax > REDIRECT_LIMITS.fileCharsMax, 'no readable file has more lines than are read');
+  // Nor to a size: 3 MB of line breaks is every line.
+  const blank = parseRedirectsFile('\n'.repeat(3_000_000));
+  assert.equal(blank.lines.length, 3_000_000);
 });
 
 test('typed addresses are checked: one line, no spaces or quotes, the right start', () => {
@@ -122,7 +118,7 @@ test('edit requests are parsed whole and refused for every bad shape', () => {
     { revision, edit: { kind: 'rename', id: 0 } },
     { revision, edit: { kind: 'remove', id: -1 } },
     { revision, edit: { kind: 'remove', id: 1.5 } },
-    { revision, edit: { kind: 'remove', id: 600_000 } },
+    { revision, edit: { kind: 'remove', id: 2 ** 53 } },
     { revision, edit: { kind: 'add-many', rules: [] } },
     { revision, edit: { kind: 'move', id: 0, before: -1 } },
     { revision, edit: { kind: 'update', id: 0, rule: { from: '/a', to: '/b', status: 418 } } },

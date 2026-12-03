@@ -151,6 +151,10 @@
 .redirects-row:focus-within {
   background: var(--bg-hover);
 }
+/* What a long list does not draw keeps its height, so the scroll bar is the whole list's (useVirtualRows.ts). */
+.redirects-spacer {
+  flex: 0 0 auto;
+}
 .redirects-row.is-dragging {
   opacity: 0.5;
 }

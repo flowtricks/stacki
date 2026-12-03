@@ -3,8 +3,7 @@
 // tool's export writes them. A header row ("from,to,status") and comments are passed over. Read kindly: a missing
 // leading slash is added and a full address on any domain keeps only its path, each said on the row; a type may be
 // written as 301/308 or "permanent", 302/307 or "temporary". A line that cannot be read, repeats an old address or
-// would replace one already in the list is kept out, with why. Bounded by size only: `importCharsMax`
-// characters, which the paste field enforces; every line within it is read (never cut to a count).
+// would replace one already in the list is kept out, with why. Never cut: every pasted line is read, in one pass.
 import { assert } from '../../core/assert';
 import { comparable } from './redirectMatch';
 import { REDIRECT_LIMITS } from './redirectLimits';
@@ -64,7 +63,7 @@ function fromOf(cell: string): { readonly from: string; readonly note: ImportNot
   return { from: cell, note: undefined };
 }
 
-function parsed<T>(parse: (input: unknown) => T, input: string): T | undefined {
+function parsed<T>(input: string, parse: (input: unknown) => T): T | undefined {
   try {
     return parse(input);
   } catch {
@@ -79,12 +78,12 @@ function rowOf(line: number, text: string, taken: ReadonlySet<string>, seen: Rea
   }
   const [fromCell = '', toCell = '', statusCell] = cells;
   const { from: fromText, note } = fromOf(fromCell);
-  const from = parsed(oldAddress, fromText);
+  const from = parsed(fromText, oldAddress);
   if (from === undefined) {
     return { kind: 'skip', line, text, reason: 'from' };
   }
   // A bare word gains its slash; anything that names a scheme is read as written, so `ftp://` is refused, not made a path.
-  const to = parsed(newAddress, toCell.startsWith('/') || toCell.includes('://') ? toCell : `/${toCell}`);
+  const to = parsed(toCell.startsWith('/') || toCell.includes('://') ? toCell : `/${toCell}`, newAddress);
   if (to === undefined) {
     return { kind: 'skip', line, text, reason: 'to' };
   }
@@ -104,8 +103,7 @@ function rowOf(line: number, text: string, taken: ReadonlySet<string>, seen: Rea
 
 /** Each line of a pasted list as a redirect to add or a line kept out, in order; `existing` are the list's old addresses. */
 export function readImport(text: string, existing: readonly string[]): readonly ImportRow[] {
-  assert(existing.length <= REDIRECT_LIMITS.rulesMax, 'The list beside an import is bounded');
-  const bounded = text.slice(0, REDIRECT_LIMITS.importCharsMax);
+  const bounded = text;
   const taken = new Set(existing.map(comparable));
   const seen = new Set<string>();
   const rows: ImportRow[] = [];
@@ -128,6 +126,6 @@ export function readImport(text: string, existing: readonly string[]): readonly 
     }
     rows.push(row);
   }
-  assert(accepted <= REDIRECT_LIMITS.importRowsMax, 'An import adds at most its bound');
+  assert(accepted <= rows.length, 'Every accepted line is a row');
   return rows;
 }

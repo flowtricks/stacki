@@ -16,7 +16,6 @@ import {
 } from '../../../shared/properties/redirects/redirectsFile';
 import { readConfigTree } from '../astroConfig/configAst';
 import { readConfigRedirects, redirectValue, setConfigRedirect, type ConfigRedirect } from '../astroConfig/configRedirects';
-import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectsSource } from './redirectsState';
 
 type Planned = Result<string, RedirectError>;
@@ -69,7 +68,6 @@ function fileEdit(parsed: RedirectsFile, edit: SingleEdit): Result<FileEdit, Red
 export function plannedFile(text: string | undefined, edit: SingleEdit): Planned {
   const before = text ?? '';
   const parsed = parseRedirectsFile(before);
-  assert(!parsed.truncated, 'Only a file read whole is edited');
   const change = fileEdit(parsed, edit);
   if (!change.ok) {
     return change;
@@ -201,7 +199,6 @@ export function plannedEdit(source: RedirectsSource, edit: RedirectEdit): Planne
     return plannedSingle(source, source.text, edit);
   }
   assert(edit.rules.length > 0, 'A pasted list adds at least one rule');
-  assert(edit.rules.length <= REDIRECT_LIMITS.importRowsMax, 'A pasted list is bounded');
   let text = source.text;
   for (const rule of edit.rules) {
     const next = plannedSingle(source, text, { kind: 'add', rule });

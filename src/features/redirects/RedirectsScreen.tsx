@@ -8,7 +8,8 @@
 // with the app's blue insertion line; astro.config's order decides nothing, so its rows do not drag. Rules other
 // files hold are listed below, read-only. This screen is the one home of Astro's `redirects` option; Astro's other
 // redirect option (building redirect pages) is one menu row away, in Config.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
 import type { RedirectEdit, RedirectsState, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 import { isNewAddress, isOldAddress } from '../../../shared/properties/redirects/redirectValues';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -38,9 +39,11 @@ import { RedirectRow, type AddressField } from './RedirectRow';
 import { REDIRECT_ERROR_KEYS, targetText } from './redirectsText';
 import { TestDialog } from './TestDialog';
 import { useRedirects, type RedirectsScreen as Screen } from './useRedirects';
+import { ROW_HEIGHT_PX, useVirtualRows } from './useVirtualRows';
 import './redirects.css';
 
 const RedirectsIcon = centralIcon(centralArrowRight);
+const NO_PROBLEMS: readonly RedirectProblem[] = [];
 
 type Window =
   | { readonly kind: 'none' }
@@ -159,6 +162,21 @@ function ReadyScreen({
   const showCode = code.on && codeView;
   const filtering = query.trim().length > 0;
   const shown = useMemo(() => state.rules.flatMap((rule, index) => (matches(rule, query) ? [{ rule, index }] : [])), [state.rules, query]);
+  // Each rule's problems, found in one pass: a row looks its own up instead of scanning the whole list.
+  const problemsOf = useMemo(() => {
+    const byRule = new Map<number, RedirectProblem[]>();
+    for (const problem of state.problems) {
+      const found = byRule.get(problem.index);
+      if (found === undefined) {
+        byRule.set(problem.index, [problem]);
+      } else {
+        found.push(problem);
+      }
+    }
+    return byRule;
+  }, [state.problems]);
+  const listRef = useRef<HTMLOListElement>(null);
+  const drawn = useVirtualRows(shown.length, listRef);
   // Order decides which rule wins only in `_redirects`; Astro sorts its own routes.
   const orderMatters = state.target.kind === 'file' && editable && state.rules.length > 1;
   const write = (edit: RedirectEdit, message: string): Promise<boolean> => screen.write(edit, message);
@@ -279,9 +297,10 @@ function ReadyScreen({
               {translate('redirects.noMatch')}
             </div>
           ) : (
-            <ol className="redirects-list" data-list="mine" aria-label={translate('redirects.title')}>
-              {shown.map(({ rule, index }) => {
-                const problems = state.problems.filter((problem) => problem.index === index);
+            <ol ref={listRef} className="redirects-list" data-list="mine" data-rows={shown.length} aria-label={translate('redirects.title')}>
+              {drawn.start > 0 && <li className="redirects-spacer" aria-hidden="true" style={{ height: drawn.start * ROW_HEIGHT_PX }} />}
+              {shown.slice(drawn.start, drawn.end).map(({ rule, index }) => {
+                const problems = problemsOf.get(index) ?? NO_PROBLEMS;
                 return (
                   <RedirectRow
                     key={rule.id}
@@ -312,6 +331,9 @@ function ReadyScreen({
                   />
                 );
               })}
+              {drawn.end < shown.length && (
+                <li className="redirects-spacer" aria-hidden="true" style={{ height: (shown.length - drawn.end) * ROW_HEIGHT_PX }} />
+              )}
             </ol>
           )}
           <div className="redirects-footer">

@@ -2,9 +2,8 @@
 // back to itself), chains (a redirect that lands on another redirect), the same old address twice, an old
 // address that hides a real page, a new address with no page behind it, and old addresses whose ending slash
 // or capital letters may stop them matching. Each problem names the rule it is about; the screen shows it as a
-// short tag with the explanation in a tip. Bounded: a chain is followed at most `chainStepsMax` steps.
+// short tag with the explanation in a tip. Every rule is followed once, so a list of any length is checked in one pass.
 import { assert } from '../../core/assert';
-import { REDIRECT_LIMITS } from './redirectLimits';
 import { comparable, matchAddress } from './redirectMatch';
 
 export { comparable } from './redirectMatch';
@@ -44,42 +43,50 @@ function internal(address: string): boolean {
   return address.startsWith('/') && !address.startsWith('//');
 }
 
-// Where following `start` leads: 'loop' when it comes back to an address already passed.
-function follow(start: number, targets: ReadonlyMap<string, number>, rules: readonly CheckedRule[]): 'loop' | 'ends' {
-  const passed = new Set<string>();
-  let current = rules[start];
-  for (let step = 0; step < REDIRECT_LIMITS.chainStepsMax && current !== undefined; step += 1) {
-    const from = comparable(current.from);
-    if (passed.has(from)) {
-      return 'loop';
-    }
-    passed.add(from);
-    const next = internal(current.to) ? targets.get(comparable(current.to)) : undefined;
-    if (next === undefined) {
-      return 'ends';
-    }
-    current = rules[next];
-  }
-  // A chain longer than the bound is reported as a loop: it is never what anyone meant.
-  return current === undefined ? 'ends' : 'loop';
-}
+/** Where following a rule leads: round in a loop, or to the new address of the last redirect on the way. */
+type Walk = { readonly kind: 'loop' } | { readonly kind: 'ends'; readonly end: string };
 
-// Where a chain that starts at `address` finally lands: the new address of its last redirect. Called only for a chain
-// `follow` found to end, so it stops within the same bound.
-function chainEnd(address: string, targets: ReadonlyMap<string, number>, rules: readonly CheckedRule[]): string {
-  let current = address;
-  for (let step = 0; step < REDIRECT_LIMITS.chainStepsMax; step += 1) {
-    const next = targets.get(comparable(current));
-    const rule = next === undefined ? undefined : rules[next];
-    if (rule === undefined) {
-      return current;
+// Every rule's walk, in one pass over the list: each rule is followed once, and a walk that reaches a rule already
+// worked out takes its answer, so a 40,000-rule list (or one long chain) costs one visit a rule, never a walk a rule.
+// Iterative, with a path as long as the list at most: a walk that meets a rule still on its own path has looped.
+function walks(rules: readonly CheckedRule[], targets: ReadonlyMap<string, number>): readonly Walk[] {
+  const done: (Walk | undefined)[] = rules.map(() => undefined);
+  const onPath = new Set<number>();
+  const nextOf = (index: number): number | undefined => {
+    const to = rules[index]?.to ?? '';
+    return internal(to) ? targets.get(comparable(to)) : undefined;
+  };
+  for (const [first] of rules.entries()) {
+    const path: number[] = [];
+    let current: number | undefined = first;
+    let found: Walk | undefined;
+    while (current !== undefined && found === undefined) {
+      const known: Walk | undefined = done[current];
+      if (known !== undefined) {
+        found = known;
+      } else if (onPath.has(current)) {
+        found = { kind: 'loop' };
+      } else {
+        onPath.add(current);
+        path.push(current);
+        assert(path.length <= rules.length, 'A walk visits each rule at most once');
+        current = nextOf(current);
+      }
     }
-    if (!internal(rule.to)) {
-      return rule.to;
+    // The last rule on the path is the one that leaves the list (or reaches an answer); each before it inherits.
+    // Every rule on the path ends where the walk ended (or loops with it).
+    const answer: Walk = found ?? { kind: 'ends', end: rules[path[path.length - 1] ?? first]?.to ?? '' };
+    for (let step = path.length - 1; step >= 0; step -= 1) {
+      const index = path[step];
+      assert(index !== undefined, 'A path step names a rule');
+      done[index] = answer;
+      onPath.delete(index);
     }
-    current = rule.to;
   }
-  return current;
+  return done.map((walk) => {
+    assert(walk !== undefined, 'Every rule was walked');
+    return walk;
+  });
 }
 
 function madeByRoute(address: string, routes: readonly string[]): boolean {
@@ -87,7 +94,6 @@ function madeByRoute(address: string, routes: readonly string[]): boolean {
 }
 
 export function checkRedirects(rules: readonly CheckedRule[], context: RedirectContext): readonly RedirectProblem[] {
-  assert(rules.length <= REDIRECT_LIMITS.rulesMax, 'A checked list is bounded');
   const problems: RedirectProblem[] = [];
   // The rule that decides each old address, by the host's own order.
   const targets = new Map<string, number>();
@@ -104,16 +110,16 @@ export function checkRedirects(rules: readonly CheckedRule[], context: RedirectC
     }
   }
   const pages = new Set(context.pages.map(comparable));
+  const walked = walks(rules, targets);
   for (const [index, rule] of rules.entries()) {
-    if (problems.length >= REDIRECT_LIMITS.problemsMax) {
-      break;
-    }
     const from = comparable(rule.from);
     const to = internal(rule.to) ? comparable(rule.to) : undefined;
-    if (follow(index, targets, rules) === 'loop') {
+    const walk = walked[index];
+    assert(walk !== undefined, 'Every rule was walked');
+    if (walk.kind === 'loop') {
       problems.push({ index, code: 'loop', detail: rule.to });
     } else if (to !== undefined && targets.has(to)) {
-      problems.push({ index, code: 'chain', detail: chainEnd(to, targets, rules) });
+      problems.push({ index, code: 'chain', detail: walk.end });
     }
     if (pages.has(from)) {
       problems.push({ index, code: 'page-hidden', detail: rule.from });
@@ -133,5 +139,5 @@ export function checkRedirects(rules: readonly CheckedRule[], context: RedirectC
       problems.push({ index, code: 'case', detail: rule.from.toLowerCase() });
     }
   }
-  return problems.slice(0, REDIRECT_LIMITS.problemsMax);
+  return problems;
 }

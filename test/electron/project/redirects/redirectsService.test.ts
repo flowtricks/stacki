@@ -274,3 +274,37 @@ test('the screen is told the site’s ending slash and its pattern pages', (cont
   assert.equal(state.trailingSlash, 'always');
   assert.deepEqual(state.routes, ['/blog/[slug]/']);
 });
+
+test('a 2 MB, 40,000-line _redirects is read whole, searched and edited one line, with nothing cut', (context) => {
+  // Never capped (AGENTS.md): every line is listed, the file is edited in place, and every other byte stays.
+  const lines = Array.from({ length: 40_000 }, (_, index) => `/archive/2019/posts/old-article-number-${index}  /blog/article-number-${index}  301`);
+  const file = `${lines.join('\n')}\n`;
+  assert.ok(file.length > 2_000_000, `the file is over 2 MB (${file.length})`);
+  const root = project({ 'public/_redirects': file });
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  // Desktop reads a person's list whole (siteSettingsHandlers.ts); the same port, on plain files.
+  const service = new RedirectsService({ port: (projectRoot: string) => plainTextPort(projectRoot, { reads: 'whole' }) });
+  const started = performance.now();
+  const state = read(service, root);
+  const readMs = performance.now() - started;
+  assert.deepEqual(state.target, { kind: 'file', file: 'public/_redirects', host: 'existing' });
+  assert.equal(state.rules.length, 40_000, 'every line is a rule');
+  // The screen's search, over the whole list.
+  const found = state.rules.filter((rule) => rule.from.includes('number-39999') || rule.to.includes('number-39999'));
+  assert.deepEqual(
+    found.map((rule) => rule.id),
+    [39_999],
+  );
+  const changed = edit(service, root, {
+    kind: 'update',
+    id: 20_000,
+    rule: { from: '/archive/2019/posts/old-article-number-20000', to: '/blog/renamed', status: 302 },
+  });
+  assert.ok(changed.ok, JSON.stringify(changed));
+  assert.equal(changed.value.state.rules.length, 40_000);
+  const after = fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8');
+  assert.equal(after, file.replace(lines[20_000] ?? '', '/archive/2019/posts/old-article-number-20000  /blog/renamed  302'), 'one line changed');
+  assert.ok(service.revert(root, { token: changed.value.undo ?? '', direction: 'undo' }, ALL).ok);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'), file);
+  console.log(`  40,000 rules read and checked in ${Math.round(readMs)} ms`);
+});

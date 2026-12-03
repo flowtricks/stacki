@@ -48,9 +48,11 @@ add window runs the same checks on the typed redirect, plus a missing leading `/
 Each add, change, remove, paste (`add-many`, every rule or none) or move (`_redirects` only) is written at once as
 one step, only while the file holds what was read, and read back: each rule must read as asked and every other rule
 as it did. The toast after it has Undo, which runs the app's own history step. The first rule creates
-`public/_redirects`; its undo removes the file only while it holds what was written. Bounds: 512 KiB a file and
-2,048 characters an address; no count of rules or lines is a bound (the counts follow from the file size), so a list
-is never cut short.
+`public/_redirects`; its undo removes the file only while it holds what was written. Nothing caps a person's list: `_redirects` and
+the hosting files beside it are read whole, however large, in one pass; every check walks each rule once and every
+loop is bounded by the list itself; the screen draws only the rows in view once a list passes 300 (a 2 MB,
+40,000-line file reads and checks in about 0.2 s, `redirectsService.test.ts`). A typed address is refused past 2,048
+characters, the most a host serves. astro.config is read by the shared site model, which keeps its own size bound.
 
 ## Renamed and deleted pages
 

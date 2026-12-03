@@ -51,7 +51,8 @@ page is the design audit of 2026-12-03 and what changed.
 - **Astro redirect options** (⋯ menu) opens Config at Build, where `build.redirects` lives.
 - **Chips** only when something needs a look: "Forwarding pages" (only once there are redirects), "Look only".
 - **Empty state:** one card, icon, "No redirects yet", one sentence, one blue "Add redirect".
-- **No caps:** a list is never cut to a count; the only bound is a file's size (512 KiB).
+- **No caps:** a list is never cut, by count or size; it is read in one pass, checked one visit a rule, and past 300
+  rows drawn a window at a time (`useVirtualRows.ts`), so a 40,000-line `_redirects` opens, scrolls and searches at once.
 
 ## Shared changes
 
