@@ -229,6 +229,21 @@ async function waitFor(read, what, timeoutMs = WAIT_MS) {
     );
     await shot('02-panel-expanded.png');
 
+    // Another rail tab gets its own layout: the CMS list in the left panel, and no Assets cover over the editor. The
+    // expansion is the Assets panel's, so opening Assets again finds it filling the editor.
+    await window.locator('[data-rail-id="cms"]').click();
+    await window.locator('.panel.left').waitFor({ timeout: WAIT_MS });
+    results.otherTab = await window.evaluate(() => ({
+      cover: document.querySelectorAll('.expanded-panel-cover').length,
+      leftAssets: document.querySelector('.panel.left .asset-scope') !== null,
+    }));
+    check('the CMS tab leaves no Assets cover', results.otherTab.cover === 0, JSON.stringify(results.otherTab));
+    check('the left panel shows the CMS, not Assets', results.otherTab.leftAssets === false);
+    await shot('02b-cms-after-expanded-assets.png');
+    await window.locator('[data-rail-id="assets"]').click();
+    await window.locator('.expanded-panel-cover').waitFor({ timeout: WAIT_MS });
+    check('Assets returns expanded', (await window.locator('.panel.left').count()) === 0);
+
     // Escape returns it, at the width the left panel had.
     await window.locator('.expanded-panel-cover .asset-tile').first().focus();
     await window.keyboard.press('Escape');

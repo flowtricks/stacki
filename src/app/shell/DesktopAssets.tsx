@@ -3,25 +3,45 @@
 // width: more columns and larger thumbnails. The way back is the same icon ("Return to the side panel"),
 // Escape, or the rail's Assets button.
 //
-// Expanding closes the left panel, so the cover is as wide as the editor gets; returning reopens the left panel on
-// Assets at the width it had, which the left panel keeps (ResizablePanel). Whether Assets fills the editor is
-// remembered per project (src/lib/panelExpansion.ts), so a project reopens the way it was left. One place at a
-// time: while it covers the editor the left panel never also draws it, so two panels never answer the same keys.
-import { useEffect } from 'react';
+// Expanded, Assets is still the open panel (the shell's `leftTab` stays "assets"): the left panel steps aside, so the
+// cover is as wide as the editor gets, and returning draws the left panel on Assets at the width it kept
+// (ResizablePanel). The expansion belongs to the panel, so it shows only while Assets is the open panel: opening any
+// other panel (the rail, its shortcut, a link, a collection opened from elsewhere) shows that panel's own layout, and
+// opening Assets again finds it expanded. Whether Assets fills the editor is remembered per project
+// (src/lib/panelExpansion.ts), so a project reopened on Assets shows it the way it was left. One place at a time:
+// while it covers the editor the left panel never also draws it, so two panels never answer the same keys.
 import AssetsPanel from '../../features/assets/AssetsPanel';
+import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { setPanelExpanded, usePanelExpanded } from '../../lib/panelExpansion';
+import { setPanelExpanded, usePanelExpanded, type ExpandablePanel } from '../../lib/panelExpansion';
 import { canPanel } from '../../lib/roleAccess';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import type { ShellView } from '../App';
 import { ExpandedPanelCover } from './ExpandedPanelCover';
 
+/**
+ * The panel that fills the editor: the open panel, when it is expanded and the role has it; otherwise none. The
+ * shell reads it once, and both the left panel (which steps aside) and the cover (which shows) follow the answer, so
+ * a panel the person left expanded can never cover another one.
+ */
+export function useFillingPanel(app: ShellView, activeTab: string | undefined): ExpandablePanel | undefined {
+  const role = useCurrentRole();
+  const assetsExpanded = usePanelExpanded('assets', app.project.path);
+  if (activeTab !== 'assets') {
+    return undefined;
+  }
+  if (assetsExpanded && canPanel(role, 'assets')) {
+    return 'assets';
+  }
+  return undefined;
+}
+
 /** The docked panel, inside the left panel; nothing while it fills the editor. */
 export function AssetsTab({ app }: { readonly app: ShellView }) {
   const projectPath = app.project.path;
   const expanded = usePanelExpanded('assets', projectPath);
-  const { setLeftTab } = app;
   if (expanded) {
+    // The shell does not draw the left panel while Assets fills the editor; this keeps one place even if it did.
     return undefined;
   }
   return (
@@ -34,33 +54,22 @@ export function AssetsTab({ app }: { readonly app: ShellView }) {
       onRecordUndo={app.pushCommand}
       expansion={{
         expanded: false,
-        onToggle: () => {
-          setPanelExpanded('assets', projectPath, { expanded: true });
-          // The left panel gives the panel up and closes, so the canvas area it now covers is as wide as it gets.
-          setLeftTab((tab) => (tab === 'assets' ? undefined : tab));
-        },
+        // Assets stays the open panel; the shell sees it expanded and gives it the editor (useFillingPanel).
+        onToggle: () => setPanelExpanded('assets', projectPath, { expanded: true }),
       }}
     />
   );
 }
 
-/** The panel over the canvas area while it fills the editor; nothing otherwise, or for a role without it. */
-export function AssetsCover({ app }: { readonly app: ShellView }) {
+/** The panel over the canvas area while it fills the editor (`filling`, from useFillingPanel); nothing otherwise. */
+export function AssetsCover({ app, filling }: { readonly app: ShellView; readonly filling: ExpandablePanel | undefined }) {
   const translate = useTranslate();
-  const role = useCurrentRole();
   const projectPath = app.project.path;
-  const expanded = usePanelExpanded('assets', projectPath) && canPanel(role, 'assets');
-  const { leftTab, setLeftTab } = app;
-  // Asking for the Assets panel while it fills the editor (a shortcut, a pick, a reopened project) finds it here:
-  // the left panel closes rather than draw it a second time.
-  useEffect(() => {
-    if (expanded && leftTab === 'assets') {
-      setLeftTab(undefined);
-    }
-  }, [expanded, leftTab, setLeftTab]);
-  if (!expanded) {
+  const { setLeftTab } = app;
+  if (filling !== 'assets') {
     return undefined;
   }
+  assert(app.leftTab === 'assets', 'Assets fills the editor only while it is the open panel');
   const collapse = (): void => {
     setPanelExpanded('assets', projectPath, { expanded: false });
     setLeftTab('assets');
@@ -80,14 +89,23 @@ export function AssetsCover({ app }: { readonly app: ShellView }) {
   );
 }
 
-/** The rail's Assets button while the panel fills the editor: lit, and a press closes it, wherever it shows. */
-export function useAssetsRail(app: ShellView): { readonly expanded: boolean; readonly select: (id: string) => boolean } {
+/**
+ * The rail's Assets button while the panel fills the editor: a press returns it to the side panel rather than closing
+ * it. From any other panel the press opens Assets the ordinary way, and it shows expanded if it was left so.
+ */
+export function useAssetsRail(app: ShellView): { readonly select: (id: string) => boolean } {
   const projectPath = app.project.path;
   const expanded = usePanelExpanded('assets', projectPath);
+  const { leftTab } = app;
   return {
-    expanded,
     select: (id) => {
-      if (id !== 'assets' || !expanded) {
+      if (id !== 'assets') {
+        return false;
+      }
+      if (leftTab !== 'assets') {
+        return false;
+      }
+      if (!expanded) {
         return false;
       }
       setPanelExpanded('assets', projectPath, { expanded: false });

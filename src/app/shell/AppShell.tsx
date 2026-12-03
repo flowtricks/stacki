@@ -50,7 +50,7 @@ import DynamicPicker from '../DynamicPicker';
 import { DesktopInsertSearch } from './DesktopInsertSearch';
 import { usePreviewPrewarm } from '../../features/palette/previewTiles';
 import AssetsPanel from '../../features/assets/AssetsPanel';
-import { AssetsCover, AssetsTab, useAssetsRail } from './DesktopAssets';
+import { AssetsCover, AssetsTab, useAssetsRail, useFillingPanel } from './DesktopAssets';
 import TerminalDock from '../../features/terminal/TerminalDock';
 import { cleanError, cleanErrorKeepingReference } from '../../lib/cleanError';
 import { translateErrorText } from '../../lib/i18n/translateErrorText';
@@ -154,9 +154,10 @@ export function AppShell({ app }: { readonly app: ShellView }) {
   usePasteImportHost(can(role, 'panel:assets') && !role.editorOff.has('images') ? projectPath : undefined);
   const leftTab = app.leftTab !== undefined && canRailTab(role, app.leftTab) ? app.leftTab : undefined;
   const aiButton = useAiRailButton(app);
-  // The Assets panel filling the editor keeps its rail button lit, and that button returns it (DesktopAssets.tsx).
+  // The open panel when it fills the editor (DesktopAssets.tsx): the left panel steps aside and its cover shows. Only
+  // the open panel can, so one left expanded never covers another; its rail button stays lit, and a press docks it.
+  const filling = useFillingPanel(app, leftTab);
   const assetsRail = useAssetsRail(app);
-  const railActive = leftTab === undefined && assetsRail.expanded && canRailTab(role, 'assets') ? 'assets' : leftTab;
   // The component canvas (useDesktopComponentCanvas.ts): the title bar, the Components panel and the right panel read it.
   const componentCanvas = useDesktopComponentCanvas(app);
   // The window's one git session: the title bar's pull button, ⌥⇧G and the Git panel share it (DesktopGitPull.tsx).
@@ -179,7 +180,7 @@ export function AppShell({ app }: { readonly app: ShellView }) {
             <DefaultsCanvasBar canvas={app.defaultsCanvas} />
             <div className="main">
               <LeftRail
-                active={railActive === 'ai' ? undefined : railActive}
+                active={leftTab === 'ai' ? undefined : leftTab}
                 componentOpen={app.componentPropertiesOpen}
                 projectPath={projectPath}
                 onSelect={(id) => {
@@ -194,7 +195,7 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 }}
                 aiButton={aiButton}
               />
-              {leftTab && <LeftPanel app={app} tab={leftTab} />}
+              {leftTab && filling === undefined && <LeftPanel app={app} tab={leftTab} />}
               <div className="center">
                 {/* Each pane is its own boundary, so one that throws names itself and the rest of the window keeps working. */}
                 <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
@@ -203,7 +204,7 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
                   <CanvasCovers app={app} />
                   {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
-                  <AssetsCover app={app} />
+                  <AssetsCover app={app} filling={filling} />
                   {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
                   <AiCover app={app} />
                 </PanelBoundary>
