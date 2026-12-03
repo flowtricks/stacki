@@ -9,6 +9,8 @@ import { bareSpec, packageNameOf, sameFamily, isAssetFile, isComponentFile } fro
 import { takenNames, uniqueBindingName } from '../../../../shared/engine/frontmatterManager/bindingNames';
 import { missingExports, readModuleExports } from '../../../../shared/engine/frontmatterManager/switchChecks';
 import { importGroupOf } from '../../../../shared/engine/frontmatterManager/importGroup';
+import { declarationLines, importedNameOf } from '../../../../shared/engine/declarationLines';
+import type { CodeReveal } from '../../../lib/codeReveal';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
 import { FileTypeIcon } from '../../../ui/ElementIcons';
 import { FileIcon, AstroIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
@@ -31,6 +33,8 @@ const FILES_OPEN_ROWS_MAX = 12;
 /** Rows drawn before "Show N more". */
 const FILE_ROWS_SHOWN_MAX = 100;
 const ASTRO_DOCS_URL = 'https://docs.astro.build/en/reference/modules/';
+/** Modules whose declarations can be read: script files, not JSON, CSS or Markdown. */
+const SCRIPT_MODULE = /\.(m|c)?[jt]sx?$/i;
 
 const GROUP_ORDER: readonly ImportGroup[] = ['code', 'data', 'content', 'style', 'package', 'astro'];
 const GROUP_LABELS: Readonly<Record<ImportGroup, MessageKey>> = {
@@ -211,7 +215,29 @@ export function openAction(host: FrontmatterManagerHost, entry: ManagedImport): 
   if (resolve === undefined || openFile === undefined) {
     return undefined;
   }
-  return { label: 'frontmatter.open.file', run: () => void resolve(entry.spec).then((path) => path !== undefined && openFile(path)) };
+  return { label: 'frontmatter.open.file', run: () => void openAtDeclaration(host, { entry, resolve, openFile }) };
+}
+
+// Opens the module on the declaration the row imports (`{ getServices }` opens content.ts on `getServices`), its
+// lines centred and banded. A module this cannot read, or a name it cannot find there (a barrel's re-export, a
+// namespace import), still opens, at the top: the file is the right one, so nothing more is said.
+export async function openAtDeclaration(
+  host: FrontmatterManagerHost,
+  opening: {
+    readonly entry: ManagedImport;
+    readonly resolve: (spec: string) => Promise<string | undefined>;
+    readonly openFile: (path: string, at?: CodeReveal) => void;
+  },
+): Promise<void> {
+  const { entry, resolve, openFile } = opening;
+  const path = await resolve(entry.spec);
+  if (path === undefined) {
+    return;
+  }
+  const wanted = SCRIPT_MODULE.test(path) ? importedNameOf(entry.bindings) : undefined;
+  const text = wanted === undefined || host.readText === undefined ? undefined : await host.readText(path).catch(() => undefined);
+  const lines = text === undefined || wanted === undefined ? undefined : declarationLines({ text, path }, wanted);
+  openFile(path, lines === undefined ? undefined : { line: lines.line, lineLast: lines.lineLast });
 }
 
 async function fileChoices(

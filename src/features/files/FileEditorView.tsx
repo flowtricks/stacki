@@ -174,6 +174,9 @@ function TextEditor(props: {
   const changes = useFileChanges(projectPath, path, { language, indentation });
   // Read when the editor is made, as CodeEditor reads every extension.
   const extensions = useMemo(() => [codeExtensions ?? [], changes.extension], [codeExtensions, changes]);
+  // Lines asked for by whoever opened the file (an import's declaration): centred and banded once per ask.
+  const editor = useFilesView(projectPath).editor;
+  const reveal = editor?.path === path ? editor.reveal : undefined;
   return (
     <>
       <CodeEditor
@@ -183,6 +186,9 @@ function TextEditor(props: {
         extensions={extensions}
         value={props.draft}
         onChange={props.onEdit}
+        revealLine={reveal?.line}
+        revealLineLast={reveal?.lineLast}
+        revealSerial={reveal?.serial}
       />
       <FileChangePanelPortal bridge={changes} path={path} />
     </>

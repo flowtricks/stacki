@@ -69,6 +69,7 @@ import {
   mapPin as centralMapPin,
   merge as centralMerge,
   more as centralMore,
+  moreVertical as centralMoreVertical,
   number as centralNumber,
   mathScientific as centralMathScientific,
   brackets1 as centralBrackets1,
@@ -457,6 +458,9 @@ export const AllBreakpointsIcon = /* @__PURE__ */ centralIcon(centralDevices);
 
 // Three dots: the row's own menu, shown on hover.
 export const MoreIcon = /* @__PURE__ */ centralIcon(centralMore);
+
+// Three dots stacked: a list row's menu that is always on show (the Frontmatter manager's rows).
+export const MoreVerticalIcon = /* @__PURE__ */ centralIcon(centralMoreVertical);
 
 export const CopyIcon = /* @__PURE__ */ centralIcon(centralCopy);
 

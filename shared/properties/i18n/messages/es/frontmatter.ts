@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Se usa una vez en esta página:', other: 'Se usa {count} veces en esta página:' },
   'frontmatter.delete.withInstances': { one: 'Quitar la importación y su instancia', other: 'Quitar la importación y {count} instancias' },
   'frontmatter.delete.withUses': { one: 'Quitarlo junto con su uso', other: 'Quitarlo junto con sus {count} usos' },
+  'frontmatter.editCode': 'Editar código',
   'frontmatter.editInCode': 'Editar en el código',
+  'frontmatter.goToFile': 'Ir al archivo',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Código',
   'frontmatter.group.content': 'Contenido',
@@ -55,13 +57,12 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'El nombre de un componente empieza con mayúscula, o Astro lee <{name}> como una etiqueta HTML.',
   'frontmatter.problem.usesInCode': '“{name}” se usa dentro del código en la línea {lines}. Quita primero esos usos en el código.',
   'frontmatter.remove': 'Eliminar',
-  'frontmatter.rename': 'Renombrar',
+  'frontmatter.rename': 'Renombrar variable',
   'frontmatter.renameLabel': 'Nuevo nombre para {name}',
   'frontmatter.section.assets': 'Recursos',
   'frontmatter.section.components': 'Componentes',
   'frontmatter.section.files': 'Otros archivos',
   'frontmatter.section.variables': 'Variables', // same
-  'frontmatter.setInCode': 'Definido en el código',
   'frontmatter.setInCodeTip': 'Se calcula al construir la página, así que se edita en el código: {source}',
   'frontmatter.showMore': { one: 'Mostrar 1 más', other: 'Mostrar {count} más' },
   'frontmatter.sideEffect': 'efecto secundario',
@@ -79,7 +80,6 @@ export const messages = {
   'frontmatter.typeOnly': 'tipo',
   'frontmatter.unused': 'No se usa en esta página',
   'frontmatter.usage.instances': { one: '1 instancia', other: '{count} instancias' },
-  'frontmatter.usage.line': 'Línea {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Usado una vez', other: 'Usado {count} veces' },
   'frontmatter.virtualTip': 'Lo proporciona el propio Astro: no hay ningún archivo que cambiar. La documentación indica qué ofrece.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -89,8 +89,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Lebar',
   'fonts.advanced.groupChanged': 'Berbeda dari bawaan Astro',
   'fonts.advanced.groupReset': 'Setel ulang {group} ke bawaan Astro',
-  'fonts.advanced.moveDown': 'Geser {name} ke bawah',
-  'fonts.advanced.moveUp': 'Geser {name} ke atas',
   'fonts.advanced.noFallbacks': 'Tanpa font cadangan',
   'fonts.advanced.optimizedFallbacks': 'Cadangan yang dioptimalkan',
   'fonts.advanced.optimizedFallbacksHelp':

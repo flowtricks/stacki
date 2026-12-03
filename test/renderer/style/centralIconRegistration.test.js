@@ -52,6 +52,8 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['downsize', 'downsize'],
     ['minimize', 'minimize'],
     ['mouseScrollDown', 'mouseScrollDown'],
+    // The Frontmatter manager rows' always-visible menu (ManagedRow.tsx).
+    ['moreVertical', 'moreVertical'],
     ['squarePlaceholder', 'squarePlaceholder'],
     ['brackets1', 'brackets-1'],
     ['openQuote2', 'open-quote-2'],

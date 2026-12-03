@@ -104,8 +104,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'न्यूनतम, अधिकतम से ऊपर है।',
   'componentProps.problem.nameShape': 'title, imageUrl या isVisible जैसा नाम रखें।',
   'componentProps.problem.typeMissing': 'प्रॉपर्टी को एक टाइप दें।',
-  'componentProps.reorder.hint': 'क्रम बदलने के लिए खींचें (या एरो कुंजियाँ इस्तेमाल करें)',
-  'componentProps.reorder.label': '{name} का क्रम बदलें',
   'componentProps.settings.auto': 'ऑटो',
   'componentProps.settings.decimals': 'दशमलव',
   'componentProps.settings.decimalsHint': 'संख्या कितने दशमलव रखती है: 0 पूर्ण संख्या है, अधिकतम {max}।',

@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Es wird einmal auf dieser Seite verwendet:', other: 'Es wird {count}-mal auf dieser Seite verwendet:' },
   'frontmatter.delete.withInstances': { one: 'Import und seine Instanz entfernen', other: 'Import und {count} Instanzen entfernen' },
   'frontmatter.delete.withUses': { one: 'Es samt seiner Verwendung entfernen', other: 'Es samt {count} Verwendungen entfernen' },
+  'frontmatter.editCode': 'Code bearbeiten',
   'frontmatter.editInCode': 'Im Code bearbeiten',
+  'frontmatter.goToFile': 'Zur Datei',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
   'frontmatter.group.content': 'Inhalt',
@@ -55,13 +57,12 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Der Name einer Komponente beginnt mit einem Großbuchstaben, sonst liest Astro <{name}> als HTML-Tag.',
   'frontmatter.problem.usesInCode': '„{name}“ wird in Code in Zeile {lines} verwendet. Entferne diese Verwendungen zuerst im Code.',
   'frontmatter.remove': 'Löschen',
-  'frontmatter.rename': 'Umbenennen',
+  'frontmatter.rename': 'Variable umbenennen',
   'frontmatter.renameLabel': 'Neuer Name für {name}',
   'frontmatter.section.assets': 'Assets', // same
   'frontmatter.section.components': 'Komponenten',
   'frontmatter.section.files': 'Weitere Dateien',
   'frontmatter.section.variables': 'Variablen',
-  'frontmatter.setInCode': 'Im Code gesetzt',
   'frontmatter.setInCodeTip': 'Wird beim Erstellen der Seite berechnet und deshalb im Code bearbeitet: {source}',
   'frontmatter.showMore': { one: '1 weiteres anzeigen', other: '{count} weitere anzeigen' },
   'frontmatter.sideEffect': 'Nebeneffekt',
@@ -79,7 +80,6 @@ export const messages = {
   'frontmatter.typeOnly': 'Typ',
   'frontmatter.unused': 'Auf dieser Seite nicht verwendet',
   'frontmatter.usage.instances': { one: '1 Instanz', other: '{count} Instanzen' },
-  'frontmatter.usage.line': 'Zeile {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Einmal verwendet', other: '{count}-mal verwendet' },
   'frontmatter.virtualTip': 'Von Astro selbst bereitgestellt: Es gibt keine Datei zum Wechseln. Die Dokumentation zeigt, was es bietet.',
 } as const satisfies CatalogOf<MessageKey>;

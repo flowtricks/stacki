@@ -46,18 +46,12 @@
 .fm-row.is-dragging {
   opacity: 0.45;
 }
-/* Where a drop would land, drawn on the row itself as the list editor draws it. */
-.fm-row.drop-before {
-  box-shadow: inset 0 2px 0 0 var(--accent);
-}
-.fm-row.drop-after {
-  box-shadow: inset 0 -2px 0 0 var(--accent);
-}
 .fm-row-tip {
   display: block;
 }
 .fm-row-grip {
   display: flex;
+  inline-size: 12px;
   color: var(--text-faint);
   opacity: 0;
   cursor: grab;
@@ -111,11 +105,11 @@
   font-size: 11.5px;
   block-size: 24px;
 }
-/* The row's `⋯`: a compact square ghost button, the size of the Fonts cards' own (26px), so it never grows the row. The base
-   button rule gives every button a 6px 12px pad and a fill, which made it a wide pill; this restates the rest state, and the
-   hover fill is the row-action one. */
+/* The row's menu, three stacked dots: always shown, so what a row offers is never hidden behind a hover. A compact square
+   ghost button, the size of the Fonts cards' own (26px), so it never grows the row. The base button rule gives every
+   button a 6px 12px pad and a fill, which made it a wide pill; this restates the rest state, and the hover fill is the
+   row-action one. */
 .fm-row .fm-row-menu {
-  opacity: 0;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
@@ -132,10 +126,28 @@
   background: var(--bg-active);
   color: var(--text);
 }
-.fm-row:hover .fm-row-menu,
-.fm-row:focus-within .fm-row-menu,
-.fm-row-menu.is-open {
-  opacity: 1;
+/* The usage head of a row's menu (ManagedRow `usageHeader`): the count, then each place, its line number and its code
+   on one line, cut with an ellipsis rather than widening the menu without end. */
+.more-menu-header .fm-usage-count {
+  color: var(--text-dim);
+}
+.more-menu-header .fm-usage-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.more-menu-header .fm-usage-number {
+  flex: none;
+}
+.more-menu-header .fm-usage-code {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A picture tile: the shared thumbnail fills it; the skeleton stands in until it is ready. */
@@ -199,9 +211,25 @@
 .fm-variable > .fm-row-tip > .fm-row {
   background: transparent;
 }
+/* A variable's value lines up under its name: a list's items, Add item's label, an object's keys and a switch all
+   start in the name's column (--fm-value-inset from the card's edge: the row's inset, grip, gap, icon and gap), with
+   a list row's grip and Add item's plus in the space before it. A list nested in an object's field indents one more
+   step under its key. */
+.fm-variable {
+  --fm-value-inset: 52px;
+}
 .fm-variable-value {
   padding-block: 0 6px;
-  padding-inline: 8px;
+  padding-inline: calc(var(--fm-value-inset) - 24px) 8px;
+}
+.fm-variable-value > .object-field,
+.fm-variable-value > .fm-value-switch,
+.fm-variable-value > .fm-value-input,
+.fm-variable-value > .fm-value-null {
+  margin-inline-start: 24px;
+}
+.fm-variable-value > .fm-value-input {
+  inline-size: calc(100% - 24px);
 }
 .fm-value-input {
   inline-size: 100%;
@@ -210,13 +238,15 @@
   display: flex;
   justify-content: flex-start;
 }
-.fm-set-in-code {
+/* A variable written as code is one item: the expression follows the name on the same row, highlighted, cut short
+   with an ellipsis where the row ends (its tooltip has the whole of it), and the row's three dots stay shown. */
+.fm-code-expression {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
-.fm-set-in-code-source {
+.fm-code-expression-source {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -224,18 +254,50 @@
   font-size: 11px;
 }
 
-/* The list editor inside the manager draws with fills: no outline around the list, no rule between its rows. */
+/* The list editor inside the manager is one surface with its variable: the items are plain rows directly on the
+   variable's card, with no box of their own (no fill, no outline, no inset), set apart by a little space and lifted
+   by a fill only on hover, focus or while open. Add item is the next plain row. A list inside an object's field is
+   drawn the same way, so no level of a value ever puts a filled box inside the card. */
 .fm-manager .list-field {
   border: 0;
+  border-radius: 0;
+  margin-top: 0;
+  overflow: visible;
+  background: transparent;
+  --list-field-bg: var(--bg-panel-2);
+}
+.fm-manager .list-field-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fm-manager .list-field-row,
+.fm-manager .list-field-add {
   border-radius: 6px;
-  background: var(--bg-input);
-  --list-field-bg: var(--bg-input);
+}
+/* Add item's plus sits where a row's grip does, so its label starts in the items' column. */
+.fm-manager .list-field-add {
+  padding-inline: 6px 10px;
+}
+.fm-manager .list-field-row:focus-within {
+  background: var(--bg-hover);
 }
 .fm-manager .list-field-row + .list-field-row,
 .fm-manager .list-field-add,
 .fm-manager .list-field-row:first-child + .list-field-add,
 .fm-manager .list-field-empty + .list-field-add {
   border-top: 0;
+}
+.fm-manager .list-field-items + .list-field-add {
+  margin-top: 2px;
+}
+/* The insertion line sits in the middle of the 2px space between rows, as the Navigator's does between its rows. */
+.fm-manager .list-field-row > .drop-gap.is-before,
+.fm-manager .list-field-row:first-child > .drop-gap.is-before {
+  top: -1px;
+}
+.fm-manager .list-field-row:last-child > .drop-gap.is-after {
+  bottom: -1px;
 }
 
 .fm-add,

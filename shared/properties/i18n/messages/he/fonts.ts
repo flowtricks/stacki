@@ -87,8 +87,6 @@ export const messages = {
   'fonts.advanced.group.width': 'רוחב',
   'fonts.advanced.groupChanged': 'שונה מברירת המחדל של Astro',
   'fonts.advanced.groupReset': 'איפוס {group} לברירות המחדל של Astro',
-  'fonts.advanced.moveDown': 'הזזת {name} למטה',
-  'fonts.advanced.moveUp': 'הזזת {name} למעלה',
   'fonts.advanced.noFallbacks': 'אין גופני גיבוי',
   'fonts.advanced.optimizedFallbacks': 'גיבויים מותאמים',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro מתאים את הגודל והריווח של גופן הגיבוי האחרון לגופן הזה, כך שהטקסט זז פחות כשהגופן מגיע.',

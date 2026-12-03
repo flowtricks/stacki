@@ -6,7 +6,8 @@
 // The rows are arranged like the rail's buttons and with the same drag (railDrag.ts, one drag for both surfaces):
 // drag a row up or down to reorder it, out onto the rail to make it a button there, or drag a rail button in.
 // Keyboard: Alt+Up and Alt+Down move a focused row, Alt+Left (Alt+Right when the interface is mirrored, toward
-// the rail) moves it out onto the rail; the context menu offers the same moves. Each move is announced.
+// the rail) moves it out onto the rail; the context menu offers Move to rail (a row is reordered by dragging or
+// Alt+Up and Alt+Down, never by Move up / Move down entries: docs/ui-conventions.md). Each move is announced.
 // An item the role cannot open is not drawn, but keeps its place in the order.
 import { useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react';
 import { assert } from '../../shared/core/assert';
@@ -124,17 +125,6 @@ export function SettingsRailRows({ show, onOpenPanel, componentOpen }: SettingsR
     const at = rows.indexOf(id);
     assert(at >= 0, 'The menu belongs to a drawn row');
     const entries: MenuEntry[] = [];
-    if (at > 0) {
-      entries.push({ kind: 'item', id: 'up', label: translate('rail.moveUp'), onSelect: () => commit(shiftRailItem(order, shownIds, id, 'up'), id, 'focus') });
-    }
-    if (at < rows.length - 1) {
-      entries.push({
-        kind: 'item',
-        id: 'down',
-        label: translate('rail.moveDown'),
-        onSelect: () => commit(shiftRailItem(order, shownIds, id, 'down'), id, 'focus'),
-      });
-    }
     entries.push({ kind: 'item', id: 'rail', label: translate('rail.moveToRail'), onSelect: () => commit(moveOutOfSettings(order, id), id, 'focus') });
     return entries;
   };

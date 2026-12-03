@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Ширина',
   'fonts.advanced.groupChanged': 'Изменено относительно значений Astro по умолчанию',
   'fonts.advanced.groupReset': 'Сбросить «{group}» до значений Astro по умолчанию',
-  'fonts.advanced.moveDown': 'Переместить {name} вниз',
-  'fonts.advanced.moveUp': 'Переместить {name} вверх',
   'fonts.advanced.noFallbacks': 'Нет запасных шрифтов',
   'fonts.advanced.optimizedFallbacks': 'Оптимизированные запасные',
   'fonts.advanced.optimizedFallbacksHelp':

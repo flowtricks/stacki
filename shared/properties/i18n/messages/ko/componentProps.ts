@@ -105,8 +105,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': '최솟값이 최댓값보다 큽니다.',
   'componentProps.problem.nameShape': 'title, imageUrl, isVisible 같은 이름을 사용하세요.',
   'componentProps.problem.typeMissing': '속성에 타입을 지정하세요.',
-  'componentProps.reorder.hint': '드래그하여 순서 변경(또는 화살표 키 사용)',
-  'componentProps.reorder.label': '{name} 순서 변경',
   'componentProps.settings.auto': '자동',
   'componentProps.settings.decimals': '소수 자릿수',
   'componentProps.settings.decimalsHint': '숫자가 유지하는 소수 자릿수입니다. 0은 정수이며 최대 {max}입니다.',

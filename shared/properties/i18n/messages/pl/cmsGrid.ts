@@ -77,8 +77,6 @@ export const messages = {
   'cmsGrid.height.short': 'Niskie',
   'cmsGrid.height.tall': 'Wysokie',
   'cmsGrid.height.title': 'Wysokość wierszy',
-  'cmsGrid.moveDown': 'Przenieś w dół',
-  'cmsGrid.moveUp': 'Przenieś w górę',
   'cmsGrid.remove': 'Usuń',
   'cmsGrid.sort.add': 'Dodaj sortowanie',
   'cmsGrid.sort.checkDown': 'Najpierw włączone',

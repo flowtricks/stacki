@@ -991,9 +991,6 @@
   background: var(--color-bg-hover);
   overflow: hidden;
 }
-.embed-editor_bg-layer.is-drop-target {
-  box-shadow: inset 0 2px 0 var(--color-border-focus);
-}
 .embed-editor_bg-layer.is-dragging {
   opacity: 0.4;
 }
@@ -2037,17 +2034,6 @@
 .embed-editor_grid-track.is-open {
   background: var(--color-bg-active);
 }
-/* Drop indicator: a straight, square-ended blue line at the insertion point — not an
-   inset box-shadow, which curves to follow the row's border-radius. */
-.embed-editor_grid-track.is-drop-target::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  height: 2px;
-  background: var(--color-border-focus);
-  z-index: 1;
-}
 .embed-editor_grid-track.is-dragging {
   opacity: 0.4;
 }
@@ -2776,10 +2762,6 @@
 
 .embed-editor_decl.is-dragging {
   opacity: 0.4;
-}
-
-.embed-editor_decl.is-drop-target {
-  box-shadow: 0 -2px 0 var(--color-border-focus);
 }
 
 /* Property name: a blue label (see FieldLabel), never retyped. It doubles as the

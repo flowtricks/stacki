@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'الملفات',
   'rail.history': 'Git', // same
   'rail.more': 'المزيد',
-  'rail.moveDown': 'نقل لأسفل',
   'rail.moveToRail': 'نقل إلى الشريط الجانبي',
-  'rail.moveUp': 'نقل لأعلى',
   'rail.movedBottom': '{label}: المجموعة السفلية، الموضع {position} من {count}',
   'rail.movedSettings': '{label}: الإعدادات، الموضع {position} من {count}',
   'rail.movedTop': '{label}: المجموعة العلوية، الموضع {position} من {count}',

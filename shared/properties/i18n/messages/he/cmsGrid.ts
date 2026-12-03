@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': 'נמוך',
   'cmsGrid.height.tall': 'גבוה',
   'cmsGrid.height.title': 'גובה שורה',
-  'cmsGrid.moveDown': 'הזזה למטה',
-  'cmsGrid.moveUp': 'הזזה למעלה',
   'cmsGrid.remove': 'הסרה',
   'cmsGrid.sort.add': 'הוספת מיון',
   'cmsGrid.sort.checkDown': 'פעילים קודם',

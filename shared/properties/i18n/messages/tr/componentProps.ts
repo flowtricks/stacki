@@ -105,8 +105,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'En düşük değer en yüksek değerden büyük.',
   'componentProps.problem.nameShape': 'title, imageUrl veya isVisible gibi bir ad kullanın.',
   'componentProps.problem.typeMissing': 'Özelliğe bir tür verin.',
-  'componentProps.reorder.hint': 'Sıralamak için sürükleyin (veya ok tuşlarını kullanın)',
-  'componentProps.reorder.label': '{name} öğesini yeniden sırala',
   'componentProps.settings.auto': 'Otomatik',
   'componentProps.settings.decimals': 'Ondalık basamak',
   'componentProps.settings.decimalsHint': 'Sayının kaç ondalık basamak tuttuğu: 0 tam sayıdır, en fazla {max}.',

@@ -44,10 +44,16 @@
 .hosted-folder:hover .hosted-row-menu {
   opacity: 1;
 }
-/* Where a dragged file lands: before this tile, shown as a fill behind it. */
-.hosted-tile.drop-before {
-  background: var(--accent-soft);
-  border-radius: 10px;
+/* Where a dragged file lands: before this tile, shown by the shared insertion line (styles.css .drop-before), stood
+   upright at the tile's start because tiles run in a row. Never a fill or border on the tile. */
+.hosted-tile.drop-before::before {
+  inset-block: 0;
+  inset-inline-start: -4px;
+  inset-inline-end: auto;
+  top: 0;
+  width: 2px;
+  height: auto;
+  transform: none;
 }
 
 .hosted-preview {
