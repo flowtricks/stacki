@@ -5,6 +5,9 @@
 // short tag with the explanation in a tip. Bounded: a chain is followed at most `chainStepsMax` steps.
 import { assert } from '../../core/assert';
 import { REDIRECT_LIMITS } from './redirectLimits';
+import { comparable, matchAddress } from './redirectMatch';
+
+export { comparable } from './redirectMatch';
 
 export const REDIRECT_PROBLEM_CODES = ['loop', 'chain', 'duplicate', 'page-hidden', 'no-page', 'slash', 'case'] as const;
 export type RedirectProblemCode = (typeof REDIRECT_PROBLEM_CODES)[number];
@@ -25,17 +28,14 @@ export interface CheckedRule {
 export interface RedirectContext {
   /** The site's page addresses (static pages only); empty when they are not known. */
   readonly pages: readonly string[];
+  /** Pages made from a pattern (`/blog/[slug]`): a new address one of them could make is not "no page". */
+  readonly routes: readonly string[];
   /** Astro's `trailingSlash`, which decides whether an old address must end in a slash to match. */
   readonly trailingSlash: 'always' | 'never' | 'ignore';
   /** `_redirects` uses the first rule for an address; astro.config's object keeps the last. */
   readonly winner: 'first' | 'last';
 }
 
-/** An address as compared: without its query, hash or a closing slash (`/` stays `/`). */
-export function comparable(address: string): string {
-  const bare = address.replace(/[?#].*$/, '');
-  return bare.length > 1 ? bare.replace(/\/+$/, '') : bare;
-}
 
 function hasPattern(address: string): boolean {
   return /[*:[\]]/.test(address);
@@ -65,6 +65,28 @@ function follow(start: number, targets: ReadonlyMap<string, number>, rules: read
   return current === undefined ? 'ends' : 'loop';
 }
 
+// Where a chain that starts at `address` finally lands: the new address of its last redirect. Called only for a chain
+// `follow` found to end, so it stops within the same bound.
+function chainEnd(address: string, targets: ReadonlyMap<string, number>, rules: readonly CheckedRule[]): string {
+  let current = address;
+  for (let step = 0; step < REDIRECT_LIMITS.chainStepsMax; step += 1) {
+    const next = targets.get(comparable(current));
+    const rule = next === undefined ? undefined : rules[next];
+    if (rule === undefined) {
+      return current;
+    }
+    if (!internal(rule.to)) {
+      return rule.to;
+    }
+    current = rule.to;
+  }
+  return current;
+}
+
+function madeByRoute(address: string, routes: readonly string[]): boolean {
+  return routes.some((route) => matchAddress(route, address) !== undefined);
+}
+
 export function checkRedirects(rules: readonly CheckedRule[], context: RedirectContext): readonly RedirectProblem[] {
   assert(rules.length <= REDIRECT_LIMITS.rulesMax, 'A checked list is bounded');
   const problems: RedirectProblem[] = [];
@@ -92,13 +114,12 @@ export function checkRedirects(rules: readonly CheckedRule[], context: RedirectC
     if (follow(index, targets, rules) === 'loop') {
       problems.push({ index, code: 'loop', detail: rule.to });
     } else if (to !== undefined && targets.has(to)) {
-      const next = rules[targets.get(to) ?? -1];
-      problems.push({ index, code: 'chain', detail: next?.to ?? '' });
+      problems.push({ index, code: 'chain', detail: chainEnd(to, targets, rules) });
     }
     if (pages.has(from)) {
       problems.push({ index, code: 'page-hidden', detail: rule.from });
     }
-    if (to !== undefined && pages.size > 0 && !hasPattern(rule.to) && !pages.has(to) && !targets.has(to)) {
+    if (to !== undefined && pages.size > 0 && !hasPattern(rule.to) && !pages.has(to) && !targets.has(to) && !madeByRoute(rule.to, context.routes)) {
       problems.push({ index, code: 'no-page', detail: rule.to });
     }
     const slashed = rule.from.length > 1 && rule.from.replace(/[?#].*$/, '').endsWith('/');

@@ -16,6 +16,7 @@ import {
 } from '../../../shared/properties/redirects/redirectsFile';
 import { readConfigTree } from '../astroConfig/configAst';
 import { readConfigRedirects, redirectValue, setConfigRedirect, type ConfigRedirect } from '../astroConfig/configRedirects';
+import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectsSource } from './redirectsState';
 
 type Planned = Result<string, RedirectError>;
@@ -24,7 +25,9 @@ function ruleKey(line: RedirectsFile['lines'][number]): string {
   return line.kind === 'rule' ? JSON.stringify(line.rule) : `${line.kind}:${line.text}`;
 }
 
-function fileEdit(parsed: RedirectsFile, edit: RedirectEdit): Result<FileEdit, RedirectError> {
+type SingleEdit = Exclude<RedirectEdit, { readonly kind: 'add-many' }>;
+
+function fileEdit(parsed: RedirectsFile, edit: SingleEdit): Result<FileEdit, RedirectError> {
   const taken = (from: string, except: number | undefined): boolean =>
     parsed.lines.some((line, index) => index !== except && line.kind === 'rule' && comparable(line.rule.from) === comparable(from));
   const lastRule = [...parsed.lines].reverse().find((line) => line.kind === 'rule');
@@ -45,6 +48,16 @@ function fileEdit(parsed: RedirectsFile, edit: RedirectEdit): Result<FileEdit, R
       }
       return taken(edit.rule.from, edit.id) ? err({ code: 'exists' }) : ok({ kind: 'replace', index: edit.id, line: ruleText(edit.rule, line.text) });
     }
+    case 'move': {
+      // Any rule may move, a rule kept as written too: its text travels unchanged.
+      if (parsed.lines[edit.id]?.kind !== 'rule') {
+        return err({ code: 'not-found' });
+      }
+      if (edit.before !== undefined && parsed.lines[edit.before] === undefined) {
+        return err({ code: 'not-found' });
+      }
+      return ok({ kind: 'move', index: edit.id, before: edit.before });
+    }
     default: {
       const exhaustive: never = edit;
       return exhaustive;
@@ -53,7 +66,7 @@ function fileEdit(parsed: RedirectsFile, edit: RedirectEdit): Result<FileEdit, R
 }
 
 /** The `_redirects` text after the edit, confirmed by reading it back. */
-export function plannedFile(text: string | undefined, edit: RedirectEdit): Planned {
+export function plannedFile(text: string | undefined, edit: SingleEdit): Planned {
   const before = text ?? '';
   const parsed = parseRedirectsFile(before);
   assert(!parsed.truncated, 'Only a file read whole is edited');
@@ -66,13 +79,18 @@ export function plannedFile(text: string | undefined, edit: RedirectEdit): Plann
   const kept = parsed.lines.map(ruleKey);
   const now = reread.lines.map(ruleKey);
   const expected = [...kept];
-  const rule = edit.kind === 'remove' ? undefined : edit.rule;
+  const rule = edit.kind === 'remove' || edit.kind === 'move' ? undefined : edit.rule;
   const ruleLine =
     rule === undefined ? undefined : JSON.stringify({ from: rule.from, to: rule.to, status: rule.status, force: false, query: [], conditions: [] });
   if (change.value.kind === 'add') {
     expected.push(ruleLine ?? '');
   } else if (change.value.kind === 'replace') {
     expected[change.value.index] = ruleLine ?? '';
+  } else if (change.value.kind === 'move') {
+    const { index, before } = change.value;
+    const [moved] = expected.splice(index, 1);
+    assert(moved !== undefined, 'The moved rule was in the list');
+    expected.splice(before === undefined ? expected.length : before > index ? before - 1 : before, 0, moved);
   } else {
     expected.splice(change.value.index, 1);
   }
@@ -100,7 +118,7 @@ function configStep(text: string, from: string, rule: RedirectRule | undefined, 
 }
 
 /** The astro.config text after the edit, confirmed by reading its redirects back. */
-export function plannedConfigEdit(text: string, edit: RedirectEdit): Planned {
+export function plannedConfigEdit(text: string, edit: SingleEdit): Planned {
   const redirects = readConfigRedirects(readConfigTree(text));
   if (redirects.kind === 'code') {
     return err({ code: 'unusual-config' });
@@ -144,6 +162,9 @@ export function plannedConfigEdit(text: string, edit: RedirectEdit): Planned {
       expected = expected.filter((_, index) => index !== edit.id);
       break;
     }
+    case 'move':
+      // Astro orders its routes itself (an exact address before a pattern), so an entry's place decides nothing.
+      return err({ code: 'not-editable' });
     default: {
       const exhaustive: never = edit;
       return exhaustive;
@@ -159,13 +180,12 @@ export function plannedConfigEdit(text: string, edit: RedirectEdit): Planned {
   return same ? after : err({ code: 'unusual-config' });
 }
 
-/** The new text of the list's file after one edit. */
-export function plannedEdit(source: RedirectsSource, edit: RedirectEdit): Planned {
+function plannedSingle(source: RedirectsSource, text: string | undefined, edit: SingleEdit): Planned {
   switch (source.kind) {
     case 'file':
-      return plannedFile(source.text, edit);
+      return plannedFile(text, edit);
     case 'config':
-      return plannedConfigEdit(source.text, edit);
+      return text === undefined ? err({ code: 'unreadable' }) : plannedConfigEdit(text, edit);
     case 'none':
       return err({ code: 'blocked' });
     default: {
@@ -173,4 +193,23 @@ export function plannedEdit(source: RedirectsSource, edit: RedirectEdit): Planne
       return exhaustive;
     }
   }
+}
+
+/** The new text of the list's file after one edit; a pasted list is added rule by rule, each read back, all or none. */
+export function plannedEdit(source: RedirectsSource, edit: RedirectEdit): Planned {
+  if (edit.kind !== 'add-many') {
+    return plannedSingle(source, source.text, edit);
+  }
+  assert(edit.rules.length > 0, 'A pasted list adds at least one rule');
+  assert(edit.rules.length <= REDIRECT_LIMITS.importRowsMax, 'A pasted list is bounded');
+  let text = source.text;
+  for (const rule of edit.rules) {
+    const next = plannedSingle(source, text, { kind: 'add', rule });
+    if (!next.ok) {
+      return next;
+    }
+    text = next.value;
+  }
+  assert(text !== undefined, 'Adding a rule leaves a file');
+  return ok(text);
 }

@@ -164,8 +164,13 @@ export function readRedirects(root: string): RedirectsSnapshot {
     .filter((page) => page.kind === 'page')
     .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
     .slice(0, REDIRECT_LIMITS.pagesMax);
+  const routes = model.pages
+    .filter((page) => page.kind === 'dynamic')
+    .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
+    .slice(0, REDIRECT_LIMITS.routesMax);
+  const trailingSlash = trailingSlashOf(model);
   const checked = rules.filter((rule) => rule.lock !== 'code' && rule.to.length > 0);
-  const problems = checkRedirects(checked, { pages, trailingSlash: trailingSlashOf(model), winner: source.kind === 'file' ? 'first' : 'last' }).flatMap(
+  const problems = checkRedirects(checked, { pages, routes, trailingSlash, winner: source.kind === 'file' ? 'first' : 'last' }).flatMap(
     (problem) => {
       const rule = checked[problem.index];
       assert(rule !== undefined, 'A problem names a checked rule');
@@ -186,6 +191,8 @@ export function readRedirects(root: string): RedirectsSnapshot {
     problems,
     others: othersOf(root, model, source),
     pages,
+    routes,
+    trailingSlash,
     forwarding: target.kind === 'config' && (target.adapter === 'none' || target.adapter === 'other'),
   };
   return { root, model, source, state };

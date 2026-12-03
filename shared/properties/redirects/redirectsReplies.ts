@@ -12,6 +12,7 @@ import {
   REDIRECT_HOSTS,
   REDIRECT_LOCKS,
   REDIRECT_TARGET_BLOCKS,
+  TRAILING_SLASHES,
   type OtherRedirects,
   type RedirectsChanged,
   type RedirectsPlan,
@@ -103,6 +104,8 @@ export function parseRedirectsState(input: unknown): RedirectsState {
     problems: bounded(value['problems'], REDIRECT_LIMITS.problemsMax, parseProblem),
     others: bounded(value['others'], REDIRECT_LIMITS.otherSourcesMax, parseOther),
     pages: bounded(value['pages'], REDIRECT_LIMITS.pagesMax, address),
+    routes: bounded(value['routes'], REDIRECT_LIMITS.routesMax, address),
+    trailingSlash: oneOf(TRAILING_SLASHES, value['trailingSlash']),
     forwarding: boolean(value['forwarding']),
   };
 }
