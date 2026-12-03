@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Anchura',
   'fonts.advanced.groupChanged': 'Distinto del valor predeterminado de Astro',
   'fonts.advanced.groupReset': 'Restablecer {group} a los valores predeterminados de Astro',
-  'fonts.advanced.moveDown': 'Bajar {name}',
-  'fonts.advanced.moveUp': 'Subir {name}',
   'fonts.advanced.noFallbacks': 'Sin fuentes de respaldo',
   'fonts.advanced.optimizedFallbacks': 'Respaldos optimizados',
   'fonts.advanced.optimizedFallbacksHelp':

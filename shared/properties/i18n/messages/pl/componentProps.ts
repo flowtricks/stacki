@@ -116,8 +116,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Minimum jest większe od maksimum.',
   'componentProps.problem.nameShape': 'Użyj nazwy takiej jak title, imageUrl lub isVisible.',
   'componentProps.problem.typeMissing': 'Nadaj właściwości typ.',
-  'componentProps.reorder.hint': 'Przeciągnij, aby zmienić kolejność (lub użyj klawiszy strzałek)',
-  'componentProps.reorder.label': 'Zmień kolejność: {name}',
   'componentProps.settings.auto': 'Auto', // same
   'componentProps.settings.decimals': 'Miejsca dziesiętne',
   'componentProps.settings.decimalsHint': 'Ile miejsc dziesiętnych zachowuje liczba: 0 oznacza liczbę całkowitą, maksymalnie {max}.',

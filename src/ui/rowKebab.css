@@ -26,3 +26,7 @@
   display: inline-flex;
   transform: rotate(90deg);
 }
+/* The slot only marks the dots for the row's tooltip; it draws no box of its own. */
+.row-kebab-slot {
+  display: contents;
+}

@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': '파일',
   'rail.history': 'Git', // same
   'rail.more': '더 보기',
-  'rail.moveDown': '아래로 이동',
   'rail.moveToRail': '사이드바로 이동',
-  'rail.moveUp': '위로 이동',
   'rail.movedBottom': '{label}: 아래 그룹, {count}개 중 {position}번째',
   'rail.movedSettings': '{label}: 설정, {count}개 중 {position}번째',
   'rail.movedTop': '{label}: 위 그룹, {count}개 중 {position}번째',

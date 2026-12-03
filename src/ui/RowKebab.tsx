@@ -19,16 +19,19 @@ export default function RowKebab({ items, title, width = 210, className = '' }: 
   assert(title.trim() !== '', 'RowKebab: the button has a name');
   assert(width > 0, 'RowKebab: the menu has a width');
   return (
-    <MoreMenu
-      items={items}
-      title={title}
-      width={width}
-      className={`row-kebab ${className}`}
-      icon={
-        <span className="row-kebab-glyph" aria-hidden="true">
-          <MoreIcon size={13} />
-        </span>
-      }
-    />
+    // The row's own tooltip stays away from the dots and the menu they open (TipAnchor.tsx data-tip-ignore).
+    <span className="row-kebab-slot" data-tip-ignore="">
+      <MoreMenu
+        items={items}
+        title={title}
+        width={width}
+        className={`row-kebab ${className}`}
+        icon={
+          <span className="row-kebab-glyph" aria-hidden="true">
+            <MoreIcon size={13} />
+          </span>
+        }
+      />
+    </span>
   );
 }

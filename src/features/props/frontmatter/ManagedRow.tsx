@@ -86,11 +86,10 @@ export default function ManagedRow(props: ManagedRowProps) {
         }
       }}
     >
-      {props.reorder !== undefined && (
-        <span className="fm-row-grip" aria-hidden="true" data-drag-through="">
-          <DragIcon size={12} />
-        </span>
-      )}
+      {/* The grip's slot stays for a row that cannot move, so every row's icon and name sit in the same columns. */}
+      <span className="fm-row-grip" aria-hidden="true" data-drag-through="">
+        {props.reorder !== undefined && <DragIcon size={12} />}
+      </span>
       <span className="fm-row-leading" aria-hidden="true">
         {props.leading}
       </span>

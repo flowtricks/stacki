@@ -372,12 +372,6 @@
 .remote-cms-row-head:hover {
   background: transparent;
 }
-.remote-cms-row.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.remote-cms-row.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
 .remote-cms-row.is-dragging {
   opacity: 0.4;
 }
@@ -1125,12 +1119,6 @@
 }
 .remote-cms-settings-field:hover {
   background: var(--bg-hover);
-}
-.remote-cms-settings-field.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.remote-cms-settings-field.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .remote-cms-settings-icon {
   display: grid;

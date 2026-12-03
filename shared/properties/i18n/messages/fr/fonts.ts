@@ -91,8 +91,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Largeur',
   'fonts.advanced.groupChanged': 'Modifié par rapport aux valeurs par défaut d’Astro',
   'fonts.advanced.groupReset': 'Rétablir {group} aux valeurs par défaut d’Astro',
-  'fonts.advanced.moveDown': 'Descendre {name}',
-  'fonts.advanced.moveUp': 'Monter {name}',
   'fonts.advanced.noFallbacks': 'Aucune police de secours',
   'fonts.advanced.optimizedFallbacks': 'Secours optimisés',
   'fonts.advanced.optimizedFallbacksHelp':

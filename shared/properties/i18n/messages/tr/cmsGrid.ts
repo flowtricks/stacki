@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': 'Kısa',
   'cmsGrid.height.tall': 'Uzun',
   'cmsGrid.height.title': 'Satır yüksekliği',
-  'cmsGrid.moveDown': 'Aşağı taşı',
-  'cmsGrid.moveUp': 'Yukarı taşı',
   'cmsGrid.remove': 'Kaldır',
   'cmsGrid.sort.add': 'Sıralama ekle',
   'cmsGrid.sort.checkDown': 'Önce açık olanlar',

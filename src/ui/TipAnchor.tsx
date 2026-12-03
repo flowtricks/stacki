@@ -33,7 +33,20 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
       title={text === undefined ? undefined : ''}
       onMouseEnter={(event) => tip.show(event.currentTarget)}
       onMouseLeave={tip.hide}
-      onFocus={(event) => tip.showNow(event.currentTarget)}
+      // A control inside that opens its own menu (data-tip-ignore, RowKebab.tsx) keeps the tip away, so the tip never
+      // covers the menu it opened.
+      onMouseOver={(event) => {
+        if (insideIgnored(event.target)) {
+          tip.hide();
+        }
+      }}
+      onFocus={(event) => {
+        if (insideIgnored(event.target)) {
+          tip.hide();
+        } else {
+          tip.showNow(event.currentTarget);
+        }
+      }}
       onBlur={tip.hide}
       onKeyDown={(event) => {
         // Escape closes the tip first; a second Escape reaches the dialog.
@@ -59,6 +72,10 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
         )}
     </span>
   );
+}
+
+function insideIgnored(target: EventTarget): boolean {
+  return target instanceof Element && target.closest('[data-tip-ignore]') !== null;
 }
 
 // The wrapper has no box of its own (`display: contents`), so the tip names the first thing it wraps.

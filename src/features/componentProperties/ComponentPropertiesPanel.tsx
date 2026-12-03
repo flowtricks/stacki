@@ -6,7 +6,7 @@ import type { ComponentPropertiesPanelProps } from './useComponentProperties';
 import type { ComponentProperties, ComponentProperty, PropertyChange } from '../../../shared/properties/propertyEditing';
 import type { PropertySaveHost } from './propertyAutosave';
 import useListReorder from '../../ui/useListReorder';
-import ListFieldRow, { listDropLine } from '../../ui/ListFieldRow';
+import ListFieldRow from '../../ui/ListFieldRow';
 import { WarningTriangleIcon } from '../../ui/Icons';
 import { unusedProps } from '../../editor/propUsage';
 import { listPropsOf } from '../../editor/listProps';
@@ -14,7 +14,8 @@ import type { EditorNode } from '../../editor/pageView';
 import { AttributesPropertyEditor, AttributesPropertyRow, type AttributesHost } from './PropertyAttributes';
 import { readAttributesProperty } from './attributesProperty';
 import { kindIcon } from './PropertyType';
-import { PropertyGrip, movePropertyItem } from './PropertyReorder';
+import { movePropertyItem } from './PropertyReorder';
+import ReorderGrip from '../../ui/ReorderGrip';
 import { PropertiesIcon } from './PropertiesIcon';
 import { PropertyEditor, withListSettingType } from './PropertyEditor';
 import { SlotEditingEditor, SlotEditingRows } from './PropertyEditingSettings';
@@ -244,10 +245,9 @@ function PropertyList({ data, busy, onSelect, onOpenSlot, onChange }: PropertyLi
           key={property.name}
           className={`property-row ${reorder.rowClass(index)}`}
           rowProps={reorder.rowProps(index)}
-          drop={listDropLine(index, reorder.dragIndex === undefined ? undefined : reorder.dropIndex, properties.length)}
           triggerClassName="property-row-main"
           icon={kindIcon(withListSettingType(property, listProps))}
-          grip={<PropertyGrip label={property.name} index={index} count={properties.length} disabled={disabled} onMove={move} />}
+          grip={<ReorderGrip className="list-field-grip" label={property.name} index={index} count={properties.length} disabled={disabled} onMove={move} />}
           disabled={busy}
           // An inherited attribute (an override) has no local declaration to delete, as its settings form says.
           removeDisabled={busy || property.editing?.kind === 'override'}

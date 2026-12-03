@@ -88,8 +88,6 @@ export const messages = {
   'fonts.advanced.group.width': '幅',
   'fonts.advanced.groupChanged': 'Astro の既定値から変更',
   'fonts.advanced.groupReset': '{group}を Astro の既定値に戻す',
-  'fonts.advanced.moveDown': '{name} を下へ移動',
-  'fonts.advanced.moveUp': '{name} を上へ移動',
   'fonts.advanced.noFallbacks': '代替フォントなし',
   'fonts.advanced.optimizedFallbacks': '最適化された代替フォント',
   'fonts.advanced.optimizedFallbacksHelp':

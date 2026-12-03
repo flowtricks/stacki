@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': '낮게',
   'cmsGrid.height.tall': '높게',
   'cmsGrid.height.title': '행 높이',
-  'cmsGrid.moveDown': '아래로 이동',
-  'cmsGrid.moveUp': '위로 이동',
   'cmsGrid.remove': '제거',
   'cmsGrid.sort.add': '정렬 추가',
   'cmsGrid.sort.checkDown': '켜짐 먼저',

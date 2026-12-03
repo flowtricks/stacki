@@ -240,22 +240,7 @@
 .cms-grid-field-row.is-dragging {
   opacity: 0.45;
 }
-/* Where a dragged field will land: a filled bar between two rows. */
-.cms-grid-field-row.is-drop-before::before,
-.cms-grid-field-row.is-drop-after::after {
-  content: '';
-  position: absolute;
-  inset-inline: 4px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-.cms-grid-field-row.is-drop-before::before {
-  top: -1px;
-}
-.cms-grid-field-row.is-drop-after::after {
-  bottom: -1px;
-}
+/* Where a dragged field will land: the shared insertion line between two rows (styles.css .drop-before). */
 .cms-grid-field-handle {
   display: grid;
   place-items: center;

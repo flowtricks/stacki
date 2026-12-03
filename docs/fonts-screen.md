@@ -45,7 +45,7 @@ rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |
 |---|---|---|
-| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder, up/down/remove for the keyboard; one searchable dropdown of generic families and system fonts, plus "Another font name…"; a sample line in the fallback stack. |
+| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder (the shared insertion line shows where; the grip lifts a row for the arrow keys, ReorderGrip.tsx), and remove; one searchable dropdown of generic families and system fonts, plus "Another font name…"; a sample line in the fallback stack. |
 | Loading | optimizedFallbacks, display | Switch (default on); dropdown with a plain-words line under each value. |
 | Languages and files | subsets, formats, unicodeRange | Chips with plain-words tips (latin: English and most Western European languages); formats limited to what the provider serves; unicode presets plus the raw field with its check and a character count. |
 | Variable font axes | variableAxis (Google) | Per axis: friendly name, tag as code, two linked `DragSlider`s (lowest, highest) that never cross, a sample line; registered axes not listed are one-tap "Add". |

@@ -1,12 +1,16 @@
 // The Sort panel: sorts applied in turn, each a field and a direction worded for the field's kind (A to Z, 1 to 9,
-// oldest first). A sort is added, changed, moved up or down and removed here; the header menu's A to Z sets one.
+// oldest first). A sort is added, changed, dragged to a new place by its grip (the shared insertion line shows where it
+// lands; from the keyboard the grip lifts it and the arrow keys move it, ReorderGrip.tsx) and removed here; the header
+// menu's A to Z sets one.
 import { CMS_VIEWS_LIMITS, type CmsView, type CmsViewDirection, type CmsViewSort } from '../../../../../shared/properties/cmsViews';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown from '../../../../ui/Dropdown';
 import { CloseIcon, PlusIcon } from '../../../../ui/Icons';
 import type { TableColumn } from '../tableTypes';
 import { directionLabel } from './viewLabels';
-import { ArrowDownSmallIcon, ArrowUpIcon } from './viewIcons';
+import ReorderGrip from '../../../../ui/ReorderGrip';
+import useListReorder from '../../../../ui/useListReorder';
+import { assert } from '../../../../../shared/core/assert';
 import { fieldOptions } from './fieldOptions';
 
 export function SortPanel(props: { readonly view: CmsView; readonly columns: readonly TableColumn[]; readonly onChange: (view: CmsView) => void }) {
@@ -15,12 +19,22 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
   const kindOf = (key: string) => columns.find((column) => column.key === key)?.kind ?? 'text';
   const setSorts = (sorts: readonly CmsViewSort[]) => props.onChange({ ...view, sorts });
   const unused = columns.find((column) => !view.sorts.some((sort) => sort.field === column.key));
+  const move = (source: number, gap: number): void => setSorts(movedTo(view.sorts, source, gap));
+  const reorder = useListReorder({ count: view.sorts.length, onMove: move });
   return (
     <div className="cms-grid-panel-body">
       <div className="cms-grid-panel-heading">{translate('cmsGrid.sort.title')}</div>
       {view.sorts.length === 0 && <div className="cms-grid-panel-empty">{translate('cmsGrid.sort.none')}</div>}
       {view.sorts.map((sort, index) => (
-        <div className="cms-grid-panel-row" key={`${sort.field}:${index}`}>
+        <div className={`cms-grid-panel-row ${reorder.rowClass(index)}`} key={`${sort.field}:${index}`} {...reorder.rowProps(index)}>
+          <ReorderGrip
+            className="cms-grid-sort-grip"
+            label={columns.find((column) => column.key === sort.field)?.label ?? sort.field}
+            index={index}
+            count={view.sorts.length}
+            disabled={false}
+            onMove={move}
+          />
           <Dropdown<string>
             className="cms-grid-field-dropdown"
             ariaLabel={translate('cmsGrid.field')}
@@ -40,26 +54,6 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
             onChange={(direction) => setSorts(view.sorts.map((entry, at) => (at === index ? { ...entry, direction } : entry)))}
           />
           <span className="cms-grid-panel-actions">
-            <button
-              type="button"
-              className="ghost cms-grid-icon-button"
-              disabled={index === 0}
-              title={translate('cmsGrid.moveUp')}
-              aria-label={translate('cmsGrid.moveUp')}
-              onClick={() => setSorts(swapped(view.sorts, index, index - 1))}
-            >
-              <ArrowUpIcon size={12} />
-            </button>
-            <button
-              type="button"
-              className="ghost cms-grid-icon-button"
-              disabled={index === view.sorts.length - 1}
-              title={translate('cmsGrid.moveDown')}
-              aria-label={translate('cmsGrid.moveDown')}
-              onClick={() => setSorts(swapped(view.sorts, index, index + 1))}
-            >
-              <ArrowDownSmallIcon size={12} />
-            </button>
             <button
               type="button"
               className="ghost cms-grid-icon-button"
@@ -89,12 +83,19 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
   );
 }
 
-/** The list with two entries traded, for moving a sort or a field up or down. */
-export function swapped<T>(list: readonly T[], from: number, to: number): readonly T[] {
-  const first = list[from];
-  const second = list[to];
-  if (first === undefined || second === undefined) {
+/** The list with the entry at `source` moved into gap `gap` (0 before the first, `list.length` after the last). */
+export function movedTo<T>(list: readonly T[], source: number, gap: number): readonly T[] {
+  assert(list.length <= CMS_VIEWS_LIMITS.sortsMax, 'movedTo: the sorts are bounded');
+  assert(source >= 0, 'movedTo: the source is in the list');
+  assert(source < list.length, 'movedTo: the source is in the list');
+  assert(gap >= 0, 'movedTo: the gap is in the list');
+  assert(gap <= list.length, 'movedTo: the gap is in the list');
+  const target = gap > source ? gap - 1 : gap;
+  if (target === source) {
     return list;
   }
-  return list.map((entry, index) => (index === from ? second : index === to ? first : entry));
+  const next = list.filter((_, index) => index !== source);
+  const moved = list[source];
+  assert(moved !== undefined, 'movedTo: the moved entry exists');
+  return [...next.slice(0, target), moved, ...next.slice(target)];
 }

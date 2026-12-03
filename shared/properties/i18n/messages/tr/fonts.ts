@@ -88,8 +88,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Genişlik',
   'fonts.advanced.groupChanged': 'Astro’nun varsayılanından değiştirildi',
   'fonts.advanced.groupReset': '{group} ayarını Astro’nun varsayılanlarına sıfırla',
-  'fonts.advanced.moveDown': '{name} öğesini aşağı taşı',
-  'fonts.advanced.moveUp': '{name} öğesini yukarı taşı',
   'fonts.advanced.noFallbacks': 'Yedek yazı tipi yok',
   'fonts.advanced.optimizedFallbacks': 'Optimize edilmiş yedekler',
   'fonts.advanced.optimizedFallbacksHelp':

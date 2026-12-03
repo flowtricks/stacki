@@ -7,7 +7,7 @@
 // Method: ListField is bundled with esbuild and rendered in jsdom with React. Rows are given a 30px box each, so a
 // dragover's clientY picks a half of a row; the test dispatches dragstart and dragover (never a drop) and reads which
 // row holds the one `.drop-indicator` and on which edge. The row's class list and inline style are compared before
-// and during the drag. The pure `listDropLine` is checked for every gap of a short list, including the bounds it
+// and during the drag. The pure `dropEdgeOf` is checked for every gap of a short list, including the bounds it
 // asserts. The stylesheets are read as text for any drop rule left on a row (`.is-before`, `.drop-before` and kin).
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -22,7 +22,7 @@ fs.mkdirSync(directory, { recursive: true });
 const output = path.join(directory, 'list-drop-line.cjs');
 buildSync({
   stdin: {
-    contents: ["export { default as ListField } from './src/features/props/ListField';", "export { listDropLine } from './src/ui/ListFieldRow';"].join('\n'),
+    contents: ["export { default as ListField } from './src/features/props/ListField';", "export { dropEdgeOf } from './src/ui/DropLine';"].join('\n'),
     resolveDir: ROOT,
     loader: 'ts',
   },
@@ -81,7 +81,7 @@ function dragEvent(type, clientY) {
 // Which row (by index) and edge hold the line, and how many lines there are.
 function lineOf(rows) {
   const lines = rows.flatMap((row, index) =>
-    [...row.querySelectorAll(':scope > .list-field-gap > .drop-indicator')].map((line) => ({
+    [...row.querySelectorAll(':scope > .drop-gap > .drop-indicator')].map((line) => ({
       index,
       edge: line.parentElement.classList.contains('is-before') ? 'before' : 'after',
     })),
@@ -123,11 +123,11 @@ test('the line is drawn before the first row, between rows and after the last, o
   await act(async () => root.unmount());
 });
 
-test('listDropLine names one edge for every gap, and asserts its bounds', () => {
+test('dropEdgeOf names one edge for every gap, and asserts its bounds', () => {
   const count = 3;
   const drawn = [];
   for (let gap = 0; gap <= count; gap++) {
-    const edges = [0, 1, 2].map((index) => modules.listDropLine(index, gap, count));
+    const edges = [0, 1, 2].map((index) => modules.dropEdgeOf(index, gap, count));
     drawn.push(edges);
     assert.equal(edges.filter((edge) => edge !== undefined).length, 1, `gap ${gap} is drawn exactly once`);
   }
@@ -137,10 +137,10 @@ test('listDropLine names one edge for every gap, and asserts its bounds', () => 
     [undefined, undefined, 'before'],
     [undefined, undefined, 'after'],
   ]);
-  assert.equal(modules.listDropLine(0, undefined, count), undefined, 'No drag, no line');
-  assert.throws(() => modules.listDropLine(3, 0, count), /listDropLine: the row is one of the list/);
-  assert.throws(() => modules.listDropLine(0, 4, count), /listDropLine: the gap is inside the list/);
-  assert.throws(() => modules.listDropLine(0, -1, count), /listDropLine: the gap is inside the list/);
+  assert.equal(modules.dropEdgeOf(0, undefined, count), undefined, 'No drag, no line');
+  assert.throws(() => modules.dropEdgeOf(3, 0, count), /dropEdgeOf: the row is one of the list/);
+  assert.throws(() => modules.dropEdgeOf(0, 4, count), /dropEdgeOf: the gap is inside the list/);
+  assert.throws(() => modules.dropEdgeOf(0, -1, count), /dropEdgeOf: the gap is inside the list/);
 });
 
 test('no stylesheet restyles a list row for a drop: the line is the only mark', () => {
@@ -150,7 +150,7 @@ test('no stylesheet restyles a list row for a drop: the line is the only mark', 
     assert.doesNotMatch(css, /\.(?:list-field|property)-row\.(?:is-before|is-after|drop-before|drop-after)/, `${sheet} draws no drop rule on a row`);
   }
   const styles = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
-  assert.match(styles, /\.list-field-gap\s*\{[^}]*position:\s*absolute;[^}]*height:\s*0;/, 'The line sits in a zero-height gap');
+  assert.match(styles, /\.drop-gap\s*\{[^}]*position:\s*absolute;[^}]*height:\s*0;/, 'The line sits in a zero-height gap');
   const row = fs.readFileSync(repoPath('src/ui/ListFieldRow.tsx'), 'utf8');
-  assert.match(row, /<DropLine \/>/, "The row draws the Navigator's own line");
+  assert.match(row, /<DropGap edge=\{props\.drop\} \/>/, "The row draws the Navigator's own line");
 });

@@ -2,6 +2,7 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { drag as centralDrag, eye as centralEye, eyeOff as centralEyeOff, trashCanSimple as centralTrashCanSimple } from '../../ui/central/centralGeometry';
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { DropEdge } from '../../ui/DropLine';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 
 // A reusable layer stack (background image/gradient layers, text-shadow layers):
@@ -62,7 +63,7 @@ export default function LayerList({ count, busy, ariaLabel, renderRow, onOpen, o
             hidden={hidden}
             preview={preview}
             label={label}
-            dropTarget={dragOver === index}
+            dropEdge={layerDropEdge(dragFrom, dragOver, index)}
             dragging={dragFrom === index}
             onDragOverRow={() => setDragOver(index)}
             onDropRow={() => {
@@ -110,7 +111,8 @@ type LayerRowProps = {
   readonly hidden: boolean;
   readonly preview: ReactNode;
   readonly label: ReactNode;
-  readonly dropTarget: boolean;
+  /** The edge the shared insertion line is drawn on (styles.css .drop-before / .drop-after), or none. */
+  readonly dropEdge: DropEdge | undefined;
   readonly dragging: boolean;
   readonly onDragOverRow: () => void;
   readonly onDropRow: () => void;
@@ -129,7 +131,7 @@ function LayerRow({
   hidden,
   preview,
   label,
-  dropTarget,
+  dropEdge,
   dragging,
   onDragOverRow,
   onDropRow,
@@ -142,7 +144,7 @@ function LayerRow({
   const translate = useTranslate();
   return (
     <li
-      className={`embed-editor_bg-layer ${dropTarget ? 'is-drop-target' : ''} ` + `${dragging ? 'is-dragging' : ''} ${hidden ? 'is-hidden' : ''}`}
+      className={`embed-editor_bg-layer ${dropEdge === undefined ? '' : `drop-${dropEdge}`} ` + `${dragging ? 'is-dragging' : ''} ${hidden ? 'is-hidden' : ''}`}
       onDragOver={(event) => {
         event.preventDefault();
         onDragOverRow();
@@ -182,6 +184,21 @@ function LayerRow({
       </div>
     </li>
   );
+}
+
+// Where the dragged layer lands when dropped on row `over`: it takes that row's place, so a layer dragged down lands
+// after the row and one dragged up lands before it. The line is drawn on that edge; over itself, nothing.
+function layerDropEdge(from: number | undefined, over: number | undefined, index: number): DropEdge | undefined {
+  if (from === undefined) {
+    return undefined;
+  }
+  if (over !== index) {
+    return undefined;
+  }
+  if (from < index) {
+    return 'after';
+  }
+  return from > index ? 'before' : undefined;
 }
 
 // The hover-revealed row actions: the eye (only when hiding is supported) and

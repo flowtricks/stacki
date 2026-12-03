@@ -654,9 +654,7 @@ export const messages = {
   'ai.sessions.filter.unread': 'Hanya yang belum dibaca',
   'ai.sessions.fork': 'Fork', // same
   'ai.sessions.hideSection': 'Sembunyikan {name}',
-  'ai.sessions.moveDown': 'Pindah ke bawah',
   'ai.sessions.moveToSection': 'Pindahkan ke bagian',
-  'ai.sessions.moveUp': 'Pindah ke atas',
   'ai.sessions.newChat': 'Obrolan baru',
   'ai.sessions.newSection': 'Bagian baru',
   'ai.sessions.newSectionMenu': 'Bagian baru…',

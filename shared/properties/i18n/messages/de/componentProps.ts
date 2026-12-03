@@ -109,8 +109,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Das Minimum liegt über dem Maximum.',
   'componentProps.problem.nameShape': 'Verwende einen Namen wie title, imageUrl oder isVisible.',
   'componentProps.problem.typeMissing': 'Gib der Eigenschaft einen Typ.',
-  'componentProps.reorder.hint': 'Zum Neuordnen ziehen (oder Pfeiltasten verwenden)',
-  'componentProps.reorder.label': '{name} neu anordnen',
   'componentProps.settings.auto': 'Auto', // same
   'componentProps.settings.decimals': 'Dezimalstellen',
   'componentProps.settings.decimalsHint': 'Wie viele Dezimalstellen die Zahl behält: 0 ist eine ganze Zahl, höchstens {max}.',
