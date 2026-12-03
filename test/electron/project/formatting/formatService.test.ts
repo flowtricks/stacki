@@ -1,0 +1,124 @@
+// Goal: formatting runs the project's OWN installed formatter with its own config, and every way it can go wrong is a
+// value, never a throw: not installed, no formatter, an unsupported file type, a formatter that crashes (its message
+// shown without the project's absolute path), one that hangs past the time bound, one that floods stdout, one that
+// answers bytes that are not UTF-8 text or answers nothing, text past the input bound, a bin entry that points outside
+// its package, and a third run at once. The real Prettier formats a temporary copy project with its own .prettierrc.
+// Method: temporary fixture projects only (never a real site). Stand-in formatters are tiny Node scripts installed as
+// node_modules/prettier with their own package.json `bin`; bounds are shortened through spawnFormatter's bounds
+// parameter so the timeout and output cases finish quickly. The real-Prettier case links this repository's own
+// installed prettier into the fixture's node_modules, as a project's install would put it there.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { binEntry, parsedOutput, runFormatter, spawnFormatter } from '#dist/electron/project/formatting/formatRunner.js';
+import { formatInfoOf, formatTextIn } from '#dist/electron/project/formatting/formatService.js';
+import { FORMATTERS } from '#dist/shared/properties/formatting/formatterRegistry.js';
+import { FORMAT_LIMITS } from '#dist/shared/ipc/formatting.js';
+
+const REPOSITORY = path.resolve(import.meta.dirname, '../../../..');
+const host = { nodeBin: () => process.execPath };
+const prettierRunner = FORMATTERS.prettier.runners[0];
+assert.ok(prettierRunner !== undefined, 'Prettier has a runner');
+
+function project(files: Readonly<Record<string, string>>): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-format-'));
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), text);
+  }
+  return root;
+}
+
+// A stand-in "prettier" whose bin runs `script` with the text on stdin.
+function standIn(script: string): string {
+  return project({
+    'package.json': JSON.stringify({ devDependencies: { prettier: '3' } }),
+    '.prettierrc': '{}',
+    'node_modules/prettier/package.json': JSON.stringify({ name: 'prettier', version: '9.9.9', bin: { prettier: 'cli.cjs' } }),
+    'node_modules/prettier/cli.cjs': script,
+  });
+}
+
+const UPPER = "let s='';process.stdin.on('data',(c)=>s+=c);process.stdin.on('end',()=>process.stdout.write(s.toUpperCase()));";
+
+test('the stand-in runs from the project with the file named on stdin and its answer returned', async () => {
+  const root = standIn(UPPER);
+  assert.deepEqual(await formatTextIn(root, 'src/a.css', '.a{color:red}', host), { ok: true, value: { text: '.A{COLOR:RED}' } });
+  const info = formatInfoOf(root);
+  assert.deepEqual(info.resolved, { kind: 'formatter', id: 'prettier', packageName: 'prettier', version: '9.9.9' });
+  assert.deepEqual(info.installed, ['prettier']);
+  assert.ok(info.extensions.includes('.css'));
+  assert.ok(!info.extensions.includes('.astro'), 'no plugin, no Astro');
+});
+
+test('unsupported type, no formatter, not installed', async () => {
+  const root = standIn(UPPER);
+  assert.deepEqual(await formatTextIn(root, 'src/pages/index.astro', '---\n---', host), { ok: false, error: { code: 'unsupported' } });
+  assert.deepEqual(await formatTextIn(root, 'Makefile', 'all:', host), { ok: false, error: { code: 'unsupported' } });
+  const empty = project({ 'package.json': '{}' });
+  assert.deepEqual(await formatTextIn(empty, 'a.css', 'a{}', host), { ok: false, error: { code: 'no-formatter' } });
+  const chosen = project({ 'package.json': '{}', '.stacki/formatting.json': '{ "version": 1, "formatter": "biome" }' });
+  assert.deepEqual(await formatTextIn(chosen, 'a.css', 'a{}', host), { ok: false, error: { code: 'not-installed' } });
+  const off = project({ 'package.json': '{}', '.stacki/formatting.json': '{ "version": 1, "formatter": "none" }' });
+  assert.deepEqual(await formatTextIn(off, 'a.css', 'a{}', host), { ok: false, error: { code: 'no-formatter' } });
+  // An unreadable setting is the default, and said so.
+  const unreadable = project({ 'package.json': '{}', '.stacki/formatting.json': '{ nope' });
+  assert.equal(formatInfoOf(unreadable).settingReadable, false);
+});
+
+test('a crash is `failed` with the first line of its message, paths made relative', async () => {
+  const root = standIn("process.stderr.write('\\n[error] ' + process.cwd() + '/src/a.css: SyntaxError: Unexpected }\\n  at x\\n');process.exit(2);");
+  const reply = await formatTextIn(root, 'src/a.css', 'a{', host);
+  assert.equal(reply.ok, false);
+  assert.equal(!reply.ok && reply.error.code, 'failed');
+  const detail = !reply.ok ? (reply.error.detail ?? '') : '';
+  assert.ok(detail.includes('src/a.css: SyntaxError'), detail);
+  assert.ok(!detail.includes(fs.realpathSync(root)) && !detail.includes(root), 'no absolute path');
+});
+
+test('time and output bounds stop the process', async () => {
+  const root = project({});
+  const hang = await spawnFormatter(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { root, text: '' }, { timeoutMs: 300, outputBytesMax: 1024 });
+  assert.deepEqual(hang, { ok: false, error: { code: 'timeout' } });
+  const flood = await spawnFormatter(
+    process.execPath,
+    ['-e', "process.stdout.write('x'.repeat(100000))"],
+    { root, text: '' },
+    { timeoutMs: 5000, outputBytesMax: 1024 },
+  );
+  assert.deepEqual(flood, { ok: false, error: { code: 'output-too-large' } });
+  const huge = await runFormatter({ root, runner: prettierRunner, arguments: [], text: 'x'.repeat(FORMAT_LIMITS.inputCharsMax + 1) }, host);
+  assert.deepEqual(huge, { ok: false, error: { code: 'too-large' } });
+});
+
+test('output that is not text, or nothing for something, is refused', () => {
+  assert.deepEqual(parsedOutput(Buffer.from([0xff, 0xfe, 0x00]), 'a'), { ok: false, error: { code: 'output-invalid' } });
+  assert.deepEqual(parsedOutput(Buffer.from('a\0b'), 'a'), { ok: false, error: { code: 'output-invalid' } });
+  assert.deepEqual(parsedOutput(Buffer.from(''), 'a{}'), { ok: false, error: { code: 'output-invalid' } });
+  assert.deepEqual(parsedOutput(Buffer.from('\n'), '  '), { ok: true, value: { text: '\n' } });
+});
+
+test('a bin outside its package and a missing Node are refused before anything runs', async () => {
+  const escape = project({ 'node_modules/prettier/package.json': JSON.stringify({ bin: '../../evil.js' }), 'evil.js': '' });
+  assert.equal(binEntry(escape, prettierRunner), undefined);
+  const root = standIn(UPPER);
+  assert.deepEqual(await formatTextIn(root, 'a.css', 'a{}', { nodeBin: () => undefined }), { ok: false, error: { code: 'node-missing' } });
+});
+
+test('at most two runs at once per project; a third is busy', async () => {
+  const root = standIn("setTimeout(() => process.stdout.write('ok'), 400);process.stdin.resume();");
+  const runs = await Promise.all([1, 2, 3].map(() => formatTextIn(root, 'a.css', 'a{}', host)));
+  assert.equal(runs.filter((reply) => reply.ok).length, 2);
+  assert.deepEqual(runs[2], { ok: false, error: { code: 'busy' } });
+});
+
+test('the real Prettier formats a copy project with that project’s own config', async () => {
+  const root = project({ 'package.json': JSON.stringify({ devDependencies: { prettier: '3' } }), '.prettierrc': '{ "useTabs": true, "singleQuote": true }' });
+  fs.mkdirSync(path.join(root, 'node_modules'));
+  fs.symlinkSync(path.join(REPOSITORY, 'node_modules', 'prettier'), path.join(root, 'node_modules', 'prettier'), 'junction');
+  const reply = await formatTextIn(root, 'src/a.ts', 'const a = {b: "c"}\n', host);
+  assert.deepEqual(reply, { ok: true, value: { text: "const a = { b: 'c' };\n" } });
+  assert.deepEqual(formatInfoOf(root).style, { useTabs: true, tabWidth: 2, printWidth: 80 });
+});

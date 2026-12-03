@@ -171,7 +171,8 @@ test('the complete channel inventory matches real main and terminal registration
   // electron/handlers/settingTraceHandlers.ts), 412 in all.
   // Settings > Site's Hosting and Add-ons rows add six (site:readHosting, :planHosting, :applyHosting,
   // :readIntegrations, :planIntegration and :applyIntegration), 418 in all.
-  assert.equal(harness.handlers.size, 418); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // Code formatting adds two (format:text and format:info; electron/handlers/formattingHandlers.ts), 420 in all.
+  assert.equal(harness.handlers.size, 420); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

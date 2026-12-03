@@ -26,6 +26,7 @@ import { parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
+import { FORMATTING_PAYLOADS } from './formatting';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
 import { parseMergeResolution } from './mergeResolution';
@@ -110,6 +111,7 @@ import { parseStyleMoveJournal, parseStyleMoveTarget } from '../properties/style
 import { parseGitHubLoginQuery } from '../properties/projectRoles';
 import { parseSelectorFileChanges, parseSelectorFileDigests, parseSelectorIds } from '../properties/selectorUsage';
 import { parseCreatePackageManager } from '../properties/packageManager';
+import { parseCreateFormatter } from '../properties/formatting/formatterRegistry';
 import { parseImageFormat, parseImagePath } from './assetConversion';
 import { parseGitHubRepository } from './githubRepository';
 import { parseCommitDiffRequest } from './gitCommitDiff';
@@ -352,6 +354,8 @@ export const IPC_PAYLOADS = {
   ...AGENT_PAYLOADS,
   // The Files panel (shared/ipc/fileExplorer.ts).
   ...FILE_EXPLORER_PAYLOADS,
+  // Code formatting with the project's own formatter (shared/ipc/formatting.ts).
+  ...FORMATTING_PAYLOADS,
   ...DESIGN_SESSION_PAYLOADS, // Design mode (experimental): docs/design-mode/REMOVE.md
   // The code editor's suggestions, hover and squiggles (shared/ipc/codeIntel.ts).
   'codeIntel:request': parseCodeIntelRequest,
@@ -891,12 +895,14 @@ export const IPC_PAYLOADS = {
     git: maybeFlag,
     ai: maybeFlag,
     packageManager: optional(parseCreatePackageManager),
+    formatter: optional(parseCreateFormatter),
   }),
   'project:createStarter': object({
     starter: optional(text),
     parentPath: pathText,
     name: text,
     packageManager: optional(parseCreatePackageManager),
+    formatter: optional(parseCreateFormatter),
   }),
   'project:injectedRoutes': object({ ...project }),
   // The Welcome screen's "Open from folder" and the Astro copy of a plain website (shared/ipc/astroCopy.ts).
