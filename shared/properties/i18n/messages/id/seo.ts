@@ -232,11 +232,9 @@ export const messages = {
   'seo.sitemap.choosePages': 'Pilih halaman di sini',
   'seo.sitemap.choosePagesHelp':
     'Memungkinkan Anda mencantumkan atau mengecualikan halaman dan menambahkan alamat di sini. Menambahkan beberapa baris ke astro.config; pilihan Anda disimpan di src/sitemap.settings.json.',
-  'seo.sitemap.copied': 'Disalin',
   'seo.sitemap.copyAddress': 'Salin alamat',
   'seo.sitemap.copyFailed': 'Alamat tidak dapat disalin.',
   'seo.sitemap.customHelp': 'astro.config juga mengatur ini dengan kode: {names}',
-  'seo.sitemap.details': 'Detail {name}',
   'seo.sitemap.editAddress': 'Edit {name}', // same
   'seo.sitemap.empty.body': 'Sitemap tidak akan mencantumkan halaman apa pun.',
   'seo.sitemap.empty.title': 'Kecualikan semua halaman?',
@@ -247,7 +245,6 @@ export const messages = {
   'seo.sitemap.extra.placeholder': 'https://example.com/page', // same
   'seo.sitemap.extraByCode': 'Alamat tambahan ditambahkan oleh kode.',
   'seo.sitemap.extraHelp': 'Alamat yang tidak dapat ditemukan sendiri oleh build.',
-  'seo.sitemap.file.back': 'Kembali ke halaman',
   'seo.sitemap.file.buildFirst': 'Build', // same
   'seo.sitemap.file.building': 'Membangun…',
   'seo.sitemap.file.choice': 'File', // same
@@ -258,8 +255,6 @@ export const messages = {
   'seo.sitemap.file.open': 'Buka file',
   'seo.sitemap.file.showingFirst': 'Menampilkan {shown} baris pertama dari {total}',
   'seo.sitemap.file.view': 'Lihat file',
-  'seo.sitemap.file.viewHelp':
-    'File sitemap persis seperti yang ditulis build, hanya baca. Untuk mengubah yang dicantumkan, sembunyikan atau tampilkan halaman, atau buka kodenya.',
   'seo.sitemap.fileLabel': 'File sitemap',
   'seo.sitemap.filter': 'Tampilkan halaman',
   'seo.sitemap.folder': 'Tampilkan semua di {name}',
@@ -272,7 +267,6 @@ export const messages = {
   'seo.sitemap.freq.weekly': 'Mingguan',
   'seo.sitemap.freq.yearly': 'Tahunan',
   'seo.sitemap.fromContent': '{name} (dari konten)',
-  'seo.sitemap.help': 'Sitemap mencantumkan halaman Anda agar mesin pencari dapat menemukannya. Mengecualikan halaman tidak menyembunyikannya dari pencarian.',
   'seo.sitemap.hide': 'Sembunyikan dari sitemap',
   'seo.sitemap.hidePage': 'Sembunyikan halaman ini',
   'seo.sitemap.hideTip.connect':
@@ -288,23 +282,17 @@ export const messages = {
   'seo.sitemap.lastmod': 'Terakhir diubah',
   'seo.sitemap.leaveOut': 'Kecualikan',
   'seo.sitemap.madeFromFile': 'Halaman dibuat dari konten',
-  'seo.sitemap.mark.hidden': 'Tersembunyi',
   'seo.sitemap.mark.noindex': 'Disembunyikan dari pencarian',
   'seo.sitemap.mark.resultOnly': 'Bukan halaman di sini',
   'seo.sitemap.more': { other: '{count} lagi tidak ditampilkan. Cari untuk menemukannya.' },
-  'seo.sitemap.noMatch': 'Tidak ada halaman yang cocok.',
   'seo.sitemap.none.body': 'Sitemap membantu mesin pencari menemukan halaman Anda.',
   'seo.sitemap.none.title': 'Belum ada sitemap',
   'seo.sitemap.notInSitemap': 'Tidak ada di sitemap',
   'seo.sitemap.openCode': 'Buka sebagai kode',
   'seo.sitemap.openCodeHelp': 'Kode situs Anda sendiri di {file} menentukan halaman mana yang dicantumkan sitemap. Buka untuk mengubahnya.',
-  'seo.sitemap.openPage': 'Buka {name}',
   'seo.sitemap.optionsHelp': 'Google mengabaikannya. Beberapa mesin pencari lain membacanya.',
-  'seo.sitemap.otherRules': 'Aturan pengecualian lain',
   'seo.sitemap.pageCount': { other: '{count} halaman' },
   'seo.sitemap.pages': 'Halaman',
-  'seo.sitemap.pathsOnly': 'Path',
-  'seo.sitemap.pathsOnlyHelp': 'Tampilkan alamat halaman, bukan nama halaman.',
   'seo.sitemap.priority': 'Seberapa penting',
   'seo.sitemap.resultEmpty': 'Sitemap ini tidak mencantumkan halaman.',
   'seo.sitemap.review.save': 'Simpan',
@@ -329,11 +317,6 @@ export const messages = {
   'seo.sitemap.site': 'Alamat situs',
   'seo.sitemap.sitePlaceholder': 'https://example.com', // same
   'seo.sitemap.state.code': 'Diatur oleh kode',
-  'seo.sitemap.status': { other: '{made} · {count} halaman' },
-  'seo.sitemap.summary.content': { other: '{count} dari konten' },
-  'seo.sitemap.summary.extra': { other: '{count} ditambahkan manual' },
-  'seo.sitemap.summary.out': { other: 'Tersembunyi ({count})' },
-  'seo.sitemap.summary.server': { other: '{count} dibuat di setiap kunjungan' },
   'seo.sitemap.title': 'Sitemap', // same
   'seo.sitemap.unset': 'Belum diatur',
   'seo.sitemap.why.chosen': 'Ada di sitemap.',

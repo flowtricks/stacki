@@ -83,7 +83,7 @@ export function rowTitle(facts: PageFacts, item: Pick<PageItem, 'path' | 'kind' 
   return facts.byPath.get(item.path)?.title;
 }
 
-/** The rows with what the scan says about each: whether a server builds it on each visit. */
+/** The rows with what the scan says about each: whether a server builds it on each visit, and its name. */
 export function withFacts(items: readonly PageItem[], facts: PageFacts): readonly PageItem[] {
   if (facts.byPath.size === 0) {
     return items;
@@ -91,7 +91,7 @@ export function withFacts(items: readonly PageItem[], facts: PageFacts): readonl
   const server = (item: PageItem): boolean => factOf(facts, item)?.server === true;
   return items.map((item) => {
     const route = item.route;
-    const joined = { ...item, server: server(item) };
+    const joined = { ...item, server: server(item), title: rowTitle(facts, item) };
     return route === undefined ? joined : { ...joined, route: { ...route, pages: route.pages.map((page) => ({ ...page, server: server(page) })) } };
   });
 }
