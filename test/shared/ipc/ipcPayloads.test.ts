@@ -317,6 +317,12 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'redirects:revert': { projectPath: '/site', request: { token: 'abc-1', direction: 'undo' } },
   'redirects:readSource': { projectPath: '/site' },
   'redirects:saveSource': { projectPath: '/site', request: { revision: 'a'.repeat(64), text: '/a /b 301\n' } },
+  // Settings > Site's Hosting and Add-ons rows (their bad shapes are in test/electron/project/rendering/siteHosting.test.ts
+  // and test/electron/project/siteSettings/integrationOptions.test.ts).
+  'site:planHosting': { projectPath: '/site', change: { kind: 'mode', mode: 'static' } },
+  'site:applyHosting': { projectPath: '/site', request: { change: { kind: 'no-adapter' }, revision: 'a'.repeat(64), removePackage: true } },
+  'site:planIntegration': { projectPath: '/site', edit: { kind: 'set', index: 0, path: ['changefreq'], value: 'daily' } },
+  'site:applyIntegration': { projectPath: '/site', request: { edit: { kind: 'remove', index: 1 }, revision: 'a'.repeat(64), removePackage: false } },
   // A setting's source (its bad shapes are in test/shared/properties/settingTrace/settingTraceContract.test.ts).
   'trace:read': { projectPath: '/site', request: { path: ['site'] } },
   'trace:preview': {
