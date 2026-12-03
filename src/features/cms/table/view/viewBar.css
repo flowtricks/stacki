@@ -103,6 +103,10 @@
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
+/* The panel's tip listener (AnchoredPanel.tsx) is no box of its own: its children lay out as the panel's. */
+.cms-grid-panel-content {
+  display: contents;
+}
 .cms-grid-panel-body {
   display: flex;
   flex-direction: column;
@@ -356,28 +360,39 @@
   color: var(--text-faint);
 }
 
-/* Long text growing over the cell and its neighbours. */
+/* Long text growing over the cell and its neighbours. The panel IS the editor: one opaque surface whose focus ring
+   is drawn inside its own edge (so the ring's box is the surface's box), a drop shadow outside it, and the text box
+   inside it transparent and edgeless. Before, the panel kept the raised menu fill, its own scrollbar gutter and a
+   larger radius around a translucent text box with its own ring, so grey showed past the ring at the end and bottom. */
 .cms-grid-panel.cms-grid-longtext {
+  display: flex;
+  flex-direction: column;
   padding: 0;
   overflow: hidden;
+  scrollbar-gutter: auto;
+  border-radius: var(--radius);
+  background: var(--cms-cell-editor-fill);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
-.cms-grid-longtext-input {
+.cms-grid-longtext-input,
+.cms-grid-longtext-input:focus {
   display: block;
+  flex: 1 1 auto;
   box-sizing: border-box;
   width: 100%;
-  min-height: 96px;
+  min-height: 0;
   max-height: min(60vh, 480px);
   padding: 9px 10px;
   border: 0;
-  border-radius: 12px;
-  background: var(--bg);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
   resize: none;
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: none;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
