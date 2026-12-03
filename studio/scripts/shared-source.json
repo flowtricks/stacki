@@ -3026,6 +3026,7 @@
     "src/ui/popupScrollLock.ts",
     "src/ui/progressRing.css",
     "src/ui/remoteMedia.ts",
+    "src/ui/renderingModeIcon.tsx",
     "src/ui/resetLabel.css",
     "src/ui/richPreview/RichPreview.tsx",
     "src/ui/richPreview/richPreview.css",

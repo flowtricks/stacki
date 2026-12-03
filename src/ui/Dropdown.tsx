@@ -721,7 +721,7 @@ function DropdownRow<T>({
   const selected = option.value === control.committed.current && control.open ? 'selected' : '';
   return (
     <div
-      className={`dd-option ${highlight} ${selected} ${option.dim ? 'dim' : ''} ${option.disabled === true ? 'disabled' : ''} ${option.tone === 'collection' ? 'collection' : ''}`}
+      className={`dd-option ${highlight} ${selected} ${option.dim ? 'dim' : ''} ${option.disabled === true ? 'disabled' : ''} ${option.tone === 'collection' ? 'collection' : ''} ${option.description ? 'described' : ''}`}
       role="option"
       aria-selected={option.value === control.committed.current}
       aria-disabled={option.disabled === true ? true : undefined}

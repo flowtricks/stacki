@@ -17,7 +17,7 @@ import type { BrandSlug } from '../../../ui/brandLogos/brandLogoTable';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { plug } from '../../../ui/central/centralGeometry';
 import Dropdown, { type DropdownOption } from '../../../ui/Dropdown';
-import { FileIcon, ServerIcon } from '../../../ui/Icons';
+import { renderingModeIcon } from '../../../ui/renderingModeIcon';
 import { SettingsRow, type SettingsRowProps } from '../../../ui/settingsList/SettingsRow';
 import { SettingsReadOnly } from '../../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../../ui/TipAnchor';
@@ -213,10 +213,10 @@ function modeOptions(translate: Translator, adapter: AdapterChoice | 'other' | '
     value: 'server',
     label: translate('pages.rendering.server'),
     title: translate('pages.rendering.server.tip'),
-    icon: <ServerIcon size={13} />,
+    icon: renderingModeIcon('server', 13),
   };
   return [
-    { value: 'static', label: translate('pages.rendering.static'), title: translate('pages.rendering.static.tip'), icon: <FileIcon size={13} /> },
+    { value: 'static', label: translate('pages.rendering.static'), title: translate('pages.rendering.static.tip'), icon: renderingModeIcon('static', 13) },
     // With an adapter set by code Stacki cannot tell whether one is there: "each visit" is listed, with the reason.
     adapter === 'code' ? { ...server, disabled: true, description: translate('pages.rendering.adapterCode') } : server,
   ];

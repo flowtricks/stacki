@@ -1,6 +1,6 @@
 import { PageRenameButton } from './PageRenameButton';
 import { PageSettingsButton } from './PageSettingsButton';
-import { ServerPageMark } from './rendering/ServerPageMark';
+import { PageNameLine } from './rendering/ServerPageMark';
 import { TreeDragRow } from '../../ui/TreeDragDrop';
 import { PageOrderGap } from './PageOrderGap';
 import type { PageOrder } from '../../../shared/properties/pageOrder';
@@ -117,10 +117,9 @@ function PageRow({ page, props }: { readonly page: PageTreePage; readonly props:
       )}
       <span className="icon">{pageRowIcon(page.name, { collection })}</span>
       <span className="page-list-copy">
-        <span className="label">{pageDisplayLabel(page, translate)}</span>
+        <PageNameLine page={page}>{pageDisplayLabel(page, translate)}</PageNameLine>
         <span className="sub">{page.route}</span>
       </span>
-      <ServerPageMark page={page} />
       {selection === undefined && <PageSettingsButton open={() => props.actions.setEditing({ kind: 'page', key: page.path })} />}
     </TreeDragRow>
   );
