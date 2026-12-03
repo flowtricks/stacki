@@ -1,7 +1,7 @@
-// Desktop's side of Settings > Site's Hosting rows (src/lib/siteHostingHost.ts): the review and write through main
+// Desktop's side of Settings > Config's Hosting rows (src/lib/siteHostingHost.ts): the review and write through main
 // (src/ipc/siteHostingBridge.ts), the step recorded on the app's undo as one entry (undone by `page:revertSettings`,
 // like the Page settings dialog's rendering steps), and the Page settings dialog's own "Add a server adapter" window
-// for choosing "Build on each visit" in a site with no adapter. Composed here because the Site settings and Pages
+// for choosing "Build on each visit" in a site with no adapter. Composed here because the Config and Pages
 // features may not import each other.
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
@@ -15,15 +15,15 @@ import { revertPageSettings } from '../../ipc/pageSettingsBridge';
 import { applySiteHosting, planSiteHosting, readSiteHosting } from '../../ipc/siteHostingBridge';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { SiteHostingHost } from '../../lib/siteHostingHost';
-import type { SiteUndo } from '../../lib/siteSettingsHost';
+import type { SettingsUndo } from '../../lib/settingsSteps';
 import { reportErrorToast } from '../../ui/errorNotices';
 
 export interface SiteHostingOptions {
   readonly projectPath: string;
   readonly translate: Translator;
-  readonly record: (step: SiteUndo) => void;
+  readonly record: (step: SettingsUndo) => void;
   readonly notify: (message: string) => void;
-  /** Tells the Site screen to read the config again (after a write, an undo or a redo). */
+  /** Tells the Config screen to read the config again (after a write, an undo or a redo). */
   readonly changed: () => void;
 }
 

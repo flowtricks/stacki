@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'वह पैकेज जो आपकी साइट को उसके होस्ट पर चलाता है। यह पब्लिश करते समय सेट हो जाता है।',
   'configSite.buildAssets': 'एसेट फ़ोल्डर का नाम',
   'configSite.buildAssetsHelp': 'वह फ़ोल्डर जिसमें बने हुए स्टाइल और स्क्रिप्ट जाते हैं, जैसे _astro। इसे तभी बदलें जब आपके होस्ट को दूसरा नाम चाहिए।',
   'configSite.buildConcurrency': 'एक साथ बनने वाले पेज',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'वे ऐड-ऑन जो Astro को बढ़ाते हैं, जैसे साइटमैप या React।',
   'configSite.outDir': 'बिल्ड फ़ोल्डर',
   'configSite.outDirHelp': 'वह जगह जहाँ बनी हुई साइट सेव होती है, जैसे ./dist। यही पब्लिश होता है।',
-  'configSite.outputHelp': 'पेज पहले से बनते हैं या देखे जाने पर बनते हैं। यह साइट के पब्लिश होने के तरीके से तय होता है।',
   'configSite.prerenderConflict': 'जब दो पेजों का पता एक ही हो',
   'configSite.prerenderConflict.error': 'बिल्ड रोकें',
   'configSite.prerenderConflict.ignore': 'अनदेखा करें',

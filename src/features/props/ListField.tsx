@@ -1,5 +1,5 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { reportActionToast } from '../../ui/errorNotices';
 import { itemFieldTitle } from '../../editor/itemFields';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';

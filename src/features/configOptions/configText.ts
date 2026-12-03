@@ -24,8 +24,9 @@ export const CONFIG_ERROR_KEYS: Readonly<Record<ConfigErrorCode, MessageKey>> = 
   'newer-astro': 'config.error.newerAstro',
 };
 
-export const READ_ONLY_KEYS: Readonly<Record<ReadOnlyReason, MessageKey>> = {
-  publishing: 'config.readOnly.publishing',
+/** Why a row only shows its option; undefined for a row of its own, which changes it with its own review. */
+export const READ_ONLY_KEYS: Readonly<Record<ReadOnlyReason, MessageKey | undefined>> = {
+  ownRow: undefined,
   packages: 'config.readOnly.packages',
   redirects: 'config.readOnly.redirects',
   project: 'config.readOnly.project',
@@ -43,7 +44,8 @@ export function optionHelp(translate: Translator, option: ConfigOption): string 
     return translate('config.rawHelp', { key: option.id, type: typeShape(option.type) });
   }
   const help = translate(option.curated.help);
-  return option.readOnly === undefined ? help : `${help} ${translate(READ_ONLY_KEYS[option.readOnly])}`;
+  const reason = option.readOnly === undefined ? undefined : READ_ONLY_KEYS[option.readOnly];
+  return reason === undefined ? help : `${help} ${translate(reason)}`;
 }
 
 /** A value as code, in the config's usual quoting: `'safari15.4'`, `['en', 'fr']`, `{ prefetchAll: true }`. */

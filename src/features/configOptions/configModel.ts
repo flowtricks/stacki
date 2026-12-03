@@ -3,13 +3,17 @@
 // filter. Search is
 // the settings lists' one search (src/ui/settingsList/settingsQuery.tsx): it finds an option by its label, its key,
 // its group's name or a synonym, and a result names its section and opens that section's dialog at it.
+// Config draws only the options it is home to (shared/properties/settingHomes.ts); an option another panel owns
+// (fonts, redirects) is never a row here, but the search still finds it and links to that panel.
 // Pure: the screen only draws what this returns.
 import { assert } from '../../../shared/core/assert';
 import { CONFIG_GROUP_WORDS } from '../../../shared/properties/configOptions/configGroups';
-import { CONFIG_SECTIONS } from '../../../shared/properties/configOptions/configSections';
+import { CONFIG_SCREEN_OPTIONS, CONFIG_SECTIONS } from '../../../shared/properties/configOptions/configSections';
 import { CONFIG_OPTIONS, supportedOn, type ConfigOption } from '../../../shared/properties/configOptions/configCatalog';
 import type { ConfigOptionsState, OptionView } from '../../../shared/properties/configOptions/configOptionsContract';
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
+import { homeOfAstroOption, isConfigHomed, type SettingPanel } from '../../../shared/properties/settingHomes';
+import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { settingsMatch } from '../../ui/settingsList/settingsQuery';
 import { optionLabel } from './configText';
@@ -43,23 +47,91 @@ function matches(translate: Translator, option: ConfigOption, query: string): bo
   );
 }
 
-/** Every option with its view, in catalog order. */
+/** The catalog options Config draws: every one it is home to, in catalog order. */
+const SCREEN_OPTIONS: readonly ConfigOption[] = CONFIG_OPTIONS.filter((option) => isConfigHomed(option.id));
+
+/** The options another panel owns, which the search links to instead of drawing. */
+const ELSEWHERE_OPTIONS: readonly ConfigOption[] = CONFIG_OPTIONS.filter((option) => !isConfigHomed(option.id));
+
+/**
+ * The view of a row of its own (hosting mode, adapter, add-ons) in plain words: what the config reader found about it
+ * (`state.output`, `state.adapter`, `state.integrations`), so the section's summary says "Build on each visit (SSR)"
+ * or the adapter's package, not "set in code", for a value the row itself shows and changes.
+ */
+function ownView(option: ConfigOption, state: ConfigOptionsState, read: OptionView): OptionView {
+  assert(option.readOnly === 'ownRow', 'ownView: only for a row of its own');
+  const code = read.state === 'unset' ? '' : read.code;
+  switch (option.id) {
+    case 'output':
+      return state.output.kind === 'value' ? { id: option.id, state: 'value', value: state.output.value, code } : read;
+    case 'adapter':
+      return state.adapter.kind === 'value' ? { id: option.id, state: 'value', value: state.adapter.value, code } : read;
+    case 'integrations':
+      return state.integrations.length > 0 && !state.integrationsByCode
+        ? { id: option.id, state: 'value', value: state.integrations.map((each) => each.name), code }
+        : read;
+    default:
+      throw new Error(`Assertion failed: ownView: ${option.id} has no row of its own`);
+  }
+}
+
+/** Every option Config draws with its view, in catalog order. */
 export function allRows(state: ConfigOptionsState): readonly ConfigRowModel[] {
   const views = new Map(state.options.map((view) => [view.id, view]));
-  const rows = CONFIG_OPTIONS.map((option): ConfigRowModel => ({
-    option,
-    view: views.get(option.id) ?? { id: option.id, state: 'unset' },
-    supported: supportedOn(option, state.astroVersion),
-  }));
-  assert(rows.length === CONFIG_OPTIONS.length, 'allRows: one row per catalog option');
+  const rows = SCREEN_OPTIONS.map((option): ConfigRowModel => {
+    const read: OptionView = views.get(option.id) ?? { id: option.id, state: 'unset' };
+    return {
+      option,
+      view: option.readOnly === 'ownRow' ? ownView(option, state, read) : read,
+      supported: supportedOn(option, state.astroVersion),
+    };
+  });
+  assert(rows.length === CONFIG_SCREEN_OPTIONS.length, 'allRows: one row per option the sections draw');
+
+  assert(
+    rows.every((row) => isConfigHomed(row.option.id)),
+    'allRows: no row for an option another panel owns',
+  );
   return rows;
 }
 
 /** Every option with its view, by id, for the sections to look their options up. */
 export function allRowsById(state: ConfigOptionsState): ReadonlyMap<string, ConfigRowModel> {
   const rows = new Map(allRows(state).map((row) => [row.option.id, row]));
-  assert(rows.size === CONFIG_OPTIONS.length, 'allRowsById: one entry per catalog option');
+  assert(rows.size === SCREEN_OPTIONS.length, 'allRowsById: one entry per option Config draws');
   return rows;
+}
+
+/** A search result for an option another panel owns: its name and the Settings view that edits it. */
+export interface ConfigElsewhereResult {
+  readonly option: ConfigOption;
+  readonly home: ConfigOtherView;
+}
+
+/** The Settings view of a panel that owns astro.config options. */
+export function viewOfHome(panel: SettingPanel): ConfigOtherView {
+  switch (panel) {
+    case 'fonts':
+    case 'redirects':
+    case 'packages':
+    case 'sitemap':
+      return panel;
+    default:
+      throw new Error(`Assertion failed: ${panel} owns no astro.config option Config links to`);
+  }
+}
+
+/** What "Find a setting" finds among the options other panels own; "Changed" lists only Config's own. */
+export function findElsewhere(translate: Translator, filter: ConfigFilter): readonly ConfigElsewhereResult[] {
+  if (filter.query.length === 0 || filter.changedOnly) {
+    return [];
+  }
+  const found = ELSEWHERE_OPTIONS.filter((option) => matches(translate, option, filter.query)).map((option) => ({
+    option,
+    home: viewOfHome(homeOfAstroOption(option.id)),
+  }));
+  assert(found.length <= ELSEWHERE_OPTIONS.length, 'findElsewhere: at most every option owned elsewhere');
+  return found;
 }
 
 /**

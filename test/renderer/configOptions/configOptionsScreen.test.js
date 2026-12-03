@@ -16,10 +16,11 @@
 // result opens its section's dialog with the cluster or fold that holds it open and the row marked; "Changed" lists
 // only what the config decides. A row set in code shows "Set in code" and its code highlighted, read-only; an option
 // newer than the project's Astro says "Needs Astro x" and is disabled; a look-only role gets disabled controls and no
-// resets; Site settings' "All config options" opens Config's "Site and URLs" dialog. A row's and a section's `{}`
-// show their code.
-// Methodology: a temporary project (a stand-in installed Astro 7.1.0, no network) is described by the real Config and
-// Site settings services in Node; the states, the file's text and a real plan are handed to a host page
+// resets; a request for "Site and URLs" (robots.txt's "Set address", an old link to Site settings) opens that dialog;
+// "Find a setting" also finds a setting another panel owns (fonts) and opens that panel, never a row here. A row's
+// and a section's `{}` show their code.
+// Methodology: a temporary project (a stand-in installed Astro 7.1.0, no network) is described by the real Config
+// service in Node; the states, the file's text and a real plan are handed to a host page
 // (test/helpers/configOptionsScreenHost.tsx), bundled fresh from source and served from 127.0.0.1 to a hidden
 // Electron window with its own temporary user data. Set CONFIG_SHOTS to a folder to keep a screenshot of each step.
 // Every wait is a bounded poll. Nothing touches a real project and nothing leaves the computer.
@@ -61,7 +62,6 @@ const CONFIG = [
 async function states() {
   const load = async (file) => import(pathToFileURL(repoPath(`dist/electron/project/${file}`)).href);
   const { ConfigOptionsService } = await load('configOptions/configOptionsService.js');
-  const { SiteSettingsService } = await load('siteSettings/siteSettingsService.js');
   const { plainTextPort } = await load('changeSteps/textFiles.js');
   const { projectTraceFiles, traceSetting } = await load('settingTrace/settingTraceService.js');
   const { CONFIG_OPTIONS } = await import(pathToFileURL(repoPath('dist/shared/properties/configOptions/configCatalog.js')).href);
@@ -79,20 +79,18 @@ async function states() {
   const service = new ConfigOptionsService({ port: plainTextPort });
   const config = service.read(root, caller);
   const plan = config.ok ? service.preview(root, { revision: config.value.revision, changes: [{ id: 'devToolbar.enabled', value: false }] }, caller) : config;
-  const site = new SiteSettingsService({ port: plainTextPort }).read(root, caller);
   // Every option's trace, by the real resolver, so "Open as code" and the rows read the lines Desktop would.
   const traceFiles = projectTraceFiles(root);
   const traces = Object.fromEntries(
     CONFIG_OPTIONS.map((option) => [option.path.join('.'), traceSetting(traceFiles, { path: option.path })]).filter(([, trace]) => trace.ok),
   );
   fs.rmSync(root, { recursive: true, force: true });
-  check('the project describes', config.ok && plan.ok && site.ok, JSON.stringify([config, plan, site].map((each) => (each.ok ? 'ok' : each.error.code))));
+  check('the project describes', config.ok && plan.ok, JSON.stringify([config, plan].map((each) => (each.ok ? 'ok' : each.error.code))));
   return {
     panels: [
       { name: 'config-focus', kind: 'config', state: config.value, look: false },
       { name: 'config', kind: 'config', state: config.value, look: false },
       { name: 'config-look', kind: 'config', state: config.value, look: true },
-      { name: 'site', kind: 'site', state: site.value },
     ],
     configPlan: plan.value,
     configSource: CONFIG,
@@ -149,8 +147,8 @@ app.whenReady().then(async () => { try {
   const dialogOpen = (group) => seek('(() => { const d = document.querySelector("' + D + ' [data-config-section]"); return d ? d.dataset.configSection : ""; })()', (open) => open === group);
   const closeDialog = async () => { await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Close").click()'); await until('!document.querySelector("' + D + '")'); };
   const optionRow = (id) => '[...document.querySelectorAll("' + D + ' [data-option]")].find((r) => r.dataset.option === ' + JSON.stringify(id) + ')';
-  await until('document.querySelectorAll("[data-config-screen]").length === 3 && document.querySelectorAll("[data-site-screen]").length === 1');
-  // The Site settings link asked for "Site and URLs": the first panel opened that section's dialog.
+  await until('document.querySelectorAll("[data-config-screen]").length === 3');
+  // A request asked for "Site and URLs" (robots.txt's "Set address"): the first panel opened that section's dialog.
   const linked = await dialogOpen('site');
   await motionSettled();
   const focusInside = await js('!!document.activeElement && !!document.activeElement.closest("' + D + '")');
@@ -236,7 +234,7 @@ app.whenReady().then(async () => { try {
   await shot('config-find', P);
   await click(P + ' .config-result[data-result="image.dangerouslyProcessSVG"]');
   await dialogOpen('images');
-  const found = await until('(() => { const r = ' + optionRow('image.dangerouslyProcessSVG') + '; return r && { found: r.dataset.found, more: document.querySelector("' + D + ' .config-more-head").ariaExpanded }; })()');
+  const found = await until('(() => { const r = ' + optionRow('image.dangerouslyProcessSVG') + '; return r && { found: r.dataset.found, more: (document.querySelector("' + D + ' .config-more-head") || { ariaExpanded: "none" }).ariaExpanded }; })()');
   await shot('config-found', D);
   await closeDialog();
   await type(P + ' .config-search input', 'csstarget');
@@ -264,9 +262,48 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector("' + P + '").style.width = "240px"');
   const narrow = await steady('(() => ({ oneLine: [...document.querySelectorAll("' + P + ' .config-index-summary")].every((s) => s.getBoundingClientRect().height < 20), sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel) }))()');
   await shot('config-panel-width', P);
-  await js('document.querySelector("[data-panel=site] .site-all-options").click()');
+  // A setting another panel owns: found by the search, listed by that panel's name, opening it.
+  await type(P + ' .config-search input', 'font');
+  const fontResult = await steady('(() => { const r = document.querySelector("' + P + ' .config-result[data-result=fonts]"); return r && { home: r.dataset.home, label: r.querySelector(".config-result-label").textContent }; })()');
+  await click(P + ' .config-result[data-result=fonts]');
   const link = await js('window.configOpened.slice()');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, sectionCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link }));
+  await type(P + ' .config-search input', '');
+  // The panel at the owner's three widths (280px the smallest): nothing scrolls sideways and no index summary wraps.
+  // With CONFIG_SHOTS set, each width is kept, with every section's dialog, a search and a dropdown (the app has one,
+  // dark theme: src/app/styles.css).
+  const widths = {};
+  for (const theme of ['dark']) {
+    await js('document.documentElement.dataset.theme = ' + JSON.stringify(theme) + '; true');
+    for (const width of [280, 340, 380]) {
+      await js('document.querySelector("' + P + '").style.width = "' + width + 'px"');
+      widths[width] = await steady('(() => ({ sideways: [...document.querySelectorAll("' + P + ', ' + P + ' *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && ["auto", "scroll"].includes(getComputedStyle(e).overflowX)).map((e) => e.className).slice(0, 5), panel: document.querySelector("' + P + '").scrollWidth <= document.querySelector("' + P + '").clientWidth + 1, oneLine: [...document.querySelectorAll("' + P + ' .config-index-summary")].every((s) => s.getBoundingClientRect().height < 20) }))()');
+      await shot('width-' + width + '-' + theme + '-index', P);
+      await type(P + ' .config-search input', 'address');
+      await steady('document.querySelectorAll("' + P + ' .config-result").length');
+      await shot('width-' + width + '-' + theme + '-search', P);
+      await type(P + ' .config-search input', '');
+    }
+    if (SHOTS !== '') {
+      for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
+        await click(P + ' .config-index-row[data-section=' + group + ']');
+        await dialogOpen(group);
+        // Every fold opened, so the shot shows what each hides.
+        await js('document.querySelectorAll("' + D + ' .config-more-head[aria-expanded=false], ' + D + ' .config-disclosure-head[aria-expanded=false]").forEach((b) => b.click()); true');
+        await motionSettled();
+        await shot('dialog-' + theme + '-' + group, D + ' .modal-body');
+        if (group === 'site') {
+          await click(D + ' [data-option=trailingSlash] .dd-trigger');
+          await until('document.querySelector(".dd-popup .dd-option") && true');
+          await shot('dialog-' + theme + '-site-dropdown', D);
+          await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+          await until('!document.querySelector(".dd-popup")');
+        }
+        await closeDialog();
+      }
+    }
+  }
+  await js('document.documentElement.dataset.theme = "dark"; true');
+  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, sectionCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -332,7 +369,7 @@ app.whenReady().then(async () => { try {
       check('the host page drew', false, `${seen.error}\n${seen.logs.join('\n').slice(0, 2000)}`);
     } else {
       check(
-        'Site settings’ link opened the "Site and URLs" dialog, focus inside it',
+        'a request for "Site and URLs" opened that dialog, focus inside it',
         seen.linked === 'site' && seen.focusInside,
         JSON.stringify([seen.linked, seen.focusInside]),
       );
@@ -363,8 +400,8 @@ app.whenReady().then(async () => { try {
       check('the index draws no border', seen.indexBorders.length === 0, JSON.stringify(seen.indexBorders));
       const images = seen.images;
       check(
-        'Images leads with two rows: remote images, layout and fit',
-        JSON.stringify(images.lead) === JSON.stringify(['remoteImages', 'layoutFit']),
+        'Images leads with remote images, layout and fit, then its three rarer settings inline (too few to fold)',
+        JSON.stringify(images.lead) === JSON.stringify(['remoteImages', 'layoutFit', 'image.breakpoints', 'image.dangerouslyProcessSVG', 'image.service']),
         JSON.stringify(images.lead),
       );
       check(
@@ -372,7 +409,7 @@ app.whenReady().then(async () => { try {
         images.previews[0] === 'Remote images from 2 sites' && images.previews[1] === 'Image layout: Constrained',
         JSON.stringify(images.previews),
       );
-      check('More options starts folded and no control is drawn until asked', images.more === 'false' && images.controls === 0, JSON.stringify(images));
+      check('a fold over fewer than four settings is never drawn', images.more === undefined, JSON.stringify(images));
       check(
         'the app’s own dialog, named, no native select',
         images.role === 'dialog' && images.label === 'Images' && images.native === 0,
@@ -433,10 +470,10 @@ app.whenReady().then(async () => { try {
         seen.version && seen.version.cue.includes('Needs Astro 7.2') && seen.version.disabled,
         JSON.stringify(seen.version),
       );
-      check('Find a setting finds a folded option', seen.svgResults.includes('image.dangerouslyProcessSVG'), JSON.stringify(seen.svgResults));
+      check('Find a setting finds a rarer option', seen.svgResults.includes('image.dangerouslyProcessSVG'), JSON.stringify(seen.svgResults));
       check(
-        'a result opens its dialog with More options open and the row marked',
-        seen.found && seen.found.found === 'true' && seen.found.more === 'true',
+        'a result opens its dialog at the row, marked (Images folds nothing: its three rarer settings show inline)',
+        seen.found && seen.found.found === 'true' && seen.found.more === 'none',
         JSON.stringify(seen.found),
       );
       check('a search finds an option by its key', JSON.stringify(seen.byKey) === JSON.stringify(['vite.build.cssTarget']), JSON.stringify(seen.byKey));
@@ -458,7 +495,19 @@ app.whenReady().then(async () => { try {
         seen.narrow.oneLine && seen.narrow.sideways.length === 0,
         JSON.stringify(seen.narrow),
       );
-      check('Site settings’ "All config options" opens Config at "Site and URLs"', seen.link.includes('config:site'), JSON.stringify(seen.link));
+      for (const width of [280, 340, 380]) {
+        const at = (seen.widths ?? {})[width];
+        check(
+          `at ${width}px nothing overflows sideways and summaries stay one line`,
+          at && at.panel && at.oneLine && at.sideways.length === 0,
+          JSON.stringify(at),
+        );
+      }
+      check(
+        '"Find a setting" lists fonts by the panel that owns them and opens it',
+        seen.fontResult && seen.fontResult.home === 'fonts' && seen.fontResult.label === 'Fonts' && seen.link.includes('view:fonts'),
+        JSON.stringify([seen.fontResult, seen.link]),
+      );
     }
   }
   if (failures.length > 0) {

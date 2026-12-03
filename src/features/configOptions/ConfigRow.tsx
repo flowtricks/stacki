@@ -22,6 +22,7 @@ import { ChipsControl } from './ConfigChips';
 import { ChoiceControl, SuggestedTextControl, SwitchControl, TextControl, type ControlProps } from './ConfigControls';
 import { MapControl } from './ConfigMap';
 import type { ConfigRowModel } from './configModel';
+import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
 import { optionHelp, optionLabel } from './configText';
 
@@ -36,6 +37,8 @@ export interface ConfigRowProps {
   readonly openView: (view: ConfigOtherView) => void;
   /** The row "Find a setting" opened the dialog at: drawn marked for a moment. */
   readonly found: boolean;
+  /** The hosts of the rows that write their own changes (hosting mode, adapter, add-ons). */
+  readonly own: ConfigOwnRows;
 }
 
 interface RowControl {
@@ -180,6 +183,29 @@ function cuesOf(translate: Translator, props: ConfigRowProps, { shownOnly }: { r
 }
 
 export function ConfigRow(props: ConfigRowProps) {
+  const translate = useTranslate();
+  const { option, view } = props.row;
+  if (option.readOnly !== 'ownRow') {
+    return <OptionRow {...props} />;
+  }
+  return (
+    <ConfigOwnRow
+      id={option.id}
+      row={{
+        label: optionLabel(translate, option),
+        help: optionHelp(translate, option),
+        attributes: { 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) },
+      }}
+      state={props.state}
+      own={props.own}
+      openCode={props.openCode}
+      openView={props.openView}
+    />
+  );
+}
+
+/** An option the section's draft edits, or only shows. */
+function OptionRow(props: ConfigRowProps) {
   const translate = useTranslate();
   const [codeOn, setCodeOn] = useState(false);
   const { option, view, supported } = props.row;

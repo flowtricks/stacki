@@ -4,9 +4,11 @@
 // image domains and address patterns, the four image layout options, Vite's two browser targets) form one cluster,
 // drawn as one row with a plain-words preview that opens into its controls. Every option of a group is reachable
 // exactly once: an option of the catalog not named here (a newer Astro's, an uncurated one) joins "More options" on
-// its own, so no option can be hidden by this list.
+// its own, so no option can be hidden by this list. The one exception is an option another panel owns (fonts,
+// redirects: settingHomes.ts): no section draws it, because a setting is edited in one place only.
 import { assert } from '../../core/assert';
 import type { MessageKey } from '../i18n/messageRef';
+import { isConfigHomed } from '../settingHomes';
 import { CONFIG_OPTIONS } from './configCatalog';
 import { CONFIG_GROUPS, type ConfigGroupId } from './configGroups';
 
@@ -27,8 +29,19 @@ export interface ConfigSection {
   readonly more: readonly ConfigCluster[];
 }
 
-/** The most rows a dialog leads with; more than this and the dialog is the busy list the owner turned down. */
+/** The most rows a dialog leads with while it folds the rest; more than this is the busy list the owner turned down. */
 export const SECTION_PRIMARY_ROWS_MAX = 5;
+
+/**
+ * The fewest settings a "More options" fold may hide. Owner feedback (2026-12-03): a fold that opens onto two or
+ * three settings makes the person click to reveal almost nothing, so a section with fewer than this shows them inline
+ * after what it leads with. A smaller fold is allowed only for settings that are rare AND risky, named with the reason
+ * in `SMALL_FOLD_REASONS`.
+ */
+export const MORE_OPTIONS_FIELDS_MIN = 4;
+
+/** Sections whose "More options" may hide fewer than `MORE_OPTIONS_FIELDS_MIN` settings, and why. None today. */
+export const SMALL_FOLD_REASONS: Readonly<Partial<Record<ConfigGroupId, string>>> = {};
 
 const one = (id: string): ConfigCluster => ({ id, label: undefined, options: [id] });
 const cluster = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options });
@@ -40,16 +53,23 @@ interface SectionSpec {
 
 // Chosen by what a site owner changes first (Astro's docs and the starter templates set these), not by schema order.
 const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
+  // The old Site screen's basics lead: the web address, the base path, the ending slash and the site's languages.
   site: {
-    primary: [one('site'), one('base'), one('trailingSlash')],
-    more: [one('compressHTML'), one('scopedStyleStrategy'), one('redirects')],
+    primary: [
+      one('site'),
+      one('base'),
+      one('trailingSlash'),
+      cluster('languages', 'site.section.languages', ['i18n.locales', 'i18n.defaultLocale', 'i18n.routing.prefixDefaultLocale']),
+    ],
+    more: [one('compressHTML'), one('scopedStyleStrategy')],
   },
+  // The hosting mode, the adapter and the add-ons are drawn by their own rows (the old Site screen's Hosting and
+  // add-ons group), each change reviewed and written on its own.
   build: {
-    primary: [one('output'), one('build.format'), one('build.inlineStylesheets')],
+    primary: [one('output'), one('adapter'), one('integrations'), one('build.format'), one('build.inlineStylesheets')],
     more: [
       cluster('folders', 'configSection.cluster.folders', ['outDir', 'publicDir', 'srcDir', 'cacheDir', 'build.assets', 'root']),
       cluster('building', 'configSection.cluster.building', ['build.concurrency', 'build.redirects', 'prerenderConflictBehavior']),
-      cluster('elsewhere', 'configSection.cluster.elsewhere', ['adapter', 'integrations']),
     ],
   },
   server: {
@@ -72,8 +92,8 @@ const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
     more: [one('markdown.syntaxHighlight'), cluster('markdownPlugins', 'configSection.cluster.plugins', ['markdown.remarkPlugins', 'markdown.rehypePlugins'])],
   },
   i18n: {
-    primary: [one('i18n.locales'), one('i18n.defaultLocale'), one('i18n.routing.prefixDefaultLocale')],
-    more: [one('i18n.routing.redirectToDefaultLocale'), one('i18n.routing.fallbackType'), one('i18n.fallback'), one('i18n.domains')],
+    primary: [one('i18n.routing.redirectToDefaultLocale'), one('i18n.routing.fallbackType'), one('i18n.fallback')],
+    more: [one('i18n.domains')],
   },
   prefetch: { primary: [one('prefetch')], more: [] },
   security: {
@@ -131,22 +151,48 @@ function present(clusters: readonly ConfigCluster[], inGroup: ReadonlySet<string
 
 function buildSection(group: ConfigGroupId): ConfigSection {
   const spec = SPECS[group];
-  const ids = CONFIG_OPTIONS.filter((option) => option.group === group).map((option) => option.id);
+  // Options another panel owns are left out whole (settingHomes.ts); naming one in a spec is a mistake.
+  const ids = CONFIG_OPTIONS.filter((option) => option.group === group && isConfigHomed(option.id)).map((option) => option.id);
+  const named = [...spec.primary, ...spec.more].flatMap((each) => each.options);
+  assert(
+    named.every((id) => isConfigHomed(id)),
+    `configSections: ${group} names no option another panel owns`,
+  );
   const inGroup = new Set(ids);
-  const primary = present(spec.primary, inGroup);
-  const named = present(spec.more, inGroup);
-  const placed = new Set([...primary, ...named].flatMap((each) => each.options));
+  const leading = present(spec.primary, inGroup);
+  const listed = present(spec.more, inGroup);
+  const placed = new Set([...leading, ...listed].flatMap((each) => each.options));
   // Whatever the list does not name joins "More options" on its own, in catalog order.
-  const more = [...named, ...ids.filter((id) => !placed.has(id)).map(one)];
+  const folded = [...listed, ...ids.filter((id) => !placed.has(id)).map(one)];
+  // A fold over too few settings is no fold: they show inline after the leading rows.
+  const foldedCount = folded.flatMap((each) => each.options).length;
+  const keepFold = foldedCount >= MORE_OPTIONS_FIELDS_MIN || SMALL_FOLD_REASONS[group] !== undefined;
+  const primary = keepFold ? leading : [...leading, ...folded];
+  const more = keepFold ? folded : [];
   const reached = [...primary, ...more].flatMap((each) => each.options);
   assert(reached.length === ids.length, `configSections: every ${group} option is reachable exactly once`);
   assert(new Set(reached).size === reached.length, `configSections: no ${group} option is reachable twice`);
-  assert(primary.length <= SECTION_PRIMARY_ROWS_MAX, `configSections: ${group} leads with at most ${SECTION_PRIMARY_ROWS_MAX} rows`);
+  assert(leading.length <= SECTION_PRIMARY_ROWS_MAX, `configSections: ${group} leads with at most ${SECTION_PRIMARY_ROWS_MAX} rows`);
+  assert(more.length === 0 || foldProblem({ group, primary, more }) === undefined, `configSections: ${group} folds at least ${MORE_OPTIONS_FIELDS_MIN} settings`);
   return { group, primary, more };
+}
+
+/** Why a section's "More options" breaks the fold rule; undefined when it holds (or the section folds nothing). */
+export function foldProblem(section: ConfigSection): 'too-few' | undefined {
+  const hidden = section.more.flatMap((each) => each.options).length;
+  if (hidden === 0 || hidden >= MORE_OPTIONS_FIELDS_MIN) {
+    return undefined;
+  }
+  return SMALL_FOLD_REASONS[section.group] === undefined ? 'too-few' : undefined;
 }
 
 /** Every section, in the groups' order; built once from the catalog. */
 export const CONFIG_SECTIONS: readonly ConfigSection[] = CONFIG_GROUPS.map(buildSection);
+
+/** Every option Config draws, in the order the index and the dialogs show them: the settings Config is home to. */
+export const CONFIG_SCREEN_OPTIONS: readonly string[] = CONFIG_SECTIONS.flatMap((section) =>
+  [...section.primary, ...section.more].flatMap((each) => each.options),
+);
 
 export function configSection(group: ConfigGroupId): ConfigSection {
   const section = CONFIG_SECTIONS.find((each) => each.group === group);

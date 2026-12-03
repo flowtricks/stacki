@@ -58,7 +58,6 @@ test('the root lists the views a role may open, and the rail button follows', ()
     'robots',
     'sitemap',
     'fonts',
-    'site',
     'redirects',
     'packages',
     'config',
@@ -70,9 +69,9 @@ test('the root lists the views a role may open, and the rail button follows', ()
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(roles, 'client')), ['robots', 'sitemap']);
   const typographer = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:fonts'] }] });
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(typographer, 'client')), ['fonts']);
-  // Site and Redirects come together with their own permission, also left out of the client defaults.
+  // Redirects has its own permission (its id predates Site folding into Config), also left out of the client defaults.
   const webmaster = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:siteSettings'] }] });
-  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(webmaster, 'client')), ['site', 'redirects']);
+  assert.deepEqual(model.settingsViewsOf(model.roleViewOf(webmaster, 'client')), ['redirects']);
   // Packages has its own permission too, left out of the client defaults; changing packages also needs code:edit.
   const builder = model.parseProjectRoles({ version: 1, roles: [{ id: 'client', name: 'Client', access: ['panel:packages'] }] });
   assert.deepEqual(model.settingsViewsOf(model.roleViewOf(builder, 'client')), ['packages']);

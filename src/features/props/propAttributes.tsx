@@ -1,6 +1,6 @@
 import { useCodeAccess } from '../../ui/CodeAccess';
 import type { PropPlacements } from '../../editor/editGestures';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { dataPickerPosition } from './dataPickerPosition';
 import { useEffect, useRef, useState } from 'react';

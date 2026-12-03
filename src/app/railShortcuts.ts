@@ -61,8 +61,7 @@ export const RAIL_SHORTCUTS: readonly RailShortcut[] = [
   { action: 'sitemap', letter: 'x', alt: true, shift: false },
   // Y for tYpe: F is the Files panel's.
   { action: 'fonts', letter: 'y', alt: true, shift: false },
-  // W for the Web address the Site screen starts with; L for the old Links Redirects send on.
-  { action: 'site', letter: 'w', alt: true, shift: false },
+  // L for the old Links Redirects send on. W (the Site screen's) is free since Site folded into Config (⌥J).
   { action: 'redirects', letter: 'l', alt: true, shift: false },
   // H for project Health, the top of the Packages screen.
   { action: 'packages', letter: 'h', alt: true, shift: false },

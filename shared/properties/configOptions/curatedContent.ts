@@ -1,6 +1,7 @@
-// Curated words and shapes for the "Images", "Markdown and MDX" and "Languages" groups. Language settings shared
-// with Site settings keep its rules: a default language among the languages, and `i18n` taken out whole when both
-// go (electron/project/siteSettings/siteSettingsPlan.ts plans them for both screens).
+// Curated words and shapes for the "Images", "Markdown and MDX" and "Languages" groups. The site's languages, its
+// default language and whether addresses show it lead "Site and URLs" (they were the old Site screen's basics);
+// the rest of `i18n` stays under "Languages". They keep the language rules: a default language among the languages,
+// and `i18n` taken out whole when both go (electron/project/siteSettings/siteSettingsPlan.ts plans them).
 import type { CuratedOption } from './curatedOption';
 
 export const CURATED_CONTENT: readonly CuratedOption[] = [
@@ -129,26 +130,26 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   { path: 'markdown.rehypePlugins', group: 'markdown', label: 'configContent.rehypePlugins', help: 'configContent.rehypePluginsHelp' },
   {
     path: 'i18n.locales',
-    group: 'i18n',
+    group: 'site',
     label: 'site.field.i18nLocales',
     help: 'site.field.i18nLocalesHelp',
     siteField: 'i18nLocales',
     type: { kind: 'list' },
     format: 'locale',
-    synonyms: ['language', 'translation'],
+    synonyms: ['language', 'translation', 'translate', 'locale', 'multilingual', 'i18n'],
   },
   {
     path: 'i18n.defaultLocale',
-    group: 'i18n',
+    group: 'site',
     label: 'site.field.i18nDefaultLocale',
     help: 'site.field.i18nDefaultLocaleHelp',
     siteField: 'i18nDefaultLocale',
     format: 'locale',
-    synonyms: ['language'],
+    synonyms: ['language', 'translate', 'locale'],
   },
   {
     path: 'i18n.routing.prefixDefaultLocale',
-    group: 'i18n',
+    group: 'site',
     label: 'site.field.i18nPrefixDefault',
     help: 'site.field.i18nPrefixDefaultHelp',
     siteField: 'i18nPrefixDefault',

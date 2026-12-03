@@ -25,7 +25,7 @@ import { CmsColorInput } from './CmsColorInput';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CSS_COLOR } from './cmsSchema';
 import PropField from '../props/PropField';
-import PropTip from '../props/PropTip';
+import PropTip from '../../ui/PropTip';
 import { PropHoverPreviewContext, PropValuePolicyContext } from '../props/propValuePolicy';
 import { suggestedOptions } from './cmsSuggestions';
 import { videoLinkOf } from '../../../shared/properties/linkPreview';

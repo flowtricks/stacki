@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': '모든 구성 옵션',
+  'config.addressPreview': '페이지 주소:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': '이 프로젝트에 설치된 버전입니다. 아직 없는 옵션도 표시되지만 켤 수는 없습니다.',
   'config.cancel': '취소',
@@ -76,14 +76,15 @@ export const messages = {
   'config.openCode': '코드로 열기',
   'config.openPackages': '패키지에서 관리',
   'config.openRedirects': '리디렉션 열기',
+  'config.openSitemap': '사이트맵 열기',
   'config.other': '다른 값…',
   'config.otherPlaceholder': '값을 입력하세요',
   'config.rawHelp': '{type} 유형의 Astro 옵션 {key}입니다.',
   'config.readOnly.packages': '패키지에서 추가하고 제거합니다.',
   'config.readOnly.project': 'Stacki는 프로젝트를 자체 폴더에서 열기 때문에 여기서는 표시만 하고 바꾸지 않습니다.',
-  'config.readOnly.publishing': '사이트를 게시하는 방식에 따라 설정됩니다.',
   'config.readOnly.redirects': '설정 > 리디렉션에서 편집합니다.',
   'config.readOnly.secrets': '이름만 표시합니다. 값과 유형은 코드와 .env 파일에 남습니다.',
+  'config.readOnly.sitemap': '사이트맵 옵션은 설정 > 사이트맵에서 변경합니다.',
   'config.reset': 'Astro 기본값 사용',
   'config.retry': '다시 시도',
   'config.review.save': '저장',

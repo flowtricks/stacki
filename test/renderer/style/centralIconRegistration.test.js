@@ -58,8 +58,6 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     // The Style panel's overflow: scroll segment (SizeSection.tsx).
     ['arrowExpandVertical', 'arrowExpandVertical'],
     ['liveFull', 'live-full'],
-    // The Site settings screen's Hosting group icon (src/features/siteSettings/siteIcons.ts).
-    ['cloud', 'cloud'],
     // The robots.txt editor's AI training and AI search groups (CrawlerAccess.tsx).
     ['brain', 'brain'],
     ['searchIntelligence', 'searchIntelligence'],

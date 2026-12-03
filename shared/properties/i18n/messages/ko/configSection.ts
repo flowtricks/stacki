@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': '코드 블록',
   'configSection.cluster.dependencies': '의존성',
   'configSection.cluster.devServer': '개발 서버',
-  'configSection.cluster.elsewhere': '다른 화면에서 설정',
   'configSection.cluster.folders': '폴더',
   'configSection.cluster.layoutFit': '레이아웃 및 맞춤',
   'configSection.cluster.plugins': '플러그인',

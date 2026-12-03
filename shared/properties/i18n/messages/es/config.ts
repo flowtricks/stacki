@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Todas las opciones de configuración',
+  'config.addressPreview': 'La dirección de una página:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'La versión instalada en este proyecto. Las opciones que aún no tiene se muestran, pero no se pueden activar.',
   'config.cancel': 'Cancelar',
@@ -76,14 +76,15 @@ export const messages = {
   'config.openCode': 'Abrir como código',
   'config.openPackages': 'Gestionar en Paquetes',
   'config.openRedirects': 'Abrir Redirecciones',
+  'config.openSitemap': 'Abrir Sitemap',
   'config.other': 'Otro valor…',
   'config.otherPlaceholder': 'Escribe un valor',
   'config.rawHelp': 'Opción {key} de Astro, de tipo {type}.',
   'config.readOnly.packages': 'Se añade y se quita en Paquetes.',
   'config.readOnly.project': 'Stacki abre el proyecto desde su propia carpeta, así que esto se muestra, no se cambia.',
-  'config.readOnly.publishing': 'Se define según cómo se publica el sitio.',
   'config.readOnly.redirects': 'Se edita en Ajustes > Redirecciones.',
   'config.readOnly.secrets': 'Se muestra solo por nombre. Los valores y los tipos se quedan en el código y en los archivos .env.',
+  'config.readOnly.sitemap': 'Las opciones del sitemap se cambian en Ajustes > Sitemap.',
   'config.reset': 'Usar el valor por defecto de Astro',
   'config.retry': 'Reintentar',
   'config.review.save': 'Guardar',

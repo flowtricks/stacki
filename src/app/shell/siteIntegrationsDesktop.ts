@@ -1,4 +1,4 @@
-// Desktop's side of Settings > Site's Add-ons rows (src/lib/siteIntegrationsHost.ts): the add-ons read and edited
+// Desktop's side of Settings > Config's Add-ons row (src/lib/siteIntegrationsHost.ts): the add-ons read and edited
 // through main (src/ipc/siteIntegrationsBridge.ts), each write recorded on the app's undo as one entry (undone by
 // `page:revertSettings`, like the Hosting rows'), and an option's lines opened and banded in the code window.
 import { revertPageSettings } from '../../ipc/pageSettingsBridge';
@@ -6,15 +6,15 @@ import { applySiteIntegration, planSiteIntegration, readSiteIntegrations } from 
 import type { CodeReveal } from '../../lib/codeReveal';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { SiteIntegrationsHost } from '../../lib/siteIntegrationsHost';
-import type { SiteUndo } from '../../lib/siteSettingsHost';
+import type { SettingsUndo } from '../../lib/settingsSteps';
 import { reportErrorToast } from '../../ui/errorNotices';
 
 export function desktopSiteIntegrationsHost(options: {
   readonly projectPath: string;
   readonly translate: Translator;
-  readonly record: (step: SiteUndo) => void;
+  readonly record: (step: SettingsUndo) => void;
   readonly notify: (message: string) => void;
-  /** Tells the Site screen to read the config again (after a write, an undo or a redo). */
+  /** Tells the Config screen to read the config again (after a write, an undo or a redo). */
   readonly changed: () => void;
   readonly openFile: ((file: string, at: CodeReveal) => void) | undefined;
 }): SiteIntegrationsHost {

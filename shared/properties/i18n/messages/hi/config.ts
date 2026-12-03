@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'सभी कॉन्फ़िग विकल्प',
+  'config.addressPreview': 'पेज का पता:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'इस प्रोजेक्ट में इंस्टॉल किया गया वर्शन। जो विकल्प इसमें अभी नहीं हैं वे दिखते हैं, पर चालू नहीं किए जा सकते।',
   'config.cancel': 'रद्द करें',
@@ -76,14 +76,15 @@ export const messages = {
   'config.openCode': 'कोड के रूप में खोलें',
   'config.openPackages': 'पैकेज में प्रबंधित करें',
   'config.openRedirects': 'रीडायरेक्ट खोलें',
+  'config.openSitemap': 'साइटमैप खोलें',
   'config.other': 'कोई और वैल्यू…',
   'config.otherPlaceholder': 'कोई वैल्यू लिखें',
   'config.rawHelp': 'Astro विकल्प {key}, प्रकार {type}।',
   'config.readOnly.packages': 'पैकेज में जोड़े और हटाए जाते हैं।',
   'config.readOnly.project': 'Stacki प्रोजेक्ट को उसके अपने फ़ोल्डर से खोलता है, इसलिए यह दिखाया जाता है, बदला नहीं जाता।',
-  'config.readOnly.publishing': 'साइट कैसे पब्लिश होती है, उससे तय होता है।',
   'config.readOnly.redirects': 'सेटिंग > रीडायरेक्ट में बदला जाता है।',
   'config.readOnly.secrets': 'सिर्फ़ नाम दिखते हैं। वैल्यू और प्रकार कोड और .env फ़ाइलों में रहते हैं।',
+  'config.readOnly.sitemap': 'साइटमैप के विकल्प सेटिंग > साइटमैप में बदले जाते हैं।',
   'config.reset': 'Astro का डिफ़ॉल्ट इस्तेमाल करें',
   'config.retry': 'फिर कोशिश करें',
   'config.review.save': 'सेव करें',

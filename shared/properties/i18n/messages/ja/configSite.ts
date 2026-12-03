@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'サイトをホスト上で動かすパッケージです。公開するときに設定されます。',
   'configSite.buildAssets': 'アセットフォルダ名',
   'configSite.buildAssetsHelp': 'ビルドされたスタイルとスクリプトを置くフォルダです。_astro など。ホストが別の名前を必要とするときだけ変更してください。',
   'configSite.buildConcurrency': '同時にビルドするページ数',
@@ -19,7 +18,6 @@ export const messages = {
   'configSite.integrationsHelp': 'サイトマップや React のように、Astro を拡張するアドオンです。',
   'configSite.outDir': 'ビルドフォルダ',
   'configSite.outDirHelp': 'ビルドされたサイトの保存先です。./dist など。これが公開されます。',
-  'configSite.outputHelp': 'ページを事前にビルドするか、訪問時に作るかを決めます。サイトの公開方法によって設定されます。',
   'configSite.prerenderConflict': '2 つのページが同じアドレスのとき',
   'configSite.prerenderConflict.error': 'ビルドを止める',
   'configSite.prerenderConflict.ignore': '無視する',

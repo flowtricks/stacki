@@ -1,5 +1,6 @@
-// The Hosting rows of Settings > Site: the hosting mode and the server adapter as custom dropdowns, each change
-// reviewed before it is written (HostingReview.tsx). The mode reads in Page settings' words ("Build once (SSG)",
+// The Hosting rows of Settings > Config ("Build and output"): the hosting mode and the server adapter as custom
+// dropdowns, each change reviewed before it is written on its own (HostingReview.tsx), never drafted with the
+// section's other edits, because it may install or remove a package. The mode reads in Page settings' words ("Build once (SSG)",
 // "Build on each visit (SSR)"), with the same tips; choosing "each visit" in a site with no adapter opens the same
 // "Add a server adapter" dialog the Pages panel does. The adapter lists the adapters Stacki installs with their
 // brand marks (the one logo tile, src/ui/brandLogos), the one for the host the site publishes to first and marked,
@@ -7,7 +8,7 @@
 // whose value is written by code is the screen's usual "Set in code" value with `{}` to the file.
 import { useEffect, useState, type ReactNode } from 'react';
 import { ADAPTER_PACKAGES, RENDERING_ADAPTERS, type RenderingAdapter, type RenderingMode } from '../../../../shared/properties/pageRendering';
-import type { ReadOnlySetting, SiteSettingsState } from '../../../../shared/properties/siteSettings/siteSettingsContract';
+import type { ReadOnlySetting } from '../../../../shared/properties/siteSettings/siteSettingsContract';
 import { adapterOfPackage } from '../../../../shared/properties/siteHosting';
 import { useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
 import type { Translator } from '../../../lib/i18n/localeContext';
@@ -21,7 +22,7 @@ import { FileIcon, ServerIcon } from '../../../ui/Icons';
 import { SettingsRow, type SettingsRowProps } from '../../../ui/settingsList/SettingsRow';
 import { SettingsReadOnly } from '../../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../../ui/TipAnchor';
-import { CodeStateValue } from '../SiteCodeState';
+import { CodeStateValue } from './CodeStateValue';
 import { HostingReviewDialog } from './HostingReview';
 import { useHostingChange } from './useHostingChange';
 import './hosting.css';
@@ -38,11 +39,17 @@ const ADAPTER_SLUGS: Readonly<Record<RenderingAdapter, BrandSlug>> = {
 
 type AdapterChoice = RenderingAdapter | 'none';
 
-/** A row's label, tip and attributes, as SiteFacts makes them. */
-type RowBase = Pick<SettingsRowProps, 'label' | 'help' | 'attributes'>;
+/** A row's label, tip and attributes, as the Config row that draws it makes them. */
+type RowBase = Pick<SettingsRowProps, 'label' | 'help' | 'cues' | 'attributes'>;
+
+/** What astro.config says about hosting: the mode (`output`) and the adapter's package. */
+export interface HostingSettings {
+  readonly output: ReadOnlySetting;
+  readonly adapter: ReadOnlySetting;
+}
 
 export interface HostingRowsProps {
-  readonly state: SiteSettingsState;
+  readonly state: HostingSettings;
   readonly hosting: SiteHostingHost | undefined;
   /** Why the screen writes nothing (an untested Astro, a look-only role); undefined when it may. */
   readonly lock: string | undefined;
@@ -176,7 +183,7 @@ function Locked({ reason, children }: { readonly reason: string | undefined; rea
 }
 
 // An adapter Stacki does not install (a community one, or a function of the project's own): shown as written.
-function OtherAdapter({ state }: { readonly state: SiteSettingsState }) {
+function OtherAdapter({ state }: { readonly state: HostingSettings }) {
   const translate = useTranslate();
   const name = state.adapter.kind === 'value' ? state.adapter.value : '';
   return (

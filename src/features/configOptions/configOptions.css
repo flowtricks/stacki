@@ -1,5 +1,5 @@
 /* The Config screen: its groups and rows are the shared settings list (src/ui/settingsList/settingsList.css), in
-   the same design as Site settings (docs/site-settings-screen.md), on the settings editors' frame
+   the design docs/config-options.md describes, on the settings editors' frame
    (src/ui/seo/seo.css); what is here is only what the screen adds. Nothing draws a border, a divider or a card:
    whitespace and fills set things apart. Every side is logical, so the screen mirrors in right-to-left languages,
    and every row wraps rather than scrolls sideways in the panel's width. */
@@ -461,4 +461,28 @@
   padding: 0;
   background: transparent;
   overflow-wrap: anywhere;
+}
+
+/* "Site and URLs": what the settings make of a page's address, one quiet line under them; a long address is cut
+   with "…" rather than widening the dialog. */
+.config-address-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  font-size: 11.5px;
+}
+.config-address-preview-label {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.config-address-preview-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

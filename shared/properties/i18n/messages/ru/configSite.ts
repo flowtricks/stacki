@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'Пакет, который запускает ваш сайт на его хостинге. Настраивается при публикации.',
   'configSite.buildAssets': 'Имя папки ресурсов',
   'configSite.buildAssetsHelp': 'Папка, куда попадают собранные стили и скрипты, например _astro. Меняйте, только если хостингу нужно другое имя.',
   'configSite.buildConcurrency': 'Страниц собирается одновременно',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Дополнения, расширяющие Astro, например карта сайта или React.',
   'configSite.outDir': 'Папка сборки',
   'configSite.outDirHelp': 'Где сохраняется собранный сайт, например ./dist. Именно это публикуется.',
-  'configSite.outputHelp': 'Собираются ли страницы заранее или создаются при посещении. Задаётся тем, как сайт публикуется.',
   'configSite.prerenderConflict': 'Если у двух страниц один адрес',
   'configSite.prerenderConflict.error': 'Остановить сборку',
   'configSite.prerenderConflict.ignore': 'Игнорировать',

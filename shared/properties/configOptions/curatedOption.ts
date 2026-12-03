@@ -9,8 +9,12 @@ import type { ConfigGroupId } from './configGroups';
 import type { ConfigLiteral, OptionType } from './optionTypes';
 import type { TextFormat } from './textFormats';
 
-/** Why an option is shown but never changed here, whatever its value. */
-export const READ_ONLY_REASONS = ['publishing', 'packages', 'redirects', 'project', 'secrets'] as const;
+/**
+ * Why the option is never written by the screen's draft, whatever its value. `ownRow`: it has a row of its own that
+ * reviews and writes each change itself (the hosting mode, the adapter and the add-ons, which may install or remove a
+ * package). The others are only shown, with where they are changed.
+ */
+export const READ_ONLY_REASONS = ['ownRow', 'packages', 'redirects', 'project', 'secrets'] as const;
 export type ReadOnlyReason = (typeof READ_ONLY_REASONS)[number];
 
 export interface CuratedOption {

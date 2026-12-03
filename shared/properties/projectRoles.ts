@@ -428,7 +428,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'panel:projectSettings', label: 'Project settings (secrets, MCP servers)', labelRef: messageRef('roles.feature.panelProjectSettings') },
       { feature: 'panel:searchFiles', label: 'Robots.txt and sitemap', labelRef: messageRef('roles.feature.panelSearchFiles') },
       { feature: 'panel:fonts', label: 'Fonts', labelRef: messageRef('roles.feature.panelFonts') },
-      { feature: 'panel:siteSettings', label: 'Site settings and redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
+      { feature: 'panel:siteSettings', label: 'Redirects', labelRef: messageRef('roles.feature.panelSiteSettings') },
       { feature: 'panel:packages', label: 'Packages', labelRef: messageRef('roles.feature.panelPackages') },
       { feature: 'panel:config', label: 'Config options', labelRef: messageRef('roles.feature.panelConfig') },
     ],

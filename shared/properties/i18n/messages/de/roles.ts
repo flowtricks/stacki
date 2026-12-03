@@ -38,7 +38,7 @@ export const messages = {
   'roles.feature.panelProjectSettings': 'Projekteinstellungen (Secrets, MCP-Server)',
   'roles.feature.panelSearchFiles': 'Robots.txt und Sitemap',
   'roles.feature.panelFonts': 'Schriften',
-  'roles.feature.panelSiteSettings': 'Website-Einstellungen und Weiterleitungen',
+  'roles.feature.panelSiteSettings': 'Weiterleitungen',
   'roles.feature.panelPackages': 'Pakete',
   'roles.feature.panelConfig': 'Config-Optionen',
   'roles.feature.panelStyle': 'Stil-Bereich',

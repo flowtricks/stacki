@@ -34,13 +34,13 @@ export function HostingReviewDialog({
   const plan = review.kind === 'planning' ? undefined : review.plan;
   const removePackage = review.kind === 'planning' ? false : review.removePackage;
   return (
-    <Popup className="modal site-review-dialog" role="dialog" label={translate('site.review.title')} onClose={onCancel} dismissible={review.kind !== 'saving'}>
+    <Popup className="modal config-review-dialog" role="dialog" label={translate('site.review.title')} onClose={onCancel} dismissible={review.kind !== 'saving'}>
       {({ close }) => (
         <>
           <div className="modal-header">{translate('site.review.title')}</div>
-          <div className="modal-body site-review-body" data-hosting-review="">
+          <div className="modal-body config-review-body" data-hosting-review="">
             {plan === undefined ? (
-              <div className="site-review-loading" aria-busy="true">
+              <div className="config-review-loading" aria-busy="true">
                 <SkeletonRows count={4} row={(width) => <Skeleton width={`${width}%`} height="18px" />} />
               </div>
             ) : (

@@ -15,6 +15,7 @@
 // The order belongs to the person, not the project: it is kept for the app as a whole (railOrderStore.ts),
 // never in a `.stacki/` file or any project directory.
 import { assert } from '../../shared/core/assert';
+import { LEGACY_SETTINGS_VIEWS } from '../lib/settingsSections';
 
 /** The rail's own two lists. */
 export const RAIL_GROUPS = ['top', 'bottom'] as const;
@@ -314,11 +315,15 @@ function parseIds(value: unknown, seen: Set<string>): readonly string[] | undefi
   const entries: readonly unknown[] = value;
   const ids: string[] = [];
   for (const entry of entries.slice(0, RAIL_ORDER_IDS_MAX)) {
-    if (typeof entry === 'string' && entry.length > 0 && entry.length <= RAIL_ORDER_ID_CHARS_MAX && !seen.has(entry)) {
-      seen.add(entry);
-      ids.push(entry);
+    // An item that was folded into another (Site into Config) takes the other's id at the place it was stored, so a
+    // person who moved Site keeps Config there; a later repeat of the id is dropped as any repeat is.
+    const id = typeof entry === 'string' && Object.hasOwn(LEGACY_SETTINGS_VIEWS, entry) ? LEGACY_SETTINGS_VIEWS[entry] : entry;
+    if (typeof id === 'string' && id.length > 0 && id.length <= RAIL_ORDER_ID_CHARS_MAX && !seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
     }
   }
+  assert(!ids.some((id) => Object.hasOwn(LEGACY_SETTINGS_VIEWS, id)), 'A parsed order names no folded item');
   return ids;
 }
 

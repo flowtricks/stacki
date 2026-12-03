@@ -17,7 +17,7 @@ import { fileMemory } from '../project/packages/packagesMemory';
 import { PackagesService } from '../project/packages/packagesService';
 import { runCreateCommand } from '../project/starter';
 import type { MainHost } from './mainHost';
-import { desktopTextPort } from './siteSettingsHandlers';
+import { desktopTextPort } from './desktopTextPort';
 
 type Host = Pick<MainHost, 'ipcMain' | 'assertInProject' | 'noteAppWrite' | 'documents'>;
 

@@ -9,7 +9,7 @@ import type { ConfigOptionsState, OptionView, PluginList } from '../../../shared
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { effectiveProperty, type ConfigTree } from '../astroConfig/configAst';
 import { innermost, settingAt, sourceAt } from '../astroConfig/configPaths';
-import { blockOf, envNamesOf, integrationsOf, siteRevision, type SiteConfig } from '../siteSettings/siteSettingsState';
+import { adapterOf, blockOf, envNamesOf, integrationsOf, readOnlyText, siteRevision, type SiteConfig } from '../siteSettings/siteSettingsState';
 
 /** Code as shown: cut at the bound with an ellipsis, so a huge expression never floods a reply. */
 export function clippedCode(code: string): string {
@@ -89,6 +89,9 @@ export function describeConfig(config: SiteConfig): ConfigOptionsState {
     // Without a config every option is Astro's own default.
     options: config.configFile === undefined ? [] : optionViews(config.tree),
     integrations: integrations.integrations,
+    integrationsByCode: integrations.byCode,
+    output: readOnlyText(config.tree, 'output'),
+    adapter: adapterOf(config.tree),
     plugins: pluginsOf(config.tree),
     envNames: envNamesOf(config.tree),
   };

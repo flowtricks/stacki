@@ -5,7 +5,7 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
-  'config.allOptions': 'All config options',
+  'config.addressPreview': 'A page’s address:',
   'config.astroVersion': 'Astro {version}',
   'config.astroVersionHelp': 'The version installed in this project. Options it doesn’t have yet are shown, but can’t be turned on.',
   'config.cancel': 'Cancel',
@@ -78,14 +78,15 @@ export const messages = {
   'config.openCode': 'Open as code',
   'config.openPackages': 'Manage in Packages',
   'config.openRedirects': 'Open Redirects',
+  'config.openSitemap': 'Open Sitemap',
   'config.other': 'Another value…',
   'config.otherPlaceholder': 'Type a value',
   'config.rawHelp': 'Astro option {key}, of type {type}.',
   'config.readOnly.packages': 'Added and removed in Packages.',
   'config.readOnly.project': 'Stacki opens the project from its own folder, so this is shown, not changed.',
-  'config.readOnly.publishing': 'Set by how the site is published.',
   'config.readOnly.redirects': 'Edited in Settings > Redirects.',
   'config.readOnly.secrets': 'Shown by name only. Values and types stay in code and .env files.',
+  'config.readOnly.sitemap': 'The sitemap’s options are changed in Settings > Sitemap.',
   'config.reset': 'Use Astro’s default',
   'config.retry': 'Try again',
   'config.review.save': 'Save',

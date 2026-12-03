@@ -11,7 +11,7 @@ import { dataPickerPosition } from './dataPickerPosition';
 import { ResetMenu } from '../../ui/ResetLabel';
 import { valueFromParts } from '../../editor/bindings';
 import { BindHandle, FieldDataPicker } from './propBindings';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { BracesIcon } from '../../ui/Icons';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
 import { SpreadMark } from './spread/SpreadMark';

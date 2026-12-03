@@ -153,7 +153,7 @@ test('the complete channel inventory matches real main and terminal registration
   // `stacki://` links add three (deepLink:take, :answer and :projectLink; shared/ipc/deepLinkChannel.ts), 364 in all.
   // The Files editor's change markers add one (files:committedText; shared/ipc/fileExplorer.ts), 365 in all.
   // The Site settings and Redirects screens add twelve (site: and redirects: read, preview, change, revert,
-  // readSource and saveSource; electron/handlers/siteSettingsHandlers.ts), 377 in all.
+  // readSource and saveSource; now electron/handlers/redirectsHandlers.ts), 377 in all.
   // Changing fonts already set up, recovery, online search and previews add six (fonts:previewChange, :change,
   // :recover, :catalog, :onlinePreview and :sample; electron/handlers/fontHandlers.ts), 383 in all.
   // The Packages screen adds nine (packages: read, consent, check, search, details, plan, start, job and cancel;
@@ -171,7 +171,9 @@ test('the complete channel inventory matches real main and terminal registration
   // electron/handlers/settingTraceHandlers.ts), 412 in all.
   // Settings > Site's Hosting and Add-ons rows add six (site:readHosting, :planHosting, :applyHosting,
   // :readIntegrations, :planIntegration and :applyIntegration), 418 in all.
-  assert.equal(harness.handlers.size, 418); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // Site settings folded into Config (docs/settings-duplicates.md) takes out its six (site: read, preview, change,
+  // revert, readSource and saveSource); its Hosting and Add-ons rows' six stay, drawn by Config, 412 in all.
+  assert.equal(harness.handlers.size, 412); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

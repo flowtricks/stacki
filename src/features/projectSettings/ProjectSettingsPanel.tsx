@@ -25,8 +25,8 @@ export interface ProjectSettingsPanelProps {
   readonly renderSearchFiles?: ((view: 'robots' | 'sitemap') => ReactNode) | undefined;
   /** Draws the Fonts screen (its own feature, from the app layer); called only for that view. */
   readonly renderFonts?: (() => ReactNode) | undefined;
-  /** Draws the Site and Redirects screens (their own features, from the app layer); called only for those views. */
-  readonly renderSite?: ((view: 'site' | 'redirects') => ReactNode) | undefined;
+  /** Draws the Redirects screen (its own feature, from the app layer); called only for that view. */
+  readonly renderRedirects?: (() => ReactNode) | undefined;
   /** Draws the Packages screen (its own feature, from the app layer); called only for that view. */
   readonly renderPackages?: (() => ReactNode) | undefined;
   /** Draws the Config screen (its own feature, from the app layer); called only for that view. */
@@ -45,7 +45,7 @@ export default function ProjectSettingsPanel({
   renderAgents,
   renderSearchFiles,
   renderFonts,
-  renderSite,
+  renderRedirects,
   renderPackages,
   renderConfig,
   renderRoot,
@@ -77,9 +77,8 @@ export default function ProjectSettingsPanel({
             return renderSearchFiles?.(view);
           case 'fonts':
             return renderFonts?.();
-          case 'site':
           case 'redirects':
-            return renderSite?.(view);
+            return renderRedirects?.();
           case 'packages':
             return renderPackages?.();
           case 'config':

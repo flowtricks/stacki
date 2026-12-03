@@ -11,7 +11,7 @@ import type {
   RedirectsSource,
   RedirectsState,
 } from '../../shared/properties/redirects/redirectsContract';
-import type { SiteUndo } from './siteSettingsHost';
+import type { SettingsUndo } from './settingsSteps';
 
 /**
  * `all`: every list, and the `{}` view. `file`: Site settings without Code may change a `_redirects` list (a
@@ -28,7 +28,7 @@ export interface RedirectsHost {
   readonly revert: (request: RedirectsRevertRequest) => Promise<RedirectsResult<RedirectsChanged>>;
   readonly readSource: () => Promise<RedirectsResult<RedirectsSource>>;
   readonly saveSource: (request: RedirectsSaveRequest) => Promise<RedirectsResult<RedirectsChanged>>;
-  readonly record: (step: SiteUndo) => void;
+  readonly record: (step: SettingsUndo) => void;
   readonly watch: (changed: () => void) => () => void;
   /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
   readonly openFile: ((file: string) => void) | undefined;

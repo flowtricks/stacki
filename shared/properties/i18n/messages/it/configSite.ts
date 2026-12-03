@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'Il pacchetto che esegue il tuo sito sul suo host. Viene configurato quando pubblichi.',
   'configSite.buildAssets': 'Nome della cartella delle risorse',
   'configSite.buildAssetsHelp': 'La cartella dove vanno gli stili e gli script costruiti, come _astro. Cambiala solo se il tuo host richiede un altro nome.',
   'configSite.buildConcurrency': 'Pagine costruite insieme',
@@ -20,7 +19,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Componenti aggiuntivi che estendono Astro, come la sitemap o React.',
   'configSite.outDir': 'Cartella di build',
   'configSite.outDirHelp': 'Dove viene salvato il sito costruito, come ./dist. È ciò che viene pubblicato.',
-  'configSite.outputHelp': 'Se le pagine sono costruite in anticipo o create alla visita. È deciso da come viene pubblicato il sito.',
   'configSite.prerenderConflict': 'Quando due pagine hanno lo stesso indirizzo',
   'configSite.prerenderConflict.error': 'Ferma la build',
   'configSite.prerenderConflict.ignore': 'Ignora',

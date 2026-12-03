@@ -9,7 +9,6 @@ import {
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
-import { parseSiteChangeRequest, parseSiteRevertRequest, parseSiteSaveRequest } from '../properties/siteSettings/siteSettingsContract';
 import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
@@ -774,15 +773,8 @@ export const IPC_PAYLOADS = {
   'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
   // A font file in the project that is not set up yet, drawn in itself on its row.
   'fonts:fileSample': object({ ...project, request: parseFontFileSampleRequest }),
-  // The Site settings screen (Settings > Site): describe astro.config's settings, preview and make a change, undo
-  // it, and the {} view's source.
-  'site:read': object({ ...project }),
-  'site:preview': object({ ...project, request: parseSiteChangeRequest }),
-  'site:change': object({ ...project, request: parseSiteChangeRequest }),
-  'site:revert': object({ ...project, request: parseSiteRevertRequest }),
-  'site:readSource': object({ ...project }),
-  'site:saveSource': object({ ...project, request: parseSiteSaveRequest }),
-  // The Redirects screen (Settings > Redirects): the same six, for the list in _redirects or astro.config.
+  // The Redirects screen (Settings > Redirects): describe the list in _redirects or astro.config, preview and make a
+  // change, undo it, and the {} view's source.
   'redirects:read': object({ ...project }),
   'redirects:preview': object({ ...project, request: parseRedirectsChangeRequest }),
   'redirects:change': object({ ...project, request: parseRedirectsChangeRequest }),
