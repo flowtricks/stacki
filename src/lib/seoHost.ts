@@ -53,6 +53,8 @@ export interface SeoHost {
   readonly openCode: ((file: string, line: number | undefined) => void) | undefined;
   /** Opens Settings at the Sitemap screen (robots.txt's "Create a sitemap"); undefined where there is none. */
   readonly openSitemapSettings: (() => void) | undefined;
+  /** Opens Settings at the robots.txt screen (the sitemap's "robots.txt" link); undefined where there is none. */
+  readonly openRobotsSettings: (() => void) | undefined;
   /** Opens Settings at the Site screen, where the site's address is set; undefined where there is none. */
   readonly openSiteSettings: (() => void) | undefined;
   /** Hands the app an undo step for a change that was written. */

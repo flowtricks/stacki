@@ -58,6 +58,7 @@ export function desktopSeoHost(options: {
     openFile: options.openFile,
     openCode: options.openCode,
     openSitemapSettings: () => requestSettingsSection('sitemap'),
+    openRobotsSettings: () => requestSettingsSection('robots'),
     openSiteSettings: () => requestSettingsSection('site'),
     // Files edited in the app, and outside it once its window is focused again.
     watch: watchProject,
