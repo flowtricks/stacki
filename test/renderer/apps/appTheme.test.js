@@ -101,11 +101,15 @@ test('in a page, the kit script sets the theme at start and on theme.change, and
 });
 
 async function runPage(window, one, deliver) {
+  // A slow runner, simulated: every timer the page sets fires 30 ms late, so React renders the kit's elements well
+  // after any fixed pause. Windows CI (run 47051254279) read the switch after two 5 ms pauses and found it not yet
+  // rendered; each check below waits, bounded, for what it reads.
+  const original = window.setTimeout.bind(window);
+  window.setTimeout = (callback, delayMs, ...rest) => original(callback, (delayMs || 0) + 30, ...rest);
   window.eval(sdk.appSdkSource());
   window.eval(kit.appHostAsset('__stacki/ui.js').body);
-  await settle();
-  await settle();
   const root = window.document.documentElement;
+  await waitUntil(() => root.getAttribute('data-theme') !== null && one.subscriptions.has('theme.change'));
   assert.equal(root.getAttribute('data-theme'), 'dark', 'the start theme, from ui.theme');
   assert.ok(one.subscriptions.has('theme.change'), 'the kit script listens for changes');
 
@@ -113,6 +117,11 @@ async function runPage(window, one, deliver) {
   assert.equal(root.getAttribute('data-theme'), 'light', 'a change reaches the root');
 
   // The elements are the editor's components: the switch is Switch.tsx's button, the tabs SegmentedTabs.tsx's.
+  const rendered = () =>
+    window.document.querySelector('stacki-switch .stacki-ui button.ui-switch') !== null &&
+    window.document.querySelector('stacki-tabs .ui-tabs .ui-tabs-indicator') !== null &&
+    window.document.querySelector('stacki-dropdown .dd-trigger') !== null;
+  await waitUntil(rendered);
   const toggle = window.document.querySelector('stacki-switch .stacki-ui button.ui-switch');
   assert.ok(toggle, 'the switch renders Switch.tsx');
   assert.equal(toggle.getAttribute('role'), 'switch');
