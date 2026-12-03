@@ -217,11 +217,25 @@
 }
 .files-editor-title {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   white-space: nowrap;
 }
+/* A long name ends in an ellipsis rather than pushing the actions out of the header. */
+.files-editor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The header measures itself, so its actions can step down when it is narrow (below). */
+.files-editor-head {
+  container: files-editor-head / inline-size;
+}
+/* The path gives way before the name: the name is what the person reads first. */
 .files-editor-path {
+  flex: 0 100 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,7 +268,25 @@
   color: var(--text);
   font-size: 11px;
 }
-.files-editor-save {
+/* A narrow header: Open in canvas keeps its icon (its tooltip names it), then the save status gives way. The dirty
+   dot before the name and the blue Save still say whether the file is saved. */
+@container files-editor-head (width < 620px) {
+  .files-editor-canvas-label {
+    display: none;
+  }
+  .files-editor-canvas {
+    width: 24px;
+    padding-inline: 0;
+  }
+}
+@container files-editor-head (width < 440px) {
+  .files-editor-status {
+    display: none;
+  }
+}
+/* Open in canvas keeps the plain button's fill (controls.css): Save is the header's one accent action. */
+.files-editor-save,
+.files-editor-canvas {
   height: 24px;
   padding-inline: 10px;
   font-size: 12px;

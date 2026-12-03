@@ -27,7 +27,7 @@ import { GitStatusBadge, gitTone, gitWords } from '../../ui/GitStatus';
 import { fileGitMark } from './fileGitMarks';
 import { importInto, trashPaths, transferInto, type FilesActionContext } from './filesActions';
 import { revealEntry } from './filesBridge';
-import { openInEditor } from './fileEditorControl';
+import { openInCanvas, openInEditor } from './fileEditorControl';
 import {
   clickSelection,
   dropFolderOf,
@@ -649,10 +649,18 @@ function ContextMenu(props: {
         : 'workspace.files.menu.revealFileManager';
   const entries: MenuEntry[] = [];
   if (row !== undefined && (row.entryKind === 'file' || row.entryKind === 'link-file')) {
-    entries.push(
-      { kind: 'item', id: 'open', label: translate('workspace.files.menu.open'), onSelect: () => void openInEditor(projectPath, row.path) },
-      { kind: 'divider', id: 'd-open' },
-    );
+    entries.push({ kind: 'item', id: 'open', label: translate('workspace.files.menu.open'), onSelect: () => void openInEditor(projectPath, row.path) });
+    // Only for an `.astro` file the canvas has a place for (filesHost.ts `CanvasOpener`); one file, never a selection.
+    const toCanvas = paths.length === 1 ? context.host.canvasOpener?.(row.path) : undefined;
+    if (toCanvas !== undefined) {
+      entries.push({
+        kind: 'item',
+        id: 'open-canvas',
+        label: translate('componentCanvas.menu.open'),
+        onSelect: () => void openInCanvas(projectPath, row.path, toCanvas),
+      });
+    }
+    entries.push({ kind: 'divider', id: 'd-open' });
   }
   entries.push(
     {
