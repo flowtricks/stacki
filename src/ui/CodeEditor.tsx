@@ -5,7 +5,7 @@ import type { MutableRefObject } from 'react';
 import { LanguageSupport } from '@codemirror/language';
 import { assert } from '../../shared/core/assert';
 import { Annotation, EditorState, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
-import { Decoration } from '@codemirror/view';
+import { Decoration, type ViewUpdate } from '@codemirror/view';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -21,6 +21,22 @@ import { codeStickyScroll } from './codeStickyScroll';
 import { revealCode, revealFlash } from './codeRevealFlash';
 import { tomlLanguage } from './tomlSyntax';
 import { robotsLanguage } from './robotsSyntax';
+import { useTranslate } from '../lib/i18n/useTranslate';
+import type { Translator } from '../lib/i18n/localeContext';
+import { reportActionToast } from './errorNotices';
+import { formatBlockerOf, formatCode, snippetTarget, type CodeFormatTarget } from './codeFormat/formatCode';
+import { formatBlockerText, formatErrorText, formatterLabelOf } from './codeFormat/formatMessages';
+import { formatEditChanges } from './codeFormat/formatEdit';
+import {
+  formatKeymap,
+  formattedSource,
+  sourceAfterHistory,
+  withFormatRecord,
+  type CodeFormatController,
+  type FormatRecord,
+  type FormatRunOutcome,
+} from './codeFormat/editorFormat';
+import { projectFormattingOf, useCodeFormatProject, useProjectFormatting } from './codeFormat/projectFormatting';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
@@ -151,6 +167,14 @@ export interface CodeEditorProps {
    * editor is made. Default `full`.
    */
   readonly chrome?: 'full' | 'minimal' | undefined;
+  /**
+   * What Format (Shift+Alt+F) formats this text as (docs/formatting.md): the project file it stands for and which part
+   * of a file it is. Absent, a code field formats as a snippet of its language in the project root; `off` turns Format
+   * off for text that is not the project's code (an app's settings JSON).
+   */
+  readonly format?: CodeFormatTarget | 'off' | undefined;
+  /** Lets a header button format this editor (the Files editor's Format, Format on save). */
+  readonly formatController?: CodeFormatController | undefined;
 }
 
 export type CodeEditorIndentation = CodeExtent | 'spaces';
@@ -204,17 +228,20 @@ function EditableCodeEditor(props: CodeEditorProps) {
   const codeView = codeViewRef.current;
   const activeRange = useShownRange(props.activeRange, codeView);
   const componentRanges = useShownRanges(props.componentRanges, codeView);
+  const formatRecords = useRef<readonly FormatRecord[]>([]);
+  const runFormat = useFormatRunner({ latest, codeViewRef, formatRecords, viewRef });
   useLayoutEffect(() => {
     const parent = hostRef.current;
     assert(parent !== null, 'CodeEditor: mounted host exists');
     assert(viewRef.current === undefined, 'CodeEditor: only one editor owns the host');
-    const view = codeEditorCreate(parent, language, { latest, codeViewRef });
+    const view = codeEditorCreate(parent, language, { latest, codeViewRef, formatRecords, runFormat });
     viewRef.current = view;
     return () => {
       view.destroy();
       viewRef.current = undefined;
     };
-  }, [language]);
+    // `runFormat` is a ref the editor keeps for its life: listed for the rule, it never changes.
+  }, [language, runFormat]);
 
   // External reloads, app undo and saved text must not echo as user edits or
   // enter local history. Only the region that differs is replaced, so an
@@ -363,6 +390,104 @@ function shownRange(range: CodeEditorRange, codeView: CodeView): CodeEditorRange
 interface CodeEditorRefs {
   readonly latest: MutableRefObject<CodeEditorProps>;
   readonly codeViewRef: MutableRefObject<CodeView | undefined>;
+  /** The formats applied here, for Undo and Redo to give back their exact bytes (codeFormat/editorFormat.ts). */
+  readonly formatRecords: MutableRefObject<readonly FormatRecord[]>;
+  readonly runFormat: MutableRefObject<() => Promise<FormatRunOutcome>>;
+}
+
+interface FormatRunnerRefs {
+  readonly latest: MutableRefObject<CodeEditorProps>;
+  readonly codeViewRef: MutableRefObject<CodeView | undefined>;
+  readonly formatRecords: MutableRefObject<readonly FormatRecord[]>;
+  readonly viewRef: MutableRefObject<EditorView | undefined>;
+}
+
+// Format for this editor: the shortcut and a host's button run the same function, which always reads the newest
+// props, project and words. The project's formatting is read here so the first press does not wait for it.
+function useFormatRunner(refs: FormatRunnerRefs): MutableRefObject<() => Promise<FormatRunOutcome>> {
+  const translate = useTranslate();
+  const projectPath = useCodeFormatProject();
+  useProjectFormatting(projectPath);
+  const context = useRef({ translate, projectPath });
+  context.current = { translate, projectPath };
+  const runner = useRef<() => Promise<FormatRunOutcome>>(() => Promise.resolve('idle'));
+  runner.current = () => formatThisEditor(refs, context.current);
+  const controller = refs.latest.current.formatController;
+  useEffect(() => {
+    if (controller === undefined) {
+      return undefined;
+    }
+    controller.register(() => runner.current());
+    return () => controller.register(undefined);
+  }, [controller]);
+  return runner;
+}
+
+async function formatThisEditor(
+  refs: FormatRunnerRefs,
+  context: { readonly translate: Translator; readonly projectPath: string | undefined },
+): Promise<FormatRunOutcome> {
+  const { latest, codeViewRef, formatRecords, viewRef } = refs;
+  const props = latest.current;
+  if (props.format === 'off' || props.onChange === undefined) {
+    return 'idle';
+  }
+  const target = props.format ?? snippetTarget(props.language);
+  const state = projectFormattingOf(context.projectPath);
+  const blocker = formatBlockerOf(state, target);
+  if (blocker !== undefined || context.projectPath === undefined) {
+    reportActionToast(blocker === undefined ? '' : formatBlockerText(context.translate, blocker), 'info', [], { key: 'code-format' });
+    return 'failed';
+  }
+  const before = codeViewRef.current;
+  assert(before !== undefined, 'formatThisEditor: an editor has a code view');
+  const formatted = await formatCode({ projectPath: context.projectPath, ...target, text: before.source });
+  const label = formatterLabelOf(state.kind === 'ready' ? state.info : undefined);
+  if (!formatted.ok) {
+    reportActionToast(formatErrorText(context.translate, formatted.error, label), 'error', [], { key: 'code-format' });
+    return 'failed';
+  }
+  const view = viewRef.current;
+  const current = codeViewRef.current;
+  // Typing while the formatter ran wins: its answer is for text that is no longer there.
+  if (view === undefined || current === undefined || current.source !== before.source) {
+    return 'unchanged';
+  }
+  if (formatted.value === current.source) {
+    return 'unchanged';
+  }
+  const next = codeViewOf(formatted.value, latest.current.language, latest.current.indentation);
+  const beforeText = view.state.doc.toString();
+  const record: FormatRecord = { beforeText, beforeSource: current.source, afterText: next.text, afterSource: formatted.value };
+  view.dispatch({
+    changes: [...formatEditChanges(beforeText, next.text)],
+    annotations: [formattedSource.of(record), Transaction.userEvent.of('input.format')],
+  });
+  assert(view.state.doc.toString() === next.text, 'formatThisEditor: the editor shows the formatted text');
+  formatRecords.current = withFormatRecord(formatRecords.current, record);
+  return 'formatted';
+}
+
+// The view an edit leaves: a format's exact source, an Undo or Redo of a format back to its exact source, or the
+// ordinary conversion of the edited text (codeIndentView.ts).
+function nextCodeView(update: ViewUpdate, current: CodeView, refs: CodeEditorRefs): CodeView {
+  const text = update.state.doc.toString();
+  const props = refs.latest.current;
+  const record = update.transactions.map((transaction) => transaction.annotation(formattedSource)).find((each) => each !== undefined);
+  if (record !== undefined) {
+    const formatted = codeViewOf(record.afterSource, props.language, props.indentation);
+    assert(formatted.text === text, 'nextCodeView: a format shows its own view');
+    return formatted;
+  }
+  const history = update.transactions.some((transaction) => transaction.isUserEvent('undo') || transaction.isUserEvent('redo'));
+  if (history) {
+    const source = sourceAfterHistory(refs.formatRecords.current, update.startState.doc.toString(), text);
+    const restored = source === undefined ? undefined : codeViewOf(source, props.language, props.indentation);
+    if (restored !== undefined && restored.text === text) {
+      return restored;
+    }
+  }
+  return editCodeView(current, text);
 }
 
 function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, refs: CodeEditorRefs): EditorView {
@@ -385,13 +510,15 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
         revealFlash(),
         latest.current.stickyHeaders === true ? codeStickyScroll() : [],
         codeEditorInteractions(refs),
+        // Format Document (docs/formatting.md); a field that is not the project's code says so with `format: 'off'`.
+        latest.current.format === 'off' ? [] : formatKeymap(() => void refs.runFormat.current()),
         latest.current.extensions ?? [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             if (!update.transactions.some((transaction) => transaction.annotation(externalValue))) {
               const current = codeViewRef.current;
               assert(current !== undefined, 'CodeEditor: an edit has a code view');
-              const next = editCodeView(current, update.state.doc.toString());
+              const next = nextCodeView(update, current, refs);
               codeViewRef.current = next;
               latest.current.onChange?.(next.source, codeSourceOffset(next, update.state.selection.main.head));
             }
