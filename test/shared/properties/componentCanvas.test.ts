@@ -545,7 +545,7 @@ test('an empty text stored by an older version is no value: the wider one shows 
   assert.equal(resolved.props['size'], 2);
 });
 
-test('each level has its own layout: none reaches another, the default is no setting, and unknown values are refused', () => {
+test('each level has its own layout: none reaches another, the default is no setting, and unknown values fall back to it', () => {
   const levels = { groups: ['variant=main', 'variant=arrow', 'emphasis=primary&variant=arrow'], stacked: true };
   const shown = (file: Parameters<typeof withLevelArrangement>[0]) =>
     [CANVAS_LEVEL, ...levels.groups].map((level) => levelArrangement(file.components[button], level, levels).value);
@@ -574,9 +574,20 @@ test('each level has its own layout: none reaches another, the default is no set
   const back = withLevelArrangement(one, button, CANVAS_LEVEL, undefined, levels);
   assert.deepEqual(back.components[button], { layouts: { 'variant=arrow': 'column' } });
   assert.deepEqual(withLevelArrangement(back, button, 'variant=arrow', 'row', levels).components, {});
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: { [CANVAS_LEVEL]: 'grid' } } }), /row, column or wrap/);
+  // An unknown layout is no choice: that level draws its default and every other setting stands (the canvas opens).
+  const unknown = parseComponentCanvasFile({
+    version: 1,
+    components: { [button]: { split: ['variant'] } },
+    levelLayouts: { [button]: { [CANVAS_LEVEL]: 'grid', 'variant=arrow': 'column' } },
+  });
+  assert.deepEqual(unknown.components[button], { split: ['variant'], layouts: { 'variant=arrow': 'column' } });
+  assert.deepEqual(shown(unknown), ['column', 'row', 'column', 'row'], 'the unknown level at its default, the known one kept');
+  const allUnknown = parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: { [CANVAS_LEVEL]: 'diagonal' } } });
+  assert.deepEqual(allUnknown.components, {}, 'nothing left: as if never laid out');
+  assert.deepEqual(shown(allUnknown), shown(EMPTY_CANVAS_FILE));
+  assert.deepEqual(parseComponentCanvasFile({ version: 1, components: { [button]: { arrange: 'grid', split: [] } } }).components[button], { split: [] });
+  assert.deepEqual(parseComponentCanvasFile({ version: 1, components: { [button]: { arrange: 7 } } }).components, { [button]: {} });
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: [] } }));
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { arrange: 'grid' } } }), /row, column or wrap/);
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: { '': 'row' } } }), /keyed/);
   const many = Object.fromEntries(Array.from({ length: CANVAS_LIMITS.entriesMax + 1 }, (_, index) => [`a=${String(index)}`, 'row']));
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: many } }), /levels/);

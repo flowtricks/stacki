@@ -24,6 +24,18 @@ The answer is bounded (`CANVAS_CONTEXT_LIMITS`) and parsed before use. A frame t
 (and without the SVG definitions). A canvas opened from a canvas keeps the context of the page the first was opened
 from, and every rewrite of the page keeps it.
 
+### The root's theme
+
+The canvas root is written with one merged attribute object and one `class` (`canvasRootTheme.ts`). It once spread the
+layout's and the page's attributes separately beside its own `class`, so a page whose `<html>` had a class was served
+with two or three `class` attributes; an HTML parser keeps the first, and the person's theme class never reached the
+root. Classes the person sets on the root replace the page's class and its theme attribute (`data-theme`,
+`data-color-scheme`, `data-color-mode`, `data-mode`, `data-bs-theme`); the `<body>` also takes them, dropping a page
+body class of the same family (`theme-light` beside `theme-dark`). Theme selectors that then match: `.theme-dark`,
+`html.theme-dark`, `:root.theme-dark`, `body.theme-dark`; a page's own `[data-theme]` while nothing is chosen; and
+`prefers-color-scheme`, which follows the app's appearance, while nothing is chosen.
+`test/renderer/preview/canvasRootSelectorsChromium.test.js` holds each form.
+
 ## 1b. Everything else the page gives the component
 
 A Button whose wavy outline came from its page still drew as a plain rectangle on the canvas: the shape was not in

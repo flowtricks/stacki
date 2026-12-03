@@ -304,6 +304,10 @@ function applyRendering(next: FetchedDocument): void {
   // after it when this is still a rendering of the old file: nothing paints between.
   document.dispatchEvent(new CustomEvent('avb:before-morph', { detail: next.withAnchors }));
   patchAttrs(liveRoot, previousRoot, nextRoot);
+  // The <body>'s own attributes too, not only its children: a class a re-render moves onto it (a layout's theme, the
+  // component canvas's chosen theme, canvasRootTheme.ts) otherwise stayed as the first load drew it until a reload.
+  // Diffed against the previous rendering, so what the page's own scripts set on it stays.
+  patchAttrs(document.body, previousDocument.body, next.clean.body);
   patchChildren(document.head, previousDocument.head, next.clean.head);
   patchChildren(document.body, previousDocument.body, next.clean.body);
   const renderedBefore = previousDocument;
