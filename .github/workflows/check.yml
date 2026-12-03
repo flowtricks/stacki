@@ -95,6 +95,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm --prefix studio ci
+      # The fixture site the bake tests build, installed here and not inside a test batch: the
+      # verify runs its suites in batches of 20 under a 300 s child limit, and on Windows a batch
+      # that first had to install this site, build Studio and bake twice ran out (run 47107073321).
+      - run: npm --prefix studio/test/fixtures/site ci --ignore-scripts --no-audit --no-fund
       - if: runner.os == 'Linux'
         run: |
           sudo chown root:root node_modules/electron/dist/chrome-sandbox

@@ -67,6 +67,9 @@ jobs:
       - run: npm install --global npm@11.21.2
       - run: npm ci
       - run: npm --prefix studio ci
+      # The bake tests' fixture site, outside the Studio verify's time-limited test batches (check.yml says why).
+      - if: steps.plan.outputs.run_tests == 'true'
+        run: npm --prefix studio/test/fixtures/site ci --ignore-scripts --no-audit --no-fund
       - if: steps.plan.outputs.run_tests == 'true'
         run: |
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
