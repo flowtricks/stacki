@@ -178,7 +178,10 @@ test('a failed replacement is retryable and reports the filesystem error', async
   const failed = await saveCode(harness, file, before, next);
   assert.ok(!failed.ok);
   assert.equal(failed.error.code, 'filesystem');
-  assert.match(failed.error.message, /EPERM/);
+  // On Windows EPERM is another program holding the file (a scanner, a sync client): the rename is retried, then the
+  // save names the hold plainly. Elsewhere EPERM is a real permission failure and is reported as the system gave it
+  // (electron/documents/replaceRetry.ts).
+  assert.match(failed.error.message, process.platform === 'win32' ? /Another program is using index\.astro/ : /EPERM/);
   assert.equal(fs.readFileSync(file, 'utf8'), before.source);
   assert.deepEqual(temporaries(path.dirname(file)), []);
   rename.mock.restore();
