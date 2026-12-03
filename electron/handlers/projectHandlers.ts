@@ -8,6 +8,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import { writeNewProjectDefaults } from '../project/newProjectDefaults';
+import { writeFormatterScaffold } from '../project/formatting/formatterScaffoldWrite';
+import { CREATE_FORMATTER_DEFAULT, type CreateFormatter } from '../../shared/properties/formatting/formatterRegistry';
 import { createStarter, newSiteDirectory, runCreateCommand, startSiteHistory, STARTERS } from '../project/starter';
 import { ensureToolPath, run } from '../lib/nodeTools';
 import { detectPackageManager, installArguments } from '../project/packageManager';
@@ -33,7 +35,16 @@ function registerProjectCreateAstroHandlers({ ipcMain, send, showOpenDialog }: P
   // empty, and create-astro runs in it with "." as the target rather than
   // guessing a name.
   ipcMain.handle('project:createAstro', async (_event, options) => {
-    const { parentPath, name, template = 'basics', install = true, git = true, ai = false, packageManager = 'npm' } = options || {};
+    const {
+      parentPath,
+      name,
+      template = 'basics',
+      install = true,
+      git = true,
+      ai = false,
+      packageManager = 'npm',
+      formatter = CREATE_FORMATTER_DEFAULT,
+    } = options || {};
     const directory = newSiteDirectory(parentPath, name);
     ensureToolPath(); // npm is a Node shim — same PATH problem as astro
     if (install) {
@@ -61,6 +72,7 @@ function registerProjectCreateAstroHandlers({ ipcMain, send, showOpenDialog }: P
       install,
       manager: packageManager,
       history: git,
+      formatter,
       label: 'Astro', // i18n-ignore: the framework's name.
     });
     return { ok: true as const, installed: install, projectPath: directory };
@@ -84,7 +96,7 @@ function registerProjectCreateStarterHandlers({ ipcMain, send }: Pick<MainHost, 
   // Starting from a starter. The scaffolder, the first commit and the package's
   // name are in ./starter.js; what is here is the install that follows and the
   // log the wizard reads.
-  ipcMain.handle('project:createStarter', async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm' }) => {
+  ipcMain.handle('project:createStarter', async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm', formatter = CREATE_FORMATTER_DEFAULT }) => {
     ensureToolPath(); // npm and git are both on the PATH the Dock does not have
     await requirePackageManager(packageManager);
     const result = await createStarter({
@@ -99,6 +111,7 @@ function registerProjectCreateStarterHandlers({ ipcMain, send }: Pick<MainHost, 
       install: true,
       manager: packageManager,
       history: true,
+      formatter,
       label,
     });
     return result;
@@ -144,7 +157,7 @@ function registerAstroCopyHandlers({ ipcMain, send, showOpenDialog }: Pick<MainH
     const { projectPath, plan } = made.value;
     let install: AstroCopyInstall = { kind: 'done' };
     try {
-      await finishNewSite({ send }, projectPath, { install: true, manager, history: true, label: path.basename(request.sourcePath) });
+      await finishNewSite({ send }, projectPath, { install: true, manager, history: true, formatter: 'none', label: path.basename(request.sourcePath) });
     } catch (error: unknown) {
       send('progress', PROGRESS_CLEARED);
       install = { kind: 'failed', detail: error instanceof Error ? error.message : String(error) };
@@ -207,10 +220,21 @@ async function finishNewSite(
     readonly install: boolean;
     readonly manager: PackageManager;
     readonly history: boolean;
+    /** The formatter the wizard chose (docs/formatting.md); an Astro copy keeps the original site's and passes `none`. */
+    readonly formatter: CreateFormatter;
     readonly label: string;
   },
 ): Promise<void> {
   const onLog = (text: string): void => send('create:log', text);
+  // Before the install, so the formatter's packages are installed and in the lockfile of the first commit.
+  try {
+    const scaffold = writeFormatterScaffold(directory, options.formatter);
+    if ('skipped' in scaffold) {
+      onLog(`\n(${scaffold.skipped})\n`);
+    }
+  } catch (error: unknown) {
+    onLog(`\n(could not add the formatter: ${error instanceof Error ? error.message : String(error)})\n`);
+  }
   // Before the first commit, so the site starts with its setting in its history.
   try {
     const defaults = writeNewProjectDefaults(directory);
