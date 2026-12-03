@@ -152,7 +152,8 @@ function decidePost(facts: ShipFacts): ShipStep {
 
 function bumpStep(facts: ShipFacts, note: string | undefined): ShipStep {
   // The bump commit skips the local pre-push gate only because the code under it is proven: Check
-  // green on the exact base SHA now, and Check and Candidate green on the bump SHA before any tag.
+  // green and the local full gate passed (localGate.mts) on the exact base SHA now, and Check and
+  // Candidate green on the bump SHA before any tag.
   const base = facts.check;
   if (base === undefined) {
     return { kind: 'wait', reason: `Check has not started on ${facts.originSha.slice(0, 8)}; the bump waits for a green Check on the code it releases` };
