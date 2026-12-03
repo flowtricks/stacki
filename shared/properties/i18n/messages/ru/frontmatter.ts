@@ -31,7 +31,9 @@ export const messages = {
     many: 'Удалить вместе с {count} использованиями',
     other: 'Удалить вместе с {count} использованиями',
   },
+  'frontmatter.editCode': 'Изменить код',
   'frontmatter.editInCode': 'Изменить в коде',
+  'frontmatter.goToFile': 'Перейти к файлу',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Код',
   'frontmatter.group.content': 'Содержимое',
@@ -75,7 +77,6 @@ export const messages = {
   'frontmatter.section.components': 'Компоненты',
   'frontmatter.section.files': 'Другие файлы',
   'frontmatter.section.variables': 'Переменные',
-  'frontmatter.setInCode': 'Задано в коде',
   'frontmatter.setInCodeTip': 'Вычисляется при сборке страницы, поэтому изменяется в коде: {source}',
   'frontmatter.showMore': { one: 'Показать ещё {count}', few: 'Показать ещё {count}', many: 'Показать ещё {count}', other: 'Показать ещё {count}' },
   'frontmatter.sideEffect': 'побочный эффект',

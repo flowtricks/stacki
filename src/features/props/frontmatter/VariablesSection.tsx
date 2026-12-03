@@ -8,7 +8,9 @@ import { NEW_VARIABLE_KINDS, type NewVariableKind } from '../../../../shared/eng
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
 import Menu from '../../../ui/Menu';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
-import { VariableIcon as VariablesRailIcon, BracesIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
+import { VariableIcon as VariablesRailIcon, BracesIcon, ExternalIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
+import { CodeInline } from '../../../ui/CodeBlock';
+import TipAnchor from '../../../ui/TipAnchor';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
 import ManagedRow from './ManagedRow';
@@ -19,6 +21,7 @@ import { applyOperation, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
 import { rowUsage, usageCount, usagesOf } from './rowUsage';
 import { settleFrontmatterReveal, useFrontmatterReveal } from '../frontmatterVariable';
+import { codeExpressionOf, frontmatterLineOf, importedCallOf, type ImportedCall } from './codeVariable';
 
 // How long a variable a data picker asked for stays marked, in milliseconds.
 const REVEAL_MARK_MS = 2400;
@@ -106,38 +109,65 @@ export default function VariablesSection(props: {
           // A value written as code is still a name: renaming it renames its reads and leaves its code as written.
           const renamable = editable && !(variable.value.kind === 'code' && variable.value.reason === 'destructured');
           const valueSource = variable.valueSpan === undefined ? variable.text : source.slice(variable.valueSpan.from, variable.valueSpan.to);
+          const line = frontmatterLineOf(inventory, variable, source);
+          const openCode = host.openCode;
+          const editCode = openCode === undefined ? undefined : () => openCode(line === undefined ? undefined : { line });
+          const rename = renamable && {
+            label: translate('frontmatter.rename'),
+            icon: <PencilIcon size={13} />,
+            onSelect: () => setRenaming(variable.name),
+          };
+          const removal = editable &&
+            !variable.shared && {
+              label: translate('frontmatter.remove'),
+              icon: <TrashIcon size={13} />,
+              danger: true,
+              onSelect: () => void remove(variable),
+            };
+          const rowProps = {
+            leading: <VariableIcon variable={variable} />,
+            name: variable.name,
+            rowKey: `variable:${variable.name}`,
+            usage: rowUsage(inventory, [variable.name], { translate, instances: false }),
+            reorder: variable.shared ? undefined : reorder,
+            onMove: (step: -1 | 1) => move(index, step < 0 ? index - 1 : index + 2),
+            onOpen: editCode,
+            onDelete: editable && !variable.shared ? () => void remove(variable) : undefined,
+            onRename: renamable ? (to: string) => applyOperation(acting, { kind: 'rename', from: variable.name, to }) : undefined,
+            renaming: renaming === variable.name,
+            onRenameDone: () => setRenaming(undefined),
+          };
+          const className = revealName === variable.name ? 'fm-variable fm-variable-revealed' : 'fm-variable';
+          if (variable.value.kind === 'code') {
+            // A value written as code is one item: its name and its expression on one row, with the row's menu
+            // always shown, since Edit code and Go to file are the ways to change it.
+            const expression = codeExpressionOf(variable, source);
+            const call = importedCallOf(expression, inventory.imports);
+            const goToFile = call === undefined ? undefined : importedFileOpener(host, call);
+            return (
+              <div key={`${variable.statement.from}:${variable.name}`} className={`${className} fm-variable-code`} data-fm-variable={variable.name}>
+                <ManagedRow
+                  {...rowProps}
+                  menu="kebab"
+                  badge={expression === undefined ? undefined : <CodeExpression expression={expression} />}
+                  actions={[
+                    editCode !== undefined && { label: translate('frontmatter.editCode'), icon: <BracesIcon size={13} />, onSelect: editCode },
+                    goToFile !== undefined && { label: translate('frontmatter.goToFile'), icon: <ExternalIcon size={13} />, onSelect: goToFile },
+                    rename,
+                    removal,
+                  ]}
+                />
+              </div>
+            );
+          }
           return (
-            <div
-              key={`${variable.statement.from}:${variable.name}`}
-              className={revealName === variable.name ? 'fm-variable fm-variable-revealed' : 'fm-variable'}
-              data-fm-variable={variable.name}
-            >
+            <div key={`${variable.statement.from}:${variable.name}`} className={className} data-fm-variable={variable.name}>
               <ManagedRow
-                leading={<VariableIcon variable={variable} />}
-                name={variable.name}
-                rowKey={`variable:${variable.name}`}
-                usage={rowUsage(inventory, [variable.name], { translate, instances: false })}
-                reorder={variable.shared ? undefined : reorder}
-                onMove={(step) => move(index, step < 0 ? index - 1 : index + 2)}
-                onOpen={host.openCode}
-                onDelete={editable && !variable.shared ? () => void remove(variable) : undefined}
-                onRename={renamable ? (to) => applyOperation(acting, { kind: 'rename', from: variable.name, to }) : undefined}
-                renaming={renaming === variable.name}
-                onRenameDone={() => setRenaming(undefined)}
+                {...rowProps}
                 actions={[
-                  host.openCode !== undefined && { label: translate('frontmatter.editInCode'), icon: <BracesIcon size={13} />, onSelect: host.openCode },
-                  renamable && {
-                    label: translate('frontmatter.rename'),
-                    icon: <PencilIcon size={13} />,
-                    onSelect: () => setRenaming(variable.name),
-                  },
-                  editable &&
-                    !variable.shared && {
-                      label: translate('frontmatter.remove'),
-                      icon: <TrashIcon size={13} />,
-                      danger: true,
-                      onSelect: () => void remove(variable),
-                    },
+                  editCode !== undefined && { label: translate('frontmatter.editInCode'), icon: <BracesIcon size={13} />, onSelect: editCode },
+                  rename,
+                  removal,
                 ]}
               />
               <div className="fm-variable-value">
@@ -169,6 +199,29 @@ export default function VariablesSection(props: {
         />
       </ManagedSection>
     </div>
+  );
+}
+
+// Go to file for an imported call: the file the import names, opened in the Files panel. Undefined where the host
+// cannot resolve or open a file (Studio), so the menu leaves the action out.
+function importedFileOpener(host: FrontmatterManagerHost, call: ImportedCall): (() => void) | undefined {
+  const { resolve, openFile } = host;
+  if (resolve === undefined || openFile === undefined) {
+    return undefined;
+  }
+  return () => void resolve(call.spec).then((path) => path !== undefined && openFile(path));
+}
+
+// The expression a code variable holds, highlighted, on the variable's own row: its first line, cut short with an
+// ellipsis, and the whole of it (to a bound) in a tooltip.
+function CodeExpression({ expression }: { readonly expression: string }) {
+  const translate = useTranslate();
+  const max = FRONTMATTER_MANAGER_LIMITS.sourceExcerptCharsMax;
+  const shown = expression.length > max ? `${expression.slice(0, max)}…` : expression;
+  return (
+    <TipAnchor text={translate('frontmatter.setInCodeTip', { source: shown })} className="fm-code-expression">
+      <CodeInline text={shown.split('\n')[0] ?? ''} language="typescript" className="fm-code-expression-source" />
+    </TipAnchor>
   );
 }
 

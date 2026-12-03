@@ -1098,15 +1098,14 @@
 .new-prop-list-field .dd-trigger {
   white-space: nowrap;
 }
-/* A list or group's own fields: indented on a quiet fill, never a rule. */
+/* A list or group's own fields: indented under it and spaced, never a filled box (it sits inside the property
+   editor's card, and a group inside a group would be a third), never a rule. */
 .property-nested-fields {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-inline-start: 12px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--bg-hover);
+  padding-block: 2px;
 }
 .property-nested-title {
   color: var(--text-dim);

@@ -7,12 +7,15 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefCallback } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import MoreMenu, { type MenuItem } from '../../../ui/MoreMenu';
+import RowKebab from '../../../ui/RowKebab';
 import TipAnchor from '../../../ui/TipAnchor';
 import { DragIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 
 /** Characters a typed name may run to; a longer one is no name anyone means. */
 const NAME_CHARS_MAX = 128;
+/** The row menu's width, in pixels. */
+const MENU_WIDTH_PX = 210;
 
 export interface RowUsage {
   readonly count: number;
@@ -45,8 +48,13 @@ export interface ManagedRowProps {
   readonly onRenameDone?: (() => void) | undefined;
   /** A key the row's own menu finds the row by, to anchor a picker to it. */
   readonly rowKey?: string | undefined;
+  /** How the row's menu is offered: `hover`, a `⋯` shown while the row is hovered or focused (the default), or
+   * `kebab`, the vertical three dots always shown (RowKebab.tsx), for a row whose menu is its main way to act. */
+  readonly menu?: RowMenuStyle;
   readonly children?: ReactNode;
 }
+
+export type RowMenuStyle = 'hover' | 'kebab';
 
 export default function ManagedRow(props: ManagedRowProps) {
   const translate = useTranslate();
@@ -95,7 +103,7 @@ export default function ManagedRow(props: ManagedRowProps) {
           {props.detail !== undefined && <span className="fm-row-detail">{props.detail}</span>}
         </span>
       )}
-      {!renaming && <MoreMenu items={props.actions} title={translate('frontmatter.actions', { name: props.name })} width={210} className="fm-row-menu" />}
+      {!renaming && <RowMenu menu={props.menu ?? 'hover'} actions={props.actions} title={translate('frontmatter.actions', { name: props.name })} />}
       {props.children}
     </div>
   );
@@ -107,6 +115,19 @@ export default function ManagedRow(props: ManagedRowProps) {
       {row}
     </TipAnchor>
   );
+}
+
+function RowMenu(props: { readonly menu: RowMenuStyle; readonly actions: ManagedRowProps['actions']; readonly title: string }) {
+  switch (props.menu) {
+    case 'hover':
+      return <MoreMenu items={props.actions} title={props.title} width={MENU_WIDTH_PX} className="fm-row-menu" />;
+    case 'kebab':
+      return <RowKebab items={props.actions} title={props.title} width={MENU_WIDTH_PX} />;
+    default: {
+      const exhaustive: never = props.menu;
+      return exhaustive;
+    }
+  }
 }
 
 // The keyboard of one focused row: everything a pointer can do from it.

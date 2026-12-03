@@ -300,7 +300,8 @@ export function useCodeWindow(
   // An audit's go-to for a declaration in a <style> block: the block's window, at `line` of the block's own text (the line
   // the window counts, not the .astro file's). The serial makes a second go-to to the line already shown select it again.
   const openCodeWindowAt = (id: string, line: number): boolean => {
-    const codeWindow = codeWindowForNode(tree.node(id));
+    // The frontmatter is no node of the tree: its window is the page's frontmatter (the Variables section's Edit code).
+    const codeWindow = codeWindowForNode(id === 'frontmatter' ? FRONTMATTER_SUBJECT : tree.node(id));
     if (codeWindow === undefined) {
       return false;
     }

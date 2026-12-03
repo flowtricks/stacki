@@ -1,0 +1,28 @@
+/* The row's vertical three dots (RowKebab.tsx): a compact square ghost button, always visible, quiet at rest and
+   lifted by a fill on hover, focus and while its menu is open. Never a border. */
+.row-kebab.more-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 1;
+}
+.row-kebab.more-menu-button:hover:not(:disabled),
+.row-kebab.more-menu-button:focus-visible,
+.row-kebab.more-menu-button.is-open {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* Central's horizontal `more`, turned a quarter: the same drawing, standing up. */
+.row-kebab-glyph {
+  display: inline-flex;
+  transform: rotate(90deg);
+}

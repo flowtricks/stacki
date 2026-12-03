@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Bu sayfada bir kez kullanılıyor:', other: 'Bu sayfada {count} kez kullanılıyor:' },
   'frontmatter.delete.withInstances': { one: 'İçe aktarmayı ve örneğini kaldır', other: 'İçe aktarmayı ve {count} örneği kaldır' },
   'frontmatter.delete.withUses': { one: 'Kullanımıyla birlikte kaldır', other: '{count} kullanımıyla birlikte kaldır' },
+  'frontmatter.editCode': 'Kodu düzenle',
   'frontmatter.editInCode': 'Kodda düzenle',
+  'frontmatter.goToFile': 'Dosyaya git',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kod',
   'frontmatter.group.content': 'İçerik',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': 'Bileşenler',
   'frontmatter.section.files': 'Diğer dosyalar',
   'frontmatter.section.variables': 'Değişkenler',
-  'frontmatter.setInCode': 'Kodda ayarlı',
   'frontmatter.setInCodeTip': 'Sayfa oluşturulurken hesaplanır, bu yüzden kodda düzenlenir: {source}',
   'frontmatter.showMore': { one: '1 tane daha göster', other: '{count} tane daha göster' },
   'frontmatter.sideEffect': 'yan etki',

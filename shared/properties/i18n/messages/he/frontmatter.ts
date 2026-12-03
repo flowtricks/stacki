@@ -20,7 +20,9 @@ export const messages = {
   },
   'frontmatter.delete.withInstances': { one: 'הסרת הייבוא והמופע שלו', two: 'הסרת הייבוא ושני המופעים שלו', other: 'הסרת הייבוא ו-{count} מופעים' },
   'frontmatter.delete.withUses': { one: 'הסרתו יחד עם השימוש בו', two: 'הסרתו יחד עם שני השימושים בו', other: 'הסרתו יחד עם {count} שימושים' },
+  'frontmatter.editCode': 'עריכת קוד',
   'frontmatter.editInCode': 'עריכה בקוד',
+  'frontmatter.goToFile': 'מעבר לקובץ',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'קוד',
   'frontmatter.group.content': 'תוכן',
@@ -64,7 +66,6 @@ export const messages = {
   'frontmatter.section.components': 'רכיבים',
   'frontmatter.section.files': 'קבצים אחרים',
   'frontmatter.section.variables': 'משתנים',
-  'frontmatter.setInCode': 'מוגדר בקוד',
   'frontmatter.setInCodeTip': 'מחושב בעת בניית העמוד, ולכן נערך בקוד: {source}',
   'frontmatter.showMore': { one: 'הצגת עוד אחד', two: 'הצגת עוד שניים', other: 'הצגת עוד {count}' },
   'frontmatter.sideEffect': 'תופעת לוואי',

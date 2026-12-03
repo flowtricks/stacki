@@ -1146,6 +1146,7 @@ html[data-platform='win32'] .titlebar {
   color: var(--text-faint);
 }
 .list-field-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1154,9 +1155,6 @@ html[data-platform='win32'] .titlebar {
   padding-inline: 4px 6px;
   font-size: 12px;
   min-width: 0;
-  /* The line a drop would land on is drawn on the row itself, so a list that
-     scrolls cannot leave one behind. */
-  box-shadow: none;
 }
 .list-field-row + .list-field-row {
   border-top: 1px solid var(--border);
@@ -1167,11 +1165,25 @@ html[data-platform='win32'] .titlebar {
 .list-field-row.is-dragging {
   opacity: 0.4;
 }
-.list-field-row.is-before {
-  box-shadow: inset 0 1px 0 0 var(--accent);
+/* Where a dragged row would land: the Navigator's insertion line (DropLine.tsx, .drop-indicator) in a zero-height
+   gap on the row's top or bottom edge, starting where the row starts, so a nested list's line is indented with it.
+   Inside the row, a list that scrolls cannot leave one behind, and the row's own fill and size never change. The
+   first row's top and the last row's bottom hold the line one pixel in, so the list's rounded clip never cuts it. */
+.list-field-gap {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
 }
-.list-field-row.is-after {
-  box-shadow: inset 0 -1px 0 0 var(--accent);
+.list-field-gap.is-before {
+  top: 0;
+}
+.list-field-row:first-child > .list-field-gap.is-before {
+  top: 1px;
+}
+.list-field-gap.is-after {
+  bottom: 1px;
 }
 .list-field-grip {
   display: flex;

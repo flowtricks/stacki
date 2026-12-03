@@ -9,7 +9,7 @@ import type { Item, ItemField } from './arrayValue';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { CloseIcon, ChevronDownIcon, ChevronRightIcon } from '../../ui/Icons';
-import ListFieldRow from '../../ui/ListFieldRow';
+import ListFieldRow, { listDropLine } from '../../ui/ListFieldRow';
 import type { PickedAsset } from '../../ui/AssetField';
 import { allowDragEffect } from '../../editor/dragState';
 import { arrayItems, arrayText, blankLike, moveItem, nestedItems } from './arrayValue';
@@ -669,9 +669,8 @@ function ListRow({ item, index, state }: { readonly item: Item; readonly index: 
   const variant = state.variants.length > 0 ? variantOfItem(item, state.variants) : undefined;
   return (
     <ListFieldRow
-      className={`${dragging === index ? 'is-dragging' : ''} ${gap === index ? 'is-before' : ''} ${
-        gap === index + 1 ? 'is-after' : ''
-      } ${open ? 'is-open' : ''}`}
+      className={`${dragging === index ? 'is-dragging' : ''} ${open ? 'is-open' : ''}`}
+      drop={listDropLine(index, gap, state.items.length)}
       rowProps={{
         draggable: !state.disabled,
         onDragStart: (event) => startListDrag(event, state, index),

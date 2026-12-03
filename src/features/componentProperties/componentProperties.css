@@ -37,12 +37,6 @@
 .property-required {
   color: var(--collection-purple);
 }
-.property-row.drop-before {
-  box-shadow: inset 0 1px 0 var(--accent);
-}
-.property-row.drop-after {
-  box-shadow: inset 0 -1px 0 var(--accent);
-}
 .property-help {
   color: var(--text-dim);
   line-height: 1.5;

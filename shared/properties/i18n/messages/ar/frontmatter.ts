@@ -37,7 +37,9 @@ export const messages = {
     many: 'إزالته مع {count} استخدامًا',
     other: 'إزالته مع {count} استخدام',
   },
+  'frontmatter.editCode': 'تحرير الشيفرة',
   'frontmatter.editInCode': 'تحرير في الشيفرة',
+  'frontmatter.goToFile': 'الانتقال إلى الملف',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'الشيفرة',
   'frontmatter.group.content': 'المحتوى',
@@ -88,7 +90,6 @@ export const messages = {
   'frontmatter.section.components': 'المكوّنات',
   'frontmatter.section.files': 'ملفات أخرى',
   'frontmatter.section.variables': 'المتغيّرات',
-  'frontmatter.setInCode': 'مُعيَّن في الشيفرة',
   'frontmatter.setInCodeTip': 'يُحسب عند بناء الصفحة، لذا يُحرَّر في الشيفرة: {source}',
   'frontmatter.showMore': {
     zero: 'عرض المزيد',

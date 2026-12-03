@@ -2,15 +2,14 @@
 // (the list prop editor itself: drag, remove, Add item, an item editor per row, an object's fields for a list of
 // objects) and the object fields for an object. Every change is the whole new value as code, which the planner
 // writes as the smallest edit of the literal as written (valueEdit.ts), so a list keeps its lines and its quotes.
-// A value that is code shows "Set in code" with its code in a tooltip, and is never rewritten.
+// A value that is code is not drawn here: its expression sits on the variable's own row (VariablesSection.tsx).
 import { useEffect, useState } from 'react';
 import type { ManagedVariable, StaticValue } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { quoted } from '../../../../shared/engine/frontmatterManager/valueEdit';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
 import { CodeInline } from '../../../ui/CodeBlock';
 import { Switch } from '../../../ui/Switch';
-import TipAnchor from '../../../ui/TipAnchor';
-import { useTranslate } from '../../../lib/i18n/useTranslate';
+import { assert } from '../../../../shared/core/assert';
 import ListField from '../ListField';
 import ObjectField from '../ObjectField';
 
@@ -26,9 +25,8 @@ export interface VariableFieldProps {
 
 export default function VariableField(props: VariableFieldProps) {
   const { variable } = props;
-  if (variable.value.kind === 'code') {
-    return <SetInCode source={props.source} />;
-  }
+  assert(variable.value.kind === 'data', 'VariableField draws data; a code value is drawn on its row');
+  assert(props.source.length <= FRONTMATTER_MANAGER_LIMITS.frontmatterCharsMax, 'VariableField: the value is bounded');
   const value = variable.value.value;
   switch (value.kind) {
     case 'string':
@@ -121,19 +119,5 @@ function NumberValue(props: { readonly value: number; readonly disabled: boolean
         }
       }}
     />
-  );
-}
-
-function SetInCode({ source }: { readonly source: string }) {
-  const translate = useTranslate();
-  const max = FRONTMATTER_MANAGER_LIMITS.sourceExcerptCharsMax;
-  const shown = source.length > max ? `${source.slice(0, max)}…` : source;
-  return (
-    <TipAnchor text={translate('frontmatter.setInCodeTip', { source: shown })} className="fm-set-in-code">
-      <span className="fm-chip" tabIndex={0}>
-        {translate('frontmatter.setInCode')}
-      </span>
-      <CodeInline text={shown.split('\n')[0] ?? ''} language="typescript" className="fm-set-in-code-source" />
-    </TipAnchor>
   );
 }

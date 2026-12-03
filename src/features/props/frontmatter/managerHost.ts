@@ -28,6 +28,6 @@ export interface FrontmatterManagerHost {
   /** Opens a page of documentation in the browser. */
   readonly openExternal: ((url: string) => void) | undefined;
   readonly selectNode: ((nodeId: string) => void) | undefined;
-  /** Opens the frontmatter in the floating code editor. */
-  readonly openCode: (() => void) | undefined;
+  /** Opens the frontmatter in the floating code editor, at `line` of its code (1-based) when one is given. */
+  readonly openCode: ((at?: { readonly line: number }) => void) | undefined;
 }

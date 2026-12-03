@@ -42,7 +42,13 @@ export function frontmatterManagerHost(app: ShellView): FrontmatterManagerHost |
     },
     openExternal: (url) => void openExternalURL(url),
     selectNode: (nodeId) => selectFromPanel(app, nodeId),
-    openCode: app.openCodeWindow,
+    openCode: (at) => {
+      if (at === undefined) {
+        app.openCodeWindow();
+      } else {
+        app.openCodeWindowAt('frontmatter', at.line);
+      }
+    },
   };
 }
 
