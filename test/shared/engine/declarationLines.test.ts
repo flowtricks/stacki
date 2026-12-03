@@ -6,11 +6,11 @@
 // const, class, abstract class, interface, type, enum, namespace, export declare, default function/class/expression,
 // default of a local, `export { a as b }`, `export { a as default }`, `type` members), each asserting the exact
 // lines; leading comments (doc block, line comments, a blank line that ends them); then the negative space: a missing
-// name, a re-export from another module and `export *`, an empty file, an oversized file, too many lines, invalid
-// names and non-string input, and a .tsx module with JSX. The line arithmetic (lineSpan) has its assertions pinned.
+// name, a re-export from another module and `export *`, an empty file, invalid names and non-string input; a
+// 50,000-line module and a long minified line (no size cap: any file must work), and a .tsx module with JSX. The line arithmetic (lineSpan) has its assertions pinned.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DECLARATION_LINES_LIMITS, declarationLines, exportPairs, importedNameOf, lineSpan } from '#dist/shared/engine/declarationLines.js';
+import { declarationLines, exportPairs, importedNameOf, lineSpan } from '#dist/shared/engine/declarationLines.js';
 
 const named = (name: string) => ({ kind: 'named', name }) as const;
 const DEFAULT = { kind: 'default' } as const;
@@ -142,22 +142,27 @@ test('CRLF line endings count lines the same way', () => {
   assert.deepEqual(at('const a = 1;\r\nexport function b() {\r\n}\r\n', named('b')), { line: 2, lineLast: 3 });
 });
 
-test('empty, oversized and too-long modules answer undefined without parsing', () => {
+test('an empty module answers undefined', () => {
   assert.equal(at('', named('a')), undefined);
-  const long = `export const a = 1;\n${' '.repeat(DECLARATION_LINES_LIMITS.sourceCharsMax)}`;
-  assert.equal(at(long, named('a')), undefined);
-  const tall = `export const a = 1;\n${'\n'.repeat(DECLARATION_LINES_LIMITS.linesMax)}`;
-  assert.equal(at(tall, named('a')), undefined);
-  // Just inside both bounds, the same declaration is found.
-  const inside = `export const a = 1;${'\n'.repeat(DECLARATION_LINES_LIMITS.linesMax - 1)}`;
-  assert.deepEqual(at(inside, named('a')), { line: 1, lineLast: 1 });
+});
+
+test('a huge module has no size cap: a symbol near the end of 50,000 lines is found', () => {
+  const filler = Array.from({ length: 49_990 }, (_, index) => `export const value${index} = ${index};`).join('\n');
+  const text = `${filler}\n/** The last one. */\nexport function needle(): number {\n  return 1;\n}\n`;
+  assert.deepEqual(at(text, named('needle')), { line: 49_991, lineLast: 49_994 });
+  // A long single line (a minified module) is found too.
+  assert.deepEqual(at(`${'export const x = 1; '.repeat(50_000)}export const tail = 2;`, named('tail')), { line: 1, lineLast: 1 });
+});
+
+test('a long identifier is still a name', () => {
+  const name = `n${'a'.repeat(2_000)}`;
+  assert.deepEqual(at(`export const ${name} = 1;`, named(name)), { line: 1, lineLast: 1 });
 });
 
 test('invalid names and input that is not text answer undefined', () => {
   assert.equal(at(CONTENT, named('')), undefined);
   assert.equal(at(CONTENT, named('get services')), undefined);
   assert.equal(at(CONTENT, named('1abc')), undefined);
-  assert.equal(at(CONTENT, named('a'.repeat(DECLARATION_LINES_LIMITS.nameCharsMax + 1))), undefined);
   assert.equal(declarationLines({ text: 42, path: 'a.ts' }, named('a')), undefined);
   assert.equal(declarationLines({ text: 'export const a = 1;', path: undefined }, named('a')), undefined);
   assert.equal(declarationLines({ text: undefined, path: 'a.ts' }, DEFAULT), undefined);

@@ -1,8 +1,9 @@
 // Where a module declares a name another file imports from it, as the lines to reveal: the Frontmatter panel's
 // `{ getServices }  @/utils/content.ts` row opens content.ts on `export async function getServices()…`, its doc
-// comment included, rather than at the top. The module's text crosses a boundary (it is read from disk), so its size
-// and line count are bounded before it is parsed, and every answer it cannot give is `undefined`: the caller then
-// opens the file at the top, quietly. A name re-exported from another module (`export { x } from './x'`, a barrel)
+// comment included, rather than at the top. The module's text crosses a boundary (it is read from disk). There is no
+// size cap on it (owner, 2026-12-03: any size of file must work): every loop is bounded by the text itself, its
+// length or its own top-level statements, and the walk stops at the statement that answers. Every answer it cannot
+// give is `undefined`: the caller then opens the file at the top, quietly. A name re-exported from another module (`export { x } from './x'`, a barrel)
 // is not followed: that would mean reading more files, and the opened file is still the right one.
 //
 // Lezer parses, for the reasons it does in jsScope.ts: it is already in the renderer for the code editors and in
@@ -10,21 +11,6 @@
 import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../core/assert';
-
-export const DECLARATION_LINES_LIMITS = {
-  /** A module longer than this is opened at the top, not parsed. */
-  sourceCharsMax: 1_000_000,
-  /** A module with more lines than this is opened at the top, not parsed. */
-  linesMax: 20_000,
-  /** The longest name looked for; an identifier this long is not one a person wrote. */
-  nameCharsMax: 256,
-  /** Comments walked upward from a declaration, so a file of comments ends the walk. */
-  leadingCommentsMax: 64,
-  /** Top-level statements read; past it the rest of the module is not looked at. */
-  statementsMax: 20_000,
-  /** Names one export list or one destructuring pattern is read for. */
-  namesPerStatementMax: 1_000,
-} as const;
 
 /** The lines a declaration spans, 1-based and inclusive, its leading comment included. */
 export interface DeclarationLines {
@@ -53,21 +39,18 @@ export function declarationLines(module: { readonly text: unknown; readonly path
   if (wanted.kind === 'named' && !validName(wanted.name)) {
     return undefined;
   }
-  if (text.length === 0 || text.length > DECLARATION_LINES_LIMITS.sourceCharsMax) {
-    return undefined;
-  }
-  if (lineCount(text) > DECLARATION_LINES_LIMITS.linesMax) {
+  if (text.length === 0) {
     return undefined;
   }
   const jsx = /\.[jt]sx$/i.test(path);
   const top = (jsx ? tsxParser : tsParser).parse(text).topNode;
-  const statement = exportedStatement(readModule(top, text), wanted);
+  const statement = exportedStatement(readModule(top, { text, wanted }), wanted);
   if (statement === undefined) {
     return undefined;
   }
   const from = leadingCommentStart(statement, text);
   const lines = lineSpan(text, from, statement.to);
-  assert(lines.lineLast <= DECLARATION_LINES_LIMITS.linesMax, 'declarationLines: a declaration ends inside the bounded text');
+  assert(lines.lineLast <= lineCount(text), 'declarationLines: a declaration ends inside the text');
   return lines;
 }
 
@@ -106,23 +89,21 @@ export function lineSpan(text: string, from: number, to: number): DeclarationLin
 export function exportPairs(group: string): readonly { readonly local: string; readonly exported: string }[] {
   const inner = group.replace(/^\s*\{/, '').replace(/\}\s*$/, '');
   const pairs: { readonly local: string; readonly exported: string }[] = [];
-  for (const item of inner.split(',').slice(0, DECLARATION_LINES_LIMITS.namesPerStatementMax)) {
+  // Bounded by the list's own text: one item per comma.
+  for (const item of inner.split(',')) {
     const match = /^\s*(?:type\s+)?([\w$]+|"[^"]*"|'[^']*')(?:\s+as\s+([\w$]+|"[^"]*"|'[^']*'))?\s*$/.exec(item);
     if (match !== null) {
       const local = unquote(match[1] ?? '');
       pairs.push({ local, exported: unquote(match[2] ?? local) });
     }
   }
-  assert(pairs.length <= DECLARATION_LINES_LIMITS.namesPerStatementMax, 'exportPairs: an export list is read up to its bound');
+  assert(pairs.length <= inner.length + 1, 'exportPairs: an export list has at most one name per character');
   return pairs;
 }
 
 /** Whether `name` could be an exported identifier. */
 function validName(name: unknown): boolean {
   if (typeof name !== 'string') {
-    return false;
-  }
-  if (name.length > DECLARATION_LINES_LIMITS.nameCharsMax) {
     return false;
   }
   return IDENTIFIER.test(name);
@@ -174,7 +155,9 @@ function exportedStatement(shape: ModuleShape, wanted: ImportedName): SyntaxNode
 
 // Reads the module's top level once. This function owns the maps and all the branching; the helpers below only name
 // what a node declares.
-function readModule(top: SyntaxNode, text: string): ModuleShape {
+function readModule(top: SyntaxNode, module: { readonly text: string; readonly wanted: ImportedName }): ModuleShape {
+  const { text, wanted } = module;
+  const key = wanted.kind === 'default' ? 'default' : wanted.name;
   const declared = new Map<string, SyntaxNode>();
   const exported = new Map<string, Export>();
   const declare = (name: string, statement: SyntaxNode): void => {
@@ -188,7 +171,13 @@ function readModule(top: SyntaxNode, text: string): ModuleShape {
     }
   };
   let statement = top.firstChild;
-  for (let count = 0; statement !== null && count < DECLARATION_LINES_LIMITS.statementsMax; count += 1) {
+  // Bounded by the text: every top-level statement takes at least one character. The walk stops once the name asked
+  // for is exported by a declaration, so a symbol near the top of a huge file reads only that far.
+  const statementsMax = text.length + 1;
+  for (let count = 0; statement !== null && count < statementsMax; count += 1) {
+    if (exported.get(key)?.kind === 'statement') {
+      break;
+    }
     const inner = declarationOf(statement);
     if (statement.name === 'ExportDeclaration') {
       if (statement.getChild('default') !== null) {
@@ -286,7 +275,7 @@ function declaredNames(declaration: SyntaxNode, text: string): readonly string[]
       names.push(...patternNames(child, text));
     }
   }
-  return names.slice(0, DECLARATION_LINES_LIMITS.namesPerStatementMax);
+  return names;
 }
 
 // Every name a destructuring pattern binds, `{ a, b: c, ...rest }` and `[d, [e]]`: a walk over the pattern's own
@@ -296,7 +285,7 @@ function patternNames(pattern: SyntaxNode, text: string): readonly string[] {
   const names: string[] = [];
   const cursor = pattern.cursor();
   const stepsMax = pattern.to - pattern.from + 1;
-  for (let steps = 0; steps < stepsMax && names.length < DECLARATION_LINES_LIMITS.namesPerStatementMax; steps += 1) {
+  for (let steps = 0; steps < stepsMax; steps += 1) {
     if (cursor.name === 'VariableDefinition') {
       names.push(text.slice(cursor.from, cursor.to));
     } else if (cursor.name === 'PatternProperty') {
@@ -317,7 +306,9 @@ function patternNames(pattern: SyntaxNode, text: string): readonly string[] {
 function leadingCommentStart(statement: SyntaxNode, text: string): number {
   let from = statement.from;
   let previous = statement.prevSibling;
-  for (let count = 0; previous !== null && count < DECLARATION_LINES_LIMITS.leadingCommentsMax; count += 1) {
+  // Bounded by the statements before this one: each step moves one sibling up.
+  const stepsMax = statement.from + 1;
+  for (let count = 0; previous !== null && count < stepsMax; count += 1) {
     if (previous.name !== 'BlockComment' && previous.name !== 'LineComment') {
       break;
     }
