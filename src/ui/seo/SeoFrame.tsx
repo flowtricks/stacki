@@ -8,6 +8,7 @@ import type { SeoNote } from '../../../shared/properties/seo/seoContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { EmptyState } from '../EmptyState';
 import { ErrorToast } from '../ErrorToast';
+import HelpTip from '../HelpTip';
 import InfoHint from '../InfoHint';
 import TipAnchor from '../TipAnchor';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -118,7 +119,7 @@ export function SeoSection({
       <div className="seo-section-head">
         <h4>
           {title}
-          {help !== undefined && <InfoHint text={help} />}
+          {help !== undefined && <HelpTip text={help} />}
           {note !== undefined && (
             <TipAnchor text={note.tip} className="seo-tag-anchor">
               <span className="seo-section-note" tabIndex={0} data-seo-section-note>

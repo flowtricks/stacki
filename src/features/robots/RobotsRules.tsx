@@ -1,12 +1,16 @@
-// The path rules, one card per group of the file. Each rule is Allow or Block, its path, the plain words for that
-// path ("Starts with /blog"), the exact robots.txt line it writes (highlighted code) and how many of the project's
-// pages it matches (a tip lists them). New rules are added with the action chosen first, never assumed: it starts
+// The path rules, one quiet block per group of the file (owner request, 2026-12-03: no card per group, no card inside
+// it; spacing and the controls' own fills set things apart). A group's head names its crawlers, with Add and Remove
+// at its end. Each rule is one line, Block or Allow and its path, with the exact robots.txt line it writes
+// (highlighted code; its plain words, "Starts with /blog", in the code's tip) and how many of the project's pages it
+// matches (a tip lists them) under it. A rule that would hide every page from a search engine carries a warning
+// mark with why in its tip. New rules are added in a dialog, with the action chosen first, never assumed: it starts
 // at the useful one (Block where the group allows everything, Allow where it blocks everything), and a choice that
 // would change nothing says so in a tip. Pages and folders are picked many at a time, or a pattern is typed in plain
 // words (robotsPatterns.ts); either way it is one change, one review, one undo. Read only, each rule is plain words.
 import { useState } from 'react';
+import { accessOf, groupsFor } from '../../../shared/properties/seo/robots/robotsAccess';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
-import { crawlerLabel } from '../../../shared/properties/seo/robots/robotsCrawlers';
+import { crawlerLabel, crawlersOf } from '../../../shared/properties/seo/robots/robotsCrawlers';
 import type { RobotsGroup, RobotsOutline, RobotsRule } from '../../../shared/properties/seo/robots/robotsDocument';
 import type { RobotsEdit } from '../../../shared/properties/seo/robots/robotsEdits';
 import {
@@ -25,11 +29,13 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { CloseIcon, TrashIcon } from '../../ui/Icons';
+import { CloseIcon, PlusIcon, TrashIcon, WarningTriangleIcon } from '../../ui/Icons';
 import MultiSelect from '../../ui/MultiSelect';
+import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoCommitField } from '../../ui/seo/SeoAddField';
 import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
+import { ROBOTS_HELP } from './robotsHelp';
 import type { PathChoice } from './robotsModel';
 
 type RuleKind = 'allow' | 'disallow';
@@ -109,8 +115,9 @@ function RuleMeta({ kind, path, pages }: { readonly kind: RuleKind; readonly pat
       : [...matched.shown, ...(more > 0 ? [translate('seo.robots.matches.more', { count: more })] : [])].join(', ');
   return (
     <div className="robots-rule-meta" data-robots-rule-meta>
-      <span className="robots-rule-words">{words}</span>
-      <CodeInline text={ruleLine(kind, path)} language="robots" className="robots-rule-code" />
+      <TipAnchor text={words} className="robots-rule-code-tip">
+        <CodeInline text={ruleLine(kind, path)} language="robots" className="robots-rule-code" />
+      </TipAnchor>
       <TipAnchor text={tip} className="robots-matches-tip">
         <span className={matched.count === 0 ? 'robots-matches robots-matches-none' : 'robots-matches'} data-robots-matches={matched.count} tabIndex={0}>
           {matched.count === 0 ? translate('seo.robots.matches.none') : translate('seo.robots.matches', { count: matched.count })}
@@ -120,9 +127,22 @@ function RuleMeta({ kind, path, pages }: { readonly kind: RuleKind; readonly pat
   );
 }
 
+/** The warning mark on a rule that hides every page from a search engine; why is its tip. */
+function HidesSiteMark() {
+  const translate = useTranslate();
+  return (
+    <TipAnchor text={translate('seo.robots.rule.hidesSite')} className="robots-warn-tip">
+      <span className="robots-warn" data-robots-hides-site tabIndex={0} role="img" aria-label={translate('seo.robots.rule.hidesSite')}>
+        <WarningTriangleIcon size={13} />
+      </span>
+    </TipAnchor>
+  );
+}
+
 function RuleRow(props: {
   readonly rule: RobotsRule;
   readonly pages: readonly string[];
+  readonly hidesSite: boolean;
   readonly readOnly: boolean;
   readonly onEdit: (edit: RobotsEdit) => void;
 }) {
@@ -131,11 +151,16 @@ function RuleRow(props: {
   if (props.readOnly) {
     return (
       <div className="robots-rule-block" data-robots-rule={rule.kind}>
-        <div className="robots-rule robots-rule-read">
-          <span className={rule.kind === 'disallow' ? 'robots-value robots-value-blocked' : 'robots-value'}>{translate(KIND_WORDS[rule.kind])}</span>
+        <div className="robots-rule robots-rule-read" data-robots-setting="rule-kind">
+          <TipAnchor text={translate(ROBOTS_HELP['rule-kind'].key)} className="robots-kind-tip">
+            <span className={rule.kind === 'disallow' ? 'robots-value robots-kind-value robots-value-blocked' : 'robots-value robots-kind-value'}>
+              {translate(KIND_WORDS[rule.kind])}
+            </span>
+          </TipAnchor>
           <span className="robots-path" title={rule.path}>
             {rule.path}
           </span>
+          {props.hidesSite && <HidesSiteMark />}
         </div>
         <RuleMeta kind={rule.kind} path={rule.path} pages={props.pages} />
       </div>
@@ -143,19 +168,21 @@ function RuleRow(props: {
   }
   return (
     <div className="robots-rule-block" data-robots-rule={rule.kind}>
-      <div className="robots-rule">
-        <Dropdown<RuleKind>
-          ariaLabel={translate('seo.robots.rule.kind')}
-          className="robots-kind"
-          menuWidthMin={110}
-          value={rule.kind}
-          disabled={!isRobotsPath(rule.path)}
-          options={[
-            { value: 'disallow', label: translate('seo.robots.rule.block') },
-            { value: 'allow', label: translate('seo.robots.rule.allow') },
-          ]}
-          onChange={(kind) => props.onEdit({ op: 'set-rule', line: rule.line, kind, path: rule.path })}
-        />
+      <div className="robots-rule" data-robots-setting="rule-kind">
+        <TipAnchor text={translate(ROBOTS_HELP['rule-kind'].key)} className="robots-kind-tip">
+          <Dropdown<RuleKind>
+            ariaLabel={translate('seo.robots.rule.kind')}
+            className="robots-kind"
+            menuWidthMin={110}
+            value={rule.kind}
+            disabled={!isRobotsPath(rule.path)}
+            options={[
+              { value: 'disallow', label: translate('seo.robots.rule.block') },
+              { value: 'allow', label: translate('seo.robots.rule.allow') },
+            ]}
+            onChange={(kind) => props.onEdit({ op: 'set-rule', line: rule.line, kind, path: rule.path })}
+          />
+        </TipAnchor>
         <SeoCommitField
           label={translate('seo.robots.rule.path')}
           value={rule.path}
@@ -163,6 +190,7 @@ function RuleRow(props: {
           parse={robotsPath}
           onCommit={(path) => props.onEdit({ op: 'set-rule', line: rule.line, kind: rule.kind, path })}
         />
+        {props.hidesSite && <HidesSiteMark />}
         <button
           type="button"
           className="seo-icon-button"
@@ -290,54 +318,176 @@ function AddRules(props: {
   );
 }
 
-function GroupCard(props: Omit<RobotsRulesProps, 'outline'> & { readonly group: RobotsGroup; readonly index: number }) {
+/** The dialog new rules are added in: the add form, alone, for one group; Add writes and closes it. */
+function AddRulesDialog(props: {
+  readonly paths: readonly PathChoice[];
+  readonly pages: readonly string[];
+  readonly group: number;
+  readonly names: string;
+  readonly base: RuleKind;
+  readonly onEdit: (edit: RobotsEdit) => void;
+  readonly onClose: () => void;
+}) {
+  const translate = useTranslate();
+  const title = translate('seo.robots.rule.addFor', { names: props.names });
+  return (
+    <Popup className="modal robots-add-dialog" role="dialog" label={title} onClose={props.onClose}>
+      {({ close }) => (
+        <>
+          <div className="modal-header">{title}</div>
+          <div className="modal-body robots-add-dialog-body">
+            <AddRules
+              paths={props.paths}
+              pages={props.pages}
+              group={props.group}
+              names={props.names}
+              base={props.base}
+              onEdit={(edit) => {
+                props.onEdit(edit);
+                close();
+              }}
+            />
+          </div>
+          <div className="modal-footer">
+            <button type="button" onClick={close}>
+              {translate('seo.cancel')}
+            </button>
+          </div>
+        </>
+      )}
+    </Popup>
+  );
+}
+
+/** Whether a Block rule for the whole site, in this group, is what a search engine follows: the site hides from it. */
+function hidesSiteFromSearch(outline: RobotsOutline, group: RobotsGroup, rule: RobotsRule): boolean {
+  if (rule.kind !== 'disallow') {
+    return false;
+  }
+  if (rule.path !== '/') {
+    return false;
+  }
+  return crawlersOf('search').some((crawler) => groupsFor(outline, crawler.agent).includes(group) && accessOf(outline, crawler.agent) === 'blocked');
+}
+
+function GroupRules(
+  props: Omit<RobotsRulesProps, 'outline'> & {
+    readonly outline: RobotsOutline;
+    readonly group: RobotsGroup;
+    readonly index: number;
+    readonly onAdd: () => void;
+  },
+) {
   const translate = useTranslate();
   const { group, index, readOnly, onEdit } = props;
-  const names = group.agents.map((agent) => (agent.name === '*' ? translate('seo.robots.everyone') : crawlerLabel(agent.name))).join(', ');
+  const names = groupNamesText(group, translate);
   const others = group.others.map((other) => `${other.field}: ${other.value}`).join('; ');
   return (
-    <div className="seo-card" data-robots-group={index}>
-      <div className="seo-row robots-group-head">
-        <span className="seo-row-name" title={names}>
-          <span className="seo-row-text">{names}</span>
-        </span>
+    <div className="robots-rule-group" data-robots-group={index}>
+      <div className="robots-rule-head" data-robots-setting="rule-group">
+        <span className="robots-rule-names">{names}</span>
         {!readOnly && (
-          <button
-            type="button"
-            className="seo-icon-button"
-            aria-label={translate('seo.robots.group.remove')}
-            title={translate('seo.robots.group.remove')}
-            onClick={() => onEdit({ op: 'remove-group', group: index })}
-          >
-            <TrashIcon size={12} />
-          </button>
+          <>
+            <TipAnchor text={translate('seo.robots.rule.addFor', { names })} className="robots-head-tip">
+              <button
+                type="button"
+                className="seo-icon-button"
+                data-robots-add-open={index}
+                aria-label={translate('seo.robots.rule.addFor', { names })}
+                onClick={props.onAdd}
+              >
+                <PlusIcon size={12} />
+              </button>
+            </TipAnchor>
+            <TipAnchor text={translate('seo.robots.group.remove')} className="robots-head-tip">
+              <button
+                type="button"
+                className="seo-icon-button"
+                aria-label={translate('seo.robots.group.remove')}
+                onClick={() => onEdit({ op: 'remove-group', group: index })}
+              >
+                <TrashIcon size={12} />
+              </button>
+            </TipAnchor>
+          </>
         )}
       </div>
       {group.rules.map((rule) => (
-        <RuleRow key={rule.line} rule={rule} pages={props.pages} readOnly={readOnly} onEdit={onEdit} />
+        <RuleRow
+          key={rule.line}
+          rule={rule}
+          pages={props.pages}
+          hidesSite={hidesSiteFromSearch(props.outline, group, rule)}
+          readOnly={readOnly}
+          onEdit={onEdit}
+        />
       ))}
       {others !== '' && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.group.others', { lines: others })} help={translate('seo.robots.group.othersHelp')} />
         </div>
       )}
-      {!readOnly && <AddRules paths={props.paths} pages={props.pages} group={index} names={names} base={groupBase(group.rules)} onEdit={onEdit} />}
     </div>
   );
 }
 
+function groupNamesText(group: RobotsGroup, translate: ReturnType<typeof useTranslate>): string {
+  return group.agents.map((agent) => (agent.name === '*' ? translate('seo.robots.everyone') : crawlerLabel(agent.name))).join(', ');
+}
+
 export function RobotsRules({ outline, paths, pages, readOnly, onEdit }: RobotsRulesProps) {
   const translate = useTranslate();
+  // The group whose add dialog is open: an index into the file's groups, or `new` for the first rules of a file
+  // with none.
+  const [adding, setAdding] = useState<number | 'new' | undefined>(undefined);
+  const addingGroup = typeof adding === 'number' ? outline.groups[adding] : undefined;
   return (
-    <SeoSection title={translate('seo.robots.rules')} help={translate('seo.robots.rulesHelp')}>
+    <SeoSection title={translate('seo.robots.rules')} help={translate(ROBOTS_HELP.rules.key)}>
       {outline.groups.map((group, index) => (
-        <GroupCard key={group.agents[0]?.line ?? index} group={group} index={index} paths={paths} pages={pages} readOnly={readOnly} onEdit={onEdit} />
+        <GroupRules
+          key={group.agents[0]?.line ?? index}
+          outline={outline}
+          group={group}
+          index={index}
+          paths={paths}
+          pages={pages}
+          readOnly={readOnly}
+          onEdit={onEdit}
+          onAdd={() => setAdding(index)}
+        />
       ))}
       {outline.groups.length === 0 && (
-        <>
-          <div className="seo-empty-line">{translate('seo.robots.rules.empty')}</div>
-          {!readOnly && <AddRules paths={paths} pages={pages} group={0} names={translate('seo.robots.everyone')} base="allow" onEdit={onEdit} />}
-        </>
+        <div className="robots-rule-empty">
+          <span className="seo-empty-line">{translate('seo.robots.rules.empty')}</span>
+          {!readOnly && (
+            <button type="button" className="robots-text-button" data-robots-add-open="new" onClick={() => setAdding('new')}>
+              <PlusIcon size={12} />
+              {translate('seo.robots.rule.add')}
+            </button>
+          )}
+        </div>
+      )}
+      {adding === 'new' && (
+        <AddRulesDialog
+          paths={paths}
+          pages={pages}
+          group={0}
+          names={translate('seo.robots.everyone')}
+          base="allow"
+          onEdit={onEdit}
+          onClose={() => setAdding(undefined)}
+        />
+      )}
+      {addingGroup !== undefined && typeof adding === 'number' && (
+        <AddRulesDialog
+          paths={paths}
+          pages={pages}
+          group={adding}
+          names={groupNamesText(addingGroup, translate)}
+          base={groupBase(addingGroup.rules)}
+          onEdit={onEdit}
+          onClose={() => setAdding(undefined)}
+        />
       )}
     </SeoSection>
   );

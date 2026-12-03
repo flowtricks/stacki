@@ -9,17 +9,19 @@
 // - none: the address field stays, with "Create a sitemap", which opens the Sitemap screen (its own setup offers
 //   the sitemap integration).
 // Every address typed is checked as a full http or https address; a refused one is a toast. Read only, each
-// address is plain words.
+// address is plain words. The section's head links to the Sitemap screen wherever the host has one, so the file the
+// line points at is one click away.
 import type { RobotsOutline } from '../../../shared/properties/seo/robots/robotsDocument';
 import type { RobotsEdit } from '../../../shared/properties/seo/robots/robotsEdits';
 import type { SitemapDetection } from '../../../shared/properties/seo/seoContract';
 import { webAddress } from '../../../shared/properties/seo/seoValues';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
-import { CloseIcon, PlusIcon } from '../../ui/Icons';
+import { ChevronRightIcon, CloseIcon, PlusIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoAddField, SeoCommitField } from '../../ui/seo/SeoAddField';
 import { SeoSection } from '../../ui/seo/SeoFrame';
+import { ROBOTS_HELP } from './robotsHelp';
 
 /** What the section offers for the detected sitemap, worked out from the file's lines. Pure, so tests read it. */
 export type SitemapOffer =
@@ -83,16 +85,25 @@ export function RobotsSitemaps(props: RobotsSitemapsProps) {
   const listed = props.outline.sitemaps.map((entry) => entry.url);
   const offer = sitemapOffer(props.detection, listed);
   return (
-    <SeoSection title={translate('seo.robots.sitemap')} help={translate('seo.robots.sitemapHelp')}>
+    <SeoSection
+      title={translate('seo.robots.sitemap')}
+      help={translate(ROBOTS_HELP.sitemap.key)}
+      action={
+        props.onOpenSitemap === undefined ? undefined : (
+          <button type="button" className="robots-text-button robots-sitemap-open" data-robots-sitemap-open onClick={props.onOpenSitemap}>
+            {translate('seo.robots.sitemap.open')}
+            <ChevronRightIcon size={11} />
+          </button>
+        )
+      }
+    >
       {props.outline.sitemaps.map((entry) =>
         props.readOnly ? (
-          <div className="seo-card" key={entry.line}>
-            <div className="seo-row">
-              <span className="seo-row-name">
-                <span className="seo-link">{entry.url}</span>
-              </span>
-              <DetectedMark offer={offer} url={entry.url} />
-            </div>
+          <div className="seo-row robots-sitemap-read" key={entry.line}>
+            <span className="seo-row-name">
+              <span className="seo-link seo-row-text">{entry.url}</span>
+            </span>
+            <DetectedMark offer={offer} url={entry.url} />
           </div>
         ) : (
           <div className="robots-rule" key={entry.line} data-robots-sitemap={entry.line}>
