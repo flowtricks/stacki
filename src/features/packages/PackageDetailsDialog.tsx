@@ -6,17 +6,22 @@
 // - Body, which scrolls (stable gutter, fills only): About (plain-words purpose, what it is used for), Versions (what
 //   is installed, what package.json asks for, the newest, and a one-line verdict), Security (the check's state and
 //   any findings, with the package's own warnings), Where it's used (tabs by kind of file; UsedInFiles.tsx) and Parts
-//   you use (PackageParts.tsx).
-// - Foot, always in view while the body scrolls: Open on npm, then Remove and Update to X with their icons. Both go
+//   you use (PackageParts.tsx). About also carries what the registry says once the person allowed asking it: the
+//   README's opening paragraph, license, size, weekly downloads and links (Website, Source code, Open on npm). Each
+//   section heading has its "?" (helpTopics.ts).
+// - Foot, always in view while the body scrolls: Remove (its tooltip says when the package is still used in the
+//   project's files) and Update to X, with their icons. Both go
 //   through "Review changes" (PackageChangeReview.tsx) exactly as before: one undo step each. When a change is not
 //   possible (only looking, another change running, Studio) the buttons stay, disabled, and say why in a tooltip.
 // Opening a file closes the window first, so the code window it opens is not under it.
-import { useId, type ReactNode } from 'react';
-import type { Advisory, OnlineFacts, PackageRow as Row } from '../../../shared/properties/packages/packagesContract';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import type { Advisory, OnlineFacts, PackageDetails, PackageRow as Row } from '../../../shared/properties/packages/packagesContract';
 import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { CodeReveal } from '../../lib/codeReveal';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { useTranslate } from '../../lib/i18n/useTranslate';
+import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
+import type { PackagesHost } from '../../lib/packagesHost';
+import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import {
   arrowUp as centralArrowUp,
@@ -31,6 +36,7 @@ import {
 } from '../../ui/central/centralGeometry';
 import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
+import { helped, PackagesHelp, plain, type HelpTopic } from './helpTopics';
 import type { RowMark } from './packageMarks';
 import { PackageLogo } from './PackageLogo';
 import { PackageParts } from './PackageParts';
@@ -89,26 +95,125 @@ export function registryPage(row: Pick<Row, 'name' | 'source'>): string | undefi
   return row.source === 'registry' ? `https://www.npmjs.com/package/${row.name}` : undefined;
 }
 
-function Section({ id, icon, title, children }: { readonly id: string; readonly icon: ReactNode; readonly title: string; readonly children: ReactNode }) {
+function Section({
+  id,
+  icon,
+  title,
+  help,
+  children,
+}: {
+  readonly id: string;
+  readonly icon: ReactNode;
+  readonly title: string;
+  readonly help: HelpTopic | undefined;
+  readonly children: ReactNode;
+}) {
   const headingId = useId();
   return (
     <section className="packages-details-section" data-details-section={id} aria-labelledby={headingId}>
       <h3 className="packages-details-heading" id={headingId}>
         <span className="packages-details-heading-icon">{icon}</span>
         {title}
+        {help !== undefined && <PackagesHelp topic={help} />}
       </h3>
       {children}
     </section>
   );
 }
 
+/** What the registry says about the package, asked once when the window opens and the person allowed it. */
+type RegistryFacts =
+  { readonly kind: 'off' } | { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly details: PackageDetails };
+
+function useRegistryFacts(host: Pick<PackagesHost, 'details'>, row: Pick<Row, 'name' | 'source'>, consent: { readonly allowed: boolean }): RegistryFacts {
+  const asks = consent.allowed && row.source === 'registry';
+  const [facts, setFacts] = useState<RegistryFacts>(asks ? { kind: 'loading' } : { kind: 'off' });
+  useEffect(() => {
+    if (!asks) {
+      setFacts({ kind: 'off' });
+      return undefined;
+    }
+    let current = true;
+    setFacts({ kind: 'loading' });
+    host.details(row.name).then(
+      (result) => current && setFacts(result.ok ? { kind: 'ready', details: result.value } : { kind: 'failed' }),
+      () => current && setFacts({ kind: 'failed' }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [host, row.name, asks]);
+  return facts;
+}
+
+/** The registry's facts: the README's opening paragraph, license, size and links; skeleton rows while they come. */
+function RegistrySection({ facts, page }: { readonly facts: RegistryFacts; readonly page: string | undefined }) {
+  const translate = useTranslate();
+  const format = useFormat();
+  if (facts.kind === 'loading') {
+    return (
+      <div aria-busy="true" className="packages-details-loading">
+        <SkeletonRows count={3} row={(width) => <Skeleton width={`${width}%`} height="12px" />} />
+      </div>
+    );
+  }
+  const details = facts.kind === 'ready' ? facts.details : undefined;
+  const links: { readonly key: string; readonly label: string; readonly href: string }[] = [];
+  if (details?.homepage !== undefined) {
+    links.push({ key: 'homepage', label: translate('packages.details.homepage'), href: details.homepage });
+  }
+  if (details?.repository !== undefined) {
+    links.push({ key: 'repository', label: translate('packages.details.repository'), href: details.repository });
+  }
+  if (page !== undefined) {
+    links.push({ key: 'npm', label: translate('packages.details.openNpm'), href: page });
+  }
+  return (
+    <>
+      {details !== undefined && (
+        <dl className="packages-facts">
+          <dt className="packages-fact-name">{translate('packages.add.license')}</dt>
+          <dd className="packages-fact-value">{details.license ?? translate('packages.add.unknown')}</dd>
+          {details.unpackedBytes !== undefined && (
+            <>
+              <dt className="packages-fact-name">{translate('packages.add.size')}</dt>
+              <dd className="packages-fact-value">{format.formatBytes(details.unpackedBytes)}</dd>
+            </>
+          )}
+          {details.downloadsWeekly !== undefined && (
+            <>
+              <dt className="packages-fact-name">
+                {translate('packages.add.weekly')}
+                <PackagesHelp topic="downloads" />
+              </dt>
+              <dd className="packages-fact-value">{format.formatNumber(details.downloadsWeekly)}</dd>
+            </>
+          )}
+        </dl>
+      )}
+      {links.length > 0 && (
+        <div className="packages-details-links" data-links="">
+          {links.map((link) => (
+            <a key={link.key} className="packages-details-link" href={link.href} target="_blank" rel="noreferrer" data-link={link.key} {...plain('link')}>
+              <ExternalIcon size={12} />
+              {link.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function PackageDetailsDialog({
+  host,
   row,
   marks,
   online,
   actions,
   onClose,
 }: {
+  readonly host: Pick<PackagesHost, 'details'>;
   readonly row: Row;
   readonly marks: readonly RowMark[];
   readonly online: OnlineFacts;
@@ -122,6 +227,9 @@ export function PackageDetailsDialog({
   const updateOff = updateBlock(translate, row, actions.blocked);
   const page = registryPage(row);
   const fileCount = row.useFiles.length + row.useFilesMore;
+  const facts = useRegistryFacts(host, row, { allowed: online.updates === 'allowed' });
+  // Remove stays possible while the package is still imported, but says so first: the build would break and be put back.
+  const removeTip = actions.blocked ?? (fileCount > 0 ? translate('packages.details.removeUsed', { count: fileCount }) : undefined);
   return (
     <Popup className="modal packages-details-dialog" role="dialog" labelledBy={titleId} onClose={onClose}>
       {({ close, finish }) => {
@@ -147,46 +255,50 @@ export function PackageDetailsDialog({
               </span>
               <RowMarks marks={marks} />
               {/* No tooltip: the window opens with focus here, and a tip shown at once would cover the head. */}
-              <button type="button" className="ghost packages-details-close" aria-label={translate('packages.details.close')} onClick={close}>
+              <button
+                type="button"
+                className="ghost packages-details-close"
+                aria-label={translate('packages.details.close')}
+                {...plain('close')}
+                onClick={close}
+              >
                 <CloseIcon size={16} />
               </button>
             </div>
             <div className="packages-details-body" data-details-body="">
-              <Section id="about" icon={<AboutIcon size={12} />} title={translate('packages.details.about')}>
-                <AboutSection row={row} />
+              <Section id="about" icon={<AboutIcon size={12} />} title={translate('packages.details.about')} help={row.integration ? 'integration' : 'package'}>
+                <AboutSection row={row} readme={facts.kind === 'ready' ? facts.details.readme : undefined} />
+                <RegistrySection facts={facts} page={page} />
               </Section>
-              <Section id="versions" icon={<VersionsIcon size={12} />} title={translate('packages.details.versions')}>
+              <Section id="versions" icon={<VersionsIcon size={12} />} title={translate('packages.details.versions')} help="lockfile">
                 <VersionsSection row={row} />
               </Section>
-              <Section id="security" icon={<SecurityIcon size={12} />} title={translate('packages.details.security')}>
+              <Section id="security" icon={<SecurityIcon size={12} />} title={translate('packages.details.security')} help="security">
                 <SecuritySection online={online} advisories={own} />
               </Section>
               <Section
                 id="used-in"
                 icon={<UsedInIcon size={12} />}
                 title={fileCount === 0 ? translate('packages.details.usedIn') : translate('packages.details.usedInCount', { count: fileCount })}
+                help="usedIn"
               >
                 <UsedInFiles files={row.useFiles} more={row.useFilesMore} open={open} />
               </Section>
               {row.parts.length > 0 && (
-                <Section id="parts" icon={<PartsIcon size={12} />} title={translate('packages.parts.title')}>
+                <Section id="parts" icon={<PartsIcon size={12} />} title={translate('packages.parts.title')} help={undefined}>
                   <PackageParts parts={row.parts} open={open} />
                 </Section>
               )}
             </div>
             <div className="modal-footer packages-details-foot" data-details-foot="">
-              {page !== undefined && (
-                <a className="packages-details-link" href={page} target="_blank" rel="noreferrer" data-registry-link="">
-                  <ExternalIcon size={12} />
-                  {translate('packages.details.openNpm')}
-                </a>
-              )}
               <span className="packages-details-foot-gap" />
-              <TipAnchor text={actions.blocked}>
+              <TipAnchor text={removeTip}>
                 <button
                   type="button"
                   className="packages-details-remove"
                   data-action="remove"
+                  data-still-used={fileCount > 0 ? 'true' : 'false'}
+                  {...helped('usedIn')}
                   disabled={actions.blocked !== undefined}
                   onClick={() =>
                     finish(() => {
@@ -204,6 +316,7 @@ export function PackageDetailsDialog({
                   type="button"
                   className="primary packages-details-update"
                   data-action="update"
+                  {...helped('updateRisk')}
                   disabled={updateOff !== undefined || target === undefined}
                   onClick={() => {
                     if (target !== undefined) {

@@ -28,12 +28,14 @@ the project's packages and health, and one change at a time, safe by default.
   "No direct use found" is said, never "unused"; a search cut short by its bound says so.
 - Node.js on this computer (as the preview runs it) and the manager's own version.
 
-Groups: **Runs your website** (glossary, or used by the site), **Helps build it** (glossary tools, or a dev
-dependency), **Not recognized**. Descriptions: a translated glossary first, then the package's own text, labelled.
+Groups, by purpose (docs/packages-panel.md): **Astro and integrations**, **Design and UI**, **Fonts**, **Tools**, **Other**
+(last), from the glossary, the integration flag, the name, the section and the uses (`packageSections.ts`). Descriptions:
+a translated glossary first, then the README's opening paragraph once the registry was asked, then the package's own
+text, labelled.
 
 ## Project health
 
-Drawn as one status pill and a detail popover (docs/packages-screen.md): problems first, then one line each for
+Drawn as "Keep things up to date" and its health popover (docs/packages-screen.md): problems first, then one line each for
 Astro, package updates and security, each with its own state and time (`healthChecks.ts`). The rows below are
 `projectHealth()`'s, which the detail's problem lines and the summary counts are built from.
 
@@ -74,7 +76,7 @@ Runs a setup step, and Needs its setup step to work (sharp, esbuild and other kn
 
 ## Changes
 
-One package at a time (no Update all), on Desktop only, npm with a lockfile only for now; other managers,
+One change at a time: one package, or "Update all" (several updates as one change, owner 2026-12-03), on Desktop only, npm with a lockfile only for now; other managers,
 workspaces and projects without a lockfile are look-only and say why. A change needs package.json and the lockfile
 to have no unsaved changes against History (or no repository at all).
 

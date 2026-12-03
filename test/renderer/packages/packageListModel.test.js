@@ -1,7 +1,7 @@
 // Goal: the Packages list's pure rules hold, including at their edges. Descriptions lose Markdown and HTML and are
 // capped with an ellipsis (never a marketing paragraph); a row gets a mark only for something to look at, and every
-// row with a security issue, a warning, an update or no install lands in "Needs attention", once; sections come in a
-// fixed order, empty ones are left out, a search narrows by name and words, and short sections start open while long
+// row stays in the section of its purpose (Astro and integrations, Design and UI, Fonts, Tools, Other last) whatever
+// the checks find; sections come in a fixed order, empty ones are left out, a search narrows by name and words, and short sections start open while long
 // ones start closed; stored open states are parsed key by key; the add suggestions are bounded and grouped; the
 // arrow keys move within bounds. Method: the real modules bundled as the app bundles them, fed hand-built rows
 // (valid, invalid, and valid becoming invalid), and their results read back.
@@ -88,34 +88,42 @@ test('marks: only for something to look at, the worst severity named, and no-use
   assert.deepEqual(rowMarks(row('same', { latest: { kind: 'checked', version: '1.0.0', update: 'none', deprecated: false } }), []), []);
 });
 
-test('sections: attention first and once, fixed order, empty ones left out, search narrows by name and words', () => {
+test('sections: by purpose in a fixed order, Other last, a row stays in its group whatever the checks found', () => {
+  const update = { kind: 'checked', version: '1.1.0', update: 'small', deprecated: false };
   const rows = [
-    row('astro', { group: 'site' }),
-    row('prettier', { group: 'build' }),
-    row('mystery', { group: 'unknown', uses: [] }),
-    row('tiny', { group: 'site', latest: { kind: 'checked', version: '1.1.0', update: 'small', deprecated: false } }),
+    row('zod', { uses: ['code'] }),
+    row('prettier', { group: 'build', section: 'devDependencies' }),
+    row('@fontsource/inter', { uses: ['styles'] }),
+    row('gsap', { latest: update }),
+    row('@astrojs/mdx', { integration: true, uses: ['integration'] }),
+    row('astro', { uses: ['astro'] }),
+    row('@astrojs/check', { group: 'build' }),
+    row('@types/node', { group: 'build' }),
+    row('my-css-kit', { uses: ['styles'] }),
+    row('astro-icon', { integration: true }),
   ];
   const words = (each) => (each.name === 'prettier' ? 'Keeps code neatly formatted.' : '');
-  const all = sections.packageSections(rows, [], '', words);
+  const all = sections.packageSections(rows, [advisory('zod', 'high')], '', words);
   assert.deepEqual(
     all.map((section) => `${section.id}:${section.rows.map((each) => each.row.name).join(',')}`),
-    ['attention:tiny', 'site:astro', 'build:prettier', 'unknown:mystery'],
+    ['astro:astro,@astrojs/mdx,astro-icon', 'design:gsap,my-css-kit', 'fonts:@fontsource/inter', 'tools:@astrojs/check,@types/node,prettier', 'other:zod'],
+    'Astro first in its group; a security issue (zod) or an update (gsap) never moves a row',
   );
+  assert.equal(all.at(-1)?.id, 'other', 'Other is always last');
   assert.deepEqual(
     sections.packageSections(rows, [], 'NEATLY format', words).map((section) => section.id),
-    ['build'],
+    ['tools'],
   );
   assert.deepEqual(sections.packageSections(rows, [], 'nothing-like-this', words), []);
   assert.deepEqual(sections.packageSections([], [], '', words), []);
 });
 
-test('sections: short ones start open, long ones closed, "Needs attention" always open', () => {
-  const short = { id: 'site', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
-  const long = { id: 'site', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax + 1 }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
+test('sections: short ones start open, long ones closed; an empty one is never drawn', () => {
+  const short = { id: 'design', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
+  const long = { id: 'design', rows: Array.from({ length: sections.LIST_LIMITS.openRowsMax + 1 }, (_, index) => ({ row: row(`p${index}`), marks: [] })) };
   assert.equal(sections.sectionOpenByDefault(short), true);
   assert.equal(sections.sectionOpenByDefault(long), false);
-  assert.equal(sections.sectionOpenByDefault({ ...long, id: 'attention' }), true);
-  assert.throws(() => sections.sectionOpenByDefault({ id: 'site', rows: [] }), /only non-empty sections/);
+  assert.throws(() => sections.sectionOpenByDefault({ id: 'other', rows: [] }), /only non-empty sections/);
 });
 
 test('sections: a 400-row list is sorted into sections in bounded time, each row once', () => {
@@ -133,7 +141,7 @@ test('sections: a 400-row list is sorted into sections in bounded time, each row
 });
 
 test('stored open states are parsed key by key; anything else is dropped', () => {
-  assert.deepEqual(parseSectionChoices({ attention: false, site: true, build: 'yes', other: true }), { attention: false, site: true });
+  assert.deepEqual(parseSectionChoices({ astro: false, design: true, tools: 'yes', attention: true }), { astro: false, design: true });
   assert.deepEqual(parseSectionChoices(JSON.parse('null')), {});
   assert.deepEqual(parseSectionChoices('site'), {});
   assert.deepEqual(parseSectionChoices([true, false]), {});
@@ -311,4 +319,66 @@ test('the verdict under the versions and why Update is off, for every state of t
   assert.equal(dialogView.updateTarget(row('a', { latest: checked('none') })), undefined);
   assert.equal(dialogView.registryPage({ name: '@astrojs/mdx', source: 'registry' }), 'https://www.npmjs.com/package/@astrojs/mdx');
   assert.equal(dialogView.registryPage({ name: 'ui', source: 'local' }), undefined, 'a local package has no registry page');
+});
+
+const picks = loadRenderer('src/features/packages/updatePicks.ts');
+const help = loadRenderer('src/features/packages/helpTopics.tsx');
+const { jobStep, outputCommands } = loadRenderer('src/features/packages/JobProgress.tsx');
+
+test('update all: small updates first and ticked, major ones apart and never ticked; private and missing left out', () => {
+  const checked = (version, update) => ({ kind: 'checked', version, update, deprecated: false });
+  const rows = [
+    row('zod', { latest: checked('1.4.0', 'small') }),
+    row('lenis', { latest: checked('2.0.0', 'major') }),
+    row('gsap', { installed: '3.12.5', latest: checked('3.13.0', 'small') }),
+    row('same', { latest: checked('1.0.0', 'none') }),
+    row('local-ui', { source: 'local', latest: { kind: 'private' } }),
+    row('gone', { installed: undefined, latest: checked('2.0.0', 'unknown') }),
+    row('unchecked'),
+  ];
+  const candidates = picks.updateCandidates(rows);
+  assert.deepEqual(
+    candidates.map((each) => `${each.name}:${each.kind}`),
+    ['gsap:small', 'zod:small', 'lenis:major'],
+  );
+  const ticked = picks.defaultPicks(candidates);
+  assert.deepEqual([...ticked], ['gsap', 'zod']);
+  assert.equal(picks.picksNeedReview(candidates, ticked), false, 'small updates run at once');
+  assert.equal(picks.picksNeedReview(candidates, new Set([...ticked, 'lenis'])), true, 'a major one is reviewed first');
+  assert.deepEqual(picks.changeOfPicks(candidates, new Set()), undefined);
+  assert.deepEqual(picks.changeOfPicks(candidates, new Set(['zod'])), { kind: 'update', name: 'zod', version: '1.4.0' });
+  assert.deepEqual(picks.changeOfPicks(candidates, ticked), {
+    kind: 'update-many',
+    updates: [
+      { name: 'gsap', version: '3.13.0' },
+      { name: 'zod', version: '1.4.0' },
+    ],
+  });
+  assert.deepEqual(picks.updateCandidates([]), []);
+  const many = Array.from({ length: 400 }, (_, index) => row(`p${index}`, { latest: checked('1.1.0', 'small') }));
+  assert.equal(picks.defaultPicks(picks.updateCandidates(many)).size, 400, 'every small update is offered, never a fixed few');
+});
+
+test('help: every topic has a key, every plain reason says why, the marks name only known ones', () => {
+  assert.ok(help.HELP_TOPICS.length >= 18);
+  for (const topic of help.HELP_TOPICS) {
+    assert.match(help.HELP_KEYS[topic], /^packages\./, topic);
+    assert.deepEqual(help.helped(topic), { 'data-help': topic });
+  }
+  for (const [reason, why] of Object.entries(help.PLAIN_REASONS)) {
+    assert.ok(why.length > 20 && why.endsWith('.'), reason);
+    assert.deepEqual(help.plain(reason), { 'data-plain': reason });
+  }
+});
+
+test('progress: a step of the run, determinate, putting back is the last step; the output names its commands', () => {
+  assert.deepEqual(jobStep('saving'), { step: 1, count: 4 });
+  assert.deepEqual(jobStep('installing'), { step: 2, count: 4 });
+  assert.deepEqual(jobStep('building'), { step: 4, count: 4 });
+  assert.deepEqual(jobStep('restoring'), { step: 4, count: 4 });
+  assert.deepEqual(outputCommands('> npm install gsap@3.13.0 --save-prod\n\nadded 1 package\n> Building once more\n> pnpm add x\necho not a command line\n'), [
+    'npm install gsap@3.13.0 --save-prod',
+    'pnpm add x',
+  ]);
+  assert.deepEqual(outputCommands(''), []);
 });

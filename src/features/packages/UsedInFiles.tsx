@@ -136,7 +136,7 @@ export function UsedInFiles({
   }
   const group = groups.find((each) => each.tab === tab);
   return (
-    <div className="packages-files" data-files="">
+    <div className="packages-files" data-files="" data-plain="file">
       <div className="packages-files-bar">
         {groups.length > 1 && (
           <SegmentedTabs

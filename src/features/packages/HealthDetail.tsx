@@ -367,7 +367,7 @@ export function HealthDetail({
   const format = useFormat();
   const list = (items: readonly string[]): string => format.formatList(items, 'and');
   return (
-    <div className="packages-health" data-health="">
+    <div className="packages-health" data-health="" data-plain="health">
       <div className="packages-health-head">
         <span className="packages-health-title">{translate('packages.health.title')}</span>
         <span className="packages-health-made">{made}</span>
