@@ -9,7 +9,7 @@
 // the window shows a full-window fill and takes the drop. The listeners sit on `window` in the bubble phase,
 // so every target inside, React's included, has had its say by the time they run. The overlay never takes the
 // pointer, and while it shows the canvas frames stop taking it too, so the drag stays in this document.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FolderOpenIcon } from '../../ui/Icons';
 import { windowHeld } from '../../ui/busyLock';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -158,7 +158,9 @@ export function FolderDropHost({ onChoice, showToast }: { readonly onChoice: (ch
     };
   }, []);
 
-  useEffect(() => {
+  // A layout effect, so the class lands in the same commit as the overlay: a passive effect runs after React yields,
+  // and on a busy machine a frame passed with the overlay up while the frames still took the pointer.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (dragging) {
       root.classList.add(DRAGGING_CLASS);

@@ -48,15 +48,34 @@ window.until = (condition, framesMax = 600) =>
     };
     tick();
   });
+// A slow runner, simulated: a sibling that renders alongside the fill on every drag and takes longer than React's
+// scheduler slice (5 ms), so React yields between the commit and its passive effects, as it did on a loaded macOS
+// runner. Whatever the fill needs to be true while it shows must hold in the commit itself.
+function SlowSibling() {
+  const [, setDrags] = React.useState(0);
+  React.useEffect(() => {
+    const onDragOver = () => setDrags((count) => count + 1);
+    window.addEventListener('dragover', onDragOver);
+    return () => window.removeEventListener('dragover', onDragOver);
+  }, []);
+  const until = performance.now() + 12;
+  while (performance.now() < until) { /* The slow render. */ }
+  return null;
+}
 window.mount = () => {
   const taker = document.getElementById('taker');
   taker.addEventListener('dragover', (event) => event.preventDefault());
   taker.addEventListener('drop', (event) => event.preventDefault());
   createRoot(document.getElementById('host')).render(
-    React.createElement(FolderDropHost, {
-      onChoice: (choice) => window.choices.push(choice),
-      showToast: (message, kind) => window.toasts.push({ message, kind }),
-    }),
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(FolderDropHost, {
+        onChoice: (choice) => window.choices.push(choice),
+        showToast: (message, kind) => window.toasts.push({ message, kind }),
+      }),
+      React.createElement(SlowSibling),
+    ),
   );
 };
 `;
@@ -86,9 +105,20 @@ window.steps = (() => {
       window.pushFolder({ kind: 'rejected', reason: 'missing' });
       report.pushed = window.choices.slice(1);
 
+      // Whether the frames stop taking the pointer in the same commit that shows the fill: recorded the moment the fill
+      // is added, so no frame passes with the fill up and the frames still taking the pointer. Read after the fill
+      // shows instead, it depended on how soon the runner got round to the effect (a slow macOS runner had not).
+      const marks = [];
+      const watch = new MutationObserver(() => {
+        if (overlay() !== null && marks.length === 0) {
+          marks.push(document.documentElement.classList.contains('folder-drag-active'));
+        }
+      });
+      watch.observe(document.body, { subtree: true, childList: true });
       report.folderTaken = fire('dragover', 'folder');
       report.folderShows = await shown();
-      report.rootMarked = document.documentElement.classList.contains('folder-drag-active');
+      watch.disconnect();
+      report.rootMarked = marks[0] === true;
       const box = overlay()?.getBoundingClientRect();
       report.fillsWindow = box !== undefined && box.width >= innerWidth - 1 && box.height >= innerHeight - 1;
       report.overlayTakesPointer = overlay() === null ? undefined : getComputedStyle(overlay()).pointerEvents;
