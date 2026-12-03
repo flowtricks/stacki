@@ -97,6 +97,18 @@ async function repositories(context) {
       await git(author, ['push', 'origin', 'main']);
     },
     read: (file = 'page.txt') => fs.readFileSync(path.join(reader, file), 'utf8'),
+    // For a wait while git works: git on Windows replaces a checked-out file by removing it and writing it again,
+    // so a poll in between finds no file (ENOENT, Windows CI run 47051254279). Absent means not yet, never a failure.
+    readWhileWorking: (file = 'page.txt') => {
+      try {
+        return fs.readFileSync(path.join(reader, file), 'utf8');
+      } catch (error) {
+        if (error && error.code === 'ENOENT') {
+          return undefined;
+        }
+        throw error;
+      }
+    },
   };
 }
 
@@ -318,7 +330,8 @@ test('nothing to pull shows nothing, and the chord checks again, then pulls or s
   await view.press();
   await view.press();
   await view.press();
-  await view.until(() => view.repository.read() === 'from GitHub\n', 'the chord pulls');
+  assert.equal(view.repository.readWhileWorking('not-written-yet.txt'), undefined, 'a file git has not written yet reads as not yet');
+  await view.until(() => view.repository.readWhileWorking() === 'from GitHub\n', 'the chord pulls');
   await view.settled();
   assert.equal(view.count('pull'), 1, 'repeated presses start one pull');
   assert.deepEqual(view.toasts.at(-1), ['Pulled changes from GitHub', 'success']);
