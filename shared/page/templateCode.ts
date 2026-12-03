@@ -18,6 +18,7 @@ import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../core/assert';
 import { TEMPLATE_CODE_LIMITS, type TemplateCode, type TemplateCodeHost, type TemplateCodeKind, type TemplateCodeName } from './templateCodeTypes';
+import { readLoopTailStep } from './loopTail';
 
 export {
   TEMPLATE_CODE_LIMITS,
@@ -194,6 +195,15 @@ function loopCallbackBody(top: SyntaxNode, text: string): SyntaxNode | undefined
       if (call.firstChild?.name === 'MemberExpression' && method?.name === 'PropertyName') {
         const word = text.slice(method.from, method.to);
         if (word === 'map' || word === 'flatMap') {
+          // A join after the loop (`.flatMap((node) => [node, " "])`, shared/page/loopTail.ts) is the loop's tail,
+          // not the loop: the call it is made on, read next, is.
+          const object = call.firstChild.firstChild;
+          if (object !== null && readLoopTailStep(text.slice(object.to, call.to))?.code.length === call.to - object.to) {
+            if (!cursor.next()) {
+              return undefined;
+            }
+            continue;
+          }
           const callback = firstArgument(call);
           return callback === undefined ? undefined : blockBodyOf(callback);
         }

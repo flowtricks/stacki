@@ -532,6 +532,11 @@ export const messages = {
   'props.loop.when': 'Quando',
   'props.map.code': 'Codice',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Elementi vuoti esclusi',
+  'props.map.tail.join': 'Uniti con {separator}',
+  'props.map.tail.joinSpace': 'Uniti con uno spazio',
+  'props.map.tail.tip': 'Codice dopo il ciclo che agisce sui suoi elementi renderizzati. Stacki lo mantiene così com’è; modificalo nel codice.',
+  'props.map.then': 'Poi',
   'props.map.tooLong': 'Questo codice è troppo lungo.',
   'props.map.why.nestedPattern':
     'Questo ciclo scompone il suo elemento con un pattern annidato o con valori predefiniti che i controlli non possono seguire. Modificalo come codice.',

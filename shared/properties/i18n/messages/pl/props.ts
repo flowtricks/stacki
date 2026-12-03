@@ -559,6 +559,11 @@ export const messages = {
   'props.loop.when': 'Gdy',
   'props.map.code': 'Kod',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Puste elementy pominięte',
+  'props.map.tail.join': 'Połączone za pomocą {separator}',
+  'props.map.tail.joinSpace': 'Połączone spacją',
+  'props.map.tail.tip': 'Kod po pętli, działający na jej wyrenderowanych elementach. Stacki zachowuje go dokładnie tak, jak jest; zmień go w kodzie.',
+  'props.map.then': 'Potem',
   'props.map.tooLong': 'Ten kod jest zbyt długi.',
   'props.map.why.nestedPattern':
     'Ta pętla rozpakowuje element zagnieżdżonym wzorcem lub z wartościami domyślnymi, za którymi ustawienia nie nadążą. Edytuj ją jako kod.',

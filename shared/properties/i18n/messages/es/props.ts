@@ -524,6 +524,11 @@ export const messages = {
   'props.loop.when': 'Cuando',
   'props.map.code': 'Código',
   'props.map.tag': 'Etiqueta',
+  'props.map.tail.filter': 'Elementos vacíos omitidos',
+  'props.map.tail.join': 'Unidos con {separator}',
+  'props.map.tail.joinSpace': 'Unidos con un espacio',
+  'props.map.tail.tip': 'Código después del bucle que se aplica a sus elementos renderizados. Stacki lo conserva tal cual; cámbialo en el código.',
+  'props.map.then': 'Después',
   'props.map.tooLong': 'Este código es demasiado largo.',
   'props.map.why.nestedPattern':
     'Este bucle desestructura su elemento con un patrón anidado o con valores por defecto que los controles no pueden seguir. Edítalo como código.',

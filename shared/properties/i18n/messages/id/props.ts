@@ -521,6 +521,11 @@ export const messages = {
   'props.loop.when': 'Ketika',
   'props.map.code': 'Kode',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Item kosong dilewati',
+  'props.map.tail.join': 'Digabung dengan {separator}',
+  'props.map.tail.joinSpace': 'Digabung dengan spasi',
+  'props.map.tail.tip': 'Kode setelah loop yang bekerja pada item yang dirender. Stacki menyimpannya persis seperti yang ditulis; ubah di kode.',
+  'props.map.then': 'Lalu',
   'props.map.tooLong': 'Kode ini terlalu panjang.',
   'props.map.why.nestedPattern':
     'Perulangan ini membongkar itemnya dengan pola bersarang atau nilai bawaan yang tidak bisa diikuti kontrol. Edit sebagai kode.',

@@ -528,6 +528,11 @@ export const messages = {
   'props.loop.when': 'Quand',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Balise',
+  'props.map.tail.filter': 'Éléments vides ignorés',
+  'props.map.tail.join': 'Joints par {separator}',
+  'props.map.tail.joinSpace': 'Joints par une espace',
+  'props.map.tail.tip': 'Code après la boucle, appliqué à ses éléments rendus. Stacki le conserve tel quel ; modifiez-le dans le code.',
+  'props.map.then': 'Ensuite',
   'props.map.tooLong': 'Ce code est trop long.',
   'props.map.why.nestedPattern':
     'Cette boucle déstructure son élément avec un motif imbriqué ou des valeurs par défaut que les réglages ne peuvent pas suivre. Modifiez-la en code.',

@@ -16,6 +16,7 @@ import { parsePage, serializePage, serializePageMarked } from '#dist/electron/pa
 import { parsePageResult, type PageNode } from '#dist/shared/page/pageNode.js';
 import { readLoopTail } from '#dist/shared/page/loopTail.js';
 import { parseLoopHead } from '#dist/shared/page/loopSource.js';
+import { readTemplateCode } from '#dist/shared/page/templateCode.js';
 import { toFilePath, toIntentId } from '#dist/shared/core/brand.js';
 import { encodeUtf8, decodeUtf8 } from '#dist/shared/core/span.js';
 import { toIntent } from '#dist/shared/engine/intent.js';
@@ -55,9 +56,15 @@ const WORD_SPAN = [...CONDITION, 1, 0];
 const IMAGE = [...IMAGE_SPAN, 0];
 
 function parsed(source: string) {
+  const result = parsePageResult(parsePage(source, { locs: true }));
+  assert.ok(result.editable, 'the page parses and the wire parser accepts the model');
+  return result.model;
+}
+
+// The parser's own model, which carries how each node was written (`source`): what a round trip prints from.
+function written(source: string): unknown {
   const result = parsePage(source, { locs: true });
   assert.ok(result.editable, 'the page parses');
-  assert.equal(parsePageResult(result).editable, true, 'the wire parser accepts the model');
   return result.model;
 }
 
@@ -130,7 +137,7 @@ test('IntroInline reads as a loop over tokens holding an If/Else of two editable
   assert.ok(intro.slice(imageSpan.start, imageSpan.end).startsWith('<span class="intro-inline_image"'));
   assert.ok(intro.slice(wordSpan.start, wordSpan.end).endsWith('</span>'));
   assert.ok(intro.slice(image.start, image.end).startsWith('<Image src={token.src}'));
-  assert.equal(serializePage(model), intro);
+  assert.equal(serializePage(written(intro)), intro);
 });
 
 test('the shared reader names each step a tail is made of, and refuses anything else', () => {
@@ -229,7 +236,10 @@ test('a model edit printed whole keeps the tail and parses back to the same loop
   const model = parsed(intro);
   // A structural change the source can no longer be kept for: the loop loses its as-written text and a class
   // changes, so the printer writes the loop fresh.
-  const edited = parsePageResult({ editable: true, model: JSON.parse(JSON.stringify(model, (key: string, value: unknown) => (key === 'source' ? undefined : value)).replace('"intro-inline_image"', '"intro-inline_picture"')) as unknown });
+  const json: unknown = JSON.parse(
+    JSON.stringify(model, (key: string, value: unknown) => (key === 'source' ? undefined : value)).replace('"intro-inline_image"', '"intro-inline_picture"'),
+  );
+  const edited = parsePageResult({ editable: true, model: json });
   assert.ok(edited.editable);
   const printed = serializePage(edited.model);
   const again = introLoop(printed).loop;
@@ -271,8 +281,14 @@ test('variants: concise markup, &&, a block body and stacked steps are loops wit
     assert.ok(loop?.kind === 'map', source);
     assert.equal(loop.tail, tail, source);
     assert.equal(loop.children[0]?.kind, child, source);
-    assert.equal(serializePage(model), source, source);
+    assert.equal(serializePage(written(source)), source, source);
   }
+  // The block body's declarations are the loop's, not the join's: the Code row and the binding scope read them.
+  const block = variants[3]?.[0] ?? '';
+  assert.deepEqual(
+    readTemplateCode(block.trimEnd(), 'loop')?.names.map((name) => name.name),
+    ['label'],
+  );
 });
 
 test('negative space: anything after the call the editor does not know stays exactly as before', () => {
@@ -297,12 +313,12 @@ test('negative space: anything after the call the editor does not know stays exa
     if (node.kind === 'map') {
       assert.ok(node.bodyParts !== undefined || node.children.length === 0, `${source} stays code`);
     }
-    assert.equal(serializePage(model), source, source);
+    assert.equal(serializePage(written(source)), source, source);
   }
 });
 
 test('the wire parser refuses a tail the editor does not know', () => {
   const model = parsed(intro);
-  const bad = JSON.parse(JSON.stringify(model).replace(JSON.stringify(TAIL), JSON.stringify('.join(" ")'))) as unknown;
+  const bad: unknown = JSON.parse(JSON.stringify(model).replace(JSON.stringify(TAIL), JSON.stringify('.join(" ")')));
   assert.throws(() => parsePageResult({ editable: true, model: bad }), /tail/);
 });
