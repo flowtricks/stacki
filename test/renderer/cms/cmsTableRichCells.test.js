@@ -229,3 +229,11 @@ test('rich text with no words is an empty cell, and a huge body is read to a bou
   assert.ok(markup.length <= TABLE_LIMITS.previewSourceCharsMax + 200, `${markup.length} characters`);
   assert.ok(!markup.includes('word 49999'));
 });
+
+// Code scanning (js/double-escaping): decoding `&amp;` before `&lt;` read `&amp;lt;` as `<`. One pass decodes each
+// entity once.
+test('a one-line preview decodes each entity once', () => {
+  const { plainText } = load('src/features/cms/table/CellParts.tsx');
+  assert.equal(plainText('<p>a &amp;lt;b&amp;gt; c</p>'), ' a &lt;b&gt; c ');
+  assert.equal(plainText('Tom&nbsp;&amp;&nbsp;Jerry &lt;3'), 'Tom & Jerry <3');
+});
