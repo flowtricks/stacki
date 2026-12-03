@@ -590,6 +590,11 @@ export function parseSvgDocument(value: string) {
   if (!markup || typeof DOMParser === 'undefined') {
     return undefined;
   }
+  // No document type, so no entity declarations: the XML parser has nothing to expand, however the markup nests its
+  // references. A clip path never needs one.
+  if (/<!(?:DOCTYPE|ENTITY)/i.test(markup)) {
+    return undefined;
+  }
 
   const document = new DOMParser().parseFromString(markup, 'image/svg+xml');
   if (document.querySelector('parsererror')) {
