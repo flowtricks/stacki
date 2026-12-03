@@ -4825,21 +4825,40 @@ body > .embed-editor_provenance {
   cursor: pointer;
 }
 
-/* The `{}` beside a prop's name: the switch between the control the field
-   normally shows and a plain expression. It sits quiet — the weight of the `?`
-   next to it — until the field is hovered, and turns purple, the colour a
-   binding is written in, while the expression is the thing on screen. */
+/* The `{}` button (src/ui/CodeBraceButton.tsx), every one in the app: the
+   Props panel's switch beside a prop's name, and each header's, section's and
+   row's way to its code. It sits quiet — the weight of the `?` next to it —
+   until its field is hovered, and turns purple, the colour a binding is
+   written in, while the code is the thing on screen. The box is stated in full
+   (18px: a 12px glyph and 3px of padding, the plain button's 2px padding and
+   1px transparent edge drawn without the edge) so no row, header or footer
+   rule for plain buttons can stretch it. */
 .prop-expr-toggle {
   display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
   vertical-align: middle;
   margin-inline-start: 4px;
-  padding: 2px;
+  padding: 3px;
+  border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--text-faint);
+  line-height: 0;
 }
 .props-field:hover > label > .prop-expr-toggle,
 .props-field:hover > label > .prop-field-actions > .prop-expr-toggle {
+  color: var(--text-dim);
+}
+/* A settings row's or a settings header's `{}` brightens with its row, as a prop's does with its field. */
+.settings-row:is(:hover, :focus-within) .prop-expr-toggle:not(.on),
+.seo-head-row:hover > .prop-expr-toggle:not(.on) {
   color: var(--text-dim);
 }
 .prop-expr-toggle:hover:not(:disabled) {

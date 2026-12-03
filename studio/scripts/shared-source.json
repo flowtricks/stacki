@@ -2870,6 +2870,7 @@
     "src/ui/AutoTextarea.tsx",
     "src/ui/CodeAccess.tsx",
     "src/ui/CodeBlock.tsx",
+    "src/ui/CodeBraceButton.tsx",
     "src/ui/CodeEditor.tsx",
     "src/ui/ConfirmDialog.tsx",
     "src/ui/DataChip.tsx",

@@ -27,7 +27,7 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import { NoticeToast } from '../../ui/NoticeToast';
 import TipAnchor from '../../ui/TipAnchor';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
-import { BracesIcon, CmsIcon, PlusIcon, RefreshIcon, SanityIcon, TrashIcon } from '../../ui/Icons';
+import { CmsIcon, PlusIcon, RefreshIcon, SanityIcon, TrashIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import { SkeletonRows } from '../../ui/Skeleton';
 import { useSettledMessage } from '../../ui/useSettledMessage';
@@ -60,6 +60,7 @@ import {
 } from './pageTemplateForm';
 import { DetailPopover, SampleTree } from './SampleTree';
 import './pageTemplate.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 // A pause in typing before the files are worked out again, each plan being a read of the project.
 const PLAN_DELAY_MS = 250;
@@ -249,15 +250,13 @@ export function PageTemplateDialog({ projectPath, layouts, onClose, onCreate, co
             </div>
           )}
           <div className="modal-footer">
-            <button
-              className={`page-template-code-toggle ${showCode ? 'is-on' : ''}`}
-              title={translate('pages.template.showCode')}
-              aria-pressed={showCode}
-              disabled={planning.kind !== 'ready'}
+            <CodeBraceButton
+              className="page-template-code-toggle"
+              label={translate('pages.template.showCode')}
+              pressed={showCode}
+              availability={planning.kind === 'ready' ? 'enabled' : 'disabled'}
               onClick={() => setShowCode((shown) => !shown)}
-            >
-              <BracesIcon size={13} />
-            </button>
+            />
             <button onClick={close}>{translate('ui.cancel')}</button>
             <button className="primary" disabled={!ready} onClick={() => void create()}>
               {translate('pages.template.create')}

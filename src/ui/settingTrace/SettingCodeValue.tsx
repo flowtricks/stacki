@@ -24,13 +24,14 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { SettingTraceContext, SettingTraceStamp, type SettingTraceHost } from '../../lib/settingTraceHost';
 import { reportErrorToast } from '../errorNotices';
-import { BracesIcon, ChevronRightIcon, PencilIcon } from '../Icons';
+import { ChevronRightIcon, PencilIcon } from '../Icons';
 import Popup from '../Popup';
 import { SettingsIconAction, SettingsReadOnly } from '../settingsList/SettingsRowParts';
 import { ChangeReview } from '../settingsSource/ChangeReview';
 import { Skeleton, SkeletonRows } from '../Skeleton';
 import TipAnchor from '../TipAnchor';
 import './settingTrace.css';
+import { CodeBraceButton } from '../CodeBraceButton';
 
 const REASON_KEYS: Readonly<Record<TraceReason, MessageKey>> = {
   call: 'settingsSource.trace.reason.call',
@@ -245,9 +246,7 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
       {site !== undefined && host !== undefined && edit.kind === 'none' && (
         <SettingsIconAction label={translate('settingsSource.trace.edit')} icon={<PencilIcon size={12} />} presence="always" onClick={startEdit} />
       )}
-      {openCode !== undefined && openPlace !== 'row' && (
-        <SettingsIconAction label={openLabel} icon={<BracesIcon size={12} />} presence="always" onClick={open} />
-      )}
+      {openCode !== undefined && openPlace !== 'row' && <CodeBraceButton label={openLabel} onClick={open} />}
     </>
   );
   const box =

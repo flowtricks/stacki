@@ -11,11 +11,11 @@ import { ErrorToast } from '../ErrorToast';
 import InfoHint from '../InfoHint';
 import TipAnchor from '../TipAnchor';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { BracesIcon } from '../Icons';
 import { Skeleton, SkeletonRows } from '../Skeleton';
 import { FileChip, type ChipFile } from '../FileChip';
 import { noteText } from './seoText';
 import './seo.css';
+import { CodeBraceButton } from '../CodeBraceButton';
 
 export interface SeoStatusProps {
   /** One line in plain words: how the site makes the file, and for a sitemap how many pages it lists. */
@@ -85,18 +85,7 @@ export function SeoStatus({ sentence, icon, details, warn, state, step, menu, co
           )}
         </div>
         {code !== undefined && (
-          <TipAnchor text={code.on ? code.hide : code.show}>
-            <button
-              type="button"
-              className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-              aria-pressed={code.on}
-              aria-label={code.show}
-              data-seo-code-toggle
-              onClick={code.toggle}
-            >
-              <BracesIcon size={13} />
-            </button>
-          </TipAnchor>
+          <CodeBraceButton label={code.show} tip={code.on ? code.hide : code.show} pressed={code.on} marker="data-seo-code-toggle" onClick={code.toggle} />
         )}
         {menu}
       </div>

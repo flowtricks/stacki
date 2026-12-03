@@ -6,13 +6,14 @@
 import type { RolePurpose } from '../../../../shared/properties/fonts/fontsContract';
 import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
-import { BracesIcon, ChevronDownIcon, ChevronRightIcon, WarningTriangleIcon } from '../../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, WarningTriangleIcon } from '../../../ui/Icons';
 import { Skeleton } from '../../../ui/Skeleton';
 import TipAnchor from '../../../ui/TipAnchor';
 import { PROVIDER_KEYS, SAMPLE_MISSING_KEYS } from '../fontsText';
 import { weightsLine } from '../fontWords';
 import type { SampleState } from '../useFontSample';
 import type { CardContext, Family } from './cardContext';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 const SPECIMEN = 'Aa'; // i18n-ignore: a type specimen, the same in every language.
 
@@ -113,16 +114,12 @@ export function FontRowHead({
             </span>
           </TipAnchor>
         )}
-        <button
-          type="button"
-          className={code ? 'fonts-code-toggle on' : 'fonts-code-toggle'}
-          aria-pressed={code}
-          aria-label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family.name })}
-          data-code-toggle=""
+        <CodeBraceButton
+          label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family.name })}
+          pressed={code}
+          marker="data-code-toggle"
           onClick={onCode}
-        >
-          <BracesIcon size={12} />
-        </button>
+        />
         <span className="fonts-row-chevron" aria-hidden="true" onClick={onToggle}>
           <Chevron size={12} />
         </span>

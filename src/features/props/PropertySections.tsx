@@ -24,7 +24,6 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { MessageKey, Translator } from '../../../shared/properties/i18n/messageRef';
 import {
-  BracesIcon,
   CalendarIcon,
   DropletIcon,
   FieldNumberIcon,
@@ -61,6 +60,7 @@ import ListField from './ListField';
 import PropField from './PropField';
 import type { FieldDefinition } from './propRules';
 import './loopSettings.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export type { ListShape };
 
@@ -99,18 +99,7 @@ export function PropertyFlagsFields(props: PropertyFlags & { readonly onChange: 
 export function CodeTypeToggle(props: { readonly open: boolean; readonly onToggle: () => void }) {
   const translate = useTranslate();
   const action = props.open ? translate('props.sections.useControls') : translate('props.sections.editCodeType');
-  return (
-    <button
-      type="button"
-      className={`prop-expr-toggle property-code-toggle${props.open ? ' on' : ''}`}
-      aria-pressed={props.open}
-      aria-label={action}
-      title={action}
-      onClick={props.onToggle}
-    >
-      <BracesIcon size={12} />
-    </button>
-  );
+  return <CodeBraceButton className="property-code-toggle" label={action} pressed={props.open} onClick={props.onToggle} />;
 }
 
 /** The TypeScript written for the prop, in the highlighted code field. */

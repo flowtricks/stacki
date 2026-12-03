@@ -101,25 +101,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The `{}` switch: quiet, purple when on, as a field's `{}` is. */
-.fonts-code-toggle {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-faint);
-}
-.fonts-code-toggle:hover:not(:disabled) {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.fonts-code-toggle.on,
-.fonts-code-toggle.on:hover:not(:disabled) {
-  background: rgba(146, 116, 255, 0.2);
-  color: #9274ff;
-}
 
 /* An opened card: one fill under the row, sections spaced, rows flat. */
 .fonts-item-body {
@@ -386,7 +367,6 @@ input.fonts-sample-line {
 }
 @media (pointer: coarse), (max-width: 760px) {
   .fonts-row-trigger,
-  .fonts-code-toggle,
   .fonts-setup {
     min-height: 44px;
   }

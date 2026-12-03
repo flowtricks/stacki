@@ -17,9 +17,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeBlock } from '../../ui/CodeBlock';
-import { BracesIcon } from '../../ui/Icons';
 import { ResetLabel } from '../../ui/ResetLabel';
 import { BindHandle, FieldDataPicker, dataPickerPosition } from '../props/propBindings';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 type PickerPosition = ReturnType<typeof dataPickerPosition>;
 
@@ -84,16 +84,7 @@ export function PropertyCodeToggle(props: { readonly open: boolean; readonly onT
   const translate = useTranslate();
   const label = translate('componentProps.settings.viewCode');
   return (
-    <button
-      type="button"
-      className={`prop-expr-toggle${props.open ? ' on' : ''}`}
-      title={props.open ? translate('componentProps.settings.useControls') : label}
-      aria-label={label}
-      aria-pressed={props.open}
-      onClick={props.onToggle}
-    >
-      <BracesIcon size={12} />
-    </button>
+    <CodeBraceButton label={label} tip={props.open ? translate('componentProps.settings.useControls') : label} pressed={props.open} onClick={props.onToggle} />
   );
 }
 
