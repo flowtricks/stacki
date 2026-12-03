@@ -41,8 +41,9 @@ export async function readCommittedText(git: Git, projectPath: string, file: Exp
   if (entry === undefined) {
     return NONE;
   }
-  const blob = (await git(projectPath, ['cat-file', 'blob', entry.object])).stdout;
-  assert(blob.length <= FILE_EXPLORER_LIMITS.textBytesMax, 'readCommittedText: the blob is within the size ls-tree gave');
+  // The blob is as large as the user's file, which may be any size: room for it is the size ls-tree gave, not a fixed cap.
+  const blob = (await git(projectPath, ['cat-file', 'blob', entry.object], { maxBuffer: entry.sizeBytes + 1 })).stdout;
+  assert(blob.length <= entry.sizeBytes, 'readCommittedText: the blob is within the size ls-tree gave');
   // The same test the editor's own read makes (explorerOps.ts readExplorerFile): a NUL byte near the start is binary.
   if (blob.slice(0, FILE_EXPLORER_LIMITS.sniffBytesMax).includes('\0')) {
     return NONE;
@@ -51,8 +52,8 @@ export async function readCommittedText(git: Git, projectPath: string, file: Exp
   return { kind: 'text', text: blob.startsWith('﻿') ? blob.slice(1) : blob };
 }
 
-/** The object HEAD holds at `file` when it is a file that would open as text; undefined otherwise. */
-export function committedEntry(listing: string, file: ExplorerPath): { readonly object: string } | undefined {
+/** The object HEAD holds at `file`, and its size, when it is a file that would open as text; undefined otherwise. */
+export function committedEntry(listing: string, file: ExplorerPath): { readonly object: string; readonly sizeBytes: number } | undefined {
   const records = listing.split('\0').filter((record) => record !== '');
   for (const record of records) {
     const match = TREE_RECORD.exec(record);
@@ -69,7 +70,9 @@ export function committedEntry(listing: string, file: ExplorerPath): { readonly 
         return undefined;
       }
       assert(/^\d+$/.test(size), 'committedEntry: a blob has a size');
-      return Number(size) <= FILE_EXPLORER_LIMITS.textBytesMax ? { object } : undefined;
+      const sizeBytes = Number(size);
+      assert(Number.isSafeInteger(sizeBytes), 'committedEntry: a blob size is a safe integer');
+      return sizeBytes <= FILE_EXPLORER_LIMITS.textBytesMax ? { object, sizeBytes } : undefined;
     }
   }
   return undefined;

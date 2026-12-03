@@ -127,8 +127,11 @@ test('a name holding pathspec characters is read literally', { skip: process.pla
 
 test('ls-tree records: a file past the text bound, a link, a tree and another path are refused; bad output throws', () => {
   const limit = FILE_EXPLORER_LIMITS.textBytesMax;
-  assert.deepEqual(committedEntry(`100644 blob ${BLOB} ${String(limit).padStart(7)}\tpage.astro\0`, 'page.astro'), { object: BLOB });
-  assert.deepEqual(committedEntry(`100755 blob ${BLOB}      12\tscript.sh\0`, 'script.sh'), { object: BLOB });
+  assert.deepEqual(committedEntry(`100644 blob ${BLOB} ${String(limit).padStart(7)}\tpage.astro\0`, 'page.astro'), { object: BLOB, sizeBytes: limit });
+  assert.deepEqual(committedEntry(`100755 blob ${BLOB}      12\tscript.sh\0`, 'script.sh'), { object: BLOB, sizeBytes: 12 });
+  // Issue #127: a user's file may be any size; past the old 8 MiB editor bound it is read like any other.
+  const large = 64 * 1024 * 1024;
+  assert.deepEqual(committedEntry(`100644 blob ${BLOB} ${large}\tpage.astro\0`, 'page.astro'), { object: BLOB, sizeBytes: large });
   assert.equal(committedEntry(`100644 blob ${BLOB} ${limit + 1}\tpage.astro\0`, 'page.astro'), undefined);
   assert.equal(committedEntry(`120000 blob ${BLOB}      12\tlink.txt\0`, 'link.txt'), undefined);
   assert.equal(committedEntry(`040000 tree ${BLOB}       -\tfolder\0`, 'folder'), undefined);
@@ -148,5 +151,7 @@ test('the wire parser accepts both answers and refuses every other shape', () =>
   assert.throws(() => parseFileCommittedText({ kind: 'text', text: 3 }));
   assert.throws(() => parseFileCommittedText({ kind: 'other' }), /unknown kind/);
   assert.throws(() => parseFileCommittedText({ kind: 'text', text: '﻿a' }), /byte-order mark/);
-  assert.throws(() => parseFileCommittedText({ kind: 'text', text: 'x'.repeat(FILE_EXPLORER_LIMITS.textBytesMax + 1) }), /exceeds its bound/);
+  // Issue #127: text past the old 8 MiB bound crosses the wire; only the platform's own string ceiling bounds it.
+  const large = 'x'.repeat(9 * 1024 * 1024);
+  assert.equal(parseFileCommittedText({ kind: 'text', text: large }).text, large);
 });

@@ -13,6 +13,7 @@
 import { assert } from '../core/assert';
 import { boolean, count, digest, list, object, optional, pathText, record, text, type Parser } from '../core/boundary';
 import type { Brand, Digest } from '../core/brand';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type Result } from '../core/result';
 
 export const FILE_EXPLORER_LIMITS = {
@@ -24,8 +25,12 @@ export const FILE_EXPLORER_LIMITS = {
   pathSegmentsMax: 128,
   /** UTF-16 units of one project-relative path. */
   pathCharsMax: 4_096,
-  /** Bytes a file may have and still open as text in the editor. */
-  textBytesMax: 8 * 1024 * 1024,
+  /**
+   * Bytes a file may have and still open as text in the editor. A user's file may be any size, so this is the
+   * platform's ceiling, not a choice: UTF-8 decodes to at most one UTF-16 unit per byte, and the runtime holds no
+   * string longer than stringUnitsMax units, so a larger file cannot be held as text at all (issue #127).
+   */
+  textBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Bytes read from the start of a file to tell text from binary (a NUL byte there means binary). */
   sniffBytesMax: 8 * 1024,
   /** Items one move, copy, trash or import may name. */

@@ -168,6 +168,24 @@ test('a save keeps the byte-order mark and untouched CRLF lines, and refuses a s
   }
 });
 
+test('issue #127: a text file past the old 8 MiB bound opens as text and saves back', () => {
+  // A user's file may be any size; only the platform's own string ceiling stops a file opening as text.
+  const site = project();
+  try {
+    const line = 'const value = "a large generated file";\n';
+    const text = line.repeat(Math.ceil((12 * 1024 * 1024) / line.length));
+    fs.writeFileSync(path.join(site.root, 'large.js'), text);
+    const root = opened(site.root);
+    const read = readExplorerFile(root, at('large.js'));
+    assert.ok(read.ok && read.value.kind === 'text', 'a 12 MiB file opens as text');
+    assert.equal(read.value.text.length, text.length);
+    const written = writeExplorerFile(root, { file: at('large.js'), text: text + line, byteOrderMark: false, base: read.value.checksum });
+    assert.ok(written.ok, 'and saves back');
+  } finally {
+    site.cleanup();
+  }
+});
+
 test('binary, oversized and media files are never opened as text', () => {
   const site = project();
   try {
