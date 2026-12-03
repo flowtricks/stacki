@@ -236,7 +236,7 @@ function CmsContent({ model, snapshot }: ContentProps) {
           pickAsset={model.rel.includes('#') ? model.pickAsset : undefined}
           onAdd={actions.addItem}
           lead={
-            <button className="ghost cms-back" title={translate('cms.view.close')} onClick={model.onClose}>
+            <button className="ghost cms-back" data-tip={translate('cms.view.close')} aria-label={translate('cms.view.close')} onClick={model.onClose}>
               <CloseIcon size={13} />
             </button>
           }

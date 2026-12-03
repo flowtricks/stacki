@@ -113,7 +113,8 @@ export function RemoteCmsView(props: Props) {
                     lead={
                       <button
                         className="ghost cms-back remote-cms-collections-back"
-                        title={translate('cmsRemote.collection.allCollections')}
+                        data-tip={translate('cmsRemote.collection.allCollections')}
+                        aria-label={translate('cmsRemote.collection.allCollections')}
                         onClick={() => props.onSelect(undefined)}
                       >
                         <ChevronLeftIcon size={13} />
