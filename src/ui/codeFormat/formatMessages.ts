@@ -1,5 +1,7 @@
-// The words for formatting: why Format is disabled (a tooltip) and why a format failed (a toast). Never a paragraph in
-// a panel. Pure over a translator, so every surface says the same thing (docs/formatting.md).
+// The words for formatting: the button, why Format is disabled (a tooltip) and why a format failed (a toast). Never a
+// paragraph in a panel. Pure over a translator, so every surface says the same thing (docs/formatting.md). Studio maps
+// this module to its own (studio/src/features/formatting/formatMessages.ts), which says only that formatting runs in
+// the Stacki app, so Studio's release carries none of the formatting catalogs it could never show.
 import type { FormatError, FormatInfo } from '../../../shared/ipc/formatting';
 import { FORMATTERS, type FormatterId } from '../../../shared/properties/formatting/formatterRegistry';
 import type { OtherFormatter } from '../../../shared/properties/formatting/formatterDetection';
@@ -10,6 +12,19 @@ import type { FormatBlocker } from './formatCode';
 /** Shift+Option+F on a Mac, Shift+Alt+F elsewhere, as VS Code binds Format Document. */
 export function formatShortcutLabel(platform: NodeJS.Platform = currentDesktopPlatform()): string {
   return platform === 'darwin' ? '⇧⌥F' : 'Shift+Alt+F';
+}
+
+/** The Format button's word. */
+export function formatActionText(translate: Translator): string {
+  return translate('formatting.action.format');
+}
+
+/** The ready Format button's tooltip: what formats, and its shortcut. */
+export function formatReadyText(translate: Translator, info: FormatInfo | undefined): string {
+  return translate('ui.shortcutTip', {
+    label: translate('formatting.action.formatWith', { formatter: formatterLabelOf(info) }),
+    shortcut: formatShortcutLabel(),
+  });
 }
 
 /** The formatter that runs, or that would run, by its name. */

@@ -120,7 +120,7 @@ the point is to use the project's own formatter and plugins.
 - `useProjectFormatting()`: the project's resolved formatter, setting and code style (`format:info`), read once per
   project and again after the setting changes or a config file changes.
 
-The host is `src/ipc/codeFormatBridge.ts` (`format:text`, `format:info`). Studio maps it to its own module.
+The host is `src/ipc/codeFormatBridge.ts` (`format:text`, `format:info`). Studio does not vendor it (see Studio).
 
 ## Studio
 
@@ -132,8 +132,13 @@ repository: `standalone.mjs` 82,490 bytes + the parsers a site needs (`babel` 31
 **74,242 bytes** of room. It would also format with Stacki's copy instead of the project's version and plugins.
 
 So Studio and the static demo show the Format button disabled, with a tooltip that formatting runs in the Stacki app.
-Nothing is added to Studio's release and no budget change is requested. Studio still reads the project's code style
-for its editors' tab width where the formatting info is available.
+The shared editors keep their Format wiring; Studio maps the service, the project store and the words
+(`src/ui/codeFormat/formatCode.ts`, `projectFormatting.ts`, `formatMessages.ts`) to its own small modules in
+`studio/src/features/formatting/`, and its catalog bundle leaves Desktop's `formatting` namespace out
+(`DESKTOP_ONLY_NAMESPACES`, `studio/scripts/catalogBundle.ts`); its two words are `studio.format.action` and
+`studio.format.unavailable`. Measured with `buildRelease` after the change: **30,993,375 bytes and 2,857 files**, inside
+the 31,000,000-byte and 2,950-file targets (6,625 bytes of room left). No budget change is requested, but the room is
+small: the next Studio feature will need some.
 
 ## Creating a project
 

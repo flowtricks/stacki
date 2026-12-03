@@ -45,6 +45,7 @@ const firstSettings = {
     components: { 'src/components/Button.astro': { split: ['variant'], frames: { 'variant=main': { background: 'transparent' } } } },
   },
   styles: { version: 1, keep: ['is-*'] },
+  formatting: { version: 1, formatter: 'prettier', formatOnSave: true },
   folders: { version: 1, folders: { components: ['src/ui'], assets: ['public', 'src/assets'] } },
   instructions: { version: 1, hidden: ['docs/archive'] },
   breakpointSync: { version: 1, laptop: { excluded: [{ file: 'src/pages/index.astro', locator: '2d535645:0' }] } },

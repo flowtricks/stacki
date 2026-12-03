@@ -71,7 +71,7 @@ export async function refreshProjectFormatting(projectPath: string): Promise<voi
     setCodeTabWidth(next.info.style.tabWidth);
   }
   assert(held.size <= HELD_PROJECTS_MAX, 'refreshProjectFormatting: the held answers are bounded');
-  assert(next.kind !== 'reading', 'refreshProjectFormatting: a finished read is not still reading');
+  assert(held.get(projectPath) === next, 'refreshProjectFormatting: the newest answer is the one held');
   listeners.forEach((listener) => listener());
 }
 

@@ -71,6 +71,8 @@ export const messages = {
   'studio.components.createInSource': 'Créez les modèles de composants dans le code source du projet.',
   'studio.dataFile.tooLarge': 'Ce fichier est trop volumineux pour être enregistré depuis Studio ({size} Mo max.)',
   'studio.draft.queueFull': 'La file d’enregistrement du brouillon est pleine. Arrêtez de taper un instant et réessayez.',
+  'studio.format.action': 'Formater',
+  'studio.format.unavailable': 'Le formatage s’exécute dans l’app Stacki, avec le formateur du projet.',
   'studio.gateway.unavailable': 'Le studio n’est pas encore disponible. La configuration du déploiement est toujours en cours.',
   'studio.header.backToPage': 'Retour à la page',
   'studio.header.goToSelection': 'Aller à la sélection de {name}',

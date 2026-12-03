@@ -4073,8 +4073,8 @@ throw, so a save that formats first always goes on. `format:info` answers the se
 open (`explorerRoot`), runs the project's installed package's own bin under the resolved Node with the text on stdin,
 bounded in time, output and concurrent runs, and parses stdout as strict UTF-8 text. The renderer parses both replies
 (`parseFormatTextReply`, `parseFormatInfo`). The per-project choice is the metadata kind `formatting`
-(`.stacki/formatting.json`, `shared/properties/formatting/formattingSetting.ts`). Studio maps `src/ipc/codeFormatBridge.ts`
-to a module that answers `unavailable`, and shows Format disabled with a tooltip. `project:createAstro` and
+(`.stacki/formatting.json`, `shared/properties/formatting/formattingSetting.ts`). Studio maps the format service
+(`src/ui/codeFormat/formatCode.ts` and its store and words) to modules that answer `unavailable`, and shows Format disabled with a tooltip. `project:createAstro` and
 `project:createStarter` take an optional `formatter` (`CreateFormatter`, default `prettier`).
 
 ## Code intelligence

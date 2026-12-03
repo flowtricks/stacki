@@ -115,6 +115,18 @@ test('Undo and Redo of a remembered format give back its exact source, newest fi
   assert.equal(sourceAfterHistory(records, `a${last}`, 'typed'), undefined);
 });
 
+test('the chord is Shift+Alt+F on the physical key, whatever letter Option types', () => {
+  const press = (overrides) => ({ code: 'KeyF', shiftKey: true, altKey: true, ctrlKey: false, metaKey: false, ...overrides });
+  assert.equal(bundle.isFormatChord(press({})), true);
+  // A Mac types "Ï" for Shift+Option+F; the physical key is still F.
+  assert.equal(bundle.isFormatChord({ ...press({}), key: 'Ï' }), true);
+  assert.equal(bundle.isFormatChord(press({ shiftKey: false })), false, 'Alt+F is the Files panel');
+  assert.equal(bundle.isFormatChord(press({ altKey: false })), false);
+  assert.equal(bundle.isFormatChord(press({ metaKey: true })), false);
+  assert.equal(bundle.isFormatChord(press({ ctrlKey: true })), false);
+  assert.equal(bundle.isFormatChord(press({ code: 'KeyG' })), false);
+});
+
 test('the controller runs the mounted editor, and nothing once it is gone', async () => {
   const controller = bundle.createCodeFormatController();
   assert.equal(await controller.run(), 'idle');

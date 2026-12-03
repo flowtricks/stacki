@@ -72,6 +72,8 @@ export const messages = {
   'studio.components.createInSource': 'Erstelle Komponentenvorlagen im Quellcode des Projekts.',
   'studio.dataFile.tooLarge': 'Diese Datei ist zu groß, um sie aus Studio zu speichern (max. {size} MB)',
   'studio.draft.queueFull': 'Die Warteschlange zum Speichern des Entwurfs ist voll. Pausiere kurz mit dem Tippen und versuche es erneut.',
+  'studio.format.action': 'Formatieren',
+  'studio.format.unavailable': 'Das Formatieren läuft in der Stacki-App, mit dem Formatierer des Projekts.',
   'studio.gateway.unavailable': 'Das Studio ist noch nicht verfügbar. Die Einrichtung der Bereitstellung läuft noch.',
   'studio.header.backToPage': 'Zurück zur Seite',
   'studio.header.goToSelection': 'Zur Auswahl von {name} springen',

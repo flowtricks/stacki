@@ -17,6 +17,7 @@
 //
 // This module runs only where the Stacki source is (assemble.ts). It ships because assemble.ts
 // does, so it imports nothing from outside Studio.
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { record, string } from '../src/shared/primitiveValidation';
@@ -25,6 +26,13 @@ export const CATALOG_ROOT = 'shared/properties/i18n/messages/';
 
 /** Namespaces that code outside the language's index imports (src/shared/requestTranslate.ts). */
 export const STANDALONE_NAMESPACES = ['studio'] as const satisfies readonly string[];
+
+/**
+ * Namespaces only Desktop shows, left out of Studio's catalogs. `formatting`: Studio never runs a formatter and maps the
+ * module that words it to its own (src/features/formatting/formatMessages.ts), so its ~50 KB in eighteen languages would
+ * be release bytes nothing reads (docs/formatting.md, "Studio").
+ */
+export const DESKTOP_ONLY_NAMESPACES = ['formatting'] as const satisfies readonly string[];
 
 export const CATALOG_BUNDLE_LIMITS = {
   filesMax: 2_000,
@@ -90,6 +98,18 @@ async function localeEntries(root: string, locale: string, namespaces: readonly 
   const merged = await readMessages(path.join(folder, 'index.ts'));
   const standalone = STANDALONE_NAMESPACES.filter((name) => namespaces.includes(name));
   const spread = new Set<string>();
+  for (const name of DESKTOP_ONLY_NAMESPACES) {
+    // A source tree without the namespace (an older Stacki, a test's own catalogs) has nothing to leave out.
+    const file = path.join(folder, `${name}.ts`);
+    const present = await access(file).then(
+      () => true,
+      () => false,
+    );
+    for (const [key] of present ? await readMessages(file) : new Map<string, unknown>()) {
+      assert(merged.has(key), `${locale}/index.ts must hold every key of ${locale}/${name}.ts: ${key}`);
+      spread.add(key);
+    }
+  }
   for (const name of standalone) {
     for (const [key, value] of await readMessages(path.join(folder, `${name}.ts`))) {
       assert(merged.get(key) !== undefined, `${locale}/index.ts must hold every key of ${locale}/${name}.ts: ${key}`);

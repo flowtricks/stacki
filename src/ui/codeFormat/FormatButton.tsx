@@ -11,7 +11,7 @@ import { centralIcon } from '../central/CentralIcon';
 import { wand as centralWand } from '../central/centralGeometry';
 import type { CodeFormatController } from './editorFormat';
 import { formatBlockerOf, type CodeFormatTarget } from './formatCode';
-import { formatBlockerText, formatShortcutLabel, formatterLabelOf } from './formatMessages';
+import { formatActionText, formatBlockerText, formatReadyText, formatShortcutLabel } from './formatMessages';
 import { useProjectFormatting } from './projectFormatting';
 import './formatButton.css';
 
@@ -30,13 +30,7 @@ export function FormatButton(props: {
   const state = useProjectFormatting(props.projectPath);
   const blocker = formatBlockerOf(state, props.target);
   const shortcut = formatShortcutLabel();
-  const label =
-    blocker === undefined
-      ? translate('ui.shortcutTip', {
-          label: translate('formatting.action.formatWith', { formatter: formatterLabelOf(state.kind === 'ready' ? state.info : undefined) }),
-          shortcut,
-        })
-      : formatBlockerText(translate, blocker);
+  const label = blocker === undefined ? formatReadyText(translate, state.kind === 'ready' ? state.info : undefined) : formatBlockerText(translate, blocker);
   const placement = useDelayedPlacement(placeTip);
   const shown = placement.value;
   return (
@@ -44,7 +38,7 @@ export function FormatButton(props: {
       <button
         type="button"
         className="ghost code-format-button"
-        aria-label={blocker === undefined ? translate('formatting.action.format') : label}
+        aria-label={blocker === undefined ? formatActionText(translate) : label}
         aria-disabled={blocker !== undefined}
         aria-keyshortcuts={ariaKeyShortcuts(shortcut)}
         data-format-state={blocker?.kind ?? 'ready'}
@@ -60,7 +54,7 @@ export function FormatButton(props: {
         }}
       >
         <WandIcon size={12} />
-        <span>{translate('formatting.action.format')}</span>
+        <span>{formatActionText(translate)}</span>
       </button>
       {shown !== undefined
         ? createPortal(

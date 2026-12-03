@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CATALOG_ROOT, planCatalogs, STANDALONE_NAMESPACES } from '../scripts/catalogBundle';
+import { CATALOG_ROOT, DESKTOP_ONLY_NAMESPACES, planCatalogs, STANDALONE_NAMESPACES } from '../scripts/catalogBundle';
 import { record } from '../src/shared/primitiveValidation';
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
@@ -29,7 +29,14 @@ test('every assembled language holds exactly the messages its Stacki source does
   for (const { name } of locales) {
     const assembled = path.join(studio, 'vendor/stacki', CATALOG_ROOT, name);
     assert.deepEqual((await readdir(assembled)).sort(), ['index.ts', ...STANDALONE_NAMESPACES.map((namespace) => `${namespace}.ts`)].sort(), name);
-    assert.deepEqual(await messagesOf(path.join(assembled, 'index.ts')), await messagesOf(path.join(root, CATALOG_ROOT, name, 'index.ts')), name);
+    // Desktop-only namespaces are left out of Studio's catalogs; everything else is carried exactly.
+    const source = { ...(await messagesOf(path.join(root, CATALOG_ROOT, name, 'index.ts'))) };
+    for (const namespace of DESKTOP_ONLY_NAMESPACES) {
+      for (const key of Object.keys(await messagesOf(path.join(root, CATALOG_ROOT, name, `${namespace}.ts`)))) {
+        delete source[key];
+      }
+    }
+    assert.deepEqual(await messagesOf(path.join(assembled, 'index.ts')), source, name);
     const text = await readFile(path.join(assembled, 'index.ts'), 'utf8');
     assert.match(text, name === 'en' ? /satisfies CatalogOf<string>;\n\nexport type MessageKey/ : /\} as CatalogOf<MessageKey>;\n$/, name);
     if (name !== 'en') {

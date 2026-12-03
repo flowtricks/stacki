@@ -3,7 +3,7 @@
 // answer is exact bytes, which that conversion must not re-indent, so a format carries its source in an annotation and
 // each format is remembered (bounded), so Undo and Redo of it give back the exact bytes from before and after.
 import { Annotation, Prec, type Extension } from '@codemirror/state';
-import { keymap, type EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { assert } from '../../../shared/core/assert';
 
 /** A format applied to an editor: its view texts and sources, before and after. */
@@ -66,18 +66,33 @@ export function createCodeFormatController(): CodeFormatController {
   };
 }
 
-/** Shift+Alt+F (Shift+Option+F on a Mac), VS Code's Format Document, above the editor's own bindings. */
+/**
+ * Whether a key press is Format Document: Shift+Alt+F (Shift+Option+F on a Mac), as VS Code binds it, matched on the
+ * physical key. Why not a CodeMirror key name: on a Mac, Option rewrites the typed letter (Shift+Option+F types "Ï"),
+ * and CodeMirror deliberately reads Option combinations there as typed characters, so `Shift-Alt-f` never matched.
+ */
+export function isFormatChord(event: Pick<KeyboardEvent, 'code' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>): boolean {
+  if (event.code !== 'KeyF') {
+    return false;
+  }
+  if (event.ctrlKey || event.metaKey) {
+    return false;
+  }
+  return event.shiftKey && event.altKey;
+}
+
+/** Format Document for an editor, ahead of the editor's own bindings, so the chord never types a character. */
 export function formatKeymap(run: (view: EditorView) => void): Extension {
   return Prec.high(
-    keymap.of([
-      {
-        key: 'Shift-Alt-f',
-        preventDefault: true,
-        run: (view) => {
-          run(view);
-          return true;
-        },
+    EditorView.domEventHandlers({
+      keydown: (event, view) => {
+        if (!isFormatChord(event)) {
+          return false;
+        }
+        event.preventDefault();
+        run(view);
+        return true;
       },
-    ]),
+    }),
   );
 }
