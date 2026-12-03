@@ -150,7 +150,6 @@ export const messages = {
     'For variable fonts: the range of each axis Google sends, such as optical size (opsz) from 9 to 144. Smaller ranges mean smaller files.',
   'fonts.advanced.variationSettings': 'Variation settings',
   'fonts.advanced.variationSettingsHelp': 'Fixed values for a variable font’s axes, such as a weight of 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}',
   'fonts.astroVersionHelp': 'This project runs Astro {version}. Font setup depends on it.',
   'fonts.attention': 'Needs attention',
   'fonts.back': 'Back',
@@ -172,16 +171,12 @@ export const messages = {
   'fonts.card.copyFailed': 'Couldn’t copy {variable}',
   'fonts.card.copyVariable': 'Copy variable',
   'fonts.card.italic': 'Italic',
-  'fonts.card.more': { one: '{count} more', other: '{count} more' },
   'fonts.card.moreActions': 'More for {family}',
   'fonts.card.name': 'Name',
   'fonts.card.namesTitle': 'Name and variable',
   'fonts.card.noTag': 'Not loaded on any page',
   'fonts.card.noTagHelp': 'No <Font> tag loads this font, so pages fall back to the backup font. Add the tag where your pages build their head.',
   'fonts.card.noUses': 'No uses found',
-  'fonts.card.online': 'Downloaded at build',
-  'fonts.card.onlineHelp':
-    'The computer that builds your site downloads this font the first time, so it needs a connection then. Your site serves the files from its own address.',
   'fonts.card.openFile': 'Open {file}',
   'fonts.card.openLabel': 'Open {family}',
   'fonts.card.plusMore': { one: '+{count} more', other: '+{count} more' },
@@ -200,7 +195,6 @@ export const messages = {
   'fonts.card.usedIn': { one: 'Used in {count} place', other: 'Used in {count} places' },
   'fonts.card.usedInPlaces': { one: 'Used in {count} place', other: 'Used in {count} places' },
   'fonts.card.variable': 'Variable',
-  'fonts.card.weights': 'Weights {weights}',
   'fonts.change.advancedGroupResetTitle': 'Reset {group} of {family}',
   'fonts.change.advancedResetTitle': 'Reset {setting} of {family}',
   'fonts.change.advancedTitle': 'Change {setting} of {family}',
@@ -320,7 +314,6 @@ export const messages = {
   'fonts.other.setUp': 'Set up',
   'fonts.other.showInFiles': 'Show {file} in Files',
   'fonts.other.tailwind': 'Tailwind config',
-  'fonts.other.where': '{kind} · {file}',
   'fonts.otherHelp': 'Fonts loaded outside Astro’s font setup. They’re shown as they are; Stacki doesn’t change them.',
   'fonts.problem.configCode': 'Font list set by code',
   'fonts.problem.configCodeHelp': "Some fonts in astro.config are built by code, so Stacki can't check every page against them.",
@@ -444,7 +437,6 @@ export const messages = {
   'fonts.weights.variable': 'Variable',
   'fonts.weights.withItalic': 'with italic',
   'fonts.yours': "Your site's fonts",
-  'fonts.yoursHelp': 'Fonts set up in astro.config. Open one to see where it’s used.',
 } as const satisfies CatalogOf<`fonts.${string}`>;
 
 export type MessageKey = keyof typeof messages;

@@ -8,10 +8,10 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import type * as ViewModule from '../../../src/ui/seo/fileViewModel.ts';
-import type { GeneratedResult } from '../../../shared/properties/seo/seoGenerated.ts';
+import type * as ViewModule from '../../../../src/ui/seo/fileViewModel.ts';
+import type { GeneratedResult } from '../../../../shared/properties/seo/seoGenerated.ts';
 
-const loadRenderer: unknown = createRequire(import.meta.url)('../../helpers/rendererModule.js');
+const loadRenderer: unknown = createRequire(import.meta.url)('../../../helpers/rendererModule.js');
 const isLoader = (value: unknown): value is (file: string) => unknown => typeof value === 'function';
 assert.ok(isLoader(loadRenderer));
 const isView = (value: unknown): value is typeof ViewModule =>

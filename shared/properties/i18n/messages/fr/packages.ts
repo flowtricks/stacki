@@ -161,18 +161,10 @@ export const messages = {
   'packages.failure.installFailed': 'l’installation a échoué',
   'packages.failure.saveFailed': 'votre travail n’a pas pu être enregistré avant',
   'packages.failure.timeout': 'cela a pris trop de temps',
-  'packages.files.code': 'Code', // same
-  'packages.files.components': 'Composants',
-  'packages.files.config': 'Configuration',
-  'packages.files.content': 'Contenu',
   'packages.files.copied': 'Chemin copié',
   'packages.files.copyFailed': 'Impossible de copier le chemin',
   'packages.files.copyHint': 'Clic droit pour copier le chemin.',
   'packages.files.open': 'Ouvrir {file}',
-  'packages.files.pages': 'Pages', // same
-  'packages.files.showMore': { one: 'Afficher {count} de plus', other: 'Afficher {count} de plus' },
-  'packages.files.styles': 'Styles', // same
-  'packages.files.title': 'Utilisé dans',
   'packages.glossary.alpinejs': 'Ajoute de petites touches interactives aux pages avec Alpine.js.',
   'packages.glossary.astro': 'Le framework qui construit votre site.',
   'packages.glossary.astroCheck': 'Vérifie les erreurs dans le code de votre site avant sa publication.',
@@ -361,7 +353,6 @@ export const messages = {
   'packages.use.integration': 'intégration Astro',
   'packages.use.scripts': 'scripts du projet',
   'packages.use.styles': 'styles', // same
-  'packages.usedFor': 'Sert à : {uses}',
   'packages.warning.mismatch': '{installed} installé ne correspond pas à ce que demande package.json',
   'packages.warning.node': 'Demande Node.js {range}',
   'packages.warning.notInstalled': 'Non installé',

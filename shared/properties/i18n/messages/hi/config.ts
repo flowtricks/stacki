@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'रीडायरेक्ट खोलें',
   'config.other': 'कोई और वैल्यू…',
   'config.otherPlaceholder': 'कोई वैल्यू लिखें',
-  'config.plugins.none': 'कोई नहीं',
   'config.rawHelp': 'Astro विकल्प {key}, प्रकार {type}।',
   'config.readOnly.packages': 'पैकेज में जोड़े और हटाए जाते हैं।',
   'config.readOnly.project': 'Stacki प्रोजेक्ट को उसके अपने फ़ोल्डर से खोलता है, इसलिए यह दिखाया जाता है, बदला नहीं जाता।',

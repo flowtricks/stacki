@@ -158,6 +158,5 @@ export const messages = {
   'site.setInCodeHelp': 'astro.config가 코드로 이 값을 정합니다. 그 끝에 있는 단순한 값은 연필 아이콘으로 그 자리에서 바로 편집할 수 있습니다.',
   'site.title': '사이트',
   'site.undo.label': '사이트 설정 변경',
-  'site.writtenOther': '다른 방식으로 작성됨',
   'site.writtenOtherHelp': '이 화면에서 제공하지 않는 방식으로 설정되어 있어 작성된 그대로 유지됩니다. 코드로 바꾸세요.',
 } as const satisfies CatalogOf<MessageKey>;

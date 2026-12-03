@@ -154,7 +154,6 @@ export const messages = {
     'Untuk font variabel: rentang setiap sumbu yang dikirim Google, seperti ukuran optik (opsz) dari 9 sampai 144. Rentang lebih kecil berarti file lebih kecil.',
   'fonts.advanced.variationSettings': 'Pengaturan variasi',
   'fonts.advanced.variationSettingsHelp': 'Nilai tetap untuk sumbu font variabel, seperti ketebalan 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Proyek ini memakai Astro {version}. Pengaturan font bergantung padanya.',
   'fonts.attention': 'Perlu perhatian',
   'fonts.back': 'Kembali',
@@ -177,16 +176,12 @@ export const messages = {
   'fonts.card.copyFailed': 'Tidak bisa menyalin {variable}',
   'fonts.card.copyVariable': 'Salin variabel',
   'fonts.card.italic': 'Miring',
-  'fonts.card.more': { other: '{count} lagi' },
   'fonts.card.moreActions': 'Lainnya untuk {family}',
   'fonts.card.name': 'Nama',
   'fonts.card.namesTitle': 'Nama dan variabel',
   'fonts.card.noTag': 'Tidak dimuat di halaman mana pun',
   'fonts.card.noTagHelp': 'Tidak ada tag <Font> yang memuat font ini, jadi halaman memakai font cadangan. Tambahkan tag di tempat halamanmu membangun head.',
   'fonts.card.noUses': 'Tidak ada penggunaan ditemukan',
-  'fonts.card.online': 'Diunduh saat build',
-  'fonts.card.onlineHelp':
-    'Komputer yang membangun situsmu mengunduh font ini saat pertama kali, jadi perlu koneksi saat itu. Situsmu menyajikan file dari alamatnya sendiri.',
   'fonts.card.openFile': 'Buka {file}',
   'fonts.card.openLabel': 'Buka {family}',
   'fonts.card.plusMore': { other: '+{count} lagi' },
@@ -205,7 +200,6 @@ export const messages = {
   'fonts.card.usedIn': { other: 'Dipakai di {count} tempat' },
   'fonts.card.usedInPlaces': { other: 'Dipakai di {count} tempat' },
   'fonts.card.variable': 'Variabel',
-  'fonts.card.weights': 'Ketebalan {weights}',
   'fonts.change.advancedGroupResetTitle': 'Setel ulang {group} milik {family}',
   'fonts.change.advancedResetTitle': 'Setel ulang {setting} untuk {family}',
   'fonts.change.advancedTitle': 'Ubah {setting} untuk {family}',
@@ -319,7 +313,6 @@ export const messages = {
   'fonts.other.setUp': 'Siapkan',
   'fonts.other.showInFiles': 'Tampilkan {file} di File',
   'fonts.other.tailwind': 'Konfigurasi Tailwind',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Font yang dimuat di luar pengaturan font Astro. Ditampilkan apa adanya; Stacki tidak mengubahnya.',
   'fonts.problem.configCode': 'Daftar font diatur lewat kode',
   'fonts.problem.configCodeHelp': 'Beberapa font di astro.config dibuat dengan kode, jadi Stacki tidak bisa memeriksa setiap halaman terhadapnya.',
@@ -446,5 +439,4 @@ export const messages = {
   'fonts.weights.variable': 'Variabel',
   'fonts.weights.withItalic': 'dengan miring',
   'fonts.yours': 'Font situsmu',
-  'fonts.yoursHelp': 'Font yang diatur di astro.config. Buka salah satu untuk melihat di mana font itu dipakai.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': '리디렉션 열기',
   'config.other': '다른 값…',
   'config.otherPlaceholder': '값을 입력하세요',
-  'config.plugins.none': '없음',
   'config.rawHelp': '{type} 유형의 Astro 옵션 {key}입니다.',
   'config.readOnly.packages': '패키지에서 추가하고 제거합니다.',
   'config.readOnly.project': 'Stacki는 프로젝트를 자체 폴더에서 열기 때문에 여기서는 표시만 하고 바꾸지 않습니다.',

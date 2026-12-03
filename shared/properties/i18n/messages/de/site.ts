@@ -165,7 +165,6 @@ export const messages = {
   'site.setInCodeHelp': 'Deine astro.config ermittelt das per Code. Ein einfacher Wert, zu dem es führt, lässt sich mit dem Stift direkt dort bearbeiten.',
   'site.title': 'Website',
   'site.undo.label': 'Website-Einstellungen ändern',
-  'site.writtenOther': 'Anders geschrieben',
   'site.writtenOtherHelp':
     'Das ist auf eine Weise gesetzt, die dieser Bildschirm nicht anbietet, deshalb bleibt es genau so, wie es steht. Ändere es als Code.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -17,6 +17,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { toastMessages } = require('../../helpers/toastCapture');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const output = repoPath('node_modules/.stacki-test/setting-code-value.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -315,7 +316,12 @@ test('the band covers exactly the revealed lines, clamped; the editor bands a ra
   assert.equal(view.state.selection.main.head, second.from + (/^\s*/.exec(second.text)?.[0].length ?? 0), 'the cursor sits where the setting starts');
   const banded = [...document.querySelectorAll('.cm-line.cm-reveal-flash')].map((line) => line.textContent.trim());
   assert.deepEqual(banded, ['i18n: {', "locales: ['en'],", '},'], 'key through value');
-  await act(async () => new Promise((resolve) => setTimeout(resolve, lib.REVEAL_FLASH_MS + 50)));
+  // The band fades over REVEAL_FLASH_MS: wait for it to go rather than for a guessed time.
+  await waitFor({
+    what: 'the reveal band has faded',
+    read: () => document.querySelectorAll('.cm-reveal-flash').length,
+    until: (count) => count === 0,
+  });
   assert.equal(document.querySelectorAll('.cm-reveal-flash').length, 0, 'the band goes once it has faded');
   await unmount();
 });

@@ -111,7 +111,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config가 코드로 사이트 주소를 만들기 때문에 전체 주소를 표시할 수 없습니다.',
   'seo.note.siteMissing': '사이트 주소 없음',
   'seo.note.siteMissingHelp': 'astro.config에 site 설정이 없어 사이트맵이 생성되지 않습니다.',
-  'seo.readOnly': '보기 전용',
   'seo.readOnlyHelp': '현재 역할은 이 항목을 볼 수 있지만 변경할 수 없습니다.',
   'seo.remove': '{name} 제거',
   'seo.retry': '다시 시도',
@@ -150,8 +149,6 @@ export const messages = {
   'seo.robots.rule.add': '규칙 추가',
   'seo.robots.rule.allow': '허용',
   'seo.robots.rule.block': '차단',
-  'seo.robots.rule.custom': '경로 입력',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': '폴더',
   'seo.robots.rule.kind': '차단 또는 허용',
   'seo.robots.rule.path': '경로',

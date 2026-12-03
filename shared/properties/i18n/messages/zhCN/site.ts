@@ -154,6 +154,5 @@ export const messages = {
   'site.setInCodeHelp': '你的 astro.config 通过代码得出此项。它最终指向的普通值，可以用铅笔直接在原处编辑。',
   'site.title': '网站',
   'site.undo.label': '更改网站设置',
-  'site.writtenOther': '以其他方式书写',
   'site.writtenOtherHelp': '此项的设置方式界面未提供，因此会完全保持原样。请以代码方式更改。',
 } as const satisfies CatalogOf<MessageKey>;

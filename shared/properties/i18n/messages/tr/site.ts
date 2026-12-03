@@ -162,6 +162,5 @@ export const messages = {
   'site.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor. Ulaştığı düz bir değer, kalemle olduğu yerde düzenlenebilir.',
   'site.title': 'Site', // same
   'site.undo.label': 'Site ayarlarını değiştir',
-  'site.writtenOther': 'Başka biçimde yazılmış',
   'site.writtenOtherHelp': 'Bu, ekranın sunmadığı bir biçimde belirlenmiş, bu yüzden tam olarak yazıldığı gibi korunur. Kod olarak değiştirin.',
 } as const satisfies CatalogOf<MessageKey>;

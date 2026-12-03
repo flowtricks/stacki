@@ -9,7 +9,7 @@ import { type FontFileFormat } from '../../../../shared/properties/fonts/fontAdv
 import TipAnchor from '../../../ui/TipAnchor';
 import type { FontProvider } from '../../../../shared/properties/fonts/fontsContract';
 import { ROW_KEYS, sameList, subsetChoices } from './advancedModel';
-import { formatChoices, subsetHint } from './chipModel';
+import { formatChoices, subsetHint } from './fontChipModel';
 import { DraftReview, SettingRow } from './SettingRow';
 import { statusOf, valueOr, type RowProps } from './rowProps';
 

@@ -154,7 +154,6 @@ export const messages = {
     'Voor variabele lettertypen: het bereik van elke as die Google verstuurt, zoals optische grootte (opsz) van 9 tot 144. Kleinere bereiken betekenen kleinere bestanden.',
   'fonts.advanced.variationSettings': 'Variatie-instellingen',
   'fonts.advanced.variationSettingsHelp': 'Vaste waarden voor de assen van een variabel lettertype, zoals een gewicht van 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Dit project draait op Astro {version}. De lettertype-instelling hangt ervan af.',
   'fonts.attention': 'Vraagt aandacht',
   'fonts.back': 'Terug',
@@ -177,7 +176,6 @@ export const messages = {
   'fonts.card.copyFailed': '{variable} kopiëren is mislukt',
   'fonts.card.copyVariable': 'Variabele kopiëren',
   'fonts.card.italic': 'Cursief',
-  'fonts.card.more': { one: '{count} meer', other: '{count} meer' },
   'fonts.card.moreActions': 'Meer voor {family}',
   'fonts.card.name': 'Naam',
   'fonts.card.namesTitle': 'Naam en variabele',
@@ -185,9 +183,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Geen <Font>-tag laadt dit lettertype, dus pagina’s vallen terug op het reservelettertype. Voeg de tag toe waar je pagina’s hun head opbouwen.',
   'fonts.card.noUses': 'Geen gebruik gevonden',
-  'fonts.card.online': 'Gedownload bij de build',
-  'fonts.card.onlineHelp':
-    'De computer die je site bouwt, downloadt dit lettertype de eerste keer en heeft dan een verbinding nodig. Je site levert de bestanden vanaf een eigen adres.',
   'fonts.card.openFile': '{file} openen',
   'fonts.card.openLabel': '{family} openen',
   'fonts.card.plusMore': { one: '+{count} meer', other: '+{count} meer' },
@@ -206,7 +201,6 @@ export const messages = {
   'fonts.card.usedIn': { one: 'Gebruikt op {count} plek', other: 'Gebruikt op {count} plekken' },
   'fonts.card.usedInPlaces': { one: 'Gebruikt op {count} plek', other: 'Gebruikt op {count} plekken' },
   'fonts.card.variable': 'Variabel',
-  'fonts.card.weights': 'Gewichten {weights}',
   'fonts.change.advancedGroupResetTitle': '{group} van {family} terugzetten',
   'fonts.change.advancedResetTitle': '{setting} van {family} terugzetten',
   'fonts.change.advancedTitle': '{setting} van {family} wijzigen',
@@ -326,7 +320,6 @@ export const messages = {
   'fonts.other.setUp': 'Instellen',
   'fonts.other.showInFiles': '{file} tonen in Bestanden',
   'fonts.other.tailwind': 'Tailwind-config',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Lettertypen die buiten de lettertype-instelling van Astro worden geladen. Ze worden getoond zoals ze zijn; Stacki wijzigt ze niet.',
   'fonts.problem.configCode': 'Lettertypelijst via code ingesteld',
   'fonts.problem.configCodeHelp': 'Sommige lettertypen in astro.config worden met code gebouwd, dus Stacki kan niet elke pagina ertegen controleren.',
@@ -455,5 +448,4 @@ export const messages = {
   'fonts.weights.variable': 'Variabel',
   'fonts.weights.withItalic': 'met cursief',
   'fonts.yours': 'De lettertypen van je site',
-  'fonts.yoursHelp': 'Lettertypen die in astro.config zijn ingesteld. Open er een om te zien waar het wordt gebruikt.',
 } as const satisfies CatalogOf<MessageKey>;

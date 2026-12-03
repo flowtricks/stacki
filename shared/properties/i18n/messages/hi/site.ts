@@ -159,6 +159,5 @@ export const messages = {
   'site.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है। जिस सादे मान तक यह पहुँचता है, उसे पेंसिल से वहीं बदला जा सकता है।',
   'site.title': 'साइट',
   'site.undo.label': 'साइट सेटिंग बदलें',
-  'site.writtenOther': 'दूसरे तरीके से लिखा',
   'site.writtenOtherHelp': 'यह ऐसे तरीके से तय है जो यह स्क्रीन नहीं देती, इसलिए इसे ठीक वैसा ही रखा गया है जैसा लिखा है। इसे कोड के रूप में बदलें।',
 } as const satisfies CatalogOf<MessageKey>;

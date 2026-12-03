@@ -161,6 +161,5 @@ export const messages = {
   'site.setInCodeHelp': 'Ваш astro.config вычисляет это кодом. Простое значение, к которому он ведёт, можно изменить на месте карандашом.',
   'site.title': 'Сайт',
   'site.undo.label': 'Изменить настройки сайта',
-  'site.writtenOther': 'Записано иначе',
   'site.writtenOtherHelp': 'Это задано способом, которого нет на экране, поэтому сохраняется точно как написано. Измените как код.',
 } as const satisfies CatalogOf<MessageKey>;

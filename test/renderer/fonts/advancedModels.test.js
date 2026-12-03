@@ -24,7 +24,7 @@ esbuild.buildSync({
       "export * from './src/features/fonts/advanced/featureModel';",
       "export * from './src/features/fonts/advanced/unicodeModel';",
       "export * from './src/features/fonts/advanced/fallbackModel';",
-      "export * from './src/features/fonts/advanced/chipModel';",
+      "export * from './src/features/fonts/advanced/fontChipModel';",
     ].join('\n'),
     resolveDir: repoPath('package.json').replace(/package\.json$/, ''),
     loader: 'tsx',

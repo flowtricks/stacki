@@ -111,7 +111,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config 以程式碼組成網站網址，因此無法顯示完整網址。',
   'seo.note.siteMissing': '沒有網站網址',
   'seo.note.siteMissingHelp': 'astro.config 沒有 site 設定，因此不會產生網站地圖。',
-  'seo.readOnly': '僅供檢視',
   'seo.readOnlyHelp': '你的角色可以檢視此內容，但無法變更。',
   'seo.remove': '移除 {name}',
   'seo.retry': '再試一次',
@@ -150,8 +149,6 @@ export const messages = {
   'seo.robots.rule.add': '新增規則',
   'seo.robots.rule.allow': '允許',
   'seo.robots.rule.block': '封鎖',
-  'seo.robots.rule.custom': '輸入路徑',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': '資料夾',
   'seo.robots.rule.kind': '封鎖或允許',
   'seo.robots.rule.path': '路徑',

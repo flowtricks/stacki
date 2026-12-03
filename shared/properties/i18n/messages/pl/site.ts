@@ -162,6 +162,5 @@ export const messages = {
   'site.setInCodeHelp': 'Twój astro.config wylicza to w kodzie. Prostą wartość, do której prowadzi, można edytować w miejscu ołówkiem.',
   'site.title': 'Witryna',
   'site.undo.label': 'Zmień ustawienia witryny',
-  'site.writtenOther': 'Zapisane w inny sposób',
   'site.writtenOtherHelp': 'To jest ustawione w sposób, którego ekran nie oferuje, więc zostaje dokładnie takie, jak zapisano. Zmień to jako kod.',
 } as const satisfies CatalogOf<MessageKey>;

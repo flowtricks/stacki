@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': '開啟重新導向',
   'config.other': '其他值…',
   'config.otherPlaceholder': '輸入一個值',
-  'config.plugins.none': '無',
   'config.rawHelp': 'Astro 選項 {key}，類型為 {type}。',
   'config.readOnly.packages': '在「套件」中新增和移除。',
   'config.readOnly.project': 'Stacki 從專案自己的資料夾開啟專案，因此這裡只顯示，不變更。',

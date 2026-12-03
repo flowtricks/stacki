@@ -154,7 +154,6 @@ export const messages = {
     '可変フォント向け: Google が送る各軸の範囲です。例: オプティカルサイズ (opsz) は 9 から 144。範囲が小さいほどファイルも小さくなります。',
   'fonts.advanced.variationSettings': 'バリエーション設定',
   'fonts.advanced.variationSettingsHelp': '可変フォントの軸に指定する固定値です。例: ウェイト 650 (wght)。',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'このプロジェクトは Astro {version} で動いています。フォントの設定はこれに依存します。',
   'fonts.attention': '要確認',
   'fonts.back': '戻る',
@@ -176,16 +175,12 @@ export const messages = {
   'fonts.card.copyFailed': '{variable} をコピーできませんでした',
   'fonts.card.copyVariable': '変数をコピー',
   'fonts.card.italic': 'イタリック',
-  'fonts.card.more': { other: '他 {count} 件' },
   'fonts.card.moreActions': '{family} のその他の操作',
   'fonts.card.name': '名前',
   'fonts.card.namesTitle': '名前と変数',
   'fonts.card.noTag': 'どのページでも読み込まれていません',
   'fonts.card.noTagHelp': '<Font> タグがこのフォントを読み込んでいないため、ページは代替フォントを使います。ページが head を作る場所にタグを追加してください。',
   'fonts.card.noUses': '使用箇所が見つかりません',
-  'fonts.card.online': 'ビルド時にダウンロード',
-  'fonts.card.onlineHelp':
-    'サイトをビルドするコンピューターが初回にこのフォントをダウンロードするため、そのときは接続が必要です。サイトはファイルを自身のアドレスから配信します。',
   'fonts.card.openFile': '{file} を開く',
   'fonts.card.openLabel': '{family} を開く',
   'fonts.card.plusMore': { other: '他 {count} 件' },
@@ -204,7 +199,6 @@ export const messages = {
   'fonts.card.usedIn': { other: '{count} か所で使用' },
   'fonts.card.usedInPlaces': { other: '{count} か所で使用' },
   'fonts.card.variable': '可変',
-  'fonts.card.weights': 'ウェイト {weights}',
   'fonts.change.advancedGroupResetTitle': '{family} の{group}をリセット',
   'fonts.change.advancedResetTitle': '{family} の{setting}をリセット',
   'fonts.change.advancedTitle': '{family} の{setting}を変更',
@@ -319,7 +313,6 @@ export const messages = {
   'fonts.other.setUp': '設定',
   'fonts.other.showInFiles': '{file} をファイルで表示',
   'fonts.other.tailwind': 'Tailwind の設定',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Astro のフォント設定の外で読み込まれているフォントです。そのまま表示され、Stacki は変更しません。',
   'fonts.problem.configCode': 'フォント一覧がコードで設定されています',
   'fonts.problem.configCodeHelp': 'astro.config の一部のフォントはコードで作られているため、Stacki はすべてのページをそれらと照合できません。',
@@ -446,5 +439,4 @@ export const messages = {
   'fonts.weights.variable': '可変',
   'fonts.weights.withItalic': 'イタリックあり',
   'fonts.yours': 'サイトのフォント',
-  'fonts.yoursHelp': 'astro.config に設定されているフォントです。開くと使用箇所を確認できます。',
 } as const satisfies CatalogOf<MessageKey>;

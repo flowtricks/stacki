@@ -156,7 +156,6 @@ export const messages = {
     'Pour les polices variables : la plage de chaque axe envoyé par Google, comme la taille optique (opsz) de 9 à 144. Des plages plus petites donnent des fichiers plus légers.',
   'fonts.advanced.variationSettings': 'Réglages de variation',
   'fonts.advanced.variationSettingsHelp': 'Valeurs fixes pour les axes d’une police variable, comme une graisse de 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Ce projet utilise Astro {version}. La configuration des polices en dépend.',
   'fonts.attention': 'À vérifier',
   'fonts.back': 'Retour',
@@ -182,7 +181,6 @@ export const messages = {
   'fonts.card.copyFailed': 'Impossible de copier {variable}',
   'fonts.card.copyVariable': 'Copier la variable',
   'fonts.card.italic': 'Italique',
-  'fonts.card.more': { one: '{count} de plus', other: '{count} de plus' },
   'fonts.card.moreActions': 'Plus d’actions pour {family}',
   'fonts.card.name': 'Nom',
   'fonts.card.namesTitle': 'Nom et variable',
@@ -190,9 +188,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Aucune balise <Font> ne charge cette police, donc les pages utilisent la police de secours. Ajoutez la balise là où vos pages construisent leur head.',
   'fonts.card.noUses': 'Aucune utilisation trouvée',
-  'fonts.card.online': 'Téléchargée à la compilation',
-  'fonts.card.onlineHelp':
-    'L’ordinateur qui compile votre site télécharge cette police la première fois, il lui faut donc une connexion à ce moment-là. Votre site sert les fichiers depuis sa propre adresse.',
   'fonts.card.openFile': 'Ouvrir {file}',
   'fonts.card.openLabel': 'Ouvrir {family}',
   'fonts.card.plusMore': { one: '+{count} de plus', other: '+{count} de plus' },
@@ -211,7 +206,6 @@ export const messages = {
   'fonts.card.usedIn': { one: 'Utilisée à {count} endroit', other: 'Utilisée à {count} endroits' },
   'fonts.card.usedInPlaces': { one: 'Utilisée à {count} endroit', other: 'Utilisée à {count} endroits' },
   'fonts.card.variable': 'Variable', // same
-  'fonts.card.weights': 'Graisses {weights}',
   'fonts.change.advancedGroupResetTitle': 'Rétablir {group} de {family}',
   'fonts.change.advancedResetTitle': 'Rétablir {setting} de {family}',
   'fonts.change.advancedTitle': 'Modifier {setting} de {family}',
@@ -331,7 +325,6 @@ export const messages = {
   'fonts.other.setUp': 'Configurer',
   'fonts.other.showInFiles': 'Afficher {file} dans Fichiers',
   'fonts.other.tailwind': 'Configuration Tailwind',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Des polices chargées en dehors de la configuration des polices d’Astro. Elles sont affichées telles quelles ; Stacki ne les modifie pas.',
   'fonts.problem.configCode': 'Liste de polices définie par du code',
   'fonts.problem.configCodeHelp':
@@ -462,5 +455,4 @@ export const messages = {
   'fonts.weights.variable': 'Variable', // same
   'fonts.weights.withItalic': 'avec italique',
   'fonts.yours': 'Les polices de votre site',
-  'fonts.yoursHelp': 'Polices configurées dans astro.config. Ouvrez-en une pour voir où elle est utilisée.',
 } as const satisfies CatalogOf<MessageKey>;

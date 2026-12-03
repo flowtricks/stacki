@@ -160,6 +160,5 @@ export const messages = {
   'site.setInCodeHelp': 'astro.config がコードでこれを決めています。たどり着いた単純な値は、鉛筆で書かれている場所のまま編集できます。',
   'site.title': 'サイト',
   'site.undo.label': 'サイト設定を変更',
-  'site.writtenOther': '別の書き方',
   'site.writtenOtherHelp': 'この画面にない方法で設定されているため、書かれたまま維持されます。コードとして変更してください。',
 } as const satisfies CatalogOf<MessageKey>;

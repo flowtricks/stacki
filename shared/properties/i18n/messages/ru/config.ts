@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'Открыть «Редиректы»',
   'config.other': 'Другое значение…',
   'config.otherPlaceholder': 'Введите значение',
-  'config.plugins.none': 'Нет',
   'config.rawHelp': 'Параметр Astro {key} типа {type}.',
   'config.readOnly.packages': 'Добавляется и удаляется в «Пакетах».',
   'config.readOnly.project': 'Stacki открывает проект из его собственной папки, поэтому это показано, но не меняется.',

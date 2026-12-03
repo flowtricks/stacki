@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config формирует адрес сайта кодом, поэтому полные адреса показать нельзя.',
   'seo.note.siteMissing': 'Нет адреса сайта',
   'seo.note.siteMissingHelp': 'В astro.config нет настройки site, поэтому карта сайта не создаётся.',
-  'seo.readOnly': 'Только просмотр',
   'seo.readOnlyHelp': 'Ваша роль позволяет смотреть это, но не изменять.',
   'seo.remove': 'Удалить {name}',
   'seo.retry': 'Повторить',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'Добавить правило',
   'seo.robots.rule.allow': 'Разрешить',
   'seo.robots.rule.block': 'Заблокировать',
-  'seo.robots.rule.custom': 'Ввести путь',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'Папка',
   'seo.robots.rule.kind': 'Блокировать или разрешить',
   'seo.robots.rule.path': 'Путь',

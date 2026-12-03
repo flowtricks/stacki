@@ -79,7 +79,6 @@ export const messages = {
   'config.openRedirects': 'リダイレクトを開く',
   'config.other': '別の値…',
   'config.otherPlaceholder': '値を入力',
-  'config.plugins.none': 'なし',
   'config.rawHelp': 'Astro オプション {key}（型: {type}）。',
   'config.readOnly.packages': 'パッケージで追加・削除します。',
   'config.readOnly.project': 'Stacki はプロジェクトを自身のフォルダから開くため、ここでは表示のみで変更しません。',

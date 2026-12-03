@@ -111,7 +111,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config 用代码生成网站地址，因此无法显示完整地址。',
   'seo.note.siteMissing': '没有网站地址',
   'seo.note.siteMissingHelp': 'astro.config 没有 site 设置，因此不会生成站点地图。',
-  'seo.readOnly': '仅查看',
   'seo.readOnlyHelp': '你的角色可以查看此内容，但无法更改。',
   'seo.remove': '移除 {name}',
   'seo.retry': '重试',
@@ -150,8 +149,6 @@ export const messages = {
   'seo.robots.rule.add': '添加规则',
   'seo.robots.rule.allow': '允许',
   'seo.robots.rule.block': '阻止',
-  'seo.robots.rule.custom': '输入路径',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': '文件夹',
   'seo.robots.rule.kind': '阻止或允许',
   'seo.robots.rule.path': '路径',

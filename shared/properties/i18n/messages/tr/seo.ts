@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config site adresini kodla oluşturuyor, bu yüzden tam adresler gösterilemiyor.',
   'seo.note.siteMissing': 'Site adresi yok',
   'seo.note.siteMissingHelp': 'astro.config içinde site ayarı yok, bu yüzden site haritası oluşturulmuyor.',
-  'seo.readOnly': 'Yalnızca görüntüleme',
   'seo.readOnlyHelp': 'Rolünüz bunu görebilir ancak değiştiremez.',
   'seo.remove': '{name} kaldır',
   'seo.retry': 'Yeniden dene',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'Kural ekle',
   'seo.robots.rule.allow': 'İzin ver',
   'seo.robots.rule.block': 'Engelle',
-  'seo.robots.rule.custom': 'Yol yaz',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'Klasör',
   'seo.robots.rule.kind': 'Engelle veya izin ver',
   'seo.robots.rule.path': 'Yol',

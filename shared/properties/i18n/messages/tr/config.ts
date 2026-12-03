@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'Yönlendirmeleri aç',
   'config.other': 'Başka bir değer…',
   'config.otherPlaceholder': 'Bir değer yazın',
-  'config.plugins.none': 'Yok',
   'config.rawHelp': '{type} türünde Astro seçeneği {key}.',
   'config.readOnly.packages': 'Paketler’de eklenir ve kaldırılır.',
   'config.readOnly.project': 'Stacki projeyi kendi klasöründen açar, bu yüzden bu gösterilir, değiştirilmez.',

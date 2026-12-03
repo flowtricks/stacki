@@ -79,7 +79,6 @@ export const messages = {
   'config.openRedirects': 'Ouvrir Redirections',
   'config.other': 'Autre valeur…',
   'config.otherPlaceholder': 'Saisissez une valeur',
-  'config.plugins.none': 'Aucun',
   'config.rawHelp': 'Option Astro {key}, de type {type}.',
   'config.readOnly.packages': 'Ajouté et retiré dans Paquets.',
   'config.readOnly.project': 'Stacki ouvre le projet depuis son propre dossier, donc ceci est affiché, pas modifié.',

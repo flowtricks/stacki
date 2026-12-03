@@ -153,7 +153,6 @@ export const messages = {
     'Dla czcionek zmiennych: zakres każdej osi wysyłanej przez Google, np. rozmiar optyczny (opsz) od 9 do 144. Mniejsze zakresy to mniejsze pliki.',
   'fonts.advanced.variationSettings': 'Ustawienia wariantów',
   'fonts.advanced.variationSettingsHelp': 'Stałe wartości osi czcionki zmiennej, np. grubość 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Ten projekt działa na Astro {version}. Konfiguracja czcionek od niej zależy.',
   'fonts.attention': 'Wymaga uwagi',
   'fonts.back': 'Wstecz',
@@ -176,7 +175,6 @@ export const messages = {
   'fonts.card.copyFailed': 'Nie udało się skopiować {variable}',
   'fonts.card.copyVariable': 'Kopiuj zmienną',
   'fonts.card.italic': 'Kursywa',
-  'fonts.card.more': { one: '{count} więcej', few: '{count} więcej', many: '{count} więcej', other: '{count} więcej' },
   'fonts.card.moreActions': 'Więcej dla {family}',
   'fonts.card.name': 'Nazwa',
   'fonts.card.namesTitle': 'Nazwa i zmienna',
@@ -184,9 +182,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Żaden znacznik <Font> nie wczytuje tej czcionki, więc strony używają czcionki zapasowej. Dodaj znacznik tam, gdzie strony budują head.',
   'fonts.card.noUses': 'Nie znaleziono użyć',
-  'fonts.card.online': 'Pobierana podczas budowania',
-  'fonts.card.onlineHelp':
-    'Komputer budujący witrynę pobiera tę czcionkę za pierwszym razem, więc wtedy potrzebuje połączenia. Witryna udostępnia pliki z własnego adresu.',
   'fonts.card.openFile': 'Otwórz {file}',
   'fonts.card.openLabel': 'Otwórz {family}',
   'fonts.card.plusMore': { one: '+{count} więcej', few: '+{count} więcej', many: '+{count} więcej', other: '+{count} więcej' },
@@ -220,7 +215,6 @@ export const messages = {
     other: 'Używana w {count} miejsca',
   },
   'fonts.card.variable': 'Zmienna',
-  'fonts.card.weights': 'Grubości {weights}',
   'fonts.change.advancedGroupResetTitle': 'Przywróć {group} dla {family}',
   'fonts.change.advancedResetTitle': 'Przywróć {setting} czcionki {family}',
   'fonts.change.advancedTitle': 'Zmień {setting} czcionki {family}',
@@ -344,7 +338,6 @@ export const messages = {
   'fonts.other.setUp': 'Skonfiguruj',
   'fonts.other.showInFiles': 'Pokaż {file} w Plikach',
   'fonts.other.tailwind': 'Konfiguracja Tailwind',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Czcionki wczytywane poza konfiguracją czcionek Astro. Są pokazane takie, jakie są; Stacki ich nie zmienia.',
   'fonts.problem.configCode': 'Lista czcionek ustawiona w kodzie',
   'fonts.problem.configCodeHelp': 'Niektóre czcionki w astro.config są budowane w kodzie, więc Stacki nie może sprawdzić z nimi każdej strony.',
@@ -497,5 +490,4 @@ export const messages = {
   'fonts.weights.variable': 'Zmienna',
   'fonts.weights.withItalic': 'z kursywą',
   'fonts.yours': 'Czcionki Twojej witryny',
-  'fonts.yoursHelp': 'Czcionki ustawione w astro.config. Otwórz jedną, aby zobaczyć, gdzie jest używana.',
 } as const satisfies CatalogOf<MessageKey>;

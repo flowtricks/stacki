@@ -158,7 +158,6 @@ export const messages = {
   'site.setInCodeHelp': 'Your astro.config works this out with code. A plain value it leads to can be edited in place with the pencil.',
   'site.title': 'Site',
   'site.undo.label': 'Change site settings',
-  'site.writtenOther': 'Written another way',
   'site.writtenOtherHelp': 'This is set in a way the screen doesn’t offer, so it’s kept exactly as written. Change it as code.',
 } as const satisfies CatalogOf<`site.${string}`>;
 

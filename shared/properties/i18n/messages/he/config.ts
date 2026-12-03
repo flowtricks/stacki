@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'פתיחת הפניות',
   'config.other': 'ערך אחר…',
   'config.otherPlaceholder': 'הקלידו ערך',
-  'config.plugins.none': 'אין',
   'config.rawHelp': 'אפשרות Astro בשם {key}, מסוג {type}.',
   'config.readOnly.packages': 'נוסף ומוסר בחבילות.',
   'config.readOnly.project': 'Stacki פותח את הפרויקט מהתיקייה שלו עצמו, ולכן זה מוצג ולא משתנה.',

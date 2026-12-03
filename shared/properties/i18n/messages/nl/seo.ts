@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config bouwt het siteadres met code, dus volledige adressen kunnen niet worden getoond.',
   'seo.note.siteMissing': 'Geen siteadres',
   'seo.note.siteMissingHelp': 'astro.config heeft geen site-instelling, dus er wordt geen sitemap gemaakt.',
-  'seo.readOnly': 'Alleen bekijken',
   'seo.readOnlyHelp': 'Je rol mag dit bekijken, maar niet wijzigen.',
   'seo.remove': '{name} verwijderen',
   'seo.retry': 'Opnieuw proberen',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'Regel toevoegen',
   'seo.robots.rule.allow': 'Toestaan',
   'seo.robots.rule.block': 'Blokkeren',
-  'seo.robots.rule.custom': 'Typ een pad',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'Map',
   'seo.robots.rule.kind': 'Blokkeren of toestaan',
   'seo.robots.rule.path': 'Pad',

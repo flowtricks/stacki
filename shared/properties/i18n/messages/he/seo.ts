@@ -111,7 +111,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config בונה את כתובת האתר בקוד, ולכן אי אפשר להציג כתובות מלאות.',
   'seo.note.siteMissing': 'אין כתובת לאתר',
   'seo.note.siteMissingHelp': 'ב־astro.config אין הגדרת site, ולכן לא נבנית מפת אתר.',
-  'seo.readOnly': 'צפייה בלבד',
   'seo.readOnlyHelp': 'התפקיד שלך מאפשר לצפות בזה, אבל לא לשנות.',
   'seo.remove': 'הסרת {name}',
   'seo.retry': 'ניסיון חוזר',
@@ -150,8 +149,6 @@ export const messages = {
   'seo.robots.rule.add': 'הוספת כלל',
   'seo.robots.rule.allow': 'לאפשר',
   'seo.robots.rule.block': 'חסימה',
-  'seo.robots.rule.custom': 'הקלדת נתיב',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'תיקייה',
   'seo.robots.rule.kind': 'חסימה או התרה',
   'seo.robots.rule.path': 'נתיב',

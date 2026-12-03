@@ -167,6 +167,5 @@ export const messages = {
   'site.setInCodeHelp': 'Il tuo astro.config lo calcola con il codice. Un valore semplice a cui porta si può modificare sul posto con la matita.',
   'site.title': 'Sito',
   'site.undo.label': 'Modifica impostazioni del sito',
-  'site.writtenOther': 'Scritto in un altro modo',
   'site.writtenOtherHelp': 'È impostato in un modo che la schermata non offre, quindi resta esattamente com’è scritto. Cambialo come codice.',
 } as const satisfies CatalogOf<MessageKey>;

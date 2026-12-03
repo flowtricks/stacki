@@ -153,7 +153,6 @@ export const messages = {
     'Değişken yazı tipleri için: Google’ın gönderdiği her eksenin aralığı, örneğin 9 ile 144 arası optik boyut (opsz). Daha küçük aralıklar daha küçük dosyalar demektir.',
   'fonts.advanced.variationSettings': 'Varyasyon ayarları',
   'fonts.advanced.variationSettingsHelp': 'Değişken bir yazı tipinin eksenleri için sabit değerler, örneğin 650 kalınlık (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Bu proje Astro {version} kullanıyor. Yazı tipi kurulumu buna bağlıdır.',
   'fonts.attention': 'Dikkat gerekiyor',
   'fonts.back': 'Geri',
@@ -176,7 +175,6 @@ export const messages = {
   'fonts.card.copyFailed': '{variable} kopyalanamadı',
   'fonts.card.copyVariable': 'Değişkeni kopyala',
   'fonts.card.italic': 'İtalik',
-  'fonts.card.more': { one: '{count} tane daha', other: '{count} tane daha' },
   'fonts.card.moreActions': '{family} için daha fazlası',
   'fonts.card.name': 'Ad',
   'fonts.card.namesTitle': 'Ad ve değişken',
@@ -184,9 +182,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Hiçbir <Font> etiketi bu yazı tipini yüklemiyor, bu yüzden sayfalar yedek yazı tipini kullanır. Etiketi sayfalarının head bölümünü oluşturduğu yere ekle.',
   'fonts.card.noUses': 'Kullanım bulunamadı',
-  'fonts.card.online': 'Derleme sırasında indirilir',
-  'fonts.card.onlineHelp':
-    'Sitenizi derleyen bilgisayar bu yazı tipini ilk seferde indirir, bu yüzden o sırada bağlantıya ihtiyacı vardır. Siten dosyaları kendi adresinden sunar.',
   'fonts.card.openFile': '{file} dosyasını aç',
   'fonts.card.openLabel': '{family} yazı tipini aç',
   'fonts.card.plusMore': { one: '+{count} tane daha', other: '+{count} tane daha' },
@@ -205,7 +200,6 @@ export const messages = {
   'fonts.card.usedIn': { one: '{count} yerde kullanılıyor', other: '{count} yerde kullanılıyor' },
   'fonts.card.usedInPlaces': { one: '{count} yerde kullanılıyor', other: '{count} yerde kullanılıyor' },
   'fonts.card.variable': 'Değişken',
-  'fonts.card.weights': 'Kalınlıklar {weights}',
   'fonts.change.advancedGroupResetTitle': '{family} için {group} ayarını sıfırla',
   'fonts.change.advancedResetTitle': '{family} için {setting} ayarını sıfırla',
   'fonts.change.advancedTitle': '{family} için {setting} ayarını değiştir',
@@ -325,7 +319,6 @@ export const messages = {
   'fonts.other.setUp': 'Kur',
   'fonts.other.showInFiles': '{file} dosyasını Dosyalar’da göster',
   'fonts.other.tailwind': 'Tailwind yapılandırması',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Astro’nun yazı tipi kurulumu dışında yüklenen yazı tipleri. Olduğu gibi gösterilir; Stacki bunları değiştirmez.',
   'fonts.problem.configCode': 'Yazı tipi listesi kodla ayarlanmış',
   'fonts.problem.configCodeHelp': 'astro.config içindeki bazı yazı tipleri kodla oluşturuluyor, bu yüzden Stacki her sayfayı bunlara göre denetleyemez.',
@@ -453,5 +446,4 @@ export const messages = {
   'fonts.weights.variable': 'Değişken',
   'fonts.weights.withItalic': 'italik ile',
   'fonts.yours': 'Sitenin yazı tipleri',
-  'fonts.yoursHelp': 'astro.config içinde ayarlanan yazı tipleri. Nerede kullanıldığını görmek için birini aç.',
 } as const satisfies CatalogOf<MessageKey>;

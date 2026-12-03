@@ -155,7 +155,6 @@ export const messages = {
     'Para fuentes variables: el rango de cada eje que envía Google, como el tamaño óptico (opsz) de 9 a 144. Rangos menores significan archivos más pequeños.',
   'fonts.advanced.variationSettings': 'Ajustes de variación',
   'fonts.advanced.variationSettingsHelp': 'Valores fijos para los ejes de una fuente variable, como un grosor de 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Este proyecto usa Astro {version}. La configuración de fuentes depende de ello.',
   'fonts.attention': 'Requiere atención',
   'fonts.back': 'Atrás',
@@ -179,7 +178,6 @@ export const messages = {
   'fonts.card.copyFailed': 'No se pudo copiar {variable}',
   'fonts.card.copyVariable': 'Copiar variable',
   'fonts.card.italic': 'Cursiva',
-  'fonts.card.more': { one: '{count} más', other: '{count} más' },
   'fonts.card.moreActions': 'Más acciones para {family}',
   'fonts.card.name': 'Nombre',
   'fonts.card.namesTitle': 'Nombre y variable',
@@ -187,9 +185,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Ninguna etiqueta <Font> carga esta fuente, así que las páginas usan la fuente de respaldo. Añade la etiqueta donde tus páginas construyen su head.',
   'fonts.card.noUses': 'No se encontraron usos',
-  'fonts.card.online': 'Se descarga al compilar',
-  'fonts.card.onlineHelp':
-    'El equipo que compila tu sitio descarga esta fuente la primera vez, así que necesita conexión en ese momento. Tu sitio sirve los archivos desde su propia dirección.',
   'fonts.card.openFile': 'Abrir {file}',
   'fonts.card.openLabel': 'Abrir {family}',
   'fonts.card.plusMore': { one: '+{count} más', other: '+{count} más' },
@@ -208,7 +203,6 @@ export const messages = {
   'fonts.card.usedIn': { one: 'Se usa en {count} lugar', other: 'Se usa en {count} lugares' },
   'fonts.card.usedInPlaces': { one: 'Se usa en {count} lugar', other: 'Se usa en {count} lugares' },
   'fonts.card.variable': 'Variable', // same
-  'fonts.card.weights': 'Grosores {weights}',
   'fonts.change.advancedGroupResetTitle': 'Restablecer {group} de {family}',
   'fonts.change.advancedResetTitle': 'Restablecer {setting} de {family}',
   'fonts.change.advancedTitle': 'Cambiar {setting} de {family}',
@@ -328,7 +322,6 @@ export const messages = {
   'fonts.other.setUp': 'Configurar',
   'fonts.other.showInFiles': 'Mostrar {file} en Archivos',
   'fonts.other.tailwind': 'Configuración de Tailwind',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Fuentes cargadas fuera de la configuración de fuentes de Astro. Se muestran tal cual; Stacki no las cambia.',
   'fonts.problem.configCode': 'Lista de fuentes definida por código',
   'fonts.problem.configCodeHelp': 'Algunas fuentes de astro.config se crean con código, así que Stacki no puede comprobar todas las páginas con ellas.',
@@ -456,5 +449,4 @@ export const messages = {
   'fonts.weights.variable': 'Variable', // same
   'fonts.weights.withItalic': 'con cursiva',
   'fonts.yours': 'Las fuentes de tu sitio',
-  'fonts.yoursHelp': 'Fuentes configuradas en astro.config. Abre una para ver dónde se usa.',
 } as const satisfies CatalogOf<MessageKey>;

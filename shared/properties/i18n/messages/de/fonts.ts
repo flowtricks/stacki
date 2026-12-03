@@ -154,7 +154,6 @@ export const messages = {
     'Für variable Schriften: der Bereich jeder Achse, die Google sendet, etwa die optische Größe (opsz) von 9 bis 144. Kleinere Bereiche bedeuten kleinere Dateien.',
   'fonts.advanced.variationSettings': 'Variationseinstellungen',
   'fonts.advanced.variationSettingsHelp': 'Feste Werte für die Achsen einer variablen Schrift, etwa eine Strichstärke von 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Dieses Projekt läuft mit Astro {version}. Die Schrifteinrichtung hängt davon ab.',
   'fonts.attention': 'Erfordert Aufmerksamkeit',
   'fonts.back': 'Zurück',
@@ -177,7 +176,6 @@ export const messages = {
   'fonts.card.copyFailed': '{variable} konnte nicht kopiert werden',
   'fonts.card.copyVariable': 'Variable kopieren',
   'fonts.card.italic': 'Kursiv',
-  'fonts.card.more': { one: '{count} weitere', other: '{count} weitere' },
   'fonts.card.moreActions': 'Mehr für {family}',
   'fonts.card.name': 'Name', // same
   'fonts.card.namesTitle': 'Name und Variable',
@@ -185,9 +183,6 @@ export const messages = {
   'fonts.card.noTagHelp':
     'Kein <Font>-Tag lädt diese Schrift, deshalb zeigen Seiten die Ersatzschrift. Füge das Tag dort ein, wo deine Seiten den Head aufbauen.',
   'fonts.card.noUses': 'Keine Verwendung gefunden',
-  'fonts.card.online': 'Beim Build heruntergeladen',
-  'fonts.card.onlineHelp':
-    'Der Computer, der deine Website baut, lädt diese Schrift beim ersten Mal herunter und braucht dann eine Verbindung. Deine Website liefert die Dateien von ihrer eigenen Adresse aus.',
   'fonts.card.openFile': '{file} öffnen',
   'fonts.card.openLabel': '{family} öffnen',
   'fonts.card.plusMore': { one: '+{count} weitere', other: '+{count} weitere' },
@@ -206,7 +201,6 @@ export const messages = {
   'fonts.card.usedIn': { one: 'An {count} Stelle verwendet', other: 'An {count} Stellen verwendet' },
   'fonts.card.usedInPlaces': { one: 'An {count} Stelle verwendet', other: 'An {count} Stellen verwendet' },
   'fonts.card.variable': 'Variabel',
-  'fonts.card.weights': 'Schnitte {weights}',
   'fonts.change.advancedGroupResetTitle': '{group} von {family} zurücksetzen',
   'fonts.change.advancedResetTitle': '{setting} von {family} zurücksetzen',
   'fonts.change.advancedTitle': '{setting} von {family} ändern',
@@ -326,7 +320,6 @@ export const messages = {
   'fonts.other.setUp': 'Einrichten',
   'fonts.other.showInFiles': '{file} in Dateien anzeigen',
   'fonts.other.tailwind': 'Tailwind-Konfiguration',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp':
     'Schriften, die außerhalb der Schrifteinrichtung von Astro geladen werden. Sie werden so angezeigt, wie sie sind; Stacki ändert sie nicht.',
   'fonts.problem.configCode': 'Schriftliste per Code festgelegt',
@@ -455,5 +448,4 @@ export const messages = {
   'fonts.weights.variable': 'Variabel',
   'fonts.weights.withItalic': 'mit Kursiv',
   'fonts.yours': 'Die Schriften deiner Website',
-  'fonts.yoursHelp': 'In astro.config eingerichtete Schriften. Öffne eine, um zu sehen, wo sie verwendet wird.',
 } as const satisfies CatalogOf<MessageKey>;

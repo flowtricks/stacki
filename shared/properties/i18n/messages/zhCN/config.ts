@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': '打开重定向',
   'config.other': '其他值…',
   'config.otherPlaceholder': '输入一个值',
-  'config.plugins.none': '无',
   'config.rawHelp': 'Astro 选项 {key}，类型为 {type}。',
   'config.readOnly.packages': '在“软件包”中添加和移除。',
   'config.readOnly.project': 'Stacki 从项目自己的文件夹打开项目，因此这里只显示，不更改。',

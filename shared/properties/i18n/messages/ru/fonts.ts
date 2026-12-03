@@ -154,7 +154,6 @@ export const messages = {
     'Для вариативных шрифтов: диапазон каждой оси, которую отправляет Google, например оптический размер (opsz) от 9 до 144. Меньше диапазон, меньше файлы.',
   'fonts.advanced.variationSettings': 'Параметры вариаций',
   'fonts.advanced.variationSettingsHelp': 'Фиксированные значения осей вариативного шрифта, например насыщенность 650 (wght).',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'Этот проект использует Astro {version}. Настройка шрифтов зависит от этой версии.',
   'fonts.attention': 'Требует внимания',
   'fonts.back': 'Назад',
@@ -178,16 +177,12 @@ export const messages = {
   'fonts.card.copyFailed': 'Не удалось скопировать {variable}',
   'fonts.card.copyVariable': 'Копировать переменную',
   'fonts.card.italic': 'Курсив',
-  'fonts.card.more': { one: 'ещё {count}', few: 'ещё {count}', many: 'ещё {count}', other: 'ещё {count}' },
   'fonts.card.moreActions': 'Ещё для {family}',
   'fonts.card.name': 'Название',
   'fonts.card.namesTitle': 'Название и переменная',
   'fonts.card.noTag': 'Не подключён ни на одной странице',
   'fonts.card.noTagHelp': 'Ни один тег <Font> не подключает этот шрифт, поэтому страницы используют запасной. Добавьте тег там, где ваши страницы строят head.',
   'fonts.card.noUses': 'Использований не найдено',
-  'fonts.card.online': 'Скачивается при сборке',
-  'fonts.card.onlineHelp':
-    'Компьютер, который собирает ваш сайт, скачивает этот шрифт в первый раз, поэтому ему тогда нужно подключение. Ваш сайт отдаёт файлы со своего адреса.',
   'fonts.card.openFile': 'Открыть {file}',
   'fonts.card.openLabel': 'Открыть {family}',
   'fonts.card.plusMore': { one: 'ещё {count}', few: 'ещё {count}', many: 'ещё {count}', other: 'ещё {count}' },
@@ -221,7 +216,6 @@ export const messages = {
     other: 'Используется в {count} местах',
   },
   'fonts.card.variable': 'Вариативный',
-  'fonts.card.weights': 'Начертания {weights}',
   'fonts.change.advancedGroupResetTitle': 'Сбросить «{group}» у {family}',
   'fonts.change.advancedResetTitle': 'Сбросить {setting} у {family}',
   'fonts.change.advancedTitle': 'Изменить {setting} у {family}',
@@ -345,7 +339,6 @@ export const messages = {
   'fonts.other.setUp': 'Настроить',
   'fonts.other.showInFiles': 'Показать {file} в разделе «Файлы»',
   'fonts.other.tailwind': 'Конфигурация Tailwind',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Шрифты, подключённые вне настройки шрифтов Astro. Они показаны как есть; Stacki их не меняет.',
   'fonts.problem.configCode': 'Список шрифтов задан кодом',
   'fonts.problem.configCodeHelp': 'Некоторые шрифты в astro.config строятся кодом, поэтому Stacki не может проверить по ним каждую страницу.',
@@ -498,5 +491,4 @@ export const messages = {
   'fonts.weights.variable': 'Вариативный',
   'fonts.weights.withItalic': 'с курсивом',
   'fonts.yours': 'Шрифты вашего сайта',
-  'fonts.yoursHelp': 'Шрифты, настроенные в astro.config. Откройте один, чтобы увидеть, где он используется.',
 } as const satisfies CatalogOf<MessageKey>;

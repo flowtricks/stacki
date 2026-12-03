@@ -152,7 +152,6 @@ export const messages = {
     'वेरिएबल फ़ॉन्ट के लिए: Google जो हर एक्सिस भेजता है उसकी रेंज, जैसे ऑप्टिकल साइज़ (opsz) 9 से 144 तक। छोटी रेंज का मतलब छोटी फ़ाइलें।',
   'fonts.advanced.variationSettings': 'वेरिएशन सेटिंग',
   'fonts.advanced.variationSettingsHelp': 'वेरिएबल फ़ॉन्ट के एक्सिस के लिए तय मान, जैसे 650 का वज़न (wght)।',
-  'fonts.astroVersion': 'Astro {version}', // same
   'fonts.astroVersionHelp': 'यह प्रोजेक्ट Astro {version} पर चलता है। फ़ॉन्ट सेटअप इसी पर निर्भर करता है।',
   'fonts.attention': 'ध्यान देना ज़रूरी',
   'fonts.back': 'वापस',
@@ -176,16 +175,12 @@ export const messages = {
   'fonts.card.copyFailed': '{variable} कॉपी नहीं हो सका',
   'fonts.card.copyVariable': 'वेरिएबल कॉपी करें',
   'fonts.card.italic': 'इटैलिक',
-  'fonts.card.more': { one: '{count} और', other: '{count} और' },
   'fonts.card.moreActions': '{family} के लिए और विकल्प',
   'fonts.card.name': 'नाम',
   'fonts.card.namesTitle': 'नाम और वेरिएबल',
   'fonts.card.noTag': 'किसी भी पेज पर लोड नहीं होता',
   'fonts.card.noTagHelp': 'कोई <Font> टैग इस फ़ॉन्ट को लोड नहीं करता, इसलिए पेज बैकअप फ़ॉन्ट दिखाते हैं। टैग वहाँ जोड़ें जहाँ आपके पेज अपना head बनाते हैं।',
   'fonts.card.noUses': 'कोई उपयोग नहीं मिला',
-  'fonts.card.online': 'बिल्ड के समय डाउनलोड होता है',
-  'fonts.card.onlineHelp':
-    'आपकी साइट बनाने वाला कंप्यूटर यह फ़ॉन्ट पहली बार डाउनलोड करता है, इसलिए उस समय उसे कनेक्शन चाहिए। आपकी साइट फ़ाइलें अपने ही पते से देती है।',
   'fonts.card.openFile': '{file} खोलें',
   'fonts.card.openLabel': '{family} खोलें',
   'fonts.card.plusMore': { one: '+{count} और', other: '+{count} और' },
@@ -204,7 +199,6 @@ export const messages = {
   'fonts.card.usedIn': { one: '{count} जगह इस्तेमाल होता है', other: '{count} जगहों पर इस्तेमाल होता है' },
   'fonts.card.usedInPlaces': { one: '{count} जगह इस्तेमाल होता है', other: '{count} जगहों पर इस्तेमाल होता है' },
   'fonts.card.variable': 'वेरिएबल',
-  'fonts.card.weights': 'वज़न {weights}',
   'fonts.change.advancedGroupResetTitle': '{family} का {group} रीसेट करें',
   'fonts.change.advancedResetTitle': '{family} का {setting} रीसेट करें',
   'fonts.change.advancedTitle': '{family} का {setting} बदलें',
@@ -324,7 +318,6 @@ export const messages = {
   'fonts.other.setUp': 'सेट अप करें',
   'fonts.other.showInFiles': '{file} को फ़ाइलें में दिखाएँ',
   'fonts.other.tailwind': 'Tailwind कॉन्फ़िग',
-  'fonts.other.where': '{kind} · {file}', // same
   'fonts.otherHelp': 'Astro के फ़ॉन्ट सेटअप के बाहर लोड होने वाले फ़ॉन्ट। उन्हें जैसा है वैसा दिखाया जाता है; Stacki उन्हें नहीं बदलता।',
   'fonts.problem.configCode': 'फ़ॉन्ट सूची कोड से सेट की गई है',
   'fonts.problem.configCodeHelp': 'astro.config के कुछ फ़ॉन्ट कोड से बनते हैं, इसलिए Stacki हर पेज को उनके सामने जाँच नहीं सकता।',
@@ -452,5 +445,4 @@ export const messages = {
   'fonts.weights.variable': 'वेरिएबल',
   'fonts.weights.withItalic': 'इटैलिक के साथ',
   'fonts.yours': 'आपकी साइट के फ़ॉन्ट',
-  'fonts.yoursHelp': 'astro.config में सेट किए गए फ़ॉन्ट। कहाँ इस्तेमाल हुआ है, यह देखने के लिए कोई एक खोलें।',
 } as const satisfies CatalogOf<MessageKey>;

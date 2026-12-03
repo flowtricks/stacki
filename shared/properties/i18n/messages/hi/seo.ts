@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config साइट का पता कोड से बनाता है, इसलिए पूरे पते नहीं दिखाए जा सकते।',
   'seo.note.siteMissing': 'साइट का पता नहीं है',
   'seo.note.siteMissingHelp': 'astro.config में site सेटिंग नहीं है, इसलिए कोई साइटमैप नहीं बनता।',
-  'seo.readOnly': 'केवल देखें',
   'seo.readOnlyHelp': 'आपकी भूमिका इसे देख सकती है, पर बदल नहीं सकती।',
   'seo.remove': '{name} हटाएँ',
   'seo.retry': 'फिर कोशिश करें',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'नियम जोड़ें',
   'seo.robots.rule.allow': 'अनुमति दें',
   'seo.robots.rule.block': 'अवरुद्ध करें',
-  'seo.robots.rule.custom': 'पाथ टाइप करें',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'फ़ोल्डर',
   'seo.robots.rule.kind': 'अवरुद्ध करें या अनुमति दें',
   'seo.robots.rule.path': 'पाथ',

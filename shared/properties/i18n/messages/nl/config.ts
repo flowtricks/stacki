@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'Omleidingen openen',
   'config.other': 'Een andere waarde…',
   'config.otherPlaceholder': 'Typ een waarde',
-  'config.plugins.none': 'Geen',
   'config.rawHelp': 'Astro-optie {key}, van type {type}.',
   'config.readOnly.packages': 'Toegevoegd en verwijderd in Pakketten.',
   'config.readOnly.project': 'Stacki opent het project vanuit zijn eigen map, dus dit wordt getoond, niet gewijzigd.',

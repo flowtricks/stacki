@@ -177,6 +177,5 @@ export const messages = {
   'site.setInCodeHelp': 'يحسب astro.config هذا بالشيفرة. يمكن تعديل القيمة البسيطة التي يؤدي إليها مباشرة في مكانها بالقلم.',
   'site.title': 'الموقع',
   'site.undo.label': 'تغيير إعدادات الموقع',
-  'site.writtenOther': 'مكتوب بطريقة أخرى',
   'site.writtenOtherHelp': 'هذا محدَّد بطريقة لا تتيحها هذه الشاشة، لذلك يبقى كما كُتب تمامًا. غيّره كشيفرة.',
 } as const satisfies CatalogOf<MessageKey>;

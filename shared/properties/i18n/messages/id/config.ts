@@ -78,7 +78,6 @@ export const messages = {
   'config.openRedirects': 'Buka Pengalihan',
   'config.other': 'Nilai lain…',
   'config.otherPlaceholder': 'Ketik nilai',
-  'config.plugins.none': 'Tidak ada',
   'config.rawHelp': 'Opsi Astro {key}, bertipe {type}.',
   'config.readOnly.packages': 'Ditambah dan dihapus di Paket.',
   'config.readOnly.project': 'Stacki membuka proyek dari folder aslinya, jadi ini ditampilkan, bukan diubah.',

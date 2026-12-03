@@ -156,6 +156,5 @@ export const messages = {
   'site.setInCodeHelp': 'ה-astro.config שלכם מחשב את זה בקוד. ערך פשוט שאליו הוא מוביל אפשר לערוך במקומו בעזרת העיפרון.',
   'site.title': 'אתר',
   'site.undo.label': 'שינוי הגדרות האתר',
-  'site.writtenOther': 'כתוב בדרך אחרת',
   'site.writtenOtherHelp': 'זה נקבע בדרך שהמסך הזה לא מציע, ולכן הוא נשמר בדיוק כפי שנכתב. שנו אותו כקוד.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config menyusun alamat situs dengan kode, jadi alamat lengkap tidak dapat ditampilkan.',
   'seo.note.siteMissing': 'Tidak ada alamat situs',
   'seo.note.siteMissingHelp': 'astro.config tidak memiliki pengaturan site, jadi sitemap tidak dibuat.',
-  'seo.readOnly': 'Hanya lihat',
   'seo.readOnlyHelp': 'Peran Anda dapat melihat ini, tetapi tidak mengubahnya.',
   'seo.remove': 'Hapus {name}',
   'seo.retry': 'Coba lagi',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'Tambah aturan',
   'seo.robots.rule.allow': 'Izinkan',
   'seo.robots.rule.block': 'Blokir',
-  'seo.robots.rule.custom': 'Ketik jalur',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'Folder', // same
   'seo.robots.rule.kind': 'Blokir atau izinkan',
   'seo.robots.rule.path': 'Jalur',

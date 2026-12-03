@@ -80,7 +80,6 @@ export const messages = {
   'config.openRedirects': 'Weiterleitungen öffnen',
   'config.other': 'Anderer Wert …',
   'config.otherPlaceholder': 'Wert eingeben',
-  'config.plugins.none': 'Keine',
   'config.rawHelp': 'Astro-Option {key} vom Typ {type}.',
   'config.readOnly.packages': 'In „Pakete“ hinzugefügt und entfernt.',
   'config.readOnly.project': 'Stacki öffnet das Projekt aus seinem eigenen Ordner, daher wird das hier angezeigt, nicht geändert.',

@@ -161,6 +161,5 @@ export const messages = {
   'site.setInCodeHelp': 'astro.config Anda menentukannya lewat kode. Nilai biasa yang dituju dapat diubah langsung di tempatnya dengan pensil.',
   'site.title': 'Situs',
   'site.undo.label': 'Ubah pengaturan situs',
-  'site.writtenOther': 'Ditulis dengan cara lain',
   'site.writtenOtherHelp': 'Ini diatur dengan cara yang tidak ditawarkan layar ini, jadi dibiarkan persis seperti tertulis. Ubah sebagai kode.',
 } as const satisfies CatalogOf<MessageKey>;

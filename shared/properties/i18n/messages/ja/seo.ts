@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config がコードでサイトのアドレスを組み立てるため、完全なアドレスは表示できません。',
   'seo.note.siteMissing': 'サイトのアドレスがありません',
   'seo.note.siteMissingHelp': 'astro.config に site 設定がないため、サイトマップは生成されません。',
-  'seo.readOnly': '閲覧のみ',
   'seo.readOnlyHelp': 'お使いのロールでは閲覧できますが、変更はできません。',
   'seo.remove': '{name} を削除',
   'seo.retry': '再試行',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'ルールを追加',
   'seo.robots.rule.allow': '許可',
   'seo.robots.rule.block': 'ブロック',
-  'seo.robots.rule.custom': 'パスを入力',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'フォルダー',
   'seo.robots.rule.kind': 'ブロックか許可',
   'seo.robots.rule.path': 'パス',

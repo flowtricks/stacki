@@ -113,7 +113,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'astro.config construit l’adresse du site avec du code, les adresses complètes ne peuvent donc pas être affichées.',
   'seo.note.siteMissing': 'Aucune adresse de site',
   'seo.note.siteMissingHelp': 'astro.config n’a pas de réglage site, aucun sitemap n’est donc généré.',
-  'seo.readOnly': 'Lecture seule',
   'seo.readOnlyHelp': 'Votre rôle permet de consulter ceci, pas de le modifier.',
   'seo.remove': 'Supprimer {name}',
   'seo.retry': 'Réessayer',
@@ -152,8 +151,6 @@ export const messages = {
   'seo.robots.rule.add': 'Ajouter une règle',
   'seo.robots.rule.allow': 'Autoriser',
   'seo.robots.rule.block': 'Bloquer',
-  'seo.robots.rule.custom': 'Saisir un chemin',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'Dossier',
   'seo.robots.rule.kind': 'Bloquer ou autoriser',
   'seo.robots.rule.path': 'Chemin',

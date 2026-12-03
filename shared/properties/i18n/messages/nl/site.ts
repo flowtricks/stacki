@@ -164,6 +164,5 @@ export const messages = {
   'site.setInCodeHelp': 'Je astro.config bepaalt dit met code. Een gewone waarde waar het naartoe leidt, kun je met het potlood ter plekke bewerken.',
   'site.title': 'Site', // same
   'site.undo.label': 'Site-instellingen wijzigen',
-  'site.writtenOther': 'Op een andere manier geschreven',
   'site.writtenOtherHelp': 'Dit is ingesteld op een manier die het scherm niet biedt, dus het blijft precies zoals geschreven. Wijzig het als code.',
 } as const satisfies CatalogOf<MessageKey>;

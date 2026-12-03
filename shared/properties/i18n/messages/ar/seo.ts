@@ -111,7 +111,6 @@ export const messages = {
   'seo.note.siteComputedHelp': 'يبني astro.config عنوان الموقع بالشيفرة، لذا لا يمكن عرض العناوين الكاملة.',
   'seo.note.siteMissing': 'لا يوجد عنوان للموقع',
   'seo.note.siteMissingHelp': 'لا يحتوي astro.config على إعداد site، لذا لا تُنشأ خريطة للموقع.',
-  'seo.readOnly': 'للعرض فقط',
   'seo.readOnlyHelp': 'يمكن لدورك عرض هذا دون تغييره.',
   'seo.remove': 'إزالة {name}',
   'seo.retry': 'إعادة المحاولة',
@@ -150,8 +149,6 @@ export const messages = {
   'seo.robots.rule.add': 'إضافة قاعدة',
   'seo.robots.rule.allow': 'سماح',
   'seo.robots.rule.block': 'حظر',
-  'seo.robots.rule.custom': 'كتابة مسار',
-  'seo.robots.rule.customPlaceholder': '/private/', // same
   'seo.robots.rule.folder': 'المجلد',
   'seo.robots.rule.kind': 'حظر أو سماح',
   'seo.robots.rule.path': 'المسار',
