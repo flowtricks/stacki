@@ -559,12 +559,17 @@ function sharedReferences(syntax: ts.SourceFile): readonly SharedReference[] {
     ? [declaration.type]
     : (declaration.heritageClauses ?? []).flatMap((clause) => [...clause.types]);
   const references: SharedReference[] = [];
-  for (let index = 0; index < parts.length && index < PROPERTY_LIMITS.fieldsMax; index += 1) {
+  // A walk down the declaration's own syntax, each part inside its parent's span: it ends within its nodes.
+  for (let index = 0; index < parts.length; index += 1) {
     const part = parts[index];
     assert(part !== undefined, 'A Props part exists');
     if (ts.isIntersectionTypeNode(part)) {
-      parts.push(...part.types);
+      for (const type of part.types) {
+        assert(type.end <= part.end, 'An intersection part lies inside its intersection');
+        parts.push(type);
+      }
     } else if (ts.isParenthesizedTypeNode(part)) {
+      assert(part.type.end <= part.end, 'A parenthesized part lies inside its parentheses');
       parts.push(part.type);
     } else {
       const name = referenceName(part);

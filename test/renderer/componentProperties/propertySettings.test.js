@@ -127,7 +127,8 @@ test('setting tags: the tooltip and each tag read and write apart', () => {
   assert.equal(withoutLegacyTags(legacy), 'Starts open.');
   assert.equal(withoutLegacyTags(description), description);
   assert.deepEqual(legacyTagsOf(description), []);
-  assert.throws(() => tooltipOf('x'.repeat(40000)), /description is bounded/);
+  // Rule 11: a description of any length reads; only the platform's string ceiling bounds it.
+  assert.equal(tooltipOf('x'.repeat(40000)).length, 40000);
 });
 
 test('kinds: each kind reads from and writes its native type', () => {

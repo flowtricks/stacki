@@ -1,21 +1,29 @@
 // Source text is the revision token: edits cannot overwrite a newer disk revision.
 import { assert } from '../core/assert';
 import { boolean, count, list, object, optional, text } from '../core/boundary';
-import { LIMITS } from '../core/limits';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { toRecord } from '../core/record';
 import { parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 import type { Result } from '../core/result';
 import { parseRefusal, type PropertyError } from './propertyErrors';
 import { parseVariantDefaults, parseVariantGroups, parseVariantRuleEdit, type VariantDefault, type VariantGroup, type VariantRuleEdit } from './variantRules';
 
+/**
+ * A component's props, its source, the text of a type or default, a prop's name, the files that place it and the
+ * text read across them are all user content (AGENTS.md rule 11): a component may declare any number of props of any
+ * length, and a project may hold any number of pages. So each bound here is the platform's own ceiling
+ * (PLATFORM_LIMITS), the most a JavaScript string or array can hold, never a size chosen for the panel. Loops over
+ * these are bounded by the input they walk, not by these numbers.
+ */
 export const PROPERTY_LIMITS = {
-  fieldsMax: LIMITS.propSchemaFieldsMax,
-  sourceCharsMax: 2 * 1024 * 1024,
-  textCharsMax: 32768,
-  nameCharsMax: 128,
-  filesMax: 10000,
-  totalCharsMax: 32 * 1024 * 1024,
-} as const;
+  fieldsMax: PLATFORM_LIMITS.arrayLengthMax,
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  textCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  filesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Characters read across a project's files together: a sum of strings, held to the largest exact integer. */
+  totalCharsMax: PLATFORM_LIMITS.safeIntegerMax,
+} as const satisfies Record<string, number>;
 
 export interface ComponentProperty {
   readonly name: string;

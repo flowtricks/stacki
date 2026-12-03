@@ -6,7 +6,8 @@
 // the panel; their bounds now come from the parsed source itself.
 // Method: a component whose frontmatter holds over 200,000 syntax nodes goes
 // through reading, editing and finding reads, which must return the right
-// result without throwing. The template walks take their bound from the node
+// result without throwing; one past the old 2 MiB source cap plans a prop's
+// removal across a temporary project. The template walks take their bound from the node
 // count of the tree they were given: a tree shaped as the Astro compiler
 // hands it over, of over 300,000 nodes, is counted and queued through the
 // same helpers. A real page goes through the rename, option rename and
@@ -20,6 +21,9 @@
 // 64x). The UTF-8 to UTF-16 position conversion and the line lookup the walks
 // share are checked against Buffer's decoding and a newline scan.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 import type { Node } from '@astrojs/compiler/types';
@@ -34,6 +38,7 @@ import {
 } from '#dist/electron/properties/astroCompilerTemplate.js';
 import { editPropertyDefinition, readComponentProperties } from '#dist/electron/properties/propertyDefinitions.js';
 import { propertyReadLines } from '#dist/electron/properties/propertyReads.js';
+import { planPropertyRemoval } from '#dist/electron/properties/propertyRemoval.js';
 import { renameComponentOptionValues, renameComponentReferences } from '#dist/electron/properties/propertyRename.js';
 import { instancesPassing } from '#dist/electron/properties/variantInstances.js';
 import { timeGrowth } from '../../helpers/scaleFixtures.ts';
@@ -168,6 +173,28 @@ test('a component past the old cap finds every read of a prop, on the lines it i
   const lines = value(propertyReadLines(LARGE_COMPONENT, { local: 'title', name: 'title', holders: new Set<string>() }));
   // One read per template row: the rows start after the eight lines of frontmatter.
   assert.deepEqual(lines, [...Array.from({ length: READS }, (_, index) => 9 + index)]);
+});
+
+test('removing a prop from a component past the old 2 MiB source cap plans every instance', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-large-component-'));
+  try {
+    const source = component(2 * ITEMS);
+    assert.ok(source.length > 2 * 1024 * 1024, `the component is ${source.length} characters`);
+    const file = path.join(root, 'src', 'components', 'Card.astro');
+    const pageFile = path.join(root, 'src', 'pages', 'index.astro');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.mkdirSync(path.dirname(pageFile), { recursive: true });
+    fs.writeFileSync(file, source);
+    fs.writeFileSync(pageFile, page(PAGE_INSTANCES));
+    const plan = value(planPropertyRemoval({ projectPath: root, file, source }, 'tone'));
+    const cards = PAGE_INSTANCES - PAGE_INSTANCES / 100;
+    assert.deepEqual(plan.preview.usages, [{ path: 'src/pages/index.astro', count: cards }]);
+    const pageChange = plan.changes.find((change) => change.file.endsWith('index.astro'));
+    assert.equal(count(pageChange?.after ?? '', ' tone='), 0, 'every instance drops the prop');
+    assert.equal(count(pageChange?.after ?? '', '<Card title='), cards, 'every instance stays');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('a page renames a prop and an option on every instance, and lists them', () => {

@@ -48,6 +48,7 @@ function failNthReplace(failAt, message, run, before = () => {}) {
   }
 }
 const { parseComponentProperties, parsePropertyChange, parsePropertiesResult, PROPERTY_LIMITS } = require('#dist/shared/properties/propertyEditing.js');
+const { PLATFORM_LIMITS } = require('#dist/shared/core/limits.js');
 
 // Null as a boundary receives it, parsed from JSON: inputs may hold it; our values never do.
 const jsonNull = JSON.parse('null');
@@ -479,17 +480,17 @@ test('source tracing terminates cycles and avoids inventing generic or imported 
   }
 });
 
-test('source metadata rejects malformed and oversized inputs at the contract boundary', () => {
+test('source metadata rejects malformed inputs at the contract boundary, and admits any size', () => {
   const data = readComponentProperties(source);
   const origin = data.properties[0].origin;
+  // Rule 11: a component may have any number of declarations, on any line; only the platform bounds them.
+  const many = { declarations: Array(2_000).fill({ ...origin.declarations[0], line: 5_000_000 }) };
+  assert.equal(parseComponentProperties({ ...data, properties: [{ ...data.properties[0], origin: many }] }).properties[0].origin.declarations.length, 2_000);
   for (const invalid of [
     jsonNull,
     {},
     { declarations: {} },
-    {
-      declarations: Array(PROPERTY_LIMITS.fieldsMax + 1).fill(origin.declarations[0]),
-    },
-    ...[0, -1, 1.5, '2', PROPERTY_LIMITS.sourceCharsMax + 1].map((line) => ({
+    ...[0, -1, 1.5, '2'].map((line) => ({
       declarations: [{ label: 'Props.title', expression: 'string', line }],
     })),
     { declarations: [{ label: '', expression: 'string', line: 1 }] },
@@ -759,7 +760,9 @@ test('property permissions and conditions are validated at the boundary', () => 
   ]) {
     assert.throws(() => parseComponentProperties({ ...data, properties: [{ ...field, editing }] }));
   }
-  for (const conditions of ['bad', [42], Array(PROPERTY_LIMITS.fieldsMax + 1).fill('rule'), ['x'.repeat(PROPERTY_LIMITS.textCharsMax + 1)]]) {
+  const conditions = [...Array(2_000).fill('rule'), 'x'.repeat(100_000)];
+  assert.equal(parseComponentProperties({ ...data, properties: [{ ...field, conditions }] }).properties[0].conditions.length, 2_001);
+  for (const conditions of ['bad', [42]]) {
     assert.throws(() =>
       parseComponentProperties({
         ...data,
@@ -796,35 +799,23 @@ test('contracts reject malformed payloads and enforce resource bounds', () => {
     { kind: 'options', name: 'variant', type: 42 },
     { kind: 'remove', name: 'bad name' },
     {
-      kind: 'source',
-      frontmatter: 'x'.repeat(PROPERTY_LIMITS.sourceCharsMax + 1),
-    },
-    {
       kind: 'save',
       originalName: '',
       property: { ...property, required: 'yes' },
     },
-    {
-      kind: 'save',
-      originalName: '',
-      property: { ...property, type: 'x'.repeat(32769) },
-    },
     { ...save(), optionRenames: [{ from: '', to: "'filled'" }] },
     { ...save(), optionRenames: [{ from: "'solid'", to: "'solid'" }] },
-    {
-      ...save(),
-      optionRenames: Array(PROPERTY_LIMITS.fieldsMax + 1).fill({
-        from: '1',
-        to: '2',
-      }),
-    },
-    {
-      kind: 'order',
-      names: Array(PROPERTY_LIMITS.fieldsMax + 1).fill('title'),
-    },
   ]) {
     assert.throws(() => parsePropertyChange(input));
   }
+  // Rule 11: a frontmatter, a type, and lists of renames and names of any size pass; only the platform bounds them.
+  const frontmatter = 'x'.repeat(3 * 1024 * 1024);
+  assert.equal(parsePropertyChange({ kind: 'source', frontmatter }).frontmatter.length, frontmatter.length);
+  assert.equal(parsePropertyChange({ kind: 'save', originalName: '', property: { ...property, type: 'x'.repeat(40_000) } }).property.type.length, 40_000);
+  assert.equal(parsePropertyChange({ ...save(), optionRenames: Array(2_000).fill({ from: '1', to: '2' }) }).optionRenames.length, 2_000);
+  assert.equal(parsePropertyChange({ kind: 'order', names: Array(2_000).fill('title') }).names.length, 2_000);
+  assert.equal(PROPERTY_LIMITS.sourceCharsMax, PLATFORM_LIMITS.stringUnitsMax, 'the source bound is the platform string ceiling');
+  assert.equal(PROPERTY_LIMITS.fieldsMax, PLATFORM_LIMITS.arrayLengthMax, 'the field bound is the platform array ceiling');
   assert.throws(() => parsePropertiesResult({ ok: 'yes' }, parseComponentProperties));
   assert.throws(() => applySourceEdits('abc', [{ start: 1, end: 4, text: '' }]), /never overlap/);
   project(({ root }) =>
