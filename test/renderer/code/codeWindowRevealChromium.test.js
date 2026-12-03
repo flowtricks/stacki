@@ -19,6 +19,10 @@
 // no-preference with Chromium's own switch and checks the pin held before the first reveal; the reduced-motion pass
 // then turns it on for the page alone.
 //
+// The band lives about 1.6 s, shorter than six steady polls on a loaded runner, so the page records each band the
+// moment it appears (a MutationObserver: its kind, lines and first fill) and the probe checks that record; whether
+// the band is gone again is read live. The first reveal is polled 400 ms apart to hold this on any machine.
+//
 // Run it with `node test/renderer/code/codeWindowRevealChromium.test.js`.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -58,11 +62,49 @@ function Shell() {
     revealSerial: state.serial,
   });
 }
+// The band lives about 1.6 s by design, so it is recorded the moment it appears (its kind, the lines it is on, its
+// fill before any fading), not polled for: a slow runner's polls must not decide whether a short-lived band was seen.
+// Every go and step starts a new record, and only a band that appears after it counts, never one still fading from
+// the place before.
+const BAND = /\\bcm-reveal-(flash|still)\\b/;
+let seen;
+const forget = () => { seen = undefined; };
+const bandsNow = () => [...document.querySelectorAll('.code-window .cm-reveal-flash, .code-window .cm-reveal-still')];
+const freshBands = (mutations) => {
+  const fresh = new Set();
+  for (const mutation of mutations) {
+    if (mutation.type === 'attributes') {
+      if (BAND.test(mutation.target.className) && !BAND.test(mutation.oldValue || '')) { fresh.add(mutation.target); }
+      continue;
+    }
+    for (const node of mutation.addedNodes) {
+      if (node.nodeType !== 1) { continue; }
+      for (const element of [node, ...node.querySelectorAll('.cm-reveal-flash, .cm-reveal-still')]) {
+        if (BAND.test(element.className)) { fresh.add(element); }
+      }
+    }
+  }
+  return bandsNow().filter((element) => fresh.has(element));
+};
+const recordBands = (mutations) => {
+  if (seen !== undefined) { return; }
+  const banded = freshBands(mutations);
+  if (banded.length === 0) { return; }
+  const view = EditorView.findFromDOM(document.querySelector('.code-window .cm-editor'));
+  seen = {
+    kinds: banded.map((element) => element.className.includes('cm-reveal-flash') ? 'fade' : 'still'),
+    lines: banded.map((element) => view.state.doc.lineAt(view.posAtDOM(element)).number),
+    fill: getComputedStyle(banded[0]).backgroundColor,
+  };
+};
+let observer;
 window.mount = () => {
   window.root = createRoot(document.getElementById('root'));
   window.root.render(React.createElement(Shell));
+  observer = new MutationObserver(recordBands);
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
 };
-window.go = (file, at) => { serial += 1; set({ file, at, serial }); return serial; };
+window.go = (file, at) => { forget(); serial += 1; set({ file, at, serial }); return serial; };
 window.reduceMotion = () => {
   const original = window.matchMedia.bind(window);
   window.matchMedia = (query) => query === '(prefers-reduced-motion: reduce)' ? { ...original(query), matches: true } : original(query);
@@ -77,9 +119,8 @@ window.read = () => {
   const block = view.lineBlockAt(line.from);
   // Where the line's middle is in the scroller, 0 at its top edge and 1 at its bottom.
   const middle = (view.documentTop + block.top + block.height / 2 - scroller.top) / scroller.height;
-  const banded = [...editor.querySelectorAll('.cm-reveal-flash, .cm-reveal-still')];
-  const lineDom = view.domAtPos(line.from).node;
-  const lineElement = (lineDom.nodeType === 1 ? lineDom : lineDom.parentElement).closest('.cm-line');
+  recordBands(observer.takeRecords());
+  const lines = seen === undefined ? [] : seen.lines;
   return {
     shown: true,
     title: document.querySelector('.code-window-title')?.textContent,
@@ -88,15 +129,16 @@ window.read = () => {
     empty: view.state.selection.main.empty,
     middle,
     focused: view.contentDOM.contains(document.activeElement),
-    bands: banded.map((element) => element.className.includes('cm-reveal-flash') ? 'fade' : 'still'),
-    bandOnLine: banded.length === 1 && banded[0] === lineElement,
-    bandFirst: banded[0] === lineElement,
-    bandFill: banded[0] === undefined ? undefined : getComputedStyle(banded[0]).backgroundColor,
+    bands: seen === undefined ? [] : seen.kinds,
+    bandOnLine: lines.length === 1 && lines[0] === line.number,
+    bandFirst: lines[0] === line.number,
+    bandFill: seen === undefined ? undefined : seen.fill,
+    live: bandsNow().length,
     position: document.querySelector('.code-window-spots-position')?.textContent,
     stepper: !!document.querySelector('[data-code-spots]'),
   };
 };
-window.step = (direction) => { document.querySelector('[data-code-spots] [data-step="' + direction + '"]').click(); };
+window.step = (direction) => { forget(); document.querySelector('[data-code-spots] [data-step="' + direction + '"]').click(); };
 `;
 
 const HOST =
@@ -136,8 +178,16 @@ app.whenReady().then(async () => {
     const motion = 'src/components/global/Motion.astro';
     const spots = [{ line: 120, column: 19 }, { line: 150, column: 3 }, { line: 180, column: 6 }];
     await host('window.go(' + JSON.stringify(motion) + ', ' + JSON.stringify({ line: 120, column: 19, spots }) + ')');
-    output.steps.opened = await settled('the window open at line 120', (state) => state.shown && state.line === 120 && state.bands.length === 1);
-    output.steps.faded = await waitFor({ what: 'the band taken away', read: () => host('window.read()'), until: (state) => state.bands.length === 0 });
+    // Polled as a loaded CI runner polls: six steady polls 400 ms apart outlast the band's 1.6 s, so a probe that only
+    // saw a band it polled (macOS CI, run 47029225106) fails here on any machine.
+    output.steps.opened = await waitForSteady({
+      what: 'the window open at line 120',
+      read: () => host('window.read()'),
+      until: (state) => state.shown && state.line === 120 && state.bands.length === 1,
+      pollIntervalMs: 400,
+      pollCountMax: 60,
+    });
+    output.steps.faded = await waitFor({ what: 'the band taken away', read: () => host('window.read()'), until: (state) => state.live === 0 });
     await host('window.step("next")');
     output.steps.next = await settled('stepped to line 150', (state) => state.line === 150 && state.bands.length === 1);
     await host('window.step("previous")');
@@ -155,7 +205,7 @@ app.whenReady().then(async () => {
     await host('window.reduceMotion()');
     await host('window.go(' + JSON.stringify(motion) + ', ' + JSON.stringify({ line: 150, column: 3 }) + ')');
     output.steps.still = await settled('a still band with reduced motion', (state) => state.title === ${JSON.stringify('src/components/global/Motion.astro')} && state.line === 150 && state.bands.length === 1);
-    output.steps.stillGone = await waitFor({ what: 'the still band taken away', read: () => host('window.read()'), until: (state) => state.bands.length === 0 });
+    output.steps.stillGone = await waitFor({ what: 'the still band taken away', read: () => host('window.read()'), until: (state) => state.live === 0 });
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
@@ -189,7 +239,7 @@ function check(output) {
   expect('opened: the band fades', opened.bands[0] === 'fade', opened.bands);
   expect('opened: the band is a clear fill', !TRANSPARENT.has(opened.bandFill), opened.bandFill);
   expect('opened: "1 of 3" with previous and next', opened.stepper === true && opened.position === '1 of 3', opened.position);
-  expect('the band is taken away after it fades', faded.bands.length === 0);
+  expect('the band is taken away after it fades', faded.live === 0);
   centred('next', next);
   expect('next: the second place, its column', next.line === 150 && next.column === 3 && next.position === '2 of 3', next);
   centred('wrapped', wrapped);
@@ -204,7 +254,7 @@ function check(output) {
   centred('reduced motion', still);
   expect('reduced motion: the band is still, not fading', still.bands[0] === 'still', still.bands);
   expect('reduced motion: the still band is a clear fill', !TRANSPARENT.has(still.bandFill), still.bandFill);
-  expect('reduced motion: the band is taken away too', stillGone.bands.length === 0);
+  expect('reduced motion: the band is taken away too', stillGone.live === 0);
   return failures;
 }
 
