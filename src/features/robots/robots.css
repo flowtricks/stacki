@@ -2,91 +2,233 @@
 .robots-editor {
   container: robots-editor / inline-size;
 }
-/* Two classes: the app's own dropdown trigger rule sets a full width. The value is sized to its words and never
-   cut short; the row's name gives way instead (robots-row-name). */
-.robots-editor .dd-trigger.robots-access {
-  flex: 0 0 auto;
-  width: max-content;
-  min-width: 96px;
+/* "Who can visit" (CrawlerAccess.tsx): one list on the panel, no card per row and no box inside a row but the row's
+   own menu. Every row is the same grid of slots and the same height, so icons, names and menus line up down the list:
+   [chevron] [icon] [name + ?] ... [menu]. Rows differ only by indent (one step per level) and weight. */
+.robots-editor {
+  --robots-row-height: 32px;
+  --robots-indent-step: 12px;
+  /* One width for every row's menu, so their right edges and their values line up. "Partly blocked" with the link
+     mark and the chevron fits; a narrower panel drops the link mark into the tip and the width with it. */
+  --robots-menu-width: 140px;
+  --robots-row-gap: 6px;
 }
-.robots-editor .dd-trigger.robots-access .dd-label {
-  overflow: visible;
-  text-overflow: clip;
-}
-.robots-editor .dd-trigger.robots-access-blocked {
-  background: color-mix(in srgb, var(--red) 18%, transparent);
-}
-/* Inheritance (CrawlerAccess.tsx): a row that follows the rule above shows its answer quietly, a link mark before
-   it and no fill; a row with its own rule shows its answer in the text colour on a soft fill, so the exceptions are
-   what the eye finds. Fills, never borders. */
-.robots-editor .dd-trigger.robots-access-inherit {
-  background: transparent;
-}
-.robots-editor .dd-trigger.robots-access-inherit:hover:not(:disabled),
-.robots-editor .dd-trigger.robots-access-inherit[aria-expanded='true'] {
-  background: var(--bg-hover);
-}
-.robots-editor .dd-trigger.robots-access-inherit .dd-icon {
-  color: var(--text-faint);
-}
-.robots-editor .dd-trigger.robots-access-own .dd-label {
-  color: var(--text);
-}
-.robots-override {
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-.robots-cell {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
+.robots-visitors {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
-.robots-cell-tip {
-  display: inline-flex;
-}
-/* The reset shows where it can be used: on the row under the pointer or with focus inside, always on touch. */
-.robots-reset {
-  opacity: 0;
-}
-.robots-choice-row:hover .robots-reset,
-.robots-choice-row:focus-within .robots-reset {
-  opacity: 1;
-}
-.robots-value-inherit {
-  display: inline-flex;
+.robots-row {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  color: var(--text-faint);
-}
-/* A group's header opens and closes it as a whole: a pointer over it, a fill on hover and on keyboard focus. */
-.robots-group-toggle {
+  gap: var(--robots-row-gap);
+  height: var(--robots-row-height);
+  min-width: 0;
+  padding-inline: 4px;
   border-radius: var(--radius);
+  cursor: default;
+}
+.robots-row[data-robots-level='2'] {
+  padding-inline-start: calc(4px + var(--robots-indent-step));
+}
+.robots-row[data-robots-level='3'] {
+  padding-inline-start: calc(4px + 2 * var(--robots-indent-step));
+}
+.robots-row[data-robots-toggle] {
   cursor: pointer;
 }
-.robots-group-toggle:hover,
-.robots-group-toggle:focus-visible {
+/* One fill for the whole row under the pointer; the menu keeps its own and is never boxed a second time. */
+.robots-row:hover {
   background: var(--bg-hover);
-  outline: none;
 }
-.robots-group-toggle.robots-override:hover,
-.robots-group-toggle.robots-override:focus-visible {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+/* The standard focus ring, drawn inside the row so the list's edge and the panel's padding never clip it. */
+.robots-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .robots-chevron {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 0 14px;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  color: var(--text-faint);
-  transition: transform 120ms ease;
+  width: 14px;
+  height: 14px;
+  color: var(--text-dim);
+  transition: transform 160ms ease;
 }
 .robots-chevron-open {
   transform: rotate(90deg);
 }
 [dir='rtl'] .robots-chevron-open {
   transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .robots-chevron {
+    transition: none;
+  }
+}
+.robots-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.robots-name-text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.robots-name-tip {
+  display: contents;
+}
+.robots-help {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.robots-strong {
+  font-weight: 600;
+}
+.robots-kind-icon {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-dim);
+}
+.robots-row .brand-logo {
+  flex: 0 0 20px;
+}
+/* The value's place: one fixed width at the row's end, whatever the answer. */
+.robots-cell {
+  display: inline-flex;
+  flex: 0 0 var(--robots-menu-width);
+  align-items: center;
+  width: var(--robots-menu-width);
+  min-width: 0;
+}
+.robots-cell-tip {
+  display: contents;
+}
+/* Tighter than the app's default trigger (8px gaps), so "Some paths blocked" and its link mark fit the one width. */
+.robots-editor .dd-trigger.robots-access {
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+}
+/* Its own answer: the menu's own fill and the text colour. */
+.robots-editor .dd-trigger.robots-access-own .dd-label {
+  color: var(--text);
+}
+.robots-editor .dd-trigger.robots-access-blocked {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+}
+.robots-editor .dd-trigger.robots-access-blocked:hover {
+  background: color-mix(in srgb, var(--red) 24%, transparent);
+}
+/* Following the rule above: no fill of its own, so the row's hover is the only box; the answer and its link mark in
+   --text-dim, which clears WCAG AA on the panel and on a hovered row (robotsContrast.test.js). */
+.robots-editor .dd-trigger.robots-access-inherit,
+.robots-editor .dd-trigger.robots-access-inherit:hover:not(:disabled),
+.robots-editor .dd-trigger.robots-access-inherit[aria-expanded='true'] {
+  background: transparent;
+}
+.robots-editor .dd-trigger.robots-access-inherit .dd-label,
+.robots-editor .dd-trigger.robots-access-inherit .dd-icon,
+.robots-editor .dd-trigger.robots-access-inherit .dd-chevron {
+  color: var(--text-dim);
+}
+.robots-editor .dd-trigger.robots-access-inherit:hover .dd-label {
+  color: var(--text);
+}
+.robots-editor .dd-trigger.robots-access .dd-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+/* A value read only: plain words where a menu would be, in the menu's place and padding. */
+.robots-cell .robots-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  width: 100%;
+  padding-inline: 9px;
+}
+.robots-value-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.robots-link-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+/* "Other crawlers": a quiet caption at the second level, not a row. */
+.robots-caption {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding-inline-start: calc(4px + var(--robots-indent-step) + 22px);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.robots-add-other {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.robots-add-other .seo-add {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.robots-presets {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.robots-presets .prop-tip-icon {
+  margin-inline-start: 0;
+}
+.robots-editor .dd-trigger.robots-presets-menu {
+  width: auto;
+  min-width: 0;
+  padding-block: 3px;
+  font-size: 11.5px;
+}
+/* The summary at the top: one sentence, no fill; tinted as a warning when search engines are shut out. */
+.robots-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.robots-summary .prop-tip-icon {
+  margin-inline-start: 0;
+}
+.robots-summary-text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.robots-summary-warn {
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+}
+.robots-warn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--orange);
 }
 /* A path rule's words, its exact line and how many pages it matches, under the rule. */
 .robots-rule-block {
@@ -192,30 +334,46 @@
 .robots-value-blocked {
   color: var(--red);
 }
-.robots-row-name {
-  flex: 1 1 auto;
-}
-.robots-name-tip {
-  display: inline-flex;
+/* "Pages and folders" (RobotsRules.tsx): a quiet block per group of the file, no card. Its head names the crawlers
+   with Add and Remove at the end; each rule is one line, its exact robots.txt line and matches under it. */
+.robots-rule-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
-.robots-strong {
-  font-weight: 600;
+.robots-rule-group + .robots-rule-group {
+  margin-block-start: 6px;
 }
-.robots-kind-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
+.robots-rule-head {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  color: var(--text-dim);
+  gap: 2px;
+  height: 28px;
+  min-width: 0;
 }
-.robots-single {
-  padding-inline-start: 30px;
-}
-.robots-group-head {
+.robots-rule-names {
+  flex: 1 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.robots-head-tip,
+.robots-kind-tip,
+.robots-warn-tip,
+.robots-rule-code-tip {
+  display: contents;
+}
+.robots-rule-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 .robots-rule {
   display: flex;
@@ -225,6 +383,11 @@
 }
 .robots-rule-read {
   min-height: 26px;
+}
+.robots-kind-value {
+  flex: 0 0 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .robots-path {
   overflow: hidden;
@@ -243,47 +406,69 @@
   font-family: var(--mono);
   font-size: 11px;
 }
-.robots-editor .dd-trigger.robots-add-rule {
-  width: 100%;
+.robots-rule-meta .robots-matches-tip {
+  display: contents;
 }
+.robots-rule-meta {
+  flex-wrap: nowrap;
+}
+.robots-matches {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+/* The Sitemap section's way to the Sitemap screen: a quiet link in the head, not a filled button. */
+.robots-sitemap-open {
+  padding: 2px 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.robots-sitemap-open:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.robots-preview-button {
+  align-self: flex-start;
+}
+.robots-sitemap-read {
+  min-width: 0;
+}
+.robots-add-dialog,
+.robots-preview-dialog {
+  width: min(480px, calc(100vw - 32px));
+}
+.robots-add-dialog .robots-add {
+  padding: 0;
+  background: transparent;
+}
+.robots-preview-body {
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.robots-preview-body .code-block {
+  margin: 0;
+}
+/* A narrow panel keeps every row on one line: the menus give up the link mark (its meaning stays in the tip) and
+   narrow, and names ellipsize. Nothing wraps to a second line. */
+@container robots-editor (max-width: 340px) {
+  .robots-editor > * {
+    --robots-menu-width: 120px;
+    --robots-indent-step: 8px;
+    --robots-row-gap: 4px;
+  }
+  .robots-editor .dd-trigger.robots-access-inherit .dd-icon,
+  .robots-cell .robots-link-mark {
+    display: none;
+  }
+}
+/* A finger needs a taller row and a 16px field (smaller makes iOS zoom the page); the layout stays the same. */
 @media (pointer: coarse) {
-  .robots-reset {
-    opacity: 1;
-  }
-}
-@media (pointer: coarse), (max-width: 760px) {
-  .robots-single {
-    padding-inline-start: 8px;
-  }
-  .robots-editor .seo-row:not(.robots-choice-row) {
-    flex-wrap: nowrap;
-  }
-  .robots-editor .robots-choice-row.seo-row .seo-row-name {
-    min-height: 44px;
-  }
-  .robots-rule:not(.robots-rule-read) {
-    flex-wrap: wrap;
-  }
-  /* Block or allow, and remove, share the first line; the path takes the second. */
-  .robots-editor .robots-rule .dd-trigger.robots-kind {
-    flex: 1 1 0;
-    width: auto;
+  .robots-editor {
+    --robots-row-height: 44px;
   }
   .robots-rule input.seo-commit {
-    flex: 1 1 100%;
-    order: 3;
     font-size: 16px;
-  }
-}
-/* In a very narrow panel the name takes the first line and its choice the second: neither is cut short. */
-@container robots-editor (max-width: 300px) {
-  .robots-editor .robots-choice-row.seo-row {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .robots-editor .robots-choice-row .dd-trigger.robots-access {
-    flex: 1 0 100%;
-    width: 100%;
   }
 }
 .robots-review-dialog {

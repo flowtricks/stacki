@@ -119,7 +119,7 @@ export const messages = {
   'seo.robots.access.allow': 'Permitido',
   'seo.robots.access.block': 'Bloqueado',
   'seo.robots.access.mixed': 'Mixto',
-  'seo.robots.access.partly': 'Algunas rutas bloqueadas',
+  'seo.robots.access.partly': 'Bloqueo parcial',
   'seo.robots.accessLabel': 'Acceso de {name}',
   'seo.robots.aiSearch': 'Búsqueda con IA',
   'seo.robots.aiSearchHelp':
@@ -207,6 +207,33 @@ export const messages = {
   'seo.robots.title': 'Robots.txt', // same
   'seo.robots.unreadableLines': { one: '{count} línea solo editable como código', other: '{count} líneas solo editables como código' },
   'seo.robots.who': 'Quién puede visitar',
+  'seo.robots.whoHelp':
+    'Un rastreador es un programa que lee tus páginas para un buscador o una empresa de IA. Robots.txt le pide a cada uno qué páginas puede leer.',
+  'seo.robots.summaryHelp':
+    'Lo que robots.txt pide a cada tipo de rastreador. Los rastreadores respetuosos lo siguen, pero no bloquea el acceso a las páginas.',
+  'seo.robots.summary.open': 'Abierto a {names}.',
+  'seo.robots.summary.partly': 'Parcialmente abierto a {names}.',
+  'seo.robots.summary.closed': 'Cerrado a {names}.',
+  'seo.robots.summary.searchClosed': 'Los buscadores están bloqueados, así que tu sitio puede desaparecer de los resultados de búsqueda.',
+  'seo.robots.presets': 'Ajustes predefinidos',
+  'seo.robots.presetsHelp': 'Configura muchos rastreadores a la vez. Después puedes cambiar cualquiera de ellos.',
+  'seo.robots.preset.open': 'Abierto a todos',
+  'seo.robots.preset.openHelp': 'Todos los rastreadores pueden leer todas las páginas.',
+  'seo.robots.preset.blockTraining': 'Bloquear el entrenamiento de IA',
+  'seo.robots.preset.blockTrainingHelp':
+    'Los buscadores y la búsqueda con IA se quedan; a los rastreadores de entrenamiento de IA se les pide que se mantengan fuera.',
+  'seo.robots.preset.private': 'Privado',
+  'seo.robots.preset.privateHelp': 'A todos los rastreadores se les pide que se mantengan fuera, así que tu sitio desaparece de los resultados de búsqueda.',
+  'seo.robots.crawlerHelp': 'Su nombre en robots.txt es {agent}.',
+  'seo.robots.otherHelp': 'Rastreadores que este archivo nombra y que no están en las listas de arriba.',
+  'seo.robots.blockOtherHelp': 'Escribe el nombre que usa un rastreador en robots.txt para pedirle que no entre en ninguna página.',
+  'seo.robots.ruleKindHelp':
+    'Bloquear (Disallow) pide a los rastreadores que no lean las páginas coincidentes; Permitir abre una parte dentro de una bloqueada. Las páginas que ya están en los resultados de búsqueda desaparecen con el tiempo, no de golpe.',
+  'seo.robots.rule.hidesSite': 'Esto bloquea todas las páginas para los buscadores, así que todo tu sitio puede desaparecer de los resultados de búsqueda.',
+  'seo.robots.rule.addFor': 'Añadir reglas para {names}',
+  'seo.robots.preview': 'Vista previa de robots.txt',
+  'seo.robots.preview.done': 'Hecho',
+  'seo.robots.sitemap.open': 'Abrir sitemap',
   'seo.sitemap.addPage': 'Añadir una página',
   'seo.sitemap.addPage.content': 'Creada a partir del contenido. Escribe la dirección de la página después de su carpeta.',
   'seo.sitemap.addPage.hidden': 'Oculta ahora. Al elegirla, vuelve a mostrarse.',
