@@ -104,8 +104,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Nilai minimum melebihi maksimum.',
   'componentProps.problem.nameShape': 'Gunakan nama seperti title, imageUrl, atau isVisible.',
   'componentProps.problem.typeMissing': 'Beri properti sebuah tipe.',
-  'componentProps.reorder.hint': 'Seret untuk mengurutkan ulang (atau gunakan tombol panah)',
-  'componentProps.reorder.label': 'Urutkan ulang {name}',
   'componentProps.settings.auto': 'Otomatis',
   'componentProps.settings.decimals': 'Desimal',
   'componentProps.settings.decimalsHint': 'Berapa banyak desimal yang dipertahankan angka: 0 adalah bilangan bulat, maksimal {max}.',

@@ -257,7 +257,7 @@ async function waitFor(check, what) {
     await window.locator('.fm-variable', { hasText: 'team' }).first().scrollIntoViewIfNeeded();
     await shot('10-object-list.png');
     await window.locator('.fm-variable:has(.fm-row[aria-label="services"])').scrollIntoViewIfNeeded();
-    await window.locator('.fm-variable:has(.fm-row[aria-label="services"]) .fm-chip').hover();
+    await window.locator('.fm-variable:has(.fm-row[aria-label="services"]) .fm-code-expression').hover();
     await window.waitForTimeout(800);
     await shot('11-set-in-code.png');
     step('variables');

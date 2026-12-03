@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { other: '它在此頁面上被使用了 {count} 次：' },
   'frontmatter.delete.withInstances': { other: '移除該匯入及其 {count} 個實例' },
   'frontmatter.delete.withUses': { other: '移除它及其 {count} 處使用' },
+  'frontmatter.editCode': '編輯程式碼',
   'frontmatter.editInCode': '在程式碼中編輯',
+  'frontmatter.goToFile': '前往檔案',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': '程式碼',
   'frontmatter.group.content': '內容',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': '元件',
   'frontmatter.section.files': '其他檔案',
   'frontmatter.section.variables': '變數',
-  'frontmatter.setInCode': '在程式碼中設定',
   'frontmatter.setInCodeTip': '在頁面建置時計算得出，因此需在程式碼中編輯：{source}',
   'frontmatter.showMore': { other: '再顯示 {count} 項' },
   'frontmatter.sideEffect': '副作用',

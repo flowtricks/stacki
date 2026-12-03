@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'קבצים',
   'rail.history': 'Git', // same
   'rail.more': 'עוד',
-  'rail.moveDown': 'הזזה למטה',
   'rail.moveToRail': 'העברה לסרגל הצד',
-  'rail.moveUp': 'הזזה למעלה',
   'rail.movedBottom': '{label}: הקבוצה התחתונה, מקום {position} מתוך {count}',
   'rail.movedSettings': '{label}: הגדרות, מקום {position} מתוך {count}',
   'rail.movedTop': '{label}: הקבוצה העליונה, מקום {position} מתוך {count}',

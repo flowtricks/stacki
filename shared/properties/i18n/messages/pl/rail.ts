@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'Pliki',
   'rail.history': 'Git', // same
   'rail.more': 'Więcej',
-  'rail.moveDown': 'Przenieś w dół',
   'rail.moveToRail': 'Przenieś na pasek boczny',
-  'rail.moveUp': 'Przenieś w górę',
   'rail.movedBottom': '{label}: dolna grupa, pozycja {position} z {count}',
   'rail.movedSettings': '{label}: Ustawienia, pozycja {position} z {count}',
   'rail.movedTop': '{label}: górna grupa, pozycja {position} z {count}',

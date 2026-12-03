@@ -116,8 +116,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Минимум больше максимума.',
   'componentProps.problem.nameShape': 'Используйте имя вроде title, imageUrl или isVisible.',
   'componentProps.problem.typeMissing': 'Задайте тип свойства.',
-  'componentProps.reorder.hint': 'Перетащите, чтобы изменить порядок (или используйте стрелки)',
-  'componentProps.reorder.label': 'Изменить порядок: {name}',
   'componentProps.settings.auto': 'Авто',
   'componentProps.settings.decimals': 'Знаки после запятой',
   'componentProps.settings.decimalsHint': 'Сколько знаков после запятой хранит число: 0 — целое, не больше {max}.',

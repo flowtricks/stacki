@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Se usa una vez en esta página:', other: 'Se usa {count} veces en esta página:' },
   'frontmatter.delete.withInstances': { one: 'Quitar la importación y su instancia', other: 'Quitar la importación y {count} instancias' },
   'frontmatter.delete.withUses': { one: 'Quitarlo junto con su uso', other: 'Quitarlo junto con sus {count} usos' },
+  'frontmatter.editCode': 'Editar código',
   'frontmatter.editInCode': 'Editar en el código',
+  'frontmatter.goToFile': 'Ir al archivo',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Código',
   'frontmatter.group.content': 'Contenido',
@@ -61,7 +63,6 @@ export const messages = {
   'frontmatter.section.components': 'Componentes',
   'frontmatter.section.files': 'Otros archivos',
   'frontmatter.section.variables': 'Variables', // same
-  'frontmatter.setInCode': 'Definido en el código',
   'frontmatter.setInCodeTip': 'Se calcula al construir la página, así que se edita en el código: {source}',
   'frontmatter.showMore': { one: 'Mostrar 1 más', other: 'Mostrar {count} más' },
   'frontmatter.sideEffect': 'efecto secundario',

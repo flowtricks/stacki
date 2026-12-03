@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'इस पेज पर इसका एक बार उपयोग हुआ है:', other: 'इस पेज पर इसका {count} बार उपयोग हुआ है:' },
   'frontmatter.delete.withInstances': { one: 'इम्पोर्ट और उसका इंस्टेंस हटाएँ', other: 'इम्पोर्ट और {count} इंस्टेंस हटाएँ' },
   'frontmatter.delete.withUses': { one: 'इसे और इसके उपयोग को हटाएँ', other: 'इसे और इसके {count} उपयोग हटाएँ' },
+  'frontmatter.editCode': 'कोड संपादित करें',
   'frontmatter.editInCode': 'कोड में संपादित करें',
+  'frontmatter.goToFile': 'फ़ाइल पर जाएँ',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'कोड',
   'frontmatter.group.content': 'सामग्री',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': 'कंपोनेंट',
   'frontmatter.section.files': 'अन्य फ़ाइलें',
   'frontmatter.section.variables': 'वैरिएबल',
-  'frontmatter.setInCode': 'कोड में सेट',
   'frontmatter.setInCodeTip': 'पेज बनते समय तय होता है, इसलिए कोड में संपादित होता है: {source}',
   'frontmatter.showMore': { one: '1 और दिखाएँ', other: '{count} और दिखाएँ' },
   'frontmatter.sideEffect': 'साइड इफ़ेक्ट',

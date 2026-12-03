@@ -31,7 +31,9 @@ export const messages = {
     many: 'Usuń go wraz z {count} użyciami',
     other: 'Usuń go wraz z {count} użyciami',
   },
+  'frontmatter.editCode': 'Edytuj kod',
   'frontmatter.editInCode': 'Edytuj w kodzie',
+  'frontmatter.goToFile': 'Przejdź do pliku',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kod',
   'frontmatter.group.content': 'Treść',
@@ -80,7 +82,6 @@ export const messages = {
   'frontmatter.section.components': 'Komponenty',
   'frontmatter.section.files': 'Inne pliki',
   'frontmatter.section.variables': 'Zmienne',
-  'frontmatter.setInCode': 'Ustawione w kodzie',
   'frontmatter.setInCodeTip': 'Obliczane podczas budowania strony, więc edytuje się je w kodzie: {source}',
   'frontmatter.showMore': { one: 'Pokaż 1 więcej', few: 'Pokaż {count} więcej', many: 'Pokaż {count} więcej', other: 'Pokaż {count} więcej' },
   'frontmatter.sideEffect': 'efekt uboczny',

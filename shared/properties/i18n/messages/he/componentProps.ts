@@ -104,8 +104,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'המינימום גבוה מהמקסימום.',
   'componentProps.problem.nameShape': 'יש להשתמש בשם כמו title, imageUrl או isVisible.',
   'componentProps.problem.typeMissing': 'יש לתת למאפיין סוג.',
-  'componentProps.reorder.hint': 'גרירה לשינוי הסדר (או מקשי החצים)',
-  'componentProps.reorder.label': 'שינוי הסדר של {name}',
   'componentProps.settings.auto': 'אוטומטי',
   'componentProps.settings.decimals': 'ספרות אחרי הנקודה',
   'componentProps.settings.decimalsHint': 'כמה ספרות אחרי הנקודה המספר שומר: 0 הוא מספר שלם, ולכל היותר {max}.',

@@ -103,8 +103,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': '最小值大于最大值。',
   'componentProps.problem.nameShape': '请使用 title、imageUrl 或 isVisible 这样的名称。',
   'componentProps.problem.typeMissing': '请为属性指定类型。',
-  'componentProps.reorder.hint': '拖动以重新排序（或使用方向键）',
-  'componentProps.reorder.label': '重新排序 {name}',
   'componentProps.settings.auto': '自动',
   'componentProps.settings.decimals': '小数位数',
   'componentProps.settings.decimalsHint': '数字保留的小数位数：0 为整数，最多 {max} 位。',

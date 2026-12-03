@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': '矮',
   'cmsGrid.height.tall': '高',
   'cmsGrid.height.title': '列高',
-  'cmsGrid.moveDown': '下移',
-  'cmsGrid.moveUp': '上移',
   'cmsGrid.remove': '移除',
   'cmsGrid.sort.add': '新增排序',
   'cmsGrid.sort.checkDown': '已開啟在前',

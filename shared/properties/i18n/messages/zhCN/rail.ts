@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': '文件',
   'rail.history': 'Git', // same
   'rail.more': '更多',
-  'rail.moveDown': '下移',
   'rail.moveToRail': '移到侧栏',
-  'rail.moveUp': '上移',
   'rail.movedBottom': '{label}：底部分组，第 {position} 位，共 {count} 位',
   'rail.movedSettings': '{label}：设置，第 {position} 位，共 {count} 位',
   'rail.movedTop': '{label}：顶部分组，第 {position} 位，共 {count} 位',

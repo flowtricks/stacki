@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { other: '이 페이지에서 {count}번 사용됩니다:' },
   'frontmatter.delete.withInstances': { other: '가져오기와 인스턴스 {count}개 제거' },
   'frontmatter.delete.withUses': { other: '이 항목과 사용 {count}건 제거' },
+  'frontmatter.editCode': '코드 편집',
   'frontmatter.editInCode': '코드에서 편집',
+  'frontmatter.goToFile': '파일로 이동',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': '코드',
   'frontmatter.group.content': '콘텐츠',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': '컴포넌트',
   'frontmatter.section.files': '기타 파일',
   'frontmatter.section.variables': '변수',
-  'frontmatter.setInCode': '코드에서 설정',
   'frontmatter.setInCodeTip': '페이지를 빌드할 때 계산되므로 코드에서 편집합니다: {source}',
   'frontmatter.showMore': { other: '{count}개 더 보기' },
   'frontmatter.sideEffect': '부수 효과',

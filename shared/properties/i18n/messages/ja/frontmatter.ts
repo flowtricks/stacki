@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { other: 'このページで {count} 回使われています：' },
   'frontmatter.delete.withInstances': { other: 'インポートと {count} 件のインスタンスを削除' },
   'frontmatter.delete.withUses': { other: 'これと {count} 件の使用箇所を削除' },
+  'frontmatter.editCode': 'コードを編集',
   'frontmatter.editInCode': 'コードで編集',
+  'frontmatter.goToFile': 'ファイルへ移動',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'コード',
   'frontmatter.group.content': 'コンテンツ',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': 'コンポーネント',
   'frontmatter.section.files': 'その他のファイル',
   'frontmatter.section.variables': '変数',
-  'frontmatter.setInCode': 'コードで設定',
   'frontmatter.setInCodeTip': 'ページのビルド時に算出されるため、コードで編集します：{source}',
   'frontmatter.showMore': { other: 'さらに {count} 件を表示' },
   'frontmatter.sideEffect': '副作用',

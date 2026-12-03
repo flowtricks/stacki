@@ -106,8 +106,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Le minimum dépasse le maximum.',
   'componentProps.problem.nameShape': 'Utilisez un nom comme title, imageUrl ou isVisible.',
   'componentProps.problem.typeMissing': 'Donnez un type à la propriété.',
-  'componentProps.reorder.hint': 'Faites glisser pour réordonner (ou utilisez les flèches)',
-  'componentProps.reorder.label': 'Réordonner {name}',
   'componentProps.settings.auto': 'Auto', // same
   'componentProps.settings.decimals': 'Décimales',
   'componentProps.settings.decimalsHint': 'Combien de décimales le nombre conserve : 0 est un entier, au plus {max}.',

@@ -611,7 +611,8 @@ test('the keyboard moves Settings rows: Alt+arrows reorder, Alt+Left moves out',
   await act(async () => row('instructions').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
   assert.deepEqual(
     [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
-    ['Move up', 'Move down', 'Move to sidebar'],
+    ['Move to sidebar'],
+    'A row is reordered by dragging or Alt+arrows, never by Move up / Move down entries',
   );
   assertWhole();
   await unmount();
@@ -709,14 +710,15 @@ test('after resting on Settings opens it, a rail icon dropped above the first ro
   await unmount();
 });
 
-test('the keyboard and the menu move a row to the first place', async () => {
+test('the keyboard moves a row to the first place, and the menu offers no Move up or Move down', async () => {
   await mountWithSettings();
-  await act(async () => row('mcp').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-  const up = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === 'Move up');
-  await act(async () => up.click());
+  row('mcp').focus();
+  await press(row('mcp'), 'ArrowUp', { altKey: true });
   assert.deepEqual(rows(), ['mcp', 'secrets', 'instructions', 'agents', 'robots', 'sitemap', 'fonts', 'site', 'redirects', 'packages', 'config']);
   await act(async () => row('mcp').dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-  assert.ok(![...document.querySelectorAll('[role="menuitem"]')].some((item) => item.textContent === 'Move up'), 'the first row offers no Move up');
+  const labels = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+  assert.ok(!labels.includes('Move up'), 'No Move up entry');
+  assert.ok(!labels.includes('Move down'), 'No Move down entry');
   await press(row('secrets'), 'ArrowUp', { altKey: true });
   assert.deepEqual(rows(), DEFAULT_SETTINGS);
   await unmount();

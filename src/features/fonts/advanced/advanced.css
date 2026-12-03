@@ -199,10 +199,7 @@
   border-radius: 5px;
   background: var(--bg-input);
 }
-.fonts-fallback[draggable='true'] {
-  cursor: grab;
-}
-.fonts-fallback.is-dragged {
+.fonts-fallback.is-dragging {
   opacity: 0.5;
 }
 .fonts-fallback-grip {

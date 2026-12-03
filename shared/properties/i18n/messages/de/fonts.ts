@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.group.width': 'Breite',
   'fonts.advanced.groupChanged': 'Von Astros Standard abweichend',
   'fonts.advanced.groupReset': '{group} auf Astros Standard zurücksetzen',
-  'fonts.advanced.moveDown': '{name} nach unten verschieben',
-  'fonts.advanced.moveUp': '{name} nach oben verschieben',
   'fonts.advanced.noFallbacks': 'Keine Ersatzschriften',
   'fonts.advanced.optimizedFallbacks': 'Optimierte Ersatzschriften',
   'fonts.advanced.optimizedFallbacksHelp':

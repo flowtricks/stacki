@@ -221,7 +221,7 @@ export function openAction(host: FrontmatterManagerHost, entry: ManagedImport): 
 // Opens the module on the declaration the row imports (`{ getServices }` opens content.ts on `getServices`), its
 // lines centred and banded. A module this cannot read, or a name it cannot find there (a barrel's re-export, a
 // namespace import), still opens, at the top: the file is the right one, so nothing more is said.
-async function openAtDeclaration(
+export async function openAtDeclaration(
   host: FrontmatterManagerHost,
   opening: {
     readonly entry: ManagedImport;

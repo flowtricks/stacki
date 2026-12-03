@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Het wordt één keer gebruikt op deze pagina:', other: 'Het wordt {count} keer gebruikt op deze pagina:' },
   'frontmatter.delete.withInstances': { one: 'De import en de instantie ervan verwijderen', other: 'De import en {count} instanties verwijderen' },
   'frontmatter.delete.withUses': { one: 'Het met het gebruik ervan verwijderen', other: 'Het met de {count} gebruiken ervan verwijderen' },
+  'frontmatter.editCode': 'Code bewerken',
   'frontmatter.editInCode': 'Bewerken in de code',
+  'frontmatter.goToFile': 'Naar bestand',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
   'frontmatter.group.content': 'Inhoud',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': 'Componenten',
   'frontmatter.section.files': 'Overige bestanden',
   'frontmatter.section.variables': 'Variabelen',
-  'frontmatter.setInCode': 'In code ingesteld',
   'frontmatter.setInCodeTip': 'Wordt berekend wanneer de pagina wordt gebouwd, dus bewerk je in de code: {source}',
   'frontmatter.showMore': { one: '1 meer tonen', other: '{count} meer tonen' },
   'frontmatter.sideEffect': 'neveneffect',

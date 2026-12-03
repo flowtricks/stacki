@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { other: 'Digunakan {count} kali di halaman ini:' },
   'frontmatter.delete.withInstances': { other: 'Hapus impor dan {count} instans' },
   'frontmatter.delete.withUses': { other: 'Hapus beserta {count} penggunaannya' },
+  'frontmatter.editCode': 'Edit kode',
   'frontmatter.editInCode': 'Edit di kode',
+  'frontmatter.goToFile': 'Buka file sumber',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kode',
   'frontmatter.group.content': 'Konten',
@@ -60,7 +62,6 @@ export const messages = {
   'frontmatter.section.components': 'Komponen',
   'frontmatter.section.files': 'File lain',
   'frontmatter.section.variables': 'Variabel',
-  'frontmatter.setInCode': 'Diatur di kode',
   'frontmatter.setInCodeTip': 'Dihitung saat halaman dibangun, jadi diedit di kode: {source}',
   'frontmatter.showMore': { other: 'Tampilkan {count} lagi' },
   'frontmatter.sideEffect': 'efek samping',

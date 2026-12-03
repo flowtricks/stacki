@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'Dosyalar',
   'rail.history': 'Git', // same
   'rail.more': 'Daha fazla',
-  'rail.moveDown': 'Aşağı taşı',
   'rail.moveToRail': 'Kenar çubuğuna taşı',
-  'rail.moveUp': 'Yukarı taşı',
   'rail.movedBottom': '{label}: alt grup, {count} içinde {position}. sıra',
   'rail.movedSettings': '{label}: Ayarlar, {count} içinde {position}. sıra',
   'rail.movedTop': '{label}: üst grup, {count} içinde {position}. sıra',

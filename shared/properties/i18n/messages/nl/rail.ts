@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'Bestanden',
   'rail.history': 'Git', // same
   'rail.more': 'Meer',
-  'rail.moveDown': 'Omlaag verplaatsen',
   'rail.moveToRail': 'Naar zijbalk verplaatsen',
-  'rail.moveUp': 'Omhoog verplaatsen',
   'rail.movedBottom': '{label}: onderste groep, positie {position} van {count}',
   'rail.movedSettings': '{label}: Instellingen, positie {position} van {count}',
   'rail.movedTop': '{label}: bovenste groep, positie {position} van {count}',

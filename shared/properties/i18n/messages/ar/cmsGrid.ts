@@ -88,8 +88,6 @@ export const messages = {
   'cmsGrid.height.short': 'قصير',
   'cmsGrid.height.tall': 'طويل',
   'cmsGrid.height.title': 'ارتفاع الصف',
-  'cmsGrid.moveDown': 'نقل لأسفل',
-  'cmsGrid.moveUp': 'نقل لأعلى',
   'cmsGrid.remove': 'إزالة',
   'cmsGrid.sort.add': 'إضافة ترتيب',
   'cmsGrid.sort.checkDown': 'المفعّل أولًا',
