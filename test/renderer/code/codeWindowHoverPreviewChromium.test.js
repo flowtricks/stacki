@@ -79,6 +79,8 @@ window.pointOf = (selector) => {
   return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
 };
 window.chipCenter = (selector) => window.pointOf(selector);
+// Whether a click at the point lands on the chip: what elementFromPoint finds there is the chip or inside it.
+window.hitsChip = (point) => document.elementFromPoint(point.x, point.y)?.closest('[data-code-chip=variable]') != null;
 window.read = () => {
   const picker = document.querySelector('.embed-editor_varpicker');
   const target = document.getElementById('canvas-target');
@@ -102,7 +104,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+const { MOTION_SETTLED_EXPRESSION, waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 app.on('window-all-closed', () => {});
@@ -129,6 +131,21 @@ app.whenReady().then(async () => {
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
   };
+  // The code window opens with motion that moves the chip several pixels after it first appears, so a centre read
+  // then is where the chip was, not where it is: on a slow macOS runner the click landed beside the chip and the
+  // picker never opened. The chip is clicked only once motion has settled and its centre holds, and the click is
+  // checked to land on it.
+  const clickChip = async () => {
+    const target = await waitForSteady({
+      what: 'the chip, settled',
+      read: async () => ({ settled: await host(MOTION_SETTLED_EXPRESSION), point: await host('window.chipCenter("[data-code-chip=variable]")') }),
+      until: (state) => state.settled,
+    });
+    if (!(await host('window.hitsChip(' + JSON.stringify(target.point) + ')'))) {
+      throw new Error('the click at ' + JSON.stringify(target.point) + ' would not land on the chip');
+    }
+    click(target.point);
+  };
   const rowPoint = (name) => host('window.pointOf(' + JSON.stringify('.embed-editor_varpicker-item[data-binding="var(--' + name + ')"]') + ')');
   const OUTSIDE = { x: 5, y: 690 };
   try {
@@ -136,8 +153,7 @@ app.whenReady().then(async () => {
     await host('window.mount()');
     await waitFor({ what: 'the chip', read: () => host('document.querySelectorAll("[data-code-chip=variable]").length'), until: (count) => count > 0 });
     output.steps.start = await host('window.read()');
-    const chip = await host('window.chipCenter("[data-code-chip=variable]")');
-    await click(chip);
+    await clickChip();
     await until('the picker is open', (state) => state.pickerOpen);
 
     // Hover: the declaration with the hovered variable in the chip's place shows on the element.
@@ -156,7 +172,7 @@ app.whenReady().then(async () => {
     output.steps.escaped = await until('the element is restored on Escape and the picker closed', (state) => state.paddingRight === '10px' && !state.pickerOpen);
 
     // A click commits the reference and leaves no preview behind.
-    await click(await host('window.chipCenter("[data-code-chip=variable]")'));
+    await clickChip();
     await until('the picker is open again', (state) => state.pickerOpen);
     const brand = await rowPoint('brand');
     move(brand);
