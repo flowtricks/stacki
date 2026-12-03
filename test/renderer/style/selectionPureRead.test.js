@@ -23,6 +23,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 
 // Every element shape whose selection the test walks, by the soak page's ids. Consecutive
 // expression elements come first: a field kept mounted between two of them was the trigger.
@@ -190,15 +191,15 @@ function stateChanges(before, after) {
 
 // A visible control by its accessible name, or by its text where it has none.
 const control = (name) =>
-  `[...document.querySelectorAll('button, [role="tab"]')].find((e) => e.getClientRects().length > 0 && ((e.getAttribute('aria-label') || '').startsWith(${JSON.stringify(name)}) || (e.textContent || '').trim() === ${JSON.stringify(name)})) || undefined`;
+  `[...document.querySelectorAll('button, [role="tab"]')].find((e) => e.getClientRects().length > 0 && ((e.getAttribute('aria-label') || '').startsWith(${jsLiteral(name)}) || (e.textContent || '').trim() === ${jsLiteral(name)})) || undefined`;
 // The visible options of whatever menu or list is open, the first not named `except`.
 const option = (except) =>
-  `[...document.querySelectorAll('[role="option"], [role="menuitemradio"], [role="menuitem"]')].find((e) => e.getClientRects().length > 0 && (e.textContent || '').trim() !== ${JSON.stringify(except)}) || undefined`;
+  `[...document.querySelectorAll('[role="option"], [role="menuitemradio"], [role="menuitem"]')].find((e) => e.getClientRects().length > 0 && (e.textContent || '').trim() !== ${jsLiteral(except)}) || undefined`;
 // A panel tab: named by its text alone (the rail's Settings button is named "Settings (⌥Z)").
 const tab = (name) =>
-  `[...document.querySelectorAll('button')].find((e) => e.getClientRects().length > 0 && !e.hasAttribute('aria-label') && (e.textContent || '').trim() === ${JSON.stringify(name)}) || undefined`;
+  `[...document.querySelectorAll('button')].find((e) => e.getClientRects().length > 0 && !e.hasAttribute('aria-label') && (e.textContent || '').trim() === ${jsLiteral(name)}) || undefined`;
 const optionNamed = (name) =>
-  `[...document.querySelectorAll('[role="option"], [role="menuitemradio"], [role="menuitem"]')].find((e) => e.getClientRects().length > 0 && (e.textContent || '').trim().startsWith(${JSON.stringify(name)})) || undefined`;
+  `[...document.querySelectorAll('[role="option"], [role="menuitemradio"], [role="menuitem"]')].find((e) => e.getClientRects().length > 0 && (e.textContent || '').trim().startsWith(${jsLiteral(name)})) || undefined`;
 
 // The other reads a person makes all day, held to the same rule: the Settings tab showing the
 // expression fields themselves, the canvas breakpoints, the Style context, the Code view, the

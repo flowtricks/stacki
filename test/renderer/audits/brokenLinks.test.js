@@ -168,7 +168,10 @@ test('every link a page renders is judged and reported where it is written', asy
     { file: 'src/pages/index.astro', path: [0, 1, 7], tag: 'a', prop: undefined, detail: 'href="/about#team"' },
   ]);
   assert.ok(asked.includes('/rss.xml'), 'a path no page has is asked of the dev server before it is called broken');
-  assert.ok(!asked.includes('https://example.com/gone'), 'another origin is never fetched');
+  assert.ok(
+    asked.every((route) => new URL(route, 'http://dev.invalid').host === 'dev.invalid'),
+    'another origin is never fetched',
+  );
 });
 
 test('offline, the static passes still find prop links and own-markup links, and say how often the component is used', async () => {

@@ -31,6 +31,7 @@ const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { installPopupDOM } = require('../../helpers/popupDom.js');
 const { toastNotices } = require('../../helpers/toastCapture');
+const { escapeRegExp } = require('../../helpers/codeLiteral.js');
 
 const directory = repoPath('node_modules/.stacki-test/conditional-attribute');
 fs.mkdirSync(directory, { recursive: true });
@@ -639,7 +640,7 @@ test('a spread typed into Add attribute is checked as it is typed and added in p
     ['{...Astro.props}', '{...Astro.props}'],
   ]) {
     await type(nameInput(), typed);
-    assert.match(note(), new RegExp(`^${shown.replace(/[.{}]/g, '\\$&')} Spread: passes every property of`), `${typed} reads as ${shown}`);
+    assert.match(note(), new RegExp(`^${escapeRegExp(shown)} Spread: passes every property of`), `${typed} reads as ${shown}`);
     noParagraph();
     assert.equal(valueRow(), undefined, 'a spread has no value');
   }

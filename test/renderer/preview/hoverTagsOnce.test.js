@@ -31,6 +31,7 @@ buildSync({
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { PreviewOverlays } = require(output);
+const { stripTags } = require('../../helpers/codeLiteral.js');
 
 // A Heading at the page's path 0.1 with its slot text at 0.1.0; the frame's hover mark for the same words carries the class label.
 const RECTS = { 0.1: [{ x: 20, y: 100, w: 400, h: 60 }], '0.1.0': [{ x: 20, y: 100, w: 300, h: 60 }] };
@@ -59,7 +60,7 @@ function props(state) {
 // The tags drawn, as their text.
 function tags(state) {
   const markup = renderToStaticMarkup(React.createElement(PreviewOverlays, props(state)));
-  return [...markup.matchAll(/<span class="node-outline-tag[^"]*">(.*?)<\/span>/g)].map((match) => match[1].replace(/<[^>]*>/g, ''));
+  return [...markup.matchAll(/<span class="node-outline-tag[^"]*">(.*?)<\/span>/g)].map((match) => stripTags(match[1]));
 }
 
 const STATES = {

@@ -42,6 +42,7 @@ const http = require('http');
 const path = require('path');
 const { spawn } = require('child_process');
 const { repoPath } = require('../../helpers/sources.js');
+const { oneOf, ownValue } = require('../../helpers/allowlist.js');
 
 // Rounding only: every scroll the reveal makes is instant, so nothing is left in
 // flight to carry the page on after the person's jump.
@@ -284,7 +285,9 @@ const HOST_HELPERS = `
   const server = http.createServer((request, response) => {
     const url = new URL(request.url || '/', 'http://127.0.0.1');
     const name = url.pathname.slice(1).replace('.html', '');
-    const body = name === 'host' ? hostPage(`${url.searchParams.get('canvas')}.html`) : PAGES[name];
+    // Only a declared canvas is echoed into the host page.
+    const canvas = oneOf(Object.keys(PAGES), url.searchParams.get('canvas'));
+    const body = name === 'host' ? (canvas === undefined ? undefined : hostPage(`${canvas}.html`)) : ownValue(PAGES, name);
     response.writeHead(body === undefined ? 404 : 200, { 'content-type': 'text/html; charset=utf-8' });
     response.end(body ?? '');
   });

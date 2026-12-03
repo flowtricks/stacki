@@ -16,6 +16,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { hostsIn } = require('../../helpers/urlHosts.js');
 
 const ID_ONE = '1'.repeat(32);
 const ID_TWO = '2'.repeat(32);
@@ -232,7 +233,7 @@ function check(report) {
   );
   expect(
     'a notice is one error toast naming the host',
-    second.toasts.length === 1 && second.toasts[0].kind === 'error' && second.toasts[0].message.includes('git.example.com'),
+    second.toasts.length === 1 && second.toasts[0].kind === 'error' && hostsIn(second.toasts[0].message).some((host) => host === 'git.example.com'),
     second.toasts,
   );
   expect('the Git panel menu lists Copy open link', report.menu === true);

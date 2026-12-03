@@ -514,7 +514,7 @@ test('a refused text on the canvas carries the line and the function to the toas
 test('a YAML scalar two texts print says so, and one write updates both', async () => {
   const files = homeFiles();
   const page = HOME_PAGE + '<h2>{platformIntro.heading}</h2><p>{home.platformIntro.heading}</p>';
-  const { result, history } = await canvasEdit(page.replace('import { home }', 'import { home }'), files);
+  const { result, history } = await canvasEdit(page, files);
   assert.deepEqual(
     result.map((edit) => edit.bound.uses),
     [2, 2],

@@ -19,6 +19,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { ROOT, repoPath } = require('../helpers/sources.js');
+const { jsLiteral } = require('../helpers/codeLiteral.js');
 const SITE_SOURCE = repoPath('studio/test/fixtures/site');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const now = () => Date.now();
@@ -123,7 +124,7 @@ async function inElectron() {
   };
   const mount = () =>
     host.webContents.executeJavaScript(
-      `(() => { document.body.innerHTML = ''; const f = document.createElement('iframe'); f.id='f'; f.style='width:600px;height:400px'; f.src=${JSON.stringify(server.url + '/#avb-design')}; document.body.append(f); })()`,
+      `(() => { document.body.innerHTML = ''; const f = document.createElement('iframe'); f.id='f'; f.style='width:600px;height:400px'; f.src=${jsLiteral(server.url + '/#avb-design')}; document.body.append(f); })()`,
     );
   const frameOf = () => host.webContents.mainFrame.frames.find((candidate) => candidate.url.startsWith(server.url));
   const frameText = async () => {

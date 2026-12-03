@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { jsLiteral } = require('../../../helpers/codeLiteral.js');
 
 const WAIT_MS_MAX = 30_000;
 const OPEN_WAIT_MS_MAX = 90_000;
@@ -130,7 +131,7 @@ const edgePoint = (id, edge) => `(() => {
   return hit && hit.closest('.dm-edge') === strip.parentElement ? at : undefined;
 })()`;
 const centreOf = (selector) =>
-  `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return undefined; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`;
+  `(() => { const e = document.querySelector(${jsLiteral(selector)}); if (!e) return undefined; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`;
 
 async function runInElectron({ window, project, options }) {
   const { createDriver } = require('../../../helpers/e2e/soakDriver.js');

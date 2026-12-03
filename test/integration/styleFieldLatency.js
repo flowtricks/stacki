@@ -27,6 +27,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { jsLiteral } = require('../helpers/codeLiteral.js');
 
 const CYCLES_DEFAULT = 12;
 const CYCLES_MAX = 100;
@@ -92,7 +93,7 @@ function rendererProbe(property) {
       if (target && /^clear/i.test(target.textContent.trim())) { mark('clearPress'); }
     }, true);
     const field = () => {
-      const input = document.querySelector('input[data-prop=${JSON.stringify(property)}]');
+      const input = document.querySelector('input[data-prop=${jsLiteral(property)}]');
       if (!input) { return { text: '<none>', swatch: '', disabled: false }; }
       const box = input.closest('.embed-editor_type-field') || input.parentElement;
       const rich = box.querySelector('.embed-editor_varconnect-editor');
@@ -129,7 +130,7 @@ function canvasProbe(elementId) {
     const now = () => performance.timeOrigin + performance.now();
     let last = '';
     const loop = () => {
-      const element = document.getElementById(${JSON.stringify(elementId)});
+      const element = document.getElementById(${jsLiteral(elementId)});
       const colour = element ? getComputedStyle(element).color : '';
       if (colour !== last) { last = colour; if (marks.length < 20000) { marks.push({ name: 'canvasColour', at: now(), detail: colour }); } }
       requestAnimationFrame(loop);
@@ -151,7 +152,7 @@ async function runInElectron({ window, project, options }) {
   await driver.waitForApp();
   const written = writeLatencyFixture(project);
   await waitFor(
-    async () => (await driver.canvasEvaluate(`!!document.getElementById(${JSON.stringify(TARGET.elementId)})`)) === true,
+    async () => (await driver.canvasEvaluate(`!!document.getElementById(${jsLiteral(TARGET.elementId)})`)) === true,
     FIXTURE_WAIT_MS_MAX,
     'the canvas shows the latency heading',
   );
@@ -192,7 +193,7 @@ async function runInElectron({ window, project, options }) {
       );
       await sleep(REST_MS);
       if (cycle === 0) {
-        const colour = await driver.canvasEvaluate(`getComputedStyle(document.getElementById(${JSON.stringify(TARGET.elementId)})).color`);
+        const colour = await driver.canvasEvaluate(`getComputedStyle(document.getElementById(${jsLiteral(TARGET.elementId)})).color`);
         console.log(`# canvas colour after the first commit: ${colour}`);
         await driver.screenshot(path.join(options.outDirectory, `${options.label}-committed.png`));
       }
@@ -306,7 +307,7 @@ async function waitFor(check, limitMs, what) {
 
 // Press the Color field, open the Custom value box with `=`, replace its text and press Enter.
 async function commitCustom(driver, value) {
-  const finder = `(() => { const input = document.querySelector('input[data-prop=${JSON.stringify(FIELD_PROPERTY)}]'); const box = input && input.closest('.embed-editor_varconnect'); return (box && (box.querySelector('[contenteditable="true"]') || box.querySelector('[data-chip]'))) || input || undefined; })()`;
+  const finder = `(() => { const input = document.querySelector('input[data-prop=${jsLiteral(FIELD_PROPERTY)}]'); const box = input && input.closest('.embed-editor_varconnect'); return (box && (box.querySelector('[contenteditable="true"]') || box.querySelector('[data-chip]'))) || input || undefined; })()`;
   const point = await driver.panelPoint(finder);
   if (point === undefined) {
     return false;
@@ -338,7 +339,7 @@ async function commitCustom(driver, value) {
 }
 
 async function clearByLabel(driver) {
-  const label = `(() => { const input = document.querySelector('input[data-prop=${JSON.stringify(FIELD_PROPERTY)}]'); const labels = [...document.querySelectorAll('.embed-editor_size-label, .u-field-label')].filter((e) => e.textContent.trim() === 'Color' && e.getClientRects().length > 0); if (!input) return labels[0]; const a = input.getBoundingClientRect(); return labels.sort((l, r) => Math.abs(l.getBoundingClientRect().top - a.top) - Math.abs(r.getBoundingClientRect().top - a.top))[0]; })()`;
+  const label = `(() => { const input = document.querySelector('input[data-prop=${jsLiteral(FIELD_PROPERTY)}]'); const labels = [...document.querySelectorAll('.embed-editor_size-label, .u-field-label')].filter((e) => e.textContent.trim() === 'Color' && e.getClientRects().length > 0); if (!input) return labels[0]; const a = input.getBoundingClientRect(); return labels.sort((l, r) => Math.abs(l.getBoundingClientRect().top - a.top) - Math.abs(r.getBoundingClientRect().top - a.top))[0]; })()`;
   const point = await driver.panelPoint(label);
   if (point === undefined) {
     return false;

@@ -257,7 +257,7 @@ test('a discriminated union: the kinds come from the tag, a new item carries its
   );
   click(menuRow('Quote'));
   const editor = document.querySelector('.list-item-editor');
-  const names = [...editor.querySelectorAll('.prop-label')].map((label) => label.textContent.replace('*', '').trim());
+  const names = [...editor.querySelectorAll('.prop-label')].map((label) => label.textContent.replaceAll('*', '').trim());
   assert.ok(!names.includes('type'), 'the tag is the kind switch’s, not a field');
   const quote = [...editor.querySelectorAll('input, textarea')][0];
   typeInto(quote, 'Be kind');
@@ -322,7 +322,7 @@ test('an object prop of plain fields is edited as a labelled group of its fields
   const group = field('scene').querySelector('.object-group');
   assert.ok(group, 'a group, not a "Set in code" box');
   assert.equal(field('scene').querySelector('.props-code-row') ?? undefined, undefined);
-  const labels = [...group.querySelectorAll('.prop-label')].map((label) => label.textContent.replace('*', '').trim());
+  const labels = [...group.querySelectorAll('.prop-label')].map((label) => label.textContent.replaceAll('*', '').trim());
   assert.deepEqual(labels.slice(0, 3), ['src', 'alt', 'extra'], 'every declared field, then the unknown key');
   assert.ok(group.querySelector('.asset-field, .af-card'), 'src is the image picker');
   assert.ok(group.querySelector('.prop-required'), 'src, declared without ?, is marked required');

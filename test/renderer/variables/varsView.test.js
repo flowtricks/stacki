@@ -13,6 +13,7 @@ const os = require('os');
 const path = require('path');
 const cssVars = require('#dist/electron/project/cssVars.js');
 const { repoPath } = require('../../helpers/sources.js');
+const { hostsIn } = require('../../helpers/urlHosts.js');
 
 const failures = [];
 let checked = 0;
@@ -308,7 +309,11 @@ const STYLESHEET = `/* =========================================================
       await settle(20);
     });
     check('it goes away again', !dom.window.document.querySelector('body > .fluid-tip'));
-    check('and linking to why', steep?.getAttribute('href')?.includes('smashingmagazine.com'), steep?.getAttribute('href'));
+    check(
+      'and linking to why',
+      hostsIn(steep?.getAttribute('href') ?? '').some((host) => host === 'www.smashingmagazine.com'),
+      steep?.getAttribute('href'),
+    );
 
     const flat = badgeFor('no-rem');
     check('a value with no rem part is flagged', !!flat);

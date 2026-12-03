@@ -201,7 +201,8 @@ test('edited entry code is written when it is the same plain font, else refused'
     `${fraunces.code} /*`,
     `${fraunces.code}]}); import fs from 'node:fs'; ([{`,
     'not an object',
-    fraunces.code.replace('{', '{{'),
+    // One brace doubled at the start: the entry no longer parses as one object.
+    fraunces.code.replace(/^\{/, '{{'),
   ];
   for (const bad of refusedCodes) {
     assert.equal(editFontEntry(OWNER, '--font-fraunces', { kind: 'entry-code', code: bad }).kind, 'refused', bad);

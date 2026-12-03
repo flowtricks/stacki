@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { markupText } = require('../../helpers/codeLiteral.js');
 
 const failures = [];
 let checked = 0;
@@ -74,11 +75,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
     );
     // The HTML is escaped markup around the same text, so stripping the tags
     // has to give the value back — a painted field must never edit itself.
-    const text = highlightCss(value)
-      .replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>');
+    const text = markupText(highlightCss(value));
     same(`paint keeps "${value}"`, text, value);
   }
   same(

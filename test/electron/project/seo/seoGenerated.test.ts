@@ -28,6 +28,8 @@ import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml
 import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 import { projectContents, seoProject } from '../../../helpers/seoProject.ts';
 import { waitFor } from '../../../helpers/waitFor.js';
+import { hostsIn } from '../../../helpers/urlHosts.js';
+import { ownValue } from '../../../helpers/allowlist.js';
 
 type Route = (request: http.IncomingMessage, response: http.ServerResponse) => void;
 
@@ -38,7 +40,7 @@ async function standIn(
   const asked: string[] = [];
   const server = http.createServer((request, response) => {
     asked.push(request.url ?? '');
-    const route = routes[(request.url ?? '').split('?')[0] ?? ''];
+    const route = ownValue(routes, (request.url ?? '').split('?')[0] ?? '');
     if (route === undefined) {
       response.writeHead(404, { 'content-type': 'text/html' });
       response.end('<!doctype html><title>404</title>');
@@ -233,7 +235,7 @@ test('an endpoint-made sitemap index is followed into its sitemaps, bounded, eac
   });
   assert.deepEqual(urls, ['https://example.com/', 'https://example.com/about/', 'https://example.com/blog/a/']);
   assert.ok(
-    server.asked.every((asked) => !asked.includes('example.com')),
+    server.asked.every((asked) => hostsIn(asked).every((host) => host !== 'example.com' && !host.endsWith('.example.com'))),
     'children are asked of the preview, never the live site',
   );
 });

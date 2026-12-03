@@ -18,6 +18,7 @@
 const path = require('node:path');
 const { checkSegment, controlValue } = require('./soakInvariants.js');
 const { installRecorder, readRecording } = require('./panelRecorder.js');
+const { jsLiteral } = require('../codeLiteral.js');
 
 const ELEMENTS = Object.freeze({
   headingOne: '#soak-heading-one',
@@ -115,19 +116,19 @@ function seededRandom(seed) {
 const finders = {
   opener(family) {
     if (family.group !== undefined) {
-      return `(() => { const g = document.querySelector('[role="group"][aria-label=${JSON.stringify(family.group)}]'); return (g && (g.querySelector('[role="radio"]:not([aria-checked="true"])') || g.querySelector('[role="radio"]'))) || undefined; })()`;
+      return `(() => { const g = document.querySelector('[role="group"][aria-label=${jsLiteral(family.group)}]'); return (g && (g.querySelector('[role="radio"]:not([aria-checked="true"])') || g.querySelector('[role="radio"]'))) || undefined; })()`;
     }
     if (family.spacing !== undefined) {
-      return `document.querySelector('button.embed-editor_spacing-label[data-prop=${JSON.stringify(family.spacing)}]') || undefined`;
+      return `document.querySelector('button.embed-editor_spacing-label[data-prop=${jsLiteral(family.spacing)}]') || undefined`;
     }
-    const select = family.select === undefined ? 'undefined' : `document.querySelector('button.u-select-button[aria-label=${JSON.stringify(family.select)}]')`;
-    return `(() => { const input = document.querySelector(${JSON.stringify(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); if (box) { return box.querySelector('[data-chip]') || box.querySelector('.embed-editor_varconnect-hint button') || box.querySelector('[contenteditable="true"]') || input; } return ${select} || undefined; })()`;
+    const select = family.select === undefined ? 'undefined' : `document.querySelector('button.u-select-button[aria-label=${jsLiteral(family.select)}]')`;
+    return `(() => { const input = document.querySelector(${jsLiteral(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); if (box) { return box.querySelector('[data-chip]') || box.querySelector('.embed-editor_varconnect-hint button') || box.querySelector('[contenteditable="true"]') || input; } return ${select} || undefined; })()`;
   },
   field(family) {
     if (family.field === undefined) {
       return finders.opener(family);
     }
-    return `(() => { const input = document.querySelector(${JSON.stringify(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); return (box && box.querySelector('[contenteditable="true"]')) || input || undefined; })()`;
+    return `(() => { const input = document.querySelector(${jsLiteral(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); return (box && box.querySelector('[contenteditable="true"]')) || input || undefined; })()`;
   },
   label(family) {
     if (family.label === undefined) {
@@ -137,16 +138,16 @@ const finders = {
       family.field === undefined
         ? family.group === undefined
           ? 'undefined'
-          : `document.querySelector('[role="group"][aria-label=${JSON.stringify(family.group)}]')`
-        : `document.querySelector(${JSON.stringify(family.field)})`;
-    return `(() => { const anchor = ${anchor}; const labels = [...document.querySelectorAll('.embed-editor_size-label, .u-field-label')].filter((e) => e.textContent.trim() === ${JSON.stringify(family.label)} && e.getClientRects().length > 0); if (!anchor) return labels[0]; const a = anchor.getBoundingClientRect(); let best; let bestDistance = Infinity; for (const label of labels) { const r = label.getBoundingClientRect(); const distance = Math.hypot(r.left - a.left, r.top - a.top); if (distance < bestDistance) { best = label; bestDistance = distance; } } return best; })()`;
+          : `document.querySelector('[role="group"][aria-label=${jsLiteral(family.group)}]')`
+        : `document.querySelector(${jsLiteral(family.field)})`;
+    return `(() => { const anchor = ${anchor}; const labels = [...document.querySelectorAll('.embed-editor_size-label, .u-field-label')].filter((e) => e.textContent.trim() === ${jsLiteral(family.label)} && e.getClientRects().length > 0); if (!anchor) return labels[0]; const a = anchor.getBoundingClientRect(); let best; let bestDistance = Infinity; for (const label of labels) { const r = label.getBoundingClientRect(); const distance = Math.hypot(r.left - a.left, r.top - a.top); if (distance < bestDistance) { best = label; bestDistance = distance; } } return best; })()`;
   },
   arrow(family) {
     if (family.arrow !== undefined) {
-      return `document.querySelector('button[aria-label=${JSON.stringify(family.arrow)}]') || undefined`;
+      return `document.querySelector('button[aria-label=${jsLiteral(family.arrow)}]') || undefined`;
     }
     if (family.chevron !== undefined) {
-      return `document.querySelector('button.u-select-chevron-btn[aria-label=${JSON.stringify(family.chevron)}]') || undefined`;
+      return `document.querySelector('button.u-select-chevron-btn[aria-label=${jsLiteral(family.chevron)}]') || undefined`;
     }
     return 'undefined';
   },
@@ -154,7 +155,7 @@ const finders = {
     if (family.field === undefined) {
       return 'undefined';
     }
-    return `(() => { const input = document.querySelector(${JSON.stringify(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); return (box && box.querySelector('.embed-editor_varconnect-dot')) || undefined; })()`;
+    return `(() => { const input = document.querySelector(${jsLiteral(family.field)}); const box = input && input.closest('.embed-editor_varconnect'); return (box && box.querySelector('.embed-editor_varconnect-dot')) || undefined; })()`;
   },
   neutral: `document.querySelector('.embed-editor_element-id') || undefined`,
   context: `document.querySelector('button[aria-label="Style context"]') || undefined`,
@@ -406,7 +407,7 @@ function createRunner({ driver, window, outDirectory, seed }) {
   async function waitForNewChip(family, headerBefore) {
     for (let poll = 0; poll < CHIP_POLLS_MAX; poll += 1) {
       const ready = await driver.evaluate(
-        `(() => { const header = document.querySelector('.embed-editor_element-id'); const chip = (${finders.opener(family)}); return !!header && header.textContent !== ${JSON.stringify(headerBefore)} && !!chip && chip.matches('[data-chip]'); })()`,
+        `(() => { const header = document.querySelector('.embed-editor_element-id'); const chip = (${finders.opener(family)}); return !!header && header.textContent !== ${jsLiteral(headerBefore)} && !!chip && chip.matches('[data-chip]'); })()`,
       );
       if (ready) {
         return;
@@ -569,9 +570,7 @@ function createRunner({ driver, window, outDirectory, seed }) {
   }
 
   async function canvasStyle(property) {
-    return driver.canvasEvaluate(
-      `getComputedStyle(document.querySelector(${JSON.stringify(ELEMENTS[current])})).getPropertyValue(${JSON.stringify(property)})`,
-    );
+    return driver.canvasEvaluate(`getComputedStyle(document.querySelector(${jsLiteral(ELEMENTS[current])})).getPropertyValue(${jsLiteral(property)})`);
   }
 
   // (iii) Hover preview in the variable picker, then each way out: nothing may stick.
@@ -723,7 +722,7 @@ function createRunner({ driver, window, outDirectory, seed }) {
       const opener =
         family.select === undefined
           ? finders.arrow(family)
-          : `document.querySelector('button.u-select-button[aria-label=${JSON.stringify(family.select)}]') || undefined`;
+          : `document.querySelector('button.u-select-button[aria-label=${jsLiteral(family.select)}]') || undefined`;
       if (opener === 'undefined') {
         continue;
       }
@@ -1064,7 +1063,7 @@ function createRunner({ driver, window, outDirectory, seed }) {
     // The project writes rem in a Lumos site, so the edit is checked on the canvas, in px.
     const expected = `${Number.parseFloat(typed) + 3}px`;
     const landed = await driver.canvasEvaluate(
-      `getComputedStyle(document.querySelector(${JSON.stringify(ELEMENTS[element])})).getPropertyValue(${JSON.stringify(family.property)})`,
+      `getComputedStyle(document.querySelector(${jsLiteral(ELEMENTS[element])})).getPropertyValue(${jsLiteral(family.property)})`,
     );
     if (landed !== expected) {
       await report(

@@ -18,6 +18,7 @@ import type { WorkflowRun } from '../../../scripts/release/releaseRuns.mts';
 import { decideShip, forecastText, parseRemoteTags, parseShipArguments, progressText, ship, type ShipFacts } from '../../../scripts/release/releaseShip.mts';
 import { REQUIRED_CHECK_JOBS, type RunEvidence } from '../../../scripts/release/releaseStatus.mts';
 import type { WriteRequest, WriteRunner } from '../../../scripts/release/releaseWrite.mts';
+import { urlsIn } from '../../helpers/urlHosts.js';
 
 const HEAD = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
@@ -68,7 +69,7 @@ test('an unreleased version: wait while either run works, tag only when both are
   assert.equal(decideShip({ ...BASE, candidate: candidate('in_progress', undefined) }).kind, 'wait');
   const stopped = decideShip({ ...BASE, check: check('completed', 'failure'), checkFailure: { kind: 'stop', reason: 'a test failed.', nextStep: 'fix' } });
   assert.equal(stopped.kind, 'stop');
-  assert.ok(stopped.kind === 'stop' && stopped.reason.includes('https://example.test/check/11'));
+  assert.ok(stopped.kind === 'stop' && urlsIn(stopped.reason).some((url) => url.href === 'https://example.test/check/11'));
   assert.deepEqual(decideShip({ ...BASE, candidate: candidate('completed', 'failure'), candidateFailure: { kind: 'rerun', matches: [] } }), {
     kind: 'rerun',
     workflow: 'candidate.yml',
