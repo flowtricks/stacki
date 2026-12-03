@@ -16,7 +16,7 @@ export interface PollOutcome<T> {
 
 export function pollUntil<T>(options: WaitOptions<T>): Promise<PollOutcome<T>>;
 export function waitFor<T>(options: WaitOptions<T>): Promise<T>;
-export function waitForSteady<T>(options: WaitOptions<T> & { readonly steadyPollCount?: number }): Promise<T>;
+export function waitForSteady<T>(options: WaitOptions<T> & { readonly steadyPollCount?: number; readonly now?: () => number }): Promise<T>;
 
 declare const waits: {
   readonly waitFor: <T>(options: WaitOptions<T>) => Promise<T>;

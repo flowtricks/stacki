@@ -110,38 +110,59 @@ async function waitFor(options) {
 }
 
 /**
- * Waits for a state to hold AND stay put: polls `read` until `until(value)` holds on
- * `steadyPollCount` consecutive polls with the same serialized value, then returns that value.
+ * Waits for a state to hold AND stay put: polls `read` until `until(value)` holds with the same
+ * serialized value for the steady span, then returns that value. The span is `steadyPollCount`
+ * polls, or the time those polls take on a fast machine ((steadyPollCount - 1) x pollIntervalMs),
+ * over at least two equal polls, whichever comes first.
  * For "the panel went quiet" after an action whose follow-up writes arrive in later tasks (a
  * queued save, a rescan): a fixed pause guesses how long they take; this waits until they have
  * stopped changing anything the test can see, and throws at the bound, naming `what`, if they
- * never do. A late change resets the count, so a value that lands and is then overwritten is
+ * never do. A late change resets the span, so a value that lands and is then overwritten is
  * never mistaken for the final one.
+ * Why time as well as polls: on a loaded runner one `executeJavaScript` read can take hundreds of
+ * milliseconds, so six polls stretched past two seconds and a state that is meant to last a second
+ * or two (a reveal band) came and went before it was counted steady (macOS CI, runs 47029225106
+ * and 47035380798). Quiet is a span of time; the poll count only stands for it on a fast machine.
+ * `now` is the clock, a parameter so the slow runner can be simulated.
  */
 async function waitForSteady(options) {
   const steadyPollCount = options.steadyPollCount ?? WAIT_LIMITS.steadyPollCount;
   if (!Number.isSafeInteger(steadyPollCount) || steadyPollCount < 2) {
     throw new Error(`Assertion failed: waitForSteady(${options.what}) steadyPollCount must be an integer of at least 2`);
   }
+  const now = options.now ?? Date.now;
+  if (typeof now !== 'function') {
+    throw new Error(`Assertion failed: waitForSteady(${options.what}) \`now\` must be a clock function`);
+  }
+  const { pollIntervalMs } = assertWaitOptions(options);
+  const steadyMs = (steadyPollCount - 1) * pollIntervalMs;
   let previous;
   let steady = 0;
+  let steadySinceMs = 0;
   const outcome = await pollUntil({
     ...options,
     until: (value) => {
       const text = describeObserved(value);
-      if (options.until(value) && text === previous) {
+      const holds = options.until(value);
+      if (holds && text === previous) {
         steady += 1;
       } else {
-        steady = options.until(value) ? 1 : 0;
+        steady = holds ? 1 : 0;
+        steadySinceMs = now();
       }
       previous = text;
-      return steady >= steadyPollCount;
+      if (steady >= steadyPollCount) {
+        return true;
+      }
+      if (steady >= 2) {
+        return now() - steadySinceMs >= steadyMs;
+      }
+      return false;
     },
   });
   if (outcome.kind === 'reached') {
     return outcome.value;
   }
-  const { pollIntervalMs } = assertWaitOptions(options);
   throw new Error(
     `waitForSteady: ${options.what} did not hold steady for ${steadyPollCount} polls within ${outcome.pollCount} polls (~${outcome.pollCount * pollIntervalMs} ms); last observed: ${describeObserved(outcome.value)}`,
   );

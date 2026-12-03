@@ -3,7 +3,8 @@
 // polls past its bound, reports the last observed state when it gives up, and refuses
 // options that would make it unbounded or its failure message useless.
 // Method: synchronous and asynchronous reads over a counter, with small bounds and a
-// 1 ms interval so the file runs in milliseconds; failure messages are pinned.
+// 1 ms interval so the file runs in milliseconds; failure messages are pinned. waitForSteady's
+// slow runner is simulated with a clock each read moves on, as a slow executeJavaScript would.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -88,10 +89,63 @@ test('waitForSteady never takes a value that is overwritten: a late change start
   let index = 0;
   const read = () => sequence[Math.min(index++, sequence.length - 1)];
   await assert.rejects(
-    waitForSteady({ what: 'the last value steady', read, until: (seen) => seen === '0.5', steadyPollCount: 3, pollCountMax: 7, pollIntervalMs: 1 }),
+    // A clock that stands still: only the poll count can make this steady, so the real clock's jitter cannot.
+    waitForSteady({
+      what: 'the last value steady',
+      read,
+      until: (seen) => seen === '0.5',
+      steadyPollCount: 3,
+      pollCountMax: 7,
+      pollIntervalMs: 1,
+      now: () => 0,
+    }),
     { message: 'waitForSteady: the last value steady did not hold steady for 3 polls within 7 polls (~7 ms); last observed: "0.4"' },
   );
   await assert.rejects(waitForSteady({ what: 'x', read: () => 1, until: () => true, steadyPollCount: 1 }), {
     message: 'Assertion failed: waitForSteady(x) steadyPollCount must be an integer of at least 2',
+  });
+});
+
+/** A read whose every call takes `readMs` on a simulated clock, answering `at(time)`; the clock is the `now` to pass. */
+const slowReads = (readMs, at) => {
+  let clockMs = 0;
+  let reads = 0;
+  return {
+    read: () => {
+      clockMs += readMs;
+      reads += 1;
+      return at(clockMs);
+    },
+    now: () => clockMs,
+    reads: () => reads,
+  };
+};
+
+test('on a slow runner a state meant to last 1.6 s is still seen steady: quiet is time, not only polls', async () => {
+  // Each read takes 400 ms, as an executeJavaScript round trip did on a loaded macOS runner; a reveal band shows from
+  // 400 ms to 2000 ms. Six polls would take 2.4 s and never see it steady; two equal polls 400 ms apart pass the
+  // 250 ms a fast machine's six polls take.
+  const runner = slowReads(400, (clockMs) => (clockMs < 2000 ? 'band' : 'none'));
+  const value = await waitForSteady({ what: 'the band', read: runner.read, until: (seen) => seen === 'band', now: runner.now, pollIntervalMs: 50 });
+  assert.equal(value, 'band');
+  assert.equal(runner.reads(), 2, 'two equal polls a steady span apart');
+});
+
+test('on a fast runner the steady span is still the full poll count', async () => {
+  // Reads that take no time: the clock moves only by the pauses, which this simulated clock does not see, so the
+  // poll count alone decides, as before.
+  const runner = slowReads(0, () => 'open');
+  assert.equal(await waitForSteady({ what: 'open', read: runner.read, until: () => true, now: runner.now, pollIntervalMs: 1 }), 'open');
+  assert.equal(runner.reads(), WAIT_LIMITS.steadyPollCount);
+});
+
+test('on a slow runner a change between two polls still starts the span again', async () => {
+  // The values a, b, b: never two equal polls until the third, however long each poll took.
+  const values = ['a', 'b', 'b'];
+  const runner = slowReads(400, () => values.shift() ?? 'b');
+  assert.equal(await waitForSteady({ what: 'b', read: runner.read, until: () => true, now: runner.now }), 'b');
+  assert.equal(runner.reads(), 3);
+  await assert.rejects(waitForSteady({ what: 'x', read: () => 1, until: () => true, now: 'soon' }), {
+    message: 'Assertion failed: waitForSteady(x) `now` must be a clock function',
   });
 });
