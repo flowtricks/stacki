@@ -64,6 +64,7 @@ const STYLE_ALLOWED = {
   '.log-block': 'Log: the <pre> of LogBlock, a program’s output.',
   '.create-log': 'Log: the <pre> of a project being created.',
   '.embed-editor_css-code-preview': 'Highlighted already: the element CssCodePreview draws.',
+  '.fonts-code-input-mirror': 'Highlighted already: the CodeInline a font name field shows over its input while not focused.',
   '.html-content pre': 'Rich text: a block in the content being written, drawn as that content.',
   '.studio-install-output': 'Log: the <pre> of the Studio installer, whose command lines are coloured by CodeInline.',
   '.studio-setup-details textarea': 'Prose: instructions for an agent, to read and copy, not code.',

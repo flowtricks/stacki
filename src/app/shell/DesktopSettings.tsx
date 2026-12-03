@@ -112,7 +112,6 @@ export default function DesktopSettings({
             projectPath={projectPath}
             code={can(role, 'code:edit')}
             record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
-            notify={(message) => showToast(message, 'success')}
             openFile={can(role, 'code:edit') ? openFile : undefined}
             config={can(role, 'panel:config')}
             undo={undo}

@@ -121,7 +121,7 @@
   color: #fff;
 }
 .redirects button.primary.redirects-add-icon:hover:not(:disabled) {
-  background: var(--accent-hover, var(--accent));
+  background: var(--accent-hover);
 }
 .redirects button.primary.redirects-add {
   display: inline-flex;

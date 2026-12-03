@@ -42,14 +42,14 @@ const PRESSED_COLOUR = 'rgb(146, 116, 255)';
 const PRESSED_FILL = 'rgba(146, 116, 255, 0.16)';
 
 // Every place the button is drawn, by the id of its host. `props` is the reference the others are held to.
-const PLACES = ['props', 'header', 'seo-header', 'settings-row', 'dialog-head', 'modal-footer', 'data-edit', 'site-source'];
+const PLACES = ['props', 'header', 'seo-header', 'settings-row', 'dialog-head', 'modal-footer', 'data-edit'];
 const BASE_SHEETS = ['src/features/style/tokens.css', 'src/app/styles.css'];
 const FEATURE_SHEETS = [
   'src/ui/seo/seo.css',
   'src/ui/settingsList/settingsList.css',
   'src/features/projectSettings/projectSettings.css',
   'src/features/projectSettings/mcp.css',
-  'src/features/siteSettings/siteSettings.css',
+  'src/features/configOptions/configOptions.css',
   'src/features/props/dataHome/dataEditRow.css',
   'src/features/pages/pageTemplate.css',
   'src/features/pages/pageSettings.css',
@@ -128,12 +128,6 @@ function markup(pageDirectory) {
       { className: 'dp-edit' },
       element('button', { type: 'button', className: 'dp-edit-main' }, 'Edit'),
       ...states({ className: 'dp-edit-code' }),
-    ),
-    'site-source': element(
-      'div',
-      { className: 'site-source' },
-      element('span', { className: 'site-file' }, 'astro.config.mjs'),
-      ...states({ className: 'site-source-code' }),
     ),
     // The Robots, Sitemap and Packages headers sit inside `.seo`, whose narrow-window rule grows every button to 44px.
     'seo-header': element(

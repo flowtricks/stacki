@@ -229,10 +229,10 @@ test('every control and section of the panel has its help, or is listed as self-
   for (const key of help) {
     assert.ok(key !== undefined && panel.includes(`'${key}'`), `${String(key)} is used (no orphan help)`);
   }
-  // Each header and tab control: a '?' (HelpTip) or a tip, else a stated reason.
-  assert.match(panel, /<HelpTip text=\{translate\('sitemapPanel\.help\.sitemap'\)\}/, 'the source line explains what a sitemap is');
-  assert.match(panel, /<HelpTip text=\{translate\(FRESHNESS_WORDS\[freshness\]\.help\)\}/, 'the state chip has its ?');
-  assert.match(panel, /<HelpTip text=\{translate\(TAB_WORDS\[tab\]\.help\)\}/, 'the tabs have their ?');
+  // Each header and tab control: a '?' (SitemapHelp) or a tip, else a stated reason.
+  assert.match(panel, /<SitemapHelp text=\{translate\('sitemapPanel\.help\.sitemap'\)\}/, 'the source line explains what a sitemap is');
+  assert.match(panel, /<SitemapHelp text=\{translate\(FRESHNESS_WORDS\[freshness\]\.help\)\}/, 'the state chip has its ?');
+  assert.match(panel, /<SitemapHelp text=\{translate\(TAB_WORDS\[tab\]\.help\)\}/, 'the tabs have their ?');
   assert.match(panel, /tooltip: translate\('sitemapPanel\.menu\.fileHelp'\)/, 'View sitemap.xml explains itself');
   for (const [control, why] of Object.entries(SELF_EXPLANATORY)) {
     assert.ok(why.length > 0, `${control} is self-explanatory because ${why}`);

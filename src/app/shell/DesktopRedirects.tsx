@@ -11,7 +11,6 @@ export function DesktopRedirects({
   projectPath,
   code,
   record,
-  notify,
   openFile,
   config,
   undo,
@@ -19,7 +18,6 @@ export function DesktopRedirects({
   readonly projectPath: string;
   readonly code: boolean;
   readonly record: (step: SettingsUndo) => void;
-  readonly notify: (message: string) => void;
   /** Opens a project file in the code window; undefined where the role has no code. */
   readonly openFile: ((file: string) => void) | undefined;
   /** Whether the role may open Settings > Config, where Astro's `build.redirects` lives. */
@@ -49,5 +47,5 @@ export function DesktopRedirects({
       }),
     [projectPath, code, canOpen, canUndo, config],
   );
-  return <RedirectsScreen host={host} notify={notify} />;
+  return <RedirectsScreen host={host} />;
 }

@@ -100,7 +100,7 @@ function matches(rule: RedirectView, query: string): boolean {
   return needle.length === 0 || rule.from.toLowerCase().includes(needle) || rule.to.toLowerCase().includes(needle);
 }
 
-export default function RedirectsScreen({ host }: { readonly host: RedirectsHost; readonly notify?: (message: string) => void }) {
+export default function RedirectsScreen({ host }: { readonly host: RedirectsHost }) {
   const translate = useTranslate();
   const screen = useRedirects(host);
   const code = useCodeToggle();

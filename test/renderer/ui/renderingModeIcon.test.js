@@ -73,7 +73,7 @@ test('every place that shows a rendering mode draws it through the shared table'
   const sources = [
     'src/features/pages/rendering/RenderingField.tsx',
     'src/features/pages/rendering/ServerPageMark.tsx',
-    'src/features/siteSettings/hosting/HostingRows.tsx',
+    'src/features/configOptions/hosting/HostingRows.tsx',
     'src/features/sitemap/PageRows.tsx',
   ];
   for (const source of sources) {

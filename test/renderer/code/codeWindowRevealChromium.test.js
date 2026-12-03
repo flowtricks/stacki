@@ -86,16 +86,23 @@ const freshBands = (mutations) => {
   }
   return bandsNow().filter((element) => fresh.has(element));
 };
+// The editor only draws lines in its viewport, and revealCode scrolls its own scroller after the band is placed, so a
+// range's later lines can be drawn a frame after its first: each line's band joins the record as it appears.
 const recordBands = (mutations) => {
-  if (seen !== undefined) { return; }
   const banded = freshBands(mutations);
   if (banded.length === 0) { return; }
   const view = EditorView.findFromDOM(document.querySelector('.code-window .cm-editor'));
-  seen = {
-    kinds: banded.map((element) => element.className.includes('cm-reveal-flash') ? 'fade' : 'still'),
-    lines: banded.map((element) => view.state.doc.lineAt(view.posAtDOM(element)).number),
-    fill: getComputedStyle(banded[0]).backgroundColor,
-  };
+  if (seen === undefined) {
+    seen = { kinds: [], lines: [], fill: getComputedStyle(banded[0]).backgroundColor };
+  }
+  for (const element of banded) {
+    const line = view.state.doc.lineAt(view.posAtDOM(element)).number;
+    if (!seen.lines.includes(line)) {
+      seen.lines.push(line);
+      seen.kinds.push(element.className.includes('cm-reveal-flash') ? 'fade' : 'still');
+    }
+  }
+  seen.lines.sort((a, b) => a - b);
 };
 let observer;
 window.mount = () => {
