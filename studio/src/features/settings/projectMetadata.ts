@@ -39,6 +39,7 @@ export async function metadataFiles(root: string): Promise<readonly string[]> {
     'componentSources',
     'styles',
     'folders',
+    'formatting',
     'roles',
     'instructions',
     'audits',
