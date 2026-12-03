@@ -1,6 +1,8 @@
 // Stand-ins for the Packages tests: a small npm site in a temporary folder and a stand-in `npm` program on PATH, so
 // the real command runner (starter.ts) runs a real process without the network, the registry or a real package
-// manager. The stand-in npm records its arguments, adds, updates and removes packages from a fixed library (writing
+// manager. Each stand-in is launched the way the platform finds a program (standInLaunchers): a script with a
+// shebang on macOS and Linux, a `.cmd` beside a `.cjs` on Windows, where the runner starts `npm` through cmd.exe and
+// cmd.exe looks only for PATHEXT names, so a bare `npm` file is never found and the real npm reached the registry. The stand-in npm records its arguments, adds, updates and removes packages from a fixed library (writing
 // package.json, package-lock.json and node_modules the way npm does), reinstalls from the lockfile, runs a package's
 // install script only when `--ignore-scripts` is absent, and can be told to fail, hang or fail to restore. A
 // stand-in `astro` in node_modules/.bin builds or fails on cue. Nothing here touches a real project.
@@ -29,8 +31,7 @@ export interface StandInSite {
   readonly calls: () => readonly (readonly string[])[];
 }
 
-const STAND_IN_NPM = (library: StandInLibrary, latest: Readonly<Record<string, string>>) => `#!${process.execPath}
-const fs = require('fs');
+const STAND_IN_NPM = (library: StandInLibrary, latest: Readonly<Record<string, string>>) => `const fs = require('fs');
 const path = require('path');
 const LIBRARY = ${JSON.stringify(library)};
 const LATEST = ${JSON.stringify(latest)};
@@ -63,6 +64,10 @@ const save = () => {
   fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\\n');
 };
 const targets = args.slice(1).filter((arg) => !arg.startsWith('-'));
+// As npm reads it: the flag, else its variable, else npm's own default. A prefix lost on the way (cmd.exe drops a
+// \`^\` on the command line) is written as npm would write it, so a test sees the version it would really get.
+const prefixFlag = args.find((arg) => arg.startsWith('--save-prefix='));
+const prefix = prefixFlag !== undefined ? prefixFlag.slice('--save-prefix='.length) : (process.env.npm_config_save_prefix ?? '^');
 if (mode === 'hang') { console.log('working…'); sleep(60000); }
 if (args[0] === 'install' && targets.length > 0) {
   const section = args.includes('--save-dev') ? 'devDependencies' : 'dependencies';
@@ -70,13 +75,15 @@ if (args[0] === 'install' && targets.length > 0) {
     const at = target.lastIndexOf('@');
     const name = at > 0 ? target.slice(0, at) : target;
     const version = at > 0 ? target.slice(at + 1) : LATEST[name];
-    pkg[section] = { ...(pkg[section] || {}), [name]: args.includes('--save-exact') ? version : '^' + version };
+    pkg[section] = { ...(pkg[section] || {}), [name]: args.includes('--save-exact') ? version : prefix + version };
     place(name, version);
     record(name, version);
   }
   save();
   if (mode === 'fail' || mode === 'fail-all') { console.error('npm ERR! code E404'); process.exit(1); }
-  if (mode === 'readonly') { fs.chmodSync(cwd, 0o555); console.error('npm ERR! code EACCES'); process.exit(1); }
+  // A folder's mode stops new files on macOS and Linux; Windows ignores it, and only a read-only file refuses to be
+  // replaced there. Both are set, so the folder cannot be written on either.
+  if (mode === 'readonly') { fs.chmodSync(pkgPath, 0o444); fs.chmodSync(cwd, 0o555); console.error('npm ERR! code EACCES'); process.exit(1); }
   process.exit(0);
 }
 if (args[0] === 'uninstall') {
@@ -102,8 +109,7 @@ console.error('stand-in npm: unknown command ' + args.join(' '));
 process.exit(2);
 `;
 
-const STAND_IN_ASTRO = `#!${process.execPath}
-const fs = require('fs');
+const STAND_IN_ASTRO = `const fs = require('fs');
 const path = require('path');
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 if (process.env.STANDIN_BUILD === 'hang') { sleep(60000); }
@@ -112,6 +118,34 @@ const out = process.argv[process.argv.indexOf('--outDir') + 1];
 fs.writeFileSync(path.join(out, 'index.html'), '<h1>ok</h1>');
 console.log('Complete!');
 `;
+
+/** A file that makes a stand-in runnable; `executable` files get mode 0o755. */
+export interface StandInLauncher {
+  readonly file: string;
+  readonly text: string;
+  readonly executable: boolean;
+}
+
+/**
+ * The files that make the script `name` runnable the way `platform` finds a program, run by `node`. On Windows that
+ * is `name.cmd` (a PATHEXT name, which cmd.exe and the .bin lookups find) running `name.cjs` beside it, as npm's own
+ * shims do; elsewhere one executable file with a shebang.
+ */
+export function standInLaunchers(name: string, script: string, platform: NodeJS.Platform, node: string): readonly StandInLauncher[] {
+  if (platform === 'win32') {
+    return [
+      { file: `${name}.cjs`, text: script, executable: false },
+      { file: `${name}.cmd`, text: `@"${node}" "%~dp0${name}.cjs" %*\r\n`, executable: false },
+    ];
+  }
+  return [{ file: name, text: `#!${node}\n${script}`, executable: true }];
+}
+
+function writeLaunchers(folder: string, name: string, script: string): void {
+  for (const launcher of standInLaunchers(name, script, process.platform, process.execPath)) {
+    fs.writeFileSync(path.join(folder, launcher.file), launcher.text, launcher.executable ? { mode: 0o755 } : {});
+  }
+}
 
 /** A temporary npm site with a lockfile, installed packages, and the stand-in npm first on PATH. */
 export function standInSite(
@@ -133,7 +167,7 @@ export function standInSite(
   fs.mkdirSync(bin, { recursive: true });
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(log, '');
-  fs.writeFileSync(path.join(bin, 'npm'), STAND_IN_NPM(options.library, options.latest ?? {}), { mode: 0o755 });
+  writeLaunchers(bin, 'npm', STAND_IN_NPM(options.library, options.latest ?? {}));
   const lockPackages: Record<string, unknown> = { '': { name: 'site', dependencies: options.dependencies } };
   for (const [name, version] of Object.entries(options.installed)) {
     lockPackages[`node_modules/${name}`] = { version, resolved: `https://registry.npmjs.org/${name}/-/x-${version}.tgz` };
@@ -149,7 +183,7 @@ export function standInSite(
   fs.writeFileSync(path.join(root, 'package-lock.json'), `${JSON.stringify({ name: 'site', lockfileVersion: 3, packages: lockPackages }, null, 2)}\n`);
   if (options.astro === 'stand-in') {
     fs.mkdirSync(path.join(root, 'node_modules', '.bin'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'node_modules', '.bin', 'astro'), STAND_IN_ASTRO, { mode: 0o755 });
+    writeLaunchers(path.join(root, 'node_modules', '.bin'), 'astro', STAND_IN_ASTRO);
   }
   for (const [file, text] of Object.entries(options.files ?? {})) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -162,10 +196,15 @@ export function standInSite(
     process.env['PATH'] = previousPath;
     delete process.env['STANDIN_MODE'];
     delete process.env['STANDIN_BUILD'];
-    try {
-      fs.chmodSync(root, 0o755);
-    } catch {
-      // Already writable, or gone.
+    for (const [target, mode] of [
+      [root, 0o755],
+      [path.join(root, 'package.json'), 0o644],
+    ] as const) {
+      try {
+        fs.chmodSync(target, mode);
+      } catch {
+        // Already writable, or gone.
+      }
     }
     fs.rmSync(parent, { recursive: true, force: true });
   });

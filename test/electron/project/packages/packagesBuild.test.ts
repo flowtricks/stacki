@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { resolveCliEntry } from '#dist/electron/lib/nodeTools.js';
 import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { memoryOnly } from '#dist/electron/project/packages/packagesMemory.js';
 import { PackagesService } from '#dist/electron/project/packages/packagesService.js';
@@ -53,8 +54,13 @@ test('a real Astro build keeps a working update and puts back one that breaks th
   }
   const service = new PackagesService({
     run: (program, args, cwd, onLog, options) => runCreateCommand(program, args, cwd, onLog, options),
-    // The project's .bin/astro, run by this Node as Desktop runs it through nodeCliCommand.
-    cli: (bin, args) => [process.execPath, [fs.realpathSync(bin), ...args]],
+    // The project's .bin/astro (astro.cmd on Windows, which Node cannot run as a script), turned into its JavaScript
+    // entry by Desktop's own resolveCliEntry and run by this Node, as nodeCliCommand does.
+    cli: (bin, args) => {
+      const entry = resolveCliEntry(bin);
+      assert.ok(entry !== undefined, `the astro entry behind ${bin} is found`);
+      return [process.execPath, [entry, ...args]];
+    },
     fetch: () => assert.fail('No build test reaches the network'),
     memory: memoryOnly(),
     textPort: plainTextPort,
