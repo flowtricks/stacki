@@ -41,6 +41,7 @@ import { propertyReadLines } from '#dist/electron/properties/propertyReads.js';
 import { planPropertyRemoval } from '#dist/electron/properties/propertyRemoval.js';
 import { renameComponentOptionValues, renameComponentReferences } from '#dist/electron/properties/propertyRename.js';
 import { instancesPassing } from '#dist/electron/properties/variantInstances.js';
+import { readVariantGroups } from '#dist/electron/properties/variantRuleModel.js';
 import { timeGrowth } from '../../helpers/scaleFixtures.ts';
 
 // The cap these paths used to assert: the generated frontmatter and tree are well past it.
@@ -173,6 +174,22 @@ test('a component past the old cap finds every read of a prop, on the lines it i
   const lines = value(propertyReadLines(LARGE_COMPONENT, { local: 'title', name: 'title', holders: new Set<string>() }));
   // One read per template row: the rows start after the eight lines of frontmatter.
   assert.deepEqual(lines, [...Array.from({ length: READS }, (_, index) => 9 + index)]);
+});
+
+test('a component with more variant groups and options than the old caps reads every one', () => {
+  // 40 discriminated unions of 100 options each: past the old 32 groups (asserted) and 64 options (left unread).
+  const groups = Array.from({ length: 40 }, (_, group) => {
+    const members = Array.from({ length: 100 }, (_, option) => `{ kind${group}: 'option${option}'; label${group}?: string }`);
+    return `(${members.join(' | ')})`;
+  });
+  const source = ['---', `type Props = ${groups.join(' & ')};`, 'const props = Astro.props;', '---', '<div />', ''].join('\n');
+  const read = readVariantGroups(source);
+  assert.equal(read.length, 40);
+  assert.ok(
+    read.every((group) => group.options.length === 100),
+    'every option of every group is read',
+  );
+  assert.deepEqual(read[39]?.options[99]?.value, 'option99');
 });
 
 test('removing a prop from a component past the old 2 MiB source cap plans every instance', () => {

@@ -187,7 +187,7 @@ export function readVariantSyntax(document: PropertySyntax): VariantSyntax {
   for (const candidate of parts.candidates) {
     const group = readGroup(candidate, declarations);
     if (group !== undefined) {
-      assert(groups.length < VARIANT_LIMITS.groupsMax, 'readVariantSyntax: variant groups are bounded');
+      assert(groups.length < parts.candidates.length, 'readVariantSyntax: each group is one of the unions Props combines');
       const reason = group.reason ?? runtimeReason(group, runtime, patterns.length);
       groups.push({ ...group, reason });
     }
@@ -318,8 +318,9 @@ export function variantGroupsOf(syntax: VariantSyntax): readonly VariantGroup[] 
       editing: group.reason === undefined ? { kind: 'editable' } : { kind: 'readonly', reason: group.reason },
     };
   });
-  // A candidate is drawn as a group with no rules yet: choosing it for a prop creates the group.
-  const candidates = syntax.candidates.slice(0, Math.max(0, VARIANT_LIMITS.groupsMax - groups.length)).map((candidate): VariantGroup => ({
+  // A candidate is drawn as a group with no rules yet: choosing it for a prop creates the group. Every one is drawn,
+  // however many the component offers.
+  const candidates = syntax.candidates.map((candidate): VariantGroup => ({
     controller: candidate.controller,
     props: [],
     attachable: attachableProps(syntax).filter((name) => name !== candidate.controller),
@@ -327,7 +328,8 @@ export function variantGroupsOf(syntax: VariantSyntax): readonly VariantGroup[] 
     optionKind: candidate.spelling.kind,
     editing: { kind: 'candidate' },
   }));
-  assert(groups.length <= VARIANT_LIMITS.groupsMax, 'variantGroupsOf: groups are bounded');
+  assert(groups.length === syntax.groups.length, 'variantGroupsOf: one group for each the syntax read');
+  assert(candidates.length === syntax.candidates.length, 'variantGroupsOf: one candidate for each the syntax read');
   return [...groups, ...candidates];
 }
 
