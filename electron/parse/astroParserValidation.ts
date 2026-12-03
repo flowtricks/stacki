@@ -5,6 +5,7 @@ import { LIMITS } from '../../shared/core/limits';
 import { parseFunctionParts, parseMapBodyParts } from '../../shared/page/pageNode';
 import { parseImportMember, parseImportSlots } from '../../shared/page/frontmatter';
 import type { ImportMember } from '../../shared/page/frontmatter';
+import { readLoopTail } from '../../shared/page/loopTail';
 import type { ParserNode, ParserPageModel } from './astroParserTypes';
 
 const NODE_VARIANT_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -15,7 +16,7 @@ const NODE_VARIANT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'raw-line': ['value'],
   comment: ['value', 'jsx'],
   raw: ['name', 'inner'],
-  map: ['head', 'children', 'headSource', 'body', 'bodyParts', 'bare'],
+  map: ['head', 'children', 'headSource', 'body', 'bodyParts', 'bare', 'tail'],
   function: ['parts', 'children'],
   cond: ['op', 'test', 'children'],
   branch: ['name', 'children'],
@@ -153,6 +154,12 @@ function parseSerializeNode(input: unknown): Record<string, unknown> {
       if (record['body'] !== undefined) {
         parseStrings(record['body'], LIMITS.treeNodesMax);
       }
+      if (record['tail'] !== undefined) {
+        // The same reader that let the parser keep it: a serializer never writes steps it does not know.
+        if (readLoopTail(parseText(record['tail'], 'node.tail')) === undefined) {
+          throw new Error('SerializeNode: unknown loop tail');
+        }
+      }
       parseSerializeChildren(record);
       break;
     case 'function':
@@ -208,6 +215,7 @@ function parseSerializeVariant(record: Record<string, unknown>): void {
     'bodyParts',
     'parts',
     'bare',
+    'tail',
     'op',
     'test',
   ]) {
