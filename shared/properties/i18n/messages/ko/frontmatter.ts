@@ -54,7 +54,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': '컴포넌트 이름은 대문자로 시작해야 합니다. 그렇지 않으면 Astro가 <{name}>을(를) HTML 태그로 읽습니다.',
   'frontmatter.problem.usesInCode': '“{name}”은(는) 코드의 {lines}행에서 사용됩니다. 먼저 코드에서 해당 사용을 제거하세요.',
   'frontmatter.remove': '삭제',
-  'frontmatter.rename': '이름 바꾸기',
+  'frontmatter.rename': '변수 이름 바꾸기',
   'frontmatter.renameLabel': '{name}의 새 이름',
   'frontmatter.section.assets': '에셋',
   'frontmatter.section.components': '컴포넌트',
@@ -78,7 +78,6 @@ export const messages = {
   'frontmatter.typeOnly': '타입',
   'frontmatter.unused': '이 페이지에서 사용 안 함',
   'frontmatter.usage.instances': { other: '인스턴스 {count}개' },
-  'frontmatter.usage.line': '{line}행: {excerpt}',
   'frontmatter.usage.times': { other: '{count}번 사용됨' },
   'frontmatter.virtualTip': 'Astro가 직접 제공합니다. 전환할 파일이 없습니다. 제공 내용은 문서를 참고하세요.',
 } as const satisfies CatalogOf<MessageKey>;

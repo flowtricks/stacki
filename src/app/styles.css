@@ -4119,6 +4119,19 @@ body > .embed-editor_provenance {
   background: var(--bg-hover);
   color: var(--text);
 }
+/* The component a Switch component… is replacing, while the panel picks its successor (ComponentPickBanner.tsx). */
+.palette-item.is-current {
+  background: var(--accent-soft);
+}
+/* The pick prompt is set apart by its fill alone, never a rule (the shared .asset-picking draws one). */
+.asset-picking.component-picking {
+  border: 0;
+}
+/* A row that answers a pick on a click: a pointer, not the drag hand. */
+.palette-item[data-pick-file],
+.palette-item[data-pick-file]:active {
+  cursor: pointer;
+}
 .palette-item:hover .icon {
   color: var(--accent);
 }
@@ -8753,6 +8766,24 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A menu's quiet section above its rows (MoreMenu `header`): what the thing is, not something to do. Set apart from the
+   rows by its own fill, never a rule; nothing in it is clickable, so it takes no hover. */
+.more-menu-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg-panel-2);
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: default;
+  user-select: text;
 }
 /* Each row owns its grid: labels stay fixed, while value tracks share the same
    width bounds so headings and cells resize together. */

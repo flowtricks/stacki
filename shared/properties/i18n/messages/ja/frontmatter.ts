@@ -54,7 +54,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'コンポーネント名は大文字で始めてください。そうしないと Astro は <{name}> を HTML タグとして読み取ります。',
   'frontmatter.problem.usesInCode': '「{name}」はコード内の {lines} 行目で使われています。先にコードでそれらの使用を取り除いてください。',
   'frontmatter.remove': '削除',
-  'frontmatter.rename': '名前を変更',
+  'frontmatter.rename': '変数名を変更',
   'frontmatter.renameLabel': '{name} の新しい名前',
   'frontmatter.section.assets': 'アセット',
   'frontmatter.section.components': 'コンポーネント',
@@ -78,7 +78,6 @@ export const messages = {
   'frontmatter.typeOnly': '型',
   'frontmatter.unused': 'このページでは未使用',
   'frontmatter.usage.instances': { other: '{count} 件のインスタンス' },
-  'frontmatter.usage.line': '{line} 行目：{excerpt}',
   'frontmatter.usage.times': { other: '{count} 回使用' },
   'frontmatter.virtualTip': 'Astro 自体が提供するものです。切り替えるファイルはありません。提供内容はドキュメントを参照してください。',
 } as const satisfies CatalogOf<MessageKey>;

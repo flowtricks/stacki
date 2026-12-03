@@ -122,6 +122,8 @@ export const messages = {
   'palette.panel.search': 'Bileşenlerde ara',
   'palette.panel.searchHidden': 'Aramada gizli',
   'palette.panel.title': 'Bileşenler',
+  'palette.pick.itemHint': 'Bu bileşene geçmek için tıklayın',
+  'palette.pick.prompt': '{name} yerine geçecek bileşeni seçin',
   'palette.preview.clientOnly': 'Bu bileşen yalnızca tarayıcıda çalışır, bu yüzden önceden çizilemez.',
   'palette.preview.loading': 'Önizleme yükleniyor…',
   'palette.preview.needsProps': 'Şunun için bir değer gerekiyor: {names}. Önizlemek için bir sayfada bir örneği açın.',

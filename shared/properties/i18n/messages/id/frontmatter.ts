@@ -54,7 +54,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Nama komponen diawali huruf kapital, atau Astro membaca <{name}> sebagai tag HTML.',
   'frontmatter.problem.usesInCode': '“{name}” digunakan di dalam kode pada baris {lines}. Hapus dulu penggunaan itu di kode.',
   'frontmatter.remove': 'Hapus',
-  'frontmatter.rename': 'Ganti nama',
+  'frontmatter.rename': 'Ganti nama variabel',
   'frontmatter.renameLabel': 'Nama baru untuk {name}',
   'frontmatter.section.assets': 'Aset',
   'frontmatter.section.components': 'Komponen',
@@ -79,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': 'tipe',
   'frontmatter.unused': 'Tidak digunakan di halaman ini',
   'frontmatter.usage.instances': { other: '{count} instans' },
-  'frontmatter.usage.line': 'Baris {line}: {excerpt}',
   'frontmatter.usage.times': { other: 'Digunakan {count} kali' },
   'frontmatter.virtualTip': 'Disediakan oleh Astro sendiri: tidak ada file untuk diganti. Dokumentasi menjelaskan apa yang ditawarkannya.',
 } as const satisfies CatalogOf<MessageKey>;

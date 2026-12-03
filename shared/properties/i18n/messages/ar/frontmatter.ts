@@ -82,7 +82,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'يبدأ اسم المكوّن بحرف كبير، وإلا يقرأ Astro <{name}> على أنه وسم HTML.',
   'frontmatter.problem.usesInCode': '«{name}» مستخدم داخل الشيفرة في السطر {lines}. أزل هذه الاستخدامات في الشيفرة أولًا.',
   'frontmatter.remove': 'حذف',
-  'frontmatter.rename': 'إعادة تسمية',
+  'frontmatter.rename': 'إعادة تسمية المتغيّر',
   'frontmatter.renameLabel': 'اسم جديد لـ {name}',
   'frontmatter.section.assets': 'الأصول',
   'frontmatter.section.components': 'المكوّنات',
@@ -113,7 +113,6 @@ export const messages = {
   'frontmatter.typeOnly': 'نوع',
   'frontmatter.unused': 'غير مستخدم في هذه الصفحة',
   'frontmatter.usage.instances': { zero: 'لا نسخ', one: 'نسخة واحدة', two: 'نسختان', few: '{count} نسخ', many: '{count} نسخة', other: '{count} نسخة' },
-  'frontmatter.usage.line': 'السطر {line}: {excerpt}',
   'frontmatter.usage.times': {
     zero: 'غير مستخدم',
     one: 'استُخدم مرة واحدة',

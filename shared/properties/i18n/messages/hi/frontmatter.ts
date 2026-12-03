@@ -54,7 +54,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'कंपोनेंट का नाम बड़े अक्षर से शुरू होता है, वरना Astro <{name}> को HTML टैग समझता है।',
   'frontmatter.problem.usesInCode': '“{name}” का उपयोग कोड के अंदर पंक्ति {lines} में होता है। पहले कोड में वे उपयोग हटाएँ।',
   'frontmatter.remove': 'हटाएँ',
-  'frontmatter.rename': 'नाम बदलें',
+  'frontmatter.rename': 'वैरिएबल का नाम बदलें',
   'frontmatter.renameLabel': '{name} का नया नाम',
   'frontmatter.section.assets': 'एसेट',
   'frontmatter.section.components': 'कंपोनेंट',
@@ -78,7 +78,6 @@ export const messages = {
   'frontmatter.typeOnly': 'टाइप',
   'frontmatter.unused': 'इस पेज पर उपयोग नहीं हुआ',
   'frontmatter.usage.instances': { one: '1 इंस्टेंस', other: '{count} इंस्टेंस' },
-  'frontmatter.usage.line': 'पंक्ति {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'एक बार उपयोग हुआ', other: '{count} बार उपयोग हुआ' },
   'frontmatter.virtualTip': 'Astro स्वयं देता है: बदलने के लिए कोई फ़ाइल नहीं है। दस्तावेज़ बताते हैं कि वह क्या देता है।',
 } as const satisfies CatalogOf<MessageKey>;

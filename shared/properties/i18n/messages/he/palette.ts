@@ -123,6 +123,8 @@ export const messages = {
   'palette.panel.search': 'חיפוש רכיבים',
   'palette.panel.searchHidden': 'מוסתר מהחיפוש',
   'palette.panel.title': 'רכיבים',
+  'palette.pick.itemHint': 'לחץ כדי לעבור לרכיב הזה',
+  'palette.pick.prompt': 'בחר את הרכיב שיחליף את {name}',
   'palette.preview.clientOnly': 'הרכיב הזה עובד רק בדפדפן, ולכן אי אפשר לצייר אותו מראש.',
   'palette.preview.loading': 'טוען תצוגה מקדימה…',
   'palette.preview.needsProps': 'נדרש ערך עבור: {names}. יש לפתוח instance בדף כדי להציג אותו בתצוגה מקדימה.',
