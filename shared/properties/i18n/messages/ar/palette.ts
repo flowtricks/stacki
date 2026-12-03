@@ -164,6 +164,8 @@ export const messages = {
   'palette.panel.search': 'بحث في المكوّنات',
   'palette.panel.searchHidden': 'مخفي من البحث',
   'palette.panel.title': 'المكوّنات',
+  'palette.pick.itemHint': 'انقر للتبديل إلى هذا المكوّن',
+  'palette.pick.prompt': 'اختر المكوّن الذي سيحل محل {name}',
   'palette.preview.clientOnly': 'يعمل هذا المكوّن في المتصفح فقط، لذلك لا يمكن رسمه مسبقًا.',
   'palette.preview.loading': 'جارٍ تحميل المعاينة…',
   'palette.preview.needsProps': 'يحتاج إلى قيمة لـ: {names}. افتح نسخة في صفحة لمعاينته.',

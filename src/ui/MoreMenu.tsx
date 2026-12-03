@@ -25,6 +25,14 @@ export interface MenuItem {
   readonly current?: boolean;
   readonly onSelect?: () => void;
 }
+/**
+ * A quiet, unclickable section above the rows: what the menu's thing is, as the Frontmatter manager's rows say how often
+ * the page uses them. `rowCount` is how many lines it draws, for placing the menu before it is drawn.
+ */
+export interface MenuHeader {
+  readonly content: React.ReactNode;
+  readonly rowCount: number;
+}
 interface MoreMenuProps {
   readonly items?: readonly (MenuItem | false | undefined)[];
   readonly title?: string;
@@ -37,8 +45,9 @@ interface MoreMenuProps {
    * to its `right`, its bottom edges aligned, for a button on the window's left edge (the rail).
    */
   readonly side?: 'below' | 'right';
+  readonly header?: MenuHeader | undefined;
 }
-export default function MoreMenu({ items, title = 'Options', className = '', width = 150, icon, side = 'below' }: MoreMenuProps) {
+export default function MoreMenu({ items, title = 'Options', className = '', width = 150, icon, side = 'below', header }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<CSSProperties | undefined>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -46,8 +55,9 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
 
   assert((items?.length ?? 0) <= LIMITS.scanEntriesMax, 'MoreMenu: item limit exceeded');
   assert(width > 0, 'MoreMenu: positive menu width');
+  assert((header?.rowCount ?? 0) >= 0, 'MoreMenu: a header has a line count');
   const rows = (items || []).filter((item): item is MenuItem => Boolean(item));
-  if (!rows.length) {
+  if (rows.length === 0 && header === undefined) {
     return undefined;
   }
 
@@ -56,7 +66,7 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
     if (!rect) {
       return;
     }
-    const wantedPx = rows.length * MENU_ROW_PX + MENU_PADDING_PX;
+    const wantedPx = rows.length * MENU_ROW_PX + (header === undefined ? 0 : header.rowCount * MENU_HEADER_ROW_PX + MENU_PADDING_PX) + MENU_PADDING_PX;
     setBox(side === 'right' ? besideBox(rect, wantedPx) : belowBox(rect, wantedPx, width));
     setOpen(true);
   };
@@ -86,7 +96,16 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
         {icon ?? <MoreIcon size={13} />}
       </button>
       {box ? (
-        <MenuSurface open={open} anchor={buttonRef.current ?? undefined} rows={rows} box={box} width={width} menuRef={menuRef} close={() => setOpen(false)} />
+        <MenuSurface
+          open={open}
+          anchor={buttonRef.current ?? undefined}
+          rows={rows}
+          box={box}
+          width={width}
+          menuRef={menuRef}
+          close={() => setOpen(false)}
+          header={header?.content}
+        />
       ) : undefined}
     </>
   );
@@ -94,6 +113,8 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
 
 /** A row's height and the menu's padding, for placing it before it is drawn (styles.css `.more-menu`). */
 const MENU_ROW_PX = 30;
+/** A header line: smaller type than a row (styles.css `.more-menu-header`). */
+const MENU_HEADER_ROW_PX = 20;
 const MENU_PADDING_PX = 12;
 const MENU_EDGE_PX = 8;
 
@@ -128,8 +149,10 @@ export interface MenuSurfaceProps {
   readonly width: number;
   readonly menuRef: RefObject<HTMLDivElement>;
   readonly close: () => void;
+  /** MenuHeader's content, drawn above the rows. */
+  readonly header?: React.ReactNode;
 }
-export function MenuSurface({ rows, box, width, menuRef, close, open, anchor }: MenuSurfaceProps) {
+export function MenuSurface({ rows, box, width, menuRef, close, open, anchor, header }: MenuSurfaceProps) {
   return (
     <Popup
       mode="popover"
@@ -142,7 +165,18 @@ export function MenuSurface({ rows, box, width, menuRef, close, open, anchor }: 
       style={{ position: 'fixed', ...box, minWidth: width }}
       onMouseDown={(event) => event.stopPropagation()}
     >
-      {({ finish }) => rows.map((item) => <MoreMenuRow key={item.label} item={item} close={close} finish={finish} />)}
+      {({ finish }) => (
+        <>
+          {header === undefined ? undefined : (
+            <div className="more-menu-header" role="presentation">
+              {header}
+            </div>
+          )}
+          {rows.map((item) => (
+            <MoreMenuRow key={item.label} item={item} close={close} finish={finish} />
+          ))}
+        </>
+      )}
     </Popup>
   );
 }

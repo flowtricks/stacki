@@ -1,26 +1,26 @@
 // One row of the Frontmatter manager, shared by all four sections so they look, drag and answer the keyboard alike:
 // a grip, a leading visual (a thumbnail, the component cube, a file icon, a value's type), the name in monospace,
-// its file quiet beside it, and a `⋯` menu. Rows are set apart by fills, never rules.
+// its file quiet beside it, and a menu behind three stacked dots, always shown. The menu opens on how often the page uses
+// the row and where (a quiet header, each place a line number and its code), then the row's actions. Rows are set
+// apart by fills, never rules.
 //
 // Keyboard: Up and Down move between rows, Enter opens the row's own action, F2 renames, Delete asks to delete,
 // Alt+Up and Alt+Down move the row. A rename is typed in place and refused with a toast, never a paragraph.
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefCallback } from 'react';
 import { assert } from '../../../../shared/core/assert';
-import MoreMenu, { type MenuItem } from '../../../ui/MoreMenu';
+import MoreMenu, { type MenuHeader, type MenuItem } from '../../../ui/MoreMenu';
 import TipAnchor from '../../../ui/TipAnchor';
-import { DragIcon } from '../../../ui/Icons';
+import { CodeInline } from '../../../ui/CodeBlock';
+import { DragIcon, MoreVerticalIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
+import type { Translator } from '../../../lib/i18n/localeContext';
+import type { RowUsage } from './rowUsage';
 
 /** Characters a typed name may run to; a longer one is no name anyone means. */
 const NAME_CHARS_MAX = 128;
 
-export interface RowUsage {
-  readonly count: number;
-  /** `Used 3 times` or `2 instances`. */
-  readonly label: string;
-  /** Where, one line each, for the tooltip. */
-  readonly where: string | undefined;
-}
+/** The menu is wide enough for a usage line's number and a fair stretch of its code; longer code ends in an ellipsis. */
+const USAGE_MENU_WIDTH_PX = 260;
 
 export interface ManagedRowProps {
   readonly leading: ReactNode;
@@ -35,7 +35,7 @@ export interface ManagedRowProps {
   /** Drag to reorder, from useListReorder; undefined for a row that cannot move. */
   readonly reorder?: { readonly rowProps: HTMLAttributes<HTMLElement> & { readonly ref: RefCallback<HTMLElement> }; readonly className: string } | undefined;
   readonly onMove?: ((step: -1 | 1) => void) | undefined;
-  /** Enter or a click on the row. */
+  /** Enter or a click on the row (its name or its leading visual). */
   readonly onOpen?: (() => void) | undefined;
   readonly onDelete?: (() => void) | undefined;
   /** Commits a rename; the row asks for it from its menu or F2. Undefined for a row that cannot be renamed. */
@@ -73,7 +73,7 @@ export default function ManagedRow(props: ManagedRowProps) {
       tabIndex={0}
       onKeyDown={onKeyDown}
       onClick={(event) => {
-        if (event.target === event.currentTarget || (event.target instanceof Element && event.target.closest('.fm-row-main') !== null)) {
+        if (event.target === event.currentTarget || (event.target instanceof Element && event.target.closest('.fm-row-main, .fm-row-leading') !== null)) {
           props.onOpen?.();
         }
       }}
@@ -95,11 +95,20 @@ export default function ManagedRow(props: ManagedRowProps) {
           {props.detail !== undefined && <span className="fm-row-detail">{props.detail}</span>}
         </span>
       )}
-      {!renaming && <MoreMenu items={props.actions} title={translate('frontmatter.actions', { name: props.name })} width={210} className="fm-row-menu" />}
+      {!renaming && (
+        <MoreMenu
+          items={props.actions}
+          title={translate('frontmatter.actions', { name: props.name })}
+          width={USAGE_MENU_WIDTH_PX}
+          className="fm-row-menu"
+          icon={<MoreVerticalIcon size={13} />}
+          header={usageHeader(props.usage, translate)}
+        />
+      )}
       {props.children}
     </div>
   );
-  const tip = rowTip(props.tip, props.usage, translate('frontmatter.unused'));
+  const tip = props.tip;
   return tip === undefined ? (
     row
   ) : (
@@ -202,11 +211,24 @@ function RenameBox(props: {
   );
 }
 
-// What the row says on hover: its own note, then how often the page uses it and where. The count is never drawn on the row:
-// a lone "1" on every row told nobody anything, so the number lives here, in words ("Used 3 times").
-function rowTip(own: string | undefined, usage: RowUsage | undefined, unusedLabel: string): string | undefined {
-  const usageTip =
-    usage === undefined ? undefined : usage.count === 0 ? unusedLabel : usage.where === undefined ? usage.label : `${usage.label}\n${usage.where}`;
-  const lines = [own, usageTip].filter((line): line is string => line !== undefined);
-  return lines.length === 0 ? undefined : lines.join('\n');
+// The head of the row's menu: how often the page uses the row, then where, one line each, the code highlighted. The
+// count is never drawn on the row itself: a lone "1" on every row told nobody anything, so it is said here, in words.
+function usageHeader(usage: RowUsage | undefined, translate: Translator): MenuHeader | undefined {
+  if (usage === undefined) {
+    return undefined;
+  }
+  assert(usage.listed.length <= usage.count, 'A row lists no more places than it counts');
+  const content = (
+    <>
+      <span className="fm-usage-count">{usage.label}</span>
+      {usage.listed.map((place) => (
+        <span key={place.span.from} className="fm-usage-line">
+          <span className="fm-usage-number">{translate('frontmatter.delete.line', { line: place.line })}</span>
+          <CodeInline text={place.excerpt} filename="page.astro" className="fm-usage-code" />
+        </span>
+      ))}
+      {usage.more !== undefined && <span className="fm-usage-more">{usage.more}</span>}
+    </>
+  );
+  return { content, rowCount: 1 + usage.listed.length + (usage.more === undefined ? 0 : 1) };
 }

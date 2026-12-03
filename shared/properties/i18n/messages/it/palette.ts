@@ -123,6 +123,8 @@ export const messages = {
   'palette.panel.search': 'Cerca componenti',
   'palette.panel.searchHidden': 'Nascosto dalla ricerca',
   'palette.panel.title': 'Componenti',
+  'palette.pick.itemHint': 'Fai clic per passare a questo componente',
+  'palette.pick.prompt': 'Scegli il componente che sostituisce {name}',
   'palette.preview.clientOnly': 'Questo componente funziona solo nel browser, quindi non può essere disegnato in anticipo.',
   'palette.preview.loading': 'Caricamento dell’anteprima…',
   'palette.preview.needsProps': 'Richiede un valore per: {names}. Apri un’istanza in una pagina per vederne l’anteprima.',

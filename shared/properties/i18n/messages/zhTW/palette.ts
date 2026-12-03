@@ -117,6 +117,8 @@ export const messages = {
   'palette.panel.search': '搜尋元件',
   'palette.panel.searchHidden': '在搜尋中隱藏',
   'palette.panel.title': '元件',
+  'palette.pick.itemHint': '點擊以切換到此元件',
+  'palette.pick.prompt': '選擇要取代 {name} 的元件',
   'palette.preview.clientOnly': '此元件只能在瀏覽器中運作，因此無法預先繪製。',
   'palette.preview.loading': '正在載入預覽…',
   'palette.preview.needsProps': '需要以下的值：{names}。請在頁面上開啟實例以預覽。',

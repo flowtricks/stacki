@@ -111,11 +111,11 @@
   font-size: 11.5px;
   block-size: 24px;
 }
-/* The row's `⋯`: a compact square ghost button, the size of the Fonts cards' own (26px), so it never grows the row. The base
-   button rule gives every button a 6px 12px pad and a fill, which made it a wide pill; this restates the rest state, and the
-   hover fill is the row-action one. */
+/* The row's menu, three stacked dots: always shown, so what a row offers is never hidden behind a hover. A compact square
+   ghost button, the size of the Fonts cards' own (26px), so it never grows the row. The base button rule gives every
+   button a 6px 12px pad and a fill, which made it a wide pill; this restates the rest state, and the hover fill is the
+   row-action one. */
 .fm-row .fm-row-menu {
-  opacity: 0;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
@@ -132,10 +132,27 @@
   background: var(--bg-active);
   color: var(--text);
 }
-.fm-row:hover .fm-row-menu,
-.fm-row:focus-within .fm-row-menu,
-.fm-row-menu.is-open {
-  opacity: 1;
+/* The usage head of a row's menu (ManagedRow `usageHeader`): the count, then each place, its line number and its code
+   on one line, cut with an ellipsis rather than widening the menu without end. */
+.more-menu-header .fm-usage-count {
+  color: var(--text-dim);
+}
+.more-menu-header .fm-usage-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-inline-size: 320px;
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+.more-menu-header .fm-usage-number {
+  flex: none;
+}
+.more-menu-header .fm-usage-code {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A picture tile: the shared thumbnail fills it; the skeleton stands in until it is ready. */
