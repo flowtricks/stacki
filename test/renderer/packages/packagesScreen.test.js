@@ -17,6 +17,13 @@
 // handed to a host page (test/helpers/packagesScreenHost.tsx), bundled fresh from source and served from 127.0.0.1 to
 // a hidden Electron window. Set PACKAGES_SHOTS to a folder to keep a screenshot of each step. Every wait is a bounded
 // poll. Nothing touches a real project and nothing leaves the computer.
+//
+// A pill counts as cut when its text's laid-out width (a Range over it) is wider than its box, to the 1/64 px Blink
+// lays out in: scrollWidth and clientWidth round, and a 1.3 px cut on Linux (where the system font is wider, and the
+// manager chip took the pill's room) passed under them on one panel and failed on another. The pnpm panel is also
+// squeezed to SQUEEZED_PX, where the row is short of room in any font: the chip must give way, never the pill.
+// A hover waits until the element matches :hover before it reads the fill: a synthesized pointer move lands a few
+// hundred milliseconds late under Xvfb, after the fill had already read steady as no fill at all.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -36,6 +43,8 @@ const ALL = { packages: true, code: true };
 /** The Settings side panel's usual width, and a wide layout. */
 const NARROW_PX = 380;
 const WIDE_PX = 760;
+/** The pnpm panel squeezed so its top row is short of room whatever the font: the chip gives way, not the pill. */
+const SQUEEZED_PX = 300;
 const GSAP_DESCRIPTION =
   'GSAP is a **framework-agnostic** JavaScript animation library that turns developers into animation superheroes. Build high-performance animations that work in **every** major browser. Animate CSS, SVG, canvas, React, Vue, WebGL, colors, strings, motion paths, generic objects...anything JavaScript can touch! The ScrollTrigger plugin lets you create jaw-dropping scroll-based animations with minimal code. See [the docs](https://gsap.com).';
 
@@ -338,6 +347,7 @@ const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.PACKAGES_SHOTS ?? '')};
+const SQUEEZED = ${JSON.stringify(SQUEEZED_PX)};
 app.on('window-all-closed', () => {});
 const logs = [];
 const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
@@ -388,14 +398,24 @@ app.whenReady().then(async () => { try {
     await until('!document.querySelector(".packages-health-popover")');
     return lines;
   };
-  const read = await steady('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillFits: [...document.querySelectorAll(".packages-pill-text")].every((t) => t.scrollWidth <= t.clientWidth), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .brand-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .brand-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
+  // Whether an element's text is laid out wider than the element's box, to Blink's 1/64 px (see the method above).
+  const TEXT_CUT = '((t) => { const range = document.createRange(); range.selectNodeContents(t); return range.getBoundingClientRect().width > t.getBoundingClientRect().width + 1 / 64; })';
+  const read = await steady('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillCuts: [...document.querySelectorAll(".packages-pill-text")].filter(' + TEXT_CUT + ').map((t) => t.closest("[data-panel]").dataset.panel + ": " + t.textContent), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .brand-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .brand-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
   for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
     await panelShot(name);
   }
+  // The pnpm panel squeezed, its top row short of room: which of the pill and the chip gave way. Its width is put back.
+  const pnpmWidth = await js('document.querySelector("[data-panel=pnpm]").style.width');
+  await js('document.querySelector("[data-panel=pnpm]").style.width = "' + SQUEEZED + 'px"');
+  const squeezed = await steady('(() => { const panel = document.querySelector("[data-panel=pnpm]"); const chip = panel.querySelector("[data-chip]"); return { width: panel.getBoundingClientRect().width, pillCut: ' + TEXT_CUT + '(panel.querySelector(".packages-pill-text")), chipCut: ' + TEXT_CUT + '(chip), sideways: panel.scrollWidth > panel.clientWidth + 1 }; })()');
+  await js('document.querySelector("[data-panel=pnpm]").style.width = ' + JSON.stringify(pnpmWidth));
+  await until('document.querySelector("[data-panel=pnpm]").style.width === ' + JSON.stringify(pnpmWidth));
   // Rests the real pointer on an element's middle, so :hover applies as it does for a person.
   const hover = async (selector) => {
     const box = await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + Math.min(r.height / 2, 14)) }; })()');
     win.webContents.sendInputEvent({ type: 'mouseMove', x: box.x, y: box.y });
+    // The move is delivered asynchronously (late under Xvfb): wait until the element is hovered before reading it.
+    await until('document.querySelector(' + JSON.stringify(selector) + ').matches(":hover")');
     // The hover fill is a transition: wait until it has run and the element's fill has stopped changing.
     await motionSettled();
     await steady('getComputedStyle(document.querySelector(' + JSON.stringify(selector) + ')).backgroundColor');
@@ -500,7 +520,7 @@ app.whenReady().then(async () => { try {
   await shot('packages-consent-result', '.packages-health-popover');
   const asked = await js('window.packagesAsked');
   const extra = { deprecated, reopened };
-  const health = { ...read, details, logos, brokenLogos, hoverClosed, hoverHeading, hoverResult, badge };
+  const health = { ...read, squeezed, details, logos, brokenLogos, hoverClosed, hoverHeading, hoverResult, badge };
   const packageDetails = { gsap: gsapDetails, sitemap: sitemapDetails, swiper: swiperDetails, swiperScrolled, tiny: tinyDetails, look: lookDetails, borders: detailsBorders, focusBack };
   console.log('RESULT ' + JSON.stringify({ extra, health, packageDetails, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
   win.destroy();
@@ -586,7 +606,15 @@ app.whenReady().then(async () => { try {
       );
       check('a problem pill keeps the neutral fill; only its icon is coloured', seen.health.pillFill.length === 1, JSON.stringify(seen.health.pillFill));
       check('the breakdown names every count', seen.health.breakdown === '1 security issue · 2 problems · 3 updates', String(seen.health.breakdown));
-      check('no pill is cut off at the narrow width', seen.health.pillFits === true, String(seen.health.pillFits));
+      check('no pill is cut off at the narrow width', seen.health.pillCuts.length === 0, JSON.stringify(seen.health.pillCuts));
+      check(
+        `squeezed to ${SQUEEZED_PX}px, the chip gives way and the pill keeps its words`,
+        seen.health.squeezed.width === SQUEEZED_PX &&
+          seen.health.squeezed.chipCut === true &&
+          seen.health.squeezed.pillCut === false &&
+          seen.health.squeezed.sideways === false,
+        JSON.stringify(seen.health.squeezed),
+      );
       check('all well and both checked: "All good"', seen.health.pills[1] === 'calm|calm|All good', JSON.stringify(seen.health.pills));
       check(
         'nothing checked yet: never an all-clear, only the missing peer',

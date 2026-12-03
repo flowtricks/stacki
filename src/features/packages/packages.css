@@ -82,6 +82,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* In the top row the chip takes only the room left over, up to its own width, and never any of the pill's: flex shares
+   a shortfall by each item's shrink times its width, so the pill lost part of its count to the long chip ("1 to look
+   a…" on Linux, whose system font is wider), and any shrink factor still leaves the pill a sliver of it. From a zero
+   basis the chip grows into what the pill, the manager and Add leave; the pill shrinks only when they alone do not fit. */
+.packages-top .packages-chip {
+  flex: 1 1 0;
+  max-width: max-content;
+}
 .packages-add {
   display: inline-flex;
   flex: 0 0 auto;
