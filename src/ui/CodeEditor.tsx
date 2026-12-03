@@ -25,7 +25,8 @@ import { useTranslate } from '../lib/i18n/useTranslate';
 import type { Translator } from '../lib/i18n/localeContext';
 import { reportActionToast } from './errorNotices';
 import { formatBlockerOf, formatCode, snippetTarget, type CodeFormatTarget } from './codeFormat/formatCode';
-import { formatBlockerText, formatErrorText, formatterLabelOf } from './codeFormat/formatMessages';
+import { formatErrorText, formatterLabelOf } from './codeFormat/formatMessages';
+import { reportFormatBlocker } from './codeFormat/astroSupport';
 import { formatEditChanges } from './codeFormat/formatEdit';
 import {
   formatKeymap,
@@ -411,7 +412,8 @@ function useFormatRunner(refs: FormatRunnerRefs): MutableRefObject<() => Promise
   const context = useRef({ translate, projectPath });
   context.current = { translate, projectPath };
   const runner = useRef<() => Promise<FormatRunOutcome>>(() => Promise.resolve('idle'));
-  runner.current = () => formatThisEditor(refs, context.current);
+  // The fix an .astro toast offers formats again afterwards, through this same runner.
+  runner.current = () => formatThisEditor(refs, { ...context.current, retry: () => void runner.current() });
   const controller = refs.latest.current.formatController;
   useEffect(() => {
     if (controller === undefined) {
@@ -425,7 +427,7 @@ function useFormatRunner(refs: FormatRunnerRefs): MutableRefObject<() => Promise
 
 async function formatThisEditor(
   refs: FormatRunnerRefs,
-  context: { readonly translate: Translator; readonly projectPath: string | undefined },
+  context: { readonly translate: Translator; readonly projectPath: string | undefined; readonly retry: () => void },
 ): Promise<FormatRunOutcome> {
   const { latest, codeViewRef, formatRecords, viewRef } = refs;
   const props = latest.current;
@@ -435,9 +437,12 @@ async function formatThisEditor(
   const target = props.format ?? snippetTarget(props.language);
   const state = projectFormattingOf(context.projectPath);
   const blocker = formatBlockerOf(state, target);
-  if (blocker !== undefined || context.projectPath === undefined) {
-    reportActionToast(blocker === undefined ? '' : formatBlockerText(context.translate, blocker), 'info', [], { key: 'code-format' });
+  if (blocker !== undefined) {
+    reportFormatBlocker(blocker, context.projectPath, context.translate, context.retry);
     return 'failed';
+  }
+  if (context.projectPath === undefined) {
+    return 'idle';
   }
   const before = codeViewRef.current;
   assert(before !== undefined, 'formatThisEditor: an editor has a code view');

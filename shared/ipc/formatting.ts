@@ -3,15 +3,18 @@
 // main parses the request, the renderer parses the reply. A formatting failure is an expected value, never a throw, so
 // a caller (a save) can always go on without it.
 
-import { boolean, count, object, optional, pathText, record, text } from '../core/boundary';
+import { boolean, count, optional, pathText, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
-import { err, ok, type Result } from '../core/result';
+import { err, ok } from '../core/result';
 import type { CodeStyle } from '../properties/formatting/formatterRegistry';
 import { FORMATTERS, parseFormatterId, type FormatterId } from '../properties/formatting/formatterRegistry';
-import { OTHER_FORMATTERS, type FormatterDetection, type ResolvedFormatter } from '../properties/formatting/formatterDetection';
+import { OTHER_FORMATTERS, type FormatterDetection, type PrettierAstroState, type ResolvedFormatter } from '../properties/formatting/formattingTypes';
 import { CODE_STYLE_LIMITS } from '../properties/formatting/codeStyle';
-import { parseFormatterChoice, type FormattingSetting } from '../properties/formatting/formattingSetting';
-import { parseExplorerPath, type ExplorerPath } from './fileExplorer';
+import { parseFormatterChoice } from '../properties/formatting/formattingSetting';
+import type { ExplorerPath } from './fileExplorer';
+import { FORMAT_ERROR_CODES, type AstroSupportReply, type FormatErrorCode, type FormatInfo, type FormatTextReply } from './formattingChannels';
+
+export * from './formattingChannels';
 
 // No bound here refuses a person's file for its size (AGENTS.md rule 11: never cap user content). The text sent is
 // whatever the editor holds; the bounds below guard against the formatter, an outside process, and grow with the
@@ -34,45 +37,6 @@ export const FORMAT_LIMITS = {
   extensionsMax: 64,
 } as const satisfies Record<string, number>;
 
-export const FORMAT_ERROR_CODES = [
-  'no-project',
-  'no-formatter',
-  'not-installed',
-  'unsupported',
-  'timeout',
-  'output-too-large',
-  'output-invalid',
-  'failed',
-  'busy',
-  'node-missing',
-  'unavailable',
-] as const;
-export type FormatErrorCode = (typeof FORMAT_ERROR_CODES)[number];
-
-export interface FormatError {
-  readonly code: FormatErrorCode;
-  /** The formatter's own first line of complaint (a syntax error), for `failed`. Never a path outside the project. */
-  readonly detail?: string;
-}
-
-export type FormatTextReply = Result<{ readonly text: string }, FormatError>;
-
-/** What the editors and Settings know about a project's formatting. */
-export interface FormatInfo {
-  readonly setting: FormattingSetting;
-  /** False when `.stacki/formatting.json` exists but is not a file Stacki reads (the defaults are in use). */
-  readonly settingReadable: boolean;
-  readonly detection: FormatterDetection;
-  readonly resolved: ResolvedFormatter;
-  readonly style: CodeStyle;
-  /** Extensions the resolved formatter formats here (its plugins counted); empty when none runs. */
-  readonly extensions: readonly string[];
-  /** The formatters the project has installed, in registry order: what Settings can switch to without an install. */
-  readonly installed: readonly FormatterId[];
-}
-
-const project = { projectPath: pathText };
-
 /** How long a run for `charCount` characters of text may take and how much it may print: the guard on a hung or runaway process grows with the file. */
 export function runBoundsFor(charCount: number): { readonly timeoutMs: number; readonly outputBytesMax: number } {
   assert(Number.isSafeInteger(charCount), 'runBoundsFor: a whole count');
@@ -83,14 +47,35 @@ export function runBoundsFor(charCount: number): { readonly timeoutMs: number; r
   };
 }
 
-export const FORMATTING_PAYLOADS = {
-  'format:text': object({ ...project, path: parseExplorerPath, text }),
-  'format:info': object({ ...project }),
-} as const;
+const SNIPPET_CHARS_MAX = 2_000;
 
-export interface FormattingResults {
-  readonly 'format:text': FormatTextReply;
-  readonly 'format:info': FormatInfo;
+export function parseAstroSupportReply(input: unknown): AstroSupportReply {
+  const value = record(input);
+  if (!boolean(value['ok'])) {
+    const error = record(value['error']);
+    const code = error['code'];
+    if (code !== 'not-prettier' && code !== 'install-failed' && code !== 'no-project') {
+      throw new Error('Astro support: unknown error code');
+    }
+    const detail = optional(text)(error['detail']);
+    return err({ code, ...(detail === undefined ? {} : { detail: formatDetail(detail) }) });
+  }
+  const done = record(value['value']);
+  if (done['kind'] === 'done') {
+    return ok({ kind: 'done', file: optional(pathText)(done['file']) });
+  }
+  if (done['kind'] !== 'manual') {
+    throw new Error('Astro support: unknown reply');
+  }
+  const snippet = text(done['snippet']);
+  if (snippet.length > SNIPPET_CHARS_MAX) {
+    throw new Error('Astro support: the snippet exceeds the bound');
+  }
+  const language = done['language'];
+  if (language !== 'javascript' && language !== 'yaml' && language !== 'toml') {
+    throw new Error('Astro support: unknown language');
+  }
+  return ok({ kind: 'manual', file: pathText(done['file']), snippet, language });
 }
 
 export function formatErrorCode(input: unknown): FormatErrorCode {
@@ -136,7 +121,18 @@ export function parseFormatInfo(input: unknown): FormatInfo {
     style: parseStyle(value['style']),
     extensions,
     installed: parseInstalled(value['installed']),
+    ...parsePrettierAstro(value['prettierAstro']),
   };
+}
+
+function parsePrettierAstro(input: unknown): { readonly prettierAstro?: PrettierAstroState } {
+  if (input === undefined) {
+    return {};
+  }
+  if (input !== 'ready' && input !== 'not-installed' && input !== 'not-configured') {
+    throw new Error('Format info: unknown Astro support');
+  }
+  return { prettierAstro: input };
 }
 
 function parseInstalled(input: unknown): readonly FormatterId[] {

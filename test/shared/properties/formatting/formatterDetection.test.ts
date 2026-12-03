@@ -17,7 +17,10 @@ import {
 } from '#dist/shared/properties/formatting/formatterDetection.js';
 import { FORMATTERS } from '#dist/shared/properties/formatting/formatterRegistry.js';
 
-function facts(partial: Partial<FormatterFacts>): FormatterFacts {
+// The fields a case sets; the rest take the defaults below.
+type FactFields = { readonly [Key in keyof FormatterFacts]?: FormatterFacts[Key] };
+
+function facts(partial: FactFields): FormatterFacts {
   return { rootNames: [], packageJson: { name: 'site' }, configTexts: {}, installed: {}, ...partial };
 }
 

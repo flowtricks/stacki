@@ -12,7 +12,8 @@ import { reportActionToast } from '../errorNotices';
 import { formatKeymap } from './editorFormat';
 import { formatEditChanges } from './formatEdit';
 import { formatBlockerOf, formatCode, snippetTarget } from './formatCode';
-import { formatBlockerText, formatErrorText, formatterLabelOf } from './formatMessages';
+import { formatErrorText, formatterLabelOf } from './formatMessages';
+import { reportFormatBlocker } from './astroSupport';
 import { projectFormattingOf, useCodeFormatProject, useProjectFormatting } from './projectFormatting';
 
 /** Which fragment the field's text is now, or undefined when this field does not format (read-only, locked edges). */
@@ -43,8 +44,12 @@ async function formatField(view: EditorView, context: FieldFormatContext): Promi
   const target = { ...snippetTarget(fragment === 'expression' || fragment === 'script' ? 'typescript' : 'css'), fragment };
   const state = projectFormattingOf(context.projectPath);
   const blocker = formatBlockerOf(state, target);
-  if (blocker !== undefined || context.projectPath === undefined) {
-    reportActionToast(blocker === undefined ? '' : formatBlockerText(context.translate, blocker), 'info', [], { key: 'code-format' });
+  if (blocker !== undefined) {
+    // A field is a CSS or script fragment, never an .astro file, so no fix needs a retry here.
+    reportFormatBlocker(blocker, context.projectPath, context.translate, () => undefined);
+    return;
+  }
+  if (context.projectPath === undefined) {
     return;
   }
   const formatted = await formatCode({ projectPath: context.projectPath, ...target, text: before });

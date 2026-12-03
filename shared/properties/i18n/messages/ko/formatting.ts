@@ -3,8 +3,16 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Prettier에 Astro 지원 추가',
   'formatting.action.format': '포맷',
   'formatting.action.formatWith': '{formatter}(으)로 포맷',
+  'formatting.astro.added': '이제 Prettier가 .astro 파일을 포맷합니다.',
+  'formatting.astro.adding': 'Prettier에 Astro 지원을 추가하는 중…',
+  'formatting.astro.copy': '줄 복사',
+  'formatting.astro.failed': 'Stacki가 Prettier에 Astro 지원을 추가하지 못했습니다.',
+  'formatting.astro.failedDetail': 'Stacki가 Prettier에 Astro 지원을 추가하지 못했습니다: {detail}',
+  'formatting.astro.manualBody': '이 Prettier 설정은 코드로 작성되어 있어 Stacki가 직접 수정하지 않습니다. 이 줄들을 추가한 뒤 다시 포맷하세요.',
+  'formatting.astro.manualTitle': '{file}에 이 줄들을 추가하세요',
   'formatting.choice.none': '포맷터 없음',
   'formatting.choice.notInstalled': '이 프로젝트에 설치되어 있지 않음',
   'formatting.choice.project': '이 프로젝트의 것',
@@ -19,6 +27,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter}이(가) Stacki가 허용하는 것보다 많은 텍스트를 반환하여 아무것도 변경되지 않았습니다.',
   'formatting.error.timeout': '{formatter}이(가) 10초 넘게 걸려 중지되었습니다.',
   'formatting.formatterFallback': '포맷터',
+  'formatting.reason.astroSupport': 'Prettier가 .astro 파일을 포맷하려면 Astro 플러그인이 필요합니다.',
   'formatting.reason.failedInfo': 'Stacki가 이 프로젝트의 포맷터를 읽지 못했습니다.',
   'formatting.reason.noProject': '코드를 포맷하려면 프로젝트를 여세요.',
   'formatting.reason.nothing': '이 프로젝트에는 포맷터가 없습니다. 설정 > 편집기 설정에서 선택하세요.',

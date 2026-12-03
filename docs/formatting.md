@@ -133,12 +133,31 @@ repository: `standalone.mjs` 82,490 bytes + the parsers a site needs (`babel` 31
 
 So Studio and the static demo show the Format button disabled, with a tooltip that formatting runs in the Stacki app.
 The shared editors keep their Format wiring; Studio maps the service, the project store and the words
-(`src/ui/codeFormat/formatCode.ts`, `projectFormatting.ts`, `formatMessages.ts`) to its own small modules in
-`studio/src/features/formatting/`, and its catalog bundle leaves Desktop's `formatting` namespace out
-(`DESKTOP_ONLY_NAMESPACES`, `studio/scripts/catalogBundle.ts`); its two words are `studio.format.action` and
-`studio.format.unavailable`. Measured with `buildRelease` after the change: **30,993,375 bytes and 2,857 files**, inside
-the 31,000,000-byte and 2,950-file targets (6,625 bytes of room left). No budget change is requested, but the room is
-small: the next Studio feature will need some.
+(`src/ui/codeFormat/formatCode.ts`, `projectFormatting.ts`, `formatMessages.ts`, `astroSupport.tsx`) to its own small
+modules in `studio/src/features/formatting/`, vendors only the channel list (`shared/ipc/formattingChannels.ts`,
+`shared/properties/formatting/formattingTypes.ts`), never the reply parsers, detection or style readers, and its
+catalog bundle leaves Desktop's `formatting` namespace out (`DESKTOP_ONLY_NAMESPACES`, `studio/scripts/catalogBundle.ts`);
+its two words are `studio.format.action` and `studio.format.unavailable`. Measured with `buildRelease` after the change:
+**30,976,670 bytes and 2,858 files**, inside the 31,000,000-byte and 2,950-file targets (23,330 bytes of room). No budget
+change is requested.
+
+## Astro files
+
+`.astro` is the main file type of every Stacki project. Prettier formats it only through `prettier-plugin-astro`,
+registered in the project's own config as the plugin's README recommends: `plugins: ['prettier-plugin-astro']` and an
+`overrides` entry `{ files: '*.astro', options: { parser: 'astro' } }`. Prettier resolves the plugin from the project's
+node_modules through that config; Stacki passes no `--plugin` flag (`shared/properties/formatting/prettierAstro.ts`).
+
+- `format:info` says `prettierAstro`: `ready`, `not-installed` or `not-configured`. `.astro` is offered only when ready.
+- Otherwise Format on an `.astro` file stays enabled-looking: its menu, and the shortcut's toast, hold **Add Astro support
+  to Prettier** (`format:addAstroSupport`, `electron/project/formatting/prettierAstroSetup.ts`). It installs the plugin as
+  a dev dependency with the project's package manager through the one safe installer (scripts blocked, everything put
+  back on failure), then registers it in the config's own form: a JSON `.prettierrc*` or the package.json `prettier`
+  key is edited in place with its indentation; no config at all gets the recommended `.prettierrc`; a config written as
+  code, YAML or TOML is never rewritten, and its lines are shown in the app's own dialog to copy. Then it formats.
+- Biome formats the HTML, CSS and JavaScript parts of `.astro` files; full support is experimental and opt-in in the
+  project's own `biome.json` (`html.experimentalFullSupportEnabled`, `html.formatter.enabled`,
+  https://biomejs.dev/internals/language-support/). Oxfmt (Vite+) does not format `.astro`: the tooltip says so.
 
 ## Creating a project
 

@@ -15,7 +15,6 @@ import {
   formatterSupports,
   parseCreateFormatter,
   parseFormatterId,
-  pluginArgumentsFor,
 } from '#dist/shared/properties/formatting/formatterRegistry.js';
 
 test('every entry is complete and names its file on stdin', () => {
@@ -60,8 +59,6 @@ test('file types: own extensions, plugin extensions only when installed, nothing
   assert.equal(formatterSupports(FORMATTERS.prettier, 'src/styles/site.CSS', none), true);
   assert.equal(formatterSupports(FORMATTERS.prettier, 'src/pages/index.astro', none), false);
   assert.equal(formatterSupports(FORMATTERS.prettier, 'src/pages/index.astro', new Set(['prettier-plugin-astro'])), true);
-  assert.deepEqual(pluginArgumentsFor(FORMATTERS.prettier, 'src/pages/index.astro'), ['--plugin', 'prettier-plugin-astro']);
-  assert.deepEqual(pluginArgumentsFor(FORMATTERS.prettier, 'src/a.ts'), []);
   assert.equal(formatterSupports(FORMATTERS['vite-plus'], 'src/pages/index.astro', new Set(['prettier-plugin-astro'])), false);
   assert.equal(formatterSupports(FORMATTERS.biome, 'README.md', none), false);
   assert.equal(formatterSupports(FORMATTERS.prettier, 'Makefile', none), false);

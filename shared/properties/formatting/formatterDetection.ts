@@ -6,6 +6,7 @@ import { toRecord } from '../../core/record';
 import { mergedStyle, styleFromBiomeSource, styleFromEditorConfig, styleFromOxfmtSource, styleFromPrettierOptions, styleFromPrettierSource } from './codeStyle';
 import { FORMATTERS, FORMATTER_IDS, type CodeStyle, type FormatterId } from './formatterRegistry';
 import type { FormatterChoice } from './formattingSetting';
+import type { FormatterDetection, ResolvedFormatter } from './formattingTypes';
 
 /** What main read from the project root. Absent text means the file is not there, too large, or was not read. */
 export interface FormatterFacts {
@@ -24,23 +25,8 @@ export const FORMATTER_FACT_LIMITS = {
   configBytesMax: 65_536,
 } as const satisfies Record<string, number>;
 
-/** Formatters Stacki does not run but recognises, so it never reformats their projects with another tool. */
-export const OTHER_FORMATTERS = ['dprint', 'deno'] as const;
-export type OtherFormatter = (typeof OTHER_FORMATTERS)[number];
-
-export type DetectionSource = 'config' | 'manifest';
-
-export type FormatterDetection =
-  | { readonly kind: 'formatter'; readonly id: FormatterId; readonly source: DetectionSource; readonly file: string }
-  | { readonly kind: 'other'; readonly name: OtherFormatter; readonly file: string }
-  | { readonly kind: 'none' };
-
-/** Why a project formats with nothing, for the tooltip that says so. */
-export type NoFormatterReason = 'setting' | 'other' | 'nothing' | 'not-installed';
-
-export type ResolvedFormatter =
-  | { readonly kind: 'formatter'; readonly id: FormatterId; readonly packageName: string; readonly version: string }
-  | { readonly kind: 'none'; readonly reason: NoFormatterReason; readonly id?: FormatterId; readonly other?: OtherFormatter };
+export { OTHER_FORMATTERS } from './formattingTypes';
+export type { DetectionSource, FormatterDetection, NoFormatterReason, OtherFormatter, ResolvedFormatter } from './formattingTypes';
 
 const DPRINT_FILES = ['dprint.json', '.dprint.json', 'dprint.jsonc', '.dprint.jsonc'] as const;
 const DENO_FILES = ['deno.json', 'deno.jsonc'] as const;

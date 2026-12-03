@@ -3154,12 +3154,11 @@
     "shared/engine/frontmatterManager/textChanges.ts",
     "shared/engine/frontmatterManager/valueEdit.ts",
     "shared/engine/frontmatterManager/writeGuard.ts",
-    "shared/ipc/formatting.ts",
-    "shared/properties/formatting/codeStyle.ts",
+    "shared/ipc/formattingChannels.ts",
     "shared/properties/formatting/formatFragment.ts",
-    "shared/properties/formatting/formatterDetection.ts",
     "shared/properties/formatting/formatterRegistry.ts",
     "shared/properties/formatting/formattingSetting.ts",
+    "shared/properties/formatting/formattingTypes.ts",
     "src/features/props/frontmatter/AssetPreview.tsx",
     "src/features/props/frontmatter/AssetsSection.tsx",
     "src/features/props/frontmatter/ChoicePicker.tsx",
@@ -3200,6 +3199,7 @@
     "src/ui/panelSection.css",
     "src/editor/renameProblems.ts",
     "src/ui/codeFormat/FormatButton.tsx",
+    "src/ui/codeFormat/astroSupport.tsx",
     "src/ui/codeFormat/codeTabWidth.ts",
     "src/ui/codeFormat/editorFormat.ts",
     "src/ui/codeFormat/fieldFormat.ts",
@@ -3284,6 +3284,7 @@
     "src/ipc/pasteImagesBridge.ts": "src/features/assets/pasteImagesClient.ts",
     "src/ui/codeFormat/formatMessages.ts": "src/features/formatting/formatMessages.ts",
     "src/ui/codeFormat/formatCode.ts": "src/features/formatting/formatCode.ts",
-    "src/ui/codeFormat/projectFormatting.ts": "src/features/formatting/projectFormatting.ts"
+    "src/ui/codeFormat/projectFormatting.ts": "src/features/formatting/projectFormatting.ts",
+    "src/ui/codeFormat/astroSupport.tsx": "src/features/formatting/astroSupport.ts"
   }
 }

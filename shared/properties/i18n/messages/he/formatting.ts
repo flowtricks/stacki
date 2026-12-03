@@ -3,8 +3,16 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'הוספת תמיכה ב-Astro ל-Prettier',
   'formatting.action.format': 'עיצוב',
   'formatting.action.formatWith': 'עיצוב באמצעות {formatter}',
+  'formatting.astro.added': 'Prettier מעצב עכשיו קובצי .astro.',
+  'formatting.astro.adding': 'מוסיף תמיכה ב-Astro ל-Prettier…',
+  'formatting.astro.copy': 'העתקת השורות',
+  'formatting.astro.failed': 'Stacki לא הצליח להוסיף תמיכה ב-Astro ל-Prettier.',
+  'formatting.astro.failedDetail': 'Stacki לא הצליח להוסיף תמיכה ב-Astro ל-Prettier: {detail}',
+  'formatting.astro.manualBody': 'הגדרת ה-Prettier הזו כתובה כקוד, ולכן Stacki משאיר אותה לכם. הוסיפו אליה את השורות האלה ועצבו שוב.',
+  'formatting.astro.manualTitle': 'הוסיפו את השורות האלה אל {file}',
   'formatting.choice.none': 'ללא מעצב',
   'formatting.choice.notInstalled': 'לא מותקן בפרויקט הזה',
   'formatting.choice.project': 'מהפרויקט הזה',
@@ -19,6 +27,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} החזיר יותר טקסט ממה ש-Stacki מקבל, ולכן דבר לא שונה.',
   'formatting.error.timeout': '{formatter} לקח יותר מ-10 שניות ונעצר.',
   'formatting.formatterFallback': 'המעצב',
+  'formatting.reason.astroSupport': 'Prettier צריך את תוסף ה-Astro שלו כדי לעצב קובצי .astro.',
   'formatting.reason.failedInfo': 'Stacki לא הצליח לקרוא את המעצב של הפרויקט הזה.',
   'formatting.reason.noProject': 'פתחו פרויקט כדי לעצב את הקוד שלו.',
   'formatting.reason.nothing': 'לפרויקט הזה אין מעצב. בחרו אחד בהגדרות > הגדרות העורך.',

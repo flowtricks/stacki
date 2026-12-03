@@ -22,7 +22,7 @@ export interface FormatError {
 }
 
 /** Studio's one reason: formatting runs in the Stacki app. */
-export type FormatBlocker = { readonly kind: 'unhosted' };
+export type FormatBlocker = { readonly kind: 'unhosted' } | { readonly kind: 'astro-support'; readonly info: never };
 
 const UNHOSTED: FormatBlocker = { kind: 'unhosted' };
 

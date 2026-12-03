@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Ajouter la prise en charge d’Astro à Prettier',
   'formatting.action.format': 'Formater',
   'formatting.action.formatWith': 'Formater avec {formatter}',
+  'formatting.astro.added': 'Prettier formate désormais les fichiers .astro.',
+  'formatting.astro.adding': 'Ajout de la prise en charge d’Astro à Prettier…',
+  'formatting.astro.copy': 'Copier les lignes',
+  'formatting.astro.failed': 'Stacki n’a pas pu ajouter la prise en charge d’Astro à Prettier.',
+  'formatting.astro.failedDetail': 'Stacki n’a pas pu ajouter la prise en charge d’Astro à Prettier : {detail}',
+  'formatting.astro.manualBody':
+    'Cette configuration Prettier est écrite sous forme de code, Stacki vous la laisse donc. Ajoutez-y ces lignes, puis formatez à nouveau.',
+  'formatting.astro.manualTitle': 'Ajoutez ces lignes à {file}',
   'formatting.choice.none': 'Aucun formateur',
   'formatting.choice.notInstalled': 'Non installé dans ce projet',
   'formatting.choice.project': 'De ce projet',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} a répondu avec plus de texte que Stacki n’en accepte, rien n’a donc été modifié.',
   'formatting.error.timeout': '{formatter} a mis plus de 10 secondes et a été arrêté.',
   'formatting.formatterFallback': 'Le formateur',
+  'formatting.reason.astroSupport': 'Prettier a besoin de son plugin Astro pour formater les fichiers .astro.',
   'formatting.reason.failedInfo': 'Stacki n’a pas pu lire le formateur de ce projet.',
   'formatting.reason.noProject': 'Ouvrez un projet pour formater son code.',
   'formatting.reason.nothing': 'Ce projet n’a pas de formateur. Choisissez-en un dans Réglages > Réglages de l’éditeur.',

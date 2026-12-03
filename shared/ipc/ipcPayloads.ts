@@ -26,7 +26,7 @@ import { parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
-import { FORMATTING_PAYLOADS } from './formatting';
+import { FORMATTING_PAYLOADS } from './formattingChannels';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
 import { parseMergeResolution } from './mergeResolution';

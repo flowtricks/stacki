@@ -44,8 +44,11 @@ export interface FormatterEntry {
   readonly runners: readonly FormatterRunner[];
   /** Lower-case extensions with the dot. */
   readonly extensions: readonly string[];
-  /** Extensions formatted only when the named plugin package is installed too. */
-  readonly pluginExtensions: Readonly<Record<string, { readonly packageName: string; readonly pluginArguments: readonly string[] }>>;
+  /**
+   * Extensions formatted only through a plugin package, installed and registered in the project's own config (the
+   * formatter resolves it there, from the project's node_modules): Prettier's `.astro` (prettierAstro.ts).
+   */
+  readonly pluginExtensions: Readonly<Record<string, { readonly packageName: string }>>;
   /** Root file names that are this formatter's configuration. */
   readonly configFiles: readonly string[];
   /** A `package.json` key that configures it. */
@@ -77,7 +80,7 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
     status: 'available',
     runners: [{ packageName: 'prettier', bin: 'prettier', stdinArguments: (path) => ['--stdin-filepath', path] }],
     extensions: [...SCRIPT_EXTENSIONS, '.json', '.jsonc', '.json5', '.css', '.scss', '.less', '.md', '.mdx', '.html', '.htm', '.vue', '.yaml', '.yml'],
-    pluginExtensions: { '.astro': { packageName: 'prettier-plugin-astro', pluginArguments: ['--plugin', 'prettier-plugin-astro'] } },
+    pluginExtensions: { '.astro': { packageName: 'prettier-plugin-astro' } },
     configFiles: [
       '.prettierrc',
       '.prettierrc.json',
@@ -200,13 +203,4 @@ export function formatterSupports(entry: FormatterEntry, path: string, installed
   }
   const plugin = entry.pluginExtensions[extension];
   return plugin !== undefined && installed.has(plugin.packageName);
-}
-
-/** The extra arguments a file needs: the plugin that formats its type, when that type comes from a plugin. */
-export function pluginArgumentsFor(entry: FormatterEntry, path: string): readonly string[] {
-  const extension = extensionOf(path);
-  if (entry.extensions.includes(extension)) {
-    return [];
-  }
-  return entry.pluginExtensions[extension]?.pluginArguments ?? [];
 }

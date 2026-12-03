@@ -597,6 +597,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   // Code formatting (shared/ipc/formatting.ts; its replies are in formatting.test.ts).
   'format:text': { projectPath: '/site', path: 'src/pages/index.astro', text: '---\n---\n' },
   'format:info': { projectPath: '/site' },
+  'format:addAstroSupport': { projectPath: '/site' },
   // The Astro copy of a plain website (shared/ipc/astroCopy.ts; its bad shapes are in astroCopyContract.test.ts).
   'project:checkAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },
   'project:createAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },

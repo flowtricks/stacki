@@ -30,7 +30,9 @@ export type FormatBlocker =
   | { readonly kind: 'reading' }
   | { readonly kind: 'failed' }
   | { readonly kind: 'not-running'; readonly info: FormatInfo }
-  | { readonly kind: 'unsupported'; readonly info: FormatInfo; readonly extension: string };
+  | { readonly kind: 'unsupported'; readonly info: FormatInfo; readonly extension: string }
+  /** An `.astro` file with Prettier but not its Astro plugin: Format offers to add it (astroSupport.tsx). */
+  | { readonly kind: 'astro-support'; readonly info: FormatInfo };
 
 /** The target a code field of `language` formats as when its host names no file: a snippet in the project root. */
 export function snippetTarget(language: string | undefined): CodeFormatTarget {
@@ -62,7 +64,9 @@ export function formatBlockerOf(state: ProjectFormatting, target: CodeFormatTarg
       }
       const formatted = wrapFragment(target.fragment, target.path, '').path;
       if (!infoFormats(state.info, formatted)) {
-        return { kind: 'unsupported', info: state.info, extension: extensionOf(formatted) };
+        const extension = extensionOf(formatted);
+        const astro = extension === '.astro' && state.info.prettierAstro !== undefined && state.info.prettierAstro !== 'ready';
+        return astro ? { kind: 'astro-support', info: state.info } : { kind: 'unsupported', info: state.info, extension };
       }
       return undefined;
     }

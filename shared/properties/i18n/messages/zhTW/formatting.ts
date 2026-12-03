@@ -3,8 +3,16 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': '為 Prettier 加入 Astro 支援',
   'formatting.action.format': '格式化',
   'formatting.action.formatWith': '使用 {formatter} 格式化',
+  'formatting.astro.added': 'Prettier 現在可以格式化 .astro 檔案。',
+  'formatting.astro.adding': '正在為 Prettier 加入 Astro 支援…',
+  'formatting.astro.copy': '複製這些行',
+  'formatting.astro.failed': 'Stacki 無法為 Prettier 加入 Astro 支援。',
+  'formatting.astro.failedDetail': 'Stacki 無法為 Prettier 加入 Astro 支援：{detail}',
+  'formatting.astro.manualBody': '此 Prettier 設定以程式碼撰寫，因此由你自行修改。請將這些行加入其中，然後重新格式化。',
+  'formatting.astro.manualTitle': '將這些行加入 {file}',
   'formatting.choice.none': '無格式化工具',
   'formatting.choice.notInstalled': '此專案中未安裝',
   'formatting.choice.project': '來自此專案',
@@ -19,6 +27,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} 傳回的文字超過 Stacki 可接受的大小，因此未做任何變更。',
   'formatting.error.timeout': '{formatter} 耗時超過 10 秒，已被停止。',
   'formatting.formatterFallback': '格式化工具',
+  'formatting.reason.astroSupport': 'Prettier 需要其 Astro 外掛程式才能格式化 .astro 檔案。',
   'formatting.reason.failedInfo': 'Stacki 無法讀取此專案的格式化工具。',
   'formatting.reason.noProject': '開啟專案以格式化其程式碼。',
   'formatting.reason.nothing': '此專案沒有格式化工具。請在 設定 > 編輯器設定 中選擇一個。',

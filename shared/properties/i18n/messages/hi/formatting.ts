@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Prettier में Astro सपोर्ट जोड़ें',
   'formatting.action.format': 'फ़ॉर्मैट करें',
   'formatting.action.formatWith': '{formatter} से फ़ॉर्मैट करें',
+  'formatting.astro.added': 'Prettier अब .astro फ़ाइलों को फ़ॉर्मैट करता है।',
+  'formatting.astro.adding': 'Prettier में Astro सपोर्ट जोड़ा जा रहा है…',
+  'formatting.astro.copy': 'पंक्तियाँ कॉपी करें',
+  'formatting.astro.failed': 'Stacki Prettier में Astro सपोर्ट नहीं जोड़ सका।',
+  'formatting.astro.failedDetail': 'Stacki Prettier में Astro सपोर्ट नहीं जोड़ सका: {detail}',
+  'formatting.astro.manualBody':
+    'यह Prettier कॉन्फ़िग कोड के रूप में लिखा है, इसलिए Stacki इसे आप पर छोड़ता है। इसमें ये पंक्तियाँ जोड़ें, फिर दोबारा फ़ॉर्मैट करें।',
+  'formatting.astro.manualTitle': 'ये पंक्तियाँ {file} में जोड़ें',
   'formatting.choice.none': 'कोई फ़ॉर्मैटर नहीं',
   'formatting.choice.notInstalled': 'इस प्रोजेक्ट में इंस्टॉल नहीं है',
   'formatting.choice.project': 'इस प्रोजेक्ट से',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} ने Stacki की सीमा से ज़्यादा टेक्स्ट लौटाया, इसलिए कुछ नहीं बदला गया।',
   'formatting.error.timeout': '{formatter} को 10 सेकंड से ज़्यादा लगे और उसे रोक दिया गया।',
   'formatting.formatterFallback': 'फ़ॉर्मैटर',
+  'formatting.reason.astroSupport': '.astro फ़ाइलें फ़ॉर्मैट करने के लिए Prettier को अपने Astro प्लगइन की ज़रूरत है।',
   'formatting.reason.failedInfo': 'Stacki इस प्रोजेक्ट का फ़ॉर्मैटर नहीं पढ़ सका।',
   'formatting.reason.noProject': 'कोड फ़ॉर्मैट करने के लिए कोई प्रोजेक्ट खोलें।',
   'formatting.reason.nothing': 'इस प्रोजेक्ट में कोई फ़ॉर्मैटर नहीं है। सेटिंग > एडिटर सेटिंग में एक चुनें।',

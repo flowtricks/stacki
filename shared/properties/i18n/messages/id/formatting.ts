@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Tambahkan dukungan Astro ke Prettier',
   'formatting.action.format': 'Format',
   'formatting.action.formatWith': 'Format dengan {formatter}',
+  'formatting.astro.added': 'Prettier kini memformat file .astro.',
+  'formatting.astro.adding': 'Menambahkan dukungan Astro ke Prettier…',
+  'formatting.astro.copy': 'Salin baris',
+  'formatting.astro.failed': 'Stacki tidak dapat menambahkan dukungan Astro ke Prettier.',
+  'formatting.astro.failedDetail': 'Stacki tidak dapat menambahkan dukungan Astro ke Prettier: {detail}',
+  'formatting.astro.manualBody':
+    'Konfigurasi Prettier ini ditulis sebagai kode, jadi Stacki menyerahkannya kepada Anda. Tambahkan baris ini ke dalamnya, lalu format lagi.',
+  'formatting.astro.manualTitle': 'Tambahkan baris ini ke {file}',
   'formatting.choice.none': 'Tanpa formatter',
   'formatting.choice.notInstalled': 'Belum terpasang di proyek ini',
   'formatting.choice.project': 'Dari proyek ini',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} menjawab dengan teks lebih banyak dari yang diterima Stacki, jadi tidak ada yang diubah.',
   'formatting.error.timeout': '{formatter} memakan waktu lebih dari 10 detik dan dihentikan.',
   'formatting.formatterFallback': 'Formatter',
+  'formatting.reason.astroSupport': 'Prettier memerlukan plugin Astro-nya untuk memformat file .astro.',
   'formatting.reason.failedInfo': 'Stacki tidak dapat membaca formatter proyek ini.',
   'formatting.reason.noProject': 'Buka proyek untuk memformat kodenya.',
   'formatting.reason.nothing': 'Proyek ini tidak punya formatter. Pilih satu di Pengaturan > Pengaturan editor.',

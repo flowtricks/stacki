@@ -14,6 +14,11 @@ export function formatShortcutLabel(platform: NodeJS.Platform = currentDesktopPl
   return platform === 'darwin' ? '⇧⌥F' : 'Shift+Alt+F';
 }
 
+/** The one-click fix for an `.astro` file Prettier cannot format yet. */
+export function astroSupportActionText(translate: Translator): string {
+  return translate('formatting.action.addAstroSupport');
+}
+
 /** The Format button's word. */
 export function formatActionText(translate: Translator): string {
   return translate('formatting.action.format');
@@ -61,6 +66,8 @@ export function formatBlockerText(translate: Translator, blocker: FormatBlocker)
         : translate('formatting.reason.unsupported', { formatter: formatterLabelOf(blocker.info), extension: blocker.extension });
     case 'not-running':
       return notRunningText(translate, blocker.info);
+    case 'astro-support':
+      return translate('formatting.reason.astroSupport');
     default: {
       const exhaustive: never = blocker;
       return exhaustive;

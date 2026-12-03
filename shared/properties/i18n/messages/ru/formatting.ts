@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Добавить поддержку Astro в Prettier',
   'formatting.action.format': 'Форматировать',
   'formatting.action.formatWith': 'Форматировать через {formatter}',
+  'formatting.astro.added': 'Теперь Prettier форматирует файлы .astro.',
+  'formatting.astro.adding': 'Добавление поддержки Astro в Prettier…',
+  'formatting.astro.copy': 'Копировать строки',
+  'formatting.astro.failed': 'Stacki не смог добавить поддержку Astro в Prettier.',
+  'formatting.astro.failedDetail': 'Stacki не смог добавить поддержку Astro в Prettier: {detail}',
+  'formatting.astro.manualBody':
+    'Эта конфигурация Prettier написана в виде кода, поэтому Stacki оставляет её вам. Добавьте в неё эти строки и отформатируйте снова.',
+  'formatting.astro.manualTitle': 'Добавьте эти строки в {file}',
   'formatting.choice.none': 'Без форматировщика',
   'formatting.choice.notInstalled': 'Не установлен в этом проекте',
   'formatting.choice.project': 'Из этого проекта',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} вернул больше текста, чем принимает Stacki, поэтому ничего не изменено.',
   'formatting.error.timeout': '{formatter} работал дольше 10 секунд и был остановлен.',
   'formatting.formatterFallback': 'Форматировщик',
+  'formatting.reason.astroSupport': 'Prettier нужен плагин Astro, чтобы форматировать файлы .astro.',
   'formatting.reason.failedInfo': 'Stacki не смог прочитать форматировщик этого проекта.',
   'formatting.reason.noProject': 'Откройте проект, чтобы отформатировать его код.',
   'formatting.reason.nothing': 'В этом проекте нет форматировщика. Выберите его в Настройки > Настройки редактора.',

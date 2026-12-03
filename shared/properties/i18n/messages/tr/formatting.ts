@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Prettier’a Astro desteği ekle',
   'formatting.action.format': 'Biçimlendir',
   'formatting.action.formatWith': '{formatter} ile biçimlendir',
+  'formatting.astro.added': 'Prettier artık .astro dosyalarını biçimlendiriyor.',
+  'formatting.astro.adding': 'Prettier’a Astro desteği ekleniyor…',
+  'formatting.astro.copy': 'Satırları kopyala',
+  'formatting.astro.failed': 'Stacki, Prettier’a Astro desteği ekleyemedi.',
+  'formatting.astro.failedDetail': 'Stacki, Prettier’a Astro desteği ekleyemedi: {detail}',
+  'formatting.astro.manualBody':
+    'Bu Prettier yapılandırması kod olarak yazılmış, bu yüzden Stacki onu sana bırakıyor. Bu satırları ekle, sonra yeniden biçimlendir.',
+  'formatting.astro.manualTitle': 'Bu satırları {file} dosyasına ekle',
   'formatting.choice.none': 'Biçimlendirici yok',
   'formatting.choice.notInstalled': 'Bu projede kurulu değil',
   'formatting.choice.project': 'Bu projeden',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} Stacki’nin kabul ettiğinden fazla metin döndürdü, bu yüzden hiçbir şey değişmedi.',
   'formatting.error.timeout': '{formatter} 10 saniyeden uzun sürdü ve durduruldu.',
   'formatting.formatterFallback': 'Biçimlendirici',
+  'formatting.reason.astroSupport': 'Prettier’ın .astro dosyalarını biçimlendirmek için Astro eklentisine ihtiyacı var.',
   'formatting.reason.failedInfo': 'Stacki bu projenin biçimlendiricisini okuyamadı.',
   'formatting.reason.noProject': 'Kodunu biçimlendirmek için bir proje aç.',
   'formatting.reason.nothing': 'Bu projenin biçimlendiricisi yok. Ayarlar > Düzenleyici ayarları bölümünden birini seç.',

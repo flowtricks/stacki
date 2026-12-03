@@ -4,8 +4,16 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Add Astro support to Prettier',
   'formatting.action.format': 'Format',
   'formatting.action.formatWith': 'Format with {formatter}',
+  'formatting.astro.added': 'Prettier now formats .astro files.',
+  'formatting.astro.adding': 'Adding Astro support to Prettier…',
+  'formatting.astro.copy': 'Copy lines',
+  'formatting.astro.failed': 'Stacki could not add Astro support to Prettier.',
+  'formatting.astro.failedDetail': 'Stacki could not add Astro support to Prettier: {detail}',
+  'formatting.astro.manualBody': 'This Prettier config is written as code, so Stacki leaves it to you. Add these lines to it, then format again.',
+  'formatting.astro.manualTitle': 'Add these lines to {file}',
   'formatting.choice.none': 'No formatter',
   'formatting.choice.notInstalled': 'Not installed in this project',
   'formatting.choice.project': 'From this project',
@@ -20,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} answered with more text than Stacki accepts, so nothing was changed.',
   'formatting.error.timeout': '{formatter} took longer than 10 seconds and was stopped.',
   'formatting.formatterFallback': 'The formatter',
+  'formatting.reason.astroSupport': 'Prettier needs its Astro plugin to format .astro files.',
   'formatting.reason.failedInfo': 'Stacki could not read this project’s formatter.',
   'formatting.reason.noProject': 'Open a project to format its code.',
   'formatting.reason.nothing': 'This project has no formatter. Choose one in Settings > Editor.',

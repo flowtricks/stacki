@@ -3,8 +3,16 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'إضافة دعم Astro إلى Prettier',
   'formatting.action.format': 'تنسيق',
   'formatting.action.formatWith': 'تنسيق باستخدام {formatter}',
+  'formatting.astro.added': 'أصبح Prettier ينسّق ملفات .astro.',
+  'formatting.astro.adding': 'جارٍ إضافة دعم Astro إلى Prettier…',
+  'formatting.astro.copy': 'نسخ الأسطر',
+  'formatting.astro.failed': 'تعذّر على Stacki إضافة دعم Astro إلى Prettier.',
+  'formatting.astro.failedDetail': 'تعذّر على Stacki إضافة دعم Astro إلى Prettier: {detail}',
+  'formatting.astro.manualBody': 'إعداد Prettier هذا مكتوب ككود، لذا يتركه Stacki لك. أضف هذه الأسطر إليه، ثم نسّق مرة أخرى.',
+  'formatting.astro.manualTitle': 'أضف هذه الأسطر إلى {file}',
   'formatting.choice.none': 'بدون منسّق',
   'formatting.choice.notInstalled': 'غير مثبّت في هذا المشروع',
   'formatting.choice.project': 'من هذا المشروع',
@@ -19,6 +27,7 @@ export const messages = {
   'formatting.error.outputTooLarge': 'أعاد {formatter} نصًا أكبر مما يقبله Stacki، لذلك لم يتغيّر شيء.',
   'formatting.error.timeout': 'استغرق {formatter} أكثر من 10 ثوانٍ وتم إيقافه.',
   'formatting.formatterFallback': 'المنسّق',
+  'formatting.reason.astroSupport': 'يحتاج Prettier إلى إضافة Astro الخاصة به لتنسيق ملفات .astro.',
   'formatting.reason.failedInfo': 'تعذّر على Stacki قراءة منسّق هذا المشروع.',
   'formatting.reason.noProject': 'افتح مشروعًا لتنسيق الكود الخاص به.',
   'formatting.reason.nothing': 'لا يحتوي هذا المشروع على منسّق. اختر واحدًا من الإعدادات > إعدادات المحرر.',

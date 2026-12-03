@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Astro-ondersteuning aan Prettier toevoegen',
   'formatting.action.format': 'Formatteren',
   'formatting.action.formatWith': 'Formatteren met {formatter}',
+  'formatting.astro.added': 'Prettier formatteert nu .astro-bestanden.',
+  'formatting.astro.adding': 'Astro-ondersteuning wordt aan Prettier toegevoegd…',
+  'formatting.astro.copy': 'Regels kopiëren',
+  'formatting.astro.failed': 'Stacki kon geen Astro-ondersteuning aan Prettier toevoegen.',
+  'formatting.astro.failedDetail': 'Stacki kon geen Astro-ondersteuning aan Prettier toevoegen: {detail}',
+  'formatting.astro.manualBody':
+    'Deze Prettier-configuratie is als code geschreven, dus Stacki laat die aan jou over. Voeg deze regels toe en formatteer opnieuw.',
+  'formatting.astro.manualTitle': 'Voeg deze regels toe aan {file}',
   'formatting.choice.none': 'Geen formatter',
   'formatting.choice.notInstalled': 'Niet geïnstalleerd in dit project',
   'formatting.choice.project': 'Uit dit project',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} gaf meer tekst terug dan Stacki accepteert, dus er is niets gewijzigd.',
   'formatting.error.timeout': '{formatter} deed er langer dan 10 seconden over en is gestopt.',
   'formatting.formatterFallback': 'De formatter',
+  'formatting.reason.astroSupport': 'Prettier heeft zijn Astro-plug-in nodig om .astro-bestanden te formatteren.',
   'formatting.reason.failedInfo': 'Stacki kon de formatter van dit project niet lezen.',
   'formatting.reason.noProject': 'Open een project om de code ervan te formatteren.',
   'formatting.reason.nothing': 'Dit project heeft geen formatter. Kies er een in Instellingen > Editorinstellingen.',

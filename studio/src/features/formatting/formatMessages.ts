@@ -10,6 +10,10 @@ export function formatShortcutLabel(platform: NodeJS.Platform = currentDesktopPl
   return platform === 'darwin' ? '⇧⌥F' : 'Shift+Alt+F';
 }
 
+export function astroSupportActionText(translate: Translator): string {
+  return translate('studio.format.unavailable');
+}
+
 export function formatActionText(translate: Translator): string {
   return translate('studio.format.action');
 }

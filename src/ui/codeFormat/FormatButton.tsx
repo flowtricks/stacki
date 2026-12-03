@@ -3,6 +3,8 @@
 // (no formatter, not installed, a file type it does not format, Studio) it stays in place, `aria-disabled`, and its
 // tooltip says why: a disabled <button> receives no pointer events, so its reason could never be shown.
 import { createPortal } from 'react-dom';
+import Menu, { useMenuTrigger } from '../Menu';
+import { runAddAstroSupport } from './astroSupport';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { ariaKeyShortcuts } from '../../lib/shortcutLabel';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from '../delayedTooltip';
@@ -11,7 +13,7 @@ import { centralIcon } from '../central/CentralIcon';
 import { wand as centralWand } from '../central/centralGeometry';
 import type { CodeFormatController } from './editorFormat';
 import { formatBlockerOf, type CodeFormatTarget } from './formatCode';
-import { formatActionText, formatBlockerText, formatReadyText, formatShortcutLabel } from './formatMessages';
+import { astroSupportActionText, formatActionText, formatBlockerText, formatReadyText, formatShortcutLabel } from './formatMessages';
 import { useProjectFormatting } from './projectFormatting';
 import './formatButton.css';
 
@@ -33,13 +35,20 @@ export function FormatButton(props: {
   const label = blocker === undefined ? formatReadyText(translate, state.kind === 'ready' ? state.info : undefined) : formatBlockerText(translate, blocker);
   const placement = useDelayedPlacement(placeTip);
   const shown = placement.value;
+  // An `.astro` file Prettier cannot format yet keeps an enabled-looking button: its menu holds the one-click fix.
+  const fixable = blocker?.kind === 'astro-support';
+  // The app's own menu trigger, as every menu button uses it: the anchor is the button, a click toggles.
+  const menu = useMenuTrigger();
+  const { projectPath, controller } = props;
   return (
     <>
       <button
+        ref={menu.ref}
         type="button"
         className="ghost code-format-button"
         aria-label={blocker === undefined ? formatActionText(translate) : label}
-        aria-disabled={blocker !== undefined}
+        aria-disabled={blocker !== undefined && !fixable}
+        aria-haspopup={fixable ? 'menu' : undefined}
         aria-keyshortcuts={ariaKeyShortcuts(shortcut)}
         data-format-state={blocker?.kind ?? 'ready'}
         onMouseEnter={(event) => placement.show(event.currentTarget)}
@@ -47,9 +56,11 @@ export function FormatButton(props: {
         onFocus={(event) => placement.show(event.currentTarget)}
         onBlur={placement.hide}
         onClick={() => {
+          placement.hide();
           if (blocker === undefined) {
-            placement.hide();
-            void props.controller.run();
+            void controller.run();
+          } else if (fixable) {
+            menu.toggle();
           }
         }}
       >
@@ -64,6 +75,25 @@ export function FormatButton(props: {
             shown.host,
           )
         : undefined}
+      <Menu
+        open={menu.open && fixable}
+        anchor={menu.anchor}
+        label={formatActionText(translate)}
+        entries={[
+          {
+            kind: 'item',
+            id: 'add-astro-support',
+            label: astroSupportActionText(translate),
+            tooltip: label,
+            onSelect: () => {
+              if (projectPath !== undefined) {
+                void runAddAstroSupport(projectPath, translate).then((added) => (added ? controller.run() : undefined));
+              }
+            },
+          },
+        ]}
+        onClose={menu.close}
+      />
     </>
   );
 }

@@ -3,8 +3,17 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/formatting';
 
 export const messages = {
+  'formatting.action.addAstroSupport': 'Prettier に Astro サポートを追加',
   'formatting.action.format': 'フォーマット',
   'formatting.action.formatWith': '{formatter} でフォーマット',
+  'formatting.astro.added': 'Prettier で .astro ファイルをフォーマットできるようになりました。',
+  'formatting.astro.adding': 'Prettier に Astro サポートを追加中…',
+  'formatting.astro.copy': '行をコピー',
+  'formatting.astro.failed': 'Stacki は Prettier に Astro サポートを追加できませんでした。',
+  'formatting.astro.failedDetail': 'Stacki は Prettier に Astro サポートを追加できませんでした: {detail}',
+  'formatting.astro.manualBody':
+    'この Prettier の設定はコードとして書かれているため、Stacki は変更しません。これらの行を追加してから、もう一度フォーマットしてください。',
+  'formatting.astro.manualTitle': 'これらの行を {file} に追加してください',
   'formatting.choice.none': 'フォーマッターなし',
   'formatting.choice.notInstalled': 'このプロジェクトにはインストールされていません',
   'formatting.choice.project': 'このプロジェクトのもの',
@@ -19,6 +28,7 @@ export const messages = {
   'formatting.error.outputTooLarge': '{formatter} が Stacki の受け付ける量より多いテキストを返したため、何も変更されませんでした。',
   'formatting.error.timeout': '{formatter} が 10 秒を超えたため停止しました。',
   'formatting.formatterFallback': 'フォーマッター',
+  'formatting.reason.astroSupport': 'Prettier で .astro ファイルをフォーマットするには Astro プラグインが必要です。',
   'formatting.reason.failedInfo': 'Stacki はこのプロジェクトのフォーマッターを読み取れませんでした。',
   'formatting.reason.noProject': 'コードをフォーマットするにはプロジェクトを開いてください。',
   'formatting.reason.nothing': 'このプロジェクトにはフォーマッターがありません。設定 > エディタの設定で選択してください。',
