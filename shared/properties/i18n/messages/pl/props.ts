@@ -235,6 +235,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'To pole przyjmuje włączone lub wyłączone',
   'props.dataPicker.accepts.image': 'To pole przyjmuje obraz',
   'props.dataPicker.accepts.list': 'To pole przyjmuje listę',
+  'props.dataPicker.accepts.media': 'To pole przyjmuje tekst lub obraz',
   'props.dataPicker.accepts.number': 'To pole przyjmuje liczbę',
   'props.dataPicker.accepts.object': 'To pole przyjmuje grupę pól',
   'props.dataPicker.accepts.text': 'To pole przyjmuje tekst',

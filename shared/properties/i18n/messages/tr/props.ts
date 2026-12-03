@@ -226,6 +226,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Bu alan açık veya kapalı değerini alır',
   'props.dataPicker.accepts.image': 'Bu alan bir görsel alır',
   'props.dataPicker.accepts.list': 'Bu alan bir liste alır',
+  'props.dataPicker.accepts.media': 'Bu alan metin veya bir görsel alır',
   'props.dataPicker.accepts.number': 'Bu alan bir sayı alır',
   'props.dataPicker.accepts.object': 'Bu alan bir alan grubu alır',
   'props.dataPicker.accepts.text': 'Bu alan metin alır',

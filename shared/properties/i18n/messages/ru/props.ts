@@ -235,6 +235,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Это поле принимает «вкл» или «выкл»',
   'props.dataPicker.accepts.image': 'Это поле принимает изображение',
   'props.dataPicker.accepts.list': 'Это поле принимает список',
+  'props.dataPicker.accepts.media': 'Это поле принимает текст или изображение',
   'props.dataPicker.accepts.number': 'Это поле принимает число',
   'props.dataPicker.accepts.object': 'Это поле принимает группу полей',
   'props.dataPicker.accepts.text': 'Это поле принимает текст',

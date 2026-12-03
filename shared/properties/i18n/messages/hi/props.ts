@@ -226,6 +226,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'यह फ़ील्ड चालू या बंद मान लेता है',
   'props.dataPicker.accepts.image': 'यह फ़ील्ड छवि लेता है',
   'props.dataPicker.accepts.list': 'यह फ़ील्ड सूची लेता है',
+  'props.dataPicker.accepts.media': 'यह फ़ील्ड टेक्स्ट या छवि लेता है',
   'props.dataPicker.accepts.number': 'यह फ़ील्ड संख्या लेता है',
   'props.dataPicker.accepts.object': 'यह फ़ील्ड फ़ील्ड का समूह लेता है',
   'props.dataPicker.accepts.text': 'यह फ़ील्ड टेक्स्ट लेता है',

@@ -395,7 +395,7 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
   const [settingsKey, setSettingsKey] = useState<string | undefined>(undefined);
   const tree = useMemo(() => orderFrontmatterParts(withCurrent(rawTree ?? [], current, translate)), [rawTree, current, translate]);
   // How each row fits the kind the field takes: once per tree, read by every row and by Enter in the search.
-  const fits = useMemo(() => rowFitsOf(tree, accepts), [tree, accepts]);
+  const fits = useMemo(() => rowFitsOf(tree, accepts, current), [tree, accepts, current]);
   const fitOf = (node: PickerNode): RowFit => fits.get(node) ?? 'pick';
   // Which entry each list of entries shows: the one the binding names, else the first.
   const [pages, setPages] = useState<EntryPages>(() => pagesOfPath(current));

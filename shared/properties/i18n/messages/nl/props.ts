@@ -227,6 +227,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Dit veld accepteert aan of uit',
   'props.dataPicker.accepts.image': 'Dit veld accepteert een afbeelding',
   'props.dataPicker.accepts.list': 'Dit veld accepteert een lijst',
+  'props.dataPicker.accepts.media': 'Dit veld accepteert tekst of een afbeelding',
   'props.dataPicker.accepts.number': 'Dit veld accepteert een getal',
   'props.dataPicker.accepts.object': 'Dit veld accepteert een groep velden',
   'props.dataPicker.accepts.text': 'Dit veld accepteert tekst',

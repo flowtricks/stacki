@@ -229,6 +229,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Dieses Feld akzeptiert Ein oder Aus',
   'props.dataPicker.accepts.image': 'Dieses Feld akzeptiert ein Bild',
   'props.dataPicker.accepts.list': 'Dieses Feld akzeptiert eine Liste',
+  'props.dataPicker.accepts.media': 'Dieses Feld akzeptiert Text oder ein Bild',
   'props.dataPicker.accepts.number': 'Dieses Feld akzeptiert eine Zahl',
   'props.dataPicker.accepts.object': 'Dieses Feld akzeptiert eine Gruppe von Feldern',
   'props.dataPicker.accepts.text': 'Dieses Feld akzeptiert Text',

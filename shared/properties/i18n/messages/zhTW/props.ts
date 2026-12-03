@@ -224,6 +224,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': '此欄位接受開或關',
   'props.dataPicker.accepts.image': '此欄位接受圖片',
   'props.dataPicker.accepts.list': '此欄位接受清單',
+  'props.dataPicker.accepts.media': '此欄位接受文字或圖片',
   'props.dataPicker.accepts.number': '此欄位接受數字',
   'props.dataPicker.accepts.object': '此欄位接受一組欄位',
   'props.dataPicker.accepts.text': '此欄位接受文字',

@@ -46,6 +46,7 @@ const TAKEN = {
   list: ['list', 'collection'],
   object: ['object'],
   image: ['imagePath', 'webAddress', 'imageUrl', 'image'],
+  media: ['text', 'string', 'enum', 'imagePath', 'webAddress', 'imageUrl', 'image'],
 };
 
 test('every kind a field can take has its taken rows listed here', () => {
@@ -127,8 +128,14 @@ test('a prop field says what it takes from its declared type and name', () => {
   const cases = [
     [field('string', 'title'), 'text'],
     [field('string', 'heroImage'), 'image'],
-    [field('string', 'src'), 'text'],
-    [field('string', 'icon'), 'text'],
+    [field('string', 'src'), 'media'],
+    [field('string', 'icon'), 'media'],
+    [field('string', 'video'), 'media'],
+    [field('string', 'src', { doc: '@format image' }), 'image'],
+    [field('string', 'src', { doc: '@format text' }), 'media'],
+    [field('string', 'heroImage', { doc: '@format text' }), 'media'],
+    [field('string', 'title', { doc: '@format link' }), 'text'],
+    [field('string', 'title', { doc: '@format image' }), 'image'],
     [field('other', 'coverImage'), 'image'],
     [field('other', 'coverImage', { codeKind: 'function' }), undefined],
     [field('other', 'onClick', { codeKind: 'function' }), undefined],
@@ -164,4 +171,36 @@ test('an unknown kind and an over-deep tree are programmer errors', () => {
     deep = branch(`d${depth}`, 'object', [deep]);
   }
   assert.throws(() => rowFitsOf([deep], 'text'), /rowFitsOf: depth limit exceeded/);
+});
+
+test('a list item’s src in Image mode takes its image imports; in Text mode it takes text and images', () => {
+  // The item field as ListField hands it to the picker: a string with the Text/Image choice as its `@format`.
+  const imageMode = acceptsOfField({ type: 'string', name: 'src', doc: '@format image' });
+  const textMode = acceptsOfField({ type: 'string', name: 'src', doc: '@format text' });
+  const imports = ['inline1', 'inline2', 'inline3'].map((name) => leaf(name, 'image', { importSpec: `@/assets/${name}.webp`, section: 'frontmatter' }));
+  const address = leaf('heroUrl', 'text', { preview: '"https://cdn.test/a"' });
+  const count = leaf('count', 'number');
+  const imageFits = rowFitsOf([...imports, address, count], imageMode);
+  const textFits = rowFitsOf([...imports, address, count], textMode);
+  for (const node of imports) {
+    assert.equal(imageFits.get(node), 'pick', `${node.path} in Image mode`);
+    assert.equal(textFits.get(node), 'pick', `${node.path} in Text mode`);
+  }
+  assert.equal(textFits.get(address), 'pick');
+  assert.equal(imageFits.get(count), 'blocked');
+  assert.equal(textFits.get(count), 'blocked');
+});
+
+test('the value the field holds now is never dimmed, whatever its kind', () => {
+  const inline1 = leaf('inline1', 'image');
+  const total = leaf('stats.total', 'number');
+  const stats = branch('stats', 'object', [total, leaf('stats.label', 'boolean')]);
+  for (const accepts of BINDING_ACCEPTS) {
+    const fits = rowFitsOf([inline1, stats], accepts, 'inline1');
+    assert.equal(fits.get(inline1), 'pick', `inline1 for a ${accepts} field`);
+  }
+  const nested = rowFitsOf([inline1, stats], 'text', 'stats.total');
+  assert.equal(nested.get(total), 'pick', 'a current number in a text field');
+  assert.equal(nested.get(stats), 'reach', 'and the way down to it stays open');
+  assert.equal(rowFitsOf([inline1, stats], 'text', undefined).get(inline1), 'blocked', 'without it, the import is dimmed for text');
 });

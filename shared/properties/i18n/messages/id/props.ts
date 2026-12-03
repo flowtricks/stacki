@@ -226,6 +226,7 @@ export const messages = {
   'props.dataPicker.accepts.boolean': 'Kolom ini menerima nyala atau mati',
   'props.dataPicker.accepts.image': 'Kolom ini menerima gambar',
   'props.dataPicker.accepts.list': 'Kolom ini menerima daftar',
+  'props.dataPicker.accepts.media': 'Kolom ini menerima teks atau gambar',
   'props.dataPicker.accepts.number': 'Kolom ini menerima angka',
   'props.dataPicker.accepts.object': 'Kolom ini menerima sekelompok kolom',
   'props.dataPicker.accepts.text': 'Kolom ini menerima teks',
