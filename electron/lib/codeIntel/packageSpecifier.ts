@@ -64,7 +64,11 @@ export function exportedSpecifier(owner: PackageManifest, folder: string, file: 
     const head = target.slice(0, star);
     const tail = target.slice(star + 1);
     if (relative.startsWith(head) && relative.endsWith(tail) && relative.length >= head.length + tail.length) {
-      return `${owner.name}${key.slice(1).replace('*', relative.slice(head.length, relative.length - tail.length))}`;
+      // Every `*` takes the match, as Node substitutes it, and split/join reads no `$` pattern in the matched path.
+      return `${owner.name}${key
+        .slice(1)
+        .split('*')
+        .join(relative.slice(head.length, relative.length - tail.length))}`;
     }
   }
   return undefined;

@@ -36,7 +36,7 @@ export type RegistryFailure = 'offline' | 'registry';
 
 /** `@scope/name` is one path segment to the registry: its slash is escaped, as npm's own client does. */
 export function registryPath(name: string): string {
-  return packageName(name).replace('/', '%2f');
+  return packageName(name).replaceAll('/', '%2f');
 }
 
 function failureOf(code: string): RegistryFailure {
