@@ -52,6 +52,150 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.24
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.24.
+- **Features**
+  - cms: draw formatting in rich table cells
+  - icons: add Central brackets-1 and open-quote-2 icons
+  - chips: text wears quotes, a list square brackets
+  - picker: open on the chip's data, with a kind icon on every row
+  - safe-fetch: add a font content kind for web font downloads
+  - csv: make the table-file loader a recognised CMS source
+  - fonts: read fonts in a separate process, journal multi-file writes
+  - fonts: search Fontsource's catalog and preview faces via safeFetch
+  - cms: add, edit and undo CSV sources in the content service
+  - fonts: change, remove, connect and move fonts with one undo each
+  - page: model markup a template function returns as nodes
+  - navigator: give a Code block its Code row and data scope
+  - seo: read what code makes of robots.txt and the sitemap
+  - seo: show what code makes, and simplify the sitemap panel
+  - seo: translate the generated result and sitemap panel words
+  - packages: add the Packages contract, versions, health and limits
+  - safe-fetch: send one JSON body by POST, never redirected
+  - packages: read, plan and run package changes safely
+  - packages: serve the Packages screen over IPC on Desktop
+  - cms: add a spreadsheet file as a CMS source from the panel
+  - cms: edit a CSV source's rows and columns in the table, undoably
+  - packages: add the Packages screen and Project health to Settings
+  - studio: undo a CSV source's table gestures in Studio
+  - icons: draw feed sources with Central's live-full waves
+  - cms: parse Google Sheets and CSV links into one fetch address
+  - i18n: add the sheet link source's strings in 18 languages
+  - cms: add, refresh and list Google Sheet sources on Desktop
+  - cms: add a Google Sheet or CSV link from the Add source menu
+  - fonts: redesign the Fonts screen around fonts drawn in themselves
+  - feed: add a bounded RSS and Atom reader shared with the loader
+  - files: mark lines changed since the last commit, as VS Code does
+  - cms: preview, add, refresh and remove feed sources in the service
+  - cms: add the REST API source's reader, contract and loader text
+  - ipc: add the preview restart contract
+  - cms: fetch, plan, add, refresh and remove REST sources in main
+  - preview: watch the files a running preview never loads
+  - preview: restart on request and stop only what Stacki started
+  - i18n: add the preview server strings in 18 languages
+  - settings: add Show server status, off by default
+  - preview: restart the preview after config and package changes
+  - cms: add an API (JSON link) as a CMS source from the panel
+  - cms: add a blog or news feed from the Add source dialog
+  - i18n: translate the feed source's words into 17 languages
+  - pages: show and switch how each page is built (SSG or SSR)
+  - cms: show a dropdown chevron on editable choice cells
+  - git: grey dot on the Git tab from the first uncommitted change
+  - fonts: contract for advanced settings and loose-file previews
+  - site: redesign Site settings as calm lists with icons
+  - settings: show the view's icon in its sub-screen header
+  - fonts: read and write a font's advanced settings
+  - packages: calm, one-line Packages screen with per-check health
+  - fonts: preview and set up font files nothing sets up yet
+  - packages: Add cautions, per-person notice and a short pill
+  - agents: pick an agent's tools by name in plain words
+  - sitemap: calmer header, one build button, a list easy to scan
+  - robots: edit the robots.txt route in place, with brand marks
+  - picker: nest frontmatter imports under the frontmatter group
+  - fonts: one-row fonts, code view, advanced settings, set-up rows
+  - config: add Settings > Config with every astro.config option
+  - props: open the data picker's Edit row where the data is kept
+  - frontmatter: manage a page's imports and variables in Settings
+  - studio: run the commit reminder with the Git panel closed
+  - agents: open New agent and Edit fields as a dialog with (i) tips
+  - packages: opened rows with parts, file names and one tile rule
+  - mcp: switch the MCP view with the {} toggle, as elsewhere
+  - site: calmer Site settings: one row layout, Basics first, find
+  - config: Config screen in Site settings' second-pass design
+  - git: grey changes dot from the first change, Desktop and Studio
+  - brand-logos: owner's Bing and white OpenAI marks on crawler rows
+  - robots: inheriting rows, honest path rules and a detected sitemap
+  - frontmatter: section header icons; drop the row usage badge
+  - settings: open set-in-code settings at their lines, trace source
+  - site: make hosting mode, adapter and add-on options editable
+  - fonts: polish the opened font card
+  - config: Config screen as a calm index of section dialogs
+  - sitemap: hide and show pages, add pages, view the built file
+  - packages: details window; Used in opens at the line, centred
+- **Fixes**
+  - style: draw overflow Scroll with a Central icon
+  - seo: say when a build made no such file, and keep what was shown
+  - packages: one safe installer; detect managers within the project
+  - cms: keep a page address column text, not a reference to itself
+  - fonts: show a changed config entry without its file indentation
+  - merge: drop the duplicate parseExplorerPath import
+  - cms: line up the API step's labels and its copy switch
+  - cms: open a feed in the browser through the content bridge
+  - canvas: carry every style and script a page gives a component
+  - cms: make every web source refresh, warn and offer its menu alike
+  - studio: never hand Studio's server a fetch for sheet sources
+  - merge: count the REST request channel in the IPC total
+  - cms: put the view toggle after the Select button
+  - data: image icon for image sources, picture for image imports
+  - canvas: root Layout lays out whole canvas; root class beats wrapper
+  - toasts: take down toasts that are no longer true
+  - preview: never draw a placeholder page over the canvas
+  - pages: refuse a write that empties a page; guard stray deletes
+  - test: inventory the new write sites and loader templates
+  - props: edit HTML a heading holds as one line of marked words
+  - preview: resolve the fonts merge in the IPC count
+  - ai: open Claude's sign-in page only once its address is whole
+  - assets: expand as a header icon, compact By folder switch
+  - code: open file windows in their own language, chips in .astro
+  - merge: clear the integration's static gate findings
+  - preview: keep the component preview stage style inline
+  - merge: bring nine suites in line with the merged features
+  - frontmatter: compact square row menu button
+  - i18n: say a traced plain value can be edited in place
+  - config: highlight a set-in-code row's code again
+  - fonts: name custom axis messages so the catalog parser accepts them
+  - merge: clear second-pass static findings, trim dead strings
+  - i18n: remove 78 message keys no code reads
+  - packages: keep npm's ^ range on Windows, where cmd.exe ate it
+  - packages: keep the pill's count whole beside the manager chip
+  - content: let callers wait for config runners to exit
+  - welcome: mark the root in the same commit as the drop fill
+- **Changes under the hood**
+  - cms: place CSV column gestures by field, share problem words
+  - diff: share the line diff and the changed-word marks
+  - logos: one brand-logo set, one dark tile, one drawing
+  - ui: one file chip for the Robots, Sitemap and MCP headers
+  - site: trace add-on options with the shared setting trace
+  - config: open "Open as code" at the traced lines
+- **Documentation**
+  - packages: map the Packages screen and its IPC contract
+  - cms: describe the CSV source contract; drive it in the real app
+  - cms: describe the sheet link source, its contract and limits
+  - fonts: map the changes, search, recovery; translate the new text
+  - cms: describe the feed source, its contract and its loader
+  - cms: describe the REST source; drive it in the real app
+  - cms: index the CMS sources and align docs and translations
+- **Maintenance**
+  - studio: share the CMS source registry with Studio
+  - merge: regenerate the app UI kit bundle
+  - build: regenerate the app UI kit bundle
+  - studio: review the hosts the web source steps name
+  - packages: neutral section headings; colour only on marks
+  - studio: wrap the long allowed-host line Prettier flags
+- **Reverts**
+  - git: take the first grey Git tab dot out of the integration
+
 ## 1.4.23
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.23.
