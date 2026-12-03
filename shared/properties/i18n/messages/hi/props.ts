@@ -533,6 +533,11 @@ export const messages = {
   'props.loop.when': 'कब',
   'props.map.code': 'कोड',
   'props.map.tag': 'टैग',
+  'props.map.tail.filter': 'खाली आइटम छोड़े गए',
+  'props.map.tail.join': '{separator} से जोड़ा गया',
+  'props.map.tail.joinSpace': 'स्पेस से जोड़ा गया',
+  'props.map.tail.tip': 'लूप के बाद का कोड जो उसके रेंडर किए गए आइटम पर चलता है। Stacki इसे बिल्कुल वैसा ही रखता है; इसे कोड में बदलें।',
+  'props.map.then': 'फिर',
   'props.map.tooLong': 'यह कोड बहुत लंबा है।',
   'props.map.why.nestedPattern':
     'यह लूप अपने आइटम को नेस्टेड या डिफ़ॉल्ट मान वाले पैटर्न में खोलता है, जिसे नियंत्रण नहीं समझ सकते। इसे कोड के रूप में संपादित करें।',

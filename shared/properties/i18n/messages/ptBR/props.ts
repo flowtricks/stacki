@@ -533,6 +533,11 @@ export const messages = {
   'props.loop.when': 'Quando',
   'props.map.code': 'Código',
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Itens vazios omitidos',
+  'props.map.tail.join': 'Unidos com {separator}',
+  'props.map.tail.joinSpace': 'Unidos com um espaço',
+  'props.map.tail.tip': 'Código após o loop que atua nos itens renderizados. O Stacki o mantém exatamente como está; altere-o no código.',
+  'props.map.then': 'Depois',
   'props.map.tooLong': 'Este código é muito longo.',
   'props.map.why.nestedPattern':
     'Este loop desestrutura o item com um padrão aninhado ou com valores padrão que os controles não conseguem seguir. Edite-o como código.',

@@ -540,6 +540,11 @@ export const messages = {
   'props.loop.when': 'Wenn',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Leere Elemente ausgelassen',
+  'props.map.tail.join': 'Verbunden mit {separator}',
+  'props.map.tail.joinSpace': 'Mit Leerzeichen verbunden',
+  'props.map.tail.tip': 'Code nach der Schleife, der auf ihre gerenderten Elemente angewendet wird. Stacki behält ihn genau so bei; ändere ihn im Code.',
+  'props.map.then': 'Danach',
   'props.map.tooLong': 'Dieser Code ist zu lang.',
   'props.map.why.nestedPattern':
     'Diese Schleife entpackt ihr Element mit einem verschachtelten Muster oder Standardwerten, denen die Steuerungen nicht folgen können. Bearbeite sie als Code.',

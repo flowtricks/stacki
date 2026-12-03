@@ -569,6 +569,11 @@ export const messages = {
   'props.loop.when': 'Когда',
   'props.map.code': 'Код',
   'props.map.tag': 'Тег',
+  'props.map.tail.filter': 'Пустые элементы пропущены',
+  'props.map.tail.join': 'Соединены через {separator}',
+  'props.map.tail.joinSpace': 'Соединены пробелом',
+  'props.map.tail.tip': 'Код после цикла, обрабатывающий его отрисованные элементы. Stacki сохраняет его как есть; меняйте его в коде.',
+  'props.map.then': 'Затем',
   'props.map.tooLong': 'Этот код слишком длинный.',
   'props.map.why.nestedPattern':
     'Этот цикл разбирает элемент вложенным шаблоном или со значениями по умолчанию, которые настройки не поддерживают. Измените его как код.',

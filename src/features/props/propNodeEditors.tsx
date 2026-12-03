@@ -7,6 +7,7 @@ import type { LoopReadInput } from '../../editor/loopQueryRead';
 import type { TreeNode } from '../../editor/dataSuggest';
 import type { SourcePickerData } from './LoopSourcePicker';
 import LoopSettings, { type LoopListOption, type LoopSettingsProps } from './LoopSettings';
+import { LoopThenRow } from './LoopThenRow';
 import type { RichContext } from './RichContent';
 import type { FieldPosition, SourceContext } from './propBindings';
 import { assert } from '../../../shared/core/assert';
@@ -158,6 +159,7 @@ export function MapEditor(props: MapEditorProps) {
           onCommit={commitCode}
         />
       </div>
+      <LoopThenRow tail={node.tail} />
       <ErrorToast message={problem} />
     </>
   );

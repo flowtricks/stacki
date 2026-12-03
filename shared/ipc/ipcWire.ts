@@ -486,6 +486,7 @@ export type WireParserNode =
       readonly headSource?: string;
       readonly body?: ReadonlyArray<string>;
       readonly bare?: boolean;
+      readonly tail?: string | undefined;
     } & {
       readonly name?: never;
       readonly value?: never;

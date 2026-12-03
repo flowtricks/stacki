@@ -294,6 +294,16 @@ function markedSiblings(
 }
 
 function markedMap(node: MapNode, indent: string, place: MarkedPlace): string {
+  const text = markedMapCall(node, indent, place);
+  if (node.tail === undefined) {
+    return text;
+  }
+  // The steps after the loop call run in the preview too: a join's spaces are part of what the page shows.
+  assert(text.endsWith('}'), 'markedMap: a loop is written in braces');
+  return text.slice(0, -1) + node.tail + '}';
+}
+
+function markedMapCall(node: MapNode, indent: string, place: MarkedPlace): string {
   const { path, atRoot, depth, stamp, source } = place;
   assert(depth <= LIMITS.treeDepthMax, 'markedMap: depth limit');
   if (node.bodyParts !== undefined) {

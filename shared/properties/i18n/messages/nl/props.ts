@@ -533,6 +533,11 @@ export const messages = {
   'props.loop.when': 'Wanneer',
   'props.map.code': 'Code', // same
   'props.map.tag': 'Tag', // same
+  'props.map.tail.filter': 'Lege items weggelaten',
+  'props.map.tail.join': 'Samengevoegd met {separator}',
+  'props.map.tail.joinSpace': 'Samengevoegd met een spatie',
+  'props.map.tail.tip': 'Code na de lus die op de weergegeven items werkt. Stacki laat deze precies zoals geschreven; wijzig hem in de code.',
+  'props.map.then': 'Daarna',
   'props.map.tooLong': 'Deze code is te lang.',
   'props.map.why.nestedPattern':
     'Deze lus pakt zijn item uit met een geneste patroon of standaardwaarden die de instellingen niet kunnen volgen. Bewerk hem als code.',
