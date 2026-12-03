@@ -14,6 +14,11 @@
 // probe reads the cursor, the selection, the band's class and fill, and where the cursor's line sits in the scroller;
 // every wait is a bounded poll (test/helpers/waitFor.js). Nothing touches a project.
 //
+// Chromium takes prefers-reduced-motion from the operating system, and the macOS and Windows CI runners turn
+// animations off, so there every band was still and "the band fades" failed. The probe pins the preference to
+// no-preference with Chromium's own switch and checks the pin held before the first reveal; the reduced-motion pass
+// then turns it on for the page alone.
+//
 // Run it with `node test/renderer/code/codeWindowRevealChromium.test.js`.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -105,6 +110,8 @@ const http = require('http');
 const path = require('path');
 const { waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 app.commandLine.appendSwitch('use-mock-keychain');
+// The band's motion must not depend on the machine's accessibility settings (see the method above).
+app.commandLine.appendSwitch('force-prefers-no-reduced-motion');
 app.setPath('userData', ${JSON.stringify(userData)});
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
@@ -120,11 +127,12 @@ app.whenReady().then(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const win = new BrowserWindow({ show: false, width: 1100, height: 760, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
-  const output = { steps: {}, error: undefined };
+  const output = { steps: {}, motionReduced: undefined, error: undefined };
   const settled = (name, ready) => waitForSteady({ what: name, read: () => host('window.read()'), until: ready });
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     await host('window.mount()');
+    output.motionReduced = await host("window.matchMedia('(prefers-reduced-motion: reduce)').matches");
     const motion = 'src/components/global/Motion.astro';
     const spots = [{ line: 120, column: 19 }, { line: 150, column: 3 }, { line: 180, column: 6 }];
     await host('window.go(' + JSON.stringify(motion) + ', ' + JSON.stringify({ line: 120, column: 19, spots }) + ')');
@@ -174,6 +182,7 @@ function check(output) {
     expect(`${name}: the band is on the cursor's line, alone`, state.bandOnLine === true, state.bands);
     expect(`${name}: the cursor is in the editor (it has the focus)`, state.focused === true);
   };
+  expect('the page starts with motion allowed, whatever the machine prefers', output.motionReduced === false, output.motionReduced);
   const { opened, faded, next, wrapped, retargeted, again, range, noPlace, still, stillGone } = output.steps;
   centred('opened', opened);
   expect('opened: the cursor is on the token', opened.line === 120 && opened.column === 19, opened);
