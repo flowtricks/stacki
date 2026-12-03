@@ -112,7 +112,7 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
     digest: REVISION,
     change: { kind: 'update', name: 'astro', version: '7.5.0' },
     targets: ['astro@7.5.0'],
-    command: 'npm install astro@7.5.0 --save-prod --save-prefix=^ --no-audit --no-fund --ignore-scripts',
+    command: 'npm_config_save_prefix=^ npm install astro@7.5.0 --save-prod --no-audit --no-fund --ignore-scripts',
     files: [{ file: 'package.json', line: 3, removed: ['"astro": "^7.4.13"'], added: ['"astro": "^7.5.0"'], more: 0, created: false }],
     major: false,
     integration: 'none',

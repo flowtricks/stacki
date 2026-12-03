@@ -62,6 +62,13 @@ function checkedTargets(action: ManagerAction): readonly string[] {
   }
 }
 
+/**
+ * Every argument a manager command may carry. On Windows the runner starts a manager through cmd.exe, which finds
+ * `npm.cmd`, `pnpm.cmd` or `bun.exe` by PATH and PATHEXT (commandNeedsShell) and reads `^ & | < > % ! " ( )` and
+ * spaces as its own syntax; an argument from this alphabet reaches the manager exactly as written on every platform.
+ */
+export const COMMAND_ARGUMENT = /^[A-Za-z0-9@._~/:=+-]+$/;
+
 export function managerCommand(
   manager: PackageManager,
   action: ManagerAction,
@@ -73,6 +80,19 @@ export function managerCommand(
     targets.every((target) => !target.startsWith('-')),
     'A target can never be read as an option',
   );
+  const command = managerCommandUnchecked(manager, action, targets, options);
+  for (const argument of command.args) {
+    assert(COMMAND_ARGUMENT.test(argument), `A manager argument holds nothing cmd.exe reads as syntax: ${JSON.stringify(argument)}`);
+  }
+  return command;
+}
+
+function managerCommandUnchecked(
+  manager: PackageManager,
+  action: ManagerAction,
+  targets: readonly string[],
+  options: { readonly scripts: ScriptsChoice; readonly modernYarn: boolean },
+): ManagerCommand {
   const blocked = options.scripts === 'blocked';
   const ignore = blocked ? ['--ignore-scripts'] : [];
   switch (manager) {
@@ -80,7 +100,13 @@ export function managerCommand(
       const quiet = ['--no-audit', '--no-fund'];
       if (action.kind === 'add') {
         const section = action.section === 'devDependencies' ? '--save-dev' : '--save-prod';
-        return { program: 'npm', args: ['install', ...targets, section, action.exact ? '--save-exact' : '--save-prefix=^', ...quiet, ...ignore], env: {} };
+        // The `^` prefix goes in npm's own variable, never on the command line: on Windows the line passes through
+        // cmd.exe (commandNeedsShell), which reads `^` as its escape character and drops it, so npm was told
+        // `--save-prefix=` and wrote an exact version where the review promised a range.
+        if (action.exact) {
+          return { program: 'npm', args: ['install', ...targets, section, '--save-exact', ...quiet, ...ignore], env: {} };
+        }
+        return { program: 'npm', args: ['install', ...targets, section, ...quiet, ...ignore], env: { npm_config_save_prefix: '^' } };
       }
       if (action.kind === 'remove') {
         return { program: 'npm', args: ['uninstall', ...targets, ...quiet, ...ignore], env: {} };

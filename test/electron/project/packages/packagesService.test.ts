@@ -139,7 +139,7 @@ test('the project is described from its files: groups, uses, warnings and why ch
 test('an update is planned, run with scripts blocked, test-built, kept, and undone and redone', async (context) => {
   const site = harness(context);
   const { plan, outcome } = await run(site, { kind: 'update', name: 'tiny-lib', version: '1.1.0' });
-  assert.equal(plan.command, 'npm install tiny-lib@1.1.0 --save-prod --save-prefix=^ --no-audit --no-fund --ignore-scripts');
+  assert.equal(plan.command, 'npm_config_save_prefix=^ npm install tiny-lib@1.1.0 --save-prod --no-audit --no-fund --ignore-scripts');
   assert.deepEqual(plan.files[0]?.added, ['    "tiny-lib": "^1.1.0"']);
   assert.equal(plan.major, false);
   assert.equal(plan.savePoint, 'clean');

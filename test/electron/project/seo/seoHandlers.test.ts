@@ -79,9 +79,11 @@ test('a failed install through Desktop restores the manifest and lockfile, with 
   const { installPackage } = await import('#dist/electron/project/seo/seoInstall.js');
   const root = seoProject({ 'package.json': '{"name":"a"}\n', 'package-lock.json': '{"lock":1}\n' });
   const calls: string[][] = [];
-  const result = await installPackage(root, '@astrojs/sitemap', async (program, args, cwd) => {
+  const environments: Readonly<Record<string, string>>[] = [];
+  const result = await installPackage(root, '@astrojs/sitemap', async (program, args, cwd, _onLog, options) => {
     assert.equal(program, 'npm');
     calls.push([...args]);
+    environments.push(options.env);
     if (calls.length === 1) {
       fs.writeFileSync(path.join(cwd, 'package.json'), 'half written');
       fs.writeFileSync(path.join(cwd, 'package-lock.json'), 'half written');
@@ -92,7 +94,9 @@ test('a failed install through Desktop restores the manifest and lockfile, with 
   assert.equal(result.ok, false);
   assert.equal(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), '{"name":"a"}\n');
   assert.equal(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'), '{"lock":1}\n');
-  assert.deepEqual(calls[0], ['install', '@astrojs/sitemap', '--save-prod', '--save-prefix=^', '--no-audit', '--no-fund', '--ignore-scripts']);
+  assert.deepEqual(calls[0], ['install', '@astrojs/sitemap', '--save-prod', '--no-audit', '--no-fund', '--ignore-scripts']);
+  // The `^` range is asked for in npm's variable: on the command line cmd.exe would drop it on Windows.
+  assert.deepEqual(environments[0], { npm_config_save_prefix: '^' });
   // node_modules is put back in line with the restored files, scripts still blocked.
   assert.deepEqual(calls[1], ['install', '--prefer-offline', '--no-audit', '--no-fund', '--ignore-scripts']);
   await assert.rejects(installPackage(root, 'left-pad', async () => ''));
