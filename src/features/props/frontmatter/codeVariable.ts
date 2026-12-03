@@ -1,8 +1,7 @@
 // What the Variables section knows about a variable whose value is code (`const services = await getServices();`):
-// the expression as written, the frontmatter line it starts on (for Edit code), and the imported name it calls, if
-// any (for Go to file). Pure: the inventory and the page's text in, plain values out.
+// the expression as written, and the imported name it calls, if any (for Go to file). Pure: the inventory and the page's text in, plain values out.
 import { assert } from '../../../../shared/core/assert';
-import type { FrontmatterInventory, ManagedImport, ManagedVariable } from '../../../../shared/engine/frontmatterManager/managerTypes';
+import type { ManagedImport, ManagedVariable } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
 
 /** An imported name the expression calls: `getServices` from `@/lib/services`. */
@@ -22,29 +21,6 @@ export function codeExpressionOf(variable: ManagedVariable, source: string): str
   assert(variable.valueSpan.from <= variable.valueSpan.to, 'codeExpressionOf: the value span runs forward');
   assert(variable.valueSpan.to <= source.length, 'codeExpressionOf: the value span is inside the page');
   return source.slice(variable.valueSpan.from, variable.valueSpan.to);
-}
-
-/**
- * The line of the frontmatter's code (1-based, the first line after the opening fence) that the variable's
- * declaration starts on: the line the code editor reveals. The frontmatter span starts right after `---`, so the
- * newline ending the fence's own line is what brings the count to line 1.
- */
-export function frontmatterLineOf(inventory: FrontmatterInventory, variable: ManagedVariable, source: string): number | undefined {
-  const frontmatter = inventory.frontmatter;
-  if (frontmatter === undefined) {
-    return undefined;
-  }
-  // The declaration itself, not the comment above it that its statement span includes.
-  const offset = variable.valueSpan?.from ?? variable.statement.from;
-  assert(offset >= frontmatter.from, 'frontmatterLineOf: the declaration is inside the frontmatter');
-  assert(offset <= frontmatter.to, 'frontmatterLineOf: the declaration ends inside the frontmatter');
-  let line = 0;
-  for (let index = frontmatter.from; index < offset; index++) {
-    if (source.charCodeAt(index) === NEWLINE) {
-      line += 1;
-    }
-  }
-  return Math.max(1, line);
 }
 
 /**
@@ -69,8 +45,6 @@ export function importedCallOf(expression: string | undefined, imports: readonly
   }
   return undefined;
 }
-
-const NEWLINE = 10;
 
 // `name(` or `name.member(` as a whole name: not `other.name(`, not `renamed(`.
 function callsName(expression: string, name: string): boolean {

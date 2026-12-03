@@ -3,9 +3,10 @@
 // first; a move is refused when a declaration would come before something it reads (reorderStatement.ts). Add
 // variable writes a new `const` of the kind chosen, with a name nothing on the page uses.
 import { useEffect, useRef, useState } from 'react';
-import type { FrontmatterInventory, ManagedVariable } from '../../../../shared/engine/frontmatterManager/managerTypes';
+import type { FrontmatterInventory, ManagedImport, ManagedVariable } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { NEW_VARIABLE_KINDS, type NewVariableKind } from '../../../../shared/engine/frontmatterManager/addVariable';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
+import { frontmatterLines } from '../../../../shared/engine/frontmatterManager/frontmatterLines';
 import Menu from '../../../ui/Menu';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
 import { VariableIcon as VariablesRailIcon, BracesIcon, ExternalIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
@@ -21,7 +22,8 @@ import { applyOperation, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
 import { rowUsage, usageCount, usagesOf } from './rowUsage';
 import { settleFrontmatterReveal, useFrontmatterReveal } from '../frontmatterVariable';
-import { codeExpressionOf, frontmatterLineOf, importedCallOf, type ImportedCall } from './codeVariable';
+import { codeExpressionOf, importedCallOf, type ImportedCall } from './codeVariable';
+import { openAtDeclaration } from './OtherFilesSection';
 
 // How long a variable a data picker asked for stays marked, in milliseconds.
 const REVEAL_MARK_MS = 2400;
@@ -109,9 +111,15 @@ export default function VariablesSection(props: {
           // A value written as code is still a name: renaming it renames its reads and leaves its code as written.
           const renamable = editable && !(variable.value.kind === 'code' && variable.value.reason === 'destructured');
           const valueSource = variable.valueSpan === undefined ? variable.text : source.slice(variable.valueSpan.from, variable.valueSpan.to);
-          const line = frontmatterLineOf(inventory, variable, source);
+          // Opens the frontmatter on this variable's lines, centred and banded; at the top when they cannot be told.
           const openCode = host.openCode;
-          const editCode = openCode === undefined ? undefined : () => openCode(line === undefined ? undefined : { line });
+          const editCode =
+            openCode === undefined
+              ? undefined
+              : () => {
+                  const lines = frontmatterLines(source, inventory.frontmatter, variable.statement);
+                  openCode(lines === undefined ? undefined : { line: lines.line, lineLast: lines.lineLast });
+                };
           const rename = renamable && {
             label: translate('frontmatter.rename'),
             icon: <PencilIcon size={13} />,
@@ -143,7 +151,7 @@ export default function VariablesSection(props: {
             // the ways to change it, are in the row's menu.
             const expression = codeExpressionOf(variable, source);
             const call = importedCallOf(expression, inventory.imports);
-            const goToFile = call === undefined ? undefined : importedFileOpener(host, call);
+            const goToFile = call === undefined ? undefined : importedFileOpener(host, inventory.imports, call);
             return (
               <div key={`${variable.statement.from}:${variable.name}`} className={`${className} fm-variable-code`} data-fm-variable={variable.name}>
                 <ManagedRow
@@ -201,14 +209,21 @@ export default function VariablesSection(props: {
   );
 }
 
-// Go to file for an imported call: the file the import names, opened in the Files panel. Undefined where the host
-// cannot resolve or open a file (Studio), so the menu leaves the action out.
-function importedFileOpener(host: FrontmatterManagerHost, call: ImportedCall): (() => void) | undefined {
+// Go to file for an imported call: the module the import names, opened on the called name's declaration, centred and
+// banded, as an Other files row opens it (OtherFilesSection.tsx openAtDeclaration). Undefined where the host cannot
+// resolve or open a file (Studio), so the menu leaves the action out.
+function importedFileOpener(host: FrontmatterManagerHost, imports: readonly ManagedImport[], call: ImportedCall): (() => void) | undefined {
   const { resolve, openFile } = host;
   if (resolve === undefined || openFile === undefined) {
     return undefined;
   }
-  return () => void resolve(call.spec).then((path) => path !== undefined && openFile(path));
+  const entry = imports.find((candidate) => candidate.spec === call.spec);
+  const binding = entry?.bindings.find((candidate) => candidate.local === call.local);
+  if (entry === undefined || binding === undefined) {
+    return undefined;
+  }
+  // Only the called name, so the module opens on its declaration rather than the import's first name.
+  return () => void openAtDeclaration(host, { entry: { ...entry, bindings: [binding] }, resolve, openFile });
 }
 
 // The expression a code variable holds, highlighted, on the variable's own row: its first line, cut short with an

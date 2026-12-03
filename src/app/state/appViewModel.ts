@@ -299,13 +299,19 @@ export function useCodeWindow(
   openCodeWindowRef.current = openCodeWindow;
   // An audit's go-to for a declaration in a <style> block: the block's window, at `line` of the block's own text (the line
   // the window counts, not the .astro file's). The serial makes a second go-to to the line already shown select it again.
-  const openCodeWindowAt = (id: string, line: number): boolean => {
-    // The frontmatter is no node of the tree: its window is the page's frontmatter (the Variables section's Edit code).
-    const codeWindow = codeWindowForNode(id === 'frontmatter' ? FRONTMATTER_SUBJECT : tree.node(id));
+  // The Frontmatter panel's Variables rows go to `frontmatter` the same way, through `lineLast` for a declaration over
+  // several lines.
+  const openCodeWindowAt = (id: string, line: number, lineLast?: number): boolean => {
+    const codeWindow = codeWindowForNode(id === FRONTMATTER_SUBJECT.id ? FRONTMATTER_SUBJECT : tree.node(id));
     if (codeWindow === undefined) {
       return false;
     }
-    setCodeWin((current) => ({ ...codeWindow, revealLine: line, revealSerial: (current?.revealSerial ?? 0) + 1 }));
+    setCodeWin((current) => ({
+      ...codeWindow,
+      revealLine: line,
+      ...(lineLast === undefined || lineLast <= line ? {} : { revealLineLast: lineLast }),
+      revealSerial: (current?.revealSerial ?? 0) + 1,
+    }));
     return true;
   };
 

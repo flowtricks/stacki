@@ -31,9 +31,9 @@ export function frontmatterManagerHost(app: ShellView): FrontmatterManagerHost |
     readText: (path) => textOf(projectPath, path),
     findFiles: (query) => foundFiles(projectPath, query),
     thumbnailPath: (path) => `${projectPath}/${path}`,
-    openFile: (path) => {
+    openFile: (path, at) => {
       app.setLeftTab('files');
-      revealInFiles(projectPath, parseExplorerPath(path), 'file');
+      revealInFiles(projectPath, parseExplorerPath(path), 'file', at);
     },
     openPackages: () => {
       // The Packages screen opens at its list; focusing one package arrives with the Packages redesign.
@@ -46,7 +46,7 @@ export function frontmatterManagerHost(app: ShellView): FrontmatterManagerHost |
       if (at === undefined) {
         app.openCodeWindow();
       } else {
-        app.openCodeWindowAt('frontmatter', at.line);
+        app.openCodeWindowAt('frontmatter', at.line, at.lineLast);
       }
     },
   };

@@ -11,7 +11,7 @@
 // file-type icon's own `data-file-type`, which the Files panel reads too (fileLookOf). The stylesheet is read as
 // text for any border or rule a section would draw, and for the fill a list inside a variable's card must not have.
 // The code-variable menu is opened by clicking its button and read from the menu rows the popup draws; the pure
-// helpers (codeVariable.ts) are called directly for the import matching and the line Edit code reveals. The
+// helpers (codeVariable.ts) are called directly for the import matching; Edit code's line is checked through the host. The
 // catalogs are read as text, so a removed key cannot linger in any language and a new one is in all of them.
 
 const assert = require('node:assert/strict');
@@ -35,7 +35,7 @@ buildSync({
       "export { readInventory } from './shared/engine/frontmatterManager/readInventory';",
       "export { fileLookOf } from './src/ui/ElementIcons';",
       "export { openFrontmatterVariable, registerFrontmatterVariableOpener } from './src/features/props/frontmatterVariable';",
-      "export { codeExpressionOf, frontmatterLineOf, importedCallOf } from './src/features/props/frontmatter/codeVariable';",
+      "export { codeExpressionOf, importedCallOf } from './src/features/props/frontmatter/codeVariable';",
     ].join('\n'),
     resolveDir: ROOT,
     loader: 'ts',
@@ -309,9 +309,7 @@ test('importedCallOf matches a call to an imported project name, never a package
   assert.equal(call(undefined), undefined);
   const services = inventory.variables.find((variable) => variable.name === 'services');
   assert.equal(modules.codeExpressionOf(services, CODE_PAGE), 'await getServices()');
-  assert.equal(modules.frontmatterLineOf(inventory, services, CODE_PAGE), 6);
   const species = inventory.variables.find((variable) => variable.name === 'species');
-  assert.equal(modules.frontmatterLineOf(inventory, species, CODE_PAGE), 5);
   assert.throws(() => modules.codeExpressionOf(species, CODE_PAGE), /codeExpressionOf: the variable is code/);
 });
 
@@ -334,4 +332,23 @@ test('the code-variable strings are in every language and the old chip string is
     assert.match(text, /'frontmatter\.goToFile':/, `${language} has Go to file`);
     assert.doesNotMatch(text, /'frontmatter\.setInCode':/, `${language} keeps no dead "Set in code" key`);
   }
+});
+
+test("Go to file opens the imported module on the called function's declaration", async () => {
+  const opened = [];
+  const module = 'export const other = 1;\n\nexport async function getServices() {\n  return [];\n}\n';
+  const host = {
+    ...hostOf(fileOf(CODE_PAGE), []),
+    resolve: async () => 'src/utils/content.ts',
+    readText: async () => module,
+    openFile: (path, at) => opened.push({ path, at }),
+  };
+  const { container, root } = await rendered(host);
+  const kebab = container.querySelector('.fm-variable[data-fm-variable="services"] .fm-row-menu');
+  await act(async () => kebab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  const go = [...document.querySelectorAll('.more-menu-item')].find((node) => node.textContent === 'Go to file');
+  await act(async () => go.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  assert.deepEqual(opened, [{ path: 'src/utils/content.ts', at: { line: 3, lineLast: 5 } }]);
+  await act(async () => root.unmount());
 });
