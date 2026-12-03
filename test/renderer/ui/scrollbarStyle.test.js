@@ -182,6 +182,7 @@ async function layout() {
     fs.writeFileSync(
       scriptPath,
       `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
        const fs = require('node:fs');
        const path = require('node:path');
        app.setPath('userData', ${JSON.stringify(path.join(buildDirectory, 'user-data'))});
@@ -200,7 +201,7 @@ async function layout() {
          const shots = ${JSON.stringify(shots)};
          if (shots !== '') {
            fs.mkdirSync(shots, { recursive: true });
-           fs.writeFileSync(path.join(shots, 'overflow.png'), (await win.webContents.capturePage()).toPNG());
+           fs.writeFileSync(path.join(shots, 'overflow.png'), (await capturePageRetrying(win.webContents)).toPNG());
          }
          console.log(JSON.stringify(out));
          app.quit();

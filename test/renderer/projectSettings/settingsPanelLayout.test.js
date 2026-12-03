@@ -70,6 +70,7 @@ createRoot(document.getElementById('root')).render(<Page />);
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -90,7 +91,7 @@ app.whenReady().then(async () => {
     const shoot = async (name) => {
       if (dir) {
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, name + '-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+        fs.writeFileSync(path.join(dir, name + '-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       }
     };
     const overflow = "(() => { const b = document.querySelector('.panel-body'); const h = document.querySelector('#host'); return { body: b.scrollWidth - b.clientWidth, host: h.scrollWidth - h.clientWidth }; })()";

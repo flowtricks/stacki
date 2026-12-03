@@ -175,6 +175,7 @@ const HOST =
 
 const PROBE = (directory, profile) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -203,11 +204,11 @@ app.whenReady().then(async () => {
       const closed = ready.drawn ? await host('window.steps.measure()') : undefined;
       const quiet = ready.drawn ? await host('window.steps.quietMenu()') : undefined;
       const shotClosed = path.join(DIRECTORY, 'audits-turned-off-closed-' + width + '.png');
-      fs.writeFileSync(shotClosed, (await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} })).toPNG());
+      fs.writeFileSync(shotClosed, (await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} })).toPNG());
       const opened = ready.drawn ? await host('window.steps.open()') : undefined;
       const open = opened && opened.opened ? await host('window.steps.measure()') : undefined;
       const shotOpen = path.join(DIRECTORY, 'audits-turned-off-open-' + width + '.png');
-      fs.writeFileSync(shotOpen, (await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} })).toPNG());
+      fs.writeFileSync(shotOpen, (await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} })).toPNG());
       output.cases.push({ width, ready, closed, quiet, opened, open, shots: [shotClosed, shotOpen] });
     }
   } catch (error) { output.error = String((error && error.stack) || error); }

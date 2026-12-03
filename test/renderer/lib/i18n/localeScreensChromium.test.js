@@ -124,6 +124,7 @@ const HOST =
 
 const PROBE = (directory, locales, tag) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -156,7 +157,7 @@ app.whenReady().then(async () => {
       await host('window.mount(' + JSON.stringify(locale) + ')');
       if (!(await host('window.steps.ready(' + JSON.stringify(locale) + ')'))) { throw new Error(locale + ': the catalog never arrived'); }
       await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-      const closed = await win.webContents.capturePage({ x: 0, y: 0, width: 360, height: 900 });
+      const closed = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 360, height: 900 });
       fs.writeFileSync(path.join(DIRECTORY, locale + '-column.png'), closed.toPNG());
       // Fonts per text node of the column and of the open menu: a glyph no font has is drawn with LastResort.
       const fontsOf = async (selector) => {
@@ -174,7 +175,7 @@ app.whenReady().then(async () => {
       const measured = await host('window.steps.measure()');
       // Two drawn frames, so the capture holds the open menu and not the frame before it.
       await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-      const open = await win.webContents.capturePage({ x: 0, y: 0, width: 760, height: 900 });
+      const open = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 760, height: 900 });
       fs.writeFileSync(path.join(DIRECTORY, locale + '-switcher.png'), open.toPNG());
       const menuFonts = await fontsOf('.dd-popup *');
       output.cases.push({ locale, ...measured, fonts: [...new Set([...columnFonts, ...menuFonts])] });

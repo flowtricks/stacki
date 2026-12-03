@@ -113,6 +113,7 @@ window.scrollRun = async (steps) => {
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -165,7 +166,7 @@ app.whenReady().then(async () => {
   })()\`);
   if (dir) {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'cms-rich-cells-short.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(dir, 'cms-rich-cells-short.png'), (await capturePageRetrying(win.webContents)).toPNG());
   }
   await js("document.querySelector('button[aria-label=\\"Row height\\"]').click()");
   await pollUntil({ what: 'the row height menu', read: () => js("[...document.querySelectorAll('[role^=menuitem]')].map((item) => item.textContent)"), until: (items) => items.some((text) => text.includes('Tall')) });
@@ -185,7 +186,7 @@ app.whenReady().then(async () => {
     await js("document.querySelector('.cms-table-scroller').scrollTop = 0");
     await pollUntil({ what: 'the top rows', read: () => js("document.querySelector('.cms-table-scroller').scrollTop"), until: (top) => top === 0 });
     await js('window.frame().then(() => window.frame())');
-    fs.writeFileSync(path.join(dir, 'cms-rich-cells-tall.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(dir, 'cms-rich-cells-tall.png'), (await capturePageRetrying(win.webContents)).toPNG());
   }
   console.log(JSON.stringify({ timings, look, tall }));
   app.quit();

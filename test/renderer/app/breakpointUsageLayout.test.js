@@ -76,6 +76,7 @@ dialog.showModal();
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -190,9 +191,9 @@ app.whenReady().then(async () => {
       await js("document.querySelector('.app-settings-scroll').scrollTop = 0");
       await js("document.querySelector('[data-breakpoint=\\"new\\"]').scrollIntoView({ block: 'center' })");
       await pollUntil({ what: 'settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
-      fs.writeFileSync(path.join(addShots, 'breakpoints-add-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(addShots, 'breakpoints-add-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       await js("document.querySelector('.app-settings-scroll').scrollTop = 0");
-      fs.writeFileSync(path.join(addShots, 'breakpoints-top-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(addShots, 'breakpoints-top-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
     }
     await js("document.querySelector('.breakpoints-add-cancel').click()");
     await js("document.querySelector('[data-breakpoint=\\"laptop\\"] .breakpoints-usage-toggle').click()");
@@ -202,7 +203,7 @@ app.whenReady().then(async () => {
       fs.mkdirSync(dir, { recursive: true });
       await js("document.querySelector('[data-breakpoint=\\"laptop\\"]').scrollIntoView({ block: 'start' }); document.querySelectorAll('[data-breakpoint=\\"laptop\\"] .breakpoint-sync-open').forEach((button) => button.click());");
       await pollUntil({ what: 'places open', read: () => js(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
-      fs.writeFileSync(path.join(dir, 'breakpoint-usage-expanded.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(dir, 'breakpoint-usage-expanded.png'), (await capturePageRetrying(win.webContents)).toPNG());
     }
     for (const id of ids) await js(\`document.querySelector('[data-breakpoint="\${id}"] .breakpoints-usage-toggle').click()\`);
   }

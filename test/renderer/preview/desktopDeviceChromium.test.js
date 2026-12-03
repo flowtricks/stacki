@@ -63,6 +63,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -118,7 +119,7 @@ app.whenReady().then(async () => {
         await host('new Promise((resolve) => { let frames = 0; const tick = () => { frames += 1; if (frames > 600 || document.querySelector(".frame-clip iframe").contentWindow.innerWidth === ${DESKTOP_WIDTH_PX}) { requestAnimationFrame(() => resolve(frames)); } else { requestAnimationFrame(tick); } }; requestAnimationFrame(tick); })');
       }
       output.modes[mode] = await host(READ);
-      const image = await win.webContents.capturePage();
+      const image = await capturePageRetrying(win.webContents);
       fs.writeFileSync(path.join(DIRECTORY, mode + '-desktop-${PANE.width}.png'), image.toPNG());
     }
     await host(RECORD);

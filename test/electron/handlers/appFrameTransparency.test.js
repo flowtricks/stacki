@@ -23,6 +23,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { app, BrowserWindow, protocol } = require('electron');
+const { capturePageRetrying } = require('../../helpers/capturePage.js');
 
 const { APP_SCHEME, APP_SCHEME_PRIVILEGES, serveAppRequest } = require('#dist/electron/handlers/appsHandlers.js');
 const { APP_FRAME_SURFACE } = require('#dist/shared/properties/appUiKit.js');
@@ -125,7 +126,7 @@ async function capture(window, file, surface) {
   // from that same capture, so waiting cannot hide an opaque box.
   let pixels;
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const image = await window.webContents.capturePage();
+    const image = await capturePageRetrying(window.webContents);
     pixels = Object.fromEntries(Object.entries(SAMPLES).map(([name, at]) => [name, pixel(image, at.x, at.y)]));
     if (near(pixels.card, CARD)) {
       break;

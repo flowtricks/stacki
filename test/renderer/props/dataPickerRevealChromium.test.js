@@ -90,6 +90,7 @@ createRoot(document.getElementById('root')).render(<App />);
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -133,7 +134,7 @@ app.whenReady().then(async () => {
     })()\`);
     if (dir) {
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, 'picker-reveal-' + view + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(dir, 'picker-reveal-' + view + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
     }
   }
   console.log(JSON.stringify(out));

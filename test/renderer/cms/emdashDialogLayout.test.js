@@ -98,6 +98,7 @@ const check = (what, condition, detail) => {
   fs.writeFileSync(
     probe,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const path = require('path');
      app.disableHardwareAcceleration();
      app.on('window-all-closed', () => app.quit());
@@ -177,7 +178,7 @@ const check = (what, condition, detail) => {
        const record = async (name, width) => {
          await setWidth(width);
          results[name + width] = await run(MEASURE);
-         const image = await win.webContents.capturePage();
+         const image = await capturePageRetrying(win.webContents);
          require('fs').writeFileSync(path.join(screens, name + '-' + width + '.png'), image.toPNG());
        };
        const results = {};

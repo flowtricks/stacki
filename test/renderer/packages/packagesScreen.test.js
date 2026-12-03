@@ -342,6 +342,7 @@ async function states() {
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -377,7 +378,7 @@ app.whenReady().then(async () => { try {
     fs.mkdirSync(SHOTS, { recursive: true });
     if (selector !== undefined && !(await js('!!document.querySelector(' + JSON.stringify(selector) + ')'))) { throw new Error('nothing to photograph for ' + name + ': ' + selector); }
     const box = selector === undefined ? undefined : await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()');
-    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG());
+    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG());
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   const borders = (selector) => js('[...document.querySelectorAll(' + JSON.stringify(selector) + ')].filter((e) => !e.closest("button, input, .dd-trigger, .ui-switch, .ui-search")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
@@ -392,7 +393,7 @@ app.whenReady().then(async () => { try {
     if (SHOTS !== '') {
       const box = await js('(() => { const a = document.querySelector("[data-panel=' + name + ']").getBoundingClientRect(); const b = document.querySelector(".packages-health-popover").getBoundingClientRect(); const x = Math.floor(Math.min(a.x, b.x)); const y = Math.floor(Math.min(a.y, b.y)); return { x, y, width: Math.ceil(Math.max(a.right, b.right) - x), height: Math.ceil(Math.min(Math.max(a.bottom, b.bottom), a.y + 640) - y) }; })()');
       fs.mkdirSync(SHOTS, { recursive: true });
-      fs.writeFileSync(path.join(SHOTS, 'detail-' + name + '.png'), (await win.webContents.capturePage(box)).toPNG());
+      fs.writeFileSync(path.join(SHOTS, 'detail-' + name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG());
     }
     await js('document.querySelector("[data-panel=' + name + '] .packages-pill").click()');
     await until('!document.querySelector(".packages-health-popover")');

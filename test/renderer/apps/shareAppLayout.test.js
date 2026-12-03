@@ -126,6 +126,7 @@ const STATES = ['default', 'public', 'problems', 'success'];
   fs.writeFileSync(
     probe,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const fs = require('fs');
      const path = require('path');
      app.disableHardwareAcceleration();
@@ -209,7 +210,7 @@ const STATES = ['default', 'public', 'problems', 'success'];
          await win.loadFile(path.join(__dirname, 'index.html'), { query: { state } });
          results[state] = await win.webContents.executeJavaScript(measure);
          const rectangle = results[state].modal;
-         const image = await win.webContents.capturePage({ x: rectangle.left - 24, y: rectangle.top - 24, width: rectangle.width + 48, height: rectangle.height + 48 });
+         const image = await capturePageRetrying(win.webContents, { x: rectangle.left - 24, y: rectangle.top - 24, width: rectangle.width + 48, height: rectangle.height + 48 });
          fs.writeFileSync(path.join(__dirname, state + '.png'), image.toPNG());
          win.destroy();
        }

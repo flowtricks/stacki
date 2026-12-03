@@ -54,6 +54,7 @@ const PAGES = {
 
 const PROBE = (directory) => `
 const { app, BrowserWindow, ipcMain } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -89,7 +90,7 @@ app.whenReady().then(async () => {
     }
     results[name] = answer;
     if (process.env.COLLAPSED_SHOT && name === 'collapsed-div') {
-      fs.writeFileSync(process.env.COLLAPSED_SHOT, (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(process.env.COLLAPSED_SHOT, (await capturePageRetrying(win.webContents)).toPNG());
     }
     win.destroy();
   }

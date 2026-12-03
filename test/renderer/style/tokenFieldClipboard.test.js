@@ -216,6 +216,7 @@ const referenceCount = (text) => [...text.matchAll(REFERENCE)].length;
   fs.writeFileSync(
     scriptPath,
     `const { app, BrowserWindow, clipboard } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const fs = require('fs');
      const path = require('path');
      app.on('window-all-closed', () => app.quit());
@@ -233,7 +234,7 @@ const referenceCount = (text) => [...text.matchAll(REFERENCE)].length;
            // A hidden window paints on request: ask for a frame and wait for it before the capture.
            win.webContents.invalidate();
            await js('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-           const image = await win.webContents.capturePage({ x: 0, y: 0, width: 600, height: 60 });
+           const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 600, height: 60 });
            fs.writeFileSync(path.join(shots, name + '.png'), image.toPNG());
          }
        };

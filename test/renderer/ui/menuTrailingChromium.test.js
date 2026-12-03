@@ -120,6 +120,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -146,7 +147,7 @@ app.whenReady().then(async () => {
     // The menu is captured once nothing is animating and two frames have been drawn after the measuring.
     await waitFor({ what: 'the menu at rest', read: () => host(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
     await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    fs.writeFileSync(path.join(DIRECTORY, 'menu.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, 'menu.png'), (await capturePageRetrying(win.webContents)).toPNG());
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();

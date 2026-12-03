@@ -185,6 +185,7 @@ const HOST =
 
 const PROBE = (directory, shots) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -213,7 +214,7 @@ app.whenReady().then(async () => {
     let same = 0;
     for (let frame = 0; frame < 120 && same < 6; frame += 1) {
       await new Promise((resolve) => { win.webContents.once('paint', () => resolve()); win.webContents.invalidate(); });
-      image = await win.webContents.capturePage(rect);
+      image = await capturePageRetrying(win.webContents, rect);
       const bitmap = image.toBitmap();
       same = previous !== undefined && bitmap.equals(previous) ? same + 1 : 0;
       previous = bitmap;

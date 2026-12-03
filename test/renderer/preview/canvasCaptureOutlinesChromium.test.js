@@ -49,6 +49,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -101,8 +102,8 @@ app.whenReady().then(async () => {
         const tag = document.querySelector('.node-outline-tag');
         return { outline: outline ? rgb(getComputedStyle(outline).outlineColor) : undefined, tag: tag ? rgb(getComputedStyle(tag).backgroundColor) : undefined };
       })()\`);
-      const stage = await win.webContents.capturePage(STAGE);
-      const whole = await win.webContents.capturePage();
+      const stage = await capturePageRetrying(win.webContents, STAGE);
+      const whole = await capturePageRetrying(win.webContents);
       const size = stage.getSize();
       const result = { size, colours, magentaInStage: countMagenta(stage), magentaInWindow: countMagenta(whole) };
       if (colours.outline) { result.outlinePixels = count(stage, colours.outline); }
@@ -110,7 +111,7 @@ app.whenReady().then(async () => {
       output.scenarios[scenario] = result;
     }
     try {
-      const empty = await win.webContents.capturePage({ x: 0, y: 0, width: 0, height: 0 });
+      const empty = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 0, height: 0 });
       output.emptyRect = empty.isEmpty() ? 'empty' : 'image';
     } catch { output.emptyRect = 'refused'; }
   } catch (error) { output.error = String((error && error.stack) || error); }

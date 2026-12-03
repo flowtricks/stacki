@@ -71,6 +71,7 @@ const PAGE =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow, ipcMain } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -104,7 +105,7 @@ app.whenReady().then(async () => {
   const out = { steps: {}, error: undefined };
   const host = (code) => win.webContents.executeJavaScript(code);
   const frame = (code) => host('document.querySelector("iframe").contentWindow.eval(' + JSON.stringify(code) + ')');
-  const shot = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage()).toPNG()); } };
+  const shot = async (name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG()); } };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     // The frame announces its rendering once; a host that started listening later asks again until it hears it.

@@ -345,6 +345,7 @@ const HOST =
 
 const PROBE = (directory, locales) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -374,11 +375,11 @@ app.whenReady().then(async () => {
         await host('window.mount(' + JSON.stringify(locale) + ', ' + width + ')');
         const ready = await host('window.steps.ready(' + JSON.stringify(locale) + ')');
         const measured = ready.drawn ? await host('window.steps.measure()') : undefined;
-        const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
+        const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, 'audits-' + locale + '-' + width + '.png'), image.toPNG());
         const fixes = ready.drawn ? await host('window.steps.fixesOpen()') : undefined;
         if (fixes && fixes.present) {
-          const image = await win.webContents.capturePage({ x: 0, y: 0, width: width + 320, height: ${PANE_HEIGHT_PX} });
+          const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: width + 320, height: ${PANE_HEIGHT_PX} });
           fs.writeFileSync(path.join(DIRECTORY, 'audits-fixes-' + locale + '-' + width + '.png'), image.toPNG());
         }
         const fixesClosed = fixes && fixes.present ? await host('window.steps.fixesClose()') : undefined;
@@ -386,7 +387,7 @@ app.whenReady().then(async () => {
         const measuredFind = found && found.opened ? await host('window.steps.measure()') : undefined;
         const findCard = found && found.opened ? await host('window.steps.measureFind()') : undefined;
         if (found && found.opened) {
-          const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
+          const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
           fs.writeFileSync(path.join(DIRECTORY, 'audits-find-' + locale + '-' + width + '.png'), image.toPNG());
         }
         const escaped = found && found.opened ? await host('window.steps.escape()') : undefined;

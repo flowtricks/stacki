@@ -81,6 +81,7 @@ const CASES = [
 ];
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => app.quit());
@@ -90,7 +91,7 @@ app.whenReady().then(async () => {
   const result = await win.webContents.executeJavaScript('window.__measure()');
   console.log('RESULT ' + JSON.stringify(result));
   if (process.env.COLLAPSED_SHOT) {
-    const image = await win.webContents.capturePage();
+    const image = await capturePageRetrying(win.webContents);
     require('fs').writeFileSync(process.env.COLLAPSED_SHOT, image.toPNG());
   }
   app.quit();

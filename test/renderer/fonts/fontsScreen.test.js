@@ -225,6 +225,7 @@ async function states() {
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -262,7 +263,7 @@ app.whenReady().then(async () => { try {
     fs.mkdirSync(SHOTS, { recursive: true });
     const box = selector === undefined ? undefined : await js('(() => { const e = document.querySelector(' + JSON.stringify(selector) + '); e.scrollIntoView({ block: "start" }); const r = e.getBoundingClientRect(); const top = Math.max(0, Math.floor(r.y)); return { x: Math.floor(r.x), y: top, width: Math.ceil(r.width), height: Math.min(Math.ceil(r.height), innerHeight - top) }; })()');
     // A screenshot that cannot be taken (an area outside the window) is noted, never the test's failure.
-    try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + error); }
+    try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + error); }
   };
   await until('document.querySelectorAll("[data-fonts-screen]").length === 5');
   const main = '[data-panel=main]';

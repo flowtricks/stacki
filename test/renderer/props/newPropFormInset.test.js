@@ -91,6 +91,7 @@ const check = (what, condition, detail) => {
   fs.writeFileSync(
     probe,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const path = require('path');
      app.disableHardwareAcceleration();
      app.on('window-all-closed', () => app.quit());
@@ -126,7 +127,7 @@ const check = (what, condition, detail) => {
          await shows(name + ': the form', "document.querySelector('.new-prop-form .loop-bind-actions')");
          await settled();
          results[name] = await run(MEASURE);
-         require('fs').writeFileSync(path.join(screens, name + '.png'), (await win.webContents.capturePage()).toPNG());
+         require('fs').writeFileSync(path.join(screens, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
        };
        await run("window.show('reference')");
        await record('reference');

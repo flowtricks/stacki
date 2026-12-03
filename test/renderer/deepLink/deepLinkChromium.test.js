@@ -149,6 +149,7 @@ const HOST =
 
 const PROBE = (directory, shots) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -172,7 +173,7 @@ app.whenReady().then(async () => {
   const shoot = async (name) => {
     await settled();
     fs.mkdirSync(SHOTS, { recursive: true });
-    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
   };
   const output = { report: {}, error: undefined };
   try {

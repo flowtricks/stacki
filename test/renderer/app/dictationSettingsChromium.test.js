@@ -181,6 +181,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -207,7 +208,7 @@ app.whenReady().then(async () => {
         win.setContentSize(width, ${HEIGHT_PX});
         const ready = await win.webContents.executeJavaScript('window.steps.open(' + JSON.stringify(state) + ', ' + width + ')');
         const measured = await win.webContents.executeJavaScript('window.steps.measure(${EDGE_TOLERANCE_PX}, ${ONE_LINE_PX})');
-        const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${HEIGHT_PX} });
+        const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, 'dictation-' + state + '-' + width + '.png'), image.toPNG());
         output.cases.push({ state, width, ready, measured });
       }

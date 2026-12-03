@@ -184,6 +184,7 @@ const HOST =
 const PROBE = (directory, shots, pictures) => `
 const { app, BrowserWindow, session, nativeImage } = require('electron');
 const { protocol } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -231,7 +232,7 @@ app.whenReady().then(async () => {
           const measure = await host('window.measureAt(' + share + ')');
           output.runs.push({ width, view, share, ready: Boolean(ready), ...measure });
           if (share === 0) {
-            const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${HEIGHT_PX} });
+            const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${HEIGHT_PX} });
             fs.writeFileSync(path.join(SHOTS, view + '-' + width + '.png'), image.toPNG());
           }
         }

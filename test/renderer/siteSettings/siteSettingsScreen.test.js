@@ -123,6 +123,7 @@ async function states() {
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -158,7 +159,7 @@ app.whenReady().then(async () => { try {
     fs.mkdirSync(SHOTS, { recursive: true });
     const box = selector === undefined ? undefined : await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()');
     // A panel past the window's edge cannot be captured; the screenshots are a convenience, never a check.
-    try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await win.webContents.capturePage(box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + String(error)); }
+    try { fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG()); } catch (error) { logs.push('shot ' + name + ': ' + String(error)); }
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   await until('document.querySelectorAll("[data-site-screen]").length === 3 && document.querySelectorAll("[data-redirects-screen]").length === 2');

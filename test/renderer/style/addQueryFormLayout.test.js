@@ -66,6 +66,7 @@ const check = (what, condition, detail) => {
   fs.writeFileSync(
     scriptPath,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      app.on('window-all-closed', () => app.quit());
      app.whenReady().then(async () => {
        const win = new BrowserWindow({ show: false, width: 420, height: 560 });
@@ -108,7 +109,7 @@ const check = (what, condition, detail) => {
        const shoot = async (name) => {
          if (!shots) return;
          await js('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-         fs.writeFileSync(require('path').join(shots, name + '.png'), (await win.webContents.capturePage()).toPNG());
+         fs.writeFileSync(require('path').join(shots, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
        };
        await shoot('add-query-mobile-first');
        await js("[...document.querySelectorAll('.embed-editor_add-query-direction button, .embed-editor_add-query-direction [role=radio]')].find((b) => b.textContent.includes('Desktop first')).click(); true");

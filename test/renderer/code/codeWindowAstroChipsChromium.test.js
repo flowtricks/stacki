@@ -147,6 +147,7 @@ const HOST =
 
 const PROBE = (directory, shots) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -171,7 +172,7 @@ app.whenReady().then(async () => {
   const shoot = async (name) => {
     if (SHOTS === undefined) { return; }
     // Grow the window to fill the page so the shot shows a screenful of the block.
-    const image = await win.webContents.capturePage();
+    const image = await capturePageRetrying(win.webContents);
     fs.mkdirSync(SHOTS, { recursive: true });
     fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG());
   };

@@ -111,6 +111,7 @@ const LABELS = JSON.stringify({ [FRAGMENT]: 'Fragment', [childOf(1)]: 'Fragment'
 
 const PROBE = (directory) => `
 const { app, BrowserWindow, ipcMain } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -178,7 +179,7 @@ app.whenReady().then(async () => {
         // The shot shows the selection alone: the pointer leaves the canvas first.
         win.webContents.sendInputEvent({ type: 'mouseMove', x: 999, y: 559 });
         await sleep(150);
-        fs.writeFileSync(path.join(SHOTS, 'fragment-' + name + (selected === ${JSON.stringify(FRAGMENT)} ? '' : '-inner') + '.png'), (await win.webContents.capturePage()).toPNG());
+        fs.writeFileSync(path.join(SHOTS, 'fragment-' + name + (selected === ${JSON.stringify(FRAGMENT)} ? '' : '-inner') + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       }
       results[name][selected] = seen;
       win.destroy();

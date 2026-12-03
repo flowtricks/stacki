@@ -70,6 +70,7 @@ const fs = require('fs');
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => app.quit());
 const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(path.resolve('test/helpers/waitFor.js'))});
+const { capturePageRetrying } = require(${JSON.stringify(path.resolve('test/helpers/capturePage.js'))});
 process.on('unhandledRejection', (error) => {
   console.error('probe failed: ' + String((error && error.stack) || error));
   app.exit(1);
@@ -88,7 +89,7 @@ const shot = async (name) => {
     await js('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, name + '.png');
-    fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(file, (await capturePageRetrying(win.webContents)).toPNG());
     shots.push(file);
   }
 };

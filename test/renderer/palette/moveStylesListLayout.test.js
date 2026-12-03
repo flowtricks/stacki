@@ -90,6 +90,7 @@ const check = (what, condition, detail) => {
   fs.writeFileSync(
     probe,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const path = require('path');
      app.disableHardwareAcceleration();
      const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
@@ -129,7 +130,7 @@ const check = (what, condition, detail) => {
          // The dialog scales open: measure once no popup is opening and no finite animation is running.
          await waitFor({ what: 'the dialog finished opening', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
          results['rows' + count] = await run(MEASURE);
-         require('fs').writeFileSync(path.join(screens, 'rows-' + count + '.png'), (await win.webContents.capturePage()).toPNG());
+         require('fs').writeFileSync(path.join(screens, 'rows-' + count + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
        }
        // A long list stays quick: 400 rows mount and show their first rows well inside a second.
        const started = Date.now();
@@ -147,7 +148,7 @@ const check = (what, condition, detail) => {
          return { scrollTop: list.scrollTop, inView: inside.top >= frame.top && inside.bottom <= frame.bottom };
        })()\`);
        await waitFor({ what: 'the scrolled list at rest', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
-       require('fs').writeFileSync(path.join(screens, 'rows-40-scrolled.png'), (await win.webContents.capturePage()).toPNG());
+       require('fs').writeFileSync(path.join(screens, 'rows-40-scrolled.png'), (await capturePageRetrying(win.webContents)).toPNG());
        console.log(JSON.stringify(results));
        app.quit();
      }).catch((error) => { console.log(JSON.stringify({ probeError: String(error) })); app.quit(); });`,

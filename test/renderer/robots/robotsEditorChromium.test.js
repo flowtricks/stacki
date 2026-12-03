@@ -254,6 +254,7 @@ const HOST =
 
 const PROBE = (directory, profile, shots) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -277,7 +278,7 @@ app.whenReady().then(async () => {
   const host = (code) => win.webContents.executeJavaScript(code);
   const output = { cases: [], error: undefined };
   const shoot = async (name, width) => {
-    const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${HEIGHT_PX} });
+    const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${HEIGHT_PX} });
     fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
     if (SHOTS !== undefined) { fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG()); }
   };

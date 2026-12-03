@@ -110,6 +110,7 @@ const check = (what, condition, detail) => {
   fs.writeFileSync(
     scriptPath,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      app.on('window-all-closed', () => app.quit());
      process.on('unhandledRejection', (error) => {
        console.error('PROBE ERROR ' + String(error).slice(0, 800));
@@ -219,7 +220,7 @@ const check = (what, condition, detail) => {
        const shots = process.env.STACKI_DROPDOWN_SHOTS;
        if (shots) {
          const fs = require('fs');
-         const shoot = async (name) => { const image = await win.webContents.capturePage(); fs.writeFileSync(require('path').join(shots, name + '.png'), image.toPNG()); };
+         const shoot = async (name) => { const image = await capturePageRetrying(win.webContents); fs.writeFileSync(require('path').join(shots, name + '.png'), image.toPNG()); };
          await js("document.querySelector('.u-select-list') !== null && document.querySelector('.u-select-button').click(); true");
          await pollUntil({ what: 'list closed before shots', read: () => js("document.querySelector('.u-select-list') === null"), until: (closed) => closed });
          await setViewportHeight(700);

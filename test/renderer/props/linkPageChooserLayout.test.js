@@ -56,6 +56,7 @@ createRoot(document.getElementById('root')).render(
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const path = require('path');
 app.disableHardwareAcceleration();
@@ -124,7 +125,7 @@ app.whenReady().then(async () => {
   await pollUntil({ what: 'the page menu settled', read: () => win.webContents.executeJavaScript(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
   out.chooser = await win.webContents.executeJavaScript(MEASURE + "('.dd-popup.dd-stacked')");
   if (process.env.STACKI_LAYOUT_SHOT) {
-    const image = await win.webContents.capturePage();
+    const image = await capturePageRetrying(win.webContents);
     fs.writeFileSync(process.env.STACKI_LAYOUT_SHOT, image.toPNG());
   }
   await win.webContents.executeJavaScript("document.querySelector('.chooser .dd-trigger').click()");

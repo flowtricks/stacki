@@ -219,6 +219,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -236,7 +237,7 @@ app.whenReady().then(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const win = new BrowserWindow({ show: false, width: ${VIEWPORTS_PX[0].width}, height: ${VIEWPORTS_PX[0].height}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false } });
   const host = (code) => win.webContents.executeJavaScript(code);
-  const shot = async (name) => fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await win.webContents.capturePage()).toPNG());
+  const shot = async (name) => fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
   const output = { cases: [], error: undefined };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');

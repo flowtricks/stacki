@@ -146,6 +146,7 @@ const FIELDS = [SENTENCE, [{ kind: 'text', value: 'Other ' }], SENTENCE];
   fs.writeFileSync(
     scriptPath,
     `const { app, BrowserWindow, clipboard } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const fs = require('fs');
      const path = require('path');
      app.setPath('userData', ${JSON.stringify(userData)});
@@ -192,7 +193,7 @@ const FIELDS = [SENTENCE, [{ kind: 'text', value: 'Other ' }], SENTENCE];
        if (${JSON.stringify(shots)} !== '') {
          win.webContents.invalidate();
          await frame();
-         const image = await win.webContents.capturePage({ x: 0, y: 0, width: 460, height: 80 });
+         const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 460, height: 80 });
          fs.writeFileSync(path.join(${JSON.stringify(shots)}, 'chips-selected.png'), image.toPNG());
        }
        await clearSelection();

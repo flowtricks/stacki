@@ -345,6 +345,7 @@ const HOST =
 
 const PROBE = (directory, job) => `
 const { app, BrowserWindow, protocol, session } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -376,7 +377,7 @@ app.whenReady().then(async () => {
   // Each step is logged as it starts, so a probe that runs out of time says where it was.
   const startedAt = Date.now();
   const host = (code) => { console.log('STEP +' + Math.round((Date.now() - startedAt) / 1000) + 's ' + code.slice(0, 80).replace(/\\s+/g, ' ')); return win.webContents.executeJavaScript(code); };
-  const shot = async (name) => fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await win.webContents.capturePage({ x: 0, y: 0, width: ${PANE.width}, height: ${PANE.height} })).toPNG());
+  const shot = async (name) => fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await capturePageRetrying(win.webContents, { x: 0, y: 0, width: ${PANE.width}, height: ${PANE.height} })).toPNG());
   const open = async (count, project, view) => {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/?count=' + count + '&project=' + encodeURIComponent(project));
     return host('window.steps.ready(' + JSON.stringify(view) + ')');

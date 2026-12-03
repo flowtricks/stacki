@@ -75,6 +75,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
@@ -104,7 +105,7 @@ app.whenReady().then(async () => {
     );
     // Two more frames, so the settled state has been painted before it is captured.
     await win.webContents.executeJavaScript('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-    fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
   };
   try {
     await win.loadFile(path.join(DIRECTORY, 'host.html'));

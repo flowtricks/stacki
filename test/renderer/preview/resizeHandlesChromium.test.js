@@ -62,6 +62,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -109,7 +110,7 @@ app.whenReady().then(async () => {
         await sleep(30);
       }
       output.modes[mode] = await host(READ);
-      const image = await win.webContents.capturePage();
+      const image = await capturePageRetrying(win.webContents);
       fs.writeFileSync(path.join(DIRECTORY, mode + '.png'), image.toPNG());
     }
     // Drag the preview's right handle outward with real input.
@@ -124,7 +125,7 @@ app.whenReady().then(async () => {
       await sleep(40);
     }
     await sleep(100);
-    const during = await win.webContents.capturePage();
+    const during = await capturePageRetrying(win.webContents);
     fs.writeFileSync(path.join(DIRECTORY, 'preview-drag.png'), during.toPNG());
     const readout = await host('document.querySelector(".rz-readout") === null ? "" : document.querySelector(".rz-readout").textContent');
     mouse('mouseUp', x + ${DRAG_PX}, y);

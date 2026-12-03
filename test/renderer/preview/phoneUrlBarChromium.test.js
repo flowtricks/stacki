@@ -64,6 +64,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -137,7 +138,7 @@ app.whenReady().then(async () => {
       if (!(await until(win, "document.querySelector('.rail-tooltip:not(.probe-tip)') !== null", 250))) { throw new Error('the help tip never showed at ' + width); }
       await settle(win, 'the popover');
       const popover = await win.webContents.executeJavaScript(READ_POPOVER);
-      fs.writeFileSync(path.join(DIRECTORY, 'popover-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(DIRECTORY, 'popover-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       await win.webContents.executeJavaScript("document.querySelector('.phone-preview-address button').click()");
       if (!(await until(win, "document.querySelector('.phone-preview-address button').getAttribute('aria-label') === 'Address copied'", 250))) { throw new Error('Copy never showed its check at ' + width); }
       await settle(win, 'Copy');
@@ -149,7 +150,7 @@ app.whenReady().then(async () => {
         await openPopover(win, width);
         await until(win, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.target?.classList?.contains('ui-skeleton') || animation.effect?.pseudoElement === '::after')", 250);
         output.changing = await win.webContents.executeJavaScript(READ_CARD);
-        fs.writeFileSync(path.join(DIRECTORY, 'popover-restarting.png'), (await win.webContents.capturePage()).toPNG());
+        fs.writeFileSync(path.join(DIRECTORY, 'popover-restarting.png'), (await capturePageRetrying(win.webContents)).toPNG());
       }
       win.destroy();
     }

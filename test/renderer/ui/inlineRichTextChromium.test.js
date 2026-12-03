@@ -211,6 +211,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -243,7 +244,7 @@ app.whenReady().then(async () => {
       win.webContents.sendInputEvent({ type: 'char', keyCode, modifiers });
       win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
     };
-    const shot = async (name, rect) => fs.writeFileSync(path.join(DIRECTORY, name), (await win.webContents.capturePage(rect)).toPNG());
+    const shot = async (name, rect) => fs.writeFileSync(path.join(DIRECTORY, name), (await capturePageRetrying(win.webContents, rect)).toPNG());
     await host('window.mount()');
     await host('window.until(() => document.querySelector("#field-title .inline-html-content")?.textContent.length > 0)');
     await settle();

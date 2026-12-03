@@ -128,6 +128,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -150,7 +151,7 @@ app.whenReady().then(async () => {
   const shot = async (name) => {
     await waitFor({ what: name + ' at rest', read: () => host(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
     await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
   };
   const output = {};
   try {

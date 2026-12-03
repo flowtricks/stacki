@@ -82,6 +82,7 @@ const MEASURE = `(() => {
 
 const PROBE = (directory, widths, frameCount, tolerance) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -143,7 +144,7 @@ app.whenReady().then(async () => {
     }
   } catch (error) { output.error = String((error && error.stack) || error); }
   try {
-    fs.writeFileSync(path.join(DIRECTORY, 'sheet.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, 'sheet.png'), (await capturePageRetrying(win.webContents)).toPNG());
   } catch {}
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();

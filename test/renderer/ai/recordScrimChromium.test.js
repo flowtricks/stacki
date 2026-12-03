@@ -67,6 +67,7 @@ const REGION = { fromX: 200, fromY: 100, toX: 500, toY: 300 };
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -92,7 +93,7 @@ app.whenReady().then(async () => {
   const STATE = "(() => ({ scrim: document.querySelector('.ai-record-scrim') !== null, layer: document.querySelector('.ai-region-layer') !== null, bar: document.querySelector('.ai-record-bar') !== null, sheet: document.querySelector('.ai-frame-sheet') !== null, holes: document.querySelectorAll('.ai-record-scrim-hole').length }))()";
   const state = () => host(STATE);
   const crop = async (rect) => {
-    const image = await win.webContents.capturePage(rect);
+    const image = await capturePageRetrying(win.webContents, rect);
     return { size: image.getSize(), bitmap: image.toBitmap() };
   };
   const pixel = ({ size, bitmap }, x, y) => { const at = (y * size.width + x) * 4; return [bitmap[at + 2], bitmap[at + 1], bitmap[at]]; };
@@ -209,7 +210,7 @@ app.whenReady().then(async () => {
     output.phases.interactiveAfterFailure = await host("document.querySelector('[data-segment=record]').disabled === false");
   } catch (error) { output.error = String((error && error.stack) || error); }
   try {
-    fs.writeFileSync(path.join(DIRECTORY, 'last.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(DIRECTORY, 'last.png'), (await capturePageRetrying(win.webContents)).toPNG());
   } catch {}
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();

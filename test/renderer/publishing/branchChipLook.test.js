@@ -58,6 +58,7 @@ createRoot(document.getElementById('root')).render(
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -83,7 +84,7 @@ app.whenReady().then(async () => {
   const shoot = async (name) => {
     if (dir) {
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, name + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(dir, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
     }
   };
   const out = {};

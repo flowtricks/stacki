@@ -134,6 +134,7 @@ const HOST =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -169,7 +170,7 @@ app.whenReady().then(async () => {
             if (!(await host('window.steps.painted()'))) {
               throw new Error('no frame was drawn for the screenshot of ' + locale);
             }
-            const image = await win.webContents.capturePage({ x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
+            const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
             fs.writeFileSync(path.join(DIRECTORY, 'reminder-' + locale + '-' + (branch === 'main' ? 'short' : 'long') + '.png'), image.toPNG());
           }
         }

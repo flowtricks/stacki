@@ -100,6 +100,7 @@ const STYLE = '<style>body{margin:0;font:20px/1.5 Georgia,serif}.lead{width:420p
     probe,
     `const fs = require('fs');
      const { app, BrowserWindow, ipcMain } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      app.disableHardwareAcceleration();
      ipcMain.on('boot:read', (event) => { event.returnValue = undefined; });
      app.on('window-all-closed', () => app.quit());
@@ -154,7 +155,7 @@ const STYLE = '<style>body{margin:0;font:20px/1.5 Georgia,serif}.lead{width:420p
        out.grown = await box('p');
        await win.webContents.insertText('More');
        await waitFor({ what: 'the words were typed', read: () => run(frame + '.document.querySelector("p").textContent'), until: (text) => text.includes('More') });
-       const image = await win.webContents.capturePage();
+       const image = await capturePageRetrying(win.webContents);
        fs.writeFileSync(${JSON.stringify(shot)}, image.toPNG());
        // ⌘/Ctrl Enter breaks the line too, and Backspace takes a break back out.
        key('Return', [process.platform === 'darwin' ? 'meta' : 'control']);
@@ -192,7 +193,7 @@ const STYLE = '<style>body{margin:0;font:20px/1.5 Georgia,serif}.lead{width:420p
        await win.webContents.insertText('New');
        await waitFor({ what: 'the heading took words', read: blocks, until: (text) => text.includes('H3:New') });
        out.afterChoice = await blocks();
-       fs.writeFileSync(${JSON.stringify(richShot)}, (await win.webContents.capturePage()).toPNG());
+       fs.writeFileSync(${JSON.stringify(richShot)}, (await capturePageRetrying(win.webContents)).toPNG());
        // ⌘/Ctrl Enter breaks the line inside the heading; a press elsewhere saves.
        key('Return', [process.platform === 'darwin' ? 'meta' : 'control']);
        out.richBreak = await run(frame + '.document.querySelector(".rich h3").innerHTML');

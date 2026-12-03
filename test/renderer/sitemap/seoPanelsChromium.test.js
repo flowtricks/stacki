@@ -528,6 +528,7 @@ const HOST =
 
 const PROBE = (directory, profile) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -557,7 +558,7 @@ app.whenReady().then(async () => {
       await host('window.mount(' + JSON.stringify(name) + ')');
       const ready = await host('window.steps.ready(' + JSON.stringify(name) + ')');
       const measured = ready.drawn ? await host('window.steps.measure()') : undefined;
-      const image = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
+      const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
       fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
       let extra = {};
       if (name === 'sitemap-integration' || name === 'sitemap-build-fails') {
@@ -566,7 +567,7 @@ app.whenReady().then(async () => {
         if (name === 'sitemap-integration') {
           extra = { ...extra, fileAfter: await host('window.steps.viewFile()') };
         }
-        const shot = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
+        const shot = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, name + '-after-build.png'), shot.toPNG());
       }
       if (name === 'sitemap-managed') {
@@ -578,7 +579,7 @@ app.whenReady().then(async () => {
       if (name === 'robots-endpoint' || name === 'sitemap-endpoint') {
         const opened = await host('window.steps.openCode()');
         const raw = name === 'sitemap-endpoint' ? await host('window.steps.viewFile()') : await host('window.steps.openText()');
-        const shot = await win.webContents.capturePage({ x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
+        const shot = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: ${WIDTH_PX}, height: ${HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, name + '-text.png'), shot.toPNG());
         extra = { opened, raw };
       }

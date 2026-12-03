@@ -98,6 +98,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
   fs.writeFileSync(
     scriptPath,
     `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      const fs = require('fs');
      app.on('window-all-closed', () => app.quit());
      // A page script that throws ends the probe with its error, not a silent spawn timeout.
@@ -150,7 +151,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
          });
          await pollUntil({ what: 'the ' + name + ' picker still', read: () => js(MOTION_SETTLED_EXPRESSION), until: (still) => still });
          results[name] = await js(measure);
-         const image = await win.webContents.capturePage();
+         const image = await capturePageRetrying(win.webContents);
          fs.writeFileSync(${JSON.stringify(directory)} + '/' + name + '.png', image.toPNG());
        }
        console.log(JSON.stringify(results));

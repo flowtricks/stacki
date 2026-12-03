@@ -91,6 +91,7 @@ const CONTEXT = {
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -121,10 +122,10 @@ app.whenReady().then(async () => { try {
     for (const [kind, group] of [['tree', answer.trees], ['panel', answer.panels]]) {
       for (const [name, seen] of Object.entries(group)) {
         const rect = { x: Math.floor(seen.box.x), y: Math.floor(seen.box.y), width: Math.ceil(seen.box.width), height: Math.ceil(seen.box.height) };
-        fs.writeFileSync(path.join(SHOTS, kind + '-' + name + '.png'), (await win.webContents.capturePage(rect)).toPNG());
+        fs.writeFileSync(path.join(SHOTS, kind + '-' + name + '.png'), (await capturePageRetrying(win.webContents, rect)).toPNG());
       }
     }
-    fs.writeFileSync(path.join(SHOTS, 'all.png'), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(SHOTS, 'all.png'), (await capturePageRetrying(win.webContents)).toPNG());
   }
   // The long label's tree scrolled to its right end: the block still matches the row there.
   const scrolled = await win.webContents.executeJavaScript('(() => { const body = document.querySelector("[data-tree=long-if] .panel-body"); body.scrollLeft = body.scrollWidth; return window.conditionHost.measure()["long-if"]; })()');
@@ -141,7 +142,7 @@ app.whenReady().then(async () => { try {
   const hovering = await win.webContents.executeJavaScript(segments);
   if (SHOTS !== '') {
     const panel = answer.panels.button.box;
-    fs.writeFileSync(path.join(SHOTS, 'otherwise-hover.png'), (await win.webContents.capturePage({ x: Math.floor(panel.x), y: Math.floor(panel.y), width: Math.ceil(panel.width), height: Math.ceil(panel.height) + 60 })).toPNG());
+    fs.writeFileSync(path.join(SHOTS, 'otherwise-hover.png'), (await capturePageRetrying(win.webContents, { x: Math.floor(panel.x), y: Math.floor(panel.y), width: Math.ceil(panel.width), height: Math.ceil(panel.height) + 60 })).toPNG());
   }
   win.webContents.sendInputEvent({ type: 'mouseMove', x: 5, y: 5 });
   // A Computed part opens in the code editor on a click.
@@ -153,7 +154,7 @@ app.whenReady().then(async () => { try {
   }
   if (SHOTS !== '') {
     const panel = answer.panels.button.box;
-    fs.writeFileSync(path.join(SHOTS, 'computed-editing.png'), (await win.webContents.capturePage({ x: Math.floor(panel.x), y: Math.floor(panel.y), width: Math.ceil(panel.width), height: Math.ceil(panel.height) })).toPNG());
+    fs.writeFileSync(path.join(SHOTS, 'computed-editing.png'), (await capturePageRetrying(win.webContents, { x: Math.floor(panel.x), y: Math.floor(panel.y), width: Math.ceil(panel.width), height: Math.ceil(panel.height) })).toPNG());
   }
   console.log('RESULT ' + JSON.stringify({ ...answer, scrolled, before, hovering, tooltip, editing }));
   win.destroy();

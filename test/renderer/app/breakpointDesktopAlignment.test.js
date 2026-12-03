@@ -74,6 +74,7 @@ dialog.showModal();
 `;
 
 const PROBE = `const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const path = require('path');
 const fs = require('fs');
 app.disableHardwareAcceleration();
@@ -111,11 +112,11 @@ app.whenReady().then(async () => {
     results[width] = await measure();
     if (shots) {
       fs.mkdirSync(shots, { recursive: true });
-      fs.writeFileSync(path.join(shots, 'breakpoints-desktop-after-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(shots, 'breakpoints-desktop-after-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       if (width === 960) {
         await js("document.querySelector('.breakpoints-spacer').remove()");
         await pollUntil({ what: 'motion over', read: () => js(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
-        fs.writeFileSync(path.join(shots, 'breakpoints-desktop-before-' + width + '.png'), (await win.webContents.capturePage()).toPNG());
+        fs.writeFileSync(path.join(shots, 'breakpoints-desktop-before-' + width + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
       }
     }
   }

@@ -115,6 +115,7 @@ const SITE =
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -179,7 +180,7 @@ app.whenReady().then(async () => {
       const read = await host(READ);
       output.fromSite.push({ key: expected.key, ...read });
       if (expected.device === 'tablet') {
-        const image = await win.webContents.capturePage();
+        const image = await capturePageRetrying(win.webContents);
         fs.writeFileSync(path.join(DIRECTORY, 'preview-tablet.png'), image.toPNG());
       }
     }
