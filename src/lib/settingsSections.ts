@@ -22,13 +22,33 @@ export const SETTINGS_VIEW_IDS = [
   'robots',
   'sitemap',
   'fonts',
-  'site',
   'redirects',
   'packages',
   'config',
   'roles',
 ] as const;
 export type SettingsViewId = (typeof SETTINGS_VIEW_IDS)[number];
+
+/**
+ * Views that no longer exist, and the view that took each one in. Site settings folded into Config (owner decision,
+ * 2026-12-03; docs/settings-duplicates.md), so anything remembered or linked as `site` (a rail order, a link, a
+ * request) opens Config. Read only through `currentSettingsViewId`.
+ */
+export const LEGACY_SETTINGS_VIEWS: Readonly<Record<string, SettingsViewId>> = { site: 'config' };
+
+/** A stored or linked view id as today's view: an old id is mapped to the view that took it in; anything else is undefined. */
+export function currentSettingsViewId(input: unknown): SettingsViewId | undefined {
+  if (typeof input !== 'string') {
+    return undefined;
+  }
+  const found = SETTINGS_VIEW_IDS.find((id) => id === input);
+  if (found !== undefined) {
+    return found;
+  }
+  const moved = Object.hasOwn(LEGACY_SETTINGS_VIEWS, input) ? LEGACY_SETTINGS_VIEWS[input] : undefined;
+  assert(moved === undefined || SETTINGS_VIEW_IDS.includes(moved), 'A legacy view moves to a view that exists');
+  return moved;
+}
 
 export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKey>> = {
   secrets: 'settings.section.secrets',
@@ -38,7 +58,6 @@ export const SETTINGS_VIEW_TITLE_KEYS: Readonly<Record<SettingsViewId, MessageKe
   robots: 'seo.robots.title',
   sitemap: 'seo.sitemap.title',
   fonts: 'fonts.title',
-  site: 'site.title',
   redirects: 'redirects.title',
   packages: 'packages.title',
   config: 'config.title',
@@ -81,7 +100,6 @@ export function viewOfTarget(target: SettingsFocusTarget): {
     target === 'robots' ||
     target === 'sitemap' ||
     target === 'fonts' ||
-    target === 'site' ||
     target === 'redirects' ||
     target === 'packages' ||
     target === 'config' ||

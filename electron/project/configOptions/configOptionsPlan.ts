@@ -15,6 +15,14 @@ import { setAt } from '../astroConfig/configPaths';
 import { plannedConfig } from '../siteSettings/siteSettingsPlan';
 import { optionViews } from './configOptionsState';
 
+/** The changes among `changes` that are site settings, in their own words (for their planner and their impact). */
+export function siteChangesOf(changes: readonly ConfigChange[]): readonly SiteChange[] {
+  return changes.flatMap((change) => {
+    const mapped = siteChangeOf(change);
+    return mapped === undefined ? [] : [mapped];
+  });
+}
+
 function siteChangeOf(change: ConfigChange): SiteChange | undefined {
   const field = configOption(change.id)?.siteField;
   if (field === undefined) {
@@ -50,10 +58,7 @@ export function plannedOptions(text: string, changes: readonly ConfigChange[]): 
   if (before === undefined) {
     return err({ code: 'unreadable' });
   }
-  const site = changes.flatMap((change) => {
-    const mapped = siteChangeOf(change);
-    return mapped === undefined ? [] : [mapped];
-  });
+  const site = siteChangesOf(changes);
   let current = text;
   if (site.length > 0) {
     const planned = plannedConfig(current, site);

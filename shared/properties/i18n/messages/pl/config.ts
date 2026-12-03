@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Wszystkie opcje konfiguracji',
+  'config.addressPreview': 'Adres strony:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Wersja zainstalowana w tym projekcie. Opcje, których jeszcze nie ma, są pokazane, ale nie można ich włączyć.',
   'config.cancel': 'Anuluj',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Zmienne, których oczekuje Twoja witryna. Ich wartości zostają w plikach .env i u Twojego hostingu, nigdy w astro.config.',
   'config.group.experimental': 'Eksperymentalne',
   'config.group.experimentalHelp': 'Wczesne funkcje Astro. Mogą się zmienić lub zniknąć w późniejszej wersji, więc wypróbowuj je ostrożnie.',
-  'config.group.i18n': 'Języki',
-  'config.group.i18nHelp': 'Jak adresy niosą języki Twojej witryny. Strony nie są tu tworzone ani tłumaczone.',
   'config.group.images': 'Obrazy',
   'config.group.imagesHelp': 'Jak Astro domyślnie zmienia rozmiar i stylizuje obrazy.',
   'config.group.markdown': 'Markdown i MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'Otwórz jako kod',
   'config.openPackages': 'Zarządzaj w Pakietach',
   'config.openRedirects': 'Otwórz Przekierowania',
+  'config.openSitemap': 'Otwórz mapę witryny',
   'config.other': 'Inna wartość…',
   'config.otherPlaceholder': 'Wpisz wartość',
   'config.rawHelp': 'Opcja Astro {key}, typu {type}.',
   'config.readOnly.packages': 'Dodawane i usuwane w Pakietach.',
   'config.readOnly.project': 'Stacki otwiera projekt z jego własnego folderu, więc to jest pokazane, a nie zmieniane.',
-  'config.readOnly.publishing': 'Ustawiane przez sposób publikowania witryny.',
   'config.readOnly.redirects': 'Edytowane w Ustawieniach > Przekierowania.',
   'config.readOnly.secrets': 'Pokazane tylko z nazwy. Wartości i typy zostają w kodzie i plikach .env.',
+  'config.readOnly.sitemap': 'Opcje mapy witryny zmienia się w Ustawieniach > Mapa witryny.',
   'config.reset': 'Użyj domyślnego ustawienia Astro',
   'config.retry': 'Spróbuj ponownie',
   'config.review.save': 'Zapisz',

@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': '在主机上运行你的站点的软件包。发布时会设置好。',
   'configSite.buildAssets': '资源文件夹名称',
   'configSite.buildAssetsHelp': '存放构建出的样式和脚本的文件夹，例如 _astro。仅当你的主机需要其他名称时才更改。',
   'configSite.buildConcurrency': '同时构建的页面数',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': '扩展 Astro 的附加组件，例如站点地图或 React。',
   'configSite.outDir': '构建文件夹',
   'configSite.outDirHelp': '构建出的站点的保存位置，例如 ./dist。这就是会被发布的内容。',
-  'configSite.outputHelp': '页面是提前构建，还是在被访问时生成。由站点的发布方式决定。',
   'configSite.prerenderConflict': '两个页面地址相同时',
   'configSite.prerenderConflict.error': '停止构建',
   'configSite.prerenderConflict.ignore': '忽略',

@@ -12,12 +12,14 @@ import { placeOfOption, type ConfigCluster as ConfigClusterSpec, type ConfigSect
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
-import { CodeBlock } from '../../ui/CodeBlock';
+import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
 import { BracesIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import { SettingsIconAction } from '../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../ui/TipAnchor';
+import { addressPreview } from './configAddress';
 import { ConfigCluster } from './ConfigCluster';
+import type { ConfigOwnRows } from './ConfigOwnRow';
 import type { ControlProps } from './ConfigControls';
 import { sectionResets } from './configDraft';
 import { CONFIG_ICON_COMPONENTS } from './configIcons';
@@ -39,6 +41,8 @@ export interface ConfigSectionDialogProps {
   /** Opens astro.config at the first written line of these options; undefined without a code editor. */
   readonly openCode: ((ids: readonly string[]) => void) | undefined;
   readonly openView: (view: ConfigOtherView) => void;
+  /** The hosts of the rows that write their own changes (hosting mode, adapter, add-ons). */
+  readonly own: ConfigOwnRows;
   readonly onDone: () => void;
   /** Closes without sending the draft (Escape, the close button). */
   readonly onClose: () => void;
@@ -69,6 +73,8 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
   const resets = props.editable ? sectionResets(all) : [];
   const rowsOf = (cluster: ConfigClusterSpec): readonly ConfigRowModel[] => cluster.options.flatMap((id) => rows.get(id) ?? []);
   const moreChanged = section.more.flatMap(rowsOf).filter((row) => isChanged(row.view)).length;
+  // "Site and URLs" shows what its settings make of a page's address, drafted edits included.
+  const address = section.group === 'site' ? addressPreview(rows) : undefined;
 
   useEffect(() => {
     // Opened at an option: bring its row into view once drawn. The mark itself fades by CSS.
@@ -79,12 +85,11 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
     }
   }, [props.focus]);
 
-  const cluster = (each: ConfigClusterSpec, { quietDefaults }: { readonly quietDefaults: boolean }) => (
+  const cluster = (each: ConfigClusterSpec) => (
     <ConfigCluster
       key={each.id}
       cluster={each}
       rows={rowsOf(each)}
-      quietDefaults={quietDefaults}
       open={openClusters.has(each.id)}
       onToggle={() => {
         const next = new Set(openClusters);
@@ -102,6 +107,7 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
         propose: props.propose,
         openCode: props.openCode === undefined ? undefined : () => props.openCode?.([row.option.id]),
         openView: props.openView,
+        own: props.own,
       })}
     />
   );
@@ -132,10 +138,16 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
               />
             ) : (
               <>
-                {section.primary.map((each) => cluster(each, { quietDefaults: false }))}
+                {section.primary.map(cluster)}
+                {address !== undefined && (
+                  <div className="config-address-preview" data-address-preview="">
+                    <span className="config-address-preview-label">{translate('config.addressPreview')}</span>
+                    <CodeInline text={address} className="config-address-preview-value" />
+                  </div>
+                )}
                 {section.more.length > 0 &&
                   (section.primary.length === 0 ? (
-                    section.more.map((each) => cluster(each, { quietDefaults: true }))
+                    section.more.map(cluster)
                   ) : (
                     <div className="config-more" data-open={moreOpen ? 'true' : 'false'}>
                       <button type="button" className="config-more-head" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
@@ -145,7 +157,7 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
                         {translate('configSection.more')}
                         {moreChanged > 0 && <span className="settings-group-count">{moreChanged}</span>}
                       </button>
-                      {moreOpen && <div className="config-more-body">{section.more.map((each) => cluster(each, { quietDefaults: true }))}</div>}
+                      {moreOpen && <div className="config-more-body">{section.more.map(cluster)}</div>}
                     </div>
                   ))}
               </>

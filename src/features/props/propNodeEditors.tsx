@@ -17,7 +17,7 @@ import { HTML_TAGS } from '../../editor/elementSchemas';
 import { dataTree, listsOnly } from '../../editor/dataSuggest';
 import ExprInput from '../../ui/ExprInput';
 import { SourceEditButton } from './propBindings';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, CodeIcon, TagIcon } from '../../ui/Icons';
 
 export interface Rename {

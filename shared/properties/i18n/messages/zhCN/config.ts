@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': '所有配置选项',
+  'config.addressPreview': '页面的地址：',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': '此项目中安装的版本。它尚未支持的选项会显示出来，但无法开启。',
   'config.cancel': '取消',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': '你的站点所需的变量。它们的值保存在 .env 文件和你的主机上，绝不写入 astro.config。',
   'config.group.experimental': '实验性功能',
   'config.group.experimentalHelp': 'Astro 的早期功能。它们可能在后续版本中变化或移除，请谨慎尝试。',
-  'config.group.i18n': '语言',
-  'config.group.i18nHelp': '地址如何体现站点的语言。这里不会创建或翻译页面。',
   'config.group.images': '图片',
   'config.group.imagesHelp': 'Astro 默认如何调整图片尺寸并设置样式。',
   'config.group.markdown': 'Markdown 和 MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': '以代码打开',
   'config.openPackages': '在“软件包”中管理',
   'config.openRedirects': '打开重定向',
+  'config.openSitemap': '打开站点地图',
   'config.other': '其他值…',
   'config.otherPlaceholder': '输入一个值',
   'config.rawHelp': 'Astro 选项 {key}，类型为 {type}。',
   'config.readOnly.packages': '在“软件包”中添加和移除。',
   'config.readOnly.project': 'Stacki 从项目自己的文件夹打开项目，因此这里只显示，不更改。',
-  'config.readOnly.publishing': '由站点的发布方式决定。',
   'config.readOnly.redirects': '在“设置”>“重定向”中编辑。',
   'config.readOnly.secrets': '只显示名称。值和类型保留在代码和 .env 文件中。',
+  'config.readOnly.sitemap': '站点地图的选项在“设置”>“站点地图”中更改。',
   'config.reset': '使用 Astro 的默认值',
   'config.retry': '重试',
   'config.review.save': '保存',

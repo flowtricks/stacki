@@ -313,7 +313,17 @@ test('a config at the size bound is read; one past it only looks, and replies st
 });
 
 test('reply parsers refuse what a host never sends', () => {
-  const good = { revision: 'a'.repeat(64), block: undefined, options: [], integrations: [], plugins: { kind: 'none' }, envNames: { kind: 'none' } };
+  const good = {
+    revision: 'a'.repeat(64),
+    block: undefined,
+    options: [],
+    integrations: [],
+    integrationsByCode: false,
+    output: { kind: 'unset' },
+    adapter: { kind: 'value', value: '@astrojs/node' },
+    plugins: { kind: 'none' },
+    envNames: { kind: 'none' },
+  };
   assert.ok(parseConfigOptionsState(good));
   const bad: readonly unknown[] = [
     { ...good, options: [{ id: 'nope', state: 'unset' }] },
@@ -329,9 +339,55 @@ test('reply parsers refuse what a host never sends', () => {
     },
     { ...good, plugins: { kind: 'list', names: Array.from({ length: CONFIG_OPTIONS_LIMITS.pluginsMax + 1 }, () => 'p') } },
     { ...good, block: 'nope' },
+    { ...good, output: { kind: 'weird' } },
+    { ...good, adapter: { kind: 'value' } },
+    { ...good, integrationsByCode: 'yes' },
   ];
   for (const each of bad) {
     assert.throws(() => parseConfigOptionsState(each));
   }
   assert.throws(() => parseConfigResult({ ok: false, error: { code: 'unheard-of' } }, parseConfigOptionsState));
+});
+
+test('the old Site screen’s facts and address review now come with Config: hosting, add-ons and what an address change affects', (context) => {
+  const config = [
+    "import { defineConfig } from 'astro/config';",
+    "import node from '@astrojs/node';",
+    "import sitemap from '@astrojs/sitemap';",
+    '',
+    'export default defineConfig({',
+    "  site: 'https://example.com',",
+    "  output: 'server',",
+    "  adapter: node({ mode: 'standalone' }),",
+    '  integrations: [sitemap()],',
+    '});',
+    '',
+  ].join('\n');
+  const root = scratch(context, config, {
+    'src/pages/index.astro': '<a href="/about">About</a>\n',
+    'src/pages/about.astro': '<link rel="canonical" href="https://example.com/about/" />\n',
+  });
+  const service = new ConfigOptionsService({ port: plainTextPort });
+  const state = described(service, root);
+  assert.deepEqual(state.output, { kind: 'value', value: 'server' });
+  assert.deepEqual(state.adapter, { kind: 'value', value: '@astrojs/node' });
+  assert.equal(state.integrationsByCode, false);
+  assert.deepEqual(
+    state.integrations.map((each) => each.name),
+    ['@astrojs/sitemap'],
+  );
+  // A new base path: a few addresses before and after, and the files that link from / and may miss it.
+  const moved = parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'base', value: '/docs' }] });
+  const plan = parseConfigResult(JSON.parse(JSON.stringify(service.preview(root, moved, ALL))), parseConfigPlan);
+  assert.ok(plan.ok);
+  assert.ok(plan.value.impact.examples.length > 0, JSON.stringify(plan.value.impact));
+  assert.ok(plan.value.impact.examples.every((example) => example.after.includes('/docs')));
+  assert.ok(plan.value.impact.files.some((file) => file.file === 'src/pages/index.astro' && file.reason === 'root-link'));
+  // A change that does not touch addresses affects nothing worth listing.
+  const quiet = parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'devToolbar.enabled', value: false }] });
+  const quietPlan = parseConfigResult(JSON.parse(JSON.stringify(service.preview(root, quiet, ALL))), parseConfigPlan);
+  assert.ok(quietPlan.ok);
+  assert.deepEqual(quietPlan.value.impact, { examples: [], files: [], filesMore: 0, searchFiles: false });
+  // The hosting rows write through their own reviewed step: a draft can never carry them.
+  assert.throws(() => parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'adapter', value: '@astrojs/vercel' }] }));
 });

@@ -1,5 +1,5 @@
-// Goal: what the Site settings and Redirects screens write is what real Astro builds. Changing the site address,
-// base path, trailing slash and build format through the service changes the built site the way the screen's
+// Goal: what Settings > Config and Redirects write is what real Astro builds. Changing the web address,
+// base path, trailing slash and build format through the Config service (the old Site screen's basics) changes the built site the way the screen's
 // preview said (addresses, asset paths, file layout); a redirect saved to astro.config, with no hosting adapter,
 // builds as a small page that forwards visitors (instantly for a permanent one, after two seconds for a
 // temporary one) and asks search engines not to index it; a redirect saved to `_redirects` is published as that
@@ -16,13 +16,14 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { RedirectsService } from '#dist/electron/project/redirects/redirectsService.js';
-import { SiteSettingsService } from '#dist/electron/project/siteSettings/siteSettingsService.js';
+import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
 const BUILD_TIMEOUT_MS = 180_000;
 const ALL = { siteSettings: true, code: true };
+const CONFIG = { config: true, code: true };
 
 const SITE: Readonly<Record<string, string>> = {
   'package.json': '{ "name": "site-settings-build", "type": "module", "private": true }\n',
@@ -68,22 +69,22 @@ test('site address, base path, trailing slash and build format change the built 
   assert.match(built(project, 'about/index.html'), /<p id="base">\/<\/p>/);
   assert.match(built(project, 'about/index.html'), /href="\/_astro\/[^"]+\.css"/, 'the stylesheet is linked before any change');
 
-  const service = new SiteSettingsService({ port: plainTextPort });
-  const state = service.read(project, ALL);
+  const service = new ConfigOptionsService({ port: plainTextPort });
+  const state = service.read(project, CONFIG);
   assert.ok(state.ok);
   const request = {
     revision: state.value.revision,
     changes: [
-      { field: 'site', value: 'https://new.example.com' },
-      { field: 'base', value: '/docs' },
-      { field: 'trailingSlash', value: 'never' },
+      { id: 'site', value: 'https://new.example.com' },
+      { id: 'base', value: '/docs' },
+      { id: 'trailingSlash', value: 'never' },
     ],
   } as const;
-  const plan = service.preview(project, request, ALL);
+  const plan = service.preview(project, request, CONFIG);
   assert.ok(plan.ok);
   const about = plan.value.impact.examples.find((example) => example.before.endsWith('/about/'));
   assert.equal(about?.after, 'https://new.example.com/docs/about');
-  assert.ok(service.change(project, request, ALL).ok);
+  assert.ok(service.change(project, request, CONFIG).ok);
   build(project);
   const page = built(project, 'about/index.html');
   assert.match(page, /rel="canonical" href="https:\/\/new\.example\.com\/docs\/about"/, 'the new address and base, without the slash');
@@ -91,9 +92,9 @@ test('site address, base path, trailing slash and build format change the built 
   assert.match(page, /<p id="base">\/docs<\/p>/);
   assert.match(page, /href="\/docs\/_astro\/[^"]+\.css"/, 'assets are served under the base');
 
-  const next = service.read(project, ALL);
+  const next = service.read(project, CONFIG);
   assert.ok(next.ok);
-  assert.ok(service.change(project, { revision: next.value.revision, changes: [{ field: 'buildFormat', value: 'file' }] }, ALL).ok);
+  assert.ok(service.change(project, { revision: next.value.revision, changes: [{ id: 'build.format', value: 'file' }] }, CONFIG).ok);
   build(project);
   assert.ok(fs.existsSync(path.join(project, 'dist/about.html')), 'file format writes about.html');
   assert.ok(!fs.existsSync(path.join(project, 'dist/about/index.html')));

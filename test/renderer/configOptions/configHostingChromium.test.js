@@ -1,16 +1,18 @@
-// Goal: Settings > Site's Hosting and Add-ons rows read and behave right in real Chromium. The hosting mode and the
+// Goal: Settings > Config's Hosting and Add-ons rows ("Build and output", the old Site screen's) read and behave right
+// in real Chromium. The hosting mode and the
 // adapter are custom dropdowns (never a native select) in Page settings' words with the adapters' brand marks, the
 // host's adapter first; a look-only role gets them disabled with the reason as a tip. Choosing None opens Review
 // changes with the package kept by default, and Cancel calls nothing that writes; Save writes once. Choosing "Build on
 // each visit" in a site with no adapter opens the same "Add a server adapter" dialog the Pages panel does. The add-ons
 // are read option by option: code is syntax highlighted, read-only and marked "Set in code", with its value when the
-// file says it; a plain option is a real control whose change opens a review. Nothing new draws a border.
+// file says it; a plain option is a real control whose change opens a review; the sitemap's options are Sitemap's
+// (one home per setting), read-only here with "Open Sitemap". Nothing new draws a border.
 //
-//   node test/renderer/siteSettings/siteHostingChromium.test.js
+//   node test/renderer/configOptions/configHostingChromium.test.js
 //
 // Method: copies of the Lumos test site (studio/test/fixtures/site, a stand-in installed Astro 7, no network) are read
 // by the real services in Node: the screen states, the hosting plans and the add-ons view and plan. A harness
-// (test/helpers/siteHostingHarness.tsx) bundles the real screen and AdapterDialog over stand-in hosts that record every
+// (test/helpers/configHostingHarness.tsx) bundles the real screen and AdapterDialog over stand-in hosts that record every
 // call, and is loaded from 127.0.0.1 in one hidden Electron window (mock keychain, a temporary profile), driven by
 // clicks, and closed. Every wait is a bounded poll. Nothing touches a real project and nothing leaves the computer.
 const fs = require('node:fs');
@@ -32,6 +34,8 @@ const SERVER_CONFIG = (text) =>
   text
     .replace('import sitemap from "@astrojs/sitemap";', 'import sitemap from "@astrojs/sitemap";\nimport vercel from "@astrojs/vercel";')
     .replace('site: SITE_URL,', "site: SITE_URL,\n  output: 'server',\n  adapter: vercel(),")
+    .replace('import sitemap from "@astrojs/sitemap";', 'import sitemap from "@astrojs/sitemap";\nimport mdx from "@astrojs/mdx";')
+    .replace('integrations: [', "integrations: [\n    mdx({\n      syntaxHighlight: 'shiki',\n    }),")
     .replace('filter: (page) =>', "changefreq: 'weekly',\n      filter: (page) =>");
 
 function copySite(parent, name, configOf) {
@@ -46,7 +50,7 @@ function copySite(parent, name, configOf) {
 
 async function inputs() {
   const load = async (file) => import(pathToFileURL(repoPath(`dist/electron/${file}`)).href);
-  const { SiteSettingsService } = await load('project/siteSettings/siteSettingsService.js');
+  const { ConfigOptionsService } = await load('project/configOptions/configOptionsService.js');
   const { plainTextPort } = await load('project/changeSteps/textFiles.js');
   const { planHosting } = await load('project/rendering/siteHosting.js');
   const { planIntegration, readIntegrationsView } = await load('handlers/siteIntegrationsHandlers.js');
@@ -54,15 +58,15 @@ async function inputs() {
   try {
     const server = copySite(parent, 'server', SERVER_CONFIG);
     const plain = copySite(parent, 'static', (text) => text);
-    const site = new SiteSettingsService({ port: plainTextPort });
-    const all = { siteSettings: true, code: true };
-    const serverState = site.read(server, all);
-    const staticState = site.read(plain, all);
+    const config = new ConfigOptionsService({ port: plainTextPort });
+    const all = { config: true, code: true };
+    const serverState = config.read(server, all);
+    const staticState = config.read(plain, all);
     const none = planHosting(server, { kind: 'no-adapter' }, 'vercel');
     const mode = planHosting(server, { kind: 'mode', mode: 'static' }, 'vercel');
     const add = planHosting(plain, { kind: 'adapter', adapter: 'vercel', then: 'server' }, 'vercel');
     const view = readIntegrationsView(server);
-    const option = planIntegration(server, { kind: 'set', index: 0, path: ['changefreq'], value: 'daily' });
+    const option = planIntegration(server, { kind: 'set', index: 0, path: ['syntaxHighlight'], value: 'prism' });
     check(
       'the fixtures plan',
       [serverState, staticState, none, mode, add, option].every((each) => each.ok),
@@ -107,40 +111,67 @@ app.whenReady().then(async () => { try {
   const js = (code) => win.webContents.executeJavaScript(code);
   const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
   const settled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
+  // CONFIG_SHOTS names a folder to keep a picture of each step in; without it nothing is written.
+  const SHOTS = process.env.CONFIG_SHOTS;
+  const shot = async (name) => { if (!SHOTS) { return; } await settled(); const image = await win.webContents.capturePage(); fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG()); };
   const pick = (panel, trigger, label) => js('(() => { document.querySelector("[data-panel=' + panel + '] ' + trigger + '").click(); return true; })()')
     .then(() => until('document.querySelector(".dd-popup .dd-option") && true'))
     .then(() => js('(() => { const option = [...document.querySelectorAll(".dd-popup .dd-option")].find((o) => o.querySelector(".dd-option-label").textContent === ' + JSON.stringify(label) + '); option.click(); return true; })()'));
   const cancel = async (dialog) => { await settled(); await js('[...document.querySelectorAll("' + dialog + ' .modal-footer button, ' + dialog + ' .page-settings-confirm-buttons button")][0].click()'); await until('!document.querySelector("' + dialog + '")'); };
+  const D = '.config-section-dialog';
+  const openBuild = async (panel) => {
+    await js('(() => { document.querySelector("[data-panel=' + panel + '] .config-index-row[data-section=build]").click(); return true; })()');
+    await until('document.querySelector("' + D + ' [data-option=output]") && true');
+    await settled();
+  };
+  const closeSection = async () => {
+    await js('[...document.querySelectorAll("' + D + ' .modal-header button")].find((b) => b.getAttribute("aria-label") === "Close").click()');
+    await until('!document.querySelector("' + D + '")');
+  };
+  const pickIn = (trigger, label) => js('(() => { document.querySelector("' + D + ' ' + trigger + '").click(); return true; })()')
+    .then(() => until('document.querySelector(".dd-popup .dd-option") && true'))
+    .then(() => js('(() => { const option = [...document.querySelectorAll(".dd-popup .dd-option")].find((o) => o.querySelector(".dd-option-label").textContent === ' + JSON.stringify(label) + '); option.click(); return true; })()'));
   const result = {};
-  await until('document.querySelectorAll("[data-site-screen]").length === 3');
-  await js('document.querySelectorAll("[data-settings-group=hosting] .settings-group-fold[aria-expanded=false]").forEach((b) => b.click())');
-  result.rows = await until('(() => { const p = document.querySelector("[data-panel=server]"); const mode = p.querySelector(".site-hosting-mode"); const adapter = p.querySelector(".site-hosting-adapter"); const look = document.querySelector("[data-panel=look]"); const addon = p.querySelector(".site-addon"); if (!mode || !adapter || !addon) { return undefined; } return { mode: mode.textContent, adapter: adapter.textContent, logo: (adapter.querySelector(".brand-logo") || { dataset: {} }).dataset.logo, selects: document.querySelectorAll("select").length, lookDisabled: look.querySelector(".site-hosting-mode").disabled && look.querySelector(".site-hosting-adapter").disabled, lookTip: !!look.querySelector("[data-fact=output] .tip-anchor[aria-describedby]"), addon: addon.dataset.addon, filterTokens: addon.querySelectorAll("[data-option=filter] .code-inline .code-token").length, filterMark: addon.querySelector("[data-option=filter]").textContent.includes("Set in code"), changefreq: (addon.querySelector("[data-option=changefreq] input") || {}).value, lookInputs: [...look.querySelectorAll(".site-addon input")].every((i) => i.disabled) }; })()');
+  await until('document.querySelectorAll("[data-config-screen]").length === 3 && document.querySelectorAll(".config-index-row").length > 0');
+  // A look-only role: the hosting dropdowns disabled with the reason as a tip, no add-on option editable.
+  await openBuild('look');
+  result.look = await until('(() => { const d = document.querySelector("' + D + '"); const mode = d.querySelector(".site-hosting-mode"); if (!mode || !d.querySelector(".site-addon")) { return undefined; } return { disabled: mode.disabled && d.querySelector(".site-hosting-adapter").disabled, tip: !!d.querySelector("[data-option=output] .tip-anchor[aria-describedby]"), inputs: [...d.querySelectorAll(".site-addon input")].every((i) => i.disabled) }; })()');
+  await closeSection();
+  await openBuild('server');
+  result.rows = await until('(() => { const d = document.querySelector("' + D + '"); const mode = d.querySelector(".site-hosting-mode"); const adapter = d.querySelector(".site-hosting-adapter"); const sitemap = d.querySelector(".site-addon[data-addon$=sitemap]"); const mdx = d.querySelector(".site-addon[data-addon$=mdx]"); if (!mode || !adapter || !sitemap || !mdx) { return undefined; } return { mode: mode.textContent, adapter: adapter.textContent, logo: (adapter.querySelector(".brand-logo") || { dataset: {} }).dataset.logo, selects: document.querySelectorAll("select").length, order: [...d.querySelectorAll("[data-option]")].map((r) => r.dataset.option).filter((id) => ["output", "adapter", "integrations"].includes(id)), filterTokens: sitemap.querySelectorAll("[data-option=filter] .code-inline .code-token").length, filterMark: sitemap.querySelector("[data-option=filter]").textContent.includes("Set in code"), changefreqDisabled: (sitemap.querySelector("[data-option=changefreq] input") || { disabled: false }).disabled, openSitemap: !!sitemap.querySelector("[data-open=sitemap]"), mdxValue: (mdx.querySelector("[data-option=syntaxHighlight] input") || {}).value }; })()');
+  await shot('config-hosting-build');
   // The adapter list: None first, then the host's adapter, each with its mark.
-  await js('document.querySelector("[data-panel=server] .site-hosting-adapter").click()');
+  await js('document.querySelector("' + D + ' .site-hosting-adapter").click()');
   result.options = await until('(() => { const options = [...document.querySelectorAll(".dd-popup .dd-option")]; return options.length > 0 ? options.map((o) => [o.querySelector(".dd-option-label").textContent, (o.querySelector(".brand-logo") || { dataset: {} }).dataset.logo, (o.querySelector(".dd-hint") || {}).textContent || ""]) : undefined; })()');
+  await shot('config-hosting-adapters');
   await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => o.querySelector(".dd-option-label").textContent === "None").click()');
   result.noneReview = await until('(() => { const d = document.querySelector("[data-hosting-review]"); const sw = d && d.querySelector("[data-remove-package]"); return sw ? { remove: sw.dataset.removePackage, removed: d.querySelectorAll(".source-lines-removed .code-token").length, text: d.textContent } : undefined; })()');
-  result.bordersInReview = await js('[...document.querySelectorAll(".site-review-body *")].filter((e) => !e.closest("button, input")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  await cancel('.site-review-dialog');
+  result.bordersInReview = await js('[...document.querySelectorAll(".config-review-body *")].filter((e) => !e.closest("button, input")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
+  await shot('config-hosting-review');
+  await cancel('.config-review-dialog');
   result.afterCancel = await js('window.siteHostingCalls.slice()');
-  await pick('server', '.site-hosting-adapter', 'None');
+  await pickIn('.site-hosting-adapter', 'None');
   await until('document.querySelector("[data-hosting-review] [data-remove-package]") && true');
   await settled();
-  await js('document.querySelector(".site-review-dialog .modal-footer button.primary").click()');
-  await until('!document.querySelector(".site-review-dialog")');
+  await js('document.querySelector(".config-review-dialog .modal-footer button.primary").click()');
+  await until('!document.querySelector(".config-review-dialog")');
   result.afterSave = await js('window.siteHostingCalls.slice()');
+  // A plain add-on option: a real control whose change opens a review.
+  await js('(() => { const input = document.querySelector("' + D + ' .site-addon[data-addon$=mdx] [data-option=syntaxHighlight] input"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "prism"); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+  result.optionReview = await until('(() => { const d = document.querySelector("[data-integration-review]"); return d && d.querySelector(".source-lines-added") ? d.querySelector(".source-lines-added").textContent : undefined; })()');
+  await cancel('.config-review-dialog');
+  // The add-on's {} action: astro.config opened at the block's lines, first through last, so the window bands all of them.
+  await js('(() => { document.querySelector("' + D + ' .site-addon[data-addon$=mdx] .site-addon-head button").click(); return true; })()');
+  // The sitemap's options are Sitemap's: its action opens that panel.
+  await js('(() => { document.querySelector("' + D + ' [data-open=sitemap]").click(); return true; })()');
+  result.calls = await js('window.siteHostingCalls.slice()');
+  result.borders = await js('[...document.querySelectorAll("' + D + ' [data-option=integrations] *, ' + D + ' [data-option=output] *, ' + D + ' [data-option=adapter] *")].filter((e) => !e.closest("button, input, .dd-trigger")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
+  await closeSection();
   // "Build on each visit" in a site with no adapter: the Pages panel's own dialog.
-  await pick('static', '.site-hosting-mode', 'Build on each visit (SSR)');
+  await openBuild('static');
+  await pickIn('.site-hosting-mode', 'Build on each visit (SSR)');
   result.adapterDialog = await until('(() => { const d = document.querySelector(".page-rendering-adapter"); return d && d.querySelector(".harness-diff") ? { title: d.querySelector(".page-settings-title").textContent, install: d.querySelector(".page-rendering-package").textContent } : undefined; })()');
   await cancel('.page-rendering-adapter');
-  // A plain add-on option: a real control whose change opens a review.
-  await js('(() => { const input = document.querySelector("[data-panel=server] [data-option=changefreq] input"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "daily"); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
-  result.optionReview = await until('(() => { const d = document.querySelector("[data-integration-review]"); return d && d.querySelector(".source-lines-added") ? d.querySelector(".source-lines-added").textContent : undefined; })()');
-  await cancel('.site-review-dialog');
-  // The add-on's {} action: astro.config opened at the block's lines, first through last, so the window bands all of them.
-  await js('(() => { document.querySelector("[data-panel=server] .site-addon-head button").click(); return true; })()');
-  result.calls = await js('window.siteHostingCalls.slice()');
-  result.borders = await js('[...document.querySelectorAll("[data-fact=integrations] *, [data-fact=output] *, [data-fact=adapter] *")].filter((e) => !e.closest("button, input, .dd-trigger")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
   console.log('RESULT ' + JSON.stringify(result));
   win.destroy();
   server.close();
@@ -161,10 +192,10 @@ app.whenReady().then(async () => { try {
     return;
   }
   const input = await inputs();
-  const directory = repoPath('node_modules/.stacki-test/site-hosting');
+  const directory = repoPath('node_modules/.stacki-test/config-hosting');
   fs.mkdirSync(directory, { recursive: true });
   esbuild.buildSync({
-    entryPoints: [repoPath('test/helpers/siteHostingHarness.tsx')],
+    entryPoints: [repoPath('test/helpers/configHostingHarness.tsx')],
     outfile: path.join(directory, 'host.js'),
     bundle: true,
     format: 'iife',
@@ -204,14 +235,20 @@ app.whenReady().then(async () => { try {
       check('the harness drew', false, `${seen.error}\n${seen.logs.join('\n').slice(0, 2000)}`);
     } else {
       const rows = seen.rows ?? {};
+      const look = seen.look ?? {};
+      check(
+        'hosting mode, adapter and add-ons lead "Build and output"',
+        JSON.stringify(rows.order) === JSON.stringify(['output', 'adapter', 'integrations']),
+        JSON.stringify(rows),
+      );
       check('the mode reads in Page settings’ words', rows.mode === 'Build on each visit (SSR)', JSON.stringify(rows));
       check('the adapter shows its brand mark', rows.adapter === 'Vercel' && rows.logo === 'vercel', JSON.stringify(rows));
       check('no native select anywhere', rows.selects === 0, JSON.stringify(rows));
-      check('a look-only role gets disabled dropdowns, with the reason as a tip', rows.lookDisabled && rows.lookTip, JSON.stringify(rows));
-      check('the add-on is read from astro.config', rows.addon === '@astrojs/sitemap', JSON.stringify(rows));
+      check('a look-only role gets disabled dropdowns, with the reason as a tip', look.disabled && look.tip, JSON.stringify(look));
       check('code options are syntax highlighted and marked "Set in code"', rows.filterTokens > 0 && rows.filterMark, JSON.stringify(rows));
-      check('a plain option is a real control holding its value', rows.changefreq === 'weekly', JSON.stringify(rows));
-      check('a look-only role cannot change add-on options', rows.lookInputs, JSON.stringify(rows));
+      check('a plain option is a real control holding its value', rows.mdxValue === 'shiki', JSON.stringify(rows));
+      check('the sitemap’s options are Sitemap’s: read-only here, with "Open Sitemap"', rows.changefreqDisabled && rows.openSitemap, JSON.stringify(rows));
+      check('a look-only role cannot change add-on options', look.inputs, JSON.stringify(look));
       const options = seen.options ?? [];
       check(
         'the adapter list: None, then the host’s adapter (marked), each with its mark',
@@ -237,7 +274,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'a changed option opens its review with the new literal',
-        typeof seen.optionReview === 'string' && seen.optionReview.includes("'daily'"),
+        typeof seen.optionReview === 'string' && seen.optionReview.includes("'prism'"),
         JSON.stringify(seen.optionReview),
       );
       const calls = seen.calls ?? [];
@@ -250,7 +287,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'the option edit names its add-on and key',
-        calls.some((call) => call.startsWith('planIntegration:') && call.includes('"changefreq"')),
+        calls.some((call) => call.startsWith('planIntegration:') && call.includes('"syntaxHighlight"')),
         JSON.stringify(calls),
       );
       check(
@@ -258,6 +295,7 @@ app.whenReady().then(async () => { try {
         calls.filter((call) => call.startsWith('apply') || call.startsWith('addAdapter')).length === 1,
         JSON.stringify(calls),
       );
+      check('"Open Sitemap" opens the Sitemap panel', calls.includes('view:sitemap'), JSON.stringify(calls));
       check('the hosting and add-on rows draw no borders', (seen.borders ?? ['?']).length === 0, JSON.stringify(seen.borders));
     }
   }

@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Todas as opções de configuração',
+  'config.addressPreview': 'O endereço de uma página:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'A versão instalada neste projeto. As opções que ela ainda não tem aparecem, mas não podem ser ativadas.',
   'config.cancel': 'Cancelar',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'As variáveis que o seu site espera. Os valores ficam nos arquivos .env e na sua hospedagem, nunca no astro.config.',
   'config.group.experimental': 'Experimental', // same
   'config.group.experimentalHelp': 'Recursos iniciais do Astro. Podem mudar ou sumir em uma versão futura, então teste com cuidado.',
-  'config.group.i18n': 'Idiomas',
-  'config.group.i18nHelp': 'Como os endereços carregam os idiomas do seu site. Aqui as páginas não são criadas nem traduzidas.',
   'config.group.images': 'Imagens',
   'config.group.imagesHelp': 'Como o Astro redimensiona e estiliza as imagens por padrão.',
   'config.group.markdown': 'Markdown e MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'Abrir como código',
   'config.openPackages': 'Gerenciar em Pacotes',
   'config.openRedirects': 'Abrir Redirecionamentos',
+  'config.openSitemap': 'Abrir Sitemap',
   'config.other': 'Outro valor…',
   'config.otherPlaceholder': 'Digite um valor',
   'config.rawHelp': 'Opção {key} do Astro, do tipo {type}.',
   'config.readOnly.packages': 'Adicionado e removido em Pacotes.',
   'config.readOnly.project': 'O Stacki abre o projeto a partir da própria pasta, então isto é mostrado, não alterado.',
-  'config.readOnly.publishing': 'Definido pela forma como o site é publicado.',
   'config.readOnly.redirects': 'Editado em Configurações > Redirecionamentos.',
   'config.readOnly.secrets': 'Mostrado só pelo nome. Valores e tipos ficam no código e nos arquivos .env.',
+  'config.readOnly.sitemap': 'As opções do sitemap são alteradas em Configurações > Sitemap.',
   'config.reset': 'Usar o padrão do Astro',
   'config.retry': 'Tentar de novo',
   'config.review.save': 'Salvar',

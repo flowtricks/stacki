@@ -9,7 +9,7 @@ import { assert } from '../../shared/core/assert';
 import type { TextFilePort } from '../project/changeSteps/textSteps';
 import { ConfigOptionsService } from '../project/configOptions/configOptionsService';
 import type { MainHost } from './mainHost';
-import { desktopTextPort } from './siteSettingsHandlers';
+import { desktopTextPort } from './desktopTextPort';
 import type { DocumentActors } from '../documents/documentActors';
 
 type Host = Pick<MainHost, 'ipcMain' | 'assertInProject' | 'noteAppWrite'> & { readonly documents: Pick<DocumentActors, 'writeText' | 'create'> };

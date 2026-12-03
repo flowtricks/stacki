@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': '所有設定選項',
+  'config.addressPreview': '頁面的地址：',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': '此專案中安裝的版本。它尚未支援的選項會顯示出來，但無法開啟。',
   'config.cancel': '取消',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': '你的網站所需的變數。它們的值保存在 .env 檔案和你的主機上，絕不寫入 astro.config。',
   'config.group.experimental': '實驗性功能',
   'config.group.experimentalHelp': 'Astro 的早期功能。它們可能在後續版本中變動或移除，請謹慎嘗試。',
-  'config.group.i18n': '語言',
-  'config.group.i18nHelp': '網址如何體現網站的語言。這裡不會建立或翻譯頁面。',
   'config.group.images': '圖片',
   'config.group.imagesHelp': 'Astro 預設如何調整圖片尺寸並設定樣式。',
   'config.group.markdown': 'Markdown 和 MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': '以程式碼開啟',
   'config.openPackages': '在「套件」中管理',
   'config.openRedirects': '開啟重新導向',
+  'config.openSitemap': '開啟網站地圖',
   'config.other': '其他值…',
   'config.otherPlaceholder': '輸入一個值',
   'config.rawHelp': 'Astro 選項 {key}，類型為 {type}。',
   'config.readOnly.packages': '在「套件」中新增和移除。',
   'config.readOnly.project': 'Stacki 從專案自己的資料夾開啟專案，因此這裡只顯示，不變更。',
-  'config.readOnly.publishing': '由網站的發布方式決定。',
   'config.readOnly.redirects': '在「設定」>「重新導向」中編輯。',
   'config.readOnly.secrets': '只顯示名稱。值和類型保留在程式碼和 .env 檔案中。',
+  'config.readOnly.sitemap': '網站地圖的選項在「設定」>「網站地圖」中變更。',
   'config.reset': '使用 Astro 的預設值',
   'config.retry': '重試',
   'config.review.save': '儲存',

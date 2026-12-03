@@ -3,6 +3,7 @@
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import { parseSeoChanged, parseSeoResult, parseSeoSourceText, parseSeoState } from '../../shared/properties/seo/seoContract';
 import type { SeoHost, SeoUndo } from '../lib/seoHost';
+import { requestConfigGroup } from '../lib/configFocus';
 import { requestSettingsSection } from '../lib/settingsSections';
 import { onWindowReturn } from '../lib/windowReturn';
 import { parseGeneratedReply } from '../../shared/properties/seo/seoGenerated';
@@ -58,7 +59,7 @@ export function desktopSeoHost(options: {
     openFile: options.openFile,
     openCode: options.openCode,
     openSitemapSettings: () => requestSettingsSection('sitemap'),
-    openSiteSettings: () => requestSettingsSection('site'),
+    openWebAddress: () => requestConfigGroup('site'),
     // Files edited in the app, and outside it once its window is focused again.
     watch: watchProject,
   };

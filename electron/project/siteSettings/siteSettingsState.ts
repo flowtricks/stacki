@@ -1,7 +1,7 @@
-// What the Site settings screen shows, read from the project's astro.config as text in one pass: each setting
-// the screen offers (plain, code, or not set), the read-only facts beside them (hosting mode, adapter, add-ons,
-// environment variable names, how many redirects), the installed Astro, and whether this screen may write.
-// Nothing is run and nothing is written.
+// The site settings shared by Config's reader (electron/project/configOptions/configOptionsState.ts), read from the
+// project's astro.config as text: the config itself and its revision, the sixteen settings with their own value
+// rules (plain, code, or not set), the hosting mode and adapter, the add-ons, the environment variable names, the
+// installed Astro, and whether writing is offered. Nothing is run and nothing is written.
 import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import ts from 'typescript';
@@ -12,16 +12,15 @@ import {
   parseFieldValue,
   SITE_FIELD_IDS,
   SITE_FIELDS,
+  type EnvNames,
   type ReadOnlySetting,
   type SiteBlock,
   type SiteFieldView,
   type SiteIntegration,
-  type SiteSettingsState,
 } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { SITE_SETTINGS_LIMITS } from '../../../shared/properties/siteSettings/siteSettingsLimits';
 import { effectiveProperty, hasSpread, integrationCalls, propertyName, readConfigTree, type ConfigTree, type Literal } from '../astroConfig/configAst';
 import { innermost, settingAt } from '../astroConfig/configPaths';
-import { readConfigRedirects } from '../astroConfig/configRedirects';
 import { installedAstro } from '../fonts/fontScan';
 import { readProjectFile } from '../seo/seoFiles';
 
@@ -63,7 +62,7 @@ export function fieldViews(tree: ConfigTree | undefined): readonly SiteFieldView
   });
 }
 
-function readOnlyText(tree: ConfigTree | undefined, key: string): ReadOnlySetting {
+export function readOnlyText(tree: ConfigTree | undefined, key: string): ReadOnlySetting {
   const setting = settingAt(tree, [key]);
   if (setting.kind !== 'value') {
     return { kind: setting.kind };
@@ -105,7 +104,7 @@ export function integrationsOf(tree: ConfigTree | undefined): { readonly integra
   return { integrations, byCode };
 }
 
-export function envNamesOf(tree: ConfigTree | undefined): SiteSettingsState['envNames'] {
+export function envNamesOf(tree: ConfigTree | undefined): EnvNames {
   const options = tree?.options;
   if (tree === undefined || options === undefined) {
     return { kind: 'code' };
@@ -134,22 +133,6 @@ export function envNamesOf(tree: ConfigTree | undefined): SiteSettingsState['env
   return { kind: 'names', names: names.slice(0, SITE_SETTINGS_LIMITS.envNamesMax) };
 }
 
-function redirectsCountOf(tree: ConfigTree | undefined): number | undefined {
-  const redirects = readConfigRedirects(tree);
-  switch (redirects.kind) {
-    case 'unset':
-      return undefined;
-    case 'code':
-      return -1;
-    case 'object':
-      return redirects.entries.length === 0 ? undefined : redirects.entries.length;
-    default: {
-      const exhaustive: never = redirects;
-      return exhaustive;
-    }
-  }
-}
-
 /** Why this screen may not write, whatever the person's role; undefined when it may. */
 export function blockOf(config: SiteConfig): SiteBlock | undefined {
   if (config.configFile === undefined) {
@@ -172,25 +155,4 @@ export function siteRevision(config: Pick<SiteConfig, 'configFile' | 'configText
   const hash = createHash('sha256');
   hash.update(`${config.configFile ?? ''}\0${config.astroVersion ?? ''}\0${config.configText ?? ''}`);
   return toDigest(hash.digest('hex'));
-}
-
-export function describeSite(config: SiteConfig): SiteSettingsState {
-  const integrations = integrationsOf(config.tree);
-  const state: SiteSettingsState = {
-    revision: siteRevision(config),
-    configFile: config.configFile,
-    block: blockOf(config),
-    astroVersion: config.astroVersion,
-    // Without a config every setting is Astro's own default.
-    fields: config.configFile === undefined ? SITE_FIELD_IDS.map((field) => ({ field, state: 'unset' })) : fieldViews(config.tree),
-    output: readOnlyText(config.tree, 'output'),
-    adapter: adapterOf(config.tree),
-    integrations: integrations.integrations,
-    integrationsByCode: integrations.byCode,
-    envNames: envNamesOf(config.tree),
-    redirectsCount: redirectsCountOf(config.tree),
-  };
-  assert(state.fields.length === SITE_FIELD_IDS.length, 'Every setting is described');
-  assert(state.block !== undefined || state.configFile !== undefined, 'A screen that may write has a config to write');
-  return state;
 }

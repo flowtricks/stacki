@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Tüm yapılandırma seçenekleri',
+  'config.addressPreview': 'Bir sayfanın adresi:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Bu projede kurulu olan sürüm. Henüz sahip olmadığı seçenekler gösterilir, ama açılamaz.',
   'config.cancel': 'İptal',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Sitenizin beklediği değişkenler. Değerleri .env dosyalarında ve barındırıcınızda kalır, asla astro.config içinde değil.',
   'config.group.experimental': 'Deneysel',
   'config.group.experimentalHelp': 'Astro’nun erken özellikleri. Sonraki bir sürümde değişebilir veya kalkabilir, bu yüzden dikkatle deneyin.',
-  'config.group.i18n': 'Diller',
-  'config.group.i18nHelp': 'Adreslerin sitenizin dillerini nasıl taşıdığı. Sayfalar burada oluşturulmaz veya çevrilmez.',
   'config.group.images': 'Görseller',
   'config.group.imagesHelp': 'Astro’nun görselleri varsayılan olarak nasıl yeniden boyutlandırıp biçimlendirdiği.',
   'config.group.markdown': 'Markdown ve MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'Kod olarak aç',
   'config.openPackages': 'Paketler’de yönet',
   'config.openRedirects': 'Yönlendirmeleri aç',
+  'config.openSitemap': 'Site haritasını aç',
   'config.other': 'Başka bir değer…',
   'config.otherPlaceholder': 'Bir değer yazın',
   'config.rawHelp': '{type} türünde Astro seçeneği {key}.',
   'config.readOnly.packages': 'Paketler’de eklenir ve kaldırılır.',
   'config.readOnly.project': 'Stacki projeyi kendi klasöründen açar, bu yüzden bu gösterilir, değiştirilmez.',
-  'config.readOnly.publishing': 'Sitenin nasıl yayımlandığına göre ayarlanır.',
   'config.readOnly.redirects': 'Ayarlar > Yönlendirmeler içinde düzenlenir.',
   'config.readOnly.secrets': 'Yalnızca adıyla gösterilir. Değerler ve türler kodda ve .env dosyalarında kalır.',
+  'config.readOnly.sitemap': 'Site haritasının seçenekleri Ayarlar > Site haritası içinde değiştirilir.',
   'config.reset': 'Astro’nun varsayılanını kullan',
   'config.retry': 'Tekrar dene',
   'config.review.save': 'Kaydet',

@@ -3,7 +3,7 @@
 // writes that value in place of the expression; nothing is written until then.
 
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import type { Attr } from '../../../shared/page/pageNode';
 import type { BoundValueChoice } from './boundValueModel';
 

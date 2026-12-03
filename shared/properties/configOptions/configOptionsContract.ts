@@ -8,7 +8,7 @@ import { digest, list, record } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import { SITE_ERROR_CODES, type SiteBlock, type SiteIntegration, type SiteSettingsState } from '../siteSettings/siteSettingsContract';
+import { SITE_ERROR_CODES, type EnvNames, type ReadOnlySetting, type SiteBlock, type SiteImpact, type SiteIntegration } from '../siteSettings/siteSettingsContract';
 import { parseConfigOptionId, parseOptionValue } from './configCatalog';
 import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 import type { ConfigLiteral } from './optionTypes';
@@ -45,10 +45,16 @@ export interface ConfigOptionsState {
   /** One view per option of the catalog that the config sets, or that is set in code; absent ones are unset. */
   readonly options: readonly OptionView[];
   readonly integrations: readonly SiteIntegration[];
+  /** `integrations` is built by code: the list may not be all of them. */
+  readonly integrationsByCode: boolean;
+  /** The hosting mode (`output`), changed by its own row after a review (siteHosting.ts), never by a draft. */
+  readonly output: ReadOnlySetting;
+  /** The adapter's package, changed like the hosting mode. */
+  readonly adapter: ReadOnlySetting;
   /** `vite.plugins`, by the name of each call; never edited here. */
   readonly plugins: PluginList;
   /** Names in `env.schema`; read-only. */
-  readonly envNames: SiteSettingsState['envNames'];
+  readonly envNames: EnvNames;
 }
 
 export const CONFIG_ERROR_CODES = [...SITE_ERROR_CODES, 'read-only', 'newer-astro'] as const;
@@ -73,6 +79,8 @@ export interface ConfigChangeRequest {
 
 export interface ConfigPlan {
   readonly changes: readonly ChangePreview[];
+  /** For a change to how addresses are made (web address, base path, ending slash, page files): what it affects. */
+  readonly impact: SiteImpact;
 }
 
 export interface ConfigChanged {

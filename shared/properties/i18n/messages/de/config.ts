@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Alle Config-Optionen',
+  'config.addressPreview': 'Adresse einer Seite:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp':
     'Die in diesem Projekt installierte Version. Optionen, die sie noch nicht kennt, werden angezeigt, lassen sich aber nicht aktivieren.',
@@ -42,8 +42,6 @@ export const messages = {
   'config.group.experimental': 'Experimentell',
   'config.group.experimentalHelp':
     'Frühe Astro-Funktionen. Sie können sich in einer späteren Version ändern oder wegfallen, probiere sie also mit Vorsicht aus.',
-  'config.group.i18n': 'Sprachen',
-  'config.group.i18nHelp': 'Wie Adressen die Sprachen deiner Site tragen. Seiten werden hier weder erstellt noch übersetzt.',
   'config.group.images': 'Bilder',
   'config.group.imagesHelp': 'Wie Astro Bilder standardmäßig skaliert und gestaltet.',
   'config.group.markdown': 'Markdown und MDX',
@@ -78,14 +76,15 @@ export const messages = {
   'config.openCode': 'Als Code öffnen',
   'config.openPackages': 'In „Pakete“ verwalten',
   'config.openRedirects': 'Weiterleitungen öffnen',
+  'config.openSitemap': 'Sitemap öffnen',
   'config.other': 'Anderer Wert …',
   'config.otherPlaceholder': 'Wert eingeben',
   'config.rawHelp': 'Astro-Option {key} vom Typ {type}.',
   'config.readOnly.packages': 'In „Pakete“ hinzugefügt und entfernt.',
   'config.readOnly.project': 'Stacki öffnet das Projekt aus seinem eigenen Ordner, daher wird das hier angezeigt, nicht geändert.',
-  'config.readOnly.publishing': 'Wird dadurch festgelegt, wie die Site veröffentlicht wird.',
   'config.readOnly.redirects': 'Bearbeitet unter Einstellungen > Weiterleitungen.',
   'config.readOnly.secrets': 'Nur mit Namen angezeigt. Werte und Typen bleiben im Code und in .env-Dateien.',
+  'config.readOnly.sitemap': 'Die Optionen der Sitemap werden unter Einstellungen > Sitemap geändert.',
   'config.reset': 'Standard von Astro verwenden',
   'config.retry': 'Erneut versuchen',
   'config.review.save': 'Speichern',

@@ -7046,35 +7046,6 @@ export const openQuote2 = {
   ),
 };
 
-// The Site settings screen's Hosting group icon (src/features/siteSettings/siteIcons.ts).
-
-export const cloud = {
-  name: 'cloud',
-  // Figma variant 5606:55146.
-  compact: (
-    <>
-      <path
-        d="M18 10.75C18 10.8344 17.9983 10.9184 17.9948 11.002C18.038 11.0007 18.0814 11 18.125 11C20.4032 11 22.25 12.8468 22.25 15.125C22.25 17.4032 20.4032 19.25 18.125 19.25H7C4.10051 19.25 1.75 16.8995 1.75 14C1.75 11.3287 3.74507 9.12339 6.32647 8.7928C7.13793 6.44009 9.3716 4.75 12 4.75C15.3137 4.75 18 7.43629 18 10.75Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-  // Figma variant 5606:55176.
-  standard: (
-    <>
-      <path
-        d="M7 19.5C3.96243 19.5 1.5 17.0376 1.5 14C1.5 11.3187 3.4187 9.08552 5.95801 8.59857C6.91321 6.19737 9.25838 4.5 12 4.5C15.4303 4.5 18.24 7.15724 18.483 10.5256C20.7411 10.7666 22.5 12.6779 22.5 15C22.5 17.4853 20.4853 19.5 18 19.5H7Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </>
-  ),
-};
-
 export const brain = {
   name: 'brain',
   // "brain-1, ai, thinking, database, ki" (set 6135:49421): what AI models learn from, for the robots.txt AI training group.

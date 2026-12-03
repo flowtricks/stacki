@@ -21,12 +21,16 @@
   gap: 6px;
   min-width: 0;
 }
+/* One line: a long package name is cut with "…" (its full name is the block's tip) rather than wrapping beside the
+   block's actions. */
 .site-addon-name {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   font-family: var(--mono);
   font-size: 11px;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   unicode-bidi: plaintext;
 }
 .site-addon-option {

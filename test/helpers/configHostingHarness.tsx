@@ -1,17 +1,17 @@
-// The Site settings screen with its Hosting and Add-ons rows, small enough for a test page: the real screen and the
-// real "Add a server adapter" dialog over stand-in hosts that record every call. The test that bundles it
-// (test/renderer/siteSettings/siteHostingChromium.test.js) reads copies of a fixture site with the real services in
-// Node and hands the states, plans and add-on views in as `window.siteHostingInput`; this page parses each with the
-// screens' own parsers and draws one panel per state.
+// The Config screen with its Hosting and Add-ons rows (the old Site screen's), small enough for a test page: the real
+// screen and the real "Add a server adapter" dialog over stand-in hosts that record every call. The test that bundles
+// it (test/renderer/configOptions/configHostingChromium.test.js) reads copies of a fixture site with the real services
+// in Node and hands the states, plans and add-on views in as `window.siteHostingInput`; this page parses each with the
+// screen's own parsers and draws one panel per state.
 import { createRoot } from 'react-dom/client';
 import { AdapterDialog } from '../../src/features/pages/rendering/AdapterDialog';
-import SiteSettingsScreen from '../../src/features/siteSettings/SiteSettingsScreen';
+import ConfigOptionsScreen from '../../src/features/configOptions/ConfigOptionsScreen';
 import type { SiteHostingHost } from '../../src/lib/siteHostingHost';
 import type { SiteIntegrationsHost } from '../../src/lib/siteIntegrationsHost';
-import type { SiteSettingsHost } from '../../src/lib/siteSettingsHost';
+import type { ConfigOptionsHost } from '../../src/lib/configOptionsHost';
 import { parseHostingPlan, type HostingChange } from '../../shared/properties/siteHosting';
 import { parseIntegrationPlan, parseIntegrationsView } from '../../shared/properties/siteIntegrations';
-import { parseSiteSettingsState } from '../../shared/properties/siteSettings/siteSettingsReplies';
+import { parseConfigOptionsState } from '../../shared/properties/configOptions/configOptionsReplies';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
 
 const input: unknown = Reflect.get(window, 'siteHostingInput');
@@ -91,9 +91,9 @@ function integrationsHost(): SiteIntegrationsHost {
   };
 }
 
-function siteHost(state: unknown, options: { readonly look: boolean }): SiteSettingsHost {
+function configHost(state: unknown, options: { readonly look: boolean }): ConfigOptionsHost {
   const { look } = options;
-  const parsed = parseSiteSettingsState(state);
+  const parsed = parseConfigOptionsState(state);
   return {
     project: `hosting-${Math.random()}`,
     access: look ? { kind: 'look', missing: 'code' } : { kind: 'change' },
@@ -116,7 +116,7 @@ function siteHost(state: unknown, options: { readonly look: boolean }): SiteSett
 // never settle.
 const panelHosts = panelList.map((entry) => {
   const panel = new Map(Object.entries(typeof entry === 'object' && entry !== null ? entry : {}));
-  return { name: String(panel.get('name')), host: siteHost(panel.get('state'), { look: panel.get('look') === true }) };
+  return { name: String(panel.get('name')), host: configHost(panel.get('state'), { look: panel.get('look') === true }) };
 });
 
 function Panels() {
@@ -124,7 +124,7 @@ function Panels() {
     <div style={{ display: 'flex', gap: 24, padding: 16, alignItems: 'flex-start' }}>
       {panelHosts.map(({ name, host }) => (
         <div key={name} data-panel={name} style={{ width: 380, padding: 12, background: 'var(--bg-panel, #1b1b1b)', borderRadius: 8 }}>
-          <SiteSettingsScreen host={host} notify={() => undefined} />
+          <ConfigOptionsScreen host={host} notify={() => undefined} />
         </div>
       ))}
       <ConfirmHost />

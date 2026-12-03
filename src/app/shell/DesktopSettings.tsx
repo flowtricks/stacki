@@ -9,7 +9,7 @@ import { can } from '../../../shared/properties/projectRoles';
 import { DesktopSearchFiles } from './DesktopSearchFiles';
 import type { SitemapPagesLink } from '../../features/sitemap/SitemapEditor';
 import { DesktopFonts } from './DesktopFonts';
-import { DesktopSiteSettings } from './DesktopSiteSettings';
+import { DesktopRedirects } from './DesktopRedirects';
 import { DesktopPackages } from './DesktopPackages';
 import { DesktopConfigOptions } from './DesktopConfigOptions';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
@@ -38,13 +38,13 @@ export default function DesktopSettings({
 }: {
   /** The project's pages as the Pages panel lists them, and how to show one there (the sitemap's rows). */
   readonly pages: SitemapPagesLink;
-  /** Opens a project file in the code window (the Site and Redirects screens' "Open as code", the MCP header's file). */
+  /** Opens a project file in the code window (the Config and Redirects screens' "Open as code", the MCP header's file). */
   readonly openFile?: ((file: string, at?: CodeReveal) => void) | undefined;
   /** Changes when the project's preview starts, stops or restarts, so the robots.txt and sitemap views ask it again. */
   readonly previewKey: string;
   /** Opens a project file (project-relative) in the Files panel. */
   readonly onOpenFile: (file: string) => void;
-  /** The app's undo, which the robots.txt, sitemap, font, site setting, redirect and package changes join. */
+  /** The app's undo, which the robots.txt, sitemap, font, config, redirect and package changes join. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
   readonly showToast: (message: string, kind?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -76,7 +76,6 @@ export default function DesktopSettings({
           robots: shortcutOf('robots'),
           sitemap: shortcutOf('sitemap'),
           fonts: shortcutOf('fonts'),
-          site: shortcutOf('site'),
           redirects: shortcutOf('redirects'),
           packages: shortcutOf('packages'),
           config: shortcutOf('config'),
@@ -105,16 +104,13 @@ export default function DesktopSettings({
             onOpenFile={canRailTab(role, 'files') ? onOpenFile : undefined}
           />
         )}
-        renderSite={(view) => (
-          <DesktopSiteSettings
-            key={view}
-            view={view}
+        renderRedirects={() => (
+          <DesktopRedirects
             projectPath={projectPath}
             code={can(role, 'code:edit')}
             record={(step) => pushCommand({ label: step.label, undo: step.undo, redo: step.redo })}
             notify={(message) => showToast(message, 'success')}
             openFile={can(role, 'code:edit') ? openFile : undefined}
-            config={can(role, 'panel:config')}
           />
         )}
         renderPackages={() => (

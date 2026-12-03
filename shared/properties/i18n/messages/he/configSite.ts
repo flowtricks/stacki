@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'החבילה שמריצה את האתר שלכם אצל המארח. היא מוגדרת כשאתם מפרסמים.',
   'configSite.buildAssets': 'שם תיקיית הנכסים',
   'configSite.buildAssetsHelp': 'התיקייה שאליה הולכים סגנונות וסקריפטים שנבנו, כמו _astro. שנו אותה רק אם המארח שלכם דורש שם אחר.',
   'configSite.buildConcurrency': 'דפים שנבנים בו-זמנית',
@@ -18,7 +17,6 @@ export const messages = {
   'configSite.integrationsHelp': 'תוספות שמרחיבות את Astro, כמו מפת האתר או React.',
   'configSite.outDir': 'תיקיית בנייה',
   'configSite.outDirHelp': 'איפה האתר שנבנה נשמר, כמו ./dist. זה מה שמתפרסם.',
-  'configSite.outputHelp': 'האם דפים נבנים מראש או נוצרים כשמבקרים בהם. נקבע לפי האופן שבו האתר מפורסם.',
   'configSite.prerenderConflict': 'כששני דפים חולקים כתובת',
   'configSite.prerenderConflict.error': 'עצירת הבנייה',
   'configSite.prerenderConflict.ignore': 'התעלמות',

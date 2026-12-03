@@ -12,7 +12,7 @@ import { ResetMenu } from '../../ui/ResetLabel';
 import { valueFromParts } from '../../editor/bindings';
 import { BindHandle, FieldDataPicker } from './propBindings';
 import { acceptsOfField } from './dataPickerAccepts';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { CODE_BRACE_BOX_CLASS, CodeBraceButton } from '../../ui/CodeBraceButton';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
 import { SpreadMark } from './spread/SpreadMark';

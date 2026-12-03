@@ -10,7 +10,7 @@ import { assert } from '../../shared/core/assert';
 import type { DocumentActors } from '../documents/documentActors';
 import { projectTraceFiles, SettingTraceService } from '../project/settingTrace/settingTraceService';
 import type { MainHost } from './mainHost';
-import { desktopTextPort } from './siteSettingsHandlers';
+import { desktopTextPort } from './desktopTextPort';
 
 type Host = Pick<MainHost, 'ipcMain' | 'assertInProject' | 'noteAppWrite'> & { readonly documents: Pick<DocumentActors, 'writeText' | 'create'> };
 

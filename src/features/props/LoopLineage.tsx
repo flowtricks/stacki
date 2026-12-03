@@ -17,7 +17,7 @@ import { titled } from './loopCatalog';
 import { conditionSummary, sortSummary, sourceKey } from './loopSettingsModel';
 import { useLocale, useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 
 export interface LoopTrace {
   readonly steps: readonly TraceStep[];

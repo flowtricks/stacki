@@ -5,7 +5,7 @@ import { boolean, digest, list, optional, record, text } from '../../core/bounda
 import { projectFile } from '../fonts/fontsContract';
 import { parseChangePreview } from '../siteSettings/changePreview';
 import { SITE_BLOCKS } from '../siteSettings/siteSettingsContract';
-import { parseSiteSource } from '../siteSettings/siteSettingsReplies';
+import { parseEnvNames, parseImpact, parseReadOnly, parseSiteSource } from '../siteSettings/siteSettingsReplies';
 import { CONFIG_OPTIONS, parseConfigOptionId, parseOptionValue } from './configCatalog';
 import {
   CONFIG_ERROR_CODES,
@@ -87,12 +87,6 @@ function parsePlugins(input: unknown): PluginList {
   }
 }
 
-function parseEnvNames(input: unknown): ConfigOptionsState['envNames'] {
-  const value = record(input);
-  const kind = oneOf(['none', 'code', 'names'] as const, value['kind']);
-  return kind === 'names' ? { kind, names: bounded(value['names'], CONFIG_OPTIONS_LIMITS.envNamesMax, shortText) } : { kind };
-}
-
 export function parseConfigOptionsState(input: unknown): ConfigOptionsState {
   const value = record(input);
   const options = bounded(value['options'], CONFIG_OPTIONS.length, parseView);
@@ -109,6 +103,9 @@ export function parseConfigOptionsState(input: unknown): ConfigOptionsState {
       const entry = record(item);
       return { name: shortText(entry['name']), direct: boolean(entry['direct']) };
     }),
+    integrationsByCode: boolean(value['integrationsByCode']),
+    output: parseReadOnly(value['output']),
+    adapter: parseReadOnly(value['adapter']),
     plugins: parsePlugins(value['plugins']),
     envNames: parseEnvNames(value['envNames']),
   };
@@ -116,7 +113,7 @@ export function parseConfigOptionsState(input: unknown): ConfigOptionsState {
 
 export function parseConfigPlan(input: unknown): ConfigPlan {
   const value = record(input);
-  return { changes: bounded(value['changes'], 1, (item) => parseChangePreview(item, projectFile)) };
+  return { changes: bounded(value['changes'], 1, (item) => parseChangePreview(item, projectFile)), impact: parseImpact(value['impact']) };
 }
 
 export function parseConfigChanged(input: unknown): ConfigChanged {

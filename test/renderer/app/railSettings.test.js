@@ -178,7 +178,6 @@ const CHORDS = {
   robots: '⌥T',
   sitemap: '⌥X',
   fonts: '⌥Y',
-  site: '⌥W',
   redirects: '⌥L',
   packages: '⌥H',
   config: '⌥J',

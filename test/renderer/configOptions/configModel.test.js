@@ -1,7 +1,9 @@
 // Goal: the Config screen's pure model holds what the screen promises (docs/config-options.md).
-// Sections: every option of the catalog is reachable exactly once, from its own group's dialog, either among the few
-// rows a dialog leads with (never more than SECTION_PRIMARY_ROWS_MAX) or under "More options"; an option the list does
-// not name still lands under "More options"; every section's writable options fit in one request, so Done and "Reset
+// Sections: every option Config is home to is reachable exactly once, from its own group's dialog, either among the
+// few rows a dialog leads with (never more than SECTION_PRIMARY_ROWS_MAX while it folds) or under "More options", which
+// hides at least MORE_OPTIONS_FIELDS_MIN settings or none (they then show inline); an option the list does not name
+// still lands in its section; options another panel owns (fonts, redirects) are no row, but the search finds them and
+// names their panel; every section's writable options fit in one request, so Done and "Reset
 // section" are always one review. Summaries: a section the config leaves alone reads "Default"; a set option reads in
 // words (switches on/off, choices by label, lists by count or first item, code as "set in code"), at most two phrases
 // and "+N more". Draft: an edit is held until Done, an edit back to what the config says leaves the draft, a reset
@@ -31,6 +33,7 @@ esbuild.buildSync({
       "export { CONFIG_OPTIONS_LIMITS } from './shared/properties/configOptions/configOptionsLimits';",
       "export { settingsQueryOf, SETTINGS_QUERY_CHARS_MAX } from './src/ui/settingsList/settingsQuery';",
       "export { CONFIG_GROUPS } from './shared/properties/configOptions/configGroups';",
+      "export { isConfigHomed } from './shared/properties/settingHomes';",
       "export { createTranslator } from './shared/core/i18n/catalog';",
       "export { messages } from './shared/properties/i18n/messages/en/index';",
     ].join('\n'),
@@ -69,6 +72,9 @@ const STATE = {
   ],
   plugins: { kind: 'none' },
   integrations: [],
+  integrationsByCode: false,
+  output: { kind: 'unset' },
+  adapter: { kind: 'unset' },
   envNames: { kind: 'none' },
 };
 const rows = model.allRowsById(STATE);
@@ -80,9 +86,12 @@ test('every option is reachable exactly once, from its own section', () => {
   const reached = model.CONFIG_SECTIONS.flatMap((section) =>
     [...section.primary, ...section.more].flatMap((cluster) => cluster.options.map((id) => [section.group, id])),
   );
-  assert.equal(reached.length, model.CONFIG_OPTIONS.length, 'one place per option');
-  assert.equal(new Set(reached.map(([, id]) => id)).size, model.CONFIG_OPTIONS.length, 'no option twice');
-  for (const option of model.CONFIG_OPTIONS) {
+  const homed = model.CONFIG_OPTIONS.filter((option) => model.isConfigHomed(option.id));
+  assert.ok(homed.length < model.CONFIG_OPTIONS.length, 'some options are another panel’s');
+  assert.equal(reached.length, homed.length, 'one place per option Config is home to');
+  assert.equal(new Set(reached.map(([, id]) => id)).size, homed.length, 'no option twice');
+  assert.ok(!reached.some(([, id]) => id === 'fonts' || id === 'redirects'), 'fonts and redirects are not rows here');
+  for (const option of homed) {
     const [group] = reached.find(([, id]) => id === option.id);
     assert.equal(group, option.group, `${option.id} sits in its own group's dialog`);
   }
@@ -93,9 +102,12 @@ test('every option is reachable exactly once, from its own section', () => {
   );
 });
 
-test('a dialog leads with a few rows and folds the rest', () => {
+test('a dialog leads with a few rows and folds the rest, or shows a short rest inline', () => {
   for (const section of model.CONFIG_SECTIONS) {
-    assert.ok(section.primary.length <= model.SECTION_PRIMARY_ROWS_MAX, `${section.group} leads with ${section.primary.length} rows`);
+    if (section.more.length > 0) {
+      assert.ok(section.primary.length <= model.SECTION_PRIMARY_ROWS_MAX, `${section.group} leads with ${section.primary.length} rows`);
+      assert.ok(section.more.flatMap((cluster) => cluster.options).length >= model.MORE_OPTIONS_FIELDS_MIN, `${section.group} folds enough`);
+    }
     for (const cluster of [...section.primary, ...section.more]) {
       assert.ok(cluster.options.length > 0, `${cluster.id} holds an option`);
       assert.equal(cluster.options.length > 1, cluster.label !== undefined, `${cluster.id}: a cluster of several is named, a single option is not`);
@@ -103,20 +115,22 @@ test('a dialog leads with a few rows and folds the rest', () => {
   }
   const images = model.configSection('images');
   assert.deepEqual(
-    images.primary.map((cluster) => cluster.options),
+    images.primary.slice(0, 2).map((cluster) => cluster.options),
     [
       ['image.domains', 'image.remotePatterns'],
       ['image.layout', 'image.responsiveStyles', 'image.objectFit', 'image.objectPosition'],
     ],
     'Images leads with remote images and layout and fit, each one row',
   );
-  assert.deepEqual(model.placeOfOption('images', 'image.dangerouslyProcessSVG').inMore, true, 'SVG handling is under More options');
+  assert.deepEqual(images.more, [], 'three rarer image settings are too few to fold: they show inline');
+  assert.deepEqual(model.placeOfOption('images', 'image.dangerouslyProcessSVG').inMore, false, 'SVG handling is inline');
+  assert.ok(model.configSection('vite').more.length > 0, 'Vite folds its many rarer settings');
   assert.deepEqual(model.placeOfOption('images', 'image.objectFit').cluster.id, 'layoutFit');
   assert.equal(model.placeOfOption('images', 'nowhere'), undefined, 'an unknown option has no place');
-  assert.deepEqual(model.configSection('more').primary, [], 'Other options lists everything at once');
+  const other = model.configSection('more');
   assert.ok(
-    model.configSection('more').more.some((cluster) => cluster.options.includes('session')),
-    'an option the list does not name still lands under More options',
+    [...other.primary, ...other.more].some((cluster) => cluster.options.includes('session')),
+    'an option the list does not name still lands in its section',
   );
 });
 
@@ -130,8 +144,20 @@ test('every section’s writable options fit one request, so Done and Reset sect
 test('a section the config leaves alone reads Default; a set one reads in words', () => {
   assert.deepEqual(summaryOf('server'), { text: 'Default', changed: 0 });
   assert.deepEqual(summaryOf('images'), { text: 'Remote images from 2 sites · Image layout: Constrained · +1 more', changed: 3 });
-  assert.equal(summaryOf('site').text, 'Web address set in code · Compress HTML: Keep spaces between words');
+  assert.equal(summaryOf('site').text, 'Web address set in code');
+  assert.ok(summaryOf('build').text.includes('Compress HTML: Keep spaces between words'), 'how the build writes HTML is Build and output’s');
   assert.equal(summaryOf('vite').text, 'Import shortcuts: 1 entry');
+  // The hosting rows read in their own words, never "set in code", for a value the row shows and changes.
+  const hosting = {
+    ...STATE,
+    options: [],
+    output: { kind: 'value', value: 'server' },
+    adapter: { kind: 'value', value: '@astrojs/node' },
+    integrations: [{ name: '@astrojs/sitemap', direct: true }],
+  };
+  assert.equal(summaryOf('build', hosting).text, 'Hosting mode: Build on each visit (SSR) · Hosting adapter: @astrojs/node · +1 more');
+  const byCode = { ...STATE, options: [{ id: 'adapter', state: 'code', code: 'adapter: pick()' }], adapter: { kind: 'code' } };
+  assert.equal(summaryOf('build', byCode).text, 'Hosting adapter set in code', 'code stays code');
   const one = { ...STATE, options: [{ id: 'image.domains', state: 'value', value: ['a.example'], code: '' }] };
   assert.equal(summaryOf('images', one).text, 'Remote images from 1 site', 'plural by count');
   const flags = {
@@ -143,7 +169,7 @@ test('a section the config leaves alone reads Default; a set one reads in words'
     ],
   };
   assert.equal(summaryOf('markdown', flags).text, 'GitHub-style Markdown off');
-  assert.equal(summaryOf('i18n', flags).text, '3 languages');
+  assert.ok(summaryOf('site', flags).text.includes('3 languages'), 'the site’s languages lead Site and URLs');
   assert.equal(summaryOf('vite', flags).text, 'CSS browser support: safari15 +1');
   const rowsOfCluster = model.configSection('images').primary[1].options.map((id) => rows.get(id));
   assert.equal(model.rowsSummary(translate, rowsOfCluster), 'Image layout: Constrained · Responsive image styles on', 'a cluster previews in words');
@@ -165,7 +191,8 @@ test('a draft holds edits until Done, and drops an edit back to what the config 
   draft = model.draftWith(draft, rows, [{ id: 'base', value: undefined }]);
   assert.equal(draft.size, 0, 'edits back to the config leave nothing to review');
   assert.throws(() => model.draftWith(draft, rows, [{ id: 'nowhere', value: 1 }]), /Assertion failed: draftWith: nowhere is an option of the catalog/);
-  assert.throws(() => model.draftWith(draft, rows, [{ id: 'redirects', value: {} }]), /Assertion failed: draftWith: redirects is an option the screen edits/);
+  assert.throws(() => model.draftWith(draft, rows, [{ id: 'output', value: 'server' }]), /Assertion failed: draftWith: output is an option the screen edits/);
+  assert.throws(() => model.draftWith(draft, rows, [{ id: 'fonts', value: [] }]), /Assertion failed: draftWith: fonts is an option of the catalog/);
   const tooMany = new Map(Array.from({ length: model.CONFIG_OPTIONS_LIMITS.changesMax + 1 }, (_, index) => [`x${index}`, 1]));
   assert.equal(model.draftFits(tooMany), false, 'past the request bound Done refuses with a toast');
   assert.equal(model.draftFits(model.EMPTY_DRAFT), true);
@@ -173,7 +200,9 @@ test('a draft holds edits until Done, and drops an edit back to what the config 
 
 test('Reset section drafts only options set plainly that the screen writes', () => {
   const site = model.sectionRows(rows, model.configSection('site'));
-  assert.deepEqual(model.sectionResets(site), [{ id: 'compressHTML', value: undefined }], 'code stays code');
+  assert.deepEqual(model.sectionResets(site), [], 'code stays code');
+  const build = model.sectionRows(rows, model.configSection('build'));
+  assert.deepEqual(model.sectionResets(build), [{ id: 'compressHTML', value: undefined }]);
   assert.deepEqual(model.sectionResets(model.sectionRows(rows, model.configSection('server'))), [], 'nothing set, nothing to reset');
   const output = { ...STATE, options: [{ id: 'output', state: 'value', value: 'server', code: "output: 'server'" }] };
   assert.deepEqual(
@@ -189,6 +218,16 @@ test('Find a setting: by label, key, group or synonym, bounded and lower-cased, 
   assert.ok(find('compress').includes('compressHTML'), 'by its label');
   assert.ok(find('images').includes('image.dangerouslyProcessSVG'), 'by its section, folded options too');
   assert.deepEqual(find('zzzz'), []);
+  const elsewhere = (query) =>
+    model.findElsewhere(translate, { query: model.settingsQueryOf(query), changedOnly: false }).map((result) => `${result.option.id}>${result.home}`);
+  assert.deepEqual(elsewhere('font'), ['fonts>fonts'], 'fonts are found and lead to the Fonts panel');
+  assert.deepEqual(elsewhere('redirect'), ['redirects>redirects']);
+  assert.ok(!find('font').includes('fonts'), 'never as a row of Config');
+  assert.deepEqual(model.findElsewhere(translate, { query: '', changedOnly: true }), [], '"Changed" lists Config’s own only');
+  assert.throws(() => model.viewOfHome('secrets'), /Assertion failed/);
+  assert.ok(find('www').includes('site'), 'plain words find the web address');
+  assert.ok(find('translate').includes('i18n.locales'), 'and the site’s languages');
+  assert.ok(find('cache').includes('cacheDir'));
   assert.equal(model.settingsQueryOf('x'.repeat(500)).length, model.SETTINGS_QUERY_CHARS_MAX, 'a query is bounded');
   assert.equal(model.isFiltering({ query: '', changedOnly: false }), false);
   assert.equal(model.isFiltering({ query: 'a', changedOnly: false }), true);

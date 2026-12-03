@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'בלוקי קוד',
   'configSection.cluster.dependencies': 'תלויות',
   'configSection.cluster.devServer': 'שרת פיתוח',
-  'configSection.cluster.elsewhere': 'מוגדר במסכים אחרים',
   'configSection.cluster.folders': 'תיקיות',
   'configSection.cluster.layoutFit': 'פריסה והתאמה',
   'configSection.cluster.plugins': 'תוספים',

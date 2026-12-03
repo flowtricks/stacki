@@ -11,7 +11,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'Blok kode',
   'configSection.cluster.dependencies': 'Dependensi',
   'configSection.cluster.devServer': 'Dev server', // same
-  'configSection.cluster.elsewhere': 'Diatur di layar lain',
   'configSection.cluster.folders': 'Folder',
   'configSection.cluster.layoutFit': 'Tata letak dan penyesuaian',
   'configSection.cluster.plugins': 'Plugin',

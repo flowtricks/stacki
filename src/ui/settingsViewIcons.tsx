@@ -9,7 +9,6 @@ import {
   arrowRight as centralArrowRight,
   box as centralBox,
   font as centralFont,
-  globe as centralGlobe,
   roles as centralRoles,
   toggle as centralToggle,
 } from './central/centralGeometry';
@@ -17,10 +16,9 @@ import { AgentIcon, InstructionsIcon, LockIcon, PlugIcon, RobotsIcon, SitemapIco
 
 export type SettingsViewIconComponent = ComponentType<Pick<IconProps, 'size'>>;
 
-// A serif A for fonts, a globe for the site as a whole, an arrow for a redirect (one address sent on to another),
+// A serif A for fonts, an arrow for a redirect (one address sent on to another),
 // a box for the packages a site is built from, a switch for the config options a site is built with.
 const FontIcon = centralIcon(centralFont);
-const SiteIcon = centralIcon(centralGlobe);
 const RedirectsIcon = centralIcon(centralArrowRight);
 const PackagesIcon = centralIcon(centralBox);
 const RolesIcon = centralIcon(centralRoles);
@@ -34,7 +32,6 @@ export const SETTINGS_VIEW_ICONS: Readonly<Record<SettingsViewId, SettingsViewIc
   robots: RobotsIcon,
   sitemap: SitemapIcon,
   fonts: FontIcon,
-  site: SiteIcon,
   redirects: RedirectsIcon,
   packages: PackagesIcon,
   config: ConfigIcon,

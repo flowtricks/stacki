@@ -24,8 +24,9 @@ export const CONFIG_ERROR_KEYS: Readonly<Record<ConfigErrorCode, MessageKey>> = 
   'newer-astro': 'config.error.newerAstro',
 };
 
-export const READ_ONLY_KEYS: Readonly<Record<ReadOnlyReason, MessageKey>> = {
-  publishing: 'config.readOnly.publishing',
+/** Why a row only shows its option; undefined for a row of its own, which changes it with its own review. */
+export const READ_ONLY_KEYS: Readonly<Record<ReadOnlyReason, MessageKey | undefined>> = {
+  ownRow: undefined,
   packages: 'config.readOnly.packages',
   redirects: 'config.readOnly.redirects',
   project: 'config.readOnly.project',
@@ -43,7 +44,8 @@ export function optionHelp(translate: Translator, option: ConfigOption): string 
     return translate('config.rawHelp', { key: option.id, type: typeShape(option.type) });
   }
   const help = translate(option.curated.help);
-  return option.readOnly === undefined ? help : `${help} ${translate(READ_ONLY_KEYS[option.readOnly])}`;
+  const reason = option.readOnly === undefined ? undefined : READ_ONLY_KEYS[option.readOnly];
+  return reason === undefined ? help : `${help} ${translate(reason)}`;
 }
 
 /** A value as code, in the config's usual quoting: `'safari15.4'`, `['en', 'fr']`, `{ prefetchAll: true }`. */
@@ -71,6 +73,21 @@ export function literalText(value: ConfigLiteral, depth = 0): string {
 export function choiceText(translate: Translator, option: ConfigOption, { choice }: { readonly choice: string | boolean }): string {
   const key = option.curated?.choiceLabels?.[String(choice)] ?? (typeof choice === 'boolean' ? BOOLEAN_CHOICE_LABELS[String(choice)] : undefined);
   return key === undefined ? String(choice) : translate(key);
+}
+
+/**
+ * What an empty field shows, in the placeholder colour: Astro's default when it has one, else an example of the
+ * option's form (`en`), else "Not set". Never "Astro decides", which reads like a value in an empty field.
+ */
+export function placeholderText(translate: Translator, option: ConfigOption): string {
+  const example = option.curated?.example;
+  if (example !== undefined) {
+    return example;
+  }
+  if (option.fallback === undefined && option.curated?.fallbackWords === undefined) {
+    return translate('config.notSet');
+  }
+  return fallbackText(translate, option);
 }
 
 /** Astro's default for the option in words, for the placeholder and the dropdown's first row. */

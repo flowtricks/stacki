@@ -3,7 +3,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/configSite';
 
 export const messages = {
-  'configSite.adapterHelp': 'Sitenizi barındırıcısında çalıştıran paket. Yayımladığınızda ayarlanır.',
   'configSite.buildAssets': 'Varlık klasörü adı',
   'configSite.buildAssetsHelp': 'Derlenen stillerin ve betiklerin gittiği klasör, _astro gibi. Yalnızca barındırıcınız başka bir ad gerektiriyorsa değiştirin.',
   'configSite.buildConcurrency': 'Aynı anda derlenen sayfalar',
@@ -19,7 +18,6 @@ export const messages = {
   'configSite.integrationsHelp': 'Astro’yu genişleten eklentiler, site haritası veya React gibi.',
   'configSite.outDir': 'Derleme klasörü',
   'configSite.outDirHelp': 'Derlenen sitenin kaydedildiği yer, ./dist gibi. Yayımlanan budur.',
-  'configSite.outputHelp': 'Sayfaların önceden mi derlendiği yoksa ziyaret edildiğinde mi oluşturulduğu. Sitenin nasıl yayımlandığına göre ayarlanır.',
   'configSite.prerenderConflict': 'İki sayfa aynı adresi paylaştığında',
   'configSite.prerenderConflict.error': 'Derlemeyi durdur',
   'configSite.prerenderConflict.ignore': 'Yoksay',

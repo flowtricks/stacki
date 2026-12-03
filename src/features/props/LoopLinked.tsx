@@ -10,7 +10,7 @@
 // The default is edited with the setting's own editor, passed in as `editor`,
 // so it reads and writes exactly as the unlinked setting does.
 
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { useCallback, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';

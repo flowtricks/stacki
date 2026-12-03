@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Semua opsi konfigurasi',
+  'config.addressPreview': 'Alamat sebuah halaman:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Versi yang terpasang di proyek ini. Opsi yang belum dimilikinya tetap ditampilkan, tetapi tidak dapat diaktifkan.',
   'config.cancel': 'Batal',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Variabel yang diharapkan situs Anda. Nilainya tetap di file .env dan host Anda, tidak pernah di astro.config.',
   'config.group.experimental': 'Eksperimental',
   'config.group.experimentalHelp': 'Fitur awal Astro. Fitur ini bisa berubah atau hilang di versi berikutnya, jadi coba dengan hati-hati.',
-  'config.group.i18n': 'Bahasa',
-  'config.group.i18nHelp': 'Cara alamat membawa bahasa situs Anda. Halaman tidak dibuat atau diterjemahkan di sini.',
   'config.group.images': 'Gambar',
   'config.group.imagesHelp': 'Cara Astro mengubah ukuran dan menata gambar secara bawaan.',
   'config.group.markdown': 'Markdown dan MDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'Buka sebagai kode',
   'config.openPackages': 'Kelola di Paket',
   'config.openRedirects': 'Buka Pengalihan',
+  'config.openSitemap': 'Buka Sitemap',
   'config.other': 'Nilai lain…',
   'config.otherPlaceholder': 'Ketik nilai',
   'config.rawHelp': 'Opsi Astro {key}, bertipe {type}.',
   'config.readOnly.packages': 'Ditambah dan dihapus di Paket.',
   'config.readOnly.project': 'Stacki membuka proyek dari folder aslinya, jadi ini ditampilkan, bukan diubah.',
-  'config.readOnly.publishing': 'Diatur oleh cara situs dipublikasikan.',
   'config.readOnly.redirects': 'Diedit di Pengaturan > Pengalihan.',
   'config.readOnly.secrets': 'Hanya ditampilkan namanya. Nilai dan tipe tetap di kode dan file .env.',
+  'config.readOnly.sitemap': 'Opsi sitemap diubah di Pengaturan > Sitemap.',
   'config.reset': 'Pakai default Astro',
   'config.retry': 'Coba lagi',
   'config.review.save': 'Simpan',

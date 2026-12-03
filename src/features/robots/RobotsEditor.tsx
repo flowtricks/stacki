@@ -129,7 +129,7 @@ function Controls({
         readOnly={readOnly}
         onEdit={(change) => void edit(change)}
         onOpenSitemap={host.openSitemapSettings}
-        onOpenSite={host.openSiteSettings}
+        onOpenSite={host.openWebAddress}
       />
       {outline.unreadable.length > 0 && (
         <div className="seo-chips">

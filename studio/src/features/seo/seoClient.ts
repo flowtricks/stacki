@@ -62,7 +62,7 @@ export function studioSeoHost(options: { readonly write: boolean; readonly code:
     openCode: undefined,
     // Hosted Studio lists the Sitemap screen beside this one, and has no Site screen.
     openSitemapSettings: () => requestSettingsSection('sitemap'),
-    openSiteSettings: undefined,
+    openWebAddress: undefined,
     // Another panel's save, or coming back to the window, reads the project again.
     watch: (changed) => {
       const stop = onWindowReturn(changed);

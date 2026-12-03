@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'كل خيارات الإعداد',
+  'config.addressPreview': 'عنوان الصفحة:',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'الإصدار المثبّت في هذا المشروع. الخيارات التي لا يتضمّنها بعد تظهر، لكن لا يمكن تشغيلها.',
   'config.cancel': 'إلغاء',
@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'المتغيّرات التي يتوقعها موقعك. تبقى قيمها في ملفات .env وعند مزوّد الاستضافة، ولا تُكتب أبدًا في astro.config.',
   'config.group.experimental': 'تجريبية',
   'config.group.experimentalHelp': 'ميزات مبكرة في Astro. قد تتغيّر أو تختفي في إصدار لاحق، لذا جرّبها بحذر.',
-  'config.group.i18n': 'اللغات',
-  'config.group.i18nHelp': 'كيف تحمل العناوين لغات موقعك. لا تُنشأ الصفحات ولا تُترجم هنا.',
   'config.group.images': 'الصور',
   'config.group.imagesHelp': 'كيف يغيّر Astro حجم الصور ويضبط تنسيقها افتراضيًا.',
   'config.group.markdown': 'Markdown وMDX',
@@ -76,14 +74,15 @@ export const messages = {
   'config.openCode': 'فتح كشيفرة',
   'config.openPackages': 'الإدارة في الحزم',
   'config.openRedirects': 'فتح إعادة التوجيه',
+  'config.openSitemap': 'فتح خريطة الموقع',
   'config.other': 'قيمة أخرى…',
   'config.otherPlaceholder': 'اكتب قيمة',
   'config.rawHelp': 'خيار Astro ‏{key}، من النوع {type}.',
   'config.readOnly.packages': 'يُضاف ويُزال في الحزم.',
   'config.readOnly.project': 'يفتح Stacki المشروع من مجلده الخاص، لذلك يُعرض هذا ولا يُغيَّر.',
-  'config.readOnly.publishing': 'يحدّده أسلوب نشر الموقع.',
   'config.readOnly.redirects': 'يُعدَّل في الإعدادات > إعادة التوجيه.',
   'config.readOnly.secrets': 'يظهر الاسم فقط. تبقى القيم والأنواع في الشيفرة وملفات .env.',
+  'config.readOnly.sitemap': 'تُغيَّر خيارات خريطة الموقع في الإعدادات > خريطة الموقع.',
   'config.reset': 'استخدام الافتراضي من Astro',
   'config.retry': 'أعد المحاولة',
   'config.review.save': 'حفظ',

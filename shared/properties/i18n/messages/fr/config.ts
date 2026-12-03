@@ -3,7 +3,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 import type { MessageKey } from '../en/config';
 
 export const messages = {
-  'config.allOptions': 'Toutes les options de configuration',
+  'config.addressPreview': 'L’adresse d’une page :',
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'La version installée dans ce projet. Les options qu’elle n’a pas encore sont affichées, mais ne peuvent pas être activées.',
   'config.cancel': 'Annuler',
@@ -41,8 +41,6 @@ export const messages = {
   'config.group.experimental': 'Expérimental',
   'config.group.experimentalHelp':
     'Des fonctionnalités précoces d’Astro. Elles peuvent changer ou disparaître dans une version ultérieure, essayez-les donc avec prudence.',
-  'config.group.i18n': 'Langues',
-  'config.group.i18nHelp': 'Comment les adresses portent les langues de votre site. Les pages ne sont ni créées ni traduites ici.',
   'config.group.images': 'Images', // same
   'config.group.imagesHelp': 'Comment Astro redimensionne et met en forme les images par défaut.',
   'config.group.markdown': 'Markdown et MDX',
@@ -77,14 +75,15 @@ export const messages = {
   'config.openCode': 'Ouvrir en code',
   'config.openPackages': 'Gérer dans Paquets',
   'config.openRedirects': 'Ouvrir Redirections',
+  'config.openSitemap': 'Ouvrir Sitemap',
   'config.other': 'Autre valeur…',
   'config.otherPlaceholder': 'Saisissez une valeur',
   'config.rawHelp': 'Option Astro {key}, de type {type}.',
   'config.readOnly.packages': 'Ajouté et retiré dans Paquets.',
   'config.readOnly.project': 'Stacki ouvre le projet depuis son propre dossier, donc ceci est affiché, pas modifié.',
-  'config.readOnly.publishing': 'Défini par la façon dont le site est publié.',
   'config.readOnly.redirects': 'Modifié dans Réglages > Redirections.',
   'config.readOnly.secrets': 'Affiché par nom uniquement. Les valeurs et les types restent dans le code et les fichiers .env.',
+  'config.readOnly.sitemap': 'Les options du sitemap se modifient dans Réglages > Sitemap.',
   'config.reset': 'Utiliser la valeur par défaut d’Astro',
   'config.retry': 'Réessayer',
   'config.review.save': 'Enregistrer',

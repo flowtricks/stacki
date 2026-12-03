@@ -13,7 +13,6 @@ export const messages = {
   'configSection.cluster.codeBlocks': 'Code blocks',
   'configSection.cluster.dependencies': 'Dependencies',
   'configSection.cluster.devServer': 'Dev server',
-  'configSection.cluster.elsewhere': 'Set on other screens',
   'configSection.cluster.folders': 'Folders',
   'configSection.cluster.layoutFit': 'Layout and fit',
   'configSection.cluster.plugins': 'Plugins',
