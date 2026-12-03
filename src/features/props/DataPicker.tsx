@@ -683,7 +683,8 @@ function rowTone(node: PickerNode, fit: RowFit): DataRowTone {
   if (fit === 'blocked') {
     return 'disabled';
   }
-  return isPassage(node, fit) ? 'path-only' : 'plain';
+  // A row kept open to reach one that fits stays as bright as a choice: it is the way to one.
+  return node.pickable === false ? 'path-only' : 'plain';
 }
 
 // Kept only so a row beneath it can be reached: a click opens it rather than choosing it.

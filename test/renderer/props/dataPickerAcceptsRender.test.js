@@ -88,7 +88,8 @@ test('a list field dims the words, opens the item to its list, and picks only li
   }
   assert.deepEqual(picks, [], 'a dimmed row picks nothing');
   const item = rowOf('services[0]');
-  assert.ok(item.classList.contains('path-only'), 'the item is a way down, not dimmed');
+  assert.equal(item.classList.contains('disabled'), false, 'the item is a way down, not dimmed');
+  assert.equal(item.classList.contains('path-only'), false, 'and as bright as a choice');
   assert.equal(item.hasAttribute('aria-disabled'), false);
   await click(item);
   assert.equal(rowOf('services[0].tags'), undefined, 'a click on the item closes it rather than picking it');

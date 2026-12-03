@@ -3793,10 +3793,12 @@ body > .embed-editor_provenance {
   color: var(--text-faint);
   font-size: 10.5px;
 }
-/* A choice that cannot work here: still read, never picked. */
+/* A choice that cannot work here: still read, never picked. Greyed as a disabled
+   menu item is (button:disabled, controls.css), name, icon and value alike, so it
+   reads as unavailable at a glance beside the rows that can be picked. */
 .dp-row.disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.4;
 }
 .dp-row.disabled:hover {
   background: transparent;
