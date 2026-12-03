@@ -3,7 +3,7 @@
 // or astro.config's `redirects`), lists them, and lists rules other hosting files hold, read-only. The screen
 // sends back one edit at a time: add, change or remove one rule, by its place in the list it was shown. The
 // file written follows from the project, never from the request. Replies are parsed in redirectsReplies.ts.
-import { count, digest, record, text } from '../../core/boundary';
+import { count, digest, list, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
@@ -17,6 +17,9 @@ export type RedirectHost = (typeof REDIRECT_HOSTS)[number];
 
 export const REDIRECT_ADAPTERS = ['cloudflare', 'netlify', 'vercel', 'other', 'none'] as const;
 export type RedirectAdapter = (typeof REDIRECT_ADAPTERS)[number];
+
+export const TRAILING_SLASHES = ['always', 'never', 'ignore'] as const;
+export type TrailingSlash = (typeof TRAILING_SLASHES)[number];
 
 export const REDIRECT_TARGET_BLOCKS = ['config-missing', 'config-unreadable', 'config-code', 'file-unreadable', 'too-many'] as const;
 export type RedirectTargetBlock = (typeof REDIRECT_TARGET_BLOCKS)[number];
@@ -61,8 +64,12 @@ export interface RedirectsState {
   readonly truncated: boolean;
   readonly problems: readonly RedirectProblem[];
   readonly others: readonly OtherRedirects[];
-  /** Static page addresses, for the new-address suggestions. */
+  /** Static page addresses, for the page chooser and the "no page there" check. */
   readonly pages: readonly string[];
+  /** Pages made from a pattern (`/blog/[slug]`), so an address one of them makes is a page too. */
+  readonly routes: readonly string[];
+  /** Astro's `trailingSlash`, which decides whether an old address must end in a slash to match. */
+  readonly trailingSlash: TrailingSlash;
   /** The config's redirects, without a hosting adapter, are small pages that forward visitors, not real 301s. */
   readonly forwarding: boolean;
 }
@@ -98,8 +105,12 @@ export interface RedirectRule {
 
 export type RedirectEdit =
   | { readonly kind: 'add'; readonly rule: RedirectRule }
+  /** A pasted list, added as one step: every rule or none. */
+  | { readonly kind: 'add-many'; readonly rules: readonly RedirectRule[] }
   | { readonly kind: 'update'; readonly id: number; readonly rule: RedirectRule }
-  | { readonly kind: 'remove'; readonly id: number };
+  | { readonly kind: 'remove'; readonly id: number }
+  /** `_redirects` only, where order decides which rule wins: the rule goes before `before`, or last when undefined. */
+  | { readonly kind: 'move'; readonly id: number; readonly before: number | undefined };
 
 export interface RedirectsChangeRequest {
   readonly revision: Digest;
@@ -159,6 +170,17 @@ function parseEdit(input: unknown): RedirectEdit {
       return { kind: 'update', id: ruleId(value['id']), rule: parseRule(value['rule']) };
     case 'remove':
       return { kind: 'remove', id: ruleId(value['id']) };
+    case 'add-many': {
+      const rules = list(parseRule)(value['rules']);
+      if (rules.length === 0 || rules.length > REDIRECT_LIMITS.importRowsMax) {
+        throw new Error('A pasted list adds between one rule and the import bound');
+      }
+      return { kind: 'add-many', rules };
+    }
+    case 'move': {
+      const before = value['before'] === undefined ? undefined : ruleId(value['before']);
+      return { kind: 'move', id: ruleId(value['id']), before };
+    }
     default:
       throw new Error('An edit adds, changes or removes one rule');
   }

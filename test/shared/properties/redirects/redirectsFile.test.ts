@@ -10,6 +10,7 @@ import test from 'node:test';
 import { editedRedirects, isPlainRule, parseRedirectsFile, parseRuleLine, ruleText } from '#dist/shared/properties/redirects/redirectsFile.js';
 import { htaccessRules, netlifyRules, vercelRules } from '#dist/shared/properties/redirects/hostRules.js';
 import { newAddress, oldAddress, redirectStatus } from '#dist/shared/properties/redirects/redirectValues.js';
+import { REDIRECT_LIMITS } from '#dist/shared/properties/redirects/redirectLimits.js';
 import { parseRedirectsChangeRequest } from '#dist/shared/properties/redirects/redirectsContract.js';
 
 const AWKWARD = [
@@ -69,11 +70,17 @@ test('lines that only look like rules are not rules', () => {
   }
 });
 
-test('a file past the line bound is read up to it and marked', () => {
+test('a long file is read whole: no count cuts it short', () => {
+  // Never cut to a count (AGENTS.md): 4,100 rules are all listed.
   const long = Array.from({ length: 4100 }, (_, index) => `/a${index} /b${index} 301`).join('\n');
   const file = parseRedirectsFile(long);
-  assert.equal(file.truncated, true);
-  assert.equal(file.lines.length, 4000);
+  assert.equal(file.truncated, false);
+  assert.equal(file.lines.length, 4100);
+  // Even a file of nothing but line breaks, as large as a file may be, is read whole.
+  const blank = parseRedirectsFile('\n'.repeat(REDIRECT_LIMITS.fileCharsMax));
+  assert.equal(blank.truncated, false);
+  assert.equal(blank.lines.length, REDIRECT_LIMITS.fileCharsMax);
+  assert.ok(REDIRECT_LIMITS.linesMax > REDIRECT_LIMITS.fileCharsMax, 'no readable file has more lines than are read');
 });
 
 test('typed addresses are checked: one line, no spaces or quotes, the right start', () => {
@@ -98,6 +105,16 @@ test('edit requests are parsed whole and refused for every bad shape', () => {
     revision,
     edit: { kind: 'add', rule: { from: '/a', to: '/b', status: 301 } },
   });
+  assert.deepEqual(parseRedirectsChangeRequest({ revision, edit: { kind: 'add-many', rules: [{ from: '/a', to: '/b', status: 302 }] } }).edit, {
+    kind: 'add-many',
+    rules: [{ from: '/a', to: '/b', status: 302 }],
+  });
+  assert.deepEqual(parseRedirectsChangeRequest({ revision, edit: { kind: 'move', id: 3 } }).edit, { kind: 'move', id: 3, before: undefined });
+  assert.deepEqual(parseRedirectsChangeRequest({ revision, edit: { kind: 'move', id: 3, before: 0 } }).edit, { kind: 'move', id: 3, before: 0 });
+  // A move keeps every line byte for byte, only in a new place.
+  assert.equal(editedRedirects('# top\n/a /b\n/c  /d  302\n', { kind: 'move', index: 2, before: 1 }), '# top\n/c  /d  302\n/a /b\n');
+  assert.equal(editedRedirects('/a /b\n/c /d\n/e /f\n', { kind: 'move', index: 0, before: undefined }), '/c /d\n/e /f\n/a /b\n');
+  assert.equal(editedRedirects('/a /b\n/c /d\n/e /f\n', { kind: 'move', index: 0, before: 2 }), '/c /d\n/a /b\n/e /f\n');
   for (const bad of [
     undefined,
     {},
@@ -105,7 +122,9 @@ test('edit requests are parsed whole and refused for every bad shape', () => {
     { revision, edit: { kind: 'rename', id: 0 } },
     { revision, edit: { kind: 'remove', id: -1 } },
     { revision, edit: { kind: 'remove', id: 1.5 } },
-    { revision, edit: { kind: 'remove', id: 99_999 } },
+    { revision, edit: { kind: 'remove', id: 600_000 } },
+    { revision, edit: { kind: 'add-many', rules: [] } },
+    { revision, edit: { kind: 'move', id: 0, before: -1 } },
     { revision, edit: { kind: 'update', id: 0, rule: { from: '/a', to: '/b', status: 418 } } },
     { revision, edit: { kind: 'add', rule: { from: 'a', to: '/b', status: 301 } } },
     { revision, edit: { kind: 'add', rule: { from: '/a', to: '/b c', status: 301 } } },

@@ -8,7 +8,7 @@ import test from 'node:test';
 import { checkRedirects, comparable } from '#dist/shared/properties/redirects/redirectChecks.js';
 
 const PAGES = ['/', '/about/', '/blog/', '/contact/'];
-const IGNORE = { pages: PAGES, trailingSlash: 'ignore', winner: 'first' } as const;
+const IGNORE = { pages: PAGES, routes: ['/posts/[slug]'], trailingSlash: 'ignore', winner: 'first' } as const;
 
 function codes(rules: readonly (readonly [string, string])[], context: Parameters<typeof checkRedirects>[1] = IGNORE): readonly string[] {
   return checkRedirects(
@@ -110,4 +110,37 @@ test('a chain longer than the bound is a loop, and the walk stops', () => {
   assert.ok(found.includes('0:loop'), 'the start of a 200-step chain is reported');
   assert.equal(comparable('/a/?x#y'), '/a');
   assert.equal(comparable('/'), '/');
+});
+
+test('a chain names where it finally lands, so one press can point the first redirect there', () => {
+  const problems = checkRedirects(
+    [
+      { from: '/a', to: '/b' },
+      { from: '/b', to: '/c' },
+      { from: '/c', to: '/about' },
+    ],
+    IGNORE,
+  );
+  assert.deepEqual(
+    problems.filter((problem) => problem.code === 'chain'),
+    [
+      { index: 0, code: 'chain', detail: '/about' },
+      { index: 1, code: 'chain', detail: '/about' },
+    ],
+  );
+  // A chain that leaves the site ends at the outside address.
+  const outside = checkRedirects(
+    [
+      { from: '/a', to: '/b' },
+      { from: '/b', to: 'https://example.com/x' },
+    ],
+    IGNORE,
+  );
+  assert.deepEqual(outside, [{ index: 0, code: 'chain', detail: 'https://example.com/x' }]);
+});
+
+test('an address a pattern page makes is a page, not "no page there"', () => {
+  assert.deepEqual(codes([['/old-post', '/posts/hello']]), []);
+  assert.deepEqual(codes([['/old-post', '/posts/hello/extra']]), ['0:no-page'], 'one [slug] part, not two');
+  assert.deepEqual(codes([['/old-post', '/posts/hello']], { ...IGNORE, routes: [] }), ['0:no-page']);
 });

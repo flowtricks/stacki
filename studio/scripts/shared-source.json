@@ -440,6 +440,7 @@
     "shared/properties/pasteImport.ts",
     "shared/properties/redirects/redirectChecks.ts",
     "shared/properties/redirects/redirectLimits.ts",
+    "shared/properties/redirects/redirectMatch.ts",
     "shared/properties/redirects/redirectsContract.ts",
     "shared/properties/redirects/redirectValues.ts",
     "shared/properties/seo/robots/robotsAccess.ts",

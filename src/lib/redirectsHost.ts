@@ -32,6 +32,10 @@ export interface RedirectsHost {
   readonly watch: (changed: () => void) => () => void;
   /** Opens a project file as code in the app; undefined where the host has no editor or the role no code. */
   readonly openFile: ((file: string) => void) | undefined;
+  /** The app's own undo, which a toast's Undo runs so the history stays in step; undefined where there is none. */
+  readonly undo: (() => Promise<void>) | undefined;
+  /** Opens Settings > Config at Astro's redirect options (building redirect pages); undefined where the role has no Config. */
+  readonly openAstroOptions: (() => void) | undefined;
 }
 
 export function redirectsAccessOf(permissions: { readonly code: boolean }): RedirectsAccess {
