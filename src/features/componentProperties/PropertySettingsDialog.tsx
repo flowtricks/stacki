@@ -54,7 +54,7 @@ export default function PropertySettingsDialog(props: { readonly propertyKey: st
     <div className="property-editor property-settings-dialog" role="dialog" aria-label={translate('componentProps.dialog.title')}>
       <header>
         <strong>{translate('componentProps.dialog.title')}</strong>
-        <button type="button" aria-label={translate('componentProps.dialog.close')} title={translate('ui.close')} onClick={onClose}>
+        <button type="button" aria-label={translate('componentProps.dialog.close')} data-tooltip={translate('ui.close')} onClick={onClose}>
           <CloseIcon size={12} />
         </button>
       </header>

@@ -98,7 +98,7 @@ export function CmsTable(props: {
         {props.toggle}
         {adapter.access.kind === 'read' && <ReadOnlyTools access={adapter.access} />}
         {adapter.access.kind === 'edit' && adapter.addItem !== undefined && (
-          <button type="button" className="primary cms-table-new" onClick={adapter.addItem} title={translate('cms.view.newItem')}>
+          <button type="button" className="primary cms-table-new" onClick={adapter.addItem} data-tooltip={translate('cms.view.newItem')}>
             <PlusIcon size={12} />
             <span className="cms-table-new-label">{translate('cms.view.newItem')}</span>
           </button>

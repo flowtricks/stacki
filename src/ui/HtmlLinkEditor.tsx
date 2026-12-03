@@ -33,22 +33,35 @@ export function HtmlLinkEditor(props: {
   }
   return (
     <div className="html-link-bubble" style={style} onMouseDown={(event) => event.preventDefault()}>
-      <span className="html-link-href" title={bubble.href}>
+      <span className="html-link-href" data-tooltip={bubble.href}>
         {bubble.href}
       </span>
-      <button type="button" className="html-tool" title={translate('ui.htmlLink.edit')} onClick={props.onEdit}>
+      <button
+        type="button"
+        className="html-tool"
+        data-tooltip={translate('ui.htmlLink.edit')}
+        aria-label={translate('ui.htmlLink.edit')}
+        onClick={props.onEdit}
+      >
         <PencilIcon size={13} />
       </button>
       <button
         type="button"
         className="html-tool"
-        title={translate('ui.htmlLink.open')}
+        data-tooltip={translate('ui.htmlLink.open')}
+        aria-label={translate('ui.htmlLink.open')}
         disabled={!/^(?:https?:|mailto:|tel:)/i.test(bubble.href)}
         onClick={() => window.open(bubble.href, '_blank', 'noopener,noreferrer')}
       >
         <ExternalIcon size={13} />
       </button>
-      <button type="button" className="html-tool" title={translate('ui.htmlLink.remove')} onClick={props.onRemove}>
+      <button
+        type="button"
+        className="html-tool"
+        data-tooltip={translate('ui.htmlLink.remove')}
+        aria-label={translate('ui.htmlLink.remove')}
+        onClick={props.onRemove}
+      >
         <UnlinkIcon size={13} />
       </button>
     </div>
@@ -94,7 +107,13 @@ function LinkForm(props: {
         {translate('ui.apply')}
       </button>
       {props.href !== '' && (
-        <button type="button" className="html-tool" title={translate('ui.htmlLink.remove')} onClick={props.onRemove}>
+        <button
+          type="button"
+          className="html-tool"
+          data-tooltip={translate('ui.htmlLink.remove')}
+          aria-label={translate('ui.htmlLink.remove')}
+          onClick={props.onRemove}
+        >
           <UnlinkIcon size={13} />
         </button>
       )}

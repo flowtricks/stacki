@@ -36,7 +36,7 @@ export function McpHeader({ code, onToggleCode, onOpenFile }: McpHeaderProps) {
           className={code ? 'seo-code-toggle on' : 'seo-code-toggle'}
           aria-pressed={code}
           aria-label={translate('settings.mcp.code.show')}
-          title={translate(code ? 'settings.mcp.code.hide' : 'settings.mcp.code.show')}
+          data-tooltip={translate(code ? 'settings.mcp.code.hide' : 'settings.mcp.code.show')}
           data-mcp-code-toggle=""
           onClick={onToggleCode}
         >

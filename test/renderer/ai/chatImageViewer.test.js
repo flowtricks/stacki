@@ -79,7 +79,7 @@ test('a reloaded message opens the kept full copy, with a skeleton while it is r
   assert.equal(shown(), undefined);
   await act(async () => answer(FULL));
   assert.equal(shown().getAttribute('src'), FULL);
-  assert.equal(shown().getAttribute('title') ?? undefined, undefined);
+  assert.equal(shown().getAttribute('data-tooltip') ?? undefined, undefined);
   await act(async () => shown().dispatchEvent(new window.Event('load')));
   assert.equal(document.querySelector('.ai-lightbox .ui-skeleton') ?? undefined, undefined);
   assert.deepEqual(asked, [ORIGINAL]);
@@ -95,7 +95,7 @@ test('an older chat, and a copy since removed, open the small preview and say wh
   );
   await act(async () => older.querySelector('button.ai-message-attachment').click());
   assert.equal(shown().getAttribute('src'), THUMB);
-  assert.equal(shown().getAttribute('title'), NOTE);
+  assert.equal(shown().getAttribute('data-tooltip'), NOTE);
   assert.deepEqual(asked, [], 'there is nothing to read');
   await close();
   const gone = await mount(
@@ -104,7 +104,7 @@ test('an older chat, and a copy since removed, open the small preview and say wh
   );
   await act(async () => gone.querySelector('button.ai-message-attachment').click());
   await until(() => shown()?.getAttribute('src') === THUMB);
-  assert.equal(shown().getAttribute('title'), NOTE);
+  assert.equal(shown().getAttribute('data-tooltip'), NOTE);
   await close();
 });
 

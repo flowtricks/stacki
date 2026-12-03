@@ -179,7 +179,7 @@ function RoleHeadingActions(props: Omit<SectionProps, 'projectPath'> & { readonl
         type="button"
         className="app-role-icon"
         aria-label={translate('settings.roles.duplicate.label', { name: role.name })}
-        title={translate('settings.roles.duplicate.tip', { name: role.name })}
+        data-tooltip={translate('settings.roles.duplicate.tip', { name: role.name })}
         onClick={actions.duplicate}
       >
         <CopyIcon size={14} />
@@ -220,7 +220,7 @@ function RoleName(props: {
         <button
           type="button"
           className="app-role-name-button"
-          title={translate('settings.roles.menu.rename')}
+          data-tooltip={translate('settings.roles.menu.rename')}
           aria-label={translate('settings.roles.name.rename', { name: role.name })}
           onClick={() => props.setNaming('editing')}
         >

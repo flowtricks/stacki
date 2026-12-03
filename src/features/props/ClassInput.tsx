@@ -470,7 +470,9 @@ function ClassTokens({ state }: { readonly state: ClassState }) {
         key={`${token}-${i}`}
         className={`class-tag${family?.index === i ? ' open' : ''}`}
         style={{ order: 2 * i }}
-        title={classFamilyOf(token, suggestions, tokens).length > 1 ? translate('props.classInput.switchTitle') : translate('props.classInput.caretTitle')}
+        data-tooltip={
+          classFamilyOf(token, suggestions, tokens).length > 1 ? translate('props.classInput.switchTitle') : translate('props.classInput.caretTitle')
+        }
         onMouseDown={(event) => {
           // preventDefault keeps the inline input from blurring.
           event.preventDefault();

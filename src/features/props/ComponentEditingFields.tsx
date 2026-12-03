@@ -79,7 +79,7 @@ export function RichTextContentField(props: {
         {props.onReset === undefined ? (
           <span className="prop-label">{props.label}</span>
         ) : (
-          <span className={props.provenance?.tone === 'inherited' ? 'prop-label-holder inherited' : 'prop-label-holder'} title={props.provenance?.tip}>
+          <span className={props.provenance?.tone === 'inherited' ? 'prop-label-holder inherited' : 'prop-label-holder'} data-tooltip={props.provenance?.tip}>
             {provenanceResets(props.provenance) ? (
               <ResetLabel label={props.label} active={props.own === true} onReset={props.onReset} />
             ) : (

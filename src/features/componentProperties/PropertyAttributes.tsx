@@ -45,7 +45,7 @@ export function AttributesPropertyRow({
         type="button"
         className="list-field-text property-row-main"
         disabled={busy}
-        title={attributes.tooltip || translate('componentProps.attributes.tooltipDefault')}
+        data-tooltip={attributes.tooltip || translate('componentProps.attributes.tooltipDefault')}
         onClick={onOpen}
       >
         <span className="list-field-icon" aria-hidden="true">
@@ -169,7 +169,7 @@ function AttributeDefaultRows({
             type="button"
             className="ghost"
             aria-label={translate('componentProps.attributes.addDefault')}
-            title={translate('componentProps.attributes.addDefault')}
+            data-tooltip={translate('componentProps.attributes.addDefault')}
             onClick={() => onChange([...rows, { name: '', value: '' }], 'typing')}
           >
             <PlusIcon size={12} />
@@ -213,7 +213,7 @@ function AttributeDefaultRows({
               type="button"
               className="ghost"
               aria-label={translate('componentProps.attributes.removeDefault', { name: row.name || String(index + 1) })}
-              title={translate('ui.remove')}
+              data-tooltip={translate('ui.remove')}
               onClick={() =>
                 onChange(
                   rows.filter((_, at) => at !== index),
@@ -249,7 +249,7 @@ function AttributeConnections({
           key={connection.id}
           className="property-connection"
           disabled={onSelectNode === undefined}
-          title={onSelectNode === undefined ? connection.label : translate('componentProps.attributes.select', { name: connection.label })}
+          data-tooltip={onSelectNode === undefined ? connection.label : translate('componentProps.attributes.select', { name: connection.label })}
           onClick={() => onSelectNode?.(connection.id)}
         >
           {elementIcon(connection.tag, 12)}

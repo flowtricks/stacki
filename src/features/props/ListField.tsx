@@ -133,7 +133,7 @@ function ItemEditor({
       <div className="var-src-head">
         <span className="var-src-name">{translate('props.list.item')}</span>
         <span style={{ flex: 1 }} />
-        <button className="ghost" title={translate('ui.close')} onClick={onClose}>
+        <button className="ghost" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={onClose}>
           <CloseIcon size={12} />
         </button>
       </div>

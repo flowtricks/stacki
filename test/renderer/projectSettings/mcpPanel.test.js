@@ -686,7 +686,7 @@ test('a server that needs sign-in says so with Sign in; waiting can be cancelled
   await click(button('Sign in'));
   assert.deepEqual(main.asked.at(-1), { kind: 'signIn', agent: 'claude', name: 'Sanity' });
   assert.match(row().textContent, /Waiting for your browser/);
-  assert.match(row().querySelector('.mcp-signin-text').getAttribute('title'), /after 5 minutes/);
+  assert.match(row().querySelector('.mcp-signin-text').getAttribute('data-tooltip'), /after 5 minutes/);
   await click(button('Open page again'));
   assert.equal(main.asked.at(-1).kind, 'reopen');
   await click(button('Cancel'));
@@ -732,7 +732,7 @@ test('the header has the `{}` switch and the file chip, not Servers/JSON tabs or
   const toggle = codeToggle();
   assert.ok(toggle.classList.contains('seo-code-toggle'), 'the same `{}` button as the other Settings headers');
   assert.equal(toggle.getAttribute('aria-pressed'), 'false');
-  assert.equal(toggle.getAttribute('title'), 'Show code');
+  assert.equal(toggle.getAttribute('data-tooltip'), 'Show code');
   assert.equal(toggle.getAttribute('aria-label'), 'Show code');
   const chip = document.querySelector('[data-file-chip=".mcp.json"]');
   assert.ok(chip, 'the file is named as a chip');
@@ -747,7 +747,7 @@ test('the header has the `{}` switch and the file chip, not Servers/JSON tabs or
   assert.equal(document.querySelector('.mcp-disclosure .mcp-count').textContent, '1');
   await click(toggle);
   assert.equal(codeToggle().getAttribute('aria-pressed'), 'true');
-  assert.equal(codeToggle().getAttribute('title'), 'Show servers');
+  assert.equal(codeToggle().getAttribute('data-tooltip'), 'Show servers');
   assert.ok(codeToggle().classList.contains('on'));
   assert.ok(document.querySelector('[data-code-editor]'), 'the whole body is the code');
   assert.equal(cards().length, 0, 'and not the cards');

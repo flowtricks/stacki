@@ -43,7 +43,7 @@ export function PropertyGrip({
       className="list-field-grip"
       data-drag-through
       aria-label={translate('componentProps.reorder.label', { name: label })}
-      title={translate('componentProps.reorder.hint')}
+      data-tooltip={translate('componentProps.reorder.hint')}
       disabled={disabled || count < 2}
       onKeyDown={(event) => {
         if (event.key === 'ArrowUp' && index > 0) {

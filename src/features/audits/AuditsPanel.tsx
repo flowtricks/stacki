@@ -254,7 +254,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           <>
             {translate('auditsUi.title')}
             {view.counts.all > 0 && (
-              <span className="audits-pill" title={state.scope === 'page' ? translate('auditsUi.pill.pageTitle') : translate('auditsUi.pill.siteTitle')}>
+              <span className="audits-pill" data-tooltip={state.scope === 'page' ? translate('auditsUi.pill.pageTitle') : translate('auditsUi.pill.siteTitle')}>
                 {state.scope === 'page' ? translate('auditsUi.pill.page', { count: view.counts.all }) : view.counts.all}
               </span>
             )}
@@ -265,7 +265,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
             <button
               className="ghost"
               aria-label={translate('auditsUi.again')}
-              title={translate('auditsUi.again')}
+              data-tooltip={translate('auditsUi.again')}
               disabled={state.running}
               onClick={() => updateAuditState((current) => ({ ...current, request: current.request + 1 }))}
             >
@@ -371,7 +371,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           {!ignoredView && fixes > 0 && (
             <div className="audits-ready">
               <span className="audits-ready-lead">
-                <span className="audits-ready-text" title={translate('auditsUi.fixesReady', { count: fixes })}>
+                <span className="audits-ready-text" data-tooltip={translate('auditsUi.fixesReady', { count: fixes })}>
                   {translate('auditsUi.fixesReady', { count: fixes })}
                 </span>
                 <FixesInfo plan={view.fixPlan} onGo={(finding) => props.onReveal(finding.file, finding.element?.path ?? fixTarget(finding), finding.prop)} />
@@ -677,11 +677,11 @@ function RuleRow(props: {
         <span className={`icon audits-icon audits-${rule.priority}`}>
           <Icon size={14} />
         </span>
-        <span className="label audits-title" title={rule.custom?.message === undefined ? title : `${title}: ${rule.custom.message}`}>
+        <span className="label audits-title" data-tooltip={rule.custom?.message === undefined ? title : `${title}: ${rule.custom.message}`}>
           {title}
         </span>
         {reviewable && (
-          <span className="audits-breakdown" title={breakdown(rule.findings, translate)}>
+          <span className="audits-breakdown" data-tooltip={breakdown(rule.findings, translate)}>
             {breakdown(rule.findings, translate)}
           </span>
         )}
@@ -846,11 +846,11 @@ function FileGroup(props: {
         </span>
         <FileKindIcon file={props.file} kind={first?.fileKind} />
         <span className="audits-occurrence-text">
-          <span className="label audits-title" title={props.file}>
+          <span className="label audits-title" data-tooltip={props.file}>
             {first === undefined ? props.file : occurrenceName(first)}
           </span>
           {place !== undefined && (
-            <span className="audits-place-line" title={place.title}>
+            <span className="audits-place-line" data-tooltip={place.title}>
               {place.line}
             </span>
           )}
@@ -947,7 +947,7 @@ function ElementGroup(props: {
           <ChevronRightIcon size={10} />
         </span>
         {view.icon}
-        <span className="label audits-title" title={view.label}>
+        <span className="label audits-title" data-tooltip={view.label}>
           {view.label}
         </span>
         <span className="audits-count">{props.findings.length}</span>
@@ -1203,11 +1203,11 @@ function Occurrence(props: {
       >
         {view.icon}
         <span className="audits-occurrence-text">
-          <span className="label audits-title" title={view.label}>
+          <span className="label audits-title" data-tooltip={view.label}>
             {view.label}
           </span>
           {note !== undefined && (
-            <span className="audits-note-line" title={noteTitle}>
+            <span className="audits-note-line" data-tooltip={noteTitle}>
               {note}
             </span>
           )}
@@ -1215,14 +1215,14 @@ function Occurrence(props: {
         {tag !== undefined && <span className="audits-tag">{tag}</span>}
         <span className="audits-hover-actions" onClick={(event) => event.stopPropagation()}>
           {fix !== undefined && (
-            <button className="audits-link" title={auditText.fixLabel(fix)} onClick={() => setMode(mode === 'preview' ? 'idle' : 'preview')}>
+            <button className="audits-link" data-tooltip={auditText.fixLabel(fix)} onClick={() => setMode(mode === 'preview' ? 'idle' : 'preview')}>
               {translate('auditsUi.fix')}
             </button>
           )}
           <button
             className="ghost audits-icon-button"
             aria-label={translate('auditsUi.fixWithAI')}
-            title={translate('auditsUi.fixWithAI')}
+            data-tooltip={translate('auditsUi.fixWithAI')}
             onClick={() => void actions.handOff([finding])}
           >
             <SparkleIcon size={12} />

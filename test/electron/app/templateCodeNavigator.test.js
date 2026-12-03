@@ -93,20 +93,20 @@ test('the Navigator Code row selects a loop’s code in the real app', { skip: m
     until: (count) => count > 3,
     pollCountMax: START_POLLS_MAX,
   });
-  await window.locator('button[aria-label="Expand all"], button[title="Expand all"]').first().click();
+  await window.locator('button[aria-label="Expand all"], button[data-tooltip="Expand all"]').first().click();
   const rows = window.locator('.structure-node.is-code');
   await waitFor({ what: 'two Code rows', read: () => rows.count(), until: (count) => count === 2 });
   const row = rows.first();
   assert.equal(await row.locator('.label').textContent(), 'Code');
   assert.equal(await row.locator('.prop-preview').textContent(), 'label: string, href');
   assert.equal(await row.locator('.template-code-type').textContent(), ': string');
-  assert.equal(await row.getAttribute('title'), 'Code that runs before this loop’s items are drawn');
+  assert.equal(await row.getAttribute('data-tooltip'), 'Code that runs before this loop’s items are drawn');
   // The function after `render &&` is a Code block whose first row is its code.
   assert.equal(await navigator.locator('.structure-node .label', { hasText: 'Code block' }).count(), 1);
   // Found by what it names: reopening the Navigator later folds the loops, which changes the rows' order.
   const functionRow = rows.filter({ has: window.locator('.prop-preview', { hasText: /^count$/ }) });
   assert.equal(await functionRow.locator('.prop-preview').textContent(), 'count');
-  assert.equal(await functionRow.getAttribute('title'), 'Code that runs before this markup is drawn');
+  assert.equal(await functionRow.getAttribute('data-tooltip'), 'Code that runs before this markup is drawn');
 
   await row.click();
   await waitFor({ what: 'the Code row is selected', read: () => row.getAttribute('class'), until: (name) => / selected/.test(name ?? '') });

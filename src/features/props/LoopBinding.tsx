@@ -86,7 +86,7 @@ export function SettingDot(props: { readonly setting: LoopSetting; readonly bind
         ref={attach}
         type="button"
         className={`loop-bind-dot${open ? ' on' : ''}`}
-        title={translate('props.loop.binding.link', { title })}
+        data-tooltip={translate('props.loop.binding.link', { title })}
         aria-label={translate('props.loop.binding.link', { title })}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -139,7 +139,7 @@ export function NewProperty(props: {
     <div className="loop-bind-dialog loop-property-settings">
       <div className="loop-property-head">
         <span className="loop-bind-title">{translate('props.loop.binding.settings')}</span>
-        <button type="button" className="loop-settings-remove" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={props.onDone}>
+        <button type="button" className="loop-settings-remove" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={props.onDone}>
           <CloseIcon size={12} />
         </button>
       </div>

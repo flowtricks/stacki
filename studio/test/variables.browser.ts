@@ -38,7 +38,7 @@ try {
     .locator('.cms-collection')
     .filter({ hasText: /^Theme/ })
     .click();
-  assert.equal(await first.locator('.vars-head[title]').count(), 3, 'Theme modes use separate columns');
+  assert.equal(await first.locator('.vars-head[data-tooltip]').count(), 3, 'Theme modes use separate columns');
   await first
     .locator('.cms-collection')
     .filter({ hasText: /^:root/ })
@@ -91,7 +91,7 @@ try {
   assert.ok(await variableField(first, '--brand-500').isVisible());
   assert.equal(await first.locator('.studio-left').isVisible(), false);
   await first.screenshot({ path: 'test-results/variables-mobile.png' });
-  await first.locator('.vars-view button[title="Close"]').click();
+  await first.locator('.vars-view button[data-tooltip="Close"]').click();
   assert.ok(await first.locator('.studio-left').isVisible());
   assert.deepEqual(errors, []);
   console.log('Variables: modes, search, source edits, two-browser refresh, undo/redo, add, rename and mobile passed.');
@@ -176,13 +176,13 @@ async function checkScrollbar(page: Page) {
 function variableField(page: Page, name: string) {
   return page
     .locator('.var-cell')
-    .filter({ has: page.locator(`input[title^="${name}:"]`) })
+    .filter({ has: page.locator(`input[data-tooltip^="${name}:"]`) })
     .locator('[contenteditable=true]');
 }
 async function waitValue(page: Page, name: string, value: string) {
   await page.waitForFunction(
     ({ name, value }) => {
-      const input = document.querySelector<HTMLInputElement>(`input[title^="${name}:"]`);
+      const input = document.querySelector<HTMLInputElement>(`input[data-tooltip^="${name}:"]`);
       return input?.value === value;
     },
     { name, value },

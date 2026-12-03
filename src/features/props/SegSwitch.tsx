@@ -20,7 +20,7 @@ export default function SegSwitch<T extends string | number | boolean>({
           type="button"
           className={option.value === current ? 'on' : ''}
           aria-pressed={option.value === current}
-          title={option.disabledReason ?? option.label}
+          data-tooltip={option.disabledReason ?? option.label}
           disabled={option.disabledReason !== undefined}
           onClick={() => onPick(option.value)}
         >

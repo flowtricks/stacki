@@ -291,7 +291,7 @@ test('See what will change shows the exact command, the files as pills, and the 
     ['astro.config.mjs', 'changed'],
     ['src/live.config.ts', 'new'],
   ]);
-  assert.equal(details.querySelector('.emdash-install-files code').getAttribute('title'), 'package.json', 'the full name is the tooltip');
+  assert.equal(details.querySelector('.emdash-install-files code').getAttribute('data-tooltip'), 'package.json', 'the full name is the tooltip');
   assert.ok(details.querySelector('.emdash-install-steps') === null, 'no manual steps: Stacki does them');
 });
 

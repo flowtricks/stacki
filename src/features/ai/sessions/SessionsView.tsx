@@ -214,7 +214,7 @@ export function SessionsView({ chats, selected, layout = 'stacked' }: SessionsVi
           <button
             className="ai-new-section"
             disabled={sectionLimit}
-            title={sectionLimit ? translate('ai.sessions.sectionLimit', { count: AI_LIMITS.sectionsMax }) : translate('ai.sessions.addSection')}
+            data-tooltip={sectionLimit ? translate('ai.sessions.sectionLimit', { count: AI_LIMITS.sectionsMax }) : translate('ai.sessions.addSection')}
             onClick={() => void addSection(sections, { sectionCreated: (id) => setEditing({ kind: 'section', id }) }, translate)}
           >
             <PlusIcon size={12} /> {translate('ai.sessions.newSection')}

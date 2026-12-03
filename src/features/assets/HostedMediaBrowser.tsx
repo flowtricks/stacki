@@ -225,7 +225,7 @@ function HostedHeader(props: BrowserProps & { readonly browser: Browser }) {
         <>
           <button
             className="ghost"
-            title={translate('assets.header.newFolder')}
+            data-tooltip={translate('assets.header.newFolder')}
             aria-label={translate('assets.header.newFolder')}
             disabled={browser.busy}
             onClick={() => browser.setNewFolder(true)}
@@ -234,7 +234,7 @@ function HostedHeader(props: BrowserProps & { readonly browser: Browser }) {
           </button>
           <button
             className="ghost"
-            title={translate('assets.hosted.upload')}
+            data-tooltip={translate('assets.hosted.upload')}
             aria-label={translate('assets.hosted.upload')}
             disabled={browser.busy}
             onClick={browser.upload}
@@ -391,7 +391,7 @@ function HostedTile({ file, props, browser }: { readonly file: MediaFile; readon
     <div
       className={`asset-tile hosted-tile ${pick ? 'pickable' : ''} ${pick?.current === file.url ? 'selected' : ''} ${over ? 'drop-before' : ''}`}
       draggable={!renaming && pick === undefined}
-      title={
+      data-tooltip={
         pick ? translate('assets.tile.use', { path: file.name }) : `${file.name}${file.sizeBytes === undefined ? '' : ` · ${formatBytes(file.sizeBytes)}`}`
       }
       onDragStart={(event) => event.dataTransfer.setData(HOSTED_DRAG, file.name)}

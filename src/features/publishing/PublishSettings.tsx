@@ -307,7 +307,7 @@ function PublishTargetToggle({
   const lastEnabled = enabled === target;
   const why = fromGitHub ? 'publish.custom.targetAuto' : lastEnabled ? 'publish.settings.keepOneDestination' : undefined;
   return (
-    <label className="publish-target-card" title={why === undefined ? undefined : translate(why)}>
+    <label className="publish-target-card" data-tooltip={why === undefined ? undefined : translate(why)}>
       {target === 'github' ? <PublishProviderIcon provider="github" /> : <UploadCloudIcon />}
       <span>{target === 'github' ? 'GitHub' /* i18n-ignore: product name. */ : translate('publish.settings.hosting')}</span>
       <input

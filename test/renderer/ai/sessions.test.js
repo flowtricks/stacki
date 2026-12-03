@@ -1104,7 +1104,7 @@ test('the section limit disables New section with the reason', async () => {
   const view = await mountView('ListHarness', chatStore.normalizeIndex({ version: 2, trusted: true, sections, chats: [record('a')] }));
   const button = view.container.querySelector('.ai-new-section');
   assert.equal(button.disabled, true);
-  assert.match(button.title, /at most 50 sections/);
+  assert.match(button.getAttribute('data-tooltip'), /at most 50 sections/);
   await view.unmount();
 });
 
@@ -1220,7 +1220,7 @@ test('on the list the header says Chats with a filter and a new chat button', as
   assert.equal(view.container.querySelector('button[aria-label="All chats"]') ?? undefined, undefined, 'nothing to go back to');
   // An empty title is how a control blanks a title an ancestor carries (TipButton): only a title with text would show the native box.
   assert.equal(
-    view.container.querySelector('.ai-header button[title]:not([title=""])') ?? undefined,
+    view.container.querySelector('.ai-header button[data-tooltip]:not([data-tooltip=""])') ?? undefined,
     undefined,
     'the buttons use the app’s tooltip, never the native one',
   );

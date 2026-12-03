@@ -41,7 +41,7 @@ export function VariableVisibilityButton({ name, visibility }: { readonly name: 
     <button
       type="button"
       className="vars-visibility"
-      title={label}
+      data-tooltip={label}
       aria-label={label}
       aria-pressed={hidden}
       data-variable={name}
@@ -63,7 +63,7 @@ export function VariableVisibilityButton({ name, visibility }: { readonly name: 
 
 export default function VariableNameCell({ title, children }: VariableNameCellProps) {
   return (
-    <div className="vars-name" title={title}>
+    <div className="vars-name" data-tooltip={title}>
       {children}
     </div>
   );

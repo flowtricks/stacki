@@ -259,7 +259,7 @@ test('a changed number scans, opens the dialog with the count, and writes nothin
     ],
   );
   const longPath = rows()[2].querySelector('.breakpoint-sync-path');
-  assert.ok(longPath.getAttribute('title').endsWith('Card.astro'), 'the full path is the tooltip');
+  assert.ok(longPath.getAttribute('data-tooltip').endsWith('Card.astro'), 'the full path is the tooltip');
   assert.ok(longPath.textContent.includes('…'), 'a long path is shortened in the middle');
   assert.equal(button('Update 2 places').disabled, false);
   assert.equal(button('Just save the number').disabled, false);
@@ -446,7 +446,7 @@ test('the chevron opens the files of one card: kind pills, paths, counts, boxes;
   assert.deepEqual(
     rows.map((row) => [
       row.querySelector('.breakpoint-sync-kind').getAttribute('aria-label'),
-      row.querySelector('.breakpoint-sync-path').getAttribute('title'),
+      row.querySelector('.breakpoint-sync-path').getAttribute('data-tooltip'),
       row.querySelector('.breakpoint-sync-count').textContent,
     ]),
     [

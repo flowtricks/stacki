@@ -416,9 +416,9 @@ test('the table header: Refresh with its last fetch, a stale tag after a failure
   await render(tools(projectPath));
   const refresh = await waitFor(() => {
     const button = document.querySelector('.cms-source-refresh[aria-label^="Refresh"]');
-    return button?.getAttribute('title')?.startsWith('Last fetched') === true ? button : undefined;
+    return button?.getAttribute('data-tooltip')?.startsWith('Last fetched') === true ? button : undefined;
   }, 'the Refresh tooltip');
-  assert.match(refresh.getAttribute('title') ?? '', /^Last fetched /);
+  assert.match(refresh.getAttribute('data-tooltip') ?? '', /^Last fetched /);
   assert.equal(document.querySelector('.cms-web-stale-tag') === null, true, 'no stale tag while the rows are fresh');
   // A failed attempt: a toast, the rows kept, and the quiet stale tag with its reason in a tooltip.
   state.up = false;

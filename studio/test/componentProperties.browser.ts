@@ -72,7 +72,7 @@ try {
   await propertyRow(page).waitFor({ state: 'detached' });
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/component-properties.png' });
-  await page.getByTitle('Back to page', { exact: true }).click();
+  await page.locator('[data-tooltip="Back to page"]').click();
   await saved(page);
   assert.equal(await page.getByRole('button', { name: 'Properties', exact: true }).count(), 0);
   await page.locator('.structure-node').first().waitFor();

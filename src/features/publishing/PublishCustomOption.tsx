@@ -37,7 +37,7 @@ export function CustomHostOption({ custom, availability, busy, publish, url, has
       ? translate('publish.custom.linkBuildsGitHub')
       : undefined;
   return (
-    <span className="stacki-publish-option stacki-publish-hosting" title={title}>
+    <span className="stacki-publish-option stacki-publish-hosting" data-tooltip={title}>
       {/* Deploying again stays possible: only the host knows whether the last one worked. */}
       <button disabled={busy || fromGitHub} onClick={publish}>
         <PublishProviderIcon provider="custom" />

@@ -190,7 +190,7 @@ export function CmsSources(props: {
             onReset={() => props.onSave(withCmsFiles(props.config, undefined))}
           />
           <div className="app-folder-actions">
-            <button type="button" disabled={props.busy} onClick={() => void addFile()} title={translate('settings.folders.cms.addFileTip')}>
+            <button type="button" disabled={props.busy} onClick={() => void addFile()} data-tooltip={translate('settings.folders.cms.addFileTip')}>
               <PlusIcon size={12} />
               <span>{translate('settings.folders.cms.addFile')}</span>
             </button>

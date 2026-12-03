@@ -148,7 +148,7 @@ test('binding a field writes the expression into the list, and it reads back as 
   assert.equal(writes.at(-1), '[{ title: entry.title, number: 0 }]');
 
   // Close and reopen: everything now comes from the text that was written.
-  await click(popup().querySelector('[title="Close"]'));
+  await click(popup().querySelector('[data-tooltip="Close"]'));
   assert.equal(document.querySelector('.list-field-text').textContent, 'entry.title', 'the list is still rows');
   await openRow();
   const chip = popup().querySelector('.expr-chip');

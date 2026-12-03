@@ -294,7 +294,7 @@ test('an agent opens to its steps; a step opens to its calls; its commands stay 
   await click(edits.querySelector('.ai-step-reveal'));
   const paths = [...edits.querySelectorAll('.ai-step-path')];
   assert.deepEqual(
-    paths.map((element) => element.getAttribute('title')),
+    paths.map((element) => element.getAttribute('data-tooltip')),
     ['/site/src/components/Button.astro', '/site/src/components/Hero.astro', '/site/src/components/Nav.astro'],
   );
   assert.equal(paths[0].textContent, 'src/components/Button.astro', 'relative to the project');
@@ -313,7 +313,7 @@ test('no row has a Stop of its own; the one Stop shows only while the turn can b
   assert.ok(panel.querySelector('.ai-running-section-head').contains(stop), 'it sits at the top of the panel');
   assert.equal(stop.textContent, 'Stop all');
   assert.equal(stop.disabled, false);
-  assert.ok(stop.getAttribute('title').includes('whole turn'), 'it says what it stops');
+  assert.ok(stop.getAttribute('data-tooltip').includes('whole turn'), 'it says what it stops');
   await click(stop);
   assert.equal(window.cancelled.length, 1, 'ai:cancel was sent');
   assert.equal(window.cancelled[0].chat, CHAT);

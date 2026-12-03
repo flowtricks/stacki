@@ -66,7 +66,7 @@ export function VariableScopeBadge({ scope }: { readonly scope: WireVariableScop
     return undefined;
   }
   return (
-    <span className="vars-scope" title={variableScopeDetail(scope, translate)}>
+    <span className="vars-scope" data-tooltip={variableScopeDetail(scope, translate)}>
       {variableScopeLabel(scope, translate)}
     </span>
   );

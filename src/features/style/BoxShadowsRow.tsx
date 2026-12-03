@@ -82,7 +82,7 @@ export function BoxShadowsRow({ props }: { props: Props }) {
           className="embed-editor_icon-btn"
           onClick={stack.add}
           disabled={busy}
-          title={translate('style.boxShadowsRow.addShadow')}
+          data-tooltip={translate('style.boxShadowsRow.addShadow')}
           aria-label={translate('style.boxShadowsRow.addBoxShadow')}
         >
           <PlusIcon />

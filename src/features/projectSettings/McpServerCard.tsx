@@ -265,7 +265,7 @@ function ServerForm({
                 className="ghost"
                 aria-pressed={visible}
                 aria-label={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: pair.name })}
-                title={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: pair.name })}
+                data-tooltip={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: pair.name })}
                 disabled={isShownAlways(pair)}
                 onClick={() => toggle(at)}
               >
@@ -275,7 +275,7 @@ function ServerForm({
                 type="button"
                 className="ghost danger"
                 aria-label={translate('settings.mcp.edit.removePair', { name: pair.name })}
-                title={translate('settings.mcp.edit.removePair', { name: pair.name })}
+                data-tooltip={translate('settings.mcp.edit.removePair', { name: pair.name })}
                 onClick={() => onChange({ ...draft, pairs: draft.pairs.filter((_, index) => index !== at) })}
               >
                 <TrashIcon size={14} />

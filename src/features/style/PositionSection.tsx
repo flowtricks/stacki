@@ -459,7 +459,7 @@ function InsetPresets({ read, busy, setProp, clearProp }: Props) {
           aria-checked={current === preset.value}
           className={`embed-editor_inset-preset ${current === preset.value ? 'is-selected' : ''}`}
           disabled={busy}
-          title={translate(preset.labelKey)}
+          data-tooltip={translate(preset.labelKey)}
           aria-label={translate(preset.labelKey)}
           onClick={() => apply(preset)}
         >

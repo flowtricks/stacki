@@ -1,12 +1,13 @@
-// Goal: no element in the app shows the browser's native tooltip on the same pointer rest as one of the app's own tips. The
-// Audits settings rows had `title={name}` on the whole label, and Chromium titles every descendant of a titled element, so
-// hovering the (i) mark drew the native "Unlabelled icon button" box over the app's explanation tip.
-// Method: test/helpers/nativeTitleScan.ts parses every .tsx file under src and studio/src and reports a DOM element with a
-// non-empty `title` that contains a custom-tip component (InfoHint, InfoLabel, TipAnchor, TipButton, Tooltip) in its JSX, or
-// sits directly inside a TipAnchor. There is no allowlist: a collision is always a bug, because two tips at once is never the
-// intent. Negative space: the scanner itself is run on known-bad and known-good snippets, including `title=""` (the blank that
-// stops inheritance) and a component's `title` prop (a heading, not a native title). The runtime half, the tip components
-// blanking an inherited title, is held by tipTriggerTitle.test.js.
+// Goal: the app never shows the browser's native tooltip. Hover text is always the app's own tip: an element carries
+// `data-tooltip="…"` and src/ui/GlobalTooltip.tsx draws it after a resting pointer or on keyboard focus (AGENTS.md
+// "Tooltips"). The native box is drawn by the operating system, cannot be themed, and once covered the app's own tips
+// (the Audits settings rows titled every descendant, so the (i) mark showed both at once).
+// Method: test/helpers/nativeTitleScan.ts parses every .ts and .tsx file under src and studio/src and reports a `title`
+// attribute on a DOM element, a `<title>` element, a `.title =` assignment and a `setAttribute('title', …)` call. The allowed
+// cases live in the scanner with their reasons (an iframe's accessible name, `document.title`). Negative space: the scanner
+// itself is run on known-bad and known-good snippets, including `title=""` (now `data-tooltip=""`) and a component's `title`
+// prop (a heading, not a native title). The runtime half, the tip components blanking an inherited tip, is held by
+// tipTriggerTitle.test.js, and GlobalTooltip's own behaviour by globalTooltip.test.js.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { scanRepository, scanText } from '../../helpers/nativeTitleScan.ts';
@@ -14,36 +15,43 @@ import { scanRepository, scanText } from '../../helpers/nativeTitleScan.ts';
 // The runner starts every suite at the repository root.
 const REPOSITORY = process.cwd();
 
-test('no native title collides with a custom tooltip in src or studio/src', () => {
-  const collisions = scanRepository(REPOSITORY, ['src', 'studio/src']);
-  const lines = collisions.map((collision) => `${collision.file}:${collision.line} <${collision.tag}> ${collision.reason}`);
-  assert.deepEqual(lines, [], 'move the title onto the text alone, or drop it: the custom tip already explains the control');
+test('no native title in src or studio/src', () => {
+  const found = scanRepository(REPOSITORY, ['src', 'studio/src']);
+  const lines = found.map((title) => `${title.file}:${title.line} ${title.tag} ${title.reason}`);
+  assert.deepEqual(lines, [], 'use data-tooltip (GlobalTooltip) instead of title; add aria-label where the title was the only name');
 });
 
-test('the scanner reports a titled element that contains an InfoHint', () => {
-  const found = scanText('a.tsx', 'const a = <span title={name}>{name}<InfoHint text="why" /></span>;');
-  assert.equal(found.length, 1);
-  assert.equal(found[0]?.tag, 'span');
-  assert.equal(found[0]?.reason, 'contains-custom-tip');
-  assert.equal(found[0]?.line, 1);
-});
-
-test('the scanner reports a custom tip nested deeper inside the titled element', () => {
-  const found = scanText('a.tsx', 'const a = <div title="Row"><span><TipButton label="x" onClick={f}>i</TipButton></span></div>;');
-  assert.equal(found.length, 1);
-  assert.equal(found[0]?.tag, 'div');
-});
-
-test('the scanner reports a titled control directly inside a TipAnchor', () => {
-  const found = scanText('a.tsx', 'const a = <TipAnchor text="Off because"><button title="Save">Save</button></TipAnchor>;');
+test('the scanner reports a title attribute on a DOM element, blank or not', () => {
+  const found = scanText('a.tsx', 'const a = <button title="Close">x</button>;');
   assert.equal(found.length, 1);
   assert.equal(found[0]?.tag, 'button');
-  assert.equal(found[0]?.reason, 'inside-tip-anchor');
+  assert.equal(found[0]?.reason, 'title-attribute');
+  assert.equal(found[0]?.line, 1);
+  assert.equal(scanText('a.tsx', 'const a = <span title="">{name}</span>;').length, 1, 'the blank is data-tooltip="" now');
+  assert.equal(scanText('a.tsx', 'const a = <input title={why} />;').length, 1, 'a self-closing element too');
 });
 
-test('the scanner accepts a title on the text beside the tip, an empty title, and a heading prop', () => {
-  assert.deepEqual(scanText('a.tsx', 'const a = <span><span title={name}>{name}</span><InfoHint text="why" /></span>;'), []);
-  assert.deepEqual(scanText('a.tsx', 'const a = <span title="">{name}<InfoHint text="why" /></span>;'), []);
+test('the scanner reports an SVG title element', () => {
+  const found = scanText('a.tsx', 'const a = <svg><title>Close</title><path d="M0 0" /></svg>;');
+  assert.equal(found.length, 1);
+  assert.equal(found[0]?.reason, 'title-element');
+});
+
+test('the scanner reports a title set on an element from code', () => {
+  const assigned = scanText('a.ts', 'element.title = label;');
+  assert.equal(assigned.length, 1);
+  assert.equal(assigned[0]?.reason, 'title-property');
+  assert.equal(assigned[0]?.tag, 'element');
+  const set = scanText('a.ts', "node.setAttribute('title', label);");
+  assert.equal(set.length, 1);
+  assert.equal(set[0]?.reason, 'title-set-attribute');
+});
+
+test('the scanner accepts data-tooltip, a heading prop, an iframe name, document.title and reading a title', () => {
+  assert.deepEqual(scanText('a.tsx', 'const a = <button data-tooltip="Close" aria-label="Close">x</button>;'), []);
+  assert.deepEqual(scanText('a.tsx', 'const a = <span data-tooltip="">{name}</span>;'), []);
   assert.deepEqual(scanText('a.tsx', 'const a = <Section title="Checks"><InfoHint text="why" /></Section>;'), []);
-  assert.deepEqual(scanText('a.tsx', 'const a = <button title="Close">x</button>;'), []);
+  assert.deepEqual(scanText('a.tsx', 'const a = <iframe title="Preview" src={url} />;'), []);
+  assert.deepEqual(scanText('a.ts', 'document.title = name;'), []);
+  assert.deepEqual(scanText('a.ts', "const t = element.getAttribute('title') ?? entry.title;"), []);
 });

@@ -68,7 +68,7 @@ function readList() {
       const chip = child.querySelector('.u-select-tag');
       return { heading: [chip === null ? undefined : text(chip), text(child.querySelector('.u-select-heading-label'))].filter(Boolean).join(' ') };
     }
-    return { row: rowLabel(child), ...(child.title === '' ? {} : { title: child.title }) };
+    return { row: rowLabel(child), ...((child.getAttribute('data-tooltip') ?? '') === '' ? {} : { title: child.getAttribute('data-tooltip') }) };
   });
 }
 
@@ -112,7 +112,7 @@ test('queries that are not about width are a plain Other section: always shown, 
   assert.equal(list().querySelectorAll('[aria-expanded]').length, 0, 'nothing expands or collapses');
   assert.equal(list().querySelectorAll('.u-select-expander').length, 0, 'no chevron');
   assert.ok(!text(list()).includes('Other ('), 'no count badge');
-  const query = [...list().querySelectorAll('[role="option"]')].find((row) => row.title === '@media (prefers-reduced-motion: reduce)');
+  const query = [...list().querySelectorAll('[role="option"]')].find((row) => row.getAttribute('data-tooltip') === '@media (prefers-reduced-motion: reduce)');
   assert.match(text(query.querySelector('.u-select-subline')), /::before/, 'the selectors it holds sit on their own muted line');
   await panel.user('choose it', () => press(panel, query));
   assert.equal(list(), undefined, 'choosing a query closes the list');
@@ -135,7 +135,7 @@ test("a width query is named for the project breakpoint whose boundary it is, on
     { row: 'Tablet', title: '@media (max-width: 767px)' },
     { row: 'Phone', title: '@media (width < 30rem)' },
   ]);
-  const option = (title) => [...list().querySelectorAll('[role="option"]')].find((row) => row.title === title);
+  const option = (title) => [...list().querySelectorAll('[role="option"]')].find((row) => row.getAttribute('data-tooltip') === title);
   const icon = (title) => option(title).querySelector('.u-select-icon svg').outerHTML;
   assert.equal(icon('@media (width >= 64rem)'), icon('@media (width < 64rem)'), 'both sides of the Laptop boundary wear the Laptop icon');
   assert.notEqual(icon('@media (width >= 40rem)'), icon('@media (width < 64rem)'), 'a boundary no breakpoint has keeps the neutral ruler');
@@ -150,7 +150,9 @@ test('a mobile-first project with the default breakpoints shows Laptop, Tablet a
   await panel.user('open the context dropdown', () => press(panel, trigger(panel)));
   const icons = ['64rem', '48rem', '30rem'].map(
     (value) =>
-      [...list().querySelectorAll('[role="option"]')].find((row) => row.title === `@media (width >= ${value})`).querySelector('.u-select-icon svg').outerHTML,
+      [...list().querySelectorAll('[role="option"]')]
+        .find((row) => row.getAttribute('data-tooltip') === `@media (width >= ${value})`)
+        .querySelector('.u-select-icon svg').outerHTML,
   );
   assert.equal(new Set(icons).size, 3, 'three different official icons, none of them the ruler repeated');
   const arrow = (name) => key(panel, list(), name);
@@ -180,7 +182,7 @@ test('arrow keys run across the sections, skipping the section labels, and the t
   assert.match(shown, /≥ 48rem/, 'the trigger shows the condition');
   assert.match(shown, /\.grid/, 'and the selector it is nested in');
   assert.equal(trigger(panel).querySelectorAll('.has-overline').length, 0, 'on one line');
-  assert.equal(trigger(panel).title, '@media (width >= 48rem)', 'with the raw query as its tooltip');
+  assert.equal(trigger(panel).getAttribute('data-tooltip'), '@media (width >= 48rem)', 'with the raw query as its tooltip');
   assert.deepEqual(panel.popovers.spontaneousCloses(), [], "the list closed only by the person's choice");
   assert.deepEqual(panel.writes, [], 'nothing was written');
 });
@@ -193,14 +195,14 @@ test('every row ends in the same column, a dot says what it means, a cut label t
     assert.ok(row.querySelector(':scope > .u-select-check'), `the check and pencil column ends every row: ${text(row)}`);
   }
   const dot = list().querySelector('.u-select-dot');
-  assert.equal(dot.title, 'Has styles here');
+  assert.equal(dot.getAttribute('data-tooltip'), 'Has styles here');
   assert.equal(dot.getAttribute('aria-label'), 'Has styles here');
   const label = list().querySelector('.u-select-scroll [role="option"] .u-select-label');
   Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 400 });
   Object.defineProperty(label, 'clientWidth', { configurable: true, value: 120 });
   label.dispatchEvent(new panel.window.MouseEvent('mouseover', { bubbles: true }));
   label.dispatchEvent(new panel.window.MouseEvent('mouseenter', { bubbles: false }));
-  assert.equal(label.title, text(label), 'a cut label carries its whole text');
+  assert.equal(label.getAttribute('data-tooltip'), text(label), 'a cut label carries its whole text');
   const css = fs.readFileSync(repoPath('src/features/style/utilities.css'), 'utf8');
   assert.match(
     css,

@@ -298,7 +298,7 @@ export function VariablePicker({
             ref={optionsMenu.ref}
             className="embed-editor_varpicker-options"
             aria-label={translate('style.variablePicker.viewOptions')}
-            title={translate('style.variablePicker.viewOptions')}
+            data-tooltip={translate('style.variablePicker.viewOptions')}
             aria-haspopup="menu"
             aria-expanded={optionsMenu.open}
             // Pressing it must not take focus (or the text) from the search box.
@@ -711,7 +711,7 @@ export function PickerCollections({
                 <div key={group || '_'} className="embed-editor_varpicker-group">
                   {/* A scope with no ungrouped run still names itself, on one line. */}
                   {scopeLabel !== undefined && !flatRun ? (
-                    <div className="embed-editor_varpicker-group-name" title={scopeLabel}>
+                    <div className="embed-editor_varpicker-group-name" data-tooltip={scopeLabel}>
                       {scopeLabel}
                     </div>
                   ) : undefined}
@@ -749,7 +749,7 @@ export function PickerCollections({
                     // are options of the labelled group, the heading itself is not an option.
                     return (
                       <div key={`s:${block.title ?? ''}`} role="group" aria-label={flatHeading} className="embed-editor_varpicker-family">
-                        <div className="embed-editor_varpicker-family-name" aria-hidden="true" title={flatHeading}>
+                        <div className="embed-editor_varpicker-family-name" aria-hidden="true" data-tooltip={flatHeading}>
                           {flatHeading}
                         </div>
                         {rows}
@@ -947,7 +947,7 @@ export function PickerItem({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPick(variable.binding)}
       onPointerEnter={() => onHover?.(variable.binding)}
-      title={[`${collection} / ${groupPrefix}${variable.name}${valueSuffix}${note === '' ? '' : ` (${note})`}`, ...lines].join('\n')}
+      data-tooltip={[`${collection} / ${groupPrefix}${variable.name}${valueSuffix}${note === '' ? '' : ` (${note})`}`, ...lines].join('\n')}
     >
       {variable.type === 'Color' ? (
         <VariableSwatch binding={variable.binding} />

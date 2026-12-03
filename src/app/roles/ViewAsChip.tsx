@@ -16,7 +16,7 @@ export function ViewAsChip() {
   return (
     <span className="view-as-chip" role="status">
       <span>{translate('shell.viewAs.viewing', { name: role.name })}</span>
-      <button type="button" aria-label={translate('shell.viewAs.stop')} title={translate('shell.viewAs.back')} onClick={() => setViewAs(undefined)}>
+      <button type="button" aria-label={translate('shell.viewAs.stop')} data-tooltip={translate('shell.viewAs.back')} onClick={() => setViewAs(undefined)}>
         <CloseIcon size={10} />
       </button>
     </span>

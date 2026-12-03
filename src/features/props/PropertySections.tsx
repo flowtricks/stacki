@@ -105,7 +105,7 @@ export function CodeTypeToggle(props: { readonly open: boolean; readonly onToggl
       className={`prop-expr-toggle property-code-toggle${props.open ? ' on' : ''}`}
       aria-pressed={props.open}
       aria-label={action}
-      title={action}
+      data-tooltip={action}
       onClick={props.onToggle}
     >
       <BracesIcon size={12} />
@@ -315,7 +315,7 @@ function ItemFieldRow(props: Omit<RowsProps, 'parent'> & { readonly field: ItemF
           type="button"
           className="loop-settings-remove"
           aria-label={translate('props.sections.removeField')}
-          title={translate('ui.remove')}
+          data-tooltip={translate('ui.remove')}
           disabled={siblingCount <= 1}
           onClick={remove}
         >

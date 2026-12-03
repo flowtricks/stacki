@@ -117,7 +117,7 @@ app.whenReady().then(async () => {
     result.field = await win.webContents.executeJavaScript(until(\`
       const trigger = document.querySelector('.page-rendering-mode');
       if (trigger === null) { return undefined; }
-      return { label: trigger.textContent, title: trigger.getAttribute('title'), selects: document.querySelectorAll('select').length,
+      return { label: trigger.textContent, title: trigger.getAttribute('data-tooltip'), selects: document.querySelectorAll('select').length,
         heading: [...document.querySelectorAll('.page-settings-section h3')].map((h) => h.textContent) };
     \`));
     await shot('settings');
@@ -125,7 +125,7 @@ app.whenReady().then(async () => {
     result.options = await win.webContents.executeJavaScript(until(\`
       const options = [...document.querySelectorAll('.dd-popup .dd-option')];
       if (options.length < 2) { return undefined; }
-      return options.map((option) => ({ label: option.querySelector('.dd-option-label')?.textContent, title: option.getAttribute('title'), icon: option.querySelector('[data-central-icon]')?.dataset.centralIcon }));
+      return options.map((option) => ({ label: option.querySelector('.dd-option-label')?.textContent, title: option.getAttribute('data-tooltip'), icon: option.querySelector('[data-central-icon]')?.dataset.centralIcon }));
     \`));
     await shot('menu');
     await win.webContents.executeJavaScript(\`(() => { [...document.querySelectorAll('.dd-popup .dd-option')].find((o) => o.textContent.includes('(SSR)'))?.click(); return true; })()\`);

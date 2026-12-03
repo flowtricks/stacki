@@ -234,7 +234,7 @@ function FileList({ files }: { readonly files: Ready['files'] }) {
     <ul className="emdash-install-files">
       {files.map((file) => (
         <li key={file.path}>
-          <code title={file.path}>{file.path}</code>
+          <code data-tooltip={file.path}>{file.path}</code>
           <span className="emdash-pill" data-change={file.change}>
             {translate(file.change === 'create' ? 'emdash.install.file.create' : 'emdash.install.file.edit')}
           </span>
@@ -256,7 +256,7 @@ export function ChangedFiles({ files }: { readonly files: readonly string[] }) {
       <ul className="emdash-install-files">
         {files.map((file) => (
           <li key={file}>
-            <code title={file}>{file}</code>
+            <code data-tooltip={file}>{file}</code>
           </li>
         ))}
       </ul>

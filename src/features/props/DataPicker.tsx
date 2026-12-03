@@ -654,7 +654,11 @@ function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly dept
   }
   if (depth === 0 && node.section === 'collections') {
     return (
-      <span className="dp-kind-icon" title={translate('props.dataPicker.contentCollection')}>
+      <span
+        className="dp-kind-icon"
+        data-tooltip={translate('props.dataPicker.contentCollection')}
+        aria-label={translate('props.dataPicker.contentCollection')}
+      >
         <CmsIcon size={12} />
       </span>
     );
@@ -680,7 +684,7 @@ function PropSettingsSlot({ propKey, onOpen }: { readonly propKey: string | unde
           type="button"
           className="dp-settings"
           aria-label={translate('props.dataPicker.editPropSettings', { name: propKey })}
-          title={translate('props.dataPicker.editSettings')}
+          data-tooltip={translate('props.dataPicker.editSettings')}
           // Pressing it keeps the caret in the field, as pressing the row does.
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {
@@ -842,13 +846,14 @@ function EntryNavigation({ entries }: { readonly entries: Entries }) {
       <button
         type="button"
         className="dp-step"
-        title={translate('props.dataPicker.previousEntry')}
+        data-tooltip={translate('props.dataPicker.previousEntry')}
+        aria-label={translate('props.dataPicker.previousEntry')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => entries.onStep(-1)}
       >
         <ChevronLeftIcon size={12} />
       </button>
-      <span className="dp-entry-label" title={entries.label}>
+      <span className="dp-entry-label" data-tooltip={entries.label}>
         {entries.label}
       </span>
       <span className="dp-entry-count">
@@ -857,7 +862,8 @@ function EntryNavigation({ entries }: { readonly entries: Entries }) {
       <button
         type="button"
         className="dp-step"
-        title={translate('props.dataPicker.nextEntry')}
+        data-tooltip={translate('props.dataPicker.nextEntry')}
+        aria-label={translate('props.dataPicker.nextEntry')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => entries.onStep(1)}
       >
@@ -891,7 +897,7 @@ function PropKindIcon({ kind }: { readonly kind: string }) {
   }
   const Icon = CHIP_KIND_ICONS[shown.kind];
   return (
-    <span className="dp-kind-icon" title={translate(shown.title)} data-chip-kind={shown.kind}>
+    <span className="dp-kind-icon" data-tooltip={translate(shown.title)} aria-label={translate(shown.title)} data-chip-kind={shown.kind}>
       <Icon size={11} />
     </span>
   );
@@ -907,7 +913,7 @@ function ValueKindIcon({ node }: { readonly node: PickerNode }) {
   const Icon = CHIP_KIND_ICONS[value.kind];
   const icon = <Icon size={11} />;
   return (
-    <span className="dp-kind-icon" title={chipKindWords(value, translate)} data-chip-kind={value.kind}>
+    <span className="dp-kind-icon" data-tooltip={chipKindWords(value, translate)} data-chip-kind={value.kind}>
       {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
     </span>
   );

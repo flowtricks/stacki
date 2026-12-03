@@ -90,7 +90,7 @@ export function WebSourceMenu(props: {
         ref={menu.ref}
         type="button"
         className="ghost cms-source-refresh"
-        title={translate('cmsSources.web.menu')}
+        data-tooltip={translate('cmsSources.web.menu')}
         aria-label={translate('cmsSources.web.menu')}
         aria-haspopup="menu"
         aria-expanded={menu.open}

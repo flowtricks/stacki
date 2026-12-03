@@ -329,7 +329,12 @@ function ListEditor({ value, onChange, label }: ListProps & { readonly label: st
               onChange(value.map((item, position) => (position === index ? next : item)));
             }}
           />
-          <button className="ghost" title={translate('ui.remove')} onClick={() => onChange(value.filter((_, position) => position !== index))}>
+          <button
+            className="ghost"
+            data-tooltip={translate('ui.remove')}
+            aria-label={translate('ui.remove')}
+            onClick={() => onChange(value.filter((_, position) => position !== index))}
+          >
             <CloseIcon size={10} />
           </button>
         </div>
@@ -449,7 +454,8 @@ function RepeaterEditor(props: RepeaterProps) {
           <span className="cms-repeat-title">{titleOf(entry, index, translate)}</span>
           <button
             className="ghost"
-            title={translate('ui.remove')}
+            data-tooltip={translate('ui.remove')}
+            aria-label={translate('ui.remove')}
             onClick={(event) => {
               event.stopPropagation();
               removeAt(index);
@@ -486,7 +492,7 @@ function NestedItemDialog({ entry, title, onChange, onDelete, onClose, ...contex
         <>
           <div className="modal-header cms-modal-header">
             <span>{title}</span>
-            <button className="ghost" title={translate('ui.close')} onClick={close}>
+            <button className="ghost" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={close}>
               <CloseIcon size={12} />
             </button>
           </div>

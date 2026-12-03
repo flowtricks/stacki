@@ -441,7 +441,7 @@ export function NumberControlView({ state }: { readonly state: ReturnType<typeof
           placeholder={placeholderFor(field)}
           onKeyDown={onStepKey}
           onBlur={commit}
-          title={boundsHint(field, translate)}
+          data-tooltip={boundsHint(field, translate)}
           aria-label={boundsHint(field, translate)}
           onChange={(event) => onType(event.target.value)}
         />
@@ -452,7 +452,7 @@ export function NumberControlView({ state }: { readonly state: ReturnType<typeof
               type="button"
               tabIndex={-1}
               aria-label={direction > 0 ? translate('props.number.increase') : translate('props.number.decrease')}
-              title={direction > 0 ? translate('props.number.increaseTitle') : translate('props.number.decreaseTitle')}
+              data-tooltip={direction > 0 ? translate('props.number.increaseTitle') : translate('props.number.decreaseTitle')}
               onClick={(event) => step(direction, event, numberText)}
             >
               <ChevronDownIcon size={11} style={direction > 0 ? { transform: 'rotate(180deg)' } : undefined} />
@@ -626,7 +626,10 @@ export function CodeControl({ state }: { readonly state: PropControlState }) {
   return (
     <div className="props-field">
       {label}
-      <div className="props-code-row" title={field.typeText === undefined ? note : translate('props.field.noteWithType', { note, type: field.typeText })}>
+      <div
+        className="props-code-row"
+        data-tooltip={field.typeText === undefined ? note : translate('props.field.noteWithType', { note, type: field.typeText })}
+      >
         <span className="props-code-row-note">{note}</span>
         {field.typeText !== undefined && <CodeInline className="props-code-row-type" language="typescript" text={field.typeText} />}
         {shown !== undefined && <CodeInline className="props-code-row-value" language="typescript" text={shown} />}

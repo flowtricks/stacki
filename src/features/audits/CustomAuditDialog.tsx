@@ -74,7 +74,7 @@ export function CustomAuditDialog(props: CustomAuditDialogProps) {
         <>
           <div className="modal-header custom-audit-header">
             <h4>{translate(title)}</h4>
-            <button type="button" className="ghost" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={close}>
+            <button type="button" className="ghost" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={close}>
               <CloseIcon size={13} />
             </button>
           </div>
@@ -109,7 +109,12 @@ function AuditList(props: CustomAuditDialogProps & { readonly onOpen: (view: Cus
               <span className="custom-audit-item-icon">
                 <Icon size={14} />
               </span>
-              <button type="button" className="ghost custom-audit-item-name" title={audit.name} onClick={() => props.onOpen({ kind: 'edit', id: audit.id })}>
+              <button
+                type="button"
+                className="ghost custom-audit-item-name"
+                data-tooltip={audit.name}
+                onClick={() => props.onOpen({ kind: 'edit', id: audit.id })}
+              >
                 {audit.name}
                 <span className="custom-audit-item-category">{categoryLabel(audit.category, translate)}</span>
               </button>
@@ -435,7 +440,7 @@ function AuditEditor(props: CustomAuditDialogProps & { readonly view: Exclude<Cu
           type="button"
           className="primary"
           disabled={saving}
-          title={problem.ok ? undefined : problemText(problem.error, translate)}
+          data-tooltip={problem.ok ? undefined : problemText(problem.error, translate)}
           onClick={() => void save()}
         >
           {translate('customAudits.save')}
@@ -492,7 +497,7 @@ function PatternField(props: {
   readonly onChange: (value: string) => void;
 }) {
   return (
-    <label title={props.title}>
+    <label data-tooltip={props.title}>
       {props.label}
       <input
         className="custom-audit-code"
@@ -584,7 +589,7 @@ function LiveCount(props: { readonly form: CustomAuditForm; readonly loadFiles: 
       <span className="custom-audit-live-count">{translate(more ? 'customAudits.live.countMore' : 'customAudits.live.count', { count: current.count })}</span>
       {current.samples.map((sample, index) => (
         <div key={`${sample.file}:${sample.line}:${index}`} className="custom-audit-sample">
-          <span className="custom-audit-sample-where" title={`${sample.file}:${sample.line}`}>
+          <span className="custom-audit-sample-where" data-tooltip={`${sample.file}:${sample.line}`}>
             {`${sample.file.split('/').pop() ?? sample.file}:${sample.line}`}
           </span>
           <CodeInline text={sample.text} language={sample.file.endsWith('.astro') && props.form.scope === 'markup' ? 'astro' : 'css'} />

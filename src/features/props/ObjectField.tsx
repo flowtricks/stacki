@@ -52,7 +52,7 @@ interface RowProps {
 function ObjectRowField(props: RowProps) {
   return (
     <div className="object-field-row">
-      <span className="object-field-key" title={props.field.key}>
+      <span className="object-field-key" data-tooltip={props.field.key}>
         {props.field.key}
       </span>
       <ObjectRowControl {...props} />

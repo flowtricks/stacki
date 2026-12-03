@@ -123,7 +123,7 @@ function HistoryScope({
     <div className="history-graph-toolbar">
       {/* The branch name stays out of the label, where the narrow menu would cut it
           off, and is named in the tooltip instead. */}
-      <div className="history-graph-filter" title={scope === 'current' ? translate('history.scope.showing', { branch: branch ?? 'HEAD' }) : undefined}>
+      <div className="history-graph-filter" data-tooltip={scope === 'current' ? translate('history.scope.showing', { branch: branch ?? 'HEAD' }) : undefined}>
         <span>{translate('history.scope.label')}</span>
         {/* The app's own menu rather than a native select, so it looks and behaves
             like every other menu: a check at the row's end and no hover preview. */}
@@ -281,7 +281,7 @@ function CommitRow(props: CommitRowProps) {
             {/* The text is its own box: a flex row cannot ellipsize bare text. */}
             <span className="history-meta-text">
               {commitAuthor(commit, props.userEmail, translate)} · {relativeTime(commit.when, Date.now(), { translate, format })} ·{' '}
-              <span className="history-row-hash" title={commit.hash}>
+              <span className="history-row-hash" data-tooltip={commit.hash}>
                 {commit.shortHash}
               </span>
             </span>
@@ -312,7 +312,7 @@ function CommitRefs({ commit, current, colors }: { readonly commit: HistoryCommi
                 history-ref-branch-${color ?? 'tag'}`}
               style={color === undefined ? undefined : { color: gitBranchColor(color) }}
               key={reference}
-              title={reference}
+              data-tooltip={reference}
             >
               {reference.startsWith('tag: ') ? undefined : <BranchIcon size={10} />}
               {reference.replace(/^HEAD -> /, '')}

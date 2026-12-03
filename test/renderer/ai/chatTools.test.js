@@ -314,7 +314,7 @@ test('⌘F in the transcript opens the find bar, which counts the matches drawn,
     ['Previous match', 'Next match', 'Close find'],
   );
   assert.equal(
-    buttons.some((button) => button.hasAttribute('title')),
+    buttons.some((button) => button.hasAttribute('data-tooltip')),
     false,
     'tips are the app’s own, never native',
   );

@@ -694,8 +694,8 @@ test('a name a later file sets again says which file dev uses', async () => {
   await mount('/overridden');
   const rows = rowText();
   const names = [...document.querySelectorAll('.secrets-name')];
-  assert.match(names[0].title, /Dev uses the value in \.env\.development/);
-  assert.equal(names[1].title, '', 'a name set only here has no note');
+  assert.match(names[0].getAttribute('data-tooltip'), /Dev uses the value in \.env\.development/);
+  assert.equal(names[1].getAttribute('data-tooltip') ?? '', '', 'a name set only here has no note');
   assert.ok(!rows.join('').includes('Dev uses'), 'the note is a tooltip, not a paragraph in the row');
   assert.ok(!document.body.textContent.includes('local'), 'only the last overriding file is named');
   await unmount();

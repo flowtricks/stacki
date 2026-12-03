@@ -775,7 +775,7 @@ function SelectorChip({
           }
           onRemove?.(entry);
         }}
-        title={truncated ? undefined : chipTitle(label, entry, state, translate)}
+        data-tooltip={truncated ? undefined : chipTitle(label, entry, state, translate)}
       >
         {/* The chip cuts from the start, so chips sharing a long prefix differ where
             they can be read. The whole selector stays here as text; embedEditor.css says how. */}
@@ -998,7 +998,7 @@ export function SelectorFilterToggles({ view, pending = false }: { view: Selecto
   const { globals, inherited } = view;
   return (
     <>
-      <label className="embed-editor_check embed-editor_selector-filter" title={translate('styleModel.embed.picker.hideGlobalsTip')}>
+      <label className="embed-editor_check embed-editor_selector-filter" data-tooltip={translate('styleModel.embed.picker.hideGlobalsTip')}>
         <input type="checkbox" checked={view.filters.hideGlobals} onChange={(event) => view.setHideGlobals(event.target.checked)} />
         {pending ? (
           <PendingCount label={translate('styleModel.embed.picker.hideGlobalsPending')} />
@@ -1006,7 +1006,7 @@ export function SelectorFilterToggles({ view, pending = false }: { view: Selecto
           <span>{translate('styleModel.embed.picker.hideGlobals', { count: globals.length })}</span>
         )}
       </label>
-      <label className="embed-editor_check embed-editor_selector-filter" title={translate('styleModel.embed.picker.hideInheritedTip')}>
+      <label className="embed-editor_check embed-editor_selector-filter" data-tooltip={translate('styleModel.embed.picker.hideInheritedTip')}>
         <input type="checkbox" checked={view.filters.hideInherited} onChange={(event) => view.setHideInherited(event.target.checked)} />
         {pending ? (
           <PendingCount label={translate('styleModel.embed.picker.hideInheritedPending')} />

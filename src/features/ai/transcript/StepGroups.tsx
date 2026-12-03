@@ -137,7 +137,7 @@ const StepRow = memo(function StepRow({
   const unlisted = group.count - rows.length;
   return (
     <div className={`ai-step-unit ai-step-${group.status}`}>
-      <button className="ai-step" title={label} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => change({ open: !open })}>
+      <button className="ai-step" data-tooltip={label} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => change({ open: !open })}>
         <span className="ai-step-chevron">{open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}</span>
         <StepMark status={group.status} />
         <span className="ai-step-label">{label}</span>
@@ -220,7 +220,7 @@ function TechnicalRow({ call, projectPath }: { readonly call: StepCall; readonly
       {paths.map((path) => {
         const shown = relativePath(path, projectPath);
         return (
-          <span key={path} className="ai-step-path" title={path}>
+          <span key={path} className="ai-step-path" data-tooltip={path}>
             {middleEllipsis(shown, PATH_CHARS_SHOWN)}
           </span>
         );

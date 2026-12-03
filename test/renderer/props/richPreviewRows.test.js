@@ -146,7 +146,7 @@ test('a mixed list’s text rows read their markup as formatting, keeping the te
   assert.ok(em, 'the <em> is an italic element');
   assert.equal(em.textContent, 'proper');
   assert.doesNotMatch(all[1].textContent, /<em>|<\/em>/, 'no tag shows as text');
-  assert.equal(all[1].querySelector('.rich-preview').title, 'every pet gets a proper hello, every', 'the tooltip is the plain words');
+  assert.equal(all[1].querySelector('.rich-preview').getAttribute('data-tooltip'), 'every pet gets a proper hello, every', 'the tooltip is the plain words');
   assert.ok(all[1].querySelector('.list-field-icon'), 'the text icon still leads the row');
   assert.equal(all[0].querySelector('.rich-preview') ?? undefined, undefined, 'plain words render as before');
   assert.equal(all[0].textContent.trim(), "We're a small group of neighborhood clinics where");
@@ -167,7 +167,7 @@ test('bold, a break, a link, code, a raised word and a component each draw as th
   assert.equal(link?.textContent, 'site');
   assert.equal(link.tagName, 'SPAN', 'a link is styled, never an anchor that navigates');
   assert.equal(all[3].querySelectorAll('a').length, 0);
-  assert.equal(all[3].querySelector('.rich-preview').title, 'Bold line\nnext site');
+  assert.equal(all[3].querySelector('.rich-preview').getAttribute('data-tooltip'), 'Bold line\nnext site');
   assert.equal(all[4].querySelector('code.rich-preview-code')?.textContent, 'npm i');
   assert.equal(all[4].querySelector('.rich-preview-chip')?.textContent, 'Greeting', 'a component is a chip with its name');
   assert.equal(all[4].querySelector('sup')?.textContent, '2');

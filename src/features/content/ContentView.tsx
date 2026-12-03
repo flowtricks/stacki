@@ -427,7 +427,7 @@ function DetailHeader(props: EntryDetailProps) {
   const translate = useTranslate();
   return (
     <div className="cms-detail-head">
-      <button className="ghost cms-back" title={translate('ui.close')} onClick={props.onClose}>
+      <button className="ghost cms-back" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={props.onClose}>
         <CloseIcon size={13} />
       </button>
       <span className="cms-detail-title">{props.entry ? props.entry.title : labelize(props.name)}</span>
@@ -437,7 +437,7 @@ function DetailHeader(props: EntryDetailProps) {
       {props.entry && !props.state.readOnly && (
         <button
           className="ghost content-id"
-          title={translate('contentUi.entry.idTitle')}
+          data-tooltip={translate('contentUi.entry.idTitle')}
           onClick={() => props.setRename({ to: props.entry?.id ?? '', plan: undefined, error: undefined })}
         >
           {props.entry.id}

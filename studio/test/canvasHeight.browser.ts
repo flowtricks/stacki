@@ -51,7 +51,7 @@ await page.route('**/canvas-slow.svg', async (route) => {
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await switchPage(page, relative);
-  await page.getByTitle('Canvas — all breakpoints — 4', { exact: true }).click();
+  await page.locator('[data-tooltip="Canvas — all breakpoints — 4"]').click();
   await checkFrames(page, { hero: 1, inline: 0.25, tail: 1800 });
   const states = await page
     .locator('.canvas-frame iframe')

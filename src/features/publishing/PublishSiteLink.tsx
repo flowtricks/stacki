@@ -11,7 +11,7 @@ export function OpenSiteLink({ url, label }: { readonly url: string; readonly la
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      title={translate('publish.menu.openUrl', { url })}
+      data-tooltip={translate('publish.menu.openUrl', { url })}
     >
       <ExternalIcon size={12} />
     </a>

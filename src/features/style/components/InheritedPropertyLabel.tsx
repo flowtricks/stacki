@@ -91,7 +91,7 @@ function InheritedPropertyPopover({
         <button
           type="button"
           className="embed-editor_provenance-item is-active is-clickable"
-          title={translate('styleModel.components.inherited.select', { label: target.label })}
+          data-tooltip={translate('styleModel.components.inherited.select', { label: target.label })}
           onClick={() => {
             const current = inheritedTarget(source);
             if (current.id) {

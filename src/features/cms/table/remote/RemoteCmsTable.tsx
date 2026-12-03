@@ -352,7 +352,7 @@ function folderOf(document: RemoteDocument): string | undefined {
 
 function ReadFailed(props: { readonly message: string }) {
   return (
-    <span className="cms-table-failed" title={props.message} role="img" aria-label={props.message}>
+    <span className="cms-table-failed" data-tooltip={props.message} role="img" aria-label={props.message}>
       <WarningTriangleIcon size={12} />
     </span>
   );

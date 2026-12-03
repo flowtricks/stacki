@@ -761,7 +761,7 @@ test('Button label: a default set per option is the blue label with its {}; its 
   await panel.click(field().querySelector(':scope > .property-field-head > .prop-label.set'));
   const item = document.querySelector('.prop-menu .prop-menu-item');
   assert.equal(item.getAttribute('aria-disabled'), 'true', 'the table is the component’s code: never deleted from a label');
-  assert.match(item.getAttribute('title'), /computes this default from its own table/);
+  assert.match(item.getAttribute('data-tooltip'), /computes this default from its own table/);
   await panel.click(item);
   assert.equal(panel.source(), BUTTON, 'nothing is written');
   await panel.unmount();

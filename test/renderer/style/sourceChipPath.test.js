@@ -155,6 +155,6 @@ test('a path that fits keeps its native title with the whole path', async () => 
   await hover(text);
   await rest();
   assert.equal(tip(), undefined);
-  assert.equal(button.getAttribute('title'), PATHS[1]);
+  assert.equal(button.getAttribute('data-tooltip'), PATHS[1]);
   await unmount();
 });

@@ -65,7 +65,7 @@ export function PlusMenu({
         aria-label={translate('ai.composer.add.label')}
         aria-haspopup="menu"
         aria-expanded={trigger.open}
-        title={translate('ai.composer.add.title')}
+        data-tooltip={translate('ai.composer.add.title')}
         disabled={disabled}
         onClick={trigger.toggle}
       >

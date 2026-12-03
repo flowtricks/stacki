@@ -16,7 +16,7 @@ import { parentOf, type AssetFile } from './assetPaths';
 export function AssetName({ name, tailChars, onDoubleClick }: { readonly name: string; readonly tailChars: number; readonly onDoubleClick?: () => void }) {
   const parts = middleParts(name, tailChars);
   return (
-    <div className="asset-name" title={name} onDoubleClick={onDoubleClick}>
+    <div className="asset-name" data-tooltip={name} onDoubleClick={onDoubleClick}>
       <span className="asset-name-head">{parts.head}</span>
       <span className="asset-name-tail">{parts.tail}</span>
     </div>
@@ -35,7 +35,7 @@ export function AssetPath({ file, title }: { readonly file: AssetFile; readonly 
   const folder = `/${parentOf(file.rel)}`;
   const parts = middleParts(folder, PATH_TAIL_CHARS);
   return (
-    <div className="asset-path" title={title ?? folder}>
+    <div className="asset-path" data-tooltip={title ?? folder}>
       <span className="asset-path-head">{parts.head}</span>
       <span className="asset-path-tail">{parts.tail}</span>
     </div>

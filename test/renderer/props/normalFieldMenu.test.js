@@ -236,7 +236,7 @@ test('Reset is disabled, with its reason as tooltip, when a required prop alread
     act(() => label(name).click());
     const item = document.querySelector('.prop-menu-item');
     assert.equal(item.getAttribute('aria-disabled'), 'true', name);
-    assert.equal(item.getAttribute('title'), 'Already at its default value', name);
+    assert.equal(item.getAttribute('data-tooltip'), 'Already at its default value', name);
     act(() => item.click());
     act(() => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' })));
   }
@@ -244,7 +244,7 @@ test('Reset is disabled, with its reason as tooltip, when a required prop alread
   finish();
   const noEmpty = mount([{ name: 'count', type: 'number', optional: false, min: 0, minExclusive: true }], { count: expr('3') });
   act(() => label('count').click());
-  assert.equal(document.querySelector('.prop-menu-item').getAttribute('title'), 'Required — there is no empty value to reset to');
+  assert.equal(document.querySelector('.prop-menu-item').getAttribute('data-tooltip'), 'Required — there is no empty value to reset to');
   assert.deepEqual(noEmpty.writes, []);
   finish();
 });

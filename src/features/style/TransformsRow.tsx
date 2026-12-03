@@ -85,7 +85,7 @@ export function FiltersRow({ prop, label, props }: { prop: string; label: string
           className="embed-editor_icon-btn"
           onClick={stack.add}
           disabled={busy}
-          title={prop === 'backdrop-filter' ? translate('style.transformsRow.addBackdropFilter') : translate('style.transformsRow.addFilter')}
+          data-tooltip={prop === 'backdrop-filter' ? translate('style.transformsRow.addBackdropFilter') : translate('style.transformsRow.addFilter')}
           aria-label={translate('style.transformsRow.addFilter')}
         >
           <TransformPlusIcon />
@@ -420,7 +420,7 @@ export function ScaleLock({ locked, busy, onToggle }: { locked: boolean; busy: b
       onClick={onToggle}
       disabled={busy}
       aria-pressed={locked}
-      title={locked ? translate('style.transformsRow.unlinkXY') : translate('style.transformsRow.linkXY')}
+      data-tooltip={locked ? translate('style.transformsRow.unlinkXY') : translate('style.transformsRow.linkXY')}
       aria-label={locked ? translate('style.transformsRow.unlinkXYAria') : translate('style.transformsRow.linkXYAria')}
     >
       {locked ? <LockIcon /> : <UnlockIcon />}
@@ -537,7 +537,7 @@ export function TransformsHead({
           className={`embed-editor_icon-btn ${settingsOpen ? 'is-active' : ''}`}
           onClick={onToggleSettings}
           disabled={busy}
-          title={translate('style.transformsRow.transformSettings')}
+          data-tooltip={translate('style.transformsRow.transformSettings')}
           aria-label={translate('style.transformsRow.transformSettings')}
           aria-expanded={settingsOpen}
         >
@@ -548,7 +548,7 @@ export function TransformsHead({
           className="embed-editor_icon-btn"
           onClick={onAdd}
           disabled={busy}
-          title={translate('style.transformsRow.addTransform')}
+          data-tooltip={translate('style.transformsRow.addTransform')}
           aria-label={translate('style.transformsRow.addTransform')}
         >
           <TransformPlusIcon />

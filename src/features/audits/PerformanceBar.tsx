@@ -213,7 +213,7 @@ export function PerformanceBar(props: { readonly measure: AuditsPanelProps['meas
           const value = page.metrics[metric.key];
           const level = rating(value, metric);
           return (
-            <div key={metric.key} className="audits-tile" title={translate(metric.hintKey)}>
+            <div key={metric.key} className="audits-tile" data-tooltip={translate(metric.hintKey)}>
               <span className="audits-tile-label">
                 <span className={`audits-rating ${level}`} aria-label={translate(RATING_KEYS[level])} />
                 {translate(metric.labelKey)}
@@ -242,7 +242,7 @@ export function PerformanceBar(props: { readonly measure: AuditsPanelProps['meas
         <button
           className="ghost audits-icon-button"
           aria-label={translate('auditsUi.perf.measureAgain')}
-          title={translate('auditsUi.perf.measureAgain')}
+          data-tooltip={translate('auditsUi.perf.measureAgain')}
           onClick={() => current !== undefined && run([current])}
         >
           <RefreshIcon size={12} />

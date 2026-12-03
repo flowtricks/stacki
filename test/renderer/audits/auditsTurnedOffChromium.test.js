@@ -135,7 +135,7 @@ window.steps = (() => {
         name: row.querySelector('.audits-off-name').textContent,
         inside: inside(row),
         switchInside: inside(row.querySelector('[role="switch"]')),
-        nameCutHasTitle: !cut(row.querySelector('.audits-off-name')) || row.querySelector('.audits-off-name').title.length > 0,
+        nameCutHasTitle: !cut(row.querySelector('.audits-off-name')) || (row.querySelector('.audits-off-name').getAttribute('data-tooltip') ?? '').length > 0,
       })),
       panelScroll: [panel.scrollWidth, panel.clientWidth],
       listScroll: [list.scrollWidth, list.clientWidth],

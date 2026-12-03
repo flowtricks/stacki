@@ -4,7 +4,7 @@ import { CloseIcon } from '../../vendor/stacki/src/ui/Icons';
 // Docked panels have no close button: studio.css shows it only while the editor is collapsed.
 export function PanelCloseButton({ label, close }: { readonly label: string; readonly close: () => void }) {
   return (
-    <button type="button" className="panel-close ghost" onClick={close} aria-label={label} title={label}>
+    <button type="button" className="panel-close ghost" onClick={close} aria-label={label} data-tooltip={label}>
       <CloseIcon size={14} />
     </button>
   );

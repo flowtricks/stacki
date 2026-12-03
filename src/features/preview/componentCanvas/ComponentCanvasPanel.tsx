@@ -326,7 +326,7 @@ function BackgroundField({ canvas, state }: { readonly canvas: ComponentCanvasCo
           <span
             className="prop-label embed-editor_prop-orange component-canvas-inherited"
             // The canvas root borrows only from every component's canvas, and says so.
-            title={rootScope ? translate('componentCanvas.panel.scope.project') : undefined}
+            data-tooltip={rootScope ? translate('componentCanvas.panel.scope.project') : undefined}
           >
             {label}
           </span>

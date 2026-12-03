@@ -17,7 +17,7 @@ export function PropertyDeclarationInfo({ property }: { readonly property: Compo
     return undefined;
   }
   return (
-    <button type="button" className="property-declaration-info" aria-label={translate('componentProps.declaration.details')} title={details.join('\n')}>
+    <button type="button" className="property-declaration-info" aria-label={translate('componentProps.declaration.details')} data-tooltip={details.join('\n')}>
       <HelpCircleIcon size={12} />
     </button>
   );

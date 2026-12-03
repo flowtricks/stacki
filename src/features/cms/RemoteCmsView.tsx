@@ -113,7 +113,8 @@ export function RemoteCmsView(props: Props) {
                     lead={
                       <button
                         className="ghost cms-back remote-cms-collections-back"
-                        title={translate('cmsRemote.collection.allCollections')}
+                        data-tooltip={translate('cmsRemote.collection.allCollections')}
+                        aria-label={translate('cmsRemote.collection.allCollections')}
                         onClick={() => props.onSelect(undefined)}
                       >
                         <ChevronLeftIcon size={13} />
@@ -375,7 +376,12 @@ export function TableHead(props: {
     <div className="cms-detail-head remote-cms-toolbar">
       {/* Beside the collections list, its row closes it again; where the list gives way,
           this is the way back to it (remoteCms.css). */}
-      <button className="ghost cms-back remote-cms-collections-back" title={translate('cmsRemote.collection.allCollections')} onClick={props.onClose}>
+      <button
+        className="ghost cms-back remote-cms-collections-back"
+        data-tooltip={translate('cmsRemote.collection.allCollections')}
+        aria-label={translate('cmsRemote.collection.allCollections')}
+        onClick={props.onClose}
+      >
         <ChevronLeftIcon size={13} />
       </button>
       <span className="cms-detail-title">{props.title}</span>
@@ -483,7 +489,7 @@ function SortHeader(props: {
     <button
       type="button"
       className={`remote-cms-sort ${active ? `is-${active}` : ''}`}
-      title={translate(active === 'ascending' ? 'cmsRemote.view.sortLargest' : 'cmsRemote.view.sortSmallest')}
+      data-tooltip={translate(active === 'ascending' ? 'cmsRemote.view.sortLargest' : 'cmsRemote.view.sortSmallest')}
       onClick={() => props.onSort(props.sortKey)}
     >
       <span>{props.label}</span>
@@ -570,11 +576,16 @@ function ItemColumn(props: {
     <div className="cms-items remote-cms-column">
       <div className="cms-detail-head remote-cms-toolbar">
         {/* Shown only where the collections list gives way to this one (remoteCms.css). */}
-        <button className="ghost remote-cms-collections-back" title={translate('cmsRemote.collection.allCollections')} onClick={props.onClose}>
+        <button
+          className="ghost remote-cms-collections-back"
+          data-tooltip={translate('cmsRemote.collection.allCollections')}
+          aria-label={translate('cmsRemote.collection.allCollections')}
+          onClick={props.onClose}
+        >
           <ChevronLeftIcon size={13} />
         </button>
         <span className="cms-detail-title">{labelize(props.selection.collection)}</span>
-        <button className="ghost" title={translate('cmsRemote.view.newItem')} onClick={props.onCreate}>
+        <button className="ghost" data-tooltip={translate('cmsRemote.view.newItem')} aria-label={translate('cmsRemote.view.newItem')} onClick={props.onCreate}>
           <PlusIcon size={14} />
         </button>
       </div>

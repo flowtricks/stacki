@@ -79,7 +79,7 @@ function HostingDeployOption({ projectPath, availability, busy, publish, provide
   const publishedAtMs = added ? availability.hostingPublishedAtMs : undefined;
   const title = current ? translate('publish.upToDate') : added ? translate('publish.destination.menu.productionTip') : undefined;
   return (
-    <span className="stacki-publish-option stacki-publish-hosting" title={title}>
+    <span className="stacki-publish-option stacki-publish-hosting" data-tooltip={title}>
       <button disabled={busy || current} onClick={() => publish('hosting')}>
         {provider === 'none' ? <UploadCloudIcon /> : <PublishProviderIcon provider={provider} />}
         <span>
@@ -106,7 +106,7 @@ function GitHubPushOption({ availability, repositoryURL, busy, publish }: Pick<P
       ? translate('publish.menu.commitsUnavailable')
       : translate('publish.menu.commitsToPush', { count: details.commits });
   return (
-    <span className="stacki-publish-option stacki-publish-github" title={current ? translate('publish.upToDate') : undefined}>
+    <span className="stacki-publish-option stacki-publish-github" data-tooltip={current ? translate('publish.upToDate') : undefined}>
       <button disabled={busy || current} onClick={() => publish('github')}>
         <PublishProviderIcon provider="github" />
         <span>
@@ -121,7 +121,7 @@ function GitHubPushOption({ availability, repositoryURL, busy, publish }: Pick<P
           target="_blank"
           rel="noopener noreferrer"
           aria-label={translate('publish.menu.openRepository')}
-          title={translate('publish.menu.openRepository')}
+          data-tooltip={translate('publish.menu.openRepository')}
         >
           <ExternalIcon size={12} />
         </a>

@@ -35,7 +35,7 @@ export function PageSelectionBar({
         type="checkbox"
         className="page-select-box"
         aria-label={translate('pages.select.all')}
-        title={translate('pages.select.all')}
+        data-tooltip={translate('pages.select.all')}
         checked={allShown}
         disabled={busy}
         onChange={toggleAll}

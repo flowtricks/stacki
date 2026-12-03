@@ -45,7 +45,7 @@ export function SiteSource({ configFile, astroVersion, warnings, openCode, code 
           className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
           aria-pressed={code.on}
           aria-label={translate('seo.code.show')}
-          title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+          data-tooltip={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
           onClick={code.toggle}
         >
           <BracesIcon size={13} />

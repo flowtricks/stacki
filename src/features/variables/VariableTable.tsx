@@ -181,7 +181,7 @@ function EditableNameView({ state }: { readonly state: ReturnType<typeof useEdit
         // The name fills the row, so it is also where a drag starts. Press and
         // move to drag the row; press and release to rename it.
         data-drag-through=""
-        title={title ? translate('variables.name.dragOrRename', { name: title }) : translate('variables.name.clickToRename')}
+        data-tooltip={title ? translate('variables.name.dragOrRename', { name: title }) : translate('variables.name.clickToRename')}
         onClick={() => {
           setText(value);
           setEditing(true);
@@ -542,7 +542,7 @@ function SheetHeader({ state }: { readonly state: ReturnType<typeof useSheet> })
         <div className="vars-scroll-head" ref={headStripRef} data-scroll-lane={group.columns.length}>
           <div className="vars-row is-head" style={{ gridTemplateColumns: valueTracks(group.columns.length) }}>
             {group.columns.map((column) => (
-              <div key={column.id} className="vars-head" title={column.selector || column.label}>
+              <div key={column.id} className="vars-head" data-tooltip={column.selector || column.label}>
                 {single && group.kind === 'single' ? translate('variables.head.value') : column.label}
               </div>
             ))}
@@ -603,7 +603,7 @@ function TableTitle({ state }: { readonly state: ReturnType<typeof useVariableTa
         // The heading lines up with the names under it, and drags the same way
         // a row does — a group is a run of lines in the file like any other.
         <h3 className={`vars-row vars-section ${sectionDrag?.className || ''}`} style={{ gridTemplateColumns: labelTemplate }} {...(sectionDrag?.props || {})}>
-          <span className="vars-grip" title={translate('variables.dragToReorder')}>
+          <span className="vars-grip" data-tooltip={translate('variables.dragToReorder')} aria-label={translate('variables.dragToReorder')}>
             <DragIcon size={11} />
           </span>
           {prefix ? (
@@ -632,7 +632,11 @@ function TableTitle({ state }: { readonly state: ReturnType<typeof useVariableTa
             // the comment, and the names underneath are its own business.
             <CommentHeading state={state} title={block.title} />
           ) : (
-            <span className="vars-section-text" title={block.description ?? labelPlainText(block.title)}>
+            <span
+              className="vars-section-text"
+              data-tooltip={block.description ?? labelPlainText(block.title)}
+              aria-label={block.description ?? labelPlainText(block.title)}
+            >
               <CommentTitle title={block.title} />
             </span>
           )}
@@ -673,7 +677,7 @@ function TableRowNames({ state }: { readonly state: ReturnType<typeof useVariabl
           {...reorder.rowProps(index)}
           {...rowProps(index)}
         >
-          <span className="vars-grip" title={translate('variables.dragToReorder')}>
+          <span className="vars-grip" data-tooltip={translate('variables.dragToReorder')} aria-label={translate('variables.dragToReorder')}>
             <DragIcon size={11} />
           </span>
           <VariableNameCell title={row.name || row.label}>
@@ -706,7 +710,7 @@ function TableScrollHead({ state }: { readonly state: ReturnType<typeof useVaria
       {showHead && (
         <div className="vars-row is-head" style={{ gridTemplateColumns: valueTemplate }}>
           {columns.map((column) => (
-            <div key={column.id} className="vars-head" title={column.selector || column.label}>
+            <div key={column.id} className="vars-head" data-tooltip={column.selector || column.label}>
               {single && group.kind === 'single' ? translate('variables.head.value') : column.label}
             </div>
           ))}

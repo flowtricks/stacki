@@ -29,7 +29,7 @@ export default function VariableHint({
             key={index}
             type="button"
             className="embed-editor_varconnect-token"
-            title={translate('style.variableHint.inheritedTitle', { value: part.chip.text })}
+            data-tooltip={translate('style.variableHint.inheritedTitle', { value: part.chip.text })}
             aria-label={translate('style.variableHint.inheritedAria', { name: part.chip.name })}
             disabled={disabled}
             onMouseDown={(event) => event.preventDefault()}

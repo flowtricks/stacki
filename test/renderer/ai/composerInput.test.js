@@ -618,7 +618,7 @@ test('a chip in a sent message is the same pill; the instructions chip copies an
   assert.equal(plain.tagName, 'SPAN');
   assert.equal(plain.textContent, 'apps.md');
   // Its value shows in a card (chipCards.test.js), so it carries no native tooltip; a reader hears the path.
-  assert.equal(plain.getAttribute('title') ?? '', '');
+  assert.equal(plain.getAttribute('data-tooltip') ?? '', '');
   assert.equal(plain.getAttribute('aria-label'), 'apps.md, docs/apps.md');
   await act(async () => builder.click());
   await settle(1);

@@ -179,7 +179,7 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
       <div className="seo-head">
         <div className="seo-head-row">
           <div className="seo-heading">
-            <span className="seo-made" title={made.line}>
+            <span className="seo-made" data-tooltip={made.line}>
               {made.line}
             </span>
             <InfoHint text={made.help} />
@@ -190,7 +190,7 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
               className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
               aria-pressed={code.on}
               aria-label={translate('seo.code.show')}
-              title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+              data-tooltip={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
               onClick={code.toggle}
             >
               <BracesIcon size={13} />

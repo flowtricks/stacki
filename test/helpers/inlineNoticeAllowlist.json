@@ -107,7 +107,7 @@
     },
     {
       "file": "src/features/apps/AppConnections.tsx",
-      "pattern": "<p className=\"apps-network-note external\" title={summary}>",
+      "pattern": "<p className=\"apps-network-note external\" data-tooltip={summary}>",
       "reason": "Persistent fact, empty or loading state, requirement checklist item or description that is the content of the apps view, not an appended failure."
     },
     {
@@ -277,7 +277,7 @@
     },
     {
       "file": "src/features/audits/AuditsPanel.tsx",
-      "pattern": "<span className=\"audits-note-line\" title={noteTitle}>",
+      "pattern": "<span className=\"audits-note-line\" data-tooltip={noteTitle}>",
       "reason": "Empty or clean state of the audits list, or a finding secondary line that also carries a title tooltip."
     },
     {
@@ -302,7 +302,7 @@
     },
     {
       "file": "src/features/content/ContentFields.tsx",
-      "pattern": "<span className=\"content-note\" title={props.context.parserNote}>",
+      "pattern": "<span className=\"content-note\" data-tooltip={props.context.parserNote}>",
       "reason": "Header badge that carries a title tooltip; the parser note is not appended text."
     },
     {
@@ -352,12 +352,12 @@
     },
     {
       "file": "src/features/structure/StructureTree.tsx",
-      "pattern": "<span className=\"node-note\" title={snippet}>",
+      "pattern": "<span className=\"node-note\" data-tooltip={snippet}>",
       "reason": "Comment snippet inside a tree label with a title tooltip; it is the node content."
     },
     {
       "file": "src/features/structure/StructureTree.tsx",
-      "pattern": "<span className=\"node-note\" title={noteValue.trim()}>",
+      "pattern": "<span className=\"node-note\" data-tooltip={noteValue.trim()}>",
       "reason": "Comment snippet inside a tree label with a title tooltip; it is the node content."
     },
     {

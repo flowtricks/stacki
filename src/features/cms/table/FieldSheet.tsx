@@ -29,7 +29,13 @@ export function FieldSheet(props: {
               <span className="cms-table-sheet-title">{props.title}</span>
               {props.subtitle !== undefined && <span className="cms-table-sheet-subtitle">{props.subtitle}</span>}
             </span>
-            <button type="button" className="ghost cms-table-sheet-close" title={translate('ui.close')} aria-label={translate('ui.close')} onClick={close}>
+            <button
+              type="button"
+              className="ghost cms-table-sheet-close"
+              data-tooltip={translate('ui.close')}
+              aria-label={translate('ui.close')}
+              onClick={close}
+            >
               <CloseIcon size={12} />
             </button>
           </div>

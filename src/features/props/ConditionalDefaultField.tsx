@@ -66,7 +66,7 @@ export function ConditionalDefaultField(props: {
         className="conditional-chip conditional-default-chip"
         aria-haspopup="dialog"
         aria-expanded={showing}
-        title={summary === '' ? translate('props.conditional.edit') : summary}
+        data-tooltip={summary === '' ? translate('props.conditional.edit') : summary}
         disabled={props.readonlyWord !== undefined}
         onClick={() => setOpen(!open)}
       >

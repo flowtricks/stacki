@@ -191,7 +191,7 @@ function CodeWithCopy({ language, text }: { readonly language: string; readonly 
       {language !== '' && <span className="ai-md-code-lang">{language}</span>}
       <button
         className="ai-md-code-copy"
-        title={state === 'failed' ? translate('ai.common.copyFailed') : state === 'copied' ? translate('ai.common.copied') : translate('ai.code.copy')}
+        data-tooltip={state === 'failed' ? translate('ai.common.copyFailed') : state === 'copied' ? translate('ai.common.copied') : translate('ai.code.copy')}
         aria-label={translate('ai.code.copy')}
         onClick={() => copy(text)}
       >
@@ -214,7 +214,7 @@ function QuickReplies({ replies, onPick }: { readonly replies: readonly QuickRep
         <button
           key={reply.number}
           className="ai-quick-option"
-          title={translate('ai.quick.send', { option: reply.label })}
+          data-tooltip={translate('ai.quick.send', { option: reply.label })}
           onClick={() => onPick(quickReplyText(reply))}
         >
           <span className="ai-quick-number">{reply.number}</span>
@@ -262,7 +262,7 @@ function ChatLink({ href, children }: { readonly href: string; readonly children
     <a
       className="ai-md-link"
       href={href}
-      title={translate('ai.markdown.openLink', { url: href })}
+      data-tooltip={translate('ai.markdown.openLink', { url: href })}
       onClick={(event) => {
         event.preventDefault();
         openExternalURL(href).catch((error: unknown) => console.error('Opening a link from the AI panel failed', error));

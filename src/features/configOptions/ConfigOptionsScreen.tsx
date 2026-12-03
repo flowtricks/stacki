@@ -167,7 +167,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
                 className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
                 aria-pressed={code.on}
                 aria-label={translate('config.code.show')}
-                title={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+                data-tooltip={translate(code.on ? 'config.code.hide' : 'config.code.show')}
                 onClick={code.toggle}
               >
                 <BracesIcon size={13} />

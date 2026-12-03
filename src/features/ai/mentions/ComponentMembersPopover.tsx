@@ -192,7 +192,7 @@ function CheckBox(props: { readonly label: string; readonly checked: boolean; re
       role="checkbox"
       aria-checked={props.checked}
       aria-label={props.label}
-      title={props.label}
+      data-tooltip={props.label}
       onClick={props.onToggle}
     >
       <span className="component-members-box" aria-hidden="true">

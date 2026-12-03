@@ -208,7 +208,8 @@ export function CmsFieldFrame(props: {
           <button
             type="button"
             className={`prop-expr-toggle${plain.on ? ' on' : ''}`}
-            title={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))}
+            data-tooltip={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))}
+            aria-label={plain.on ? plain.useTitle : (plain.offTitle ?? translate('cms.prop.typeAny'))}
             aria-pressed={plain.on}
             onClick={plain.onToggle}
           >

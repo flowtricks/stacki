@@ -231,7 +231,7 @@ export function ChatComposer({
       <form
         className={`ai-composer${dragging ? ' is-dragging' : ''}${disabled === undefined ? '' : ' is-blocked'}`}
         // Why the box takes nothing, whole on hover: a long language can cut the placeholder at the narrowest panel.
-        title={disabled}
+        data-tooltip={disabled}
         onSubmit={(event) => {
           event.preventDefault();
           send('send');
@@ -327,7 +327,7 @@ export function ChatComposer({
                 type="button"
                 className="ai-send ai-stop"
                 aria-label={translate('ai.composer.stop')}
-                title={translate('ai.composer.stop.title')}
+                data-tooltip={translate('ai.composer.stop.title')}
                 onClick={() => void stopChat(chat)}
               >
                 <span className="ai-stop-square" />
@@ -339,7 +339,7 @@ export function ChatComposer({
                 type="submit"
                 className="ai-send"
                 aria-label={translate('ai.composer.send')}
-                title={translate('ai.composer.send.title')}
+                data-tooltip={translate('ai.composer.send.title')}
                 disabled={disabled !== undefined}
               >
                 <ReturnGlyph size={14} />

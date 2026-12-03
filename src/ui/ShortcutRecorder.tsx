@@ -176,7 +176,7 @@ export function ShortcutRecorder(props: ShortcutRecorderProps) {
             type="button"
             className="shortcut-recorder-reset"
             aria-label={props.reset.label}
-            title={props.reset.label}
+            data-tooltip={props.reset.label}
             onMouseDown={(event) => event.preventDefault()}
             onClick={props.reset.onReset}
           >

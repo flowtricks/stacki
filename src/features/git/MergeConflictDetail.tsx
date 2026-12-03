@@ -20,7 +20,7 @@ export function MergeConflictDetail({ model, conflict, working }: DetailProps) {
       <div className="merge-result-toolbar">
         <div>
           <strong>{translate('git.conflict.finalCode')}</strong>
-          <span title={file.path}>{file.path}</span>
+          <span data-tooltip={file.path}>{file.path}</span>
         </div>
         <div className="merge-legend">
           <span className="merge-branch-ours">{model.ours}</span>

@@ -52,7 +52,7 @@ export function FileChip({ file }: { readonly file: ChipFile }) {
           </button>
         )}
       </TipAnchor>
-      <button type="button" className="file-chip-copy" aria-label={copyLabel} title={copyLabel} onClick={() => copy.copy(file.path)}>
+      <button type="button" className="file-chip-copy" aria-label={copyLabel} data-tooltip={copyLabel} onClick={() => copy.copy(file.path)}>
         {copy.state === 'copied' ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
       </button>
     </span>

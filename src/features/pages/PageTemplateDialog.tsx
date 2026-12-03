@@ -251,7 +251,8 @@ export function PageTemplateDialog({ projectPath, layouts, onClose, onCreate, co
           <div className="modal-footer">
             <button
               className={`page-template-code-toggle ${showCode ? 'is-on' : ''}`}
-              title={translate('pages.template.showCode')}
+              data-tooltip={translate('pages.template.showCode')}
+              aria-label={translate('pages.template.showCode')}
               aria-pressed={showCode}
               disabled={planning.kind !== 'ready'}
               onClick={() => setShowCode((shown) => !shown)}
@@ -785,7 +786,8 @@ function HttpFields({
           {form.url.trim().length > 0 && (
             <button
               className={`ghost page-template-refresh ${sampling.kind === 'loading' ? 'is-loading' : ''}`}
-              title={sampling.kind === 'loading' ? translate('pages.template.http.fetching') : translate('pages.template.http.refetch')}
+              data-tooltip={sampling.kind === 'loading' ? translate('pages.template.http.fetching') : translate('pages.template.http.refetch')}
+              aria-label={sampling.kind === 'loading' ? translate('pages.template.http.fetching') : translate('pages.template.http.refetch')}
               aria-busy={sampling.kind === 'loading'}
               disabled={key === undefined}
               onClick={refresh}
@@ -875,7 +877,12 @@ function HeaderFields({
           placeholder="API_TOKEN"
           onChange={(event) => change({ ...row, env: event.currentTarget.value })}
         />
-        <button className="ghost" title={translate('pages.template.header.remove')} onClick={remove}>
+        <button
+          className="ghost"
+          data-tooltip={translate('pages.template.header.remove')}
+          aria-label={translate('pages.template.header.remove')}
+          onClick={remove}
+        >
           <TrashIcon size={12} />
         </button>
       </div>

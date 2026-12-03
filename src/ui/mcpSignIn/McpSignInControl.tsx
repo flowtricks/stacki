@@ -107,7 +107,7 @@ export function McpSignInControl({
   const { text, hint, actions } = rowFor(projectPath, entry, translate);
   return (
     <div className={`mcp-signin is-${entry.state}`} role="status">
-      <span className="mcp-signin-text" title={hint}>
+      <span className="mcp-signin-text" data-tooltip={hint}>
         <span className="mcp-signin-label">{label}</span>
         <span className="mcp-signin-state">{text}</span>
       </span>

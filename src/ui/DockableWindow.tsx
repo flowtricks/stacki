@@ -70,7 +70,7 @@ export default function DockableWindow(props: DockableWindowProps) {
           {(props.dockToggle ?? 'header') === 'header' && (
             <button
               className="ghost dockable-window-toggle"
-              title={action}
+              data-tooltip={action}
               aria-label={action}
               onClick={() => props.onModeChange(floating ? 'docked' : 'floating')}
             >

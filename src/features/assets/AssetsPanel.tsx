@@ -610,7 +610,7 @@ function AssetHeader({
             <button
               className="asset-select-link"
               aria-label={translate('assets.header.select')}
-              title={translate('assets.header.selectTitle')}
+              data-tooltip={translate('assets.header.selectTitle')}
               onClick={() => {
                 state.batch.setSelected(new Set());
                 state.batch.setSelecting(true);
@@ -621,7 +621,7 @@ function AssetHeader({
           )}
           <button
             className="ghost"
-            title={newFolderTitle(scope, cwd, translate)}
+            data-tooltip={newFolderTitle(scope, cwd, translate)}
             aria-label={translate('assets.header.newFolder')}
             disabled={scope === 'all' || !cwd}
             onClick={() => state.setNewFolder(true)}
@@ -630,7 +630,7 @@ function AssetHeader({
           </button>
           <button
             className="ghost"
-            title={uploadTitle(scope, uploadTarget, translate)}
+            data-tooltip={uploadTitle(scope, uploadTarget, translate)}
             aria-label={translate('assets.header.upload')}
             disabled={!uploadTarget}
             onClick={() => void actions.pickUpload(uploadTarget)}
@@ -963,7 +963,7 @@ function AssetTile({
       className={`asset-tile asset-tile-${view} ${props.pick ? 'pickable' : ''} ${props.pick?.current === file.rel ? 'selected' : ''}`}
       draggable={state.renaming !== file.rel}
       onDragStart={(event) => startAssetDrag(event, file.rel)}
-      title={assetTitle(file, { editable, picking: Boolean(props.pick) }, translate)}
+      data-tooltip={assetTitle(file, { editable, picking: Boolean(props.pick) }, translate)}
       onClick={props.pick ? () => props.pick?.onPick(file.rel, file) : undefined}
     >
       <AssetThumb

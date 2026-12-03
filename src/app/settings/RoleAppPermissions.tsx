@@ -101,7 +101,11 @@ function AppGroup(props: {
           <RoleAppIcon app={app} />
           <span>{name}</span>
         </h4>
-        <span className="app-role-group-all" title={fixed ? translate('settings.roles.apps.everyAppOn') : undefined}>
+        <span
+          className="app-role-group-all"
+          data-tooltip={fixed ? translate('settings.roles.apps.everyAppOn') : undefined}
+          aria-label={fixed ? translate('settings.roles.apps.everyAppOn') : undefined}
+        >
           <Switch
             label={translate('settings.roles.apps.canUse', { role: role.name, app: name })}
             checked={usable}

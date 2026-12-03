@@ -155,7 +155,7 @@ function AppWindowClose({ app }: { readonly app: AppSummary }) {
       type="button"
       className="ghost apps-icon-button"
       onClick={() => stopApp(app.manifest.id)}
-      title={translate('apps.frame.closeApp')}
+      data-tooltip={translate('apps.frame.closeApp')}
       aria-label={translate('apps.frame.closeNamed', { name: app.manifest.name })}
     >
       <CloseIcon size={13} />

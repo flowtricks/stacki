@@ -263,13 +263,21 @@ const check = (what, condition, detail) => {
   check('clicking the checkbox toggles only once', !byName('photo.jpg')?.querySelector('input').checked);
   const compressButton = () => container.querySelector('[aria-label="Compress selected assets"]');
   check('Compress is off with no image selected', compressButton()?.disabled === true);
-  check('and says why', /only PNG, JPEG, WebP, AVIF and TIFF/.test(compressButton()?.title ?? ''), compressButton()?.title);
+  check(
+    'and says why',
+    /only PNG, JPEG, WebP, AVIF and TIFF/.test(compressButton()?.getAttribute('data-tooltip') ?? ''),
+    compressButton()?.getAttribute('data-tooltip'),
+  );
   await press(container.querySelector('.asset-select-all'));
   check(
     'select all takes every file',
     tiles().every((tile) => tile.querySelector('input').checked),
   );
-  check('Compress now names what it skips', /Compress 1 image; 4 other files are skipped/.test(compressButton()?.title ?? ''), compressButton()?.title);
+  check(
+    'Compress now names what it skips',
+    /Compress 1 image; 4 other files are skipped/.test(compressButton()?.getAttribute('data-tooltip') ?? ''),
+    compressButton()?.getAttribute('data-tooltip'),
+  );
   check('the selection toolbar draws the same Compress icon', compressButton()?.querySelector('svg')?.dataset.centralIcon === 'collapse');
   await press(compressButton());
   const compression = () => document.querySelector('.asset-compression-dialog');

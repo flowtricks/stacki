@@ -117,7 +117,7 @@ class InterpolationWidget extends WidgetType {
     const token = document.createElement('span');
     token.className = 'embed-editor_inline-token';
     token.textContent = `{${this.code}}`;
-    token.title = `${this.code}, from the component’s props`;
+    token.dataset['tooltip'] = `${this.code}, from the component’s props`;
     return token;
   }
   override ignoreEvent(): boolean {

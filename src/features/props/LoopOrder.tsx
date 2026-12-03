@@ -453,7 +453,7 @@ function Steppers(props: { readonly onStep: (direction: 1 | -1, size: { readonly
           type="button"
           tabIndex={-1}
           aria-label={direction > 0 ? translate('props.loop.limit.increase') : translate('props.loop.limit.decrease')}
-          title={direction > 0 ? translate('props.loop.limit.increaseTitle') : translate('props.loop.limit.decreaseTitle')}
+          data-tooltip={direction > 0 ? translate('props.loop.limit.increaseTitle') : translate('props.loop.limit.decreaseTitle')}
           onClick={(event) => props.onStep(direction, { large: event.shiftKey })}
         >
           <ChevronDownIcon size={11} style={direction > 0 ? { transform: 'rotate(180deg)' } : undefined} />

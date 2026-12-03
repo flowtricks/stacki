@@ -77,7 +77,7 @@ test('nested schema editing preserves paths and the new field name', async () =>
   const state = fixture();
   try {
     await state.mount();
-    await click(document.querySelector('[title="Show its fields"]'));
+    await click(document.querySelector('[data-tooltip="Show its fields"]'));
     const name = document.querySelector('.cms-schema-nested input');
     await act(async () => name.focus());
     await type(name, 'New inner');
@@ -87,7 +87,7 @@ test('nested schema editing preserves paths and the new field name', async () =>
     await click(document.querySelector('.cms-schema-nested .cms-add'));
     await click([...document.querySelectorAll('.cms-type-tile')].find((entry) => entry.querySelector('.cms-type-name').textContent === 'Text'));
     await type(document.querySelector('.cms-type-modal input'), 'Hero title');
-    await click(document.querySelector('[title="Back to field types"]'));
+    await click(document.querySelector('[data-tooltip="Back to field types"]'));
     await click([...document.querySelectorAll('.cms-type-tile')].find((entry) => entry.querySelector('.cms-type-name').textContent === 'Long text'));
     assert.equal(document.querySelector('.cms-type-modal input').value, 'Hero title');
     await click(document.querySelector('.cms-type-modal .primary'));
@@ -113,7 +113,7 @@ test('collection settings omit code helpers while retaining content fields', asy
     await state.mount();
     const labels = () => [...document.querySelectorAll('.cms-schema-name')].map((input) => input.value);
     assert.deepEqual(labels(), ['Title', 'Landing images']);
-    await click(document.querySelector('[title="Show its fields"]'));
+    await click(document.querySelector('[data-tooltip="Show its fields"]'));
     assert.deepEqual(labels(), ['Title', 'Landing images', 'Cover']);
   } finally {
     await act(async () => state.root.unmount());

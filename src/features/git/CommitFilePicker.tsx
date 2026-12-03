@@ -37,7 +37,7 @@ export default function CommitFilePicker(props: CommitFilePickerProps) {
         disabled={props.working}
         aria-haspopup="dialog"
         aria-label={translate('git.commit.chooseWhat')}
-        title={props.picking ? translate('git.commit.selectedCount', { count }) : translate('git.commit.chooseWhat')}
+        data-tooltip={props.picking ? translate('git.commit.selectedCount', { count }) : translate('git.commit.chooseWhat')}
         onClick={() => {
           if (!props.picking) {
             props.onTogglePicking();
@@ -219,7 +219,7 @@ function DiscardButton({ file, onDiscard }: { readonly file: StatusFiles[number]
   const name = file.path.slice(file.path.lastIndexOf('/') + 1);
   const label = translate('git.changes.discard', { name });
   return (
-    <button type="button" className="git-change-discard" aria-label={label} title={label} onClick={() => onDiscard(file.path)}>
+    <button type="button" className="git-change-discard" aria-label={label} data-tooltip={label} onClick={() => onDiscard(file.path)}>
       <ResetIcon size={14} />
     </button>
   );

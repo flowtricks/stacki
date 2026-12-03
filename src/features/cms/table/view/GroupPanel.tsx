@@ -51,7 +51,7 @@ export function GroupPanel(props: { readonly view: CmsView; readonly columns: re
           <button
             type="button"
             className="ghost cms-grid-icon-button"
-            title={translate('cmsGrid.remove')}
+            data-tooltip={translate('cmsGrid.remove')}
             aria-label={translate('cmsGrid.remove')}
             onClick={() => props.onChange({ ...view, group: undefined })}
           >

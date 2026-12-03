@@ -112,7 +112,7 @@ export function PropertyDefault({ property, frontmatter, onChange, conditions }:
           <button
             type="button"
             className={`prop-expr-toggle${expression ? ' on' : ''}`}
-            title={action}
+            data-tooltip={action}
             aria-label={action}
             aria-pressed={expression}
             onClick={() => setMode((current) => (current === 'value' ? 'expression' : 'value'))}

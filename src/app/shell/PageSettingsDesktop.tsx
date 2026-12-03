@@ -359,7 +359,7 @@ function ContentTemplateForm(props: {
         <button
           type="button"
           className={`page-template-code-toggle ${showCode ? 'is-on' : ''}`}
-          title={translate('pages.settings.template.showCode')}
+          data-tooltip={translate('pages.settings.template.showCode')}
           aria-label={translate('pages.settings.template.showCode')}
           aria-pressed={showCode}
           onClick={() => setShowCode((shown) => !shown)}

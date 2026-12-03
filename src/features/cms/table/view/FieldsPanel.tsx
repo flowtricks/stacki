@@ -44,7 +44,7 @@ export function FieldsPanel(props: {
       </label>
       <div className="cms-grid-fields" ref={drag.list} role="list">
         {title !== undefined && matches(title) && (
-          <div className="cms-grid-field-row is-title" role="listitem" title={translate('cmsGrid.fields.titleAlways')}>
+          <div className="cms-grid-field-row is-title" role="listitem" data-tooltip={translate('cmsGrid.fields.titleAlways')}>
             <span className="cms-grid-field-handle is-fixed" aria-hidden="true">
               <PinIcon size={12} />
             </span>
@@ -63,7 +63,7 @@ export function FieldsPanel(props: {
               <button
                 type="button"
                 className="ghost cms-grid-field-handle"
-                title={translate('cmsGrid.fields.dragHint')}
+                data-tooltip={translate('cmsGrid.fields.dragHint')}
                 aria-label={translate('cmsGrid.fields.moveNamed', { field: column.label })}
                 onPointerDown={(event) => drag.start(event, column.key)}
                 onKeyDown={(event) => {
@@ -78,7 +78,7 @@ export function FieldsPanel(props: {
               <span className="cms-grid-field-icon">{column.icon}</span>
               <span className="cms-grid-field-label">{column.label}</span>
               {pinned.has(column.key) && (
-                <span className="cms-grid-field-pin" title={translate('cmsGrid.header.pinned')}>
+                <span className="cms-grid-field-pin" data-tooltip={translate('cmsGrid.header.pinned')} aria-label={translate('cmsGrid.header.pinned')}>
                   <PinIcon size={12} />
                 </span>
               )}

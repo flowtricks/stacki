@@ -44,7 +44,7 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
               type="button"
               className="ghost cms-grid-icon-button"
               disabled={index === 0}
-              title={translate('cmsGrid.moveUp')}
+              data-tooltip={translate('cmsGrid.moveUp')}
               aria-label={translate('cmsGrid.moveUp')}
               onClick={() => setSorts(swapped(view.sorts, index, index - 1))}
             >
@@ -54,7 +54,7 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
               type="button"
               className="ghost cms-grid-icon-button"
               disabled={index === view.sorts.length - 1}
-              title={translate('cmsGrid.moveDown')}
+              data-tooltip={translate('cmsGrid.moveDown')}
               aria-label={translate('cmsGrid.moveDown')}
               onClick={() => setSorts(swapped(view.sorts, index, index + 1))}
             >
@@ -63,7 +63,7 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
             <button
               type="button"
               className="ghost cms-grid-icon-button"
-              title={translate('cmsGrid.remove')}
+              data-tooltip={translate('cmsGrid.remove')}
               aria-label={translate('cmsGrid.remove')}
               onClick={() => setSorts(view.sorts.filter((_, at) => at !== index))}
             >

@@ -128,7 +128,8 @@ export function DenseToggle({ dense, busy, onToggle }: { dense: boolean; busy: b
       className={`embed-editor_icon-btn ${dense ? 'is-active' : ''}`}
       disabled={busy}
       aria-pressed={dense}
-      title={translate('style.gridFlowControls.dense')}
+      data-tooltip={translate('style.gridFlowControls.dense')}
+      aria-label={translate('style.gridFlowControls.dense')}
       onClick={onToggle}
     >
       <DenseIcon />

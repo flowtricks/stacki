@@ -86,7 +86,7 @@ export function DataTreeRow(props: DataTreeRowProps) {
       id={props.id}
       className={`dp-row ${props.selected ? 'selected' : ''} ${toneClass}`}
       style={{ paddingInlineStart: dataRowIndentPx(depth) + (props.inset ?? 0) }}
-      title={props.title}
+      data-tooltip={props.title}
       aria-selected={props.selected}
       aria-disabled={tone === 'disabled' ? true : undefined}
       // Pressing a row keeps the caret where it was, so a picker opened from a field stays on it.
@@ -95,7 +95,8 @@ export function DataTreeRow(props: DataTreeRowProps) {
     >
       <span
         className={`dp-twist ${expandable ? '' : depth > 0 ? 'absent' : 'hidden'} ${open ? 'open' : ''}`}
-        title={expandable ? translate(open ? 'ui.close' : 'ui.open') : undefined}
+        data-tooltip={expandable ? translate(open ? 'ui.close' : 'ui.open') : undefined}
+        aria-label={expandable ? translate(open ? 'ui.close' : 'ui.open') : undefined}
         onClick={
           expandable
             ? (event) => {
@@ -148,7 +149,8 @@ export function ItemNavigation({
       <button
         type="button"
         className="dp-step"
-        title={translate('ui.dataTree.previousItem')}
+        data-tooltip={translate('ui.dataTree.previousItem')}
+        aria-label={translate('ui.dataTree.previousItem')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onStepItem(path, -1, nav.count, nav.index)}
       >
@@ -160,7 +162,8 @@ export function ItemNavigation({
       <button
         type="button"
         className="dp-step"
-        title={translate('ui.dataTree.nextItem')}
+        data-tooltip={translate('ui.dataTree.nextItem')}
+        aria-label={translate('ui.dataTree.nextItem')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onStepItem(path, 1, nav.count, nav.index)}
       >
@@ -256,7 +259,7 @@ export function DataSection({
         role="button"
         tabIndex={0}
         aria-expanded={collapse.open}
-        title={title ?? translate(collapse.open ? 'ui.close' : 'ui.open')}
+        data-tooltip={title ?? translate(collapse.open ? 'ui.close' : 'ui.open')}
         // Pressing it keeps the caret in the search, as pressing a row does.
         onMouseDown={(event) => event.preventDefault()}
         onClick={collapse.onToggle}
@@ -277,7 +280,7 @@ export function DataSection({
     );
   }
   return (
-    <div className={className} title={title}>
+    <div className={className} data-tooltip={title}>
       {icon}
       <span className="dp-section-heading">{heading}</span>
       {badge}
@@ -309,7 +312,7 @@ export function DataSubsection({ heading }: { readonly heading: string }) {
 export function PreviewValue(props: { readonly preview: string; readonly kind: string; readonly image: string | undefined }) {
   if (props.image) {
     return (
-      <span className="dp-val" title={props.image}>
+      <span className="dp-val" data-tooltip={props.image}>
         <img className="dp-thumb" src={props.image} alt="" loading="lazy" />
       </span>
     );
@@ -330,7 +333,7 @@ export function PreviewValue(props: { readonly preview: string; readonly kind: s
     );
   }
   return (
-    <span className="dp-val text" title={words}>
+    <span className="dp-val text" data-tooltip={words}>
       {words.replace(/^https?:\/\//, '')}
     </span>
   );

@@ -103,7 +103,7 @@ export function ChatList({
         <button
           className="ai-new-section"
           disabled={chats.length >= CHATS_MAX}
-          title={chats.length >= CHATS_MAX ? translate('ai.studio.makeRoom') : translate('ai.studio.startChat')}
+          data-tooltip={chats.length >= CHATS_MAX ? translate('ai.studio.makeRoom') : translate('ai.studio.startChat')}
           onClick={onNew}
         >
           <PlusIcon size={12} /> {translate('ai.sessions.newChat')}
@@ -172,7 +172,7 @@ function ChatRow({ chat, active, now, renaming, dragProps, onOpen, onRenameStart
         }
       }}
     >
-      <button {...dragProps} className="ai-list-open" title={detail} aria-current={active ? 'page' : undefined} onClick={onOpen}>
+      <button {...dragProps} className="ai-list-open" data-tooltip={detail} aria-current={active ? 'page' : undefined} onClick={onOpen}>
         <span className="ai-row-lead" />
         <span className="ai-list-title">{chat.title}</span>
         <span className="ai-row-meta">

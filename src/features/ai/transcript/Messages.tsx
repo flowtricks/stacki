@@ -148,25 +148,25 @@ function MessageToolbar({
   return (
     <div className="ai-msg-toolbar" role="toolbar" aria-label={translate('ai.message.actions')}>
       {time !== undefined && (
-        <time className="ai-msg-time" dateTime={new Date(at ?? 0).toISOString()} title={fullTimeLabel(at, formatDate)}>
+        <time className="ai-msg-time" dateTime={new Date(at ?? 0).toISOString()} data-tooltip={fullTimeLabel(at, formatDate)}>
           {time}
         </time>
       )}
-      <button className="ai-msg-action" title={copyTitle(state, translate)} aria-label={translate('ai.message.copy')} onClick={() => copy(text)}>
+      <button className="ai-msg-action" data-tooltip={copyTitle(state, translate)} aria-label={translate('ai.message.copy')} onClick={() => copy(text)}>
         {state === 'copied' ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
       </button>
       {onEdit !== undefined && (
-        <button className="ai-msg-action" title={translate('ai.message.editTitle')} aria-label={translate('ai.message.edit')} onClick={onEdit}>
+        <button className="ai-msg-action" data-tooltip={translate('ai.message.editTitle')} aria-label={translate('ai.message.edit')} onClick={onEdit}>
           <PencilIcon size={14} />
         </button>
       )}
       {onResend !== undefined && (
-        <button className="ai-msg-action" title={translate('ai.message.resendTitle')} aria-label={translate('ai.message.resend')} onClick={onResend}>
+        <button className="ai-msg-action" data-tooltip={translate('ai.message.resendTitle')} aria-label={translate('ai.message.resend')} onClick={onResend}>
           <RefreshIcon size={14} />
         </button>
       )}
       {onRetry !== undefined && (
-        <button className="ai-msg-action" title={translate('ai.message.retryTitle')} aria-label={translate('ai.message.retry')} onClick={onRetry}>
+        <button className="ai-msg-action" data-tooltip={translate('ai.message.retryTitle')} aria-label={translate('ai.message.retry')} onClick={onRetry}>
           <RefreshIcon size={14} />
         </button>
       )}

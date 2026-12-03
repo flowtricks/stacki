@@ -104,7 +104,7 @@ test('a constants module opens as its file, after the waiting edit is written', 
   const state = await mountCms('consts.ts#*general', SITE);
   try {
     assert.equal(button().getAttribute('aria-label'), 'Open as code');
-    assert.equal(button().getAttribute('title'), 'Open as code');
+    assert.equal(button().getAttribute('data-tooltip'), 'Open as code');
     await type(document.querySelector('.cms-field input'), 'Renamed site');
     await press();
     assert.equal(state.writes.length, 1, 'the press writes the waiting edit at once, without waiting for the save delay');

@@ -146,7 +146,7 @@ function SectionCodeToggle(props: { readonly section: LoopSection; readonly on: 
     <button
       type="button"
       className={`prop-expr-toggle${props.on ? ' on' : ''}`}
-      title={props.on ? translate('props.loop.section.useControls') : translate('props.loop.section.writeCode')}
+      data-tooltip={props.on ? translate('props.loop.section.useControls') : translate('props.loop.section.writeCode')}
       aria-pressed={props.on}
       aria-label={translate('props.loop.section.asCode', { title })}
       onClick={props.onPress}

@@ -201,7 +201,7 @@ export default function ProjectSettingsShell({ projectKey, views, renderView, re
               <button
                 type="button"
                 className="ghost"
-                title={anyOpen ? translate('settings.collapseAll') : translate('settings.expandAll')}
+                data-tooltip={anyOpen ? translate('settings.collapseAll') : translate('settings.expandAll')}
                 aria-label={anyOpen ? translate('settings.collapseAll') : translate('settings.expandAll')}
                 onClick={anyOpen ? collapseAll : expandAll}
               >

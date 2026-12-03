@@ -200,7 +200,7 @@ export { forgetHiddenVariables, hiddenVariablesStore, getHiddenVariables } from 
     'visible: an eye, not pressed, labelled to hide',
     eye('light-100')?.getAttribute('aria-pressed') === 'false' &&
       eye('light-100')?.getAttribute('aria-label') === 'Hide from variable suggestions' &&
-      eye('light-100')?.title === 'Hide from variable suggestions',
+      eye('light-100')?.getAttribute('data-tooltip') === 'Hide from variable suggestions',
   );
   const iconMarkup = (name) => eye(name)?.querySelector('svg')?.innerHTML;
   const shownIcon = iconMarkup('light-100');
@@ -235,7 +235,8 @@ export { forgetHiddenVariables, hiddenVariablesStore, getHiddenVariables } from 
   check('into an eye with a line through it', iconMarkup('light-100') !== shownIcon && !!iconMarkup('light-100'));
   check(
     'labelled to show again',
-    eye('light-100')?.getAttribute('aria-label') === 'Show in variable suggestions' && eye('light-100')?.title === 'Show in variable suggestions',
+    eye('light-100')?.getAttribute('aria-label') === 'Show in variable suggestions' &&
+      eye('light-100')?.getAttribute('data-tooltip') === 'Show in variable suggestions',
   );
   await waitFor({ what: 'the hide is written', read: () => disk(), until: (value) => /--light-100/.test(value || '') });
   await writtenOnce(writesBefore, 'one click');

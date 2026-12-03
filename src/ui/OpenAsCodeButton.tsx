@@ -22,7 +22,7 @@ export function OpenAsCodeButton({ onOpen }: OpenAsCodeButtonProps) {
       type="button"
       className="ghost cms-open-code"
       aria-label={label}
-      title={label}
+      data-tooltip={label}
       disabled={busy}
       onClick={() => {
         setBusy(true);

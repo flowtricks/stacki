@@ -32,7 +32,7 @@ export default function PageSwitcher<T extends Page>(props: PageSwitcherProps<T>
       <button
         ref={state.buttonRef}
         className={`page-switch-btn ${isCollectionRoute(props.currentPage?.name) ? 'collection' : ''}`}
-        title={translate('pages.switcher.switch')}
+        data-tooltip={translate('pages.switcher.switch')}
         aria-label={translate('pages.switcher.current')}
         aria-haspopup="listbox"
         aria-expanded={state.open}

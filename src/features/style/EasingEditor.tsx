@@ -483,7 +483,8 @@ function EasingPresets({ bezier, apply }: { bezier: Bezier; apply: (next: Bezier
                 key={preset.label}
                 type="button"
                 className={'embed-editor_ease-preset ' + (bezEq(preset.b, bezier) ? 'is-active' : '')}
-                title={group.heading === 'Default' ? preset.label : `${group.heading} ${preset.label}`}
+                data-tooltip={group.heading === 'Default' ? preset.label : `${group.heading} ${preset.label}`}
+                aria-label={group.heading === 'Default' ? preset.label : `${group.heading} ${preset.label}`}
                 onClick={() => apply(preset.b)}
               >
                 <MiniCurve b={preset.b} />

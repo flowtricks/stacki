@@ -240,7 +240,7 @@ function StyleSegments({ shown, busy, pick }: { shown: string; busy: boolean; pi
       aria-checked={shown === seg.value}
       className={`embed-editor_display-seg ${shown === seg.value ? 'is-selected' : ''}`}
       disabled={busy}
-      title={seg.ariaLabel}
+      data-tooltip={seg.ariaLabel}
       aria-label={seg.ariaLabel}
       onClick={() => pick(seg.value)}
     >

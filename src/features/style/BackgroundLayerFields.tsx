@@ -618,7 +618,7 @@ export function LayerImageField({
           <FallbackImg srcs={srcs} onLoad={(size) => setDims(`${size.w} × ${size.h}`)} />
         </span>
         <div className="embed-editor_bg-image-meta">
-          <span className="embed-editor_bg-image-name" title={url ?? ''}>
+          <span className="embed-editor_bg-image-name" data-tooltip={url ?? ''}>
             {name || translate('style.backgroundLayerFields.noImage')}
           </span>
           {dims ? <span className="embed-editor_bg-image-dim">{dims}</span> : undefined}

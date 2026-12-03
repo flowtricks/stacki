@@ -66,7 +66,7 @@ export default function CmsSettings({
   return (
     <div className="cms-settings">
       <div className="cms-detail-head">
-        <button className="ghost cms-back" title={translate('cms.settings.back')} onClick={onDone}>
+        <button className="ghost cms-back" data-tooltip={translate('cms.settings.back')} aria-label={translate('cms.settings.back')} onClick={onDone}>
           <ChevronLeftIcon size={14} />
         </button>
         <span className="cms-detail-title">{translate('cms.settings.title', { name: collection.label })}</span>
@@ -216,7 +216,8 @@ function SchemaRow({ field, index, reorder, ...props }: SchemaRowProps) {
         {nested ? (
           <button
             className="ghost cms-schema-expand"
-            title={open ? translate('cms.settings.hideFields') : translate('cms.settings.showFields')}
+            data-tooltip={open ? translate('cms.settings.hideFields') : translate('cms.settings.showFields')}
+            aria-label={open ? translate('cms.settings.hideFields') : translate('cms.settings.showFields')}
             onClick={() => setOpen(!open)}
           >
             <ChevronRightIcon size={10} className={open ? 'rotated' : ''} />
@@ -225,7 +226,7 @@ function SchemaRow({ field, index, reorder, ...props }: SchemaRowProps) {
           <span className="cms-schema-expand" />
         )}
         <SchemaName field={field} path={props.path} onRenameField={props.onRenameField} />
-        <span className="cms-schema-type" title={translate('cms.settings.typeFixed')}>
+        <span className="cms-schema-type" data-tooltip={translate('cms.settings.typeFixed')}>
           <Icon size={13} />
           {translate(info.label)}
         </span>
@@ -275,7 +276,8 @@ function SchemaDelete({ field, path, onRemoveField }: Pick<SchemaRowProps, 'fiel
   return (
     <button
       className="ghost danger"
-      title={translate('cms.settings.deleteField')}
+      data-tooltip={translate('cms.settings.deleteField')}
+      aria-label={translate('cms.settings.deleteField')}
       onClick={() => {
         // The confirm dialog answers yes or no; it never rejects.
         void confirmDialog({
@@ -331,12 +333,17 @@ function NewFieldDialog({ onAdd, onClose }: NewFieldProps) {
         <>
           <div className="modal-header cms-modal-header">
             {type && (
-              <button className="ghost" title={translate('cms.settings.backToTypes')} onClick={() => setType(undefined)}>
+              <button
+                className="ghost"
+                data-tooltip={translate('cms.settings.backToTypes')}
+                aria-label={translate('cms.settings.backToTypes')}
+                onClick={() => setType(undefined)}
+              >
                 <ChevronLeftIcon size={13} />
               </button>
             )}
             <span>{info ? translate('cms.settings.newField', { type: translate(info.label) }) : translate('cms.settings.chooseType')}</span>
-            <button className="ghost" title={translate('ui.close')} onClick={close}>
+            <button className="ghost" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={close}>
               <CloseIcon size={12} />
             </button>
           </div>

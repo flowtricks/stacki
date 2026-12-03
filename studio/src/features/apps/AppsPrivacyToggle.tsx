@@ -16,7 +16,7 @@ export function AppsPrivacyToggle() {
       role="switch"
       aria-label={translate('apps.privacy.hide')}
       aria-checked={hidden}
-      title={translate('apps.privacy.hint')}
+      data-tooltip={translate('apps.privacy.hint')}
       onClick={() => setStudioPersonHidden(!hidden)}
     >
       <span>{translate('apps.privacy.hide')}</span>

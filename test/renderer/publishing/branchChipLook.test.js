@@ -100,7 +100,7 @@ app.whenReady().then(async () => {
       const r = chip.getBoundingClientRect();
       const publish = document.querySelector('.stacki-publish-split').getBoundingClientRect();
       return {
-        chip: true, state: chip.dataset.state, text: chip.textContent, title: chip.title,
+        chip: true, state: chip.dataset.state, text: chip.textContent, title: (chip.dataset.tooltip || ''),
         color: s.color, background: s.backgroundColor, panel: getComputedStyle(bar).backgroundColor,
         border: s.borderTopWidth, radius: s.borderRadius, height: r.height, width: r.width,
         ellipsis: s.overflow + '|' + getComputedStyle(span).textOverflow, clipped: span.scrollWidth > span.clientWidth,

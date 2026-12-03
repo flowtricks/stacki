@@ -176,7 +176,7 @@ app.whenReady().then(async () => {
     const chip = cell.querySelector('.rich-preview-chip');
     const richStyle = getComputedStyle(rich);
     return {
-      tags: cell.textContent.includes('<'), title: preview.title,
+      tags: cell.textContent.includes('<'), title: (preview.dataset.tooltip || ''),
       italic: getComputedStyle(em).fontStyle, bold: Number(getComputedStyle(strong).fontWeight),
       codeFont: getComputedStyle(code).fontFamily, codeBorder: getComputedStyle(code).borderTopWidth, codeFill: getComputedStyle(code).backgroundColor,
       linkColor: getComputedStyle(link).color, textColor: getComputedStyle(cell).color, chip: chip && chip.textContent,

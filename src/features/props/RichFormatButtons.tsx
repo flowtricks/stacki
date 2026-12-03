@@ -126,7 +126,7 @@ const richButton = (label: React.ReactNode, title: string, { active }: { readonl
     key={title}
     type="button"
     className={active ? 'on' : ''}
-    title={title}
+    data-tooltip={title}
     aria-pressed={active === true}
     onMouseDown={(event) => {
       event.preventDefault();

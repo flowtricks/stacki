@@ -307,7 +307,7 @@ function PaletteItem({ component, props }: { readonly component: ScanComponent; 
     <div
       className={unsearched ? 'palette-item is-search-hidden' : 'palette-item'}
       draggable
-      title={translate('palette.panel.itemHint')}
+      data-tooltip={translate('palette.panel.itemHint')}
       onMouseEnter={(event) => props.preview.show(component, event.currentTarget)}
       onDragStart={(event) => startComponentDrag(event, component, props)}
       onDragEnd={clearDrag}

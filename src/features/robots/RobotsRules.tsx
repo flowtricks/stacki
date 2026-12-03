@@ -133,7 +133,7 @@ function RuleRow(props: {
       <div className="robots-rule-block" data-robots-rule={rule.kind}>
         <div className="robots-rule robots-rule-read">
           <span className={rule.kind === 'disallow' ? 'robots-value robots-value-blocked' : 'robots-value'}>{translate(KIND_WORDS[rule.kind])}</span>
-          <span className="robots-path" title={rule.path}>
+          <span className="robots-path" data-tooltip={rule.path}>
             {rule.path}
           </span>
         </div>
@@ -298,7 +298,7 @@ function GroupCard(props: Omit<RobotsRulesProps, 'outline'> & { readonly group: 
   return (
     <div className="seo-card" data-robots-group={index}>
       <div className="seo-row robots-group-head">
-        <span className="seo-row-name" title={names}>
+        <span className="seo-row-name" data-tooltip={names}>
           <span className="seo-row-text">{names}</span>
         </span>
         {!readOnly && (
@@ -306,7 +306,7 @@ function GroupCard(props: Omit<RobotsRulesProps, 'outline'> & { readonly group: 
             type="button"
             className="seo-icon-button"
             aria-label={translate('seo.robots.group.remove')}
-            title={translate('seo.robots.group.remove')}
+            data-tooltip={translate('seo.robots.group.remove')}
             onClick={() => onEdit({ op: 'remove-group', group: index })}
           >
             <TrashIcon size={12} />

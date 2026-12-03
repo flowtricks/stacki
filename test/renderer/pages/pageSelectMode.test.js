@@ -174,10 +174,10 @@ test('the homepage cannot be ticked and says why', async (context) => {
   const setup = fixture(context);
   await setup.render();
   await setup.click(headerButton());
-  const home = rows().find((row) => row.getAttribute('title')?.includes('homepage'));
+  const home = rows().find((row) => row.getAttribute('data-tooltip')?.includes('homepage'));
   assert.ok(home, 'the homepage row carries the reason as its tooltip');
   assert.equal(box(home).disabled, true);
-  assert.equal(home.getAttribute('title'), 'The homepage can’t be deleted. Make another page the homepage first.');
+  assert.equal(home.getAttribute('data-tooltip'), 'The homepage can’t be deleted. Make another page the homepage first.');
   await setup.click(home);
   assert.equal(count(), '0 selected');
 });

@@ -76,7 +76,7 @@ test('a panel with no collections offers content collections and creation', asyn
         ['Content Collections'],
         'the content collections row is always there; a hidden file collection is not',
       );
-      await act(async () => document.querySelector('button[title="New collection"]').click());
+      await act(async () => document.querySelector('button[data-tooltip="New collection"]').click());
       const input = document.querySelector('input[placeholder="Collection name"]');
       assertSameElement(document.activeElement, input);
       await act(async () => {

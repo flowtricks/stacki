@@ -177,7 +177,7 @@ export default function FileBrowser<T extends BrowserFile>(props: FileBrowserPro
           onKeyDown={onKeyDown}
         />
         {query && (
-          <button className="ghost" onClick={() => setQuery('')} title={translate('git.browser.clear')}>
+          <button className="ghost" onClick={() => setQuery('')} data-tooltip={translate('git.browser.clear')}>
             ×
           </button>
         )}
@@ -297,7 +297,7 @@ function FileRow<T extends BrowserFile>({
       className={`fb-row ${index === active && searching ? 'active' : ''} ${isOn(file.path) ? 'on' : ''}`}
       style={{ paddingInlineStart: 6 + depth * 13 }}
       onClick={() => (selectable ? toggle([file.path], { remove: isOn(file.path) }) : onOpen?.(file))}
-      title={file.path}
+      data-tooltip={file.path}
     >
       {selectable && (
         <input

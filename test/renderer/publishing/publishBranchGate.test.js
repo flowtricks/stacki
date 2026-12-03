@@ -297,12 +297,12 @@ test('the chip is quiet on the default branch and amber on any other, with the f
   await show(repository({}));
   assert.equal(chip().dataset.state, 'quiet');
   assert.equal(chip().textContent, 'main');
-  assert.equal(chip().title, 'Current branch: main');
+  assert.equal(chip().getAttribute('data-tooltip'), 'Current branch: main');
   const long = 'feature/a-very-long-branch-name-that-keeps-going-and-going';
   await show(repository({ branch: long }));
   assert.equal(chip().dataset.state, 'warning');
   assert.equal(chip().textContent, long, 'the text is whole; CSS ellipsizes it');
-  assert.equal(chip().title, `Current branch: ${long}`);
+  assert.equal(chip().getAttribute('data-tooltip'), `Current branch: ${long}`);
   await show(repository({ branch: 'HEAD' }));
   assert.equal(chip().dataset.state, 'warning');
   assert.equal(chip().textContent, 'Detached HEAD');

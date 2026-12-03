@@ -45,7 +45,7 @@ export function PanelSection({ id, title, icon, count, open, onToggle, actions, 
 /** A section header's icon button. */
 export function PanelSectionAction({ label, icon, onClick }: { readonly label: string; readonly icon: ReactNode; readonly onClick: () => void }) {
   return (
-    <button type="button" className="ghost" title={label} aria-label={label} onClick={onClick}>
+    <button type="button" className="ghost" data-tooltip={label} aria-label={label} onClick={onClick}>
       {icon}
     </button>
   );

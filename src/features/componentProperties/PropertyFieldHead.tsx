@@ -87,7 +87,7 @@ export function PropertyCodeToggle(props: { readonly open: boolean; readonly onT
     <button
       type="button"
       className={`prop-expr-toggle${props.open ? ' on' : ''}`}
-      title={props.open ? translate('componentProps.settings.useControls') : label}
+      data-tooltip={props.open ? translate('componentProps.settings.useControls') : label}
       aria-label={label}
       aria-pressed={props.open}
       onClick={props.onToggle}

@@ -221,7 +221,7 @@ export function TextShadowsRow(props: Props) {
           className="embed-editor_icon-btn"
           onClick={edit.add}
           disabled={busy}
-          title={translate('style.textStrokeShadow.addShadow')}
+          data-tooltip={translate('style.textStrokeShadow.addShadow')}
           aria-label={translate('style.textStrokeShadow.addTextShadow')}
         >
           <ShadowPlusIcon />

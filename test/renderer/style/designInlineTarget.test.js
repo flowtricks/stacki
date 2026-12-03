@@ -211,7 +211,7 @@ for (const [id, why] of LOCKED) {
       await step(panel, round, () => select(panel, id));
       assert.deepEqual(pressed(panel), ['Inline styles'], round);
       assert.equal(controls(panel).disabled, true, round);
-      assert.match(controls(panel).title, why, 'hovering the controls says why');
+      assert.match(controls(panel).getAttribute('data-tooltip'), why, 'hovering the controls says why');
     }
     await step(panel, 'press a locked control', () => button(panel, 'Flex')?.click());
     assert.deepEqual(inlineWrites, []);
@@ -239,11 +239,11 @@ for (const id of ['old-grid-default', 'button']) {
 test('Design mode: the person picking the class is what makes a locked Grid editable, in that rule', async (context) => {
   const { panel, inlineWrites } = await mount(context);
   await step(panel, 'select the Grid', () => select(panel, 'old-grid'));
-  assert.match(inlineChip(panel).title, /^OldGrid\.astro writes this/, 'the chip says why too');
+  assert.match(inlineChip(panel).getAttribute('data-tooltip'), /^OldGrid\.astro writes this/, 'the chip says why too');
   await step(panel, 'pick the class', () => press(panel, classChip(panel, '.grid')));
   assert.deepEqual(pressed(panel), ['.grid']);
   assert.equal(controls(panel).disabled, false);
-  assert.equal(controls(panel).title, '');
+  assert.equal(controls(panel).getAttribute('data-tooltip') ?? '', '');
   await choose(panel, 'Flex');
   assert.match(panel.writes.map((write) => write.css).join('\n'), /display: flex/);
   assert.deepEqual(inlineWrites, []);
@@ -285,7 +285,7 @@ test('editor: a Heading that does not combine still edits the component’s own 
   await step(panel, 'select it', () => select(panel, 'old-heading'));
   await step(panel, 'pick the chip', () => press(panel, inlineChip(panel)));
   assert.equal(controls(panel).disabled, false);
-  assert.doesNotMatch(inlineChip(panel).title, /writes this element’s style itself/);
+  assert.doesNotMatch(inlineChip(panel).getAttribute('data-tooltip'), /writes this element’s style itself/);
   await choose(panel, 'Flex');
   assert.deepEqual(inlineWrites, []);
   assert.match(panel.writes.map((write) => write.css).join('\n'), /--_mw: \$\{maxWidth\}ch;\s*display: flex/);

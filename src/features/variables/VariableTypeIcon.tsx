@@ -27,5 +27,10 @@ const TYPES: ReadonlyMap<string, TypeEntry> = new Map([
 export default function VariableTypeIcon({ kind = 'size', size, className }: Pick<IconProps, 'size' | 'className'> & { readonly kind?: string }) {
   const translate = useTranslate();
   const { Icon, label } = TYPES.get(kind) ?? sizeType;
-  return <Icon size={size} className={className} title={translate(label)} />;
+  // The icon draws nothing under the pointer (pointer-events: none), so the box around it carries the type's tip.
+  return (
+    <span data-tooltip={translate(label)} style={{ display: 'inline-flex' }}>
+      <Icon size={size} className={className} />
+    </span>
+  );
 }

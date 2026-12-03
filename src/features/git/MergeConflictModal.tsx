@@ -84,7 +84,7 @@ function ConflictFiles({ model }: { readonly model: MergeConflictModel }) {
         return (
           <button
             key={file.path}
-            title={file.path}
+            data-tooltip={file.path}
             className={`conflict-file-row ${file.path === model.file.path ? 'on' : ''}`}
             aria-current={file.path === model.file.path ? 'true' : undefined}
             onClick={() => model.setOpenPath(file.path)}

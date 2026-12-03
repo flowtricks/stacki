@@ -51,7 +51,7 @@ export default function CodePanel(props: CodePanelProps) {
         title={translate('workspace.code.title')}
         actions={
           <>
-            <span className="code-panel-path" title={relativePath}>
+            <span className="code-panel-path" data-tooltip={relativePath}>
               {/* Cut from the start so the file name stays visible; styles.css says how. */}
               <bdi dir="ltr">{relativePath}</bdi>
             </span>

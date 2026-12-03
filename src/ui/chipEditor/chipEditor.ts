@@ -99,7 +99,7 @@ class ChipWidget<Chip> extends WidgetType {
     element.setAttribute('contenteditable', 'false');
     element.setAttribute('aria-label', this.look.title ?? this.look.label);
     if (this.look.title !== undefined && this.look.hover !== 'card') {
-      element.title = this.look.title;
+      element.dataset['tooltip'] = this.look.title;
     }
     if (this.look.kind !== undefined) {
       element.dataset['chipKind'] = this.look.kind;

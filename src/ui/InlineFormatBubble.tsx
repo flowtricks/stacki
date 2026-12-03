@@ -50,7 +50,7 @@ export function InlineFormatBubble(props: { readonly place: InlineBubblePlace; r
                 type="button"
                 className="html-tool"
                 data-tool={tool}
-                title={spec.keys === '' ? label : `${label}  ${spec.keys}`}
+                data-tooltip={spec.keys === '' ? label : `${label}  ${spec.keys}`}
                 aria-label={label}
                 aria-pressed={pressed}
                 onClick={() => props.onTool(tool)}

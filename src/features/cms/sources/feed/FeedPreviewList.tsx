@@ -29,7 +29,7 @@ export function FeedPreviewList(props: { readonly items: readonly FeedPreviewIte
             <span className="feed-preview-title">{item.title === '' ? item.id : item.title}</span>
             <span className="feed-preview-meta">
               {date !== undefined && <span>{date}</span>}
-              <span className="feed-preview-address" title={translate('cmsFeed.step.idFrom')}>
+              <span className="feed-preview-address" data-tooltip={translate('cmsFeed.step.idFrom')}>
                 /{item.id}
               </span>
             </span>

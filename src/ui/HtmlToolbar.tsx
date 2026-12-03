@@ -158,7 +158,7 @@ function MoreTools(props: {
         ref={attach}
         type="button"
         className={`html-tool html-tool-more${idle ? ' is-idle' : ''}${anyOn ? ' has-on' : ''}`}
-        title={label}
+        data-tooltip={label}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={trigger.open}
@@ -188,7 +188,7 @@ function ToolButton(props: {
       type="button"
       className="html-tool"
       data-tool={props.tool}
-      title={props.keys === '' ? props.label : `${props.label}  ${props.keys}`}
+      data-tooltip={props.keys === '' ? props.label : `${props.label}  ${props.keys}`}
       aria-label={props.label}
       aria-pressed={props.pressed}
       // The text keeps focus, and with it the selection this acts on.

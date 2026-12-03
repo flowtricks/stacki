@@ -95,7 +95,7 @@ async function verifyList(page: Page) {
     .click();
   await page.getByRole('menuitem', { name: /^Pin/ }).click();
   await page.locator('.chat-sessions .ai-section-name', { hasText: 'Pinned' }).waitFor();
-  assert.equal(await rows.first().locator('.ai-list-open').getAttribute('title'), 'First draft');
+  assert.equal(await rows.first().locator('.ai-list-open').getAttribute('data-tooltip'), 'First draft');
   assert.equal(
     await rows
       .first()

@@ -48,7 +48,7 @@ export function ImageViewer({ name, source, note, onError, onClose }: ImageViewe
               className="ai-lightbox-image"
               src={source}
               alt={name}
-              title={note}
+              data-tooltip={note}
               style={natural === undefined ? { position: 'absolute', visibility: 'hidden', width: 1, height: 1 } : lightboxSize(natural)}
               onLoad={(event) => setMeasured({ source, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
               onError={onError}

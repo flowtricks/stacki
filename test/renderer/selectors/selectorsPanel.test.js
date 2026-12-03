@@ -286,7 +286,7 @@ test('a stylesheet or folder locked from its heading leaves the Unused tab and t
       'src/styles/',
     ]);
     const lock = button('Lock patterns.css from cleanup');
-    assert.equal(lock.closest('[title]').getAttribute('title'), 'Lock patterns.css from cleanup');
+    assert.equal(lock.closest('[data-tooltip]').getAttribute('data-tooltip'), 'Lock patterns.css from cleanup');
 
     // Lock the file: persisted, gone from Unused (no group, no note), counted under Locked.
     // Its rows turn blue in place, then the group closes and is removed.
@@ -309,7 +309,7 @@ test('a stylesheet or folder locked from its heading leaves the Unused tab and t
     await click(tab('Locked'));
     await waitFor(() => rows().length === 2);
     assert.deepEqual(rows(), ['.pattern-a:kept:locked', '.pattern-b:kept:locked']);
-    assert.equal(button('Unlock patterns.css').closest('[title]').getAttribute('title'), 'Unlock');
+    assert.equal(button('Unlock patterns.css').closest('[data-tooltip]').getAttribute('data-tooltip'), 'Unlock');
     assert.equal(button('Unlock patterns.css').getAttribute('aria-pressed'), 'true');
 
     // Hover actions: the row's trash deletes that one selector though its sheet is locked.

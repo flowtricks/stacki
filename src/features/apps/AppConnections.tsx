@@ -34,7 +34,7 @@ export function AppNetworkNote({ network }: { readonly network: readonly AppNetw
     return <p className="apps-network-note offline">{summary}</p>;
   }
   return (
-    <p className="apps-network-note external" title={summary}>
+    <p className="apps-network-note external" data-tooltip={summary}>
       <WarningTriangleIcon size={12} />
       <span>{summary}</span>
     </p>

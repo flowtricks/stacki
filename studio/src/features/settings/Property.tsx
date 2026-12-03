@@ -34,7 +34,7 @@ export function Property({ field, value, expression, applies, options, fallback,
   const shown = value === undefined ? '' : mode ? value : decode(value);
   const last = shown.split(/\s+/).at(-1) ?? '';
   return (
-    <div className={`studio-field ${!applies ? 'inapplicable' : ''}`} title={field.doc}>
+    <div className={`studio-field ${!applies ? 'inapplicable' : ''}`} data-tooltip={field.doc}>
       <PropertyLabel field={field} mode={mode} setMode={setMode} change={change} />
       <PropertyControl
         field={field}
@@ -65,7 +65,7 @@ function PropertyLabel({ field, mode, setMode, change }: Pick<PropertyProps, 'fi
       <span className="field-tools">
         <button
           type="button"
-          title={translate('settings.element.resetTip')}
+          data-tooltip={translate('settings.element.resetTip')}
           aria-label={translate('settings.element.resetLabel', { name: field.name })}
           onClick={() => change(undefined, mode)}
         >
@@ -73,7 +73,7 @@ function PropertyLabel({ field, mode, setMode, change }: Pick<PropertyProps, 'fi
         </button>
         <button
           type="button"
-          title={translate('settings.element.expressionTip')}
+          data-tooltip={translate('settings.element.expressionTip')}
           aria-label={translate('settings.element.expressionLabel', { name: field.name })}
           className={mode ? 'active' : ''}
           onClick={() => setMode(!mode)}

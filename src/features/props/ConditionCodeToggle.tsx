@@ -31,7 +31,7 @@ export function ConditionCodeToggle(props: { readonly decision: ConditionViewDec
     <button
       type="button"
       className={`prop-expr-toggle${onCode ? ' on' : ''}`}
-      title={title}
+      data-tooltip={title}
       aria-disabled={refused}
       aria-pressed={onCode}
       aria-label={translate('props.condition.asCode')}

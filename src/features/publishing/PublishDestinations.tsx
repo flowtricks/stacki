@@ -80,7 +80,7 @@ export function PublishDestinations(props: Props) {
       ))}
       <span
         className="publish-add-wrap"
-        title={props.full ? translate('publish.destination.addLimit', { max: DESTINATION_LIMITS.destinationsMax }) : undefined}
+        data-tooltip={props.full ? translate('publish.destination.addLimit', { max: DESTINATION_LIMITS.destinationsMax }) : undefined}
       >
         <button type="button" className="publish-add-destination" disabled={props.full} onClick={props.add}>
           <PlusIcon size={12} />

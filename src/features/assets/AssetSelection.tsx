@@ -32,7 +32,7 @@ export function AssetSelectionToolbar({ batch, files }: { readonly batch: AssetB
         {canConvertAssets && (
           <button
             className="ghost"
-            title={compressTitle(selected.length, compressible.length, skipped, translate)}
+            data-tooltip={compressTitle(selected.length, compressible.length, skipped, translate)}
             aria-label={translate('assets.selection.compressAria')}
             disabled={busy || compressible.length === 0}
             onClick={() => batch.setCompression(compressible)}
@@ -42,7 +42,7 @@ export function AssetSelectionToolbar({ batch, files }: { readonly batch: AssetB
         )}
         <button
           className="ghost"
-          title={translate('assets.selection.delete')}
+          data-tooltip={translate('assets.selection.delete')}
           aria-label={translate('assets.selection.delete')}
           disabled={busy || selected.length === 0}
           onClick={() => void batch.run(selected, 'delete')}
@@ -79,7 +79,9 @@ function SelectAllAssets({ batch, files, count }: { readonly batch: AssetBatch; 
       aria-label={translate('assets.selection.selectAll')}
       checked={count > 0 && count === files.length}
       disabled={batch.progress !== undefined || files.length === 0 || files.length > IMAGE_BATCH_MAX}
-      title={files.length > IMAGE_BATCH_MAX ? translate('assets.selection.limit', { count: IMAGE_BATCH_MAX }) : translate('assets.selection.selectAllTitle')}
+      data-tooltip={
+        files.length > IMAGE_BATCH_MAX ? translate('assets.selection.limit', { count: IMAGE_BATCH_MAX }) : translate('assets.selection.selectAllTitle')
+      }
       onChange={() => batch.setSelected(new Set(count === files.length ? [] : files.map((file) => file.rel)))}
     />
   );
@@ -123,7 +125,7 @@ export function SelectableAssetTile({
     <label
       {...slot}
       className={`asset-tile asset-tile-${view} asset-selectable ${checked ? 'selected' : ''} ${busy ? 'is-disabled' : ''}`}
-      title={busy ? translate('assets.selection.wait') : file.name}
+      data-tooltip={busy ? translate('assets.selection.wait') : file.name}
     >
       <input
         type="checkbox"
