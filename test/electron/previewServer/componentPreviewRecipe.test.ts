@@ -11,6 +11,11 @@
 // (components, slotted fragments, expressions) are read into the same nodes, and a component's
 // design-mode `preview` switch and a missing `id` are supplied so it shows what it holds; rendering it is exercised against Astro itself
 // by hand, not here, because the suite does not run an Astro server.
+//
+// Issue #127: a page is user content and may be any size. Bodies far past the old fixed bounds (256 nodes,
+// 12 levels, 32 children), built like a Lumos home page, are read, previewed and walked, through the
+// helpers and through the plugin's `load`, with every walk bounded by counts taken from the markup itself;
+// counts that understate the input are programmer errors and their assertions are pinned.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +32,8 @@ import {
   componentPreviewRecipe,
   instanceMarkupNodes,
   PREVIEW_EXPRESSION_TEXT,
+  instancePreviewRecipe,
+  previewRecipeNode,
   recipeFiles,
   RECIPE_LIMITS,
 } from '#dist/electron/previewServer/componentPreviewRecipe.js';
@@ -223,15 +230,30 @@ test('children that fill more slots than the route has positions leave the recip
 
 test('recipe files list each nested component once, in first-use order', () => {
   const button = { component: 'src/components/Button.astro', props: {}, content: { kind: 'empty' as const } };
-  const files = recipeFiles({
+  const files = recipeFiles(
+    {
+      component: 'src/components/Card.astro',
+      props: {},
+      content: {
+        kind: 'children',
+        children: [button, { element: 'div', props: {}, content: { kind: 'children', children: [button, { literal: 'x' }] } }],
+      },
+    },
+    4,
+  );
+  assert.deepEqual(files, ['src/components/Button.astro']);
+});
+
+test('recipe files: the walk visits no more nodes than it was given, and the bound is an integer', () => {
+  const recipe = {
     component: 'src/components/Card.astro',
     props: {},
-    content: {
-      kind: 'children',
-      children: [button, { element: 'div', props: {}, content: { kind: 'children', children: [button, { literal: 'x' }] } }],
-    },
-  });
-  assert.deepEqual(files, ['src/components/Button.astro']);
+    content: { kind: 'children' as const, children: [{ literal: 'a' }, { literal: 'b' }] },
+  };
+  assert.deepEqual(recipeFiles(recipe, 2), []);
+  assert.throws(() => recipeFiles(recipe, 1), /Assertion failed: Preview recipe: the walk visits no more nodes than it was given/);
+  assert.throws(() => recipeFiles(recipe, 1.5), /Assertion failed: Preview recipe: the node bound is an integer/);
+  assert.throws(() => recipeFiles(recipe, -1), /Assertion failed: Preview recipe: the node bound is not negative/);
 });
 
 test('the route renders a recipe through the node component, which has one position per slot', () => {
@@ -264,7 +286,7 @@ test('an instance body becomes nodes: components, slotted fragments, elements an
     {items.map((item) => <p>{item}</p>)}
     `,
     imports,
-  );
+  )?.children;
   assert.deepEqual(nodes, [
     { component: 'src/components/TabLink.astro', props: { slot: 'links' }, content: { kind: 'children', children: [{ literal: 'One' }] } },
     { component: 'src/components/TabLink.astro', props: { slot: 'links' }, content: { kind: 'children', children: [{ literal: 'Two' }] } },
@@ -287,21 +309,106 @@ test('an instance body becomes nodes: components, slotted fragments, elements an
 });
 
 test('negative space: an instance body that cannot be read leaves the placeholder', () => {
-  for (const markup of [
-    '<Unknown />',
-    '<div><p>open</div>',
-    '<p>unclosed',
-    '</p>',
-    '<script>run()</script>',
-    '<p>{unclosed</p>',
-    '<!-- never closed',
-    '<div>'.repeat(20) + '</div>'.repeat(20),
-  ]) {
+  for (const markup of ['<Unknown />', '<div><p>open</div>', '<p>unclosed', '</p>', '<script>run()</script>', '<p>{unclosed</p>', '<!-- never closed']) {
     assert.equal(instanceMarkupNodes(markup, imports), undefined, markup.slice(0, 40));
   }
-  assert.deepEqual(instanceMarkupNodes('  \n ', imports), [], 'whitespace is no content');
+  assert.deepEqual(instanceMarkupNodes('  \n ', imports), { children: [], nodeCount: 0 }, 'whitespace is no content');
   // No size limit: text past the old 64 KiB bound is read like any other.
-  assert.deepEqual(instanceMarkupNodes('x'.repeat(64 * 1024 + 1), imports), [{ literal: 'x'.repeat(64 * 1024 + 1) }]);
+  assert.deepEqual(instanceMarkupNodes('x'.repeat(64 * 1024 + 1), imports), { children: [{ literal: 'x'.repeat(64 * 1024 + 1) }], nodeCount: 1 });
+});
+
+// Issue #127: a Lumos home page with tabs, sliders, images and a video player has thousands of elements, and the
+// first instance of a wrapping component on it was read and then walked against a fixed 256-node bound that did not
+// count text, so the walk's assertion crashed the dev server's module load and the page showed "can't be shown".
+// A page is user content and may be any size: these build bodies far past the old bounds and check they read,
+// recipe and walk, with every bound taken from the markup itself.
+function lumosHomeBody(sections: number): string {
+  const card = (index: number) =>
+    `<div class="card"><div class="card_media"><img src="/images/${index}.webp" alt="" /></div>` +
+    `<div class="card_body"><Paragraph text={copy}>Card ${index}</Paragraph>{label}<TabLink>Read more</TabLink></div></div>`;
+  const section = (index: number) =>
+    `<section class="section"><div class="container"><div class="layout"><div class="slider"><div class="slider_track">` +
+    Array.from({ length: 12 }, (_, slide) => `<div class="slide">${card(index * 12 + slide)}</div>`).join('') +
+    `</div></div><div class="video_player"><video src="/v.mp4" muted playsinline></video><div class="video_controls">` +
+    Array.from({ length: 25 }, (_, control) => `<button class="video_button" data-control="${control}"><span>Control ${control}</span></button>`).join('') +
+    `</div></div></div></div></section>`;
+  return Array.from({ length: sections }, (_, index) => section(index)).join('\n');
+}
+
+function nodesIn(nodes: readonly unknown[]): number {
+  let total = 0;
+  const pending = [...nodes];
+  for (let index = 0; index < pending.length; index++) {
+    total += 1;
+    const node = pending[index];
+    if (typeof node === 'object' && node !== null && 'content' in node) {
+      const content = node.content;
+      if (typeof content === 'object' && content !== null && 'children' in content && Array.isArray(content.children)) {
+        const children: readonly unknown[] = content.children;
+        pending.push(...children);
+      }
+    }
+  }
+  return total;
+}
+
+test('issue #127: a page instance far past the old node bound reads, previews and lists its components', () => {
+  const markup = lumosHomeBody(20);
+  const read = instanceMarkupNodes(markup, imports);
+  assert.ok(read !== undefined, 'a large body is read');
+  const total = nodesIn(read.children);
+  assert.ok(total > 3000, `the body holds thousands of nodes (${total})`);
+  assert.ok(read.nodeCount >= total, 'the count the read reports covers every node built');
+  assert.ok(read.nodeCount <= markup.length, 'the count is bounded by the markup');
+  const recipe = instancePreviewRecipe('src/components/Section.astro', {}, read);
+  assert.ok(recipe !== undefined, 'the instance previews');
+  assert.deepEqual(recipe.files, ['src/components/Section.astro', 'src/components/Paragraph.astro', 'src/components/TabLink.astro']);
+});
+
+test('issue #127: text and expression children count toward the walk, so a text-heavy body is walked to the end', () => {
+  // 300 elements each holding text and an expression: 900 nodes, where the old read counted only the 300 tags.
+  const markup = Array.from({ length: 300 }, (_, index) => `<p>Line ${index} {value}</p>`).join('');
+  const read = instanceMarkupNodes(markup, imports);
+  assert.ok(read !== undefined);
+  assert.equal(read.nodeCount, 900);
+  assert.equal(nodesIn(read.children), 900);
+  assert.deepEqual(instancePreviewRecipe('src/components/Section.astro', {}, read)?.files, ['src/components/Section.astro']);
+});
+
+test('issue #127: nesting deeper than the old twelve levels and wider than the old 32 children reads and previews', () => {
+  const deep = '<div>'.repeat(200) + 'x' + '</div>'.repeat(200);
+  const read = instanceMarkupNodes(deep, imports);
+  assert.ok(read !== undefined, 'a deep body is read');
+  assert.equal(read.nodeCount, 201, 'two hundred levels and their text');
+  assert.ok(instancePreviewRecipe('src/components/Section.astro', {}, read) !== undefined, 'a deep body previews');
+  // The conversion iterates: 20,000 levels, far past any call stack a recursive walk would have, convert to the end.
+  let tower: Parameters<typeof previewRecipeNode>[0] = { literal: 'top' };
+  for (let level = 0; level < 20_000; level++) {
+    tower = { element: 'div', props: {}, content: { kind: 'children', children: [tower] } };
+  }
+  assert.ok(previewRecipeNode(tower, 20_000) !== undefined, 'a deep tree converts');
+  const wide = instanceMarkupNodes(Array.from({ length: 500 }, () => '<TabLink>Tab</TabLink>').join(''), imports);
+  assert.ok(wide !== undefined, 'a wide body is read');
+  assert.equal(wide.children.length, 500);
+  assert.deepEqual(instancePreviewRecipe('src/components/Tabs.astro', {}, wide)?.files, ['src/components/Tabs.astro', 'src/components/TabLink.astro']);
+});
+
+test('issue #127: a recipe whose counts understate its nodes is a programmer error, and the assertion names it', () => {
+  const read = instanceMarkupNodes('<p>a</p><p>b</p>', imports);
+  assert.ok(read !== undefined);
+  assert.throws(
+    () => instancePreviewRecipe('src/components/Section.astro', {}, { ...read, nodeCount: 1 }),
+    /Assertion failed: Preview instance: the node count covers the children/,
+  );
+  assert.throws(
+    // Two paragraphs and their two text nodes are four nodes; a count of two stops the conversion first.
+    () => instancePreviewRecipe('src/components/Section.astro', {}, { ...read, nodeCount: 2 }),
+    /Assertion failed: Preview recipe: the conversion visits no more nodes than it was given/,
+  );
+  const nested = { element: 'div', props: {}, content: { kind: 'empty' as const } };
+  assert.throws(() => previewRecipeNode({ ...nested, content: { kind: 'children', children: [nested] } }, 0), {
+    message: 'Assertion failed: Preview recipe: the conversion visits no more nodes than it was given',
+  });
 });
 
 test('without a recipe, the first instance on a page renders with its nested components', (context) => {
@@ -377,4 +484,26 @@ test('an imported file and a list among the defaults reach the preview as code, 
     shots: [{ src: '/art.svg' }],
     title: 'stacki-default:0',
   });
+});
+
+test('issue #127: the dev server loads the preview of a component whose first instance wraps a whole large page', (context) => {
+  // The crash path itself: the plugin's `load` read the instance, walked it, and the assertion failed the module.
+  // 60 slides is the reported shape: 241 tags passed the old 256-tag read, but with their 120 text nodes the walk
+  // met 361 nodes and asserted. 800 slides (about 4,800 nodes) is a large page well past every old bound.
+  for (const slides of [60, 800]) {
+    const root = project(context);
+    const body = Array.from(
+      { length: slides },
+      (_, index) => `<div class="slide"><p class="text">Slide ${index} {caption}</p><Button label="Go ${index}" /><img src="/s.webp" alt="" /></div>`,
+    ).join('\n');
+    fs.writeFileSync(
+      path.join(root, 'src/pages/index.astro'),
+      `---\nimport Card from '../components/Card.astro';\nimport Button from '../components/Button.astro';\n---\n<Card title="Home"><div class="slider">${body}</div></Card>`,
+    );
+    const loaded = inputs(root, 'src/components/Card.astro');
+    assert.deepEqual(loaded.props, { title: 'Home' }, `${slides} slides`);
+    assert.ok(typeof loaded.slot === 'object' && loaded.slot !== null);
+    assert.equal(Reflect.get(loaded.slot, 'kind'), 'recipe', `${slides} slides render through the recipe node`);
+    assert.deepEqual(Reflect.get(loaded.slot, 'files'), ['src/components/Card.astro', 'src/components/Button.astro']);
+  }
 });

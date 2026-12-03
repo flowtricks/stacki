@@ -287,8 +287,8 @@ function instanceRecipe(index: PreviewProjectIndex, relative: string, host: stri
   }
   const file = [...index.pages, ...index.others].find((candidate) => candidate.relative === host);
   assert(file !== undefined, 'Preview instance: the sampled host is in the index');
-  const children = instanceMarkupNodes(sample.markup, file.imports);
-  return children === undefined ? undefined : instancePreviewRecipe(relative, sample.props, children);
+  const markup = instanceMarkupNodes(sample.markup, file.imports);
+  return markup === undefined ? undefined : instancePreviewRecipe(relative, sample.props, markup);
 }
 
 function readTextFile(file: string): string | undefined {

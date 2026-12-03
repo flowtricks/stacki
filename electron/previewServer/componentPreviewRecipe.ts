@@ -117,11 +117,12 @@ export function componentPreviewRecipe(projectDirectory: string, relative: strin
   // A default whose file is gone is left out: an import of it would fail the whole preview module.
   const present = withoutMissingAssets(resolved.value, (file) => fs.existsSync(path.join(projectDirectory, file))).node;
   const { recipe, code } = withStandIns(present);
-  const node = previewRecipeNode(recipe, 0);
+  // The resolver caps one insertion's expansion at nodesMax nodes, so that bounds the walks here.
+  const node = previewRecipeNode(recipe, DEFAULT_LIMITS.nodesMax);
   if (node === undefined || !('component' in node)) {
     return undefined;
   }
-  const files = [relative, ...recipeFiles(recipe).filter((file) => file !== relative)];
+  const files = [relative, ...recipeFiles(recipe, DEFAULT_LIMITS.nodesMax).filter((file) => file !== relative)];
   assert(files.length <= DEFAULT_LIMITS.nodesMax + 1, 'Preview recipe: rendered components are bounded by the recipe node limit');
   return { recipe, node, files, ...(code.values.length === 0 ? {} : { code }) };
 }
@@ -167,23 +168,65 @@ function withStandIns(root: ResolvedRecipe): { readonly recipe: ResolvedRecipe; 
   return { recipe, code: { imports, values } };
 }
 
-/** The route's form of a resolved node, or undefined when a component's children fill more slots than the route has. */
-export function previewRecipeNode(node: ResolvedNode, depth: number): PreviewRecipeNode | undefined {
-  // The resolver refuses deeper recipes, so the recursion is bounded by the same limit.
-  assert(depth <= DEFAULT_LIMITS.depthMax, 'Preview recipe: node depth is bounded');
-  if ('literal' in node) {
-    return node;
+type ResolvedBranch = Exclude<ResolvedNode, { readonly literal: string }>;
+
+// A node being converted: its children converted so far, and the index of the next one to visit.
+interface ConvertFrame {
+  readonly node: ResolvedBranch;
+  readonly children: PreviewRecipeNode[];
+  next: number;
+}
+
+/**
+ * The route's form of a resolved node, or undefined when a component's children fill more slots than the route has.
+ * `nodesGiven` is how many nodes the producer built beneath the root (the resolver's expansion cap, or the count a
+ * page instance was read with). The conversion iterates, so a page nested at any depth converts without growing the
+ * call stack, and each node is entered once and left once, so the steps are bounded by the input, never by a fixed
+ * page size (issue #127).
+ */
+export function previewRecipeNode(root: ResolvedNode, nodesGiven: number): PreviewRecipeNode | undefined {
+  assert(Number.isSafeInteger(nodesGiven), 'Preview recipe: the node bound is an integer');
+  assert(nodesGiven >= 0, 'Preview recipe: the node bound is not negative');
+  if ('literal' in root) {
+    return root;
   }
-  const children: PreviewRecipeNode[] = [];
-  if (node.content.kind === 'children') {
-    for (const child of node.content.children) {
-      const converted = previewRecipeNode(child, depth + 1);
-      if (converted === undefined) {
+  const stack: ConvertFrame[] = [{ node: root, children: [], next: 0 }];
+  // One step enters each node beneath the root, and one leaves each branch, the root included.
+  const stepsMax = 2 * (nodesGiven + 1);
+  let converted: PreviewRecipeNode | undefined;
+  for (let step = 0; stack.length > 0; step++) {
+    assert(step < stepsMax, 'Preview recipe: the conversion visits no more nodes than it was given');
+    const frame = stack.at(-1);
+    assert(frame !== undefined, 'Preview recipe: a frame is open');
+    const child = frame.node.content.kind === 'children' ? frame.node.content.children[frame.next] : undefined;
+    if (child === undefined) {
+      stack.pop();
+      const done = previewRecipeBranch(frame.node, frame.children);
+      if (done === undefined) {
         return undefined;
       }
-      children.push(converted);
+      const parent = stack.at(-1);
+      if (parent === undefined) {
+        converted = done;
+      } else {
+        parent.children.push(done);
+      }
+    } else {
+      frame.next += 1;
+      if ('literal' in child) {
+        frame.children.push(child);
+      } else {
+        stack.push({ node: child, children: [], next: 0 });
+      }
     }
   }
+  assert(converted !== undefined, 'Preview recipe: the root was converted');
+  return converted;
+}
+
+// One element or component in the route's form, given its children already converted.
+function previewRecipeBranch(node: ResolvedBranch, children: readonly PreviewRecipeNode[]): PreviewRecipeNode | undefined {
+  assert(node.content.kind === 'children' || children.length === 0, 'Preview recipe: only a node with children has converted children');
   if ('element' in node) {
     // The route renders elements by name. A Fragment or a built-in is a box that takes no part in the layout.
     const boxed = isFragmentTag(node.tag) || node.from !== undefined;
@@ -195,6 +238,7 @@ export function previewRecipeNode(node: ResolvedNode, depth: number): PreviewRec
     return { element, props, content: node.content };
   }
   if (node.content.kind === 'children') {
+    assert(children.length === node.content.children.length, 'Preview recipe: every child was converted');
     const slots = slotGroups(children);
     if (slots.length > RECIPE_LIMITS.slotsMax) {
       return undefined;
@@ -229,13 +273,19 @@ function slotOf(node: PreviewRecipeNode): string {
   return typeof slot === 'string' ? slot : 'default';
 }
 
-/** The components a resolved recipe renders beneath its owner, in first-use order, each once. */
-export function recipeFiles(recipe: ResolvedRecipe): readonly string[] {
+/**
+ * The components a resolved recipe renders beneath its owner, in first-use order, each once. `nodesGiven` is how
+ * many nodes the producer built beneath the owner: the resolver's expansion cap for a recipe, or the count a page
+ * instance was read with. The walk visits each node once, so it visits at most that many; the bound comes from the
+ * input, never from a fixed page size, because a page may be any size (issue #127).
+ */
+export function recipeFiles(recipe: ResolvedRecipe, nodesGiven: number): readonly string[] {
+  assert(Number.isSafeInteger(nodesGiven), 'Preview recipe: the node bound is an integer');
+  assert(nodesGiven >= 0, 'Preview recipe: the node bound is not negative');
   const files = new Set<string>();
   const pending: ResolvedNode[] = recipe.content.kind === 'children' ? [...recipe.content.children] : [];
-  // The resolver caps a recipe at nodesMax nodes, so the walk visits at most that many.
   for (let index = 0; index < pending.length; index++) {
-    assert(index < DEFAULT_LIMITS.nodesMax, 'Preview recipe: the walk stays inside the node limit');
+    assert(index < nodesGiven, 'Preview recipe: the walk visits no more nodes than it was given');
     const node = pending[index];
     assert(node !== undefined, 'Preview recipe: a pending node exists');
     if ('literal' in node) {
@@ -319,16 +369,28 @@ interface MarkupFrame {
 }
 
 /**
+ * A page instance's children, read, and how many nodes the read built: an upper bound on the nodes in
+ * `children`, every level counted, which bounds the walks that follow (recipeFiles, previewRecipeNode).
+ */
+export interface InstanceMarkup {
+  readonly children: readonly ResolvedNode[];
+  readonly nodeCount: number;
+}
+
+/**
  * A page instance's children as nodes the route renders: what the site shows inside the component
  * when the project gives it no recipe. Components resolve through the host file's imports; literal
  * attributes are kept and the rest dropped; an expression child becomes a neutral line of text; a
  * `<Fragment slot="x">` hands its slot to each child. Anything else (an unknown component, scripts,
- * mismatched tags, a body past the bounds) answers undefined, and the preview keeps its placeholder.
+ * mismatched tags) answers undefined, and the preview keeps its placeholder. Size is never a reason:
+ * a page may hold any number of elements at any depth (issue #127), so every bound here is the markup's
+ * own length.
  */
-export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<PreviewImport>): readonly ResolvedNode[] | undefined {
+export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<PreviewImport>): InstanceMarkup | undefined {
   const root: MarkupFrame = { tag: undefined, node: undefined, props: {}, children: [] };
   const stack: MarkupFrame[] = [root];
-  let nodes = 0;
+  // Every node built is counted once, where it is made; a slotted fragment re-parents nodes already counted.
+  let nodeCount = 0;
   let position = 0;
   // Each pass consumes at least one character, so the loop ends within the markup's length.
   for (let pass = 0; position < markup.length; pass++) {
@@ -361,16 +423,15 @@ export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<Previ
       if (frame === undefined) {
         return undefined;
       }
-      nodes += 1;
-      if (nodes > DEFAULT_LIMITS.nodesMax) {
-        return undefined;
+      if (frame.node !== undefined) {
+        nodeCount += 1;
       }
       if (tag.selfClose === '/' || VOID_ELEMENTS.has(tag.name)) {
         top.children.push(...closeFrame(frame));
-      } else if (stack.length <= DEFAULT_LIMITS.depthMax) {
-        stack.push(frame);
       } else {
-        return undefined;
+        // Each open frame consumed its tag's characters, so the stack never outgrows the markup.
+        stack.push(frame);
+        assert(stack.length <= markup.length, 'Preview instance: open tags are bounded by the markup');
       }
       position = tag.end;
     } else if (markup.charAt(position) === '{') {
@@ -382,6 +443,7 @@ export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<Previ
       // A plain value reads as text on the page; a map or a condition would be markup we cannot see.
       if (/^[\w$.]+$/.test(expression)) {
         top.children.push({ literal: PREVIEW_EXPRESSION_TEXT });
+        nodeCount += 1;
       }
       position = end + 1;
     } else {
@@ -389,6 +451,7 @@ export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<Previ
       const text = markup.slice(position, next).replace(/\s+/g, ' ');
       if (text.trim() !== '') {
         top.children.push({ literal: text.trim() });
+        nodeCount += 1;
       }
       position = next;
     }
@@ -396,10 +459,10 @@ export function instanceMarkupNodes(markup: string, imports: ReadonlyArray<Previ
   if (stack.length !== 1) {
     return undefined;
   }
-  if (root.children.length > DEFAULT_LIMITS.childrenMax) {
-    return undefined;
-  }
-  return root.children;
+  // Every node consumed at least one character of the markup.
+  assert(nodeCount <= markup.length, 'Preview instance: nodes are bounded by the markup');
+  assert(root.children.length <= nodeCount, 'Preview instance: the count covers the children');
+  return { children: root.children, nodeCount };
 }
 
 function openFrame(name: string, attributes: string, imports: ReadonlyArray<PreviewImport>): MarkupFrame | undefined {
@@ -465,18 +528,18 @@ function nextMarkup(markup: string, from: number): number {
   return candidates.length === 0 ? markup.length : Math.min(...candidates);
 }
 
-/** A page instance's children as the recipe the route renders, with the instance's literal props on the owner. */
-export function instancePreviewRecipe(
-  relative: string,
-  props: Readonly<Record<string, DefaultValue>>,
-  children: readonly ResolvedNode[],
-): PreviewRecipe | undefined {
+/**
+ * A page instance's children as the recipe the route renders, with the instance's literal props on the owner.
+ * The walks over it are bounded by the counts the read produced, so a page of any size previews (issue #127).
+ */
+export function instancePreviewRecipe(relative: string, props: Readonly<Record<string, DefaultValue>>, markup: InstanceMarkup): PreviewRecipe | undefined {
   assert(!relative.startsWith('/'), 'Preview instance: the component path is project-relative');
-  assert(children.length <= DEFAULT_LIMITS.childrenMax, 'Preview instance: children are bounded');
+  assert(markup.children.length <= markup.nodeCount, 'Preview instance: the node count covers the children');
+  const { children } = markup;
   const recipe: ResolvedRecipe = { component: relative, props, content: children.length === 0 ? { kind: 'empty' } : { kind: 'children', children } };
-  const node = previewRecipeNode(recipe, 0);
+  const node = previewRecipeNode(recipe, markup.nodeCount);
   if (node === undefined || !('component' in node)) {
     return undefined;
   }
-  return { recipe, node, files: [relative, ...recipeFiles(recipe).filter((file) => file !== relative)] };
+  return { recipe, node, files: [relative, ...recipeFiles(recipe, markup.nodeCount).filter((file) => file !== relative)] };
 }
