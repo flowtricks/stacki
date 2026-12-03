@@ -295,6 +295,7 @@
     "electron/project/studioCatalog.ts",
     "electron/project/studioInstall.ts",
     "electron/project/variableWorkspace.ts",
+    "electron/properties/astroCompilerTemplate.ts",
     "electron/properties/componentImports.ts",
     "electron/properties/componentUsage.ts",
     "electron/properties/computedDefaults.ts",

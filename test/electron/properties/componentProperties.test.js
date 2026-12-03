@@ -1050,7 +1050,7 @@ const { gap = 'small', otherGap = 'large', render = true, ...rest } = Astro.prop
   assert.match(reordered, /interface Props extends HTMLAttributes<'section'>/);
 });
 
-test('type aliases resolve within bounds without expanding imported or recursive contracts', () => {
+test('type aliases resolve through chains of any length without expanding imported or recursive contracts', () => {
   for (const [aliases, type, expected] of [
     ["type Options = ('one' | 'two');", 'Options', "'one' | 'two'"],
     ['type Toggle = boolean;', 'Toggle', 'boolean'],
@@ -1060,7 +1060,7 @@ test('type aliases resolve within bounds without expanding imported or recursive
     ["import type { Options } from './types';", 'Options', 'Options'],
     ['type Options = { value: string };', 'Options', 'Options'],
     ["type Options = 'one'; type Options = 'two';", 'Options', 'Options'],
-    [Array.from({ length: 70 }, (_, index) => `type A${index} = ${index === 69 ? "'last'" : `A${index + 1}`};`).join('\n'), 'A0', 'A0'],
+    [Array.from({ length: 70 }, (_, index) => `type A${index} = ${index === 69 ? "'last'" : `A${index + 1}`};`).join('\n'), 'A0', "'last'"],
   ]) {
     const input = `---\n${aliases}\ninterface Props { value?: ${type} }\n---\n<div/>`;
     assert.equal(readComponentProperties(input).properties[0].type, expected);

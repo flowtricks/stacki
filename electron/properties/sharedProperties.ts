@@ -782,12 +782,17 @@ function localMemberNames(syntax: ts.SourceFile): readonly string[] {
   }
   const roots: ts.Node[] = ts.isTypeAliasDeclaration(declaration) ? [declaration.type] : [declaration];
   const names: string[] = [];
-  for (let index = 0; index < roots.length && index < PROPERTY_LIMITS.nodesMax; index += 1) {
+  // A walk down the declaration's own syntax, each part inside its parent's span: it ends within the declaration's nodes.
+  for (let index = 0; index < roots.length; index += 1) {
     const node = roots[index];
     assert(node !== undefined, 'A Props part exists');
     if (ts.isIntersectionTypeNode(node) || ts.isUnionTypeNode(node)) {
-      roots.push(...node.types);
+      for (const type of node.types) {
+        assert(type.end <= node.end, 'A Props part lies inside its parent');
+        roots.push(type);
+      }
     } else if (ts.isParenthesizedTypeNode(node)) {
+      assert(node.type.end <= node.end, 'A parenthesized Props part lies inside its parentheses');
       roots.push(node.type);
     } else if (ts.isTypeLiteralNode(node) || ts.isInterfaceDeclaration(node)) {
       for (const member of node.members) {

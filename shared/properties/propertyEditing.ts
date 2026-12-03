@@ -15,7 +15,6 @@ export const PROPERTY_LIMITS = {
   nameCharsMax: 128,
   filesMax: 10000,
   totalCharsMax: 32 * 1024 * 1024,
-  nodesMax: 200000,
 } as const;
 
 export interface ComponentProperty {

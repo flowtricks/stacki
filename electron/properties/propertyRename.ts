@@ -6,9 +6,9 @@
 // the panel edits a component that may not be the open page, so only main has
 // its parsed model; this file is the one transaction every host goes through,
 // Studio's server included; and a write is rechecked against the file it lands on.
-import { parse } from '@astrojs/compiler/sync';
 import type { Node, AttributeNode } from '@astrojs/compiler/types';
 import ts from 'typescript';
+import { parseCountedAstroTemplate, queueAstroChildren, type AstroTemplate } from './astroCompilerTemplate';
 import { readPropertyContracts } from './propertyContracts';
 import { parsePage } from '../parse/astroParser';
 import { assert } from '../../shared/core/assert';
@@ -136,14 +136,13 @@ export function renameComponentOptionValues(
   if (!parsed.ok) {
     return parsed;
   }
-  const root = parseAstroRenameSource(source);
-  if (!root.ok) {
-    return root;
+  const template = parseCountedAstroTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const edits: SourceEdit[] = [];
-  const pending: Node[] = [root.value];
+  const pending: Node[] = [template.value.root];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Astro option rename node budget');
     const node = pending[index];
     assert(node !== undefined, 'Queued Astro option node exists');
     const result = renameNodeOptions(source, node, names, propertyName, parsed.value);
@@ -155,20 +154,10 @@ export function renameComponentOptionValues(
       if (node.type === 'element' && ['script', 'style'].includes(node.name)) {
         continue;
       }
-      pending.push(...node.children);
+      queueAstroChildren(pending, node.children, template.value.nodeCount, (child) => child);
     }
   }
   return ok(applySourceEdits(source, edits));
-}
-
-function parseAstroRenameSource(source: string): Result<Node> {
-  try {
-    const result = parse(source, { position: true });
-    const diagnostic = result.diagnostics.find((entry) => entry.severity === 1);
-    return diagnostic ? err({ code: 'syntax', message: diagnostic.text }) : ok(result.ast);
-  } catch (error: unknown) {
-    return err({ code: 'syntax', message: String(error) });
-  }
 }
 
 function parseOptionRenames(renames: readonly PropertyOptionRename[]): Result<readonly ParsedOptionRename[]> {
@@ -380,16 +369,9 @@ function editComponentReferences(
   owner: 'definition' | 'consumer',
   forwarded: ReadonlySet<string> = new Set(),
 ): Result<string> {
-  let root: Node;
-  try {
-    const result = parse(source, { position: true });
-    const diagnostic = result.diagnostics.find((entry) => entry.severity === 1);
-    if (diagnostic) {
-      return err({ code: 'syntax', message: diagnostic.text });
-    }
-    root = result.ast;
-  } catch (error: unknown) {
-    return err({ code: 'syntax', message: String(error) });
+  const template = parseCountedAstroTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const edits: SourceEdit[] = [];
   if (owner === 'definition') {
@@ -400,7 +382,7 @@ function editComponentReferences(
     }
     edits.push(...result.value);
   }
-  const nodes = editAstroNodes(source, root, names, rename, { owner, forwarded });
+  const nodes = editAstroNodes(source, template.value, names, rename, { owner, forwarded });
   if (!nodes.ok) {
     return nodes;
   }
@@ -421,15 +403,14 @@ function editComponentReferences(
 
 function editAstroNodes(
   source: string,
-  root: Node,
+  template: AstroTemplate,
   names: ReadonlySet<string>,
   rename: PropertyReferenceEdit,
   { owner, forwarded }: { readonly owner: 'definition' | 'consumer'; readonly forwarded: ReadonlySet<string> },
 ): Result<readonly SourceEdit[]> {
   const edits: SourceEdit[] = [];
-  const pending: { readonly node: Node; readonly expression: boolean }[] = [{ node: root, expression: false }];
+  const pending: { readonly node: Node; readonly expression: boolean }[] = [{ node: template.root, expression: false }];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Astro rename node budget');
     const entry = pending[index];
     assert(entry !== undefined, 'Queued Astro node exists');
     const result = renameNode(source, entry.node, names, rename, {
@@ -445,12 +426,8 @@ function editAstroNodes(
       if (entry.node.type === 'element' && ['script', 'style'].includes(entry.node.name)) {
         continue;
       }
-      for (const child of entry.node.children) {
-        pending.push({
-          node: child,
-          expression: entry.node.type === 'expression',
-        });
-      }
+      const expression = entry.node.type === 'expression';
+      queueAstroChildren(pending, entry.node.children, template.nodeCount, (child) => ({ node: child, expression }));
     }
   }
   return ok(edits);

@@ -1,21 +1,19 @@
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { syntaxNodes } from '../parse/astroSyntax';
 import { literalOptions } from '../../shared/properties/propertyOptions';
 
 interface TypeWork {
   readonly node: ts.TypeNode;
   readonly aliases: readonly string[];
 }
-const ALIAS_DEPTH_MAX = 64;
 
 // Resolve local option aliases for visual controls without rewriting their declarations.
 // Imported, generic, and recursive types retain their authored expression.
 export function createPropertyTypeReader(document: ts.SourceFile): (type: ts.TypeNode) => string {
   const aliases = new Map<string, ts.TypeAliasDeclaration>();
   const duplicates = new Set<string>();
-  assert(document.statements.length <= PROPERTY_LIMITS.nodesMax, 'Type declarations are bounded');
   for (const statement of document.statements) {
     if (ts.isTypeAliasDeclaration(statement)) {
       if (aliases.has(statement.name.text)) {
@@ -24,33 +22,50 @@ export function createPropertyTypeReader(document: ts.SourceFile): (type: ts.Typ
       aliases.set(statement.name.text, statement);
     }
   }
-  return (type) => readPropertyType(type, aliases, duplicates);
+  // Counted once per file: the bound of every resolution below, however many props and options the file declares.
+  const nodeCount = syntaxNodes(document).length;
+  return (type) => readPropertyType(type, { aliases, duplicates, nodeCount });
 }
 
-function readPropertyType(type: ts.TypeNode, aliases: ReadonlyMap<string, ts.TypeAliasDeclaration>, duplicates: ReadonlySet<string>): string {
+interface TypeScope {
+  readonly aliases: ReadonlyMap<string, ts.TypeAliasDeclaration>;
+  readonly duplicates: ReadonlySet<string>;
+  /** The file's syntax nodes: a resolution that reuses no alias visits each at most once. */
+  readonly nodeCount: number;
+}
+
+/**
+ * The type as its literal options joined, or its authored text. Each step visits one type node of the file. An alias
+ * reached twice on one path is a cycle and keeps the authored text; an alias reused across a union's members can
+ * multiply the steps, so a resolution that needs more steps than the file has nodes keeps the authored text too,
+ * a bound taken from the file, never a fixed option count.
+ */
+function readPropertyType(type: ts.TypeNode, scope: TypeScope): string {
+  assert(scope.nodeCount >= 1, 'readPropertyType: the file has nodes');
   const work: TypeWork[] = [{ node: type, aliases: [] }];
   const values: string[] = [];
-  for (let count = 0; count < PROPERTY_LIMITS.nodesMax && work.length > 0; count++) {
+  for (let count = 0; work.length > 0; count++) {
+    if (count >= scope.nodeCount) {
+      return type.getText();
+    }
     const item = work.pop();
     assert(item !== undefined, 'A pending type node exists');
-    const children = expandPropertyType(item, aliases, duplicates);
+    const children = expandPropertyType(item, scope.aliases, scope.duplicates);
     if (children === undefined) {
       return type.getText();
     }
     if (children.length === 0) {
       values.push(item.node.getText());
     } else {
-      work.push(...[...children].reverse());
-    }
-    if (work.length + values.length > PROPERTY_LIMITS.fieldsMax) {
-      return type.getText();
+      for (let index = children.length - 1; index >= 0; index -= 1) {
+        const child = children[index];
+        assert(child !== undefined, 'readPropertyType: a child type exists');
+        work.push(child);
+      }
     }
   }
-  if (work.length > 0) {
-    return type.getText();
-  }
-  const resolved = values.join(' | ');
-  return resolved.length <= PROPERTY_LIMITS.textCharsMax ? resolved : type.getText();
+  assert(values.length <= scope.nodeCount, 'readPropertyType: each option is a node of the file');
+  return values.join(' | ');
 }
 
 function expandPropertyType(
@@ -71,9 +86,11 @@ function expandPropertyType(
     if (!alias || alias.typeParameters || node.typeArguments || duplicates.has(name)) {
       return undefined;
     }
-    if (item.aliases.includes(name) || item.aliases.length >= ALIAS_DEPTH_MAX) {
+    // A path holds each alias once, so it is no longer than the file's aliases.
+    if (item.aliases.includes(name)) {
       return undefined;
     }
+    assert(item.aliases.length < aliases.size, 'expandPropertyType: a path reuses no alias');
     return [{ node: alias.type, aliases: [...item.aliases, name] }];
   }
   if (ts.isLiteralTypeNode(node)) {
@@ -103,7 +120,6 @@ export function optionAliasOf(document: ts.SourceFile, member: ts.PropertySignat
     return undefined;
   }
   const name = type.typeName.text;
-  assert(document.statements.length <= PROPERTY_LIMITS.nodesMax, 'Type declarations are bounded');
   const declarations = document.statements.filter(
     (statement) => (ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement)) && statement.name.text === name,
   );
@@ -114,19 +130,7 @@ export function optionAliasOf(document: ts.SourceFile, member: ts.PropertySignat
   if (declaration.typeParameters !== undefined || literalOptions(declaration.type.getText()) === undefined) {
     return undefined;
   }
-  let uses = 0;
-  const pending: ts.Node[] = [document];
-  for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Alias reference search is bounded');
-    const node = pending[index];
-    assert(node !== undefined, 'A queued node exists');
-    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && node.typeName.text === name) {
-      uses += 1;
-    }
-    node.forEachChild((child) => {
-      pending.push(child);
-    });
-  }
+  const uses = typeReferenceCounts(document).get(name) ?? 0;
   assert(uses >= 1, 'The member itself references its alias');
   const exported = declaration.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
   return { declaration, uses, exported };
@@ -142,4 +146,25 @@ export function optionAliasWarning(alias: OptionAlias): Described | undefined {
     return described('props.contract.aliasUsed', { name, uses: alias.uses });
   }
   return undefined;
+}
+
+// Type references by name, counted in one walk per file: the panel asks for every option prop of a component, and a
+// walk per prop would make a large component quadratic. A parsed file never changes, so its counts never go stale.
+const referenceCounts = new WeakMap<ts.SourceFile, ReadonlyMap<string, number>>();
+
+function typeReferenceCounts(document: ts.SourceFile): ReadonlyMap<string, number> {
+  const cached = referenceCounts.get(document);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const counts = new Map<string, number>();
+  const nodes = syntaxNodes(document);
+  for (const node of nodes) {
+    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
+      counts.set(node.typeName.text, (counts.get(node.typeName.text) ?? 0) + 1);
+    }
+  }
+  assert(counts.size <= nodes.length, 'typeReferenceCounts: each name is counted from a node');
+  referenceCounts.set(document, counts);
+  return counts;
 }

@@ -26,6 +26,7 @@ import type { PropertyRemovalPreview, PropertyRemovalReview, PropertyRemovalUsag
 import { sameFilesystemPath } from '../lib/platform';
 import { readPropertyConsumers } from './propertyConsumers';
 import { removePropertyDeclarations } from './propertyDefinitions';
+import { parseCountedAstroTemplate, queueAstroChildren } from './astroCompilerTemplate';
 import { astroOffset, lineAt, parseAstroTemplate } from './propertyReads';
 import { literalSpreadObject } from './propertyRename';
 import { applySourceEdits, propertyKey, type SourceEdit } from './propertySyntax';
@@ -116,16 +117,15 @@ function unchanged(source: string): InstanceRemoval {
 
 // Every instance of the component in one file, without the attribute that passes `name`.
 function removeInstanceValues(source: string, names: ReadonlySet<string>, name: string): Result<InstanceRemoval> {
-  const root = parseAstroTemplate(source);
-  if (!root.ok) {
-    return root;
+  const template = parseCountedAstroTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const edits: SourceEdit[] = [];
   const spreads: number[] = [];
   let count = 0;
-  const pending: Node[] = [root.value];
+  const pending: Node[] = [template.value.root];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Astro removal node budget');
     const node = pending[index];
     assert(node !== undefined, 'Queued Astro node exists');
     if (node.type === 'component' && names.has(node.name)) {
@@ -155,7 +155,7 @@ function removeInstanceValues(source: string, names: ReadonlySet<string>, name: 
       if (node.type === 'element' && ['script', 'style'].includes(node.name)) {
         continue;
       }
-      pending.push(...node.children);
+      queueAstroChildren(pending, node.children, template.value.nodeCount, (child) => child);
     }
   }
   if (edits.length === 0) {
