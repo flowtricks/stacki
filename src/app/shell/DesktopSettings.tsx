@@ -31,6 +31,7 @@ export default function DesktopSettings({
   onOpenPanel,
   componentOpen,
   pushCommand,
+  undo,
   openFile,
   previewKey,
   onOpenFile,
@@ -44,6 +45,8 @@ export default function DesktopSettings({
   readonly previewKey: string;
   /** Opens a project file (project-relative) in the Files panel. */
   readonly onOpenFile: (file: string) => void;
+  /** The app's undo, run by a toast's Undo (Redirects) so the history stays in step; undefined where there is none. */
+  readonly undo?: (() => Promise<void>) | undefined;
   /** The app's undo, which the robots.txt, sitemap, font, site setting, redirect and package changes join. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
   readonly projectPath: string;
@@ -115,6 +118,7 @@ export default function DesktopSettings({
             notify={(message) => showToast(message, 'success')}
             openFile={can(role, 'code:edit') ? openFile : undefined}
             config={can(role, 'panel:config')}
+            undo={undo}
           />
         )}
         renderPackages={() => (

@@ -17,6 +17,8 @@ export function desktopRedirectsHost(options: {
   readonly access: RedirectsAccess;
   readonly record: (step: SiteUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
+  readonly undo: (() => Promise<void>) | undefined;
+  readonly openAstroOptions: (() => void) | undefined;
 }): RedirectsHost {
   const { projectPath } = options;
   return {
@@ -24,6 +26,8 @@ export function desktopRedirectsHost(options: {
     access: options.access,
     record: options.record,
     openFile: options.openFile,
+    undo: options.undo,
+    openAstroOptions: options.openAstroOptions,
     read: async () => parseRedirectsResult(await window.avb.readRedirects(parseIpcPayload('redirects:read', { projectPath })), parseRedirectsState),
     preview: async (request) =>
       parseRedirectsResult(await window.avb.previewRedirects(parseIpcPayload('redirects:preview', { projectPath, request })), parseRedirectsPlan),

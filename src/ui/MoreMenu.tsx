@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import Popup from './Popup';
+import TipAnchor from './TipAnchor';
 import { MoreIcon } from './Icons';
 import { popupBox } from './Dropdown';
 import { useShortcutTip } from './shortcutTip';
@@ -37,8 +38,13 @@ interface MoreMenuProps {
    * to its `right`, its bottom edges aligned, for a button on the window's left edge (the rail).
    */
   readonly side?: 'below' | 'right';
+  /**
+   * `custom`: the button's name shows in the app's own tooltip (TipAnchor), never the browser's `title` box. The owner's
+   * rule for new screens (custom tooltips only); `native` keeps the older menus as they were until each is moved.
+   */
+  readonly tooltip?: 'native' | 'custom';
 }
-export default function MoreMenu({ items, title = 'Options', className = '', width = 150, icon, side = 'below' }: MoreMenuProps) {
+export default function MoreMenu({ items, title = 'Options', className = '', width = 150, icon, side = 'below', tooltip = 'native' }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<CSSProperties | undefined>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -61,30 +67,33 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
     setOpen(true);
   };
 
+  const button = (
+    <button
+      ref={buttonRef}
+      type="button"
+      className={`more-menu-button ${className} ${open ? 'is-open' : ''}`}
+      title={tooltip === 'native' ? title : undefined}
+      aria-label={title}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={(event) => {
+        // The row underneath usually does something of its own — opens a
+        // folder, picks an asset, starts a rename.
+        event.stopPropagation();
+        event.preventDefault();
+        if (open) {
+          setOpen(false);
+        } else {
+          show();
+        }
+      }}
+    >
+      {icon ?? <MoreIcon size={13} />}
+    </button>
+  );
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={`more-menu-button ${className} ${open ? 'is-open' : ''}`}
-        title={title}
-        aria-label={title}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(event) => {
-          // The row underneath usually does something of its own — opens a
-          // folder, picks an asset, starts a rename.
-          event.stopPropagation();
-          event.preventDefault();
-          if (open) {
-            setOpen(false);
-          } else {
-            show();
-          }
-        }}
-      >
-        {icon ?? <MoreIcon size={13} />}
-      </button>
+      {tooltip === 'custom' ? <TipAnchor text={title}>{button}</TipAnchor> : button}
       {box ? (
         <MenuSurface open={open} anchor={buttonRef.current ?? undefined} rows={rows} box={box} width={width} menuRef={menuRef} close={() => setOpen(false)} />
       ) : undefined}

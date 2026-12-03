@@ -23,6 +23,7 @@ export function DesktopSiteSettings({
   notify,
   openFile,
   config,
+  undo,
 }: {
   readonly view: 'site' | 'redirects';
   readonly projectPath: string;
@@ -33,6 +34,8 @@ export function DesktopSiteSettings({
   readonly openFile: ((file: string, at?: CodeReveal) => void) | undefined;
   /** Whether the role may open Settings > Config, which Site settings links to. */
   readonly config: boolean;
+  /** The app's undo, which a Redirects toast's Undo runs. */
+  readonly undo: (() => Promise<void>) | undefined;
 }) {
   // The app's undo and file opener are read when used, so the hosts are not rebuilt on every render.
   const recordRef = useRef(record);
@@ -41,6 +44,9 @@ export function DesktopSiteSettings({
   openRef.current = openFile;
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  const canUndo = undo !== undefined;
   const canOpen = openFile !== undefined;
   const translate = useTranslate();
   const site = useMemo((): SiteSettingsHost => {
@@ -90,8 +96,11 @@ export function DesktopSiteSettings({
         access: redirectsAccessOf({ code }),
         record: (step) => recordRef.current(step),
         openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
+        undo: canUndo ? async () => undoRef.current?.() : undefined,
+        // Astro's `build.redirects` lives with the other build options in Config.
+        openAstroOptions: config ? () => requestConfigGroup('build') : undefined,
       }),
-    [projectPath, code, canOpen],
+    [projectPath, code, canOpen, canUndo, config],
   );
   return view === 'site' ? <SiteSettingsScreen host={site} notify={notify} /> : <RedirectsScreen host={redirects} notify={notify} />;
 }
