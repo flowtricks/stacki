@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Eigene hinzufügen',
   'fonts.advanced.axisMax': 'Höchster Wert für {tag}',
   'fonts.advanced.axisMin': 'Niedrigster Wert für {tag}',
-  'fonts.advanced.axisName.CASL': 'Lässig',
-  'fonts.advanced.axisName.CRSV': 'Kursiv verbunden',
-  'fonts.advanced.axisName.FILL': 'Füllung',
-  'fonts.advanced.axisName.GRAD': 'Grad',
-  'fonts.advanced.axisName.MONO': 'Monospace', // same
-  'fonts.advanced.axisName.SOFT': 'Weichheit',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Lässig',
+  'fonts.advanced.axisName.cursive': 'Kursiv verbunden',
+  'fonts.advanced.axisName.fill': 'Füllung',
+  'fonts.advanced.axisName.grade': 'Grad',
+  'fonts.advanced.axisName.monospace': 'Monospace', // same
+  'fonts.advanced.axisName.softness': 'Weichheit',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Kursiv',
   'fonts.advanced.axisName.opsz': 'Optische Größe',
   'fonts.advanced.axisName.slnt': 'Neigung',

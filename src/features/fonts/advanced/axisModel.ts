@@ -22,13 +22,13 @@ export const AXES: readonly AxisInfo[] = [
   { tag: 'opsz', name: 'fonts.advanced.axisName.opsz', min: 6, max: 144, step: 1 },
   { tag: 'slnt', name: 'fonts.advanced.axisName.slnt', min: -90, max: 90, step: 1 },
   { tag: 'ital', name: 'fonts.advanced.axisName.ital', min: 0, max: 1, step: 1 },
-  { tag: 'GRAD', name: 'fonts.advanced.axisName.GRAD', min: -200, max: 150, step: 1 },
-  { tag: 'SOFT', name: 'fonts.advanced.axisName.SOFT', min: 0, max: 100, step: 1 },
-  { tag: 'WONK', name: 'fonts.advanced.axisName.WONK', min: 0, max: 1, step: 1 },
-  { tag: 'CASL', name: 'fonts.advanced.axisName.CASL', min: 0, max: 1, step: 0.01 },
-  { tag: 'MONO', name: 'fonts.advanced.axisName.MONO', min: 0, max: 1, step: 0.01 },
-  { tag: 'CRSV', name: 'fonts.advanced.axisName.CRSV', min: 0, max: 1, step: 0.5 },
-  { tag: 'FILL', name: 'fonts.advanced.axisName.FILL', min: 0, max: 1, step: 0.01 },
+  { tag: 'GRAD', name: 'fonts.advanced.axisName.grade', min: -200, max: 150, step: 1 },
+  { tag: 'SOFT', name: 'fonts.advanced.axisName.softness', min: 0, max: 100, step: 1 },
+  { tag: 'WONK', name: 'fonts.advanced.axisName.wonk', min: 0, max: 1, step: 1 },
+  { tag: 'CASL', name: 'fonts.advanced.axisName.casual', min: 0, max: 1, step: 0.01 },
+  { tag: 'MONO', name: 'fonts.advanced.axisName.monospace', min: 0, max: 1, step: 0.01 },
+  { tag: 'CRSV', name: 'fonts.advanced.axisName.cursive', min: 0, max: 1, step: 0.5 },
+  { tag: 'FILL', name: 'fonts.advanced.axisName.fill', min: 0, max: 1, step: 0.01 },
 ];
 
 /** A custom axis Stacki has no table row for: a broad span with whole steps. */

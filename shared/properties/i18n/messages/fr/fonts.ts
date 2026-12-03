@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Ajouter sur mesure',
   'fonts.advanced.axisMax': 'Maximum de {tag}',
   'fonts.advanced.axisMin': 'Minimum de {tag}',
-  'fonts.advanced.axisName.CASL': 'Décontractée',
-  'fonts.advanced.axisName.CRSV': 'Cursive', // same
-  'fonts.advanced.axisName.FILL': 'Remplissage',
-  'fonts.advanced.axisName.GRAD': 'Grade', // same
-  'fonts.advanced.axisName.MONO': 'Chasse fixe',
-  'fonts.advanced.axisName.SOFT': 'Douceur',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Décontractée',
+  'fonts.advanced.axisName.cursive': 'Cursive', // same
+  'fonts.advanced.axisName.fill': 'Remplissage',
+  'fonts.advanced.axisName.grade': 'Grade', // same
+  'fonts.advanced.axisName.monospace': 'Chasse fixe',
+  'fonts.advanced.axisName.softness': 'Douceur',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Italique',
   'fonts.advanced.axisName.opsz': 'Taille optique',
   'fonts.advanced.axisName.slnt': 'Inclinaison',

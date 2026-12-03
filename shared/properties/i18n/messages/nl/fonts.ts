@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Eigen toevoegen',
   'fonts.advanced.axisMax': 'Hoogste {tag}',
   'fonts.advanced.axisMin': 'Laagste {tag}',
-  'fonts.advanced.axisName.CASL': 'Casual', // same
-  'fonts.advanced.axisName.CRSV': 'Cursief handschrift',
-  'fonts.advanced.axisName.FILL': 'Vulling',
-  'fonts.advanced.axisName.GRAD': 'Gradatie',
-  'fonts.advanced.axisName.MONO': 'Monospace', // same
-  'fonts.advanced.axisName.SOFT': 'Zachtheid',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Casual', // same
+  'fonts.advanced.axisName.cursive': 'Cursief handschrift',
+  'fonts.advanced.axisName.fill': 'Vulling',
+  'fonts.advanced.axisName.grade': 'Gradatie',
+  'fonts.advanced.axisName.monospace': 'Monospace', // same
+  'fonts.advanced.axisName.softness': 'Zachtheid',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Cursief',
   'fonts.advanced.axisName.opsz': 'Optische grootte',
   'fonts.advanced.axisName.slnt': 'Helling',

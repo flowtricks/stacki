@@ -136,7 +136,7 @@ test('the changed mark and the reset follow what is written; code is never reset
 
 test('axes: friendly names, spans that never clamp a written value, ends that never cross', () => {
   assert.equal(model.axisInfo('opsz')?.name, 'fonts.advanced.axisName.opsz');
-  assert.equal(model.axisInfo('SOFT')?.name, 'fonts.advanced.axisName.SOFT');
+  assert.equal(model.axisInfo('SOFT')?.name, 'fonts.advanced.axisName.softness');
   assert.equal(model.axisInfo('ZZZZ'), undefined);
   assert.deepEqual(model.axisSpan('opsz', [9, 144]), { min: 6, max: 144, step: 1 });
   assert.deepEqual(model.axisSpan('opsz', [2, 300]), { min: 2, max: 300, step: 1 }, 'widened to the written range');

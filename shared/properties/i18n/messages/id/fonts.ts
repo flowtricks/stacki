@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Tambah kustom',
   'fonts.advanced.axisMax': '{tag} tertinggi',
   'fonts.advanced.axisMin': '{tag} terendah',
-  'fonts.advanced.axisName.CASL': 'Kasual',
-  'fonts.advanced.axisName.CRSV': 'Kursif tulisan tangan',
-  'fonts.advanced.axisName.FILL': 'Isian',
-  'fonts.advanced.axisName.GRAD': 'Tingkat',
-  'fonts.advanced.axisName.MONO': 'Monospace', // same
-  'fonts.advanced.axisName.SOFT': 'Kelembutan',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Kasual',
+  'fonts.advanced.axisName.cursive': 'Kursif tulisan tangan',
+  'fonts.advanced.axisName.fill': 'Isian',
+  'fonts.advanced.axisName.grade': 'Tingkat',
+  'fonts.advanced.axisName.monospace': 'Monospace', // same
+  'fonts.advanced.axisName.softness': 'Kelembutan',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Miring',
   'fonts.advanced.axisName.opsz': 'Ukuran optik',
   'fonts.advanced.axisName.slnt': 'Kemiringan',

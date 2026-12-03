@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Adicionar personalizado',
   'fonts.advanced.axisMax': 'Máximo de {tag}',
   'fonts.advanced.axisMin': 'Mínimo de {tag}',
-  'fonts.advanced.axisName.CASL': 'Casual', // same
-  'fonts.advanced.axisName.CRSV': 'Cursiva manuscrita',
-  'fonts.advanced.axisName.FILL': 'Preenchimento',
-  'fonts.advanced.axisName.GRAD': 'Grau',
-  'fonts.advanced.axisName.MONO': 'Monoespaçada',
-  'fonts.advanced.axisName.SOFT': 'Suavidade',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Casual', // same
+  'fonts.advanced.axisName.cursive': 'Cursiva manuscrita',
+  'fonts.advanced.axisName.fill': 'Preenchimento',
+  'fonts.advanced.axisName.grade': 'Grau',
+  'fonts.advanced.axisName.monospace': 'Monoespaçada',
+  'fonts.advanced.axisName.softness': 'Suavidade',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Itálico',
   'fonts.advanced.axisName.opsz': 'Tamanho óptico',
   'fonts.advanced.axisName.slnt': 'Inclinação',

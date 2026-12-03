@@ -21,13 +21,13 @@ export const messages = {
   'fonts.advanced.addSetting': 'Dodaj własne',
   'fonts.advanced.axisMax': 'Największa wartość {tag}',
   'fonts.advanced.axisMin': 'Najmniejsza wartość {tag}',
-  'fonts.advanced.axisName.CASL': 'Swobodna',
-  'fonts.advanced.axisName.CRSV': 'Pismo odręczne',
-  'fonts.advanced.axisName.FILL': 'Wypełnienie',
-  'fonts.advanced.axisName.GRAD': 'Stopień',
-  'fonts.advanced.axisName.MONO': 'Monospace', // same
-  'fonts.advanced.axisName.SOFT': 'Miękkość',
-  'fonts.advanced.axisName.WONK': 'Wonk', // same
+  'fonts.advanced.axisName.casual': 'Swobodna',
+  'fonts.advanced.axisName.cursive': 'Pismo odręczne',
+  'fonts.advanced.axisName.fill': 'Wypełnienie',
+  'fonts.advanced.axisName.grade': 'Stopień',
+  'fonts.advanced.axisName.monospace': 'Monospace', // same
+  'fonts.advanced.axisName.softness': 'Miękkość',
+  'fonts.advanced.axisName.wonk': 'Wonk', // same
   'fonts.advanced.axisName.ital': 'Kursywa',
   'fonts.advanced.axisName.opsz': 'Rozmiar optyczny',
   'fonts.advanced.axisName.slnt': 'Pochylenie',
