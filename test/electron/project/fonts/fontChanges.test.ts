@@ -8,6 +8,7 @@
 // built file by file (a stand-in installed Astro), driven through the service Desktop calls, with the whole folder
 // compared before and after, a journal in a temporary folder, and file ports that fail or crash on chosen steps.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -639,17 +640,36 @@ test('recovery leaves a file edited since the crash alone, and Keep as it is for
   assert.equal(read(restarted, root).unfinished, undefined);
 });
 
+/**
+ * Makes the system refuse to delete any file in `folder`, while files stay readable, and returns the undo. macOS and
+ * Linux refuse through the folder's mode. Windows ignores a folder's mode, so there the files and the folder get a
+ * deny-Delete entry for Everyone (S-1-1-0); a deny entry outranks the runner's administrator rights.
+ */
+function refuseDeletion(folder: string): () => void {
+  if (process.platform === 'win32') {
+    execFileSync('icacls', [folder, '/deny', '*S-1-1-0:(DC)'], { stdio: 'ignore' });
+    for (const name of fs.readdirSync(folder)) {
+      execFileSync('icacls', [path.join(folder, name), '/deny', '*S-1-1-0:(D)'], { stdio: 'ignore' });
+    }
+    return () => execFileSync('icacls', [folder, '/remove:d', '*S-1-1-0', '/T'], { stdio: 'ignore' });
+  }
+  fs.chmodSync(folder, 0o555);
+  return () => fs.chmodSync(folder, 0o755);
+}
+
 test('a font file the system will not delete stops the change and nothing is left changed', () => {
-  const root = project();
+  const root = project({ 'src/assets/fonts/refusal-probe.txt': 'probe\n' });
   const folder = path.join(root, 'src/assets/fonts');
   const service = testFontService({ port: plainFontPort, journal: fileJournal(journalFolder()) });
   const state = read(service, root);
   const before = contents(root);
-  fs.chmodSync(folder, 0o555);
+  const allow = refuseDeletion(folder);
   try {
+    // The system really refuses, or this test proves nothing.
+    assert.throws(() => fs.rmSync(path.join(folder, 'refusal-probe.txt')), /EPERM|EACCES/);
     assert.equal(code(service.change(root, { kind: 'remove', revision: state.revision, cssVariable: '--font-inter', deleteFiles: true }, ALL)), 'filesystem');
   } finally {
-    fs.chmodSync(folder, 0o755);
+    allow();
   }
   assert.deepEqual(contents(root), before);
 });
