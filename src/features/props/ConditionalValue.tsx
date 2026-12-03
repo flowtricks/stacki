@@ -44,7 +44,7 @@ import { declarationTokens, styleDeclarations } from './StyleEditor';
 import Dropdown from '../../ui/Dropdown';
 import { ValueChoiceSwitch, type ValueChoice } from './ValueChoices';
 import MultiSelect from '../../ui/MultiSelect';
-import { BracesIcon, BranchIcon, CloseIcon, CodeIcon, SyncIcon, CornerIcon, DragIcon, PlusIcon, TrashIcon, UnlinkIcon } from '../../ui/Icons';
+import { BranchIcon, CloseIcon, CodeIcon, SyncIcon, CornerIcon, DragIcon, PlusIcon, TrashIcon, UnlinkIcon } from '../../ui/Icons';
 import { BindHandle, FieldDataPicker } from './BindingEditors';
 import type { FieldPickerAt, InsertAPI } from './bindingTypes';
 import { BindField } from './propBindings';
@@ -98,6 +98,7 @@ import { FieldTypeIcon } from './FieldTypeIcon';
 import { RowPopup } from './LoopRows';
 import type { RichContext } from './RichContent';
 import './conditionalValue.css';
+import { CodeBraceButton, CodeBraceMark } from '../../ui/CodeBraceButton';
 
 const EDITOR_HEIGHT_PX_MAX = 640;
 // Wide enough for a property, an operator and its values on one line; it slides left over the canvas to fit.
@@ -155,15 +156,7 @@ export function ComputedField(props: { readonly code: string; readonly onEditCod
         {translate('props.conditional.computed')}
       </span>
       <CodeInline text={props.code} language="typescript" className="conditional-computed-code" />
-      <button
-        type="button"
-        className="prop-expr-toggle conditional-computed-toggle"
-        aria-label={translate('props.condition.writeCode')}
-        title={translate('props.condition.writeCode')}
-        onClick={props.onEditCode}
-      >
-        <BracesIcon size={12} />
-      </button>
+      <CodeBraceButton className="conditional-computed-toggle" label={translate('props.condition.writeCode')} onClick={props.onEditCode} />
     </div>
   );
 }
@@ -897,11 +890,7 @@ export function LockedConditionLine(props: { readonly code: string; readonly onR
         >
           {chip}
           <CodeInline text={props.code.replace(/\s+/g, ' ')} language="typescript" className="conditional-code-condition-code" />
-          {open !== undefined && (
-            <span className="prop-expr-toggle conditional-code-condition-edit" aria-hidden="true">
-              <BracesIcon size={12} />
-            </span>
-          )}
+          {open !== undefined && <CodeBraceMark className="conditional-code-condition-edit" />}
         </span>
       }
       operator={undefined}

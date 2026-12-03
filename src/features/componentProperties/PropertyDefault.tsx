@@ -15,7 +15,6 @@ import type { ConditionalValue } from '../../editor/conditionalValue';
 import { quoteOf } from '../../editor/conditionalValue';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
-import { BracesIcon } from '../../ui/Icons';
 import {
   ComputedDefault,
   ConditionalDefaultField,
@@ -30,6 +29,7 @@ import {
   type TableDefault,
 } from '../props/propBindings';
 import { PropertyCodeToggle, PropertyCodeView, PropertyFieldHead } from './PropertyFieldHead';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 /** What the Default value needs to set a default by conditions: the component's props, its computed defaults, and where a table edit goes. */
 export interface DefaultConditions {
@@ -109,16 +109,7 @@ export function PropertyDefault({ property, frontmatter, onChange, conditions }:
         onConditional={conditions !== undefined && wordy && chain === undefined ? () => setStarting(true) : undefined}
       >
         {(simple || chain !== undefined) && (
-          <button
-            type="button"
-            className={`prop-expr-toggle${expression ? ' on' : ''}`}
-            title={action}
-            aria-label={action}
-            aria-pressed={expression}
-            onClick={() => setMode((current) => (current === 'value' ? 'expression' : 'value'))}
-          >
-            <BracesIcon size={12} />
-          </button>
+          <CodeBraceButton label={action} pressed={expression} onClick={() => setMode((current) => (current === 'value' ? 'expression' : 'value'))} />
         )}
       </PropertyFieldHead>
       {starting && chain === undefined && conditions !== undefined && (

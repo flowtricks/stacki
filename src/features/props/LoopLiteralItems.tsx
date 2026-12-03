@@ -8,13 +8,14 @@ import { useEffect, useState } from 'react';
 import useListReorder from '../../ui/useListReorder';
 import ExprInput from '../../ui/ExprInput';
 import { useCodeAccess } from '../../ui/CodeAccess';
-import { BracesIcon, DragIcon, TrashIcon } from '../../ui/Icons';
+import { DragIcon, TrashIcon } from '../../ui/Icons';
 import { assert } from '../../../shared/core/assert';
 import { isArrayLiteral, LOOP_LITERAL_LIMITS } from '../../editor/loopLiteral';
 import { SectionHeader } from './LoopRows';
 import { moved } from './LoopItems';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { commitInPlace } from '../../ui/commitInPlace';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 /**
  * A custom list's items: rows of text while every item is a string, and, behind the `{}` beside the label, the
@@ -42,23 +43,19 @@ export function LiteralItemsSection(props: {
   }, [items]);
   const shown = open || items === undefined;
   const toggle = access ? (
-    <button
-      type="button"
-      className={`prop-expr-toggle${shown ? ' on' : ''}`}
-      title={
+    <CodeBraceButton
+      label={translate('props.loop.literal.itemsAsCode')}
+      tip={
         items === undefined
           ? translate('props.loop.literal.areCode')
           : shown
             ? translate('props.loop.literal.useRows')
             : translate('props.loop.literal.writeCode')
       }
-      aria-pressed={shown}
-      aria-label={translate('props.loop.literal.itemsAsCode')}
-      disabled={items === undefined}
+      pressed={shown}
+      availability={items === undefined ? 'disabled' : 'enabled'}
       onClick={() => setOpen(!shown)}
-    >
-      <BracesIcon size={12} />
-    </button>
+    />
   ) : undefined;
   if (shown) {
     return (

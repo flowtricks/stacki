@@ -7,6 +7,8 @@ import type { GeneratedReply, GeneratedResult } from '../../../shared/properties
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
+// Beside the header's `{}`, so it wears the `{}`'s box: one size, fill and hover for the row's icon buttons.
+import { CODE_BRACE_BOX_CLASS, CODE_BRACE_ICON_PX } from '../../ui/CodeBraceButton';
 import { GeneratedFileView } from '../../ui/seo/GeneratedFileView';
 import type { GeneratedView } from '../../ui/seo/useGenerated';
 
@@ -25,13 +27,13 @@ export function ViewFileToggle({ on, onToggle }: { readonly on: boolean; readonl
     <TipAnchor text={on ? label : `${label}. ${translate('seo.sitemap.file.viewHelp')}`}>
       <button
         type="button"
-        className={on ? 'seo-code-toggle on' : 'seo-code-toggle'}
+        className={on ? `${CODE_BRACE_BOX_CLASS} on` : CODE_BRACE_BOX_CLASS}
         aria-pressed={on}
         aria-label={label}
         data-sitemap-view-file
         onClick={onToggle}
       >
-        <CodeIcon size={13} />
+        <CodeIcon size={CODE_BRACE_ICON_PX} />
       </button>
     </TipAnchor>
   );

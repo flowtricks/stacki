@@ -213,9 +213,9 @@ app.whenReady().then(async () => { try {
   const siteCode = await seek('(() => { const r = ' + optionRow('site') + '; return r ? { cue: r.querySelector(".settings-row-cues").textContent, value: (r.querySelector(".settings-row-control .settings-read-only[data-tone=code] .config-read-only-code") || {}).textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()', (code) => code !== undefined && code.highlighted);
   await click(D + ' .config-more-head');
   await until(optionRow('compressHTML'));
-  await js('[...' + optionRow('compressHTML') + '.querySelectorAll(".settings-row-actions .settings-icon-action")].pop().click()');
+  await js('[...' + optionRow('compressHTML') + '.querySelectorAll(".settings-row-actions .prop-expr-toggle")].pop().click()');
   const rowCode = await until('(() => { const r = ' + optionRow('compressHTML') + '; const c = r && r.querySelector(".config-code"); return c && c.textContent; })()');
-  await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Show as code").click()');
+  await js('[...document.querySelectorAll("' + D + ' .config-section-head .prop-expr-toggle")].find((b) => b.getAttribute("aria-label") === "Show as code").click()');
   const sectionCode = await until('(() => { const c = document.querySelector("' + D + ' .config-group-code"); return c && c.textContent; })()');
   await closeDialog();
   // Server and preview: written another way; Experimental: a version gate.

@@ -25,6 +25,7 @@ import { sectionResets } from './configDraft';
 import { CONFIG_ICON_COMPONENTS } from './configIcons';
 import { groupCode, isChanged, type ConfigRowModel } from './configModel';
 import { sectionRows } from './configSummary';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export interface ConfigSectionDialogProps {
   readonly section: ConfigSection;
@@ -124,12 +125,7 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
                 {title}
               </h2>
             </TipAnchor>
-            <SettingsIconAction
-              label={translate(codeOn ? 'config.code.hide' : 'config.code.show')}
-              icon={<BracesIcon size={12} />}
-              presence="always"
-              onClick={() => setCodeOn(!codeOn)}
-            />
+            <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
             <SettingsIconAction label={translate('configSection.close')} icon={<CloseIcon size={12} />} presence="always" onClick={close} />
           </div>
           <div ref={body} className="modal-body config-section-body">

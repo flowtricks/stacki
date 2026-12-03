@@ -5,13 +5,13 @@
 // its title says why (the pattern of "Use the normal field"). Code the controls
 // cannot draw is shown as highlighted code alone: no sentence explains it.
 
-import { BracesIcon } from '../../ui/Icons';
 import { useCodeAccess } from '../../ui/CodeAccess';
 import ExprInput from '../../ui/ExprInput';
 import { scopeCompletions } from '../../editor/dataSuggest';
 import type { DataContext } from '../../editor/dataScope';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { ConditionView, ConditionViewDecision } from './conditionViewDecision';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export function ConditionCodeToggle(props: { readonly decision: ConditionViewDecision; readonly onChoose: (view: ConditionView) => void }) {
   const translate = useTranslate();
@@ -28,21 +28,17 @@ export function ConditionCodeToggle(props: { readonly decision: ConditionViewDec
       ? translate('props.condition.useControls')
       : translate('props.condition.writeCode');
   return (
-    <button
-      type="button"
-      className={`prop-expr-toggle${onCode ? ' on' : ''}`}
-      title={title}
-      aria-disabled={refused}
-      aria-pressed={onCode}
-      aria-label={translate('props.condition.asCode')}
+    <CodeBraceButton
+      label={translate('props.condition.asCode')}
+      tip={title}
+      pressed={onCode}
+      availability={refused ? 'refused' : 'enabled'}
       onClick={() => {
         if (!refused) {
           props.onChoose(onCode ? 'visual' : 'code');
         }
       }}
-    >
-      <BracesIcon size={12} />
-    </button>
+    />
   );
 }
 

@@ -13,7 +13,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
-import { BracesIcon, ResetIcon } from '../../ui/Icons';
+import { ResetIcon } from '../../ui/Icons';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
 import { SettingCodeValue } from '../../ui/settingTrace/SettingCodeValue';
 import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
@@ -25,6 +25,7 @@ import type { ConfigRowModel } from './configModel';
 import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
 import { optionHelp, optionLabel } from './configText';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export interface ConfigRowProps {
   readonly row: ConfigRowModel;
@@ -224,12 +225,7 @@ function OptionRow(props: ConfigRowProps) {
     <>
       {shownOnly && ownerAction(translate, props)}
       {reset}
-      <SettingsIconAction
-        label={translate(codeOn ? 'config.code.hide' : 'config.code.show')}
-        icon={<BracesIcon size={12} />}
-        presence={codeOn ? 'always' : 'hover'}
-        onClick={() => setCodeOn(!codeOn)}
-      />
+      <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
     </>
   );
   const body: RowControl = codeOn

@@ -24,7 +24,6 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { toggle as centralToggle } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { BracesIcon } from '../../ui/Icons';
 import { SeoSkeleton } from '../../ui/seo/SeoFrame';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
@@ -42,6 +41,7 @@ import { CONFIG_ERROR_KEYS } from './configText';
 import { useConfigOptions } from './useConfigOptions';
 import '../../ui/seo/seo.css';
 import './configOptions.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 const ConfigIcon = centralIcon(centralToggle);
 
@@ -175,16 +175,12 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
               ))}
             </div>
             {host.access.kind === 'change' && configFile !== undefined && (
-              <button
-                type="button"
-                className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-                aria-pressed={code.on}
-                aria-label={translate('config.code.show')}
-                title={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+              <CodeBraceButton
+                label={translate('config.code.show')}
+                tip={translate(code.on ? 'config.code.hide' : 'config.code.show')}
+                pressed={code.on}
                 onClick={code.toggle}
-              >
-                <BracesIcon size={13} />
-              </button>
+              />
             )}
           </div>
           {!showCode && (

@@ -18,7 +18,7 @@ import { BrandLogo } from '../../../ui/brandLogos/BrandLogo';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { box } from '../../../ui/central/centralGeometry';
 import { CodeInline } from '../../../ui/CodeBlock';
-import { BracesIcon, TrashIcon } from '../../../ui/Icons';
+import { TrashIcon } from '../../../ui/Icons';
 import { SettingsRow, type SettingsRowProps } from '../../../ui/settingsList/SettingsRow';
 import { SettingsAction, SettingsChip, SettingsIconAction, SettingsValue } from '../../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../../ui/TipAnchor';
@@ -28,6 +28,7 @@ import { OptionControl } from './OptionControl';
 import { useIntegrations } from './useIntegrations';
 import { viewOfHome } from '../configModel';
 import './integrations.css';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 const BoxIcon = centralIcon(box, 12);
 
@@ -128,12 +129,7 @@ export function AddOnsRow({
                         <SettingsAction label={translate('config.openSitemap')} attributes={{ 'data-open': home }} onClick={() => openView(home)} />
                       )}
                       {openAt !== undefined && (
-                        <SettingsIconAction
-                          label={translate('site.openCode')}
-                          icon={<BracesIcon size={12} />}
-                          presence="hover"
-                          onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })}
-                        />
+                        <CodeBraceButton label={translate('site.openCode')} onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })} />
                       )}
                       {editable && (
                         <SettingsIconAction

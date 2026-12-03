@@ -19,10 +19,11 @@ import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
 import ExprInput from '../../ui/ExprInput';
 import { ResetLabel } from '../../ui/ResetLabel';
-import { BracesIcon, ChevronRightIcon, CloseIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
+import { ChevronRightIcon, CloseIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
 import useListReorder from '../../ui/useListReorder';
 import Dropdown from '../../ui/Dropdown';
 import { NULL_DATA, isPlainObject, fieldKey, blankFor, omitField, useTargets, type Target } from './contentFieldData';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 export { isPlainObject, blankFor, omitField } from './contentFieldData';
 
 export interface FieldContext {
@@ -674,16 +675,12 @@ function useCodeToggle(props: Pick<FieldProps, 'field' | 'value'>): CodeToggle |
 function CodeButton({ code }: { readonly code: CodeToggle }) {
   const translate = useTranslate();
   return (
-    <button
-      type="button"
-      className={`prop-expr-toggle${code.on ? ' on' : ''}`}
-      title={code.on ? translate('props.richText.useEditor') : translate('props.richText.viewCode')}
-      aria-label={translate('props.richText.asCode')}
-      aria-pressed={code.on}
+    <CodeBraceButton
+      label={translate('props.richText.asCode')}
+      tip={code.on ? translate('props.richText.useEditor') : translate('props.richText.viewCode')}
+      pressed={code.on}
       onClick={code.onToggle}
-    >
-      <BracesIcon size={12} />
-    </button>
+    />
   );
 }
 

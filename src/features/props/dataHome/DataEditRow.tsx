@@ -6,10 +6,11 @@
 
 import type { ReactNode } from 'react';
 import { ContentCollectionIcon } from '../../../ui/ElementIcons';
-import { BracesIcon, CodeIcon, FileIcon, PayloadIcon, SanityIcon } from '../../../ui/Icons';
+import { CodeIcon, FileIcon, PayloadIcon, SanityIcon } from '../../../ui/Icons';
 import TipAnchor from '../../../ui/TipAnchor';
 import type { DataEditIcon, DataEditOffer } from './dataHomeOffer';
 import './dataEditRow.css';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 export interface DataEditRowProps {
   readonly offer: DataEditOffer;
@@ -35,11 +36,13 @@ export function DataEditRow({ offer, onEdit, showCode }: DataEditRowProps) {
         </button>
       </TipAnchor>
       {showCode !== undefined && (
-        <TipAnchor text={showCode.label} className="dp-edit-tip">
-          <button type="button" className="dp-edit-code" aria-label={showCode.label} onMouseDown={(event) => event.preventDefault()} onClick={showCode.onShow}>
-            <BracesIcon size={12} />
-          </button>
-        </TipAnchor>
+        <CodeBraceButton
+          className="dp-edit-code"
+          label={showCode.label}
+          // The field keeps its caret: the picker closes on the press, not on the focus moving.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={showCode.onShow}
+        />
       )}
     </div>
   );

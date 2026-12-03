@@ -13,7 +13,7 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { arrowRight as centralArrowRight } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { BracesIcon, PlusIcon } from '../../ui/Icons';
+import { PlusIcon } from '../../ui/Icons';
 import InfoHint from '../../ui/InfoHint';
 import Popup from '../../ui/Popup';
 import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
@@ -27,6 +27,7 @@ import { RedirectRow } from './RedirectRow';
 import { REDIRECT_ERROR_KEYS, targetText } from './redirectsText';
 import { useRedirects } from './useRedirects';
 import './redirects.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 const RedirectsIcon = centralIcon(centralArrowRight);
 
@@ -185,16 +186,12 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
             <InfoHint text={made.help} />
           </div>
           {host.access.kind === 'all' && file !== undefined && (
-            <button
-              type="button"
-              className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-              aria-pressed={code.on}
-              aria-label={translate('seo.code.show')}
-              title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+            <CodeBraceButton
+              label={translate('seo.code.show')}
+              tip={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+              pressed={code.on}
               onClick={code.toggle}
-            >
-              <BracesIcon size={13} />
-            </button>
+            />
           )}
         </div>
         <div className="seo-chips">

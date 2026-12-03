@@ -8,11 +8,12 @@ import type { CodeReveal } from '../../../lib/codeReveal';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
 import { reportErrorToast } from '../../../ui/errorNotices';
-import { BracesIcon, CloseIcon } from '../../../ui/Icons';
-import { SettingsChip, SettingsIconAction } from '../../../ui/settingsList/SettingsRowParts';
+import { CloseIcon } from '../../../ui/Icons';
+import { SettingsChip } from '../../../ui/settingsList/SettingsRowParts';
 import { Switch } from '../../../ui/Switch';
 import TipAnchor from '../../../ui/TipAnchor';
 import { optionLabelKey } from './integrationLook';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 export interface OptionControlProps {
   readonly option: IntegrationOption;
@@ -64,12 +65,7 @@ function OptionValueControl({ option, packageName, propose, openAt, label }: Opt
           )}
           <SettingsChip tip={translate('siteIntegrations.codeHelp')}>{translate('site.setInCode')}</SettingsChip>
           {openAt !== undefined && (
-            <SettingsIconAction
-              label={translate('site.openCode')}
-              icon={<BracesIcon size={12} />}
-              presence="always"
-              onClick={() => openAt({ line: option.line, lineLast: option.lineLast })}
-            />
+            <CodeBraceButton label={translate('site.openCode')} onClick={() => openAt({ line: option.line, lineLast: option.lineLast })} />
           )}
         </span>
       );
