@@ -3,14 +3,13 @@
 // could name any path could copy a private file into a public site. The same pictures are also in the clipboard's RTF,
 // as hexadecimal inside `\pict` groups, in the order the document shows them, and they are read from there.
 //
-// The scan is one pass over the text with its own stack of groups: no recursion, no backtracking.
+// The scan is one pass over the text with its own stack of groups: no recursion, no backtracking. Each step reads at
+// least one character, and each group or picture takes at least one, so the RTF's own length bounds the steps, the
+// stack and the pictures: a document of any size, nesting or number of pictures is read whole.
 import { assert } from '../../core/assert';
-import { PASTE_LIMITS } from './pasteModel';
 
 /** One picture the document shows, in order: its bytes in base64, or undefined for a format that is not brought in. */
 export type WordPicture = string | undefined;
-
-const SCAN_LIMITS = { depthMax: 256, picturesMax: 200 } as const;
 
 interface Group {
   readonly picture: Picture | undefined;
@@ -34,14 +33,14 @@ class Picture {
 const SKIPPED_DESTINATIONS: ReadonlySet<string> = new Set(['nonshppict', 'listpicture', 'header', 'headerl', 'headerr', 'footer', 'footerl', 'footerr']);
 
 export function wordPictures(rtf: string): readonly WordPicture[] {
-  if (rtf.length > PASTE_LIMITS.rtfCharsMax || !rtf.startsWith('{\\rtf')) {
+  if (!rtf.startsWith('{\\rtf')) {
     return [];
   }
   const pictures: WordPicture[] = [];
   const stack: Group[] = [];
   // Runs of what each step reads: a brace, a control word with its number, an escaped character, or plain text.
   const token = /[{}]|\\([a-z]+)(-?\d+)? ?|\\'[0-9a-fA-F]{2}|\\[^a-z]|[^{}\\]+/gy;
-  while (token.lastIndex < rtf.length && pictures.length < SCAN_LIMITS.picturesMax) {
+  while (token.lastIndex < rtf.length) {
     const from = token.lastIndex;
     const match = token.exec(rtf);
     if (match === null) {
@@ -51,9 +50,6 @@ export function wordPictures(rtf: string): readonly WordPicture[] {
     const [read, word, parameter] = match;
     const top = stack.at(-1);
     if (read === '{') {
-      if (stack.length >= SCAN_LIMITS.depthMax) {
-        return [];
-      }
       stack.push({ picture: undefined, skipped: top?.skipped === true });
     } else if (read === '}') {
       stack.pop();
@@ -75,7 +71,7 @@ export function wordPictures(rtf: string): readonly WordPicture[] {
       top.picture.hex.push(read);
     }
   }
-  assert(pictures.length <= SCAN_LIMITS.picturesMax, 'A document yields a bounded number of pictures');
+  assert(pictures.length <= rtf.length, 'Each picture took at least one character of the RTF');
   return pictures;
 }
 

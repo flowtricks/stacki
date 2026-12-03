@@ -2,7 +2,6 @@
 // then takes the original's place whole, so the editor's history of placed blocks takes it back in one step. Cells are
 // read as the grid they cover, so a merged cell grows or shrinks with its rows and columns.
 import { assert } from '../../shared/core/assert';
-import { PASTE_LIMITS } from '../../shared/page/paste/pasteModel';
 
 export const TABLE_ACTIONS = ['rowBelow', 'columnAfter', 'deleteRow', 'deleteColumn'] as const;
 export type TableAction = (typeof TABLE_ACTIONS)[number];
@@ -21,10 +20,12 @@ function span(cell: HTMLTableCellElement, name: 'rowspan' | 'colspan', covers: n
   cell.setAttribute(name, String(covers));
 }
 
+// Every place each cell covers, as the browser lays the table out. The DOM already holds a span within HTML's own
+// bounds (`colSpan` at most 1000, `rowSpan` at most 65534) and a cell never reaches past the last row, so the grid is
+// the size the table itself declares, whatever that is.
 function gridOf(table: HTMLTableElement): Grid {
   const rows = Array.from(table.rows);
   const grid: (HTMLTableCellElement | undefined)[][] = rows.map(() => []);
-  let covered = 0;
   rows.forEach((row, rowIndex) => {
     let column = 0;
     for (const cell of Array.from(row.cells)) {
@@ -32,19 +33,16 @@ function gridOf(table: HTMLTableElement): Grid {
         column += 1;
       }
       const down = Math.min(Math.max(cell.rowSpan, 1), rows.length - rowIndex);
-      const across = Math.min(Math.max(cell.colSpan, 1), PASTE_LIMITS.spanMax);
-      // Every cell has its own place; what merged cells cover beyond that is bounded.
-      const area = down * across - 1;
-      const spread = covered + area <= PASTE_LIMITS.tableGridMax;
-      covered += spread ? area : 0;
-      for (let below = 0; below < (spread ? down : 1); below += 1) {
+      const across = Math.max(cell.colSpan, 1);
+      assert(down >= 1, 'A cell covers at least its own row');
+      for (let below = 0; below < down; below += 1) {
         const target = grid[rowIndex + below];
         assert(target !== undefined, 'A cell covers rows of its table');
-        for (let along = 0; along < (spread ? across : 1); along += 1) {
+        for (let along = 0; along < across; along += 1) {
           target[column + along] = cell;
         }
       }
-      column += spread ? across : 1;
+      column += across;
     }
   });
   return grid;

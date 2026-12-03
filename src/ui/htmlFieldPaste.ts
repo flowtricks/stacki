@@ -134,7 +134,8 @@ export function pasteSurface(pasting: FieldPaste): Pick<RichPasteTarget, 'tables
  */
 export async function bringPastedImages(job: {
   readonly pasting: FieldPaste;
-  readonly prepare: () => Promise<PreparedImages>;
+  /** The batch of the paste's pending images that starts at `from`, in the order of `elements`. */
+  readonly prepare: (from: number) => Promise<PreparedImages>;
   readonly dropped: number;
   /** Each placeholder by its token. */
   readonly elements: ReadonlyMap<string, HTMLImageElement | undefined>;
@@ -150,8 +151,18 @@ export async function bringPastedImages(job: {
     reportPastedImagesFailed(job.dropped, job.translate);
     return;
   }
-  const prepared = await job.prepare();
-  const saved = job.live() ? await savePastedImages(plan.use, prepared.images) : new Map<string, string>();
+  // A batch at a time, each saved before the next is read: a paste of any number of images holds one batch's bytes.
+  const saved = new Map<string, string>();
+  for (let from = 0; from < total && job.live();) {
+    const prepared = await job.prepare(from);
+    assert(prepared.next > from, 'Every batch of images moves on');
+    from = prepared.next;
+    if (job.live()) {
+      for (const [token, path] of await savePastedImages(plan.use, prepared.images)) {
+        saved.set(token, path);
+      }
+    }
+  }
   const live = job.live();
   let failed = 0;
   for (const [token, element] of job.elements) {
