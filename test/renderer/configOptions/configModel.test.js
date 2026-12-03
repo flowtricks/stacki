@@ -6,7 +6,7 @@
 // words (switches on/off, choices by label, lists by count or first item, code as "set in code"), at most two phrases
 // and "+N more". Draft: an edit is held until Done, an edit back to what the config says leaves the draft, a reset
 // drafts undefined, rows draw the drafted value, and "Reset section" covers only options set plainly that the screen
-// writes. Lines: "Open as code" finds the first written option's line. Search: the settings lists' one search, by
+// writes. Search: the settings lists' one search, by
 // label, key, group or synonym, bounded and lower-cased, results in section order; "Changed" leaves only what the
 // config decides.
 // Method: bundle the model with esbuild and call it on exact cases, valid and invalid, with the real English
@@ -26,7 +26,6 @@ esbuild.buildSync({
       "export * from './src/features/configOptions/configModel';",
       "export * from './src/features/configOptions/configSummary';",
       "export * from './src/features/configOptions/configDraft';",
-      "export * from './src/features/configOptions/configLines';",
       "export * from './shared/properties/configOptions/configSections';",
       "export { CONFIG_OPTIONS, isEditable } from './shared/properties/configOptions/configCatalog';",
       "export { CONFIG_OPTIONS_LIMITS } from './shared/properties/configOptions/configOptionsLimits';",
@@ -182,14 +181,6 @@ test('Reset section drafts only options set plainly that the screen writes', () 
     [],
     'an option another screen owns is never reset here',
   );
-});
-
-test('"Open as code" finds the first written option’s line', () => {
-  const source = ['export default defineConfig({', '  site: SITE_URL,', "  compressHTML: 'jsx',", '});'].join('\n');
-  assert.equal(model.firstWrittenLine(source, [rows.get('base').view, rows.get('compressHTML').view]), 3);
-  assert.equal(model.firstWrittenLine(source, [rows.get('site').view, rows.get('compressHTML').view]), 2, 'in the order asked');
-  assert.equal(model.firstWrittenLine(source, [rows.get('base').view]), undefined, 'nothing written: the file opens at its top');
-  assert.equal(model.firstWrittenLine('', [rows.get('compressHTML').view]), undefined, 'text not found: the file opens at its top');
 });
 
 test('Find a setting: by label, key, group or synonym, bounded and lower-cased, in section order', () => {

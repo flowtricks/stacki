@@ -16,7 +16,7 @@ is a row with a control. It writes through the same engine and rules as Site set
 | Screen | `src/features/configOptions/`, behind `ConfigOptionsHost` (`src/lib/configOptionsHost.ts`) |
 | What each section's dialog leads with, its clusters and "More options" | `shared/properties/configOptions/configSections.ts` (in Studio's shared sources) |
 | Index, dialog, clusters, results | `ConfigSectionIndex.tsx`, `ConfigSectionDialog.tsx`, `ConfigCluster.tsx`, `ConfigFindResults.tsx` |
-| Summaries in words, the dialog's draft, the line "Open as code" opens at | `configSummary.ts`, `configDraft.ts`, `configLines.ts` |
+| Summaries in words, the dialog's draft | `configSummary.ts`, `configDraft.ts` |
 | Rows and the search | `src/ui/settingsList/` (shared with Site settings: `SettingsRow`, `SettingsReadOnly`, `SettingsChangedDot`, `settingsQuery.tsx`) |
 
 ## The catalog
@@ -64,8 +64,10 @@ suggestions for browser targets; one item of a text-or-list option is written as
 prefetch pair (two dropdowns, one under the other). Options another screen owns link there (Redirects, Packages);
 plugins, integrations and environment variable names are listed by name only. Every row and group has a `{}` view of
 its exact code; the top `{}` opens the whole file (saved only over the text it opened, and only text that still
-parses). "Open as code" opens astro.config in the code window at the first line the section (or row) is written on,
-selected (`configLines.ts` finds the option's own text in the file); not written, it opens at the top. Site settings'
+parses). "Open as code" opens astro.config in the code window at the lines of the section's first written option
+(or the row's own), key through value, banded: the setting trace (`src/ui/settingTrace/useOpenSetting.ts`) finds
+them, and every open goes through the app's one `openFile(file, at?: CodeReveal)`. Not written, or where there is no
+trace (Studio, a role without Code), it opens at the top. Site settings'
 "All config options" opens this screen with the "Site and URLs" dialog open.
 
 ## Writes

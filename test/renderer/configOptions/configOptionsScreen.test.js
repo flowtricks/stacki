@@ -12,7 +12,7 @@
 // carries both; a row's reset drops its edit; "Reset section" drafts every plainly set option back to the default
 // and drops the edits made to options that were at it;
 // Cancel on the review keeps the draft; closing the dialog drops it. "Open as code" opens astro.config at the
-// section's first written line. "Find a setting" finds an option by key, label or section, folded ones too, and a
+// section's first written option, at the lines the setting trace finds. "Find a setting" finds an option by key, label or section, folded ones too, and a
 // result opens its section's dialog with the cluster or fold that holds it open and the row marked; "Changed" lists
 // only what the config decides. A row set in code shows "Set in code" and its code highlighted, read-only; an option
 // newer than the project's Astro says "Needs Astro x" and is disabled; a look-only role gets disabled controls and no
@@ -63,6 +63,8 @@ async function states() {
   const { ConfigOptionsService } = await load('configOptions/configOptionsService.js');
   const { SiteSettingsService } = await load('siteSettings/siteSettingsService.js');
   const { plainTextPort } = await load('changeSteps/textFiles.js');
+  const { projectTraceFiles, traceSetting } = await load('settingTrace/settingTraceService.js');
+  const { CONFIG_OPTIONS } = await import(pathToFileURL(repoPath('dist/shared/properties/configOptions/configCatalog.js')).href);
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-config-screen-')));
   const files = {
     'package.json': '{ "dependencies": { "astro": "^7" } }\n',
@@ -78,6 +80,11 @@ async function states() {
   const config = service.read(root, caller);
   const plan = config.ok ? service.preview(root, { revision: config.value.revision, changes: [{ id: 'devToolbar.enabled', value: false }] }, caller) : config;
   const site = new SiteSettingsService({ port: plainTextPort }).read(root, caller);
+  // Every option's trace, by the real resolver, so "Open as code" and the rows read the lines Desktop would.
+  const traceFiles = projectTraceFiles(root);
+  const traces = Object.fromEntries(
+    CONFIG_OPTIONS.map((option) => [option.path.join('.'), traceSetting(traceFiles, { path: option.path })]).filter(([, trace]) => trace.ok),
+  );
   fs.rmSync(root, { recursive: true, force: true });
   check('the project describes', config.ok && plan.ok && site.ok, JSON.stringify([config, plan, site].map((each) => (each.ok ? 'ok' : each.error.code))));
   return {
@@ -89,6 +96,7 @@ async function states() {
     ],
     configPlan: plan.value,
     configSource: CONFIG,
+    traces,
   };
 }
 

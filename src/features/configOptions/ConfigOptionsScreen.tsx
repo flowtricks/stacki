@@ -27,10 +27,10 @@ import { useCodeToggle } from '../../ui/seo/useCodeToggle';
 import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import { settingsQueryOf, SettingsQueryProvider } from '../../ui/settingsList/settingsQuery';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
+import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
 import { draftChanges, draftedView, draftFits, draftWith, EMPTY_DRAFT, type ConfigDraft } from './configDraft';
 import { ConfigFilters } from './ConfigFilters';
 import { ConfigFindResults } from './ConfigFindResults';
-import { firstWrittenLine } from './configLines';
 import { allRowsById, changedTotal, findResults, isFiltering, type ConfigRowModel } from './configModel';
 import { ConfigReviewDialog } from './ConfigReview';
 import { ConfigSectionDialog } from './ConfigSectionDialog';
@@ -89,6 +89,7 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
     return group === undefined ? undefined : { group, focus: undefined };
   });
   const [draft, setDraft] = useState<ConfigDraft>(EMPTY_DRAFT);
+  const openSetting = useOpenSetting();
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
   }
@@ -110,19 +111,18 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const configFile = state.configFile;
   const openFile = host.openFile;
   const rows = allRowsById(state);
-  // "Open as code": astro.config at the first line these options are written on, read from the file as it is now.
+  // "Open as code": astro.config at the lines of the first of these options it writes, key through value, as the
+  // setting trace finds them (src/ui/settingTrace/useOpenSetting.ts); none written, or no trace, opens the file.
   const openCode =
     openFile === undefined || configFile === undefined || host.access.kind === 'look'
       ? undefined
       : (ids: readonly string[]): void => {
-          const views = ids.flatMap((id) => rows.get(id)?.view ?? []);
-          void host.readSource().then(
-            (read) => {
-              const line = read.ok ? firstWrittenLine(read.value.text, views) : undefined;
-              openFile(configFile, ...(line === undefined ? [] : [{ line }]));
-            },
-            () => openFile(configFile),
-          );
+          const first = ids.map((id) => rows.get(id)).find((row) => row !== undefined && row.view.state !== 'unset');
+          if (first === undefined) {
+            openFile(configFile);
+          } else {
+            openSetting(first.option.path, () => openFile(configFile));
+          }
         };
   const showCode = code.on && host.access.kind === 'change' && configFile !== undefined;
   const changed = changedTotal(state);
