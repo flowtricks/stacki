@@ -4,9 +4,10 @@
 //   node --experimental-strip-types scripts/release/promote.mts --sha=SHA --tag=vX.Y.Z --dry-run=<true|false>
 //
 // It finds the proof that this exact commit is a finished candidate, and refuses anything less:
-//   - check.yml passed on the SHA, every platform and every shard (releaseStatus.mts);
+//   - check.yml, the release gate, passed on the SHA: static checks and the Windows risk set
+//     (releaseStatus.mts, REQUIRED_CHECK_JOBS; the full suite is the local gate's since 1.4.25);
 //   - a candidate.yml run on the SHA, not a rehearsal, completed green, whose final `candidate` job
-//     ran (a run that skipped its builds also ends green, so the conclusion alone proves nothing);
+//     ran after every build, signature, notarization and packaged-app smoke test (a run that skipped its builds also ends green, so the conclusion alone proves nothing);
 //   - the tag names the version the candidate built.
 // It writes the candidate run id as an output; the workflow then downloads exactly that run's
 // artifacts, checks them (candidate.mts --stage=assets) and publishes them. Nothing is rebuilt or

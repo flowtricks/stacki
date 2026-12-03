@@ -12,8 +12,9 @@
 // The rule it applies is docs/release-runbook.md, "What must be green on the tagged SHA":
 //   - check.yml is green, with every required job, on the exact SHA; or
 //   - it is green on an ancestor, and every commit since touches only the version files and the
-//     release notes. release.yml then runs the whole suite on the tagged SHA on all three
-//     platforms before it builds anything, so that tiny delta cannot ship untested.
+//     release notes (the version lines cannot change a test's verdict).
+// check.yml is the release gate (REQUIRED_CHECK_JOBS): static checks and the Windows risk set. The
+// full suite is the local pre-push gate's (release:ship checks its marker) and suite.yml's.
 
 import { pathToFileURL } from 'node:url';
 import { assert } from '../policy/assert.mts';
@@ -37,25 +38,23 @@ export const STATUS_LIMITS = {
 
 export const SOURCE_REPOSITORY = 'flowtricks/stacki';
 
-// check.yml's jobs by name. A rename that silently dropped a platform must not read as green.
+// The full suite's platforms, shards and job names. Since 1.4.25 the full suite runs on GitHub only
+// on demand and every night (suite.yml, "Full suite"); it never blocks a release, because the same
+// suite runs locally in the pre-push gate (scripts/gate/gateMarker.ts), and release:ship refuses a
+// commit whose tree has no local gate marker. checkShards.mts reads these names for suite.yml's
+// per-platform verdict; test/scripts/release/releaseWorkflows.test.ts pins them against the file.
 export const CHECK_OPERATING_SYSTEMS = ['ubuntu-latest', 'macos-latest', 'windows-latest'] as const;
-export const REQUIRED_CHECK_JOBS = ['policy', ...CHECK_OPERATING_SYSTEMS.map((os) => `test (${os})` as const)] as const;
 
-// check.yml splits each platform's suites into this many shards (`npm test -- --shard=k/n`), and
-// one `test (<os>)` job per platform aggregates its shards. A run that has shard jobs must have all
-// of them green: the aggregate already checks this (checkShards.mts), and checking it here too
-// means a broken aggregate cannot turn a red shard into a green release. The count is pinned
-// against check.yml's matrix by test/scripts/release/releaseWorkflows.test.ts.
+// suite.yml splits each platform's suites into this many shards (`npm test -- --shard=k/n`), and
+// one `test (<os>)` job per platform aggregates its shards (checkShards.mts).
 export const CHECK_SHARD_COUNT = 4;
 
 export function shardJobName(os: string, shard: number): string {
   return `test shard (${os}, ${shard}/${CHECK_SHARD_COUNT})`;
 }
 
-// The desktop static checks (tsc, ESLint, Prettier, the policy scan, the adapter ratchet) run
-// beside the shards (`npm test -- --checks=desktop`), on Linux only: their verdict does not depend on
-// the platform, and on macOS they cost about 10 minutes of the scarcest runner (ESLint was killed at
-// 600 s there once). Builds and every suite still run on all three platforms, in the shards.
+// The desktop static checks (tsc, ESLint, Prettier, the policy scan, the adapter ratchet) run on
+// Linux only: their verdict does not depend on the platform.
 export const STATIC_CHECK_OPERATING_SYSTEMS = ['ubuntu-latest'] as const;
 
 export function staticJobName(os: string): string {
@@ -71,6 +70,14 @@ export function staticJobsFor(os: string): readonly string[] {
 export function studioJobName(os: string): string {
   return `test studio (${os})`;
 }
+
+// check.yml, the release gate on every push and pull request: the policy job (format, the policy
+// scan, both type-check programs), the desktop static checks, and the Windows risk set
+// (windowsRiskSuites.mts): the suites that failed only on Windows in 1.4.24 (short temp paths,
+// cmd.exe and .cmd shims, file locks, file:// import URLs, `^` in package commands), about five
+// minutes. A rename that silently dropped one of them must not read as green.
+export const WINDOWS_RISK_JOB = 'test windows risk (windows-latest)';
+export const REQUIRED_CHECK_JOBS = ['policy', staticJobName('ubuntu-latest'), WINDOWS_RISK_JOB] as const;
 
 // The files a release bump rewrites, from the one manifest prepare.mts writes them from.
 export const VERSION_ONLY_FILES: readonly string[] = RELEASE_BUMP_PATHS;
@@ -216,48 +223,22 @@ export function versionOnlyDelta(paths: readonly string[]): { readonly allowed: 
   return { allowed: offending.length === 0, offending };
 }
 
-/** Required jobs that are missing or did not succeed; empty means every platform is green. */
+/** Required jobs that are missing, listed twice or did not succeed; empty means the release gate is green. */
 export function checkJobProblems(jobs: readonly CheckJob[]): readonly string[] {
+  assert(REQUIRED_CHECK_JOBS.length >= 3, 'checkJobProblems: the gate names its jobs');
   const problems: string[] = [];
   for (const name of REQUIRED_CHECK_JOBS) {
-    const job = jobs.find((candidate) => candidate.name === name);
+    const matches = jobs.filter((candidate) => candidate.name === name);
+    const job = matches[0];
     if (job === undefined) {
       problems.push(`${name}: missing from the run`);
+    } else if (matches.length > 1) {
+      problems.push(`${name}: listed ${matches.length} times`);
     } else if (job.conclusion !== 'success') {
       problems.push(`${name}: ${job.conclusion ?? job.status}`);
     }
   }
-  problems.push(...shardProblems(jobs));
-  return problems;
-}
-
-// Runs from before sharding have no shard jobs, and their `test (<os>)` job ran every suite.
-function shardProblems(jobs: readonly CheckJob[]): readonly string[] {
-  const problems: string[] = [];
-  for (const os of CHECK_OPERATING_SYSTEMS) {
-    const shards = jobs.filter((job) => job.name.startsWith(`test shard (${os}, `));
-    if (shards.length === 0) {
-      continue;
-    }
-    for (let shard = 1; shard <= CHECK_SHARD_COUNT; shard += 1) {
-      const job = shards.find((candidate) => candidate.name === shardJobName(os, shard));
-      if (job === undefined) {
-        problems.push(`${shardJobName(os, shard)}: missing from the run`);
-      } else if (job.conclusion !== 'success') {
-        problems.push(`${job.name}: ${job.conclusion ?? job.status}`);
-      }
-    }
-    for (const name of [...staticJobsFor(os), studioJobName(os)]) {
-      const checks = jobs.find((job) => job.name === name);
-      if (checks === undefined) {
-        problems.push(`${name}: missing from the run`);
-      } else if (checks.conclusion !== 'success') {
-        problems.push(`${checks.name}: ${checks.conclusion ?? checks.status}`);
-      }
-    }
-    const unexpected = shards.filter((job) => !Array.from({ length: CHECK_SHARD_COUNT }, (_, index) => shardJobName(os, index + 1)).includes(job.name));
-    problems.push(...unexpected.map((job) => `${job.name}: not one of the ${CHECK_SHARD_COUNT} shards`));
-  }
+  assert(problems.length <= REQUIRED_CHECK_JOBS.length, 'checkJobProblems: at most one problem per required job');
   return problems;
 }
 

@@ -42,9 +42,10 @@ function verifySandboxSteps(steps: readonly Record<string, unknown>[]): void {
   assert.doesNotMatch(command(steps[probe] ?? {}), /--no-sandbox/);
 }
 
-test('Check prepares the Linux sandbox after install and before Electron tests', () => {
+test('Check and the full suite prepare the Linux sandbox after install and before Electron tests', () => {
   const check = workflowJobs('.github/workflows/check.yml');
-  for (const job of [check['shard'], check['static'], check['studio']]) {
+  const suite = workflowJobs('.github/workflows/suite.yml');
+  for (const job of [suite['shard'], suite['static'], suite['studio'], check['static']]) {
     const steps = jobSteps(job);
     verifySandboxSteps(steps);
     // Reproduce the missing setup, wrong runner guard, and wrong-order regressions.

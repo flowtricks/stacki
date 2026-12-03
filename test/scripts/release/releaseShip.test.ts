@@ -15,7 +15,8 @@ import { parseCompareSubjects, planRemoteBump, writeRemoteBump } from '../../../
 import type { CommandRunner } from '../../../scripts/release/releaseCommands.mts';
 import { fail, ok } from '../../../scripts/release/releaseResult.mts';
 import type { WorkflowRun } from '../../../scripts/release/releaseRuns.mts';
-import { decideShip, forecastText, parseRemoteTags, parseShipArguments, progressText, ship, type ShipFacts } from '../../../scripts/release/releaseShip.mts';
+import { PREFLIGHT_NEXT_STEP, type LocalGateProbe } from '../../../scripts/release/localGate.mts';
+import { decideShip, failedRunIds, forecastText, parseRemoteTags, parseShipArguments, progressText, ship, type ShipFacts } from '../../../scripts/release/releaseShip.mts';
 import { REQUIRED_CHECK_JOBS, type RunEvidence } from '../../../scripts/release/releaseStatus.mts';
 import type { WriteRequest, WriteRunner } from '../../../scripts/release/releaseWrite.mts';
 
@@ -60,7 +61,10 @@ const BASE: ShipFacts = {
   releaseRun: undefined,
   published: false,
   postRun: undefined,
+  localGate: { kind: 'proven', detail: 'valid: tree aaaa passed the full gate' },
 };
+
+const NO_GATE: ShipFacts['localGate'] = { kind: 'missing', reason: 'the full gate has not passed on aaaaaaaa’s tree on this machine' };
 
 test('an unreleased version: wait while either run works, tag only when both are green', () => {
   assert.deepEqual(decideShip(BASE), { kind: 'tag', version: '1.4.8', sha: HEAD });
@@ -90,6 +94,25 @@ test('a released version on main: bump to the next patch, only on a green Check 
   const burned = decideShip({ ...BASE, version: '1.4.6', tags: [{ name: 'v1.4.6', sha: OLD }, { name: 'v1.4.7', sha: OLD }], published: false });
   assert.equal(burned.kind, 'bump');
   assert.ok(burned.kind === 'bump' && burned.version === '1.4.8' && (burned.note ?? '').includes('never published'));
+});
+
+test('the full suite is local since 1.4.25: no bump and no tag without the local gate, and the stop says how to get it', () => {
+  const released: ShipFacts = { ...BASE, version: '1.4.7', tags: [{ name: 'v1.4.7', sha: OLD }], published: true };
+  const noBump = decideShip({ ...released, localGate: NO_GATE });
+  assert.equal(noBump.kind, 'stop');
+  assert.ok(noBump.kind === 'stop' && noBump.reason.startsWith('nothing is bumped: the full gate has not passed'));
+  assert.ok(noBump.kind === 'stop' && noBump.nextStep === PREFLIGHT_NEXT_STEP);
+  const noTag = decideShip({ ...BASE, localGate: NO_GATE });
+  assert.ok(noTag.kind === 'stop' && noTag.reason.startsWith('not tagged:'));
+  // The other gates come first: a red Check is the reason given, not the local gate.
+  const red = decideShip({ ...BASE, localGate: NO_GATE, check: check('completed', 'failure'), checkFailure: { kind: 'stop', reason: 'a test failed.', nextStep: 'fix' } });
+  assert.ok(red.kind === 'stop' && red.reason.includes('https://example.test/check/11'));
+  // A missing local gate never blocks promotion or Release post of a version already tagged.
+  const tagged = decideShip({ ...BASE, localGate: NO_GATE, tags: [{ name: 'v1.4.8', sha: HEAD }] });
+  assert.equal(tagged.kind, 'wait');
+  assert.deepEqual(failedRunIds(BASE), []);
+  assert.deepEqual(failedRunIds({ check: check('completed', 'failure'), candidate: candidate('completed', 'cancelled') }), [11, 22]);
+  assert.deepEqual(failedRunIds({ check: check('in_progress', undefined), candidate: undefined }), []);
 });
 
 test('a tag on main: wait for promotion, rerun a failed one on the same tag once, then stop', () => {
@@ -244,6 +267,7 @@ test('the loop: a look writes nothing; a confirmed run tags once, then stops if 
     print: (line: string) => {
       lines.push(line);
     },
+    localGateProbe: PROVEN_PROBE,
   };
   assert.equal(await ship('look', dependencies), 0);
   assert.equal(writes.length, 0, 'a look writes nothing');
@@ -254,4 +278,80 @@ test('the loop: a look writes nothing; a confirmed run tags once, then stops if 
   assert.equal(writes.length, 1, 'nothing but the tag is written');
   assert.ok(lines.some((line) => line.includes('STOPPED: release.yml did not start within 3 minutes')));
   assert.ok(clockMs <= 5 * 60_000, 'the stop comes within the bound, not at the iteration cap');
+});
+
+const PROVEN_PROBE: LocalGateProbe = {
+  marker: () => 'valid: tree aaaa passed the full gate',
+  commitKnown: () => true,
+  subject: () => ok('fix: x'),
+  parent: () => ok(OLD),
+  changedPaths: () => ok([]),
+};
+
+test('the loop: a red Check stops with one digest of every failed job and suite', async () => {
+  const lines: string[] = [];
+  const failedLog = [
+    'test shard (windows-latest, 1/4)\tUNKNOWN STEP\t2026-12-03T06:43:23.3332877Z [165/440] FAIL renderer/apps/appTheme (1.8s)',
+    'test shard (windows-latest, 1/4)\tUNKNOWN STEP\t2026-12-03T06:43:23.3332877Z not ok 1 - the kit sets the theme',
+    "test shard (windows-latest, 1/4)\tUNKNOWN STEP\t2026-12-03T06:43:23.3332877Z   error: 'the switch renders'",
+    'policy\tRun npm ci\t2026-12-03T06:43:23.3332877Z npm error code ETIMEDOUT',
+  ].join('\n');
+  const runner: CommandRunner = (request) => {
+    const joined = request.argumentsList.join(' ');
+    if (joined.startsWith('ls-remote origin refs/heads/main')) {
+      return ok(`${HEAD}\trefs/heads/main\n`);
+    }
+    if (joined.startsWith('ls-remote --tags')) {
+      return ok(`${OLD}\trefs/tags/v1.4.7\n`);
+    }
+    if (joined.includes('contents/package.json')) {
+      return ok('{"version":"1.4.8"}');
+    }
+    if (joined.includes('--workflow check.yml')) {
+      return ok(JSON.stringify([{ databaseId: 11, headSha: HEAD, status: 'completed', conclusion: 'failure', url: 'https://example.test/check/11' }]));
+    }
+    if (joined.includes('--workflow candidate.yml')) {
+      return ok('[]');
+    }
+    if (joined === 'run view 11 --repo flowtricks/stacki --json attempt') {
+      return ok('{"attempt":1}');
+    }
+    if (joined.startsWith('run view 11 --attempt 1 --repo flowtricks/stacki --json jobs')) {
+      return ok(
+        JSON.stringify({
+          jobs: [
+            { databaseId: 1, name: 'test shard (windows-latest, 1/4)', status: 'completed', conclusion: 'failure' },
+            { databaseId: 2, name: 'policy', status: 'completed', conclusion: 'failure' },
+          ],
+        }),
+      );
+    }
+    if (joined.startsWith('run view 11 --repo flowtricks/stacki --json jobs')) {
+      return ok(JSON.stringify({ jobs: REQUIRED_CHECK_JOBS.map((name) => ({ name, status: 'completed', conclusion: name === 'policy' ? 'failure' : 'success' })) }));
+    }
+    if (joined.includes('--log-failed')) {
+      return ok(failedLog);
+    }
+    if (joined.includes('/annotations')) {
+      return ok('[]');
+    }
+    return fail('command-failed', `unexpected ${joined}`);
+  };
+  const dependencies = {
+    runner,
+    writer: (): ReturnType<WriteRunner> => fail('command-failed', 'nothing may be written'),
+    sleeper: () => Promise.resolve(),
+    now: () => 0,
+    print: (line: string) => {
+      lines.push(line);
+    },
+    localGateProbe: PROVEN_PROBE,
+  };
+  assert.equal(await ship('confirm', dependencies), 1);
+  const stopped = lines.findIndex((line) => line.includes('STOPPED: Check:'));
+  assert.ok(stopped >= 0, lines.join('\n'));
+  assert.match(lines[stopped + 1] ?? '', /2 failed job\(s\), 1 failed suite run\(s\)/);
+  assert.ok(lines.some((line) => line.includes('renderer/apps/appTheme — the kit sets the theme: the switch renders')));
+  assert.ok(lines.some((line) => line.includes('- policy: npm error code ETIMEDOUT')));
+  assert.ok(lines.at(-1)?.includes('next step:'), 'the next step is the last line');
 });
