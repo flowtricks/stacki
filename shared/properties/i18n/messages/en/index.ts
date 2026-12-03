@@ -52,6 +52,7 @@ import { messages as roles } from './roles';
 import { messages as safeFetch } from './safeFetch';
 import { messages as selectors } from './selectors';
 import { messages as seo } from './seo';
+import { messages as sitemapPanel } from './sitemapPanel';
 import { messages as redirects } from './redirects';
 import { messages as settings } from './settings';
 import { messages as settingsSource } from './settingsSource';
@@ -120,6 +121,7 @@ export const messages = {
   ...safeFetch,
   ...selectors,
   ...seo,
+  ...sitemapPanel,
   ...redirects,
   ...settings,
   ...settingsSource,
