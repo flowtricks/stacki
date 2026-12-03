@@ -1,0 +1,71 @@
+// Italian `sitemapPanel` strings (the Sitemap panel). Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/sitemapPanel';
+
+export const messages = {
+  'sitemapPanel.build.again': 'Riprova',
+  'sitemapPanel.build.failed': 'L’ultima build non è riuscita',
+  'sitemapPanel.build.first': 'Crea la sitemap',
+  'sitemapPanel.build.help': 'Esegue la build del sito in background per mostrare la sitemap esatta che pubblica. I file del progetto non vengono modificati.',
+  'sitemapPanel.code.show': 'Mostra la configurazione come codice',
+  'sitemapPanel.dialog.done': 'Fatto',
+  'sitemapPanel.empty.build': 'Esegui la build del sito una volta per vedere esattamente quali pagine elenca la tua sitemap.',
+  'sitemapPanel.empty.building': 'Le tue pagine appaiono qui quando la build è finita.',
+  'sitemapPanel.empty.buildingTitle': 'Build della sitemap in corso',
+  'sitemapPanel.empty.desktop': 'La sitemap viene creata quando si esegue la build del sito.',
+  'sitemapPanel.empty.desktopNote': 'Esegui la build in Stacki Desktop',
+  'sitemapPanel.empty.nothing': 'La sitemap appare dopo la build del sito o quando la sua anteprima è in esecuzione.',
+  'sitemapPanel.empty.preview': 'Il tuo codice crea questa sitemap. Avvia l’anteprima per vederla.',
+  'sitemapPanel.empty.title': 'Ancora nessuna sitemap',
+  'sitemapPanel.facts.justNow': 'proprio ora',
+  'sitemapPanel.file.title': 'Visualizza {name}',
+  'sitemapPanel.help.current': 'Aggiornato: questa build corrisponde alle tue pagine e impostazioni attuali.',
+  'sitemapPanel.help.desktop':
+    'La build viene eseguita sul tuo computer, quindi è disponibile in Stacki Desktop. Apri lì questo progetto per eseguirla e vedere la sua sitemap.',
+  'sitemapPanel.help.earlier':
+    'Build precedente: la sitemap lasciata dall’ultima build. Potrebbe non corrispondere più alle tue pagine; ripeti la build per esserne sicuro.',
+  'sitemapPanel.help.extra': 'Indirizzi aggiunti a mano: elencati nella sitemap anche se nessuna pagina di questo progetto li crea.',
+  'sitemapPanel.help.listed': 'Ogni pagina elencata dalla sitemap, così i motori di ricerca possono trovarla.',
+  'sitemapPanel.help.live': 'Live: l’anteprima in esecuzione ha creato questa sitemap poco fa.',
+  'sitemapPanel.help.missing':
+    'Pagine del sito che questa sitemap non elenca. Ognuna ne spiega il motivo nel suggerimento; i motori di ricerca possono comunque trovarle tramite i link.',
+  'sitemapPanel.help.paths': 'Le pagine sono mostrate con il loro nome, con l’indirizzo accanto. Attiva questa opzione per mostrare solo gli indirizzi.',
+  'sitemapPanel.help.robots': 'robots.txt dice ai motori di ricerca dove si trova la sitemap. Controlla che punti qui.',
+  'sitemapPanel.help.rules': 'Pagine e cartelle che la sitemap esclude. Rimuovine una per elencarla di nuovo alla prossima build.',
+  'sitemapPanel.help.server': 'Creata a ogni visita: un server crea questa pagina quando qualcuno la apre, invece di una sola volta durante la build del sito.',
+  'sitemapPanel.help.settings':
+    'Scegli quali pagine elenca la sitemap, aggiungi altri indirizzi e imposta quanto spesso cambiano le pagine e quanto sono importanti.',
+  'sitemapPanel.help.sitemap': 'Una sitemap elenca le pagine del sito perché i motori di ricerca le trovino tutte. Viene creata durante la build del sito.',
+  'sitemapPanel.help.stale':
+    'Non aggiornato: hai cambiato pagine o impostazioni dopo questa build. Ripeti la build per vedere la sitemap che il sito pubblicherebbe ora.',
+  'sitemapPanel.menu.copy': 'Copia l’indirizzo della sitemap',
+  'sitemapPanel.menu.file': 'Visualizza sitemap.xml',
+  'sitemapPanel.menu.fileHelp': 'Il file esattamente come è stato creato, sola lettura.',
+  'sitemapPanel.menu.paths': 'Mostra solo gli indirizzi',
+  'sitemapPanel.menu.robots': 'Controlla robots.txt',
+  'sitemapPanel.menu.settings': 'Impostazioni sitemap…',
+  'sitemapPanel.options.title': 'Opzioni per {name}',
+  'sitemapPanel.row.actions': 'Azioni per {name}',
+  'sitemapPanel.row.edit': 'Modifica indirizzo',
+  'sitemapPanel.row.open': 'Mostra in Pagine',
+  'sitemapPanel.row.openHelp': 'Apre {name} nel pannello Pagine e sul canvas.',
+  'sitemapPanel.row.options': 'Opzioni della pagina…',
+  'sitemapPanel.row.optionsHelp': 'Quando è cambiata l’ultima volta, quanto spesso cambia e quanto è importante.',
+  'sitemapPanel.row.remove': 'Rimuovi indirizzo',
+  'sitemapPanel.search.clear': 'Cancella ricerca',
+  'sitemapPanel.search.none': 'Nessuna pagina corrisponde a «{query}».',
+  'sitemapPanel.settings.pages': 'Pagine escluse',
+  'sitemapPanel.settings.title': 'Impostazioni sitemap',
+  'sitemapPanel.source.code': 'Il tuo codice',
+  'sitemapPanel.source.emdash': 'EmDash', // same
+  'sitemapPanel.source.file': 'Un file',
+  'sitemapPanel.state.current': 'Aggiornato',
+  'sitemapPanel.state.earlier': 'Build precedente',
+  'sitemapPanel.state.live': 'Live', // same
+  'sitemapPanel.state.stale': 'Non aggiornato',
+  'sitemapPanel.tab.empty': 'Niente qui.',
+  'sitemapPanel.tab.extra': 'Aggiunti',
+  'sitemapPanel.tab.listed': 'Elencati',
+  'sitemapPanel.tab.missing': 'Mancanti',
+  'sitemapPanel.version.result': 'Ultima',
+} as const satisfies CatalogOf<MessageKey>;

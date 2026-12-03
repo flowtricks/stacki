@@ -1,57 +1,68 @@
-// The sitemap editor (Settings > Sitemap). One line says what makes the sitemap (its icon and name) and how many
-// pages it lists, with everything else in its one tip; `{}`, "View file" (for a sitemap made by code: its files
-// exactly as the build wrote them) and a `⋯` of quiet tools end it. For a sitemap made by
-// code, the line under it holds the pill saying what is shown (switching versions where there are several) and the
-// one build button (generatedHeader.tsx). Below them, the pages.
+// The Sitemap panel (Settings > Sitemap): status, pages and a few actions; everything else is one step away in a
+// dialog or the `⋯` menu.
 //
-//   - A plain XML file in public/: its pages with a switch each, and its other addresses.
-//   - An integration (@astrojs/sitemap): the pages worked out from the project (Preview, or Approximate when
-//     its own code changes the list), switchable where the setup allows; a build or the last build can be
-//     shown instead.
-//   - Made by code (an endpoint, EmDash, another integration): what it produces, from the running preview, a
-//     build, or the last build, read only, with its text one `{}` away and its code one click away.
+//   - The header (SitemapHeader.tsx): where the sitemap comes from, as a chip whose tip says the rest, `{}` and `⋯`;
+//     under it, once a real sitemap is shown, how far it can be trusted, its count and age, and a blue Rebuild.
+//   - The body: the pages of the real sitemap (ResultSitemap.tsx for one made by code, StaticSitemap.tsx for a
+//     file in public/), or, with no real sitemap yet, one card that says so and offers to build it
+//     (SitemapEmpty.tsx). A list worked out from the project's files is never shown as the sitemap (sitemapStatus.ts).
+//   - Dialogs: Sitemap settings (which pages, other addresses, change frequency and priority) for an integration,
+//     and View sitemap.xml with the real file, highlighted.
+//
+// What Rebuild runs, how a build is kept and when it is out of date (useGenerated.ts), the set-in-code handling and
+// the code view (`{}`, SeoCodeView) are as before; only what is drawn changed.
 import { useMemo, useState } from 'react';
 import type { ScanPage } from '../../../shared/properties/projectScan';
-import type { IntegrationView, SitemapState } from '../../../shared/properties/seo/seoContract';
-import type { GeneratedReply } from '../../../shared/properties/seo/seoGenerated';
+import type { GeneratedResult } from '../../../shared/properties/seo/seoGenerated';
+import type { SeoSource, SitemapState } from '../../../shared/properties/seo/seoContract';
+import type { Formatters } from '../../../shared/core/i18n/format';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import type { SeoHost } from '../../lib/seoHost';
+import { copyText } from '../../ui/copyText';
 import { EmptyState } from '../../ui/EmptyState';
-import { GeneratedBody } from '../../ui/seo/GeneratedBody';
-import { effectiveChoice, resultOf, type OriginTag, type ResultChoice } from '../../ui/seo/generatedChoice';
-import { generatedHeader } from '../../ui/seo/generatedHeader';
+import { reportErrorToast } from '../../ui/errorNotices';
+import { FileIcon, GearIcon, LinkIcon, RobotsIcon } from '../../ui/Icons';
+import type { MenuEntry } from '../../ui/Menu';
+import { GeneratedSkeleton } from '../../ui/seo/GeneratedBody';
+import { generatedMenuEntries } from '../../ui/seo/GeneratedMenu';
 import { useNow } from '../../ui/seo/GeneratedPill';
 import { SeoCodeView } from '../../ui/seo/SeoCodeView';
+import { notesDetails, SeoSkeleton, SeoUnavailable } from '../../ui/seo/SeoFrame';
 import { SourceIcon } from '../../ui/seo/SourceIcon';
-import { notesDetails, SeoSkeleton, SeoStatus, SeoUnavailable } from '../../ui/seo/SeoFrame';
-import { madeByText, statusText } from '../../ui/seo/seoText';
+import { madeByText } from '../../ui/seo/seoText';
 import { useCodeToggle } from '../../ui/seo/useCodeToggle';
-import { useGenerated } from '../../ui/seo/useGenerated';
+import { useGenerated, type GeneratedView } from '../../ui/seo/useGenerated';
 import { useSeoEditor } from '../../ui/seo/useSeoEditor';
-import { GeneratedSitemap } from './GeneratedSitemap';
-import { pageFacts } from './sitemapFacts';
+import type { RowNames } from './PageRows';
 import { ResultSitemap } from './ResultSitemap';
 import type { SitemapContext } from './sitemapChanges';
-import { listedCount, previewItems, resultItems } from './sitemapRows';
+import { SitemapEmpty } from './SitemapEmpty';
+import { pageFacts } from './sitemapFacts';
+import { SitemapFileDialog } from './SitemapFileView';
+import { SitemapHeader, type SitemapFacts, type SitemapSourceChip } from './SitemapHeader';
+import { resultItems } from './sitemapRows';
+import { hasSettings, SitemapSettingsDialog } from './SitemapSettings';
 import { SitemapIcon, SitemapStart } from './SitemapStart';
-import { SitemapFileView, ViewFileToggle } from './SitemapFileView';
+import { sitemapStatus, type SitemapStatus, type SitemapVersion } from './sitemapStatus';
 import { StaticSitemap } from './StaticSitemap';
 import './sitemap.css';
 
-function previewTag(translate: Translator, view: IntegrationView): OriginTag {
-  return view.accuracy === 'exact'
-    ? { kind: 'preview', label: translate('seo.generated.preview'), tip: translate('seo.generated.previewHelp'), tone: 'plain' }
-    : { kind: 'approximate', label: translate('seo.generated.approximate'), tip: translate('seo.generated.approximateHelp'), tone: 'warn' };
-}
+const NAMES_KEY = 'stacki.sitemap.names';
+/** Under a minute, a build is "just now": the language's own "now" reads as a clock, not as an age. */
+const JUST_NOW_MS = 60_000;
 
 /** What a build is held against: the files the description rests on, and the pages. */
 function fingerprintOf(state: SitemapState): string {
   return [state.revision, ...state.pages.map((page) => page.path)].join('\n');
 }
 
-// What code decides about an integration's list, said once in the status tip instead of a badge each.
-function integrationCaveats(translate: Translator, view: IntegrationView): readonly string[] {
+// What code decides about an integration's list, said once in the source chip's tip instead of a badge each.
+function integrationCaveats(translate: Translator, state: SitemapState): readonly string[] {
+  const view = state.view;
+  if (view.kind !== 'integration') {
+    return [];
+  }
   return [
     view.exclude === 'custom' ? translate('seo.sitemap.byCodeHelp') : '',
     view.custom.length > 0 ? translate('seo.sitemap.customHelp', { names: view.custom.join(', ') }) : '',
@@ -59,48 +70,197 @@ function integrationCaveats(translate: Translator, view: IntegrationView): reado
   ];
 }
 
-/** How many pages the shown list holds, for the status line; undefined when it is not known. */
-function pagesShown(translate: Translator, state: SitemapState, reply: GeneratedReply | undefined, choice: ResultChoice | undefined): number | undefined {
-  const view = state.view;
-  if (view.kind === 'file') {
-    return view.root === 'urlset' ? view.total : undefined;
-  }
-  const result = reply === undefined ? undefined : resultOf(reply, choice);
-  if (result !== undefined) {
-    return resultItems(result).total;
-  }
-  if (view.kind === 'integration' && view.exclude !== 'custom') {
-    const routes = reply?.routes ?? [];
-    return listedCount(previewItems(translate, { view, site: state.site, routes, noindex: new Set(), built: [] }));
-  }
-  return undefined;
-}
-
-function Body({ context }: { readonly context: SitemapContext }) {
-  const translate = useTranslate();
-  const view = context.state.view;
-  switch (view.kind) {
-    case 'file':
-      return <StaticSitemap context={context} view={view} />;
-    case 'unreadable':
-      return <EmptyState icon={<SitemapIcon size={18} />} title={translate('seo.error.unreadable')} />;
-    case 'none':
-      return <SitemapStart context={context} />;
+/** The chip's words: the integration's or script's name, "Your code", EmDash, or the file. */
+function sourceLabel(translate: Translator, source: SeoSource): string {
+  switch (source.kind) {
     case 'integration':
-    case 'generated':
-      // Drawn by the generated body, which has the result.
-      return undefined;
+    case 'build-script':
+      return source.name;
+    case 'endpoint':
+      return translate('sitemapPanel.source.code');
+    case 'emdash':
+      return translate('sitemapPanel.source.emdash');
+    case 'public-file':
+    case 'redirect':
+      return source.file ?? translate('sitemapPanel.source.file');
     default: {
-      const exhaustive: never = view;
+      const exhaustive: never = source.kind;
       return exhaustive;
     }
   }
 }
 
-/** The project file that makes the sitemap, for Open the code. */
-function makerFile(state: SitemapState): string | undefined {
-  const source = state.sources.find((each) => each.kind === 'endpoint' || each.kind === 'integration');
-  return source?.file;
+function sourceChip(translate: Translator, state: SitemapState, host: SeoHost): SitemapSourceChip | undefined {
+  const source = state.sources[0];
+  if (source === undefined) {
+    return undefined;
+  }
+  const notes = notesDetails(translate, state.notes);
+  const tip = [madeByText(translate, source), ...integrationCaveats(translate, state), ...notes.lines, host.write ? '' : translate('seo.readOnlyHelp')]
+    .filter((line) => line.length > 0)
+    .join(' ');
+  return { label: sourceLabel(translate, source), icon: <SourceIcon source={source} />, tip, warn: notes.warn };
+}
+
+/** "22 pages · 4 hours ago": the count, and for a build its age. */
+function factsText(input: {
+  readonly translate: Translator;
+  readonly format: Pick<Formatters, 'formatRelativeTime'>;
+  readonly nowMs: number;
+  readonly result: GeneratedResult;
+}): string {
+  const { translate, result, nowMs } = input;
+  const parts = [translate('seo.sitemap.pageCount', { count: resultItems(result).total })];
+  if (result.origin === 'built') {
+    const madeAtMs = result.madeAtMs;
+    parts.push(
+      madeAtMs === undefined || nowMs - madeAtMs < JUST_NOW_MS ? translate('sitemapPanel.facts.justNow') : input.format.formatRelativeTime(madeAtMs, nowMs),
+    );
+  }
+  if (result.origin === 'last-build' && result.madeAtMs !== undefined) {
+    parts.push(input.format.formatRelativeTime(result.madeAtMs, nowMs));
+  }
+  return parts.join(' · ');
+}
+
+/** The address the sitemap is served at, when the site's address is known. */
+function publicAddress(state: SitemapState, result: GeneratedResult | undefined): string | undefined {
+  if (state.view.kind === 'integration' && state.view.address !== undefined) {
+    return state.view.address;
+  }
+  const site = state.site;
+  const path = result?.files[0]?.path ?? (state.view.kind === 'file' ? state.view.file.replace(/^public\//, '/') : undefined);
+  if (site === undefined || path === undefined) {
+    return undefined;
+  }
+  try {
+    return new URL(path, site).href;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberedNames(project: string): RowNames {
+  try {
+    return window.localStorage.getItem(`${NAMES_KEY}:${project}`) === 'paths' ? 'paths' : 'titles';
+  } catch {
+    return 'titles';
+  }
+}
+
+function rememberNames(project: string, names: RowNames): void {
+  try {
+    window.localStorage.setItem(`${NAMES_KEY}:${project}`, names);
+  } catch {
+    // A window without storage forgets the choice; the list still switches.
+  }
+}
+
+type SitemapDialog = 'settings' | 'file';
+
+interface MenuInput {
+  readonly translate: Translator;
+  readonly host: SeoHost;
+  readonly state: SitemapState;
+  readonly status: SitemapStatus | undefined;
+  readonly generated: GeneratedView;
+  readonly madeByCode: boolean;
+  readonly titled: boolean;
+  readonly names: RowNames;
+  readonly settings: boolean;
+  readonly onNames: (names: RowNames) => void;
+  readonly onPick: (version: SitemapVersion) => void;
+  readonly onDialog: (dialog: SitemapDialog) => void;
+}
+
+function versionEntries(input: MenuInput): readonly MenuEntry[] {
+  const status = input.status;
+  if (status?.kind !== 'shown' || status.versions.length < 2) {
+    return [];
+  }
+  const { translate } = input;
+  return [
+    { kind: 'heading', id: 'showing', label: translate('seo.generated.showing') },
+    ...status.versions.map((version): MenuEntry => ({
+      kind: 'item',
+      id: `version-${version}`,
+      label: translate(version === 'result' ? 'sitemapPanel.version.result' : 'sitemapPanel.state.earlier'),
+      checked: version === status.version,
+      onSelect: () => input.onPick(version),
+    })),
+    { kind: 'divider', id: 'versions-end' },
+  ];
+}
+
+/** Every tool of the `⋯`: versions, the file, the address, settings, names, refresh and the rest, robots.txt. */
+function menuEntries(input: MenuInput): readonly MenuEntry[] {
+  const { translate, host, state, status } = input;
+  const entries: MenuEntry[] = [...versionEntries(input)];
+  const shown = status?.kind === 'shown' ? status.result : undefined;
+  if (shown !== undefined) {
+    entries.push({
+      kind: 'item',
+      id: 'file',
+      icon: <FileIcon size={14} />,
+      label: translate('sitemapPanel.menu.file'),
+      tooltip: translate('sitemapPanel.menu.fileHelp'),
+      onSelect: () => input.onDialog('file'),
+    });
+  }
+  const address = publicAddress(state, shown);
+  if (address !== undefined && (shown !== undefined || state.view.kind === 'file')) {
+    entries.push({
+      kind: 'item',
+      id: 'copy-address',
+      icon: <LinkIcon size={14} />,
+      label: translate('sitemapPanel.menu.copy'),
+      tooltip: address,
+      onSelect: () => {
+        void copyText(address).then((answer) => {
+          if (answer === 'failed') {
+            reportErrorToast(translate('seo.sitemap.copyFailed'));
+          }
+        });
+      },
+    });
+  }
+  if (input.settings) {
+    entries.push({
+      kind: 'item',
+      id: 'settings',
+      icon: <GearIcon size={14} />,
+      label: translate('sitemapPanel.menu.settings'),
+      tooltip: translate('sitemapPanel.help.settings'),
+      onSelect: () => input.onDialog('settings'),
+    });
+  }
+  if (input.titled) {
+    entries.push({
+      kind: 'toggle',
+      id: 'paths',
+      label: translate('sitemapPanel.menu.paths'),
+      info: translate('sitemapPanel.help.paths'),
+      on: input.names === 'paths',
+      onChange: (on) => input.onNames(on ? 'paths' : 'titles'),
+    });
+  }
+  if (input.madeByCode) {
+    const maker = state.sources.find((source) => source.kind === 'endpoint' || source.kind === 'integration')?.file;
+    const reply = input.generated.load.kind === 'ready' ? input.generated.load.reply : undefined;
+    entries.push({ kind: 'divider', id: 'tools' }, ...generatedMenuEntries(translate, { host, reply, generated: input.generated, maker }));
+  }
+  const openRobots = host.openRobotsSettings;
+  if (openRobots !== undefined) {
+    entries.push({
+      kind: 'item',
+      id: 'robots',
+      icon: <RobotsIcon size={14} />,
+      label: translate('sitemapPanel.menu.robots'),
+      tooltip: translate('sitemapPanel.help.robots'),
+      onSelect: openRobots,
+    });
+  }
+  return entries;
 }
 
 /** The Pages panel's pages, from a host that has them (Desktop's scan), and how to show one of them there. */
@@ -111,6 +271,60 @@ export interface SitemapPagesLink {
 
 const NO_PAGES: SitemapPagesLink = { scan: [], open: undefined };
 
+function PlainBody({ context, names }: { readonly context: SitemapContext; readonly names: RowNames }) {
+  const translate = useTranslate();
+  const view = context.state.view;
+  switch (view.kind) {
+    case 'file':
+      return <StaticSitemap context={context} view={view} names={names} />;
+    case 'unreadable':
+      return <EmptyState icon={<SitemapIcon size={18} />} title={translate('seo.error.unreadable')} />;
+    case 'none':
+      return <SitemapStart context={context} />;
+    case 'integration':
+    case 'generated':
+      // Drawn from the generated status, which has the real result.
+      return undefined;
+    default: {
+      const exhaustive: never = view;
+      return exhaustive;
+    }
+  }
+}
+
+function GeneratedBody({
+  context,
+  status,
+  generated,
+  names,
+}: {
+  readonly context: SitemapContext;
+  readonly status: SitemapStatus;
+  readonly generated: GeneratedView;
+  readonly names: RowNames;
+}) {
+  switch (status.kind) {
+    case 'reading':
+      return <GeneratedSkeleton />;
+    case 'empty':
+      return (
+        <SitemapEmpty
+          next={status.next}
+          building={status.building}
+          failure={generated.failure}
+          onBuild={generated.build}
+          onStart={context.host.preview?.start}
+        />
+      );
+    case 'shown':
+      return <ResultSitemap context={context} result={status.result} names={names} />;
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
 export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly host: SeoHost; readonly pages?: SitemapPagesLink }) {
   const translate = useTranslate();
   const format = useFormat();
@@ -120,8 +334,9 @@ export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly hos
   const madeByCode = view?.kind === 'integration' || view?.kind === 'generated';
   const fingerprint = editor.load.kind === 'ready' ? fingerprintOf(editor.load.state) : '';
   const generated = useGenerated(host, 'sitemap', { madeByCode, fingerprint });
-  const [picked, setPicked] = useState<ResultChoice | undefined>(undefined);
-  const [viewing, setViewing] = useState(false);
+  const [picked, setPicked] = useState<SitemapVersion | undefined>(undefined);
+  const [dialog, setDialog] = useState<SitemapDialog | undefined>(undefined);
+  const [names, setNames] = useState<RowNames>(() => rememberedNames(host.project));
   const nowMs = useNow();
   const seoPages = editor.load.kind === 'ready' ? editor.load.state.pages : undefined;
   const facts = useMemo(() => pageFacts(translate, { pages: seoPages ?? [], scan: pages.scan }), [translate, seoPages, pages.scan]);
@@ -133,77 +348,77 @@ export default function SitemapEditor({ host, pages = NO_PAGES }: { readonly hos
   }
   const state = editor.load.state;
   const context: SitemapContext = { host, editor, state, pages: { facts, open: pages.open } };
+  const status = madeByCode
+    ? sitemapStatus({
+        load: generated.load,
+        building: generated.building,
+        built: generated.built,
+        hostBuilds: generated.build !== undefined,
+        hostStarts: host.preview?.start !== undefined,
+        picked,
+      })
+    : undefined;
   const reply = generated.load.kind === 'ready' ? generated.load.reply : undefined;
   const integration = state.view.kind === 'integration' ? state.view : undefined;
-  const preview = integration === undefined ? undefined : previewTag(translate, integration);
-  const choice =
-    madeByCode && reply !== undefined
-      ? effectiveChoice(reply, { preview: integration !== undefined }, picked)
-      : integration === undefined
-        ? undefined
-        : 'preview';
-  const shown = reply === undefined ? undefined : resultOf(reply, choice);
-  const header = madeByCode
-    ? generatedHeader({ translate, format, nowMs, host, target: 'sitemap', generated, reply, maker: makerFile(state), preview, choice, onChoice: setPicked })
-    : undefined;
-  const source = state.sources[0];
-  const notes = notesDetails(translate, state.notes);
-  const count = pagesShown(translate, state, reply, choice);
-  const made = statusText(translate, source);
-  const details = [
-    translate('seo.sitemap.help'),
-    source?.kind === 'endpoint' ? madeByText(translate, source) : '',
-    ...(integration === undefined ? [] : integrationCaveats(translate, integration)),
-    ...notes.lines,
-    host.write ? '' : translate('seo.readOnlyHelp'),
-  ];
-  const codeAllowed = host.code && state.codeFiles.length > 0;
-  // `{}` shows the source the controls change. A result's own files are "View file", exactly as the build wrote them.
-  const toggle =
-    shown === undefined && codeAllowed && state.view.kind !== 'generated'
-      ? { on: code.on, toggle: code.toggle, show: translate('seo.code.show'), hide: translate('seo.code.hide') }
-      : undefined;
-  const sourceView = code.on && shown === undefined && codeAllowed && state.view.kind !== 'generated';
-  const fileView = madeByCode && viewing;
-  const viewFile = madeByCode ? <ViewFileToggle on={viewing} onToggle={() => setViewing(!viewing)} /> : undefined;
+  const settings = integration !== undefined && reply !== undefined && hasSettings(context, integration);
+  const codeAllowed = host.code && state.codeFiles.length > 0 && state.view.kind !== 'generated';
+  const switchNames = (next: RowNames): void => {
+    setNames(next);
+    rememberNames(host.project, next);
+  };
+  const menu = menuEntries({
+    translate,
+    host,
+    state,
+    status,
+    generated,
+    madeByCode,
+    titled: facts.byPath.size > 0 && (status?.kind === 'shown' || state.view.kind === 'file'),
+    names,
+    settings,
+    onNames: switchNames,
+    onPick: setPicked,
+    onDialog: setDialog,
+  });
+  const headerFacts: SitemapFacts | undefined =
+    status?.kind === 'shown'
+      ? {
+          freshness: status.freshness,
+          text: factsText({ translate, format, nowMs, result: status.result }),
+          rebuild: status.rebuild,
+          onRebuild: generated.build,
+          failure: generated.failure,
+        }
+      : state.view.kind === 'file' && state.view.root === 'urlset'
+        ? {
+            freshness: undefined,
+            text: translate('seo.sitemap.pageCount', { count: state.view.total }),
+            rebuild: 'none',
+            onRebuild: undefined,
+            failure: undefined,
+          }
+        : undefined;
+  const shownResult = status?.kind === 'shown' ? status.result : undefined;
   return (
     <div className="seo sitemap-editor" data-seo-editor="sitemap" aria-busy={editor.busy || generated.refreshing}>
-      <SeoStatus
-        sentence={count === undefined ? made : translate('seo.sitemap.status', { made, count })}
-        icon={source === undefined ? undefined : <SourceIcon source={source} />}
-        details={details}
-        warn={notes.warn}
-        state={header?.state}
-        step={header?.step}
-        menu={
-          viewFile === undefined ? (
-            header?.menu
-          ) : (
-            <>
-              {viewFile}
-              {header?.menu}
-            </>
-          )
-        }
-        code={fileView ? undefined : toggle}
+      <SitemapHeader
+        source={sourceChip(translate, state, host)}
+        code={codeAllowed ? { on: code.on, toggle: code.toggle } : undefined}
+        menu={menu}
+        facts={code.on && codeAllowed ? undefined : headerFacts}
       />
-      {fileView ? (
-        <SitemapFileView reply={reply} shown={shown} generated={generated} />
-      ) : sourceView ? (
+      {code.on && codeAllowed ? (
         <SeoCodeView host={host} editor={editor} state={state} onDirtyChange={code.onDirtyChange} />
-      ) : madeByCode ? (
-        <GeneratedBody
-          host={host}
-          target="sitemap"
-          generated={generated}
-          code={code.on}
-          choice={picked}
-          icon={<SitemapIcon size={18} />}
-          render={(result) => <ResultSitemap context={context} result={result} />}
-          preview={integration === undefined ? undefined : { render: (current) => <GeneratedSitemap context={context} view={integration} reply={current} /> }}
-        />
+      ) : status === undefined ? (
+        <PlainBody context={context} names={names} />
       ) : (
-        <Body context={context} />
+        <GeneratedBody context={context} status={status} generated={generated} names={names} />
+      )}
+      {dialog === 'settings' && integration !== undefined && reply !== undefined && (
+        <SitemapSettingsDialog context={context} view={integration} reply={reply} onClose={() => setDialog(undefined)} />
+      )}
+      {dialog === 'file' && shownResult !== undefined && (
+        <SitemapFileDialog result={shownResult} generated={generated} onOpenFile={undefined} onClose={() => setDialog(undefined)} />
       )}
     </div>
   );

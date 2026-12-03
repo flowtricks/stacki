@@ -73,6 +73,8 @@ export interface GeneratedView {
   readonly refresh: () => void;
   /** Undefined where the host cannot build. */
   readonly build: (() => void) | undefined;
+  /** What the last build said when it failed, for a tip beside the build button; undefined after one that worked. */
+  readonly failure: string | undefined;
 }
 
 /**
@@ -112,6 +114,7 @@ export function useGenerated(host: SeoHost, target: SeoTarget, options: { readon
   fingerprintRef.current = options.fingerprint;
   const [refreshing, setRefreshing] = useState(false);
   const [building, setBuilding] = useState(false);
+  const [buildFailure, setFailure] = useState<string | undefined>(undefined);
   const ticket = useRef(0);
   const hostRef = useRef(host);
   hostRef.current = host;
@@ -134,6 +137,9 @@ export function useGenerated(host: SeoHost, target: SeoTarget, options: { readon
       const words = problem === undefined ? undefined : GENERATED_PROBLEM_KEYS[problem];
       const fresh = asked === 'build' || problem !== said.current;
       said.current = problem;
+      if (asked === 'build') {
+        setFailure(words === undefined || landed ? undefined : translateRef.current(words));
+      }
       if (words !== undefined && fresh) {
         reportErrorToast(translateRef.current(words));
       }
@@ -200,7 +206,9 @@ export function useGenerated(host: SeoHost, target: SeoTarget, options: { readon
         },
         (failure: unknown) => {
           console.warn('The build could not run.', failure);
-          reportErrorToast(translateRef.current('seo.generated.problem.buildFailed'));
+          const words = translateRef.current('seo.generated.problem.buildFailed');
+          setFailure(failure instanceof Error && failure.message !== '' ? `${words} ${failure.message}` : words);
+          reportErrorToast(words);
         },
       )
       .finally(() => {
@@ -212,7 +220,7 @@ export function useGenerated(host: SeoHost, target: SeoTarget, options: { readon
   }, [building, settle, target]);
 
   const built: BuildFreshness | undefined = kept === undefined ? undefined : kept.fingerprint === options.fingerprint ? 'current' : 'stale';
-  return { load, refreshing, building, built, refresh, build: host.build === undefined ? undefined : runBuild };
+  return { load, refreshing, building, built, refresh, build: host.build === undefined ? undefined : runBuild, failure: buildFailure };
 }
 
 const EMPTY_REPLY: GeneratedReply = {

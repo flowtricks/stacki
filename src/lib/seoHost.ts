@@ -55,6 +55,8 @@ export interface SeoHost {
   readonly openSitemapSettings: (() => void) | undefined;
   /** Opens Settings > Config at "Site and URLs", the one place the web address is set; undefined where there is none. */
   readonly openWebAddress: (() => void) | undefined;
+  /** Opens Settings at the robots.txt screen (the sitemap's "robots.txt" link); undefined where there is none. */
+  readonly openRobotsSettings: (() => void) | undefined;
   /** Hands the app an undo step for a change that was written. */
   readonly record: (step: SeoUndo) => void;
   /** Calls back when the project's files may have changed elsewhere; returns the way to stop. */

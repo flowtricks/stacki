@@ -124,7 +124,8 @@ function stand(state) {
     openFile: (file) => window.opened.push(['files', file]),
     openCode: (file, line) => window.opened.push(['code', file, line]),
     openSitemapSettings: () => window.opened.push(['sitemap']),
-    openSiteSettings: undefined,
+    openWebAddress: undefined,
+    openRobotsSettings: undefined,
     watch: () => () => {},
   };
 }

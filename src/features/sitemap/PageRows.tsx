@@ -1,25 +1,26 @@
-// One row of the sitemap's page list each: a folder, a page, or a file that makes many pages from content. Every
-// row leads with the icon the Pages panel gives its kind (a page, the homepage, a folder, content) or a link for an
-// address added by hand, and names the page as the Pages panel does with its address quiet beside it (or the
-// address alone, when the person asks for paths). A row carries a mark only where it differs from the rest: built on
-// each visit (the server icon), not in the sitemap (dimmed, with the eye-off icon), set by code, not a page here;
-// why is in each mark's tip. What can be done to a row (open the page, copy its address, leave it out or list it
-// again, remove an address, open its details) shows on hover and on keyboard focus.
-import { useEffect, useState, type ReactNode } from 'react';
+// One row of the sitemap's page list each: a folder, a page, or a file that makes many pages from content. Rows sit
+// flat on the panel's background (a fill on hover and focus, never a card or a border) and share one shape: a fold
+// arrow slot, the icon of the row's kind, the page's name with its path muted after it (the path gives way first
+// when the row is narrow), the small marks where a row differs, a folder's count, and one `⋯` that holds everything
+// the row can do (open the page, copy its address, hide it from the sitemap or list it again, its options).
+//
+// Marks are icons with their meaning in a tip, never words that crowd the row: a server builds it on each visit, it
+// is not in the sitemap (with why), it asks search engines not to show it, the sitemap lists it but no page makes it.
+// The list is a tree for the keyboard (SitemapPages.tsx): each row is a treeitem that takes focus.
+import { useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { ScanPage } from '../../../shared/properties/projectScan';
-import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { pageFolderDisplayName } from '../../lib/pageName';
-import { useCopy } from '../../ui/copyText';
+import { copyText } from '../../ui/copyText';
 import { reportErrorToast } from '../../ui/errorNotices';
 import {
   ArrowRightIcon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
   CmsIcon,
+  CodeIcon,
   CopyIcon,
   FileIcon,
   FolderIcon,
@@ -27,11 +28,13 @@ import {
   HideIcon,
   HomeIcon,
   LinkIcon,
+  MoreIcon,
   PencilIcon,
   PreviewIcon,
+  WarningTriangleIcon,
 } from '../../ui/Icons';
-import { renderingModeIcon } from '../../ui/renderingModeIcon';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
+import { renderingModeIcon } from '../../ui/renderingModeIcon';
 import TipAnchor from '../../ui/TipAnchor';
 import { factOf, rowIcon, rowTitle, type PageFacts, type RowIcon } from './sitemapFacts';
 import { pageTotal, writtenPath } from './sitemapRows';
@@ -39,10 +42,12 @@ import { markedParts, splitPath } from './sitemapSearch';
 import { folderState, pageMatches, type FolderRow, type PageItem, type PageRow } from './sitemapTree';
 import type { HideTool, RowHideAction } from './useSitemapHiding';
 
-/** How far each level of the tree steps in: enough to read the nesting, little enough for a narrow panel. */
-const INDENT_PX = 12;
+/** How far each level of the tree steps in: enough to read the nesting, little enough for a 280px panel. */
+const INDENT_PX = 14;
 /** The pages of one collection drawn at a time; more come with "Show more". */
 export const ROUTE_PAGES_STEP = 100;
+/** Entries in one row's menu: open, copy, edit, options, hide or show (page and folder), remove. */
+const ROW_ENTRIES_MAX = 8;
 
 /** Rows name pages by their titles (the Pages panel's) with the address quiet beside, or by the address alone. */
 export type RowNames = 'titles' | 'paths';
@@ -68,19 +73,18 @@ export interface RowTools {
   readonly remove: ((url: string) => void) | undefined;
   /** Changes an address added by hand to what was typed; undefined where those cannot be changed here. */
   readonly edit: ((url: string, typed: string) => void) | undefined;
-  /** More about one listed page (a static entry's details), opened from its row. */
-  readonly details: ((page: PageItem) => ReactNode) | undefined;
+  /** Opens one listed page's options (a static entry's details) in a dialog; undefined where a page has none. */
+  readonly details: ((page: PageItem) => void) | undefined;
   /** Shows a page of the project in the Pages panel and on the canvas; undefined where there is no canvas. */
   readonly openPage: ((page: ScanPage) => void) | undefined;
   readonly facts: PageFacts;
   readonly names: RowNames;
   readonly query: string;
-  /** Every page stands here, said once by the list's heading, so no row says it again. */
-  readonly shared: 'unknown' | undefined;
 }
 
 function indent(depth: number): { readonly paddingInlineStart: string } {
   assert(depth >= 0, 'A depth is never negative');
+  assert(Number.isSafeInteger(depth), 'A depth is a whole number');
   return { paddingInlineStart: `${depth * INDENT_PX + 4}px` };
 }
 
@@ -93,7 +97,7 @@ const ICONS: Readonly<Record<RowIcon, ReactNode>> = {
 
 function LeadIcon({ icon }: { readonly icon: RowIcon }) {
   return (
-    <span className="sitemap-icon" data-sitemap-icon={icon}>
+    <span className="sitemap-icon" aria-hidden="true" data-sitemap-icon={icon}>
       {ICONS[icon]}
     </span>
   );
@@ -139,7 +143,7 @@ function TitledName({ title, path, query }: { readonly title: string; readonly p
       <span className="sitemap-last">
         <Marked text={title} query={query} />
       </span>
-      <span className="sitemap-parent sitemap-address" dir="ltr">
+      <span className="sitemap-address" dir="ltr">
         <Marked text={path} query={query} />
       </span>
     </span>
@@ -153,107 +157,239 @@ function RowName({ title, path, tools }: { readonly title: string | undefined; r
   return <TitledName title={title} path={path} query={tools.query} />;
 }
 
-/** The words of the one text mark a page carries where it differs; undefined when it does not need words. */
-function wordsOf(page: PageItem, shared: RowTools['shared']): MessageKey | undefined {
-  if (page.compared === 'result-only') {
-    return 'seo.sitemap.mark.resultOnly';
-  }
-  if (page.listed === 'unknown') {
-    return shared === 'unknown' ? undefined : 'seo.sitemap.state.code';
-  }
-  return undefined;
-}
-
-/** The small "Hidden" a row not in the sitemap carries, with why in its tip; the row itself is dimmed. */
-function HiddenMark({ tip }: { readonly tip: string }) {
-  const translate = useTranslate();
+/** A small icon mark with its meaning in its tip and its accessible name. */
+function MarkIcon({ label, tip, mark, icon }: { readonly label: string; readonly tip: string; readonly mark: string; readonly icon: ReactNode }) {
   return (
     <TipAnchor text={tip} className="sitemap-mark-anchor">
-      <span className="sitemap-mark sitemap-mark-hidden" tabIndex={0} data-sitemap-mark="hidden">
-        {translate('seo.sitemap.mark.hidden')}
+      <span className="sitemap-mark-icon" role="img" aria-label={label} tabIndex={-1} data-sitemap-mark={mark}>
+        {icon}
       </span>
     </TipAnchor>
   );
 }
 
-/** The marks of a page: built on each visit, not in the sitemap (or hidden from search), set by code. */
-function RowMarks({ page, shared }: { readonly page: PageItem; readonly shared: RowTools['shared'] }) {
+/** The marks of a page: built on each visit, not in the sitemap (with why), hidden from search, not a page here. */
+function RowMarks({ page }: { readonly page: PageItem }) {
   const translate = useTranslate();
-  const words = wordsOf(page, shared);
   const hidden = page.listed === 'out' || page.compared === 'pages-only';
-  const why = page.why === undefined ? '' : ` ${page.why}`;
   return (
     <>
       {page.server === true && (
-        <TipAnchor text={translate('pages.rendering.serverRow')} className="sitemap-mark-anchor">
-          <span className="sitemap-mark-icon" role="img" aria-label={translate('pages.rendering.serverRow')} tabIndex={0} data-sitemap-mark="server">
-            {renderingModeIcon('server', 12)}
-          </span>
-        </TipAnchor>
+        <MarkIcon
+          label={translate('pages.rendering.serverRow')}
+          tip={translate('sitemapPanel.help.server')}
+          mark="server"
+          icon={renderingModeIcon('server', 12)}
+        />
       )}
-      {hidden && <HiddenMark tip={`${translate('seo.sitemap.notInSitemap')}.${why}`} />}
+      {hidden && (
+        <MarkIcon
+          label={translate('seo.sitemap.notInSitemap')}
+          tip={`${translate('seo.sitemap.notInSitemap')}. ${page.why ?? ''}`.trim()}
+          mark="hidden"
+          icon={<HideIcon size={12} />}
+        />
+      )}
       {!hidden && page.noindex === true && (
-        <TipAnchor text={page.why ?? translate('seo.sitemap.mark.noindex')} className="sitemap-mark-anchor">
-          <span className="sitemap-mark-icon" role="img" aria-label={translate('seo.sitemap.mark.noindex')} tabIndex={0} data-sitemap-mark="noindex">
-            <HideIcon size={12} />
-          </span>
-        </TipAnchor>
+        <MarkIcon
+          label={translate('seo.sitemap.mark.noindex')}
+          tip={page.why ?? translate('seo.sitemap.why.noindex')}
+          mark="noindex"
+          icon={<HideIcon size={12} />}
+        />
       )}
-      {words !== undefined && (
-        <TipAnchor text={page.why} className="sitemap-mark-anchor">
-          <span className="sitemap-mark" tabIndex={page.why === undefined ? undefined : 0} data-sitemap-mark={words}>
-            {translate(words)}
-          </span>
-        </TipAnchor>
+      {page.compared === 'result-only' && (
+        <MarkIcon
+          label={translate('seo.sitemap.mark.resultOnly')}
+          tip={page.why ?? translate('seo.sitemap.why.resultOnly')}
+          mark="result-only"
+          icon={<WarningTriangleIcon size={12} />}
+        />
+      )}
+      {page.listed === 'unknown' && (
+        <MarkIcon label={translate('seo.sitemap.state.code')} tip={page.why ?? translate('seo.sitemap.why.code')} mark="code" icon={<CodeIcon size={12} />} />
       )}
     </>
   );
 }
 
-/** A small icon button that shows on hover or focus, its meaning in its tip and its accessible name. */
-function RowAction(props: {
-  readonly label: string;
-  readonly tip?: string | undefined;
-  readonly icon: ReactNode;
-  readonly disabled?: boolean;
-  readonly pressed?: boolean | undefined;
-  readonly action: string;
-  readonly onClick: () => void;
-}) {
+/** The row's one `⋯`: everything it can do, each with its reason in a tip where it is off. */
+function RowMenu({ entries, name }: { readonly entries: readonly MenuEntry[]; readonly name: string }) {
+  const translate = useTranslate();
+  const menu = useMenuTrigger();
+  assert(entries.length <= ROW_ENTRIES_MAX, 'A row menu holds a handful of actions');
+  if (entries.length === 0) {
+    return <span className="sitemap-row-menu-slot" aria-hidden="true" />;
+  }
+  const label = translate('sitemapPanel.row.actions', { name });
   return (
-    <TipAnchor text={props.tip ?? props.label}>
+    <>
       <button
+        ref={menu.ref}
         type="button"
-        className="seo-icon-button sitemap-action"
-        aria-label={props.label}
-        aria-pressed={props.pressed}
-        disabled={props.disabled === true}
-        data-sitemap-action={props.action}
-        onClick={props.onClick}
+        className="sitemap-row-menu"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        tabIndex={-1}
+        data-sitemap-row-menu
+        onClick={(event) => {
+          event.stopPropagation();
+          menu.toggle();
+        }}
       >
-        {props.icon}
+        <MoreIcon size={13} />
       </button>
-    </TipAnchor>
+      <Menu open={menu.open} anchor={menu.anchor} entries={entries} label={label} placement="below-end" widthPxMin={200} onClose={menu.close} />
+    </>
   );
 }
 
-function CopyAction({ url }: { readonly url: string }) {
-  const translate = useTranslate();
-  const { state, copy } = useCopy();
-  useEffect(() => {
-    if (state === 'failed') {
-      reportErrorToast(translate('seo.sitemap.copyFailed'));
+function copyEntry(translate: ReturnType<typeof useTranslate>, url: string): MenuEntry {
+  return {
+    kind: 'item',
+    id: 'copy',
+    icon: <CopyIcon size={14} />,
+    label: translate('seo.sitemap.copyAddress'),
+    tooltip: url,
+    onSelect: () => {
+      void copyText(url).then((answer) => {
+        if (answer === 'failed') {
+          reportErrorToast(translate('seo.sitemap.copyFailed'));
+        }
+      });
+    },
+  };
+}
+
+function openEntry(translate: ReturnType<typeof useTranslate>, tools: RowTools, item: PageItem): MenuEntry | undefined {
+  const fact = item.fromRoute === true || item.origin === 'extra' ? undefined : factOf(tools.facts, item);
+  const openPage = tools.openPage;
+  if (fact === undefined || openPage === undefined) {
+    return undefined;
+  }
+  return {
+    kind: 'item',
+    id: 'open',
+    icon: <ArrowRightIcon size={14} />,
+    label: translate('sitemapPanel.row.open'),
+    tooltip: translate('sitemapPanel.row.openHelp', { name: fact.title }),
+    onSelect: () => openPage(fact.page),
+  };
+}
+
+function hideEntry(id: string, action: RowHideAction, label: string): MenuEntry {
+  return {
+    kind: 'item',
+    id,
+    icon: action.mode === 'hide' ? <HideIcon size={14} /> : <PreviewIcon size={14} />,
+    label,
+    tooltip: action.tip,
+    disabled: !action.enabled,
+    onSelect: action.run,
+  };
+}
+
+/** The include or exclude entries of a page: the hide tool's, or a static file's own choice. */
+function chooseEntries(translate: ReturnType<typeof useTranslate>, page: PageItem, tools: RowTools): readonly MenuEntry[] {
+  const { choose, remove, hide } = tools;
+  if (page.origin === 'extra') {
+    return remove === undefined
+      ? []
+      : [
+          {
+            kind: 'item',
+            id: 'remove',
+            icon: <CloseIcon size={14} />,
+            label: translate('sitemapPanel.row.remove'),
+            danger: true,
+            onSelect: () => remove(page.url),
+          },
+        ];
+  }
+  if (page.compared === 'result-only') {
+    return [];
+  }
+  if (hide !== undefined) {
+    const action = hide({ kind: 'page', page });
+    return [hideEntry(action.mode === 'hide' ? 'leave-out' : 'list', action, translate(action.mode === 'hide' ? 'seo.sitemap.hide' : 'seo.sitemap.show'))];
+  }
+  if (choose === undefined || page.listed === 'unknown' || page.compared !== undefined) {
+    return [];
+  }
+  const locked = choose.lockedBy(page);
+  const list = page.listed !== 'in';
+  return [
+    {
+      kind: 'item',
+      id: list ? 'list' : 'leave-out',
+      icon: list ? <PreviewIcon size={14} /> : <HideIcon size={14} />,
+      label: translate(list ? 'seo.sitemap.show' : 'seo.sitemap.hide'),
+      disabled: locked !== undefined,
+      ...(locked === undefined ? {} : { tooltip: translate('seo.sitemap.why.folder') }),
+      onSelect: () => choose.page(page, list),
+    },
+  ];
+}
+
+function pageEntries(translate: ReturnType<typeof useTranslate>, page: PageItem, tools: RowTools, onEdit: (() => void) | undefined): readonly MenuEntry[] {
+  const entries: MenuEntry[] = [];
+  const open = openEntry(translate, tools, page);
+  if (open !== undefined) {
+    entries.push(open);
+  }
+  entries.push(copyEntry(translate, page.url));
+  if (onEdit !== undefined) {
+    entries.push({ kind: 'item', id: 'edit', icon: <PencilIcon size={14} />, label: translate('sitemapPanel.row.edit'), onSelect: onEdit });
+  }
+  const details = tools.details;
+  if (details !== undefined && page.listed === 'in') {
+    entries.push({
+      kind: 'item',
+      id: 'details',
+      icon: <PencilIcon size={14} />,
+      label: translate('sitemapPanel.row.options'),
+      tooltip: translate('sitemapPanel.row.optionsHelp'),
+      onSelect: () => details(page),
+    });
+  }
+  entries.push(...chooseEntries(translate, page, tools));
+  return entries;
+}
+
+function folderEntries(translate: ReturnType<typeof useTranslate>, row: FolderRow, tools: RowTools): readonly MenuEntry[] {
+  const entries: MenuEntry[] = [];
+  const index = row.index;
+  const path = `${row.path}/`;
+  if (index !== undefined) {
+    const open = openEntry(translate, tools, index);
+    if (open !== undefined) {
+      entries.push(open);
     }
-  }, [state, translate]);
-  const copied = state === 'copied';
-  return (
-    <RowAction
-      label={translate(copied ? 'seo.sitemap.copied' : 'seo.sitemap.copyAddress')}
-      icon={copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-      action="copy"
-      onClick={() => copy(url)}
-    />
-  );
+    entries.push(copyEntry(translate, index.url));
+  }
+  const { hide, choose } = tools;
+  if (hide !== undefined) {
+    if (index !== undefined) {
+      const page = hide({ kind: 'page', page: index });
+      entries.push(hideEntry('page', page, translate(page.mode === 'hide' ? 'seo.sitemap.hidePage' : 'seo.sitemap.showPage')));
+    }
+    const folder = hide({ kind: 'folder', row });
+    entries.push(hideEntry('folder', folder, translate(folder.mode === 'hide' ? 'seo.sitemap.folderOut' : 'seo.sitemap.folder', { name: path })));
+    return entries;
+  }
+  const state = folderState(row.pages);
+  if (choose !== undefined && state !== 'unknown') {
+    const list = state === 'out';
+    entries.push({
+      kind: 'item',
+      id: list ? 'list' : 'leave-out',
+      icon: list ? <PreviewIcon size={14} /> : <HideIcon size={14} />,
+      label: translate(list ? 'seo.sitemap.folder' : 'seo.sitemap.folderOut', { name: path }),
+      onSelect: () => choose.folder(row, list),
+    });
+  }
+  return entries;
 }
 
 function Twisty(props: { readonly open: boolean; readonly label: string; readonly onToggle: () => void } | { readonly open: undefined }) {
@@ -261,7 +397,17 @@ function Twisty(props: { readonly open: boolean; readonly label: string; readonl
     return <span className="sitemap-twisty" aria-hidden="true" />;
   }
   return (
-    <button type="button" className="sitemap-twisty sitemap-twisty-button" aria-expanded={props.open} aria-label={props.label} onClick={props.onToggle}>
+    <button
+      type="button"
+      className="sitemap-twisty sitemap-twisty-button"
+      aria-expanded={props.open}
+      aria-label={props.label}
+      tabIndex={-1}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onToggle();
+      }}
+    >
       {props.open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
     </button>
   );
@@ -269,109 +415,17 @@ function Twisty(props: { readonly open: boolean; readonly label: string; readonl
 
 function PageCount({ count }: { readonly count: number | undefined }) {
   const translate = useTranslate();
+  const words = count === undefined ? translate('seo.sitemap.routeUnknown') : translate('seo.sitemap.pageCount', { count });
   return (
-    <span className="sitemap-badge" data-sitemap-count>
-      {count === undefined ? translate('seo.sitemap.routeUnknown') : translate('seo.sitemap.pageCount', { count })}
+    <span className="sitemap-count" aria-label={words} data-sitemap-count={words}>
+      {count === undefined ? '–' : count}
     </span>
   );
 }
 
-/** A row's Hide from sitemap or Show in sitemap action, off with the reason in its tip where it cannot be done here. */
-function HideAction({ action, name }: { readonly action: RowHideAction; readonly name: string }) {
-  const translate = useTranslate();
-  return (
-    <RowAction
-      label={translate(action.mode === 'hide' ? 'seo.sitemap.exclude' : 'seo.sitemap.include', { name })}
-      tip={`${action.label}. ${action.tip}`}
-      icon={action.mode === 'hide' ? <HideIcon size={13} /> : <PreviewIcon size={13} />}
-      disabled={!action.enabled}
-      action={action.mode === 'hide' ? 'leave-out' : 'list'}
-      onClick={action.run}
-    />
-  );
-}
-
-// A folder with a page of its own offers both: the page alone, or everything in the folder. One button opens the two,
-// each saying what it changes, so the row never carries two eye icons that look alike.
-function FolderHideMenu({ row, index, hide }: { readonly row: FolderRow; readonly index: PageItem; readonly hide: HideTool }) {
-  const translate = useTranslate();
-  const menu = useMenuTrigger();
-  const page = hide({ kind: 'page', page: index });
-  const folder = hide({ kind: 'folder', row });
-  const path = `${row.path}/`;
-  const entries: readonly MenuEntry[] = [
-    {
-      kind: 'item',
-      id: 'page',
-      icon: page.mode === 'hide' ? <HideIcon size={14} /> : <PreviewIcon size={14} />,
-      label: translate(page.mode === 'hide' ? 'seo.sitemap.hidePage' : 'seo.sitemap.showPage'),
-      tooltip: page.tip,
-      disabled: !page.enabled,
-      onSelect: page.run,
-    },
-    {
-      kind: 'item',
-      id: 'folder',
-      icon: folder.mode === 'hide' ? <HideIcon size={14} /> : <PreviewIcon size={14} />,
-      label: translate(folder.mode === 'hide' ? 'seo.sitemap.folderOut' : 'seo.sitemap.folder', { name: path }),
-      tooltip: folder.tip,
-      disabled: !folder.enabled,
-      onSelect: folder.run,
-    },
-  ];
-  const hidden = page.mode === 'show' || folder.mode === 'show';
-  return (
-    <>
-      <TipAnchor text={translate(hidden ? 'seo.sitemap.show' : 'seo.sitemap.hide')}>
-        <button
-          ref={menu.ref}
-          type="button"
-          className="seo-icon-button sitemap-action"
-          aria-label={translate(hidden ? 'seo.sitemap.show' : 'seo.sitemap.hide')}
-          aria-haspopup="menu"
-          aria-expanded={menu.open}
-          data-sitemap-action="hide-menu"
-          onClick={menu.toggle}
-        >
-          {hidden ? <PreviewIcon size={13} /> : <HideIcon size={13} />}
-        </button>
-      </TipAnchor>
-      <Menu open={menu.open} anchor={menu.anchor} entries={entries} label={path} placement="below-end" widthPxMin={220} onClose={menu.close} />
-    </>
-  );
-}
-
-function FolderActions({ row, tools }: { readonly row: FolderRow; readonly tools: RowTools }) {
-  const translate = useTranslate();
-  const state = folderState(row.pages);
-  const path = `${row.path}/`;
-  const index = row.index;
-  const { choose, hide } = tools;
-  const fact = index === undefined ? undefined : factOf(tools.facts, index);
-  const openPage = tools.openPage;
-  return (
-    <span className="sitemap-actions">
-      {fact !== undefined && openPage !== undefined && (
-        <RowAction
-          label={translate('seo.sitemap.openPage', { name: fact.title })}
-          icon={<ArrowRightIcon size={13} />}
-          action="open"
-          onClick={() => openPage(fact.page)}
-        />
-      )}
-      {index !== undefined && <CopyAction url={index.url} />}
-      {hide !== undefined && index !== undefined && <FolderHideMenu row={row} index={index} hide={hide} />}
-      {hide !== undefined && index === undefined && <HideAction action={hide({ kind: 'folder', row })} name={path} />}
-      {hide === undefined && choose !== undefined && state !== 'unknown' && (
-        <RowAction
-          label={translate(state === 'out' ? 'seo.sitemap.folder' : 'seo.sitemap.folderOut', { name: path })}
-          icon={state === 'out' ? <PreviewIcon size={13} /> : <HideIcon size={13} />}
-          action={state === 'out' ? 'list' : 'leave-out'}
-          onClick={() => choose.folder(row, state === 'out')}
-        />
-      )}
-    </span>
-  );
+/** The attributes every row shares: a treeitem that takes focus, at its level. */
+function rowAttributes(depth: number, fold: { readonly expanded: boolean | undefined }) {
+  return { role: 'treeitem', 'aria-level': depth + 1, 'aria-expanded': fold.expanded, tabIndex: -1, 'data-sitemap-row': '' } as const;
 }
 
 // A folder's row. When the folder has a page of its own (`/services/` and its index page), the row is that page too:
@@ -386,110 +440,34 @@ export function FolderLine(props: { readonly row: FolderRow; readonly open: bool
   const out = state === 'out' || index?.listed === 'out';
   return (
     <div
+      {...rowAttributes(row.depth, { expanded: props.open })}
       className={out ? 'sitemap-row sitemap-folder sitemap-out' : 'sitemap-row sitemap-folder'}
       style={indent(row.depth)}
       data-sitemap-folder={row.path}
       data-sitemap-index={index === undefined ? undefined : index.path}
       data-sitemap-state={index?.listed}
+      onClick={props.onToggle}
     >
       <Twisty open={props.open} label={path} onToggle={props.onToggle} />
-      <span className="sitemap-icon" data-sitemap-icon={index === undefined ? 'folder' : 'folder-page'}>
+      <span className="sitemap-icon" aria-hidden="true" data-sitemap-icon={index === undefined ? 'folder' : 'folder-page'}>
         {props.open ? <FolderOpenIcon size={14} /> : <FolderIcon size={14} />}
       </span>
       <RowName title={title} path={index === undefined ? path : writtenPath(index.url)} tools={tools} />
-      <PageCount count={pageTotal(row.pages)} />
-      {state === 'out' && <HiddenMark tip={`${translate('seo.sitemap.notInSitemap')}. ${translate('seo.sitemap.why.folder')}`} />}
-      {state !== 'out' && index !== undefined && <RowMarks page={index} shared={tools.shared} />}
-      <FolderActions row={row} tools={tools} />
+      <span className="sitemap-end">
+        {state === 'out' && (
+          <MarkIcon
+            label={translate('seo.sitemap.notInSitemap')}
+            tip={`${translate('seo.sitemap.notInSitemap')}. ${translate('seo.sitemap.why.folder')}`}
+            mark="hidden"
+            icon={<HideIcon size={12} />}
+          />
+        )}
+        {state !== 'out' && index !== undefined && <RowMarks page={index} />}
+        <PageCount count={pageTotal(row.pages)} />
+        <RowMenu entries={folderEntries(translate, row, tools)} name={title} />
+      </span>
     </div>
   );
-}
-
-function ChooseAction({ page, tools }: { readonly page: PageItem; readonly tools: RowTools }) {
-  const translate = useTranslate();
-  const { choose, remove, hide } = tools;
-  if (page.origin === 'extra') {
-    return remove === undefined ? undefined : (
-      <RowAction label={translate('seo.remove', { name: page.url })} icon={<CloseIcon size={12} />} action="remove" onClick={() => remove(page.url)} />
-    );
-  }
-  if (page.compared === 'result-only') {
-    return undefined;
-  }
-  if (hide !== undefined) {
-    return <HideAction action={hide({ kind: 'page', page })} name={page.path} />;
-  }
-  if (choose === undefined || page.listed === 'unknown' || page.compared !== undefined) {
-    return undefined;
-  }
-  const locked = choose.lockedBy(page);
-  const tip = locked === undefined ? undefined : translate('seo.sitemap.why.folder');
-  return page.listed === 'in' ? (
-    <RowAction
-      label={translate('seo.sitemap.exclude', { name: page.path })}
-      tip={tip}
-      icon={<HideIcon size={13} />}
-      disabled={locked !== undefined}
-      action="leave-out"
-      onClick={() => choose.page(page, false)}
-    />
-  ) : (
-    <RowAction
-      label={translate('seo.sitemap.include', { name: page.path })}
-      tip={tip}
-      icon={<PreviewIcon size={13} />}
-      disabled={locked !== undefined}
-      action="list"
-      onClick={() => choose.page(page, true)}
-    />
-  );
-}
-
-function PageActions(props: {
-  readonly page: PageItem;
-  readonly tools: RowTools;
-  readonly details: { readonly open: boolean; readonly toggle: () => void } | undefined;
-  /** Starts editing an address added by hand, where those can be changed. */
-  readonly onEdit?: (() => void) | undefined;
-}) {
-  const translate = useTranslate();
-  const { page, tools, details, onEdit } = props;
-  const fact = page.fromRoute === true || page.origin === 'extra' ? undefined : factOf(tools.facts, page);
-  const openPage = tools.openPage;
-  return (
-    <span className="sitemap-actions">
-      {details !== undefined && (
-        <RowAction
-          label={translate('seo.sitemap.details', { name: page.path })}
-          icon={<PencilIcon size={13} />}
-          pressed={details.open}
-          action="details"
-          onClick={details.toggle}
-        />
-      )}
-      {fact !== undefined && openPage !== undefined && (
-        <RowAction
-          label={translate('seo.sitemap.openPage', { name: fact.title })}
-          icon={<ArrowRightIcon size={13} />}
-          action="open"
-          onClick={() => openPage(fact.page)}
-        />
-      )}
-      {onEdit !== undefined && (
-        <RowAction label={translate('seo.sitemap.editAddress', { name: page.url })} icon={<PencilIcon size={13} />} action="edit" onClick={onEdit} />
-      )}
-      <CopyAction url={page.url} />
-      <ChooseAction page={page} tools={tools} />
-    </span>
-  );
-}
-
-function rowClass(page: PageItem, extra: string): string {
-  const classes = ['sitemap-row', extra];
-  if (page.listed === 'out' || page.compared === 'pages-only') {
-    classes.push('sitemap-out');
-  }
-  return classes.join(' ');
 }
 
 // An address added by hand, being changed in place: Enter or leaving the field saves, Escape puts it back.
@@ -515,11 +493,11 @@ function AddressEdit({ url, onDone, onSave }: { readonly url: string; readonly o
       onChange={(event) => setText(event.target.value)}
       onBlur={finish}
       onKeyDown={(event) => {
+        event.stopPropagation();
         if (event.key === 'Enter') {
           event.preventDefault();
           finish();
         } else if (event.key === 'Escape') {
-          event.stopPropagation();
           onDone();
         }
       }}
@@ -527,42 +505,52 @@ function AddressEdit({ url, onDone, onSave }: { readonly url: string; readonly o
   );
 }
 
+function rowClass(page: PageItem, extra: string): string {
+  const classes = ['sitemap-row', extra];
+  if (page.listed === 'out' || page.compared === 'pages-only') {
+    classes.push('sitemap-out');
+  }
+  return classes.join(' ');
+}
+
 export function PageLine(props: { readonly row: PageRow; readonly tools: RowTools }) {
-  const [open, setOpen] = useState(false);
+  const translate = useTranslate();
   const [editing, setEditing] = useState(false);
   const { page, depth } = props.row;
   const { tools } = props;
-  const details = tools.details !== undefined && page.listed === 'in' ? tools.details : undefined;
   const edit = page.origin === 'extra' ? tools.edit : undefined;
+  const title = rowTitle(tools.facts, page);
   return (
-    <>
-      <div className={rowClass(page, 'sitemap-page')} style={indent(depth)} data-sitemap-path={page.path} data-sitemap-state={page.listed}>
-        <Twisty open={undefined} />
-        <LeadIcon icon={rowIcon(page)} />
-        {editing && edit !== undefined ? (
-          <AddressEdit url={page.url} onDone={() => setEditing(false)} onSave={(typed) => edit(page.url, typed)} />
-        ) : (
-          <RowName title={rowTitle(tools.facts, page)} path={writtenPath(page.url)} tools={tools} />
-        )}
+    <div
+      {...rowAttributes(depth, { expanded: undefined })}
+      className={rowClass(page, 'sitemap-page')}
+      style={indent(depth)}
+      data-sitemap-path={page.path}
+      data-sitemap-state={page.listed}
+    >
+      <Twisty open={undefined} />
+      <LeadIcon icon={rowIcon(page)} />
+      {editing && edit !== undefined ? (
+        <AddressEdit url={page.url} onDone={() => setEditing(false)} onSave={(typed) => edit(page.url, typed)} />
+      ) : (
+        <RowName title={title} path={writtenPath(page.url)} tools={tools} />
+      )}
+      <span className="sitemap-end">
         {page.hints !== undefined && <span className="sitemap-hints">{page.hints}</span>}
-        <RowMarks page={page} shared={tools.shared} />
-        <PageActions
-          page={page}
-          tools={tools}
-          details={details === undefined ? undefined : { open, toggle: () => setOpen(!open) }}
-          onEdit={edit === undefined || editing ? undefined : () => setEditing(true)}
+        <RowMarks page={page} />
+        <RowMenu
+          entries={pageEntries(translate, page, tools, edit === undefined || editing ? undefined : () => setEditing(true))}
+          name={title ?? writtenPath(page.url)}
         />
-      </div>
-      {details !== undefined && open && details(page)}
-    </>
+      </span>
+    </div>
   );
 }
 
 // A file that makes many pages: the collection it is made from and how many, folded until opened. A search opens
 // it onto the pages that match (all of them when its own name does).
-export function RouteLine(props: { readonly row: PageRow; readonly tools: RowTools }) {
+export function RouteLine(props: { readonly row: PageRow; readonly tools: RowTools; readonly open: boolean; readonly onToggle: () => void }) {
   const translate = useTranslate();
-  const [opened, setOpened] = useState(false);
   const [shownMax, setShownMax] = useState(ROUTE_PAGES_STEP);
   const { page, depth } = props.row;
   const { tools } = props;
@@ -572,41 +560,60 @@ export function RouteLine(props: { readonly row: PageRow; readonly tools: RowToo
   const searching = wanted !== '';
   const whole = searching && (route.label.toLowerCase().includes(wanted) || page.path.toLowerCase().includes(wanted));
   const pages = searching && !whole ? route.pages.filter((each) => pageMatches(each, wanted)) : route.pages;
-  const open = searching ? pages.length > 0 : opened;
+  const open = searching ? pages.length > 0 : props.open;
+  const hide = tools.hide;
+  const entries: readonly MenuEntry[] =
+    hide === undefined
+      ? []
+      : [
+          hideEntry(
+            'group',
+            hide({ kind: 'group', item: page }),
+            translate(page.listed === 'out' ? 'seo.sitemap.include' : 'seo.sitemap.exclude', { name: route.label }),
+          ),
+        ];
   return (
     <>
       <div
+        {...rowAttributes(depth, { expanded: route.pages.length > 0 ? open : undefined })}
         className={page.listed === 'out' ? 'sitemap-row sitemap-route sitemap-out' : 'sitemap-row sitemap-route'}
         style={indent(depth)}
         data-sitemap-route={page.path}
         data-sitemap-state={page.listed}
+        onClick={route.pages.length > 0 ? props.onToggle : undefined}
       >
         {route.pages.length > 0 ? (
-          <Twisty open={open} label={translate('seo.sitemap.routeOpen', { name: route.label })} onToggle={() => setOpened(!opened)} />
+          <Twisty open={open} label={translate('seo.sitemap.routeOpen', { name: route.label })} onToggle={props.onToggle} />
         ) : (
           <Twisty open={undefined} />
         )}
         <LeadIcon icon="content" />
         <TipAnchor text={translate('seo.sitemap.routeHelp', { path: page.path })} className="sitemap-route-anchor">
-          <span className="sitemap-name" tabIndex={0}>
+          <span className="sitemap-name">
             <span className="sitemap-last">
               <Marked text={route.label} query={tools.query} />
             </span>
           </span>
         </TipAnchor>
-        {page.server === true && <RowMarks page={{ ...page, listed: 'in', why: undefined }} shared={tools.shared} />}
-        <PageCount count={route.total} />
-        {page.listed === 'out' && <HiddenMark tip={`${translate('seo.sitemap.notInSitemap')}. ${page.why ?? ''}`.trim()} />}
-        {tools.hide !== undefined && (
-          <span className="sitemap-actions">
-            <HideAction action={tools.hide({ kind: 'group', item: page })} name={route.label} />
-          </span>
-        )}
+        <span className="sitemap-end">
+          {page.server === true && <RowMarks page={{ ...page, listed: 'in', why: undefined }} />}
+          {page.listed === 'out' && (
+            <MarkIcon
+              label={translate('seo.sitemap.notInSitemap')}
+              tip={`${translate('seo.sitemap.notInSitemap')}. ${page.why ?? ''}`.trim()}
+              mark="hidden"
+              icon={<HideIcon size={12} />}
+            />
+          )}
+          <PageCount count={route.total} />
+          <RowMenu entries={entries} name={route.label} />
+        </span>
       </div>
       {open &&
         pages.slice(0, shownMax).map((each) => (
           <div
             key={each.url}
+            {...rowAttributes(depth + 1, { expanded: undefined })}
             className={rowClass(each, 'sitemap-route-page')}
             style={indent(depth + 1)}
             data-sitemap-path={each.path}
@@ -615,8 +622,10 @@ export function RouteLine(props: { readonly row: PageRow; readonly tools: RowToo
             <Twisty open={undefined} />
             <LeadIcon icon={rowIcon(each)} />
             <PathName path={writtenPath(each.url)} query={tools.query} />
-            <RowMarks page={each} shared={tools.shared} />
-            <PageActions page={each} tools={tools} details={undefined} />
+            <span className="sitemap-end">
+              <RowMarks page={each} />
+              <RowMenu entries={pageEntries(translate, each, tools, undefined)} name={writtenPath(each.url)} />
+            </span>
           </div>
         ))}
       {open && pages.length > shownMax && (

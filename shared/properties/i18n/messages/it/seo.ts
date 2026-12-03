@@ -256,11 +256,9 @@ export const messages = {
   'seo.sitemap.choosePages': 'Scegli le pagine qui',
   'seo.sitemap.choosePagesHelp':
     'Ti permette di elencare o escludere pagine e aggiungere indirizzi qui. Aggiunge alcune righe ad astro.config; le tue scelte sono salvate in src/sitemap.settings.json.',
-  'seo.sitemap.copied': 'Copiato',
   'seo.sitemap.copyAddress': 'Copia indirizzo',
   'seo.sitemap.copyFailed': "Impossibile copiare l'indirizzo.",
   'seo.sitemap.customHelp': 'astro.config imposta con il codice anche: {names}',
-  'seo.sitemap.details': 'Dettagli di {name}',
   'seo.sitemap.editAddress': 'Modifica {name}',
   'seo.sitemap.empty.body': 'La sitemap non elencherebbe nessuna pagina.',
   'seo.sitemap.empty.title': 'Escludere tutte le pagine?',
@@ -271,7 +269,6 @@ export const messages = {
   'seo.sitemap.extra.placeholder': 'https://example.com/page', // same
   'seo.sitemap.extraByCode': 'Gli indirizzi aggiuntivi sono aggiunti dal codice.',
   'seo.sitemap.extraHelp': 'Indirizzi che la build non può trovare da sola.',
-  'seo.sitemap.file.back': 'Torna alle pagine',
   'seo.sitemap.file.buildFirst': 'Build', // same
   'seo.sitemap.file.building': 'Build in corso…',
   'seo.sitemap.file.choice': 'File', // same
@@ -282,8 +279,6 @@ export const messages = {
   'seo.sitemap.file.open': 'Apri file',
   'seo.sitemap.file.showingFirst': 'Mostro le prime {shown} righe su {total}',
   'seo.sitemap.file.view': 'Vedi file',
-  'seo.sitemap.file.viewHelp':
-    'I file della sitemap esattamente come li ha scritti la build, in sola lettura. Per cambiare ciò che elencano, nascondi o mostra pagine, oppure apri il codice.',
   'seo.sitemap.fileLabel': 'File sitemap',
   'seo.sitemap.filter': 'Mostra pagine',
   'seo.sitemap.folder': 'Mostra tutto in {name}',
@@ -296,7 +291,6 @@ export const messages = {
   'seo.sitemap.freq.weekly': 'Ogni settimana',
   'seo.sitemap.freq.yearly': 'Ogni anno',
   'seo.sitemap.fromContent': '{name} (dai contenuti)',
-  'seo.sitemap.help': 'Una sitemap elenca le tue pagine perché i motori di ricerca le trovino. Escludere una pagina non la nasconde dalla ricerca.',
   'seo.sitemap.hide': 'Nascondi dalla sitemap',
   'seo.sitemap.hidePage': 'Nascondi questa pagina',
   'seo.sitemap.hideTip.connect':
@@ -312,23 +306,17 @@ export const messages = {
   'seo.sitemap.lastmod': 'Ultima modifica',
   'seo.sitemap.leaveOut': 'Escludi',
   'seo.sitemap.madeFromFile': 'Pagine create dai contenuti',
-  'seo.sitemap.mark.hidden': 'Nascosta',
   'seo.sitemap.mark.noindex': 'Nascosta dalla ricerca',
   'seo.sitemap.mark.resultOnly': 'Non è una pagina qui',
   'seo.sitemap.more': { one: '{count} altro non mostrato. Cerca per trovarlo.', other: '{count} altri non mostrati. Cerca per trovarli.' },
-  'seo.sitemap.noMatch': 'Nessuna pagina corrisponde.',
   'seo.sitemap.none.body': 'Una sitemap aiuta i motori di ricerca a trovare le tue pagine.',
   'seo.sitemap.none.title': 'Ancora nessuna sitemap',
   'seo.sitemap.notInSitemap': 'Non nella sitemap',
   'seo.sitemap.openCode': 'Apri come codice',
   'seo.sitemap.openCodeHelp': 'Il codice del tuo sito in {file} decide quali pagine elenca la sitemap. Aprilo per cambiarlo.',
-  'seo.sitemap.openPage': 'Apri {name}',
   'seo.sitemap.optionsHelp': 'Google li ignora. Altri motori di ricerca li leggono.',
-  'seo.sitemap.otherRules': 'Altre regole di esclusione',
   'seo.sitemap.pageCount': { one: '{count} pagina', other: '{count} pagine' },
   'seo.sitemap.pages': 'Pagine',
-  'seo.sitemap.pathsOnly': 'Percorsi',
-  'seo.sitemap.pathsOnlyHelp': 'Mostra gli indirizzi delle pagine invece dei nomi.',
   'seo.sitemap.priority': 'Quanto è importante',
   'seo.sitemap.resultEmpty': 'Questa sitemap non elenca nessuna pagina.',
   'seo.sitemap.review.save': 'Salva',
@@ -353,11 +341,6 @@ export const messages = {
   'seo.sitemap.site': 'Indirizzo del sito',
   'seo.sitemap.sitePlaceholder': 'https://example.com', // same
   'seo.sitemap.state.code': 'Impostata dal codice',
-  'seo.sitemap.status': { one: '{made} · {count} pagina', other: '{made} · {count} pagine' },
-  'seo.sitemap.summary.content': { one: '{count} dai contenuti', other: '{count} dai contenuti' },
-  'seo.sitemap.summary.extra': { one: '{count} aggiunte a mano', other: '{count} aggiunte a mano' },
-  'seo.sitemap.summary.out': { one: 'Nascoste ({count})', other: 'Nascoste ({count})' },
-  'seo.sitemap.summary.server': { one: '{count} create a ogni visita', other: '{count} create a ogni visita' },
   'seo.sitemap.title': 'Sitemap', // same
   'seo.sitemap.unset': 'Non impostato',
   'seo.sitemap.why.chosen': 'Nella sitemap.',

@@ -1,5 +1,5 @@
-// A sitemap kept as XML in the public folder: which of the site's pages it lists, other addresses, and each
-// entry's details. An index of sitemaps lists those instead.
+// A sitemap kept as XML in the public folder: which of the site's pages it lists (each row's menu lists or leaves
+// it out), other addresses, and each entry's options in a dialog from its row. An index of sitemaps lists those.
 import { useMemo } from 'react';
 import type { SitemapListing, SitemapView } from '../../../shared/properties/seo/seoContract';
 import type { EntryField } from '../../../shared/properties/seo/sitemap/sitemapXml';
@@ -10,6 +10,7 @@ import { SeoCommitField } from '../../ui/seo/SeoAddField';
 import { SitemapAddresses } from './SitemapAddresses';
 import { confirmLeavingOut, sendSitemap, type SitemapContext } from './sitemapChanges';
 import { FrequencyChoice, PriorityChoice } from './SitemapHints';
+import type { RowNames } from './PageRows';
 import { SitemapPages, type SitemapPagesProps } from './SitemapPages';
 import { staticModel } from './staticModel';
 import { withFacts } from './sitemapFacts';
@@ -41,7 +42,15 @@ function EntryDetails({ context, entry }: { readonly context: SitemapContext; re
   );
 }
 
-export function StaticSitemap({ context, view }: { readonly context: SitemapContext; readonly view: Extract<SitemapView, { kind: 'file' }> }) {
+export function StaticSitemap({
+  context,
+  view,
+  names,
+}: {
+  readonly context: SitemapContext;
+  readonly view: Extract<SitemapView, { kind: 'file' }>;
+  readonly names: RowNames;
+}) {
   const translate = useTranslate();
   const { state, editor, host } = context;
   const model = useMemo(() => staticModel(state), [state]);
@@ -91,6 +100,7 @@ export function StaticSitemap({ context, view }: { readonly context: SitemapCont
           facts={context.pages.facts}
           openPage={context.pages.open}
           project={host.project}
+          names={names}
           details={(page) => {
             const entry = model.entries.get(page.path);
             return entry === undefined ? undefined : <EntryDetails context={context} entry={entry} />;
