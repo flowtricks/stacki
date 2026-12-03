@@ -9,6 +9,8 @@ import { formatFileText } from '../ipc/codeFormatBridge';
 import { cleanError } from '../lib/cleanError';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import type { CodeEditorHandle } from './CodeEditor';
+import { reportAstroSupportNeeded } from './codeFormat/astroSupport';
+import { formatterChoiceNotice } from './codeFormat/formatterNotices';
 
 type Translate = ReturnType<typeof useTranslate>;
 
@@ -35,6 +37,8 @@ export function useCodeFormat(target: CodeFormatTarget | undefined): { readonly 
   // Read when a run starts and when it answers, so a run always sees the editor's latest text and file.
   const latest = useRef(target);
   latest.current = target;
+  // The fix an .astro toast offers formats again afterwards, through the newest run.
+  const again = useRef<() => void>(() => undefined);
   const run = useCallback(
     async (mode: CodeFormatMode): Promise<void> => {
       const asking = latest.current;
@@ -63,6 +67,13 @@ export function useCodeFormat(target: CodeFormatTarget | undefined): { readonly 
         }
         return;
       }
+      if (reply.kind === 'needs-astro-plugin') {
+        // Prettier reads .astro only through its plugin: the toast offers to add it (docs/formatting.md, "Astro files").
+        if (mode === 'manual') {
+          reportAstroSupportNeeded(answering.projectPath, translate, again.current);
+        }
+        return;
+      }
       const notice = formatNotice(reply, name, translate);
       if (mode === 'manual') {
         notify(notice.message, notice.kind);
@@ -72,6 +83,7 @@ export function useCodeFormat(target: CodeFormatTarget | undefined): { readonly 
     },
     [translate],
   );
+  again.current = () => void run('manual');
   return useMemo(() => ({ run, busy }), [run, busy]);
 }
 
@@ -81,8 +93,8 @@ export function formatShortcutLabel(platform: string): string {
 }
 
 /** What a format that wrote nothing says, and how loudly: a failure is an error, the rest are plain facts. */
-function formatNotice(
-  reply: Exclude<CodeFormatReply, { readonly kind: 'formatted' }>,
+export function formatNotice(
+  reply: Exclude<CodeFormatReply, { readonly kind: 'formatted' | 'needs-astro-plugin' }>,
   name: string,
   translate: Translate,
 ): { readonly message: string; readonly kind: CodeFormatNoticeKind } {
@@ -105,6 +117,10 @@ function formatNotice(
       };
     case 'failed':
       return { message: translate('workspace.files.editor.format.failed', { name, message: reply.message }), kind: 'error' };
+    case 'off':
+    case 'not-installed':
+    case 'other-formatter':
+      return { message: formatterChoiceNotice(reply, translate), kind: 'info' };
     default: {
       const exhaustive: never = reply;
       return exhaustive;

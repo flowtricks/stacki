@@ -14,6 +14,7 @@ import PanelBoundary from '../ui/PanelBoundary';
 import { componentRuleFile } from '../../shared/properties/componentAccess';
 import type { ScanComponent } from '../../shared/properties/projectScan';
 import type { DataHomeHost } from '../features/props/dataHome/dataHomeHost';
+import { CodeFormatProject } from '../ui/codeFormat/projectFormatting';
 
 // The project window (the editor shell and everything only it needs) loads behind the start screen
 // (lazyShell.ts). A window that opens a project awaits it before its first render (src/main.tsx), so the first
@@ -48,7 +49,8 @@ export default function App() {
     setSelectedId: defaultsSelection(scope, defaultsCanvas),
   };
   return (
-    <>
+    // Every code editor formats for the open project (docs/formatting.md).
+    <CodeFormatProject.Provider value={app.project?.path}>
       <PanelBoundary name="Stacki" resetKey={app.project?.path}>
         <AppContent app={app} />
       </PanelBoundary>
@@ -60,7 +62,7 @@ export default function App() {
         onRecordUndo={app.pushCommand}
         componentFiles={componentFiles}
       />
-    </>
+    </CodeFormatProject.Provider>
   );
 }
 
