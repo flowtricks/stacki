@@ -23,6 +23,7 @@ import {
   faceStyles,
   faceWeights,
   isLastChoice,
+  isLoaded,
   loadedSpan,
   weightsStrip,
   type FaceChoice,
@@ -199,6 +200,9 @@ function OnlineFields({ state, family, catalog, canChange, act }: FieldsProps & 
   const rangeTip = strip.ranges.length > 0 ? translate('fonts.weights.rangeHelp') : undefined;
   // Why a field is off: a range is changed in the code view; a look-only role changes nothing.
   const offTip = rangeTip ?? (canChange ? undefined : translate('fonts.rename.readOnly'));
+  // The fields look and open as every dropdown does; when the entry cannot be written from here (a variable range,
+  // a provider Stacki does not write) every row stays as it is and its tip says why.
+  const locked = strip.editable ? undefined : (rangeTip ?? translate('fonts.advanced.codeHelp'));
   const weightOptions = [
     ...strip.offered.map((weight) => titled<number>({ value: weight, label: weightWord(translate, weight) }, usedTip(translate, state, weight))),
     // The provider's list is not known: the other named weights are listed too, each with a tip saying it may not exist.
@@ -221,12 +225,12 @@ function OnlineFields({ state, family, catalog, canChange, act }: FieldsProps & 
       <Field name="weights" label={translate('fonts.weights.field')} help={translate('fonts.help.weights')}>
         <DropdownMulti<number>
           ariaLabel={translate('fonts.weights.field')}
-          values={strip.loaded}
+          values={strip.offered.filter((weight) => isLoaded(strip, weight))}
           options={weightOptions}
-          disabled={!strip.editable}
+          disabled={!canChange}
           title={offTip}
           summary={(chosen) => weightsSummary(translate, strip, chosen)}
-          lockedReason={(draft, value) => (isLastChoice(draft, value) ? translate('fonts.weights.last') : undefined)}
+          lockedReason={(draft, value) => locked ?? (isLastChoice(draft, value) ? translate('fonts.weights.last') : undefined)}
           onChange={(chosen) => write(chosen, { italic })}
         />
       </Field>
@@ -235,11 +239,11 @@ function OnlineFields({ state, family, catalog, canChange, act }: FieldsProps & 
           ariaLabel={translate('fonts.styles.field')}
           values={styleValues}
           options={styleOptions}
-          disabled={!strip.editable}
+          disabled={!canChange}
           title={offTip}
           summary={(chosen) => chosen.map((style) => styleLabel(translate, style)).join(', ')}
           // Normal always loads: the entry's styles say only whether italic loads too.
-          lockedReason={(_draft, value) => (value === 'normal' ? translate('fonts.styles.normalKept') : undefined)}
+          lockedReason={(_draft, value) => locked ?? (value === 'normal' ? translate('fonts.styles.normalKept') : undefined)}
           onChange={(chosen) => write(strip.loaded, { italic: chosen.includes('italic') })}
         />
       </Field>

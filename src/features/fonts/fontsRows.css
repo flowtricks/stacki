@@ -310,11 +310,24 @@
   gap: 6px;
   padding: 8px;
 }
+/* A "not set up" row's head: the name keeps at least room to be read; in a narrow panel the actions (Set up or Move,
+   `{}`, `⋯`) wrap under it as one group rather than squeezing it to a letter. */
 .fonts-loose-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   min-width: 0;
+}
+.fonts-loose-head > .fonts-row-text {
+  flex: 1 1 9em;
+}
+.fonts-loose-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
 }
 .fonts-loose-files {
   display: inline-flex;
@@ -341,18 +354,13 @@
 .fonts-setup {
   flex: 0 0 auto;
 }
+/* The faces as one quiet line, as a card's subtitle: each word in its own face, no chip fill. */
 .fonts-loose-faces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: block;
   padding-inline-start: 42px;
 }
 .fonts-loose-face {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 12px;
+  font-size: 11px;
 }
 @media (pointer: coarse), (max-width: 760px) {
   .fonts-row-trigger,

@@ -1,6 +1,6 @@
 // One family of font files nothing sets up yet ("Inter", 3 files): the "Aa" tile and the name drawn in the
-// first file that can be drawn, the file names in a quiet mono line, a word per file drawn in that file's own
-// face (Regular, Bold, Italic). "Set up" is a visible button: it opens "Add a font" with these files checked by the host's reader (weights and styles from each file's own
+// first file that can be drawn, the file names in a quiet mono line, and one quiet line of its faces, each word
+// drawn in that file's own face (Regular, Bold, Italic), as a card's subtitle is: no chips. "Set up" is a visible button: it opens "Add a font" with these files checked by the host's reader (weights and styles from each file's own
 // tables), then Review changes and one undo step; when setup cannot happen the button is off and its tip says
 // why. The `⋯` menu shows a file in the Files panel.
 import { useRef } from 'react';
@@ -63,32 +63,34 @@ export function LooseGroupRow({ context, group }: { readonly context: CardContex
             </span>
           </TipAnchor>
         </span>
-        <TipAnchor text={blocked}>
-          <button
-            type="button"
-            className="fonts-setup"
-            disabled={blocked !== undefined}
-            data-action="set-up"
-            onClick={() => context.act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: undefined, files } })}
-          >
-            {translate('fonts.other.setUp')}
-          </button>
-        </TipAnchor>
-        {openFile !== undefined && (
-          <MoreMenu
-            title={translate('fonts.other.more', { name: group.family })}
-            className="fonts-more-menu"
-            width={220}
-            items={files.map((file) => ({
-              label: translate('fonts.other.showInFiles', { file: file.split('/').at(-1) ?? file }),
-              icon: <FolderOpenIcon size={12} />,
-              onSelect: () => openFile(file, undefined),
-            }))}
-          />
-        )}
+        <span className="fonts-loose-actions">
+          <TipAnchor text={blocked}>
+            <button
+              type="button"
+              className="fonts-setup"
+              disabled={blocked !== undefined}
+              data-action="set-up"
+              onClick={() => context.act({ kind: 'add', start: { mode: { kind: 'add' }, cssVariable: undefined, tag: 'add', search: undefined, files } })}
+            >
+              {translate('fonts.other.setUp')}
+            </button>
+          </TipAnchor>
+          {openFile !== undefined && (
+            <MoreMenu
+              title={translate('fonts.other.more', { name: group.family })}
+              className="fonts-more-menu"
+              width={220}
+              items={files.map((file) => ({
+                label: translate('fonts.other.showInFiles', { file: file.split('/').at(-1) ?? file }),
+                icon: <FolderOpenIcon size={12} />,
+                onSelect: () => openFile(file, undefined),
+              }))}
+            />
+          )}
+        </span>
       </div>
       {group.files.length > 1 && (
-        <div className="fonts-loose-faces" data-faces="">
+        <div className="fonts-loose-faces fonts-row-summary" data-faces="">
           {group.files.map((each, index) => {
             const sample = samples[index];
             const face = sample?.kind === 'ready' ? sample.family : undefined;
@@ -101,7 +103,7 @@ export function LooseGroupRow({ context, group }: { readonly context: CardContex
                 data-face-sample={sample?.kind ?? 'loading'}
                 style={{ fontFamily: previewStack(face, 'sans-serif'), fontStyle: each.style }}
               >
-                {word}
+                {index > 0 ? `, ${word}` : word}
               </span>
             );
           })}

@@ -8,7 +8,7 @@ import type { FontProvider } from '../../../../shared/properties/fonts/fontsCont
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
 import Dropdown from '../../../ui/Dropdown';
-import { GlobeIcon } from '../../../ui/Icons';
+import { FolderOpenIcon, GlobeIcon, GoogleIcon } from '../../../ui/Icons';
 import ProviderLogo from '../../../ui/ProviderLogo';
 import { PROVIDER_KEYS } from '../fontsText';
 import { FieldHelp } from './FieldHelp';
@@ -19,10 +19,34 @@ const ASTRO_PROVIDERS: readonly Exclude<FontProvider, 'other'>[] = ['google', 'f
 const SET_UP: ReadonlySet<FontProvider> = new Set(['google', 'fontsource', 'local']);
 const LOGO_PX = 14;
 
+/**
+ * A provider's mark in its row: Google's own mark for Google Fonts, the files' folder for an upload, and the app's
+ * globe for the providers with no licensed mark in the app. Never a letter placeholder.
+ */
+function markOf(provider: FontProvider) {
+  switch (provider) {
+    case 'google':
+      return <GoogleIcon size={LOGO_PX} />;
+    case 'local':
+      return <FolderOpenIcon size={LOGO_PX} />;
+    case 'fontsource':
+    case 'bunny':
+    case 'fontshare':
+    case 'adobe':
+    case 'npm':
+    case 'other':
+      return <GlobeIcon size={LOGO_PX} />;
+    default: {
+      const exhaustive: never = provider;
+      return exhaustive;
+    }
+  }
+}
+
 export function ProviderField({ context, family }: { readonly context: CardContext; readonly family: Family }) {
   const translate = useTranslate();
   const call = family.provider === 'other' ? undefined : `fontProviders.${family.provider}()`;
-  const logoOf = (provider: FontProvider) => <ProviderLogo id={provider} name={translate(PROVIDER_KEYS[provider])} size={LOGO_PX} />;
+  const logoOf = (provider: FontProvider) => <ProviderLogo name={translate(PROVIDER_KEYS[provider])} size={LOGO_PX} logo={markOf(provider)} />;
   const options =
     family.provider === 'other'
       ? [{ value: 'other', label: translate(PROVIDER_KEYS.other) }]
