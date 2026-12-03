@@ -106,16 +106,16 @@
     },
     {
       "file": "studio/test/demo.browser.ts",
-      "rule": "fixed-pause",
-      "count": 7,
+      "rule": "absolute-ms",
+      "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
     },
     {
       "file": "studio/test/demo.browser.ts",
-      "rule": "absolute-ms",
-      "count": 1,
+      "rule": "fixed-pause",
+      "count": 7,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
@@ -186,16 +186,16 @@
     },
     {
       "file": "studio/test/numericStyles.browser.ts",
-      "rule": "fixed-pause",
-      "count": 3,
+      "rule": "absolute-ms",
+      "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
     },
     {
       "file": "studio/test/numericStyles.browser.ts",
-      "rule": "absolute-ms",
-      "count": 1,
+      "rule": "fixed-pause",
+      "count": 3,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
@@ -298,7 +298,7 @@
     },
     {
       "file": "studio/test/variantHtml.browser.ts",
-      "rule": "fixed-pause",
+      "rule": "absolute-ms",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -306,7 +306,7 @@
     },
     {
       "file": "studio/test/variantHtml.browser.ts",
-      "rule": "absolute-ms",
+      "rule": "fixed-pause",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -410,7 +410,7 @@
     },
     {
       "file": "test/electron/handlers/ai/branchNotice.test.ts",
-      "rule": "fixed-pause",
+      "rule": "absolute-ms",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -418,7 +418,7 @@
     },
     {
       "file": "test/electron/handlers/ai/branchNotice.test.ts",
-      "rule": "absolute-ms",
+      "rule": "fixed-pause",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -778,7 +778,7 @@
     },
     {
       "file": "test/electron/project/thumbs.test.js",
-      "rule": "fixed-pause",
+      "rule": "absolute-ms",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -786,7 +786,7 @@
     },
     {
       "file": "test/electron/project/thumbs.test.js",
-      "rule": "absolute-ms",
+      "rule": "fixed-pause",
       "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
@@ -913,6 +913,14 @@
       "expires": "2027-05-31"
     },
     {
+      "file": "test/integration/componentCanvasThemeLayoutFlow.js",
+      "rule": "fixed-pause",
+      "count": 9,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-03",
+      "expires": "2027-06-01"
+    },
+    {
       "file": "test/integration/devLifecycle.js",
       "rule": "fixed-pause",
       "count": 6,
@@ -1010,16 +1018,16 @@
     },
     {
       "file": "test/renderer/ai/sessions.test.js",
-      "rule": "fixed-pause",
-      "count": 3,
+      "rule": "absolute-ms",
+      "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
     },
     {
       "file": "test/renderer/ai/sessions.test.js",
-      "rule": "absolute-ms",
-      "count": 1,
+      "rule": "fixed-pause",
+      "count": 3,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
@@ -2394,16 +2402,16 @@
     },
     {
       "file": "test/scripts/gate/testTimingScan.test.ts",
-      "rule": "fixed-pause",
-      "count": 11,
+      "rule": "absolute-ms",
+      "count": 5,
       "reason": "The scan's own fixtures: strings that must count, never run.",
       "added": "2026-11-19",
       "expires": "2027-05-18"
     },
     {
       "file": "test/scripts/gate/testTimingScan.test.ts",
-      "rule": "absolute-ms",
-      "count": 5,
+      "rule": "fixed-pause",
+      "count": 11,
       "reason": "The scan's own fixtures: strings that must count, never run.",
       "added": "2026-11-19",
       "expires": "2027-05-18"

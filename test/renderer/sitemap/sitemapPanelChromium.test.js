@@ -328,11 +328,32 @@ window.steps = (() => {
       }
       return {};
     },
+    // Waits until the panel has stopped moving and changing: no finite animation running, no popup opening, and the
+    // document's markup the same on every check over a quiet span. A fixed pause after the animations end guessed how
+    // long a late render (a follow-up state, a popup that opens a task later) takes; this waits for it to stop instead.
+    // The span is checks, not a clock alone: until() checks on frames and on a 50 ms timer, so a stalled frame loop
+    // still counts, and a late change starts the span again.
     async settle() {
-      await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-      await new Promise((resolve) => setTimeout(resolve, 320));
+      const quietChecksMin = 4;
+      const quietMsMin = 250;
+      let previous;
+      let quietChecks = 0;
+      let quietSinceMs = performance.now();
+      const steady = await window.until(() => {
+        const moving = document.querySelector('[data-popup-phase="opening"]') !== null ||
+          document.getAnimations().some((animation) => animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity);
+        const markup = document.body.innerHTML;
+        if (moving || markup !== previous) {
+          quietChecks = 0;
+          quietSinceMs = performance.now();
+        } else {
+          quietChecks += 1;
+        }
+        previous = markup;
+        return quietChecks >= quietChecksMin && performance.now() - quietSinceMs >= quietMsMin;
+      });
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      return true;
+      return Boolean(steady);
     },
     measure() {
       const root = document.getElementById('root');

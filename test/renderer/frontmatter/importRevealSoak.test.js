@@ -88,7 +88,7 @@ async function orchestrate() {
 
 async function runInElectron({ window, project, options }) {
   const { createDriver } = require('../../helpers/e2e/soakDriver.js');
-  const { pollUntil } = require('../../helpers/waitFor.js');
+  const { pollUntil, waitForSteady } = require('../../helpers/waitFor.js');
   const { installRecorder } = require('../../helpers/e2e/panelRecorder.js');
   const driver = createDriver(window, project);
   const report = { checked: 0, failures: [], notes: [] };
@@ -120,6 +120,20 @@ async function runInElectron({ window, project, options }) {
     }
     await driver.pointerPress(point, { label });
   };
+  // Waits until the editor's scroll position and band stop moving: the reveal scrolls twice (the second two frames
+  // after the first), so a read before that lands sees the first scroll's position. Only the geometry is compared,
+  // not the fill, which the fade animates on every poll.
+  const steadyEditor = (what) =>
+    waitForSteady({
+      what,
+      read: async () => {
+        const state = await editorState();
+        return state === undefined
+          ? undefined
+          : { path: state.path, scrollTop: state.scrollTop, banded: state.banded, bandTop: state.bandTop, bandBottom: state.bandBottom };
+      },
+      until: (value) => value !== undefined,
+    });
   const row = (spec) => `[...document.querySelectorAll('.fm-row')].find((r) => r.textContent.includes(${JSON.stringify(spec)}))?.querySelector('.fm-row-main')`;
   // What the editor shows now: the banded lines' text, where they sit in the scroller, and the first line in view.
   const editorState = () =>
@@ -174,10 +188,17 @@ async function runInElectron({ window, project, options }) {
       return state && state.banded.length > 0 && /revealShort/.test(state.path) ? state : undefined;
     });
     // Read once the reveal's second scroll (two frames after the first) has landed.
-    await driver.sleep(250);
+    await steadyEditor('the getServices reveal stops scrolling');
     const shortNow = await editorState();
     await shot('1-short-band');
-    await driver.sleep(700);
+    // The fade holds the full fill for its first 40% (codeRevealFlash.ts), so the screenshot waits for every banded
+    // line's own animation to pass halfway rather than guessing how long that takes. A still band (reduced motion)
+    // has no animation, and a band already gone has nothing left to wait for: both hold at once.
+    await until('the getServices band has begun to fade', () =>
+      driver.evaluate(
+        `document.getAnimations().filter((animation) => animation.animationName === 'cm-reveal-flash').every((animation) => (animation.effect?.getComputedTiming().progress ?? 1) >= 0.5)`,
+      ),
+    );
     await shot('1b-short-fading');
     if (short !== undefined && shortNow !== undefined) {
       report.notes.push(`short: ${JSON.stringify(shortNow)}`);
@@ -215,7 +236,7 @@ async function runInElectron({ window, project, options }) {
       const state = await editorState();
       return state && state.banded.length > 0 && /revealLong/.test(state.path) ? state : undefined;
     });
-    await driver.sleep(250);
+    await steadyEditor('the buildCatalog reveal stops scrolling');
     const longNow = await editorState();
     await shot('3-long-band');
     if (long !== undefined && longNow !== undefined) {
@@ -231,7 +252,9 @@ async function runInElectron({ window, project, options }) {
       const state = await editorState();
       return state && /revealBarrel/.test(state.path) ? state : undefined;
     });
-    await driver.sleep(400);
+    // The barrel's file has opened; read it once nothing in the editor moves any more, so a late scroll or band
+    // would be seen by the checks below.
+    await steadyEditor('the barrel file stops changing');
     const barrelState = await editorState();
     await shot('4-barrel-top');
     if (barrel !== undefined && barrelState !== undefined) {
@@ -249,7 +272,17 @@ async function runInElectron({ window, project, options }) {
         return banded.length > 0 ? banded : undefined;
       })()`),
     );
-    await driver.sleep(250);
+    // Screenshot once the code window's reveal has stopped scrolling and its band is the same from poll to poll.
+    await waitForSteady({
+      what: 'the fillerRows reveal stops scrolling',
+      read: () =>
+        driver.evaluate(`(() => {
+          const scroller = document.querySelector('.code-window-body .cm-scroller');
+          const banded = [...document.querySelectorAll('.code-window-body .cm-reveal-flash, .code-window-body .cm-reveal-still')].map((line) => line.textContent);
+          return scroller ? { scrollTop: scroller.scrollTop, banded } : undefined;
+        })()`),
+      until: (value) => value !== undefined && value.banded.length > 0,
+    });
     await shot('5-variable-band');
     if (variable !== undefined) {
       report.notes.push(`variable: ${JSON.stringify(variable)}`);

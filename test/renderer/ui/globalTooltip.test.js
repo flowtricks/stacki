@@ -5,6 +5,8 @@
 // is why no swap from `title` needed a wrapper.
 // Method: mount the real GlobalTooltip in jsdom and dispatch the pointer and focus events the browser sends on the
 // document. getBoundingClientRect is jsdom's zero box, which is enough: placement is fitTooltip's, tested on its own.
+// The rest is driven, not waited for: once GlobalTooltip is mounted the test takes over `setTimeout` (node:test's mock
+// timers) and moves the clock past the product's own TOOLTIP_DELAY_MS, so a loaded runner cannot show the tip late.
 const assert = require('node:assert/strict');
 const { test, afterEach } = require('node:test');
 const fs = require('node:fs');
@@ -70,16 +72,21 @@ async function mount(markup) {
 }
 
 const tips = () => [...dom.window.document.querySelectorAll('[role="tooltip"]')];
-const wait = (ms) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+// Takes over the clock once GlobalTooltip is mounted (mounting keeps real timers), then moves it past the rest.
+const driveClock = (context) => context.mock.timers.enable({ apis: ['setTimeout'] });
+const rest = (context) => act(async () => context.mock.timers.tick(TOOLTIP_DELAY_MS + 50));
+// One task boundary, for the MutationObserver that notices a removed control; no clock is involved.
+const nextTask = () => act(async () => new Promise((resolve) => setImmediate(resolve)));
 const over = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
 const out = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('mouseout', { bubbles: true })));
 
-test('a resting pointer shows the app tip after the delay, and leaving hides it', async () => {
+test('a resting pointer shows the app tip after the delay, and leaving hides it', async (context) => {
   const host = await mount('<button id="b" aria-label="Expand" data-tooltip="Expand"><svg></svg></button>');
+  driveClock(context);
   const button = host.querySelector('#b');
   await over(button);
   assert.equal(tips().length, 0, 'not before the rest');
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   const [tip] = tips();
   assert.ok(tip, 'the tip is shown');
   assert.equal(tip.textContent, 'Expand');
@@ -91,37 +98,40 @@ test('a resting pointer shows the app tip after the delay, and leaving hides it'
   assert.equal(button.hasAttribute('aria-describedby'), false, 'the description is put back');
 });
 
-test('a disabled button and a child of the control show the control’s tip', async () => {
+test('a disabled button and a child of the control show the control’s tip', async (context) => {
   const host = await mount('<button id="b" disabled data-tooltip="Nothing to pull"><span id="inner">Pull</span></button>');
+  driveClock(context);
   await over(host.querySelector('#inner'));
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   assert.equal(tips()[0]?.textContent, 'Nothing to pull');
 });
 
-test('a blank tip shows nothing, and neither does anything it wraps', async () => {
+test('a blank tip shows nothing, and neither does anything it wraps', async (context) => {
   const host = await mount('<span data-tooltip="Row"><span id="anchor" data-tooltip=""><button id="inner" data-tooltip="Inner">x</button></span></span>');
+  driveClock(context);
   assert.equal(tipFor(host.querySelector('#anchor')), undefined, 'the blank itself');
   assert.equal(tipFor(host.querySelector('#inner')), undefined, 'a control the blank wraps');
   await over(host.querySelector('#inner'));
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   assert.equal(tips().length, 0);
 });
 
-test('pressing and Escape hide the tip; leaving before the rest shows nothing', async () => {
+test('pressing and Escape hide the tip; leaving before the rest shows nothing', async (context) => {
   const host = await mount('<button id="b" data-tooltip="Close">x</button>');
+  driveClock(context);
   const button = host.querySelector('#b');
   await over(button);
   await out(button);
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   assert.equal(tips().length, 0, 'left before the rest');
   await over(button);
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   assert.equal(tips().length, 1);
   await act(async () => button.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   assert.equal(tips().length, 0, 'Escape');
   await over(dom.window.document.body);
   await over(button);
-  await wait(TOOLTIP_DELAY_MS + 50);
+  await rest(context);
   await act(async () => button.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })));
   assert.equal(tips().length, 0, 'a press');
 });
@@ -141,7 +151,7 @@ test('keyboard focus shows the tip at once; a control removed from the page take
   }
   assert.equal(tips()[0]?.textContent, 'Settings', 'no wait on keyboard focus');
   await act(async () => button.remove());
-  await wait(0);
+  await nextTask();
   assert.equal(tips().length, 0, 'gone with its control');
 });
 
