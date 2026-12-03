@@ -22,6 +22,7 @@ import { folderOpenChoice } from '#dist/electron/project/folderOpen.js';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { buildStackiLink } from '#dist/shared/ipc/deepLink.js';
 import type { DeepLinkMessage, DeepLinkOffer } from '#dist/shared/ipc/deepLinkChannel.js';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 
 // Main does this at startup; git finds its tools from the person's home as it does there.
 setToolPathHome(os.homedir());
@@ -81,7 +82,9 @@ interface Harness {
 }
 
 function harness(context: { readonly after: (fn: () => void) => void }, stand: { readonly runGit?: DeepLinkSystem['runGit'] } = {}): Harness {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-deep-link-')));
+  // Named the way the service names what it opens (realpathSync.native): on Windows the plain real path keeps the
+  // runner's 8.3 short temp name (RUNNER~1), which the opened project's long path never equals.
+  const root = longTemporaryFolder('stacki-deep-link-');
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const { bare, marker } = bareRepository(root);
   const projectsRoot = path.join(root, 'Documents', 'Stacki');
