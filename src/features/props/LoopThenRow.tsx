@@ -7,7 +7,7 @@ import { assert } from '../../../shared/core/assert';
 import { readLoopTail, type LoopTailStep } from '../../../shared/page/loopTail';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
-import PropTip from './PropTip';
+import PropTip from '../../ui/PropTip';
 import './loopThenRow.css';
 
 type Translate = ReturnType<typeof useTranslate>;
