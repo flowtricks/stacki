@@ -18,7 +18,6 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { readGenerated } from '#dist/electron/project/seo/generatedResult.js';
@@ -28,6 +27,7 @@ import { SeoService } from '#dist/electron/project/seo/seoService.js';
 import { readSiteModel } from '#dist/electron/project/seo/siteModel.js';
 import { routeMatcher } from '#dist/shared/properties/seo/sitemap/sitemapRoutes.js';
 import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml.js';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 import { pollUntil, waitFor } from '../../../helpers/waitFor.js';
 
 const STUDIO_MODULES = path.resolve('studio/node_modules');
@@ -104,7 +104,7 @@ function onCleanup(context: TestContext, run: () => void | Promise<void>): void 
 }
 
 function fixture(context: TestContext, files: Readonly<Record<string, string>>, extra?: string): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-seo-astro-')));
+  const root = longTemporaryFolder('stacki-seo-astro-');
   onCleanup(context, () => fs.rmSync(root, { recursive: true, force: true }));
   for (const [file, text] of Object.entries({ 'package.json': '{ "name": "seo-fixture", "type": "module", "dependencies": { "astro": "^7" } }\n', ...files })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -121,7 +121,7 @@ function build(root: string): void {
 
 // The seams Desktop uses (electron/handlers/seoHandlers.ts), with Studio's Astro as the project's own.
 function realBuild(): SeoBuildSeams & { readonly temporary: string } {
-  const temporary = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-seo-astro-builds-')));
+  const temporary = longTemporaryFolder('stacki-seo-astro-builds-');
   return {
     temporary,
     temporaryRoot: () => temporary,

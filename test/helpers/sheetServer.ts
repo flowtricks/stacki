@@ -8,9 +8,10 @@ import * as fs from 'node:fs';
 import type * as http from 'node:http';
 import * as https from 'node:https';
 import type { AddressInfo } from 'node:net';
-import * as os from 'node:os';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createTestSafeFetch, TEST_SEAMS_VARIABLE } from '#dist/electron/lib/safeFetch/safeFetchTesting.js';
+import { longTemporaryFolder } from './longTemporaryFolder.ts';
 
 process.env[TEST_SEAMS_VARIABLE] = '1';
 
@@ -125,12 +126,30 @@ export function childNetwork(folder: string, port: number): Record<string, strin
       '',
     ].join('\n'),
   );
-  return { NODE_EXTRA_CA_CERTS: ca, NODE_OPTIONS: `--import=${preload}` };
+  return { NODE_EXTRA_CA_CERTS: ca, NODE_OPTIONS: preloadImportFlag(preload) };
+}
+
+/**
+ * The `--import` flag that preloads `file` in a child Node. Why a file URL: `--import` takes an ESM specifier, and on
+ * Windows an absolute path such as `C:\Users\...\hosts.mjs` reads as a URL whose scheme is `c:`, which Node refuses
+ * (ERR_UNSUPPORTED_ESM_URL_SCHEME) before the child runs a line. A file URL is also free of spaces, so NODE_OPTIONS
+ * needs no quoting. `windows` names the path style, for a test of Windows paths on any system.
+ */
+export function preloadImportFlag(file: string, options: { readonly windows: boolean } = { windows: process.platform === 'win32' }): string {
+  const style = options.windows ? path.win32 : path.posix;
+  if (!style.isAbsolute(file)) {
+    throw new Error(`preloadImportFlag: expected an absolute path, got ${file}`);
+  }
+  const url = pathToFileURL(file, { windows: options.windows });
+  if (url.protocol !== 'file:') {
+    throw new Error(`preloadImportFlag: expected a file URL, got ${url.href}`);
+  }
+  return `--import=${url.href}`;
 }
 
 /** A temporary folder, removed when the test ends. */
 export function scratchFolder(context: { after: (run: () => void) => void }, prefix: string): string {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  const folder = longTemporaryFolder(prefix);
   context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   return folder;
 }

@@ -7,15 +7,17 @@
 // Method: a small Astro site under the OS temp directory, its node_modules linked to the Astro Studio installs
 // (studio/node_modules, 7.4.13), driven through the same services Desktop calls, and `astro build` run on it.
 // Without that Astro installed the suite says so and skips. Nothing reaches the network.
+// The site's folder is named by its long real path (longTemporaryFolder.ts): on Windows an 8.3 short temporary path
+// makes Astro attach no stylesheet to any page, which the base-path asset check would read as a base-path bug.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { RedirectsService } from '#dist/electron/project/redirects/redirectsService.js';
 import { SiteSettingsService } from '#dist/electron/project/siteSettings/siteSettingsService.js';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -42,7 +44,7 @@ function build(project: string): void {
 }
 
 function site(context: { readonly after: (fn: () => void) => void }, extra: Readonly<Record<string, string>> = {}): string {
-  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-site-build-')));
+  const parent = longTemporaryFolder('stacki-site-build-');
   context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
   const project = path.join(parent, 'site');
   for (const [file, text] of Object.entries({ ...SITE, ...extra })) {
@@ -64,6 +66,7 @@ test('site address, base path, trailing slash and build format change the built 
   build(project);
   assert.match(built(project, 'about/index.html'), /rel="canonical" href="https:\/\/old\.example\.com\/about\/?"/);
   assert.match(built(project, 'about/index.html'), /<p id="base">\/<\/p>/);
+  assert.match(built(project, 'about/index.html'), /href="\/_astro\/[^"]+\.css"/, 'the stylesheet is linked before any change');
 
   const service = new SiteSettingsService({ port: plainTextPort });
   const state = service.read(project, ALL);
