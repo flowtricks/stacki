@@ -4,6 +4,7 @@ import { boolean, count, list, optional, pathText, record, text } from '../../..
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import type { Result } from '../../../shared/core/result';
 import type { CreatePackageManager } from '../../../shared/properties/packageManager';
+import type { CreateFormatter } from '../../../shared/properties/formatting/formatterRegistry';
 import { cleanError } from '../../lib/cleanError';
 import { parseAstroCopyCheck, parseAstroCopyReply, parseSiteFolderChoice, type AstroCopyRequest } from '../../../shared/ipc/astroCopy';
 import { parseFolderOpenChoice, parseFolderOpenChoices, type FolderOpenChoice } from '../../../shared/ipc/folderOpen';
@@ -20,6 +21,7 @@ export interface AstroProjectOptions {
   readonly git: boolean;
   readonly ai: boolean;
   readonly packageManager: CreatePackageManager;
+  readonly formatter: CreateFormatter;
 }
 
 export function parseRecentProjects(input: unknown): readonly RecentProject[] {
@@ -106,12 +108,17 @@ export function chooseStarterParent() {
   return welcomeRequest(parseParentDialog, () => window.avb.parentDialog(payload));
 }
 
-export function createStarterProject(parentPath: string, name: string, packageManager: CreatePackageManager) {
+export function createStarterProject(
+  parentPath: string,
+  name: string,
+  choices: { readonly packageManager: CreatePackageManager; readonly formatter: CreateFormatter },
+) {
   const payload = parseIpcPayload('project:createStarter', {
     starter: 'lumos',
     parentPath,
     name,
-    packageManager,
+    packageManager: choices.packageManager,
+    formatter: choices.formatter,
   });
   return welcomeRequest(parseStarterResult, () => window.avb.createStarter(payload));
 }
@@ -125,6 +132,7 @@ export function createAstroProject(options: AstroProjectOptions) {
     git: options.git,
     ai: options.ai,
     packageManager: options.packageManager,
+    formatter: options.formatter,
   });
   return welcomeRequest(parseAstroResult, () => window.avb.createAstroProject(payload));
 }

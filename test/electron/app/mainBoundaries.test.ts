@@ -172,7 +172,8 @@ test('the complete channel inventory matches real main and terminal registration
   // Settings > Site's Hosting and Add-ons rows add six (site:readHosting, :planHosting, :applyHosting,
   // :readIntegrations, :planIntegration and :applyIntegration), 418 in all.
   // Formatting a file with the project's own Prettier adds one (code:format; shared/ipc/codeIntel.ts), 419 in all.
-  assert.equal(harness.handlers.size, 419); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The project's formatter adds two (format:info and :addAstroSupport; electron/handlers/formattingHandlers.ts), 421 in all.
+  assert.equal(harness.handlers.size, 421); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

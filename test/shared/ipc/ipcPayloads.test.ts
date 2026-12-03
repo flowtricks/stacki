@@ -595,6 +595,9 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'files:watch': { projectPath: '/site', directories: ['', 'src'] },
   'files:guardClose': { unsaved: true },
   'files:allowClose': { proceed: false },
+  // The project's formatter (shared/ipc/formatting.ts; its replies are in formatting.test.ts).
+  'format:info': { projectPath: '/site' },
+  'format:addAstroSupport': { projectPath: '/site' },
   // The Astro copy of a plain website (shared/ipc/astroCopy.ts; its bad shapes are in astroCopyContract.test.ts).
   'project:checkAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },
   'project:createAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },

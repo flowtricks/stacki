@@ -429,7 +429,13 @@ export type CodeFormatReply =
   | { readonly kind: 'ignored' }
   | { readonly kind: 'unsupported' }
   | { readonly kind: 'syntax'; readonly message: string; readonly line: number | undefined }
-  | { readonly kind: 'failed'; readonly message: string };
+  | { readonly kind: 'failed'; readonly message: string }
+  // The project's own formatter choice (docs/formatting.md): formatting turned off for it, a chosen formatter that is not
+  // installed, a formatter Stacki does not run (dprint, deno fmt), or Prettier without its Astro plugin for an .astro file.
+  | { readonly kind: 'off' }
+  | { readonly kind: 'not-installed'; readonly formatter: string }
+  | { readonly kind: 'other-formatter'; readonly formatter: string }
+  | { readonly kind: 'needs-astro-plugin' };
 
 function documentText(input: unknown): string {
   const value = text(input);
@@ -470,6 +476,14 @@ export function parseCodeFormatReply(input: unknown): CodeFormatReply {
     }
     case 'failed':
       return { kind: 'failed', message: messageText(source['message']) };
+    case 'off':
+      return { kind: 'off' };
+    case 'not-installed':
+      return { kind: 'not-installed', formatter: messageText(source['formatter']) };
+    case 'other-formatter':
+      return { kind: 'other-formatter', formatter: messageText(source['formatter']) };
+    case 'needs-astro-plugin':
+      return { kind: 'needs-astro-plugin' };
     default:
       throw new Error('Code format: unknown reply');
   }
