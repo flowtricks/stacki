@@ -17,6 +17,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { appTheme, appHighlight } from './CodeEditor';
+import { useFieldFormat } from './codeFormat/fieldFormat';
 
 // The data inside an expression, drawn as chips. They are marks, not widgets:
 // the text underneath stays text, so the value is always exactly what is typed
@@ -204,11 +205,14 @@ function EditableExprInput(props: ExprInputProps) {
   latest.current = props;
   const [initial] = useState(() => props);
   const codeView = useRef(exprCodeView(initial, initial.value ?? ''));
+  // Format (Shift+Alt+F) in a code popup: a field of several lines of script formats as an expression with the
+  // project's formatter (docs/formatting.md). A one-line field, markup and a caller's own syntax are left alone.
+  const formatExtension = useFieldFormat(() => (initial.multiline === true && initial.language !== 'html' && initial.syntax === undefined ? 'expression' : undefined));
   useEffect(() => {
     const parent = hostRef.current;
     assert(parent !== null, 'ExprInput: mounted host exists');
     assert(view.current === undefined, 'ExprInput: only one editor owns the host');
-    const editor = exprCreate(parent, initial, { latest, view, touched, codeView });
+    const editor = exprCreate(parent, { ...initial, extensions: [initial.extensions ?? [], formatExtension] }, { latest, view, touched, codeView });
     view.current = editor;
     if (initial.autoFocus) {
       editor.focus();
@@ -217,7 +221,7 @@ function EditableExprInput(props: ExprInputProps) {
       editor.destroy();
       view.current = undefined;
     };
-  }, [initial]);
+  }, [initial, formatExtension]);
   useExprAPI(props.apiRef, { latest, view, touched, codeView });
   // External edits replace the document, so they also invalidate chip ranges.
   useEffect(() => {

@@ -32,6 +32,10 @@ import { FilesTipButton } from './FilesTipButton';
 import { useFileDocument, type FileDocument } from './useFileDocument';
 import './files.css';
 import { FileTypeIcon } from '../../ui/ElementIcons';
+import { FormatButton } from '../../ui/codeFormat/FormatButton';
+import { createCodeFormatController, type CodeFormatController } from '../../ui/codeFormat/editorFormat';
+import { formatBlockerOf, type CodeFormatTarget } from '../../ui/codeFormat/formatCode';
+import { projectFormattingOf } from '../../ui/codeFormat/projectFormatting';
 
 export interface FileEditorViewProps {
   readonly projectPath: string;
@@ -86,7 +90,10 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
     updateFilesView(projectPath, (view) => (view.editor?.path === path ? { ...view, editor: undefined } : view));
   }, [projectPath, path, name, showToast, translate]);
   const document = useFileDocument(projectPath, path, deleted);
-  const save = useSave(props, document);
+  // The header's Format and Format on save reach the editor through this (docs/formatting.md).
+  const formatter = useMemo(() => createCodeFormatController(), []);
+  const formatTarget = useMemo((): CodeFormatTarget => ({ path, fragment: 'file' }), [path]);
+  const save = useSave(props, document, { controller: formatter, target: formatTarget });
   useDirtyReport(projectPath, path, { dirty: document.dirty });
   useSettler(name, document, save);
   const { load, text } = document;
@@ -115,6 +122,7 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
             {translate('workspace.files.editor.changedOnDisk')}
           </button>
         )}
+        {load.kind === 'text' && <FormatButton projectPath={projectPath} target={formatTarget} controller={formatter} />}
         {load.kind === 'text' && <OpenInCanvasButton projectPath={projectPath} path={path} canvasOpener={props.canvasOpener} />}
         {load.kind === 'text' && (
           <button type="button" className="primary files-editor-save" disabled={!document.dirty || document.saving} onClick={() => void save()}>
@@ -131,6 +139,8 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
             name={name}
             draft={text.session.draft}
             codeExtensions={props.codeExtensions}
+            formatTarget={formatTarget}
+            formatController={formatter}
             onEdit={(draft) => document.edit(draft)}
           />
         )}
@@ -172,6 +182,8 @@ function TextEditor(props: {
   readonly name: string;
   readonly draft: string;
   readonly codeExtensions: Extension | undefined;
+  readonly formatTarget: CodeFormatTarget;
+  readonly formatController: CodeFormatController;
   readonly onEdit: (draft: string) => void;
 }) {
   const { projectPath, path, codeExtensions } = props;
@@ -190,6 +202,8 @@ function TextEditor(props: {
         {...(indentation === undefined ? {} : { indentation })}
         stickyHeaders={false}
         extensions={extensions}
+        format={props.formatTarget}
+        formatController={props.formatController}
         value={props.draft}
         onChange={props.onEdit}
         revealLine={reveal?.line}
@@ -311,11 +325,21 @@ function MediaPreview(props: { readonly kind: 'image' | 'video' | 'audio'; reado
 
 type Translate = ReturnType<typeof useTranslate>;
 
-// Save with every answer handled: a conflict asks, a deleted file offers to come back, a failure is a toast.
-function useSave(props: FileEditorViewProps & { readonly name: string }, document: FileDocument): () => Promise<boolean> {
+// Save with every answer handled: a conflict asks, a deleted file offers to come back, a failure is a toast. With Format
+// on save on and a formatter that formats this file, the text is formatted first, as one Undo step; a format that fails
+// has said why in a toast, and the text is saved as typed (docs/formatting.md).
+function useSave(
+  props: FileEditorViewProps & { readonly name: string },
+  document: FileDocument,
+  format: { readonly controller: CodeFormatController; readonly target: CodeFormatTarget },
+): () => Promise<boolean> {
   const translate = useTranslate();
-  const { name, showToast } = props;
+  const { name, showToast, projectPath } = props;
   return useCallback(async () => {
+    const state = projectFormattingOf(projectPath);
+    if (document.dirty && state.kind === 'ready' && state.info.setting.formatOnSave && formatBlockerOf(state, format.target) === undefined) {
+      await format.controller.run();
+    }
     const saved = await document.save();
     switch (saved.outcome) {
       case 'saved':
@@ -347,7 +371,7 @@ function useSave(props: FileEditorViewProps & { readonly name: string }, documen
         return exhaustive;
       }
     }
-  }, [document, name, showToast, translate]);
+  }, [document, name, showToast, translate, projectPath, format]);
 }
 
 async function askConflict(name: string, document: FileDocument, translate: Translate): Promise<void> {

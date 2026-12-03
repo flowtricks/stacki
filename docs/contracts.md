@@ -4071,6 +4071,20 @@ collision, and for `filesystem` the system's error code; never a path or file co
   code); an older commit needs `code:edit` or `component:edit`, and the History panel hides Put it back from other roles.
 - **Access.** The panel follows `code:edit` (`src/lib/roleAccess.ts`). Its shortcut is ⌥F. Studio has no Files panel yet.
 
+## Code formatting
+
+`shared/ipc/formatting.ts` is how an editor formats text with the open project's own formatter (docs/formatting.md).
+`format:text` takes the project, a project-relative `ExplorerPath` the text is formatted as, and the text (at most
+`FORMAT_LIMITS.inputCharsMax`); it answers `{ ok, value: { text } }` or `{ ok: false, error: { code, detail? } }`, never a
+throw, so a save that formats first always goes on. `format:info` answers the setting, what detection found, what runs
+(`resolved`), the code style, the extensions it formats and the formatters installed. Main accepts only the project it has
+open (`explorerRoot`), runs the project's installed package's own bin under the resolved Node with the text on stdin,
+bounded in time, output and concurrent runs, and parses stdout as strict UTF-8 text. The renderer parses both replies
+(`parseFormatTextReply`, `parseFormatInfo`). The per-project choice is the metadata kind `formatting`
+(`.stacki/formatting.json`, `shared/properties/formatting/formattingSetting.ts`). Studio maps the format service
+(`src/ui/codeFormat/formatCode.ts` and its store and words) to modules that answer `unavailable`, and shows Format disabled with a tooltip. `project:createAstro` and
+`project:createStarter` take an optional `formatter` (`CreateFormatter`, default `prettier`).
+
 ## Code intelligence
 
 `shared/ipc/codeIntel.ts` is what a full code editor may ask about its file (suggestions, a
