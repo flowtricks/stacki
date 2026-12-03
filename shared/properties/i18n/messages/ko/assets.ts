@@ -195,6 +195,7 @@ export const messages = {
   'assets.pick.audio': '오디오 파일 선택',
   'assets.pick.file': '파일 선택',
   'assets.pick.image': '이미지 선택',
+  'assets.pick.replacing': '{name} 교체 중',
   'assets.pick.video': '동영상 선택',
   'assets.provider.s3': 'S3 호환',
   'assets.request.failed': '미디어 요청이 실패했습니다.',

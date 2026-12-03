@@ -18,6 +18,11 @@ export const messages = {
   'frontmatter.delete.withUses': { other: 'Hapus beserta {count} penggunaannya' },
   'frontmatter.editCode': 'Edit kode',
   'frontmatter.editInCode': 'Edit di kode',
+  'frontmatter.fold.from': 'Mengimpor {spec}, yang tidak dibaca oleh apa pun lagi di halaman.',
+  'frontmatter.fold.removeImport.body': 'Tidak ada lagi yang membacanya di halaman ini.',
+  'frontmatter.fold.removeImport.confirm': 'Hapus impor',
+  'frontmatter.fold.removeImport.keep': 'Pertahankan impor',
+  'frontmatter.fold.removeImport.title': 'Hapus juga impor {spec}?',
   'frontmatter.goToFile': 'Buka file sumber',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kode',
@@ -68,6 +73,8 @@ export const messages = {
   'frontmatter.sideEffectTip':
     'Berjalan saat halaman dimuat dan tidak mengikat nama apa pun. Menghapusnya menghentikan yang dilakukannya, seperti memuat gaya ini.',
   'frontmatter.styleOrderTip': 'Stylesheet berlaku sesuai urutan impor: jika dua stylesheet mengatur hal yang sama, yang terakhir menang.',
+  'frontmatter.summary.fields': { other: '{count} bidang' },
+  'frontmatter.summary.items': { other: '{count} item' },
   'frontmatter.switch.asset': 'Ganti aset…',
   'frontmatter.switch.component': 'Ganti komponen…',
   'frontmatter.switch.confirm': 'Tetap ganti',

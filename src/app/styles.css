@@ -8763,18 +8763,16 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A menu's quiet section above its rows (MoreMenu `header`): what the thing is, not something to do. Set apart from the
-   rows by its own fill, never a rule; nothing in it is clickable, so it takes no hover. */
+/* A menu's quiet first line above its rows (MoreMenu `header`): what the thing is, not something to do. Muted type on
+   the menu's own surface, never a filled box inside the menu (a card in a card); nothing in it is clickable, so it takes
+   no hover. */
 .more-menu-header {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
   gap: 2px;
-  margin-bottom: 4px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  background: var(--bg-panel-2);
+  padding: 4px 8px 6px;
   color: var(--text-faint);
   font-size: 11px;
   line-height: 16px;

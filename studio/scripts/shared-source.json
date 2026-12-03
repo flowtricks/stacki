@@ -3174,6 +3174,7 @@
     "src/features/props/frontmatter/codeVariable.ts",
     "src/features/props/frontmatter/deleteConsent.tsx",
     "src/features/props/frontmatter/frontmatterManager.css",
+    "src/features/props/frontmatter/importFold.ts",
     "src/features/props/frontmatter/importOperations.ts",
     "src/features/props/frontmatter/managerHost.ts",
     "src/features/props/frontmatter/managerProblems.ts",

@@ -195,6 +195,7 @@ export const messages = {
   'assets.pick.audio': '音声ファイルを選択',
   'assets.pick.file': 'ファイルを選択',
   'assets.pick.image': '画像を選択',
+  'assets.pick.replacing': '{name} を置き換え中',
   'assets.pick.video': '動画を選択',
   'assets.provider.s3': 'S3互換',
   'assets.request.failed': 'メディアのリクエストに失敗しました。',

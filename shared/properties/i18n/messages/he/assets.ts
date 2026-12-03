@@ -186,6 +186,7 @@ export const messages = {
   'assets.pick.audio': 'בחירת קובץ אודיו',
   'assets.pick.file': 'בחירת קובץ',
   'assets.pick.image': 'בחירת תמונה',
+  'assets.pick.replacing': 'החלפת {name}',
   'assets.pick.video': 'בחירת סרטון',
   'assets.provider.s3': 'תואם S3',
   'assets.request.failed': 'בקשת המדיה נכשלה.',

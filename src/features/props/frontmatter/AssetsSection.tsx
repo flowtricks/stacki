@@ -7,7 +7,7 @@ import type { FrontmatterInventory, ManagedImport } from '../../../../shared/eng
 import { bareSpec } from '../../../../shared/engine/frontmatterManager/importGroup';
 import { uniqueBindingName, takenNames } from '../../../../shared/engine/frontmatterManager/bindingNames';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
-import { requestAsset } from '../../../ui/assetPick';
+import { requestAsset, useAssetPickReplacing } from '../../../ui/assetPick';
 import { mediaKindFor } from '../../../ui/AssetThumb';
 import { AssetManagerIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -32,6 +32,8 @@ export default function AssetsSection({
   const acting: Acting = { host, inventory, translate };
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const editable = host.apply !== undefined && inventory.valid;
+  // The row whose asset the Assets panel is choosing a replacement for, marked until the pick ends.
+  const replacing = useAssetPickReplacing();
   const switchAsset = async (entry: ManagedImport, origin: AssetSwitchOrigin): Promise<void> => {
     // The panel opens in the asset's own folder, which the resolved project path names; the spec is the fallback.
     const resolved = host.resolve === undefined ? undefined : await host.resolve(entry.spec);
@@ -39,6 +41,7 @@ export default function AssetsSection({
       mediaKind: mediaKindFor(bareSpec(entry.spec)),
       current: resolved ?? entry.spec,
       origin,
+      replacing: entry.bindings[0]?.local ?? bareSpec(entry.spec).split('/').pop() ?? entry.spec,
       onPick: (picked) => {
         if (!importable(acting, picked)) {
           return;
@@ -96,6 +99,7 @@ export default function AssetsSection({
             key={`${entry.order}:${entry.spec}`}
             leading={<AssetPreview spec={entry.spec} host={host} />}
             name={name}
+            selected={replacing === name}
             detail={bareSpec(entry.spec).split('/').pop()}
             usage={rowUsage(inventory, binding === undefined ? [] : [binding.local], { translate, instances: false })}
             reorder={reorder}

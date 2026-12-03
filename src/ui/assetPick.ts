@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
 import { assert } from '../../shared/core/assert';
 import type { AppMediaKind } from '../../shared/properties/appsRpc';
@@ -33,6 +34,11 @@ export interface AssetRequest {
    * the field has no alt to write; the alt is then dropped.
    */
   readonly onPickWithAlt?: ((pick: AssetAltPick, alt: string) => void) | undefined;
+  /**
+   * What the pick replaces, by name (a Frontmatter asset row's `inline2`): the Assets panel's banner says "Replacing
+   * inline2", and the row that asked is drawn selected while the request is open (useAssetPickReplacing).
+   */
+  readonly replacing?: string | undefined;
 }
 
 /** What an app picked, for `onPickWithAlt`: a hosted file's public URL, or a project file. */
@@ -132,6 +138,26 @@ type AssetListener = (request: AssetRequest | undefined) => void;
 let listener: AssetListener | undefined = undefined;
 let pending: AssetRequest | undefined = undefined;
 
+// Who draws what the open request replaces (the Frontmatter rows): told each time a request opens or ends. A few per
+// window; more is a leak.
+const WATCHERS_MAX = 8;
+const watchers = new Set<() => void>();
+
+/** Calls `watcher` whenever a request opens or ends. Returns an unsubscribe. */
+export function watchAssetPick(watcher: () => void): () => void {
+  watchers.add(watcher);
+  assert(watchers.size <= WATCHERS_MAX, 'assetPick: watcher bound exceeded');
+  return () => {
+    watchers.delete(watcher);
+  };
+}
+
+function tellWatchers(): void {
+  for (const watcher of [...watchers]) {
+    watcher();
+  }
+}
+
 // Called by App to receive requests. Returns an unsubscribe.
 export function onAssetRequest(handler: AssetListener): () => void {
   listener = handler;
@@ -148,6 +174,7 @@ export function onAssetRequest(handler: AssetListener): () => void {
 export function requestAsset(request: AssetRequest): void {
   pending = request;
   listener?.(request);
+  tellWatchers();
 }
 
 export function getPendingAsset(): AssetRequest | undefined {
@@ -157,4 +184,16 @@ export function getPendingAsset(): AssetRequest | undefined {
 export function clearAssetRequest(): void {
   pending = undefined;
   listener?.(undefined);
+  tellWatchers();
+}
+
+/** What the open request replaces, while one is open; undefined otherwise. Redraws as requests open and end. */
+export function useAssetPickReplacing(): string | undefined {
+  const [replacing, setReplacing] = useState<string | undefined>(() => pending?.replacing);
+  useEffect(() => {
+    const read = (): void => setReplacing(pending?.replacing);
+    read();
+    return watchAssetPick(read);
+  }, []);
+  return replacing;
 }

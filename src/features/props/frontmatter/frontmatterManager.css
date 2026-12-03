@@ -22,12 +22,13 @@
 }
 
 /* A row: grip, leading visual, name and file, menu. A fill, a lift on hover and focus. */
+/* At the Navigator's density: 28px, the 24px leading tile and menu button with 2px above and below. */
 .fm-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
-  padding-block: 3px;
+  min-height: 28px;
+  padding-block: 2px;
   padding-inline: 4px 2px;
   border-radius: 6px;
   background: var(--bg-panel-2);
@@ -111,8 +112,8 @@
    row-action one. */
 .fm-row .fm-row-menu {
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -126,25 +127,8 @@
   background: var(--bg-active);
   color: var(--text);
 }
-/* The usage head of a row's menu (ManagedRow `usageHeader`): the count, then each place, its line number and its code
-   on one line, cut with an ellipsis rather than widening the menu without end. */
+/* The usage line heading a row's menu (ManagedRow `usageHeader`): the count alone, cut with an ellipsis. */
 .more-menu-header .fm-usage-count {
-  color: var(--text-dim);
-}
-.more-menu-header .fm-usage-line {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.more-menu-header .fm-usage-number {
-  flex: none;
-}
-.more-menu-header .fm-usage-code {
-  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -181,7 +165,8 @@
   white-space: nowrap;
 }
 
-/* Other files: a small label over each kind of file. */
+/* Other files: a small muted heading over each kind of file, its words in the rows' name column, the same space above
+   every one; a single kind has none (OtherFilesSection.tsx). */
 .fm-group-row {
   display: flex;
   flex-direction: column;
@@ -191,7 +176,7 @@
   display: flex;
   gap: 6px;
   padding-block: 6px 2px;
-  padding-inline: 4px;
+  padding-inline: 52px 4px;
   color: var(--text-faint);
   font-size: 10.5px;
   font-weight: 600;
@@ -223,7 +208,6 @@
   padding-inline: calc(var(--fm-value-inset) - 24px) 8px;
 }
 .fm-variable-value > .object-field,
-.fm-variable-value > .fm-value-switch,
 .fm-variable-value > .fm-value-input,
 .fm-variable-value > .fm-value-null {
   margin-inline-start: 24px;
@@ -234,9 +218,49 @@
 .fm-value-input {
   inline-size: 100%;
 }
-.fm-value-switch {
+/* A simple variable's value is on its name's row, at the row's end before its menu: a text or number box at most half
+   the row, a switch hugging its size. */
+.fm-row-value {
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 52%;
+  min-width: 64px;
+}
+.fm-row-value:has(.fm-row-switch) {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.fm-row-value .fm-value-input {
+  block-size: 24px;
+  padding-block: 0;
+}
+.fm-row-value .fm-value-null {
+  font-size: 11px;
+}
+/* A closed list's or object's summary ("5 items"), muted at the row's end. */
+.fm-row-summary {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* A disclosure's chevron sits in the grip's column, always shown, where the section headers keep theirs. */
+.fm-row-grip.is-chevron {
+  justify-content: center;
+  opacity: 1;
+  cursor: pointer;
+}
+/* The row a panel's pick is replacing: the Navigator's selected row fill, never a border. */
+.fm-row.is-selected,
+.fm-row.is-selected:hover {
+  background: var(--accent-soft);
+}
+/* A switch variable's value is on its name's row, at the row's end before its menu. */
+.fm-row-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
 }
 /* A variable written as code is one item: the expression follows the name on the same row, highlighted, cut short
    with an ellipsis where the row ends (its tooltip has the whole of it), and the row's three dots stay shown. */
@@ -275,9 +299,35 @@
 .fm-manager .list-field-add {
   border-radius: 6px;
 }
+/* At the Navigator's density, and every item's words start in the variable name's column: the grip sits in the space
+   before it, as a row's grip does. */
+.fm-manager .list-field-row {
+  height: 28px;
+  padding-inline-start: 8px;
+}
+.fm-manager .list-field-text {
+  padding-inline: 0 4px;
+  line-height: 28px;
+}
 /* Add item's plus sits where a row's grip does, so its label starts in the items' column. */
 .fm-manager .list-field-add {
+  height: 28px;
   padding-inline: 6px 10px;
+}
+/* An object's fields are the Props panel's own: each key a label above its full-width control. */
+.fm-manager .object-field {
+  gap: 10px;
+}
+.fm-manager .object-field-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.fm-manager .object-field-key {
+  width: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
 }
 .fm-manager .list-field-row:focus-within {
   background: var(--bg-hover);
@@ -424,4 +474,48 @@
 .fm-variable-revealed {
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* The panel's title row: the title, and Edit code as its compact action at the end (SourcePanels.tsx). A secondary
+   control in the field fill, so it is found where panel actions are without outweighing the sections under it. */
+.fm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 12px;
+  flex-shrink: 0;
+}
+.fm-title-row > .props-title-tip,
+.fm-title-row .props-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fm-title-row button.fm-edit-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+.fm-title-row button.fm-edit-code:hover {
+  background: var(--bg-active);
+}
+
+/* Section headers on the rows' grid: the chevron in the column the rows keep for their grip, the section's icon in a
+   24px box centred where the rows' icons are centred, and its title where their names start. */
+.fm-manager .panel-block-toggle {
+  /* 12px plus the button's own 1px edge: the chevron's centre on the grip column's. */
+  padding-inline-start: 12px;
+}
+.fm-manager .panel-block-icon {
+  inline-size: 24px;
+  justify-content: center;
+  margin-inline-start: 1px;
 }

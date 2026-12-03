@@ -9,6 +9,7 @@ import AssetsSection from './AssetsSection';
 import ComponentsSection from './ComponentsSection';
 import OtherFilesSection from './OtherFilesSection';
 import VariablesSection from './VariablesSection';
+import { foldedImports, isFolded } from './importFold';
 import type { FrontmatterManagerHost } from './managerHost';
 import './frontmatterManager.css';
 
@@ -20,13 +21,15 @@ export default function FrontmatterManager({ host, projectPath }: { readonly hos
   }
   const assets = inventory.imports.filter((entry) => sectionOf(entry.group) === 'assets');
   const components = inventory.imports.filter((entry) => sectionOf(entry.group) === 'components');
-  const files = inventory.imports.filter((entry) => sectionOf(entry.group) === 'files');
+  // A file import only one variable reads is shown with that variable, not as a row of its own (importFold.ts).
+  const folded = foldedImports(inventory);
+  const files = inventory.imports.filter((entry) => sectionOf(entry.group) === 'files' && !isFolded(folded, entry));
   return (
     <div className="fm-manager">
       <AssetsSection host={host} inventory={inventory} rows={assets} />
       <ComponentsSection host={host} inventory={inventory} rows={components} />
       <OtherFilesSection host={host} inventory={inventory} rows={files} />
-      <VariablesSection host={host} inventory={inventory} projectPath={projectPath} filePath={host.pagePath} />
+      <VariablesSection host={host} inventory={inventory} folded={folded} projectPath={projectPath} filePath={host.pagePath} />
     </div>
   );
 }
