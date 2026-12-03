@@ -1,9 +1,11 @@
-// What the weights strip of an online font shows, as plain data: the weights the font comes in (never the ones it
-// lacks), which of them the site loads, whether italic can be turned on, and the list a press on a weight writes
-// back. Pure and bounded, so the strip and its tests share one rule. An uploaded font is its files instead
-// (WeightsControl.tsx); a variable range is shown, never rewritten here.
+// What a font card's Weights and Styles fields list, as plain data (WeightsControl.tsx). An online font: the weights
+// the font comes in (never the ones it lacks), which of them the site loads, whether italic can be turned on, and the
+// list a toggle writes back. An uploaded font is its files: the weights and styles they hold, and the files a new
+// choice leaves out. Pure and bounded, so the fields and their tests share one rule; a variable range is shown,
+// never rewritten here.
 import { assert } from '../../../shared/core/assert';
 import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
+import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { NAMED_WEIGHTS } from './fontWords';
 
 /** Weights one strip can show: a provider lists at most this many (fontCatalog.ts bounds its list the same way). */
@@ -127,9 +129,42 @@ export function loadedSpan(strip: WeightsStrip): WeightRange | undefined {
   return span;
 }
 
-/** How many of the shown weights the site loads, ranges included. */
-export function loadedCount(strip: WeightsStrip): number {
-  const count = strip.offered.filter((weight) => isLoaded(strip, weight)).length;
-  assert(count <= strip.offered.length, 'loadedCount: never more than shown');
-  return count;
+/** One face of an uploaded font, as the fields read it. */
+export interface FaceChoice {
+  readonly file: string;
+  /** As written: `"700"`, or a range `"100 900"`. */
+  readonly weight: string;
+  readonly style: FaceStyle;
+}
+
+export type FaceStyle = 'normal' | 'italic';
+
+/** The faces' weights, once each, lightest first (a range sorts by its lightest end). */
+export function faceWeights(faces: readonly FaceChoice[]): readonly string[] {
+  assert(faces.length <= FONT_LIMITS.facesMax, 'faceWeights: an upload holds a bounded number of faces');
+  const weights = [...new Set(faces.map((face) => face.weight))].sort((first, second) => Number(first.split(' ')[0]) - Number(second.split(' ')[0]));
+  assert(weights.length <= faces.length, 'faceWeights: never more weights than faces');
+  return weights;
+}
+
+/** The faces' styles, normal before italic. */
+export function faceStyles(faces: readonly FaceChoice[]): readonly FaceStyle[] {
+  assert(faces.length <= FONT_LIMITS.facesMax, 'faceStyles: an upload holds a bounded number of faces');
+  const styles = (['normal', 'italic'] as const).filter((style) => faces.some((face) => face.style === style));
+  assert(styles.length <= faces.length, 'faceStyles: never more styles than faces');
+  return styles;
+}
+
+/** The files a choice of weights and styles leaves out: every face whose weight or style is no longer chosen. */
+export function droppedFiles(faces: readonly FaceChoice[], weights: readonly string[], styles: readonly FaceStyle[]): readonly string[] {
+  const dropped = faces.filter((face) => !weights.includes(face.weight) || !styles.includes(face.style)).map((face) => face.file);
+  assert(dropped.length < faces.length, 'droppedFiles: a font keeps at least one file');
+  assert(new Set(dropped).size === dropped.length, 'droppedFiles: each file is left out once');
+  return dropped;
+}
+
+/** Whether taking `value` out of `chosen` would leave nothing: a font keeps at least one weight and one style. */
+export function isLastChoice<T>(chosen: readonly T[], value: T): boolean {
+  assert(chosen.length > 0, 'isLastChoice: a field always holds a choice');
+  return chosen.length === 1 && Object.is(chosen[0], value);
 }

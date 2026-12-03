@@ -112,13 +112,11 @@ export function OnlineFields({
   draft,
   update,
   catalog,
-  sampleText,
 }: {
   readonly host: FontsHost;
   readonly draft: AddDraft;
   readonly update: Update;
   readonly catalog: CatalogAccess;
-  readonly sampleText: string;
 }) {
   const translate = useTranslate();
   const { formatDate } = useFormat();
@@ -213,9 +211,6 @@ export function OnlineFields({
         <div className="fonts-online-preview" data-online-preview={previewName === undefined ? 'loading' : 'ready'}>
           <span className="fonts-online-name" style={{ fontFamily: stack }}>
             {picked.family}
-          </span>
-          <span className="fonts-sample-text" style={{ fontFamily: stack }}>
-            {sampleText.length === 0 ? translate('fonts.card.samplePlaceholder') : sampleText}
           </span>
         </div>
       )}

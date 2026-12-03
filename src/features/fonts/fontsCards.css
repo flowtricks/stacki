@@ -47,19 +47,6 @@
   gap: 8px;
   min-width: 0;
 }
-.fonts-sample-input {
-  width: 100%;
-  min-width: 0;
-}
-.fonts-sample-text {
-  overflow-wrap: anywhere;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 20px;
-  line-height: 1.3;
-}
 .fonts-weights {
   display: flex;
   flex-wrap: wrap;

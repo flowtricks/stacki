@@ -1,0 +1,17 @@
+/* The multi-value dropdown (DropdownMulti.tsx) wears Dropdown's trigger, menu and rows (dropdown.css); only what is
+   its own is here. A row that cannot change now (the last weight a font keeps) keeps its check and its colour, and
+   says why in its tip; it only stops looking pressable. The action row after the choices ("Add files") is quieter. */
+.dd-option.locked {
+  cursor: default;
+}
+.dd-option.dd-multi-action:not(.highlight) {
+  color: var(--text-dim);
+}
+/* A row's code tag (`liga`) after its name: small, highlighted as code, and white on the highlighted row. */
+.dd-option .dd-multi-code {
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.dd-option.highlight .dd-multi-code .code-token {
+  color: inherit !important;
+}

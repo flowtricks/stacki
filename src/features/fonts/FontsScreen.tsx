@@ -4,7 +4,7 @@
 // font, each drawn in the font itself, then fonts loaded some other way with "Move to Astro fonts". Technical
 // details (variables, roles, files) live inside an opened card. Every change is previewed as Review changes and
 // is one undo; only that last step's button is the blue primary.
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { FontsState } from '../../../shared/properties/fonts/fontsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { FontsHost } from '../../lib/fontsHost';
@@ -19,7 +19,7 @@ import { ChangeDialog } from './ChangeDialog';
 import { ADD_NEW, type FontAction } from './fontActions';
 import { FontCard, type CardContext } from './FontCard';
 import { FontProblems } from './FontProblems';
-import { hasOnlineConsent, loadOpenFont, loadSampleSize, loadSampleText, saveOpenFont, saveSampleSize, saveSampleText } from './fontsMemory';
+import { hasOnlineConsent, loadOpenFont, saveOpenFont } from './fontsMemory';
 import { OtherSetups } from './OtherSetups';
 import { RecoveryBar } from './RecoveryBar';
 import { blockText, lookOnlyText } from './fontsText';
@@ -60,22 +60,6 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
   const screen = useFontsScreen(host);
   const catalog = useCatalog(host);
   const [action, setAction] = useState<FontAction | undefined>(undefined);
-  const [sampleText, setSample] = useState(() => loadSampleText(host.project) ?? '');
-  const setSampleText = useCallback(
-    (text: string): void => {
-      setSample(text);
-      saveSampleText(host.project, text);
-    },
-    [host.project],
-  );
-  const [sampleSize, setSize] = useState(() => loadSampleSize(host.project));
-  const setSampleSize = useCallback(
-    (size: number): void => {
-      setSize(size);
-      saveSampleSize(host.project, size);
-    },
-    [host.project],
-  );
   // One card open at a time, remembered per project: opening one closes the other.
   const [openFont, setOpen] = useState(() => loadOpenFont(host.project));
   const toggleFont = (cssVariable: string): void => {
@@ -110,10 +94,6 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
     canChange,
     online: hasOnlineConsent(),
     catalog: catalog.load.kind === 'ready' ? catalog.load.catalog.families : undefined,
-    sampleText,
-    setSampleText,
-    sampleSize,
-    setSampleSize,
     act: setAction,
     notify,
   };
@@ -166,7 +146,6 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
           state={state}
           start={action.start}
           catalog={catalog}
-          sampleText={sampleText}
           onClose={closeOnly(action)}
           onAdded={(family) => notify(translate(action.start.mode.kind === 'add' ? 'fonts.added' : 'fonts.changed', { family }))}
           run={screen.run}

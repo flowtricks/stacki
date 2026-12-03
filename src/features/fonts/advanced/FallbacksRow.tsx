@@ -1,10 +1,10 @@
 // Fallbacks: the ordered list of fonts the browser uses while this one loads or when it is missing. Each is a row
 // drawn in its own font that is dragged to a new place (the shared insertion line shows where it lands; from the
-// keyboard its grip lifts it and the arrow keys move it, ReorderGrip.tsx) or taken out. One searchable picker adds a generic family or a font nearly every computer has, and
-// its last row takes any other font name. A line drawn in the fallbacks alone shows what readers see before the
-// font arrives. The list is a draft until "Review changes". An empty list is Astro's "no fallbacks"; not
+// keyboard its grip lifts it and the arrow keys move it, ReorderGrip.tsx) or taken out. One searchable picker adds a
+// generic family or a font nearly every computer has, and its last row takes any other font name. The list is a
+// draft until "Review changes". An empty list is Astro's "no fallbacks"; not
 // writing the key keeps Astro's default (`sans-serif`).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import Dropdown from '../../../ui/Dropdown';
 import { CloseIcon } from '../../../ui/Icons';
@@ -19,7 +19,7 @@ import { statusOf, valueOr, type RowProps } from './rowProps';
 const ASTRO_DEFAULT: readonly string[] = ['sans-serif'];
 const PICK = '';
 
-export function FallbacksRow({ setting, editable, version, send, sampleText }: RowProps<readonly string[]> & { readonly sampleText: string }) {
+export function FallbacksRow({ setting, editable, version, send, end }: RowProps<readonly string[]> & { readonly end: ReactNode }) {
   const translate = useTranslate();
   const written = valueOr(setting, ASTRO_DEFAULT);
   const [draft, setDraft] = useState<{ readonly from: readonly string[]; readonly values: readonly string[] } | undefined>(undefined);
@@ -36,7 +36,7 @@ export function FallbacksRow({ setting, editable, version, send, sampleText }: R
     }
   };
   return (
-    <SettingRow name="fallbacks" status={statusOf(setting)} version={version} layout="stacked">
+    <SettingRow name="fallbacks" status={statusOf(setting)} version={version} layout="field" end={end}>
       <div className="fonts-fallbacks" role="list" aria-label={translate('fonts.advanced.fallbacks')}>
         {values.length === 0 && <span className="fonts-quiet">{translate('fonts.advanced.noFallbacks')}</span>}
         {values.map((value, index) => (
@@ -59,14 +59,6 @@ export function FallbacksRow({ setting, editable, version, send, sampleText }: R
             )}
           </div>
         ))}
-      </div>
-      <div
-        className="fonts-fallback-preview"
-        aria-label={translate('fonts.advanced.fallbackPreview')}
-        data-fallback-preview=""
-        style={{ fontFamily: fallbackStack(values) }}
-      >
-        {sampleText.length > 0 ? sampleText : translate('fonts.card.samplePlaceholder')}
       </div>
       {editable && (
         <div className="fonts-setting-add">

@@ -7,9 +7,8 @@
   max-height: 220px;
   overflow: auto;
   scrollbar-gutter: stable;
-  padding: 4px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.18);
+  /* No fill of its own: the list continues the card's one surface; a row lights only under the pointer. */
+  margin-inline: -6px;
 }
 .fonts-usage-tip {
   display: block;
@@ -71,23 +70,14 @@ button.fonts-usage-row:focus-visible {
   text-align: end;
   white-space: nowrap;
 }
-.fonts-usage-more {
-  align-self: flex-start;
-  min-height: 26px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 10.5px;
-  font-weight: 400;
-  text-align: start;
-}
-.fonts-usage-more:hover {
-  background: var(--bg-hover);
+/* The mark after the last drawn row that brings the next batch (growingSlice.ts): it takes no room. */
+.fonts-usage-sentinel {
+  flex: 0 0 auto;
+  height: 1px;
+  margin-top: -1px;
 }
 @media (pointer: coarse), (max-width: 760px) {
-  .fonts-usage-row,
-  .fonts-usage-more {
+  .fonts-usage-row {
     min-height: 44px;
   }
 }

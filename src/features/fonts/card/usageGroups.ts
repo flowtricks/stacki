@@ -7,8 +7,12 @@ import { assert } from '../../../../shared/core/assert';
 import { FONT_LIMITS } from '../../../../shared/properties/fonts/fontLimits';
 import { FONT_USE_KINDS, type FontUse, type FontUseKind } from '../../../../shared/properties/fonts/fontsContract';
 
-/** Files listed before "Show more", and how many more each press shows. */
-export const USAGE_FILES_PAGE = 8;
+/**
+ * How "Used in N places" grows as it is scrolled (growingSlice.ts): files drawn first and appended per step. There is
+ * no display cap on the person's uses (AGENTS.md rule 11): the bound is the one the reply parser already enforces on
+ * the uses it accepts (FONT_LIMITS.usesMax), so every file the host described can be reached by scrolling.
+ */
+export const USAGE_SLICE = { batch: 12, rowsMax: FONT_LIMITS.usesMax } as const satisfies { readonly batch: number; readonly rowsMax: number };
 
 /** Folders read from a path's end for a hint; deeper paths are told apart by the tooltip's full path. */
 const HINT_DEPTH_MAX = 32;

@@ -1,6 +1,6 @@
-// Goal: the weights strip of an opened font card shows only the weights a font comes in, says which the site
+// Goal: the Weights and Styles fields of an opened font card list only the weights a font comes in, say which the site
 // loads, keeps the last weight, treats a variable range as read-only, and hides italic when the provider has
-// none. Method: bundle the pure model (src/features/fonts/weightsModel.ts) with esbuild and call it over
+// none; an uploaded font's fields come from its files and a new choice leaves out the right ones. Method: bundle the pure model (src/features/fonts/weightsModel.ts) with esbuild and call it over
 // hand-made entries and catalog rows, valid ones and each shape that must be refused or left alone.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,7 +33,6 @@ test('a known catalog shows only the weights the font comes in, loaded ones mark
   assert.equal(shown.editable, true);
   assert.equal(model.isLoaded(shown, 700), true);
   assert.equal(model.isLoaded(shown, 300), false);
-  assert.equal(model.loadedCount(shown), 2);
   assert.deepEqual(model.loadedSpan(shown), { low: 400, high: 700 });
 });
 
@@ -88,11 +87,27 @@ test('the negative space: nothing written, unreadable weights, out-of-range valu
   assert.deepEqual(empty.loaded, []);
   assert.equal(empty.editable, false);
   assert.equal(model.loadedSpan(empty), undefined);
-  assert.equal(model.loadedCount(empty), 0);
   const odd = strip(['bold', '0', '1200', '700 300', '400 500 600', '']);
   assert.deepEqual(odd.loaded, []);
   assert.deepEqual(odd.ranges, []);
   assert.deepEqual(strip([], { catalog: { weights: [0, 400, 5000, 1.5], styles: ['normal'] } }).offered, [400]);
   assert.throws(() => strip(Array.from({ length: 19 }, () => '400')), /bounded number of weights/);
   assert.throws(() => model.toggledWeights(strip(['400', '700']), 0), /a weight is between 1 and 1000/);
+});
+
+test('an uploaded font is its files: its weights and styles, and the files a new choice leaves out', () => {
+  const faces = [
+    { file: 'a/Clash-Bold.woff2', weight: '700', style: 'normal' },
+    { file: 'a/Clash-Regular.woff2', weight: '400', style: 'normal' },
+    { file: 'a/Clash-Italic.woff2', weight: '400', style: 'italic' },
+  ];
+  assert.deepEqual(model.faceWeights(faces), ['400', '700'], 'each weight once, lightest first');
+  assert.deepEqual(model.faceStyles(faces), ['normal', 'italic']);
+  assert.deepEqual(model.droppedFiles(faces, ['400'], ['normal', 'italic']), ['a/Clash-Bold.woff2'], 'taking Bold out takes its file out');
+  assert.deepEqual(model.droppedFiles(faces, ['400', '700'], ['normal']), ['a/Clash-Italic.woff2'], 'taking Italic out takes its file out');
+  assert.deepEqual(model.droppedFiles(faces, ['400', '700'], ['normal', 'italic']), [], 'an unchanged choice leaves every file');
+  assert.throws(() => model.droppedFiles(faces, [], ['normal']), /Assertion failed: droppedFiles: a font keeps at least one file/);
+  assert.equal(model.isLastChoice(['400'], '400'), true, 'the last weight stays');
+  assert.equal(model.isLastChoice(['400', '700'], '400'), false);
+  assert.throws(() => model.isLastChoice([], '400'), /Assertion failed: isLastChoice: a field always holds a choice/);
 });
