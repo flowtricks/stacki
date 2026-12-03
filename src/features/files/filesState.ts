@@ -27,6 +27,16 @@ export interface FilesClipboard {
   readonly paths: readonly ExplorerPath[];
 }
 
+/**
+ * Lines the editor centres and bands once (src/ui/codeRevealFlash.ts), 1-based and inclusive: an import's declaration
+ * opened from the Frontmatter panel. Each ask has a new serial, so asking again for the file already open reveals again.
+ */
+export interface FileEditorReveal {
+  readonly line: number;
+  readonly lineLast: number | undefined;
+  readonly serial: number;
+}
+
 export interface FilesView {
   readonly listings: ReadonlyMap<ExplorerPath, ExplorerListing>;
   /** Folders whose last read failed or went unanswered; a listing already held stays on screen. */
@@ -35,8 +45,9 @@ export interface FilesView {
   readonly selected: ReadonlySet<ExplorerPath>;
   readonly focused: ExplorerPath | undefined;
   readonly anchor: ExplorerPath | undefined;
-  /** The file the editor shows, and whether its text differs from the disk. */
-  readonly editor: { readonly path: ExplorerPath; readonly dirty: boolean; readonly opening: number } | undefined;
+  /** The file the editor shows, whether its text differs from the disk, and the lines it was last asked to reveal. */
+  readonly editor:
+    { readonly path: ExplorerPath; readonly dirty: boolean; readonly opening: number; readonly reveal?: FileEditorReveal | undefined } | undefined;
   readonly clipboard: FilesClipboard | undefined;
   /** Git's last answer, as text to tell a new one from the same one again, and the marks it makes. */
   readonly git: FilesGit;

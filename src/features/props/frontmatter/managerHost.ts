@@ -5,6 +5,7 @@
 import type { FileCode } from '../../../../shared/engine/variableRename';
 import type { ManagerOperation } from '../../../../shared/engine/frontmatterManager/managerEdit';
 import type { ManagerProblem } from '../../../../shared/engine/frontmatterManager/managerTypes';
+import type { CodeReveal } from '../../../lib/codeReveal';
 import type { ScanComponent } from '../../../../shared/properties/projectScan';
 
 export interface FrontmatterManagerHost {
@@ -23,11 +24,12 @@ export interface FrontmatterManagerHost {
   readonly findFiles: ((query: string) => Promise<readonly string[]>) | undefined;
   /** The absolute path the thumbnail loader reads for a project file; undefined draws the file's icon. */
   readonly thumbnailPath: ((path: string) => string | undefined) | undefined;
-  readonly openFile: ((path: string) => void) | undefined;
+  /** Opens a project file; with `at`, centred on those lines and banded briefly (src/ui/codeRevealFlash.ts). */
+  readonly openFile: ((path: string, at?: CodeReveal) => void) | undefined;
   readonly openPackages: ((name: string) => void) | undefined;
   /** Opens a page of documentation in the browser. */
   readonly openExternal: ((url: string) => void) | undefined;
   readonly selectNode: ((nodeId: string) => void) | undefined;
-  /** Opens the frontmatter in the floating code editor. */
-  readonly openCode: (() => void) | undefined;
+  /** Opens the frontmatter in the floating code editor; with `at`, on those lines of the page's source, banded. */
+  readonly openCode: ((at?: CodeReveal) => void) | undefined;
 }
