@@ -6,21 +6,24 @@
 // A file that is the one open on the canvas is not edited here: the page editor already writes it (single writer),
 // so the host passes that editor in (`liveEditor`) and it is shown in this frame instead.
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Extension } from '@codemirror/state';
 import { FILE_EXPLORER_LIMITS, baseName, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import CodeEditor from '../../ui/CodeEditor';
 import { choiceDialog, confirmDialog } from '../../ui/ConfirmDialog';
 import { EmptyState } from '../../ui/EmptyState';
-import { CloseIcon, WarningTriangleIcon } from '../../ui/Icons';
+import { CanvasIcon, CloseIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { sourceCandidates } from '../../ui/AssetThumb';
+import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 import { codeIndentStyleFor } from '../../ui/codeIndentStyle';
 import { explorerErrorText } from './filesActions';
 import { allowClose, guardClose, onCloseRequested } from './filesBridge';
 import { FileChangePanelPortal } from './FileChangePanel';
 import { useFileChanges } from './useFileChanges';
-import { closeEditor, noteEditorDirty, registerEditorSettler, settleOpenEditor, type Settled } from './fileEditorControl';
-import type { FilesToastKind } from './filesHost';
+import { closeEditor, noteEditorDirty, openInCanvas, registerEditorSaver, registerEditorSettler, settleOpenEditor, type Settled } from './fileEditorControl';
+import type { CanvasOpener, FilesToastKind } from './filesHost';
 import { gitMarksOf, updateFilesView, useFilesView } from './filesState';
 import { editorLanguageFor } from './fileLanguage';
 import { GitStatusBadge, gitTone } from '../../ui/GitStatus';
@@ -40,6 +43,8 @@ export interface FileEditorViewProps {
   readonly codeExtensions?: Extension | undefined;
   /** The page editor, when this file is the one open on the canvas. */
   readonly liveEditor: ReactNode;
+  /** Opens an `.astro` file on the canvas (filesHost.ts); absent where there is no canvas, and the button is left out. */
+  readonly canvasOpener?: CanvasOpener | undefined;
 }
 
 export default function FileEditorView(props: FileEditorViewProps) {
@@ -65,7 +70,7 @@ function LiveFrame(props: FileEditorViewProps & { readonly name: string }) {
         status={translate('workspace.files.editor.canvas')}
         onClose={() => void closeEditor(props.projectPath)}
       >
-        {undefined}
+        <OpenInCanvasButton projectPath={props.projectPath} path={props.path} canvasOpener={props.canvasOpener} />
       </EditorHead>
       <div className="files-editor-body files-editor-live">{props.liveEditor}</div>
     </div>
@@ -110,6 +115,7 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
             {translate('workspace.files.editor.changedOnDisk')}
           </button>
         )}
+        {load.kind === 'text' && <OpenInCanvasButton projectPath={projectPath} path={path} canvasOpener={props.canvasOpener} />}
         {load.kind === 'text' && (
           <button type="button" className="primary files-editor-save" disabled={!document.dirty || document.saving} onClick={() => void save()}>
             {translate('workspace.files.editor.save')}
@@ -230,6 +236,59 @@ function EditorHead(props: {
       </span>
     </div>
   );
+}
+
+// Open in canvas, beside Save and quieter than it: the plain (secondary) button, so Save stays the one blue action. Shown
+// only for a file the canvas has a place for; the open saves the file's unsaved text first (fileEditorControl.ts). In a
+// narrow header the label gives way to the icon (files.css), and the app's tooltip names it then, never a native title.
+function OpenInCanvasButton(props: { readonly projectPath: string; readonly path: ExplorerPath; readonly canvasOpener: CanvasOpener | undefined }) {
+  const translate = useTranslate();
+  const placement = useDelayedPlacement(placeTip);
+  const open = props.canvasOpener?.(props.path);
+  if (open === undefined) {
+    return undefined;
+  }
+  const label = translate('componentCanvas.menu.open');
+  const shown = placement.value;
+  // The tooltip only stands in for a hidden label: a label on screen already says it.
+  const showTip = (button: HTMLElement): void => {
+    const words = button.querySelector('.files-editor-canvas-label');
+    if (words instanceof HTMLElement && words.offsetWidth === 0) {
+      placement.show(button);
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className="files-editor-canvas"
+        aria-label={label}
+        onMouseEnter={(event) => showTip(event.currentTarget)}
+        onMouseLeave={placement.hide}
+        onFocus={(event) => showTip(event.currentTarget)}
+        onBlur={placement.hide}
+        onClick={() => {
+          placement.hide();
+          void openInCanvas(props.projectPath, props.path, open);
+        }}
+      >
+        <CanvasIcon size={12} />
+        <span className="files-editor-canvas-label">{label}</span>
+      </button>
+      {shown === undefined
+        ? undefined
+        : createPortal(
+            <FittedTooltip role="tooltip" hidden anchor={shown.anchor}>
+              {label}
+            </FittedTooltip>,
+            shown.host,
+          )}
+    </>
+  );
+}
+
+function placeTip(element: HTMLElement): { readonly anchor: TooltipAnchor; readonly host: HTMLElement } {
+  return { anchor: tooltipAnchor(element.getBoundingClientRect()), host: tooltipHost(element) };
 }
 
 function MediaPreview(props: { readonly kind: 'image' | 'video' | 'audio'; readonly source: string; readonly name: string }) {
@@ -353,6 +412,15 @@ function useSettler(name: string, document: FileDocument, save: () => Promise<bo
         return 'cancel';
       }),
     [translate],
+  );
+  // Open in canvas saves through here: true once the disk holds the text, whether or not there was anything to write.
+  useEffect(
+    () =>
+      registerEditorSaver(async (): Promise<boolean> => {
+        const { document: current, save: saveNow } = latest.current;
+        return current.dirty ? saveNow() : true;
+      }),
+    [],
   );
   useEffect(
     () =>

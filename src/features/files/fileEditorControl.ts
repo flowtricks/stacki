@@ -28,6 +28,42 @@ export async function settleOpenEditor(): Promise<Settled> {
   return settler === undefined ? 'proceed' : settler();
 }
 
+/**
+ * The editor's save while it is mounted: answers whether its text now matches the disk (nothing to save counts). Opening
+ * a file on the canvas saves through it, as the Components panel writes pending edits before its canvas opens.
+ */
+type Saver = () => Promise<boolean>;
+let saver: Saver | undefined;
+
+/** The editor's saver while it is mounted; returns the unregister. */
+export function registerEditorSaver(next: Saver): () => void {
+  saver = next;
+  return () => {
+    if (saver === next) {
+      saver = undefined;
+    }
+  };
+}
+
+/**
+ * Opens `path` on the canvas through `open` once the editor's unsaved text for that file is saved, so the canvas reads
+ * what was typed. A save that fails or is turned down (a conflict the person cancels) leaves the canvas as it is and
+ * the text in the editor: answers whether `open` ran. Another file's unsaved text stays in its editor, which is kept
+ * mounted while the canvas shows.
+ */
+export async function openInCanvas(projectPath: string, path: ExplorerPath, open: () => void): Promise<boolean> {
+  assert(path !== '', 'openInCanvas: the root is not a file');
+  const shown = filesView(projectPath).editor?.path === path;
+  if (shown && saver !== undefined) {
+    const saved = await saver();
+    if (!saved) {
+      return false;
+    }
+  }
+  open();
+  return true;
+}
+
 /** Opens `path` in the editor once the file it shows now is settled. */
 export async function openInEditor(projectPath: string, path: ExplorerPath): Promise<void> {
   assert(path !== '', 'openInEditor: the root is not a file');
