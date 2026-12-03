@@ -33,6 +33,11 @@ export const messages = {
   },
   'frontmatter.editCode': 'Edytuj kod',
   'frontmatter.editInCode': 'Edytuj w kodzie',
+  'frontmatter.fold.from': 'Importuje {spec}, którego nic innego na stronie nie odczytuje.',
+  'frontmatter.fold.removeImport.body': 'Nic innego na tej stronie tego nie odczytuje.',
+  'frontmatter.fold.removeImport.confirm': 'Usuń import',
+  'frontmatter.fold.removeImport.keep': 'Zachowaj import',
+  'frontmatter.fold.removeImport.title': 'Usunąć też import {spec}?',
   'frontmatter.goToFile': 'Przejdź do pliku',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Kod',
@@ -88,6 +93,8 @@ export const messages = {
   'frontmatter.sideEffectTip':
     'Uruchamia się przy ładowaniu strony i nie wiąże żadnej nazwy. Usunięcie go zatrzymuje to, co robi, na przykład ładowanie tych stylów.',
   'frontmatter.styleOrderTip': 'Arkusze stylów obowiązują w kolejności importu: gdy dwa ustawiają to samo, wygrywa późniejszy.',
+  'frontmatter.summary.fields': { one: '1 pole', few: '{count} pola', many: '{count} pól', other: '{count} pola' },
+  'frontmatter.summary.items': { one: '1 element', few: '{count} elementy', many: '{count} elementów', other: '{count} elementu' },
   'frontmatter.switch.asset': 'Zmień zasób…',
   'frontmatter.switch.component': 'Zmień komponent…',
   'frontmatter.switch.confirm': 'Zmień mimo to',

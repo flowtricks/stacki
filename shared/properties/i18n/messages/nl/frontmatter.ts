@@ -18,6 +18,11 @@ export const messages = {
   'frontmatter.delete.withUses': { one: 'Het met het gebruik ervan verwijderen', other: 'Het met de {count} gebruiken ervan verwijderen' },
   'frontmatter.editCode': 'Code bewerken',
   'frontmatter.editInCode': 'Bewerken in de code',
+  'frontmatter.fold.from': 'Het importeert {spec}, dat niets anders op de pagina leest.',
+  'frontmatter.fold.removeImport.body': 'Niets anders op deze pagina leest het.',
+  'frontmatter.fold.removeImport.confirm': 'Import verwijderen',
+  'frontmatter.fold.removeImport.keep': 'Import behouden',
+  'frontmatter.fold.removeImport.title': 'Ook de import van {spec} verwijderen?',
   'frontmatter.goToFile': 'Naar bestand',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
@@ -67,6 +72,8 @@ export const messages = {
   'frontmatter.sideEffect': 'neveneffect',
   'frontmatter.sideEffectTip': 'Wordt uitgevoerd wanneer de pagina laadt en bindt geen naam. Verwijderen stopt wat het doet, zoals het laden van deze stijlen.',
   'frontmatter.styleOrderTip': 'Stylesheets gelden in importvolgorde: waar twee hetzelfde instellen, wint de latere.',
+  'frontmatter.summary.fields': { one: '1 veld', other: '{count} velden' },
+  'frontmatter.summary.items': { one: '1 item', other: '{count} items' },
   'frontmatter.switch.asset': 'Asset wisselen…',
   'frontmatter.switch.component': 'Component wisselen…',
   'frontmatter.switch.confirm': 'Toch wisselen',

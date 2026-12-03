@@ -117,6 +117,7 @@ export const messages = {
   'pages.select.stop': 'Klaar',
   'pages.select.stopTitle': 'Selectiemodus verlaten',
   'pages.select.undo': '{what} verwijderen',
+  'pages.settings.address': 'Opent op {url}',
   'pages.settings.confirm.confirm': 'Bevestigen',
   'pages.settings.confirm.delete': 'Pagina verwijderen',
   'pages.settings.confirm.deleteErrorPage': 'Dit is de foutpagina van de site. Zonder die pagina toont een ontbrekend adres de standaardpagina van Astro.',
@@ -160,7 +161,8 @@ export const messages = {
   'pages.settings.folder.root': 'Pagina’s (hoofdmap)',
   'pages.settings.home.confirm': 'Homepage maken',
   'pages.settings.home.isHome': 'Deze pagina is de homepage, geserveerd op /.',
-  'pages.settings.home.label': 'Omzetten naar homepage',
+  'pages.settings.home.help':
+    'Wisselt de adressen: deze pagina gaat naar / en de huidige homepage krijgt het adres van deze pagina. Links naar beide worden bijgewerkt, en één keer Ongedaan maken zet alles terug.',
   'pages.settings.home.make': 'Van deze pagina de homepage maken',
   'pages.settings.home.refusal.alreadyHome': 'Deze pagina is al de homepage.',
   'pages.settings.home.refusal.collision': 'Een andere pagina antwoordt al op het adres van deze pagina. Los dat eerst op.',

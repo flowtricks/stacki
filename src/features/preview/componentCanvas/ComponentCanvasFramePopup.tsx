@@ -77,14 +77,25 @@ export function ComponentCanvasFramePopup({ canvas, state }: { readonly canvas: 
 }
 
 // Tells the canvas how much of its right side the popover covers, so fitting keeps the frames beside it; nothing once it closes.
+// Measured on the canvas area the popover is placed in (its right edge, or the shown preview frame's where that is
+// narrower), never only on an iframe: while the canvas page loads, the frame there can be the page being left or none,
+// and a cover of 0 fitted the frames under the popover, off centre.
 function useCoverRight(canvas: ComponentCanvasControl, place: Place): void {
   const { coverRight } = canvas;
   useEffect(() => {
-    const frame = document.querySelector('.preview-frame-wrap iframe');
-    const right = frame?.getBoundingClientRect().right ?? 0;
-    coverRight(Math.max(0, right - place.left + POPUP_LIMITS.insetPx));
+    if (place.height === 0) {
+      return undefined; // Not placed yet: the first measure has not run.
+    }
+    const wrap = document.querySelector('.preview-frame-wrap');
+    const shown = [...document.querySelectorAll('.preview-frame-wrap iframe')].find((frame) => frame.getAttribute('aria-hidden') !== 'true');
+    const wrapRight = wrap?.getBoundingClientRect().right ?? window.innerWidth;
+    const frameRight = shown?.getBoundingClientRect().right ?? wrapRight;
+    const right = Math.min(wrapRight, frameRight > place.left ? frameRight : wrapRight);
+    const cover = Math.max(0, right - place.left + POPUP_LIMITS.insetPx);
+    assert(cover <= window.innerWidth + POPUP_LIMITS.insetPx, 'The popover covers no more than the window');
+    coverRight(cover);
     return () => coverRight(0);
-  }, [coverRight, place.left]);
+  }, [coverRight, place.left, place.height]);
 }
 
 // Inside the canvas's right edge, below its toolbar, never taller than the canvas: the frames stay in view to its left.

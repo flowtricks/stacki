@@ -40,6 +40,20 @@ export function pickableFile(component: Pick<ScanComponent, 'file' | 'isLayout'>
 
 export function ComponentPickBanner({ pick }: { readonly pick: ComponentRequest | undefined }) {
   const translate = useTranslate();
+  // Escape cancels the pick, as the Assets panel's does.
+  const picking = pick !== undefined;
+  useEffect(() => {
+    if (!picking) {
+      return undefined;
+    }
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        endComponentRequest('cancelled');
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [picking]);
   if (pick === undefined) {
     return undefined;
   }

@@ -110,6 +110,7 @@ export const messages = {
   'pages.select.stop': '완료',
   'pages.select.stopTitle': '선택 모드 종료',
   'pages.select.undo': '{what} 삭제',
+  'pages.settings.address': '{url}에서 열림',
   'pages.settings.confirm.confirm': '확인',
   'pages.settings.confirm.delete': '페이지 삭제',
   'pages.settings.confirm.deleteErrorPage': '사이트의 오류 페이지입니다. 오류 페이지가 없으면 없는 주소에 Astro의 기본 페이지가 표시됩니다.',
@@ -149,7 +150,8 @@ export const messages = {
   'pages.settings.folder.root': '페이지(루트)',
   'pages.settings.home.confirm': '홈페이지로 지정',
   'pages.settings.home.isHome': '이 페이지는 / 경로에서 제공되는 홈페이지입니다.',
-  'pages.settings.home.label': '홈으로 전환',
+  'pages.settings.home.help':
+    '주소를 서로 바꿉니다. 이 페이지는 /로 이동하고 현재 홈페이지는 이 페이지의 주소로 이동합니다. 두 페이지로 향하는 링크가 모두 업데이트되며, 실행 취소 한 번으로 모두 되돌릴 수 있습니다.',
   'pages.settings.home.make': '이 페이지를 홈페이지로 지정',
   'pages.settings.home.refusal.alreadyHome': '이 페이지는 이미 홈페이지입니다.',
   'pages.settings.home.refusal.collision': '다른 페이지가 이미 이 페이지의 주소를 사용하고 있습니다. 먼저 해결하세요.',

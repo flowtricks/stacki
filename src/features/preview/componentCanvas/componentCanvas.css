@@ -117,16 +117,87 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+/* The card's segmented choices (Width, Height, Layout) in the Properties panel's own look (its True/False control,
+   .bool-seg): a track in the field fill, a lifted chip on the chosen one, dim words and icons that brighten when chosen.
+   The Style panel's black track read as a hole in the card, its icons low on contrast. */
+.component-canvas-panel .u-segmented {
+  --seg-pad: 2px;
+  --seg-gap: 2px;
+  border-radius: 7px;
+  background: var(--bg-input);
+}
+.component-canvas-panel .u-segmented-indicator {
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.component-canvas-panel .u-segmented-button {
+  height: 26px;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+.component-canvas-panel .u-segmented-button.is-selected,
+.component-canvas-panel .u-segmented-button:hover:not(:disabled) {
+  color: var(--text);
+}
 /* The Layout choices' arrows, at the size the Style panel's direction bar draws them. */
 .component-canvas-arrangement .u-segmented-button svg {
   width: 16px;
   height: 16px;
+}
+/* A section heading's changed mark (ComponentCanvasPanel.tsx ChangedMark): a dot after the plain heading, in a hit area
+   the height of the heading's line; blue where the value is chosen here, orange where the levels differ. */
+.component-canvas-panel button.component-canvas-changed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.component-canvas-panel button.component-canvas-changed:hover {
+  background: var(--bg-hover);
+}
+.component-canvas-changed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.component-canvas-changed.is-mixed .component-canvas-changed-dot {
+  background: #ff9f0a;
+}
+/* Apply to as a field: its dropdown at the card's full width, the Props panel's field height. */
+.dd-trigger.component-canvas-scope.is-field {
+  width: 100%;
+  max-width: none;
+  height: 28px;
+  padding-inline: 8px;
 }
 .component-canvas-length,
 .component-canvas-color {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* The background is one filled field, as the Props panel's colour field is: the swatch at its start, the value after it. */
+.component-canvas-color {
+  height: 28px;
+  padding-inline: 4px 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+/* The value inside it (the Style panel's variable editor, a black inset field of its own) takes the field's fill. */
+.component-canvas-panel .component-canvas-color input.u-input,
+.component-canvas-panel .component-canvas-color .embed-editor_varconnect .embed-editor_varconnect-editor {
+  background: transparent;
 }
 .component-canvas-length > :first-child {
   flex: 1 1 auto;

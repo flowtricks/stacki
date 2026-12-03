@@ -18,6 +18,11 @@ export const messages = {
   'frontmatter.delete.withUses': { one: 'Le retirer avec son utilisation', other: 'Le retirer avec ses {count} utilisations' },
   'frontmatter.editCode': 'Modifier le code',
   'frontmatter.editInCode': 'Modifier dans le code',
+  'frontmatter.fold.from': 'Il importe {spec}, que rien d’autre sur la page ne lit.',
+  'frontmatter.fold.removeImport.body': 'Rien d’autre sur cette page ne le lit.',
+  'frontmatter.fold.removeImport.confirm': 'Retirer l’import',
+  'frontmatter.fold.removeImport.keep': 'Conserver l’import',
+  'frontmatter.fold.removeImport.title': 'Retirer aussi l’import de {spec} ?',
   'frontmatter.goToFile': 'Aller au fichier',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
@@ -68,6 +73,8 @@ export const messages = {
   'frontmatter.sideEffect': 'effet de bord',
   'frontmatter.sideEffectTip': 'S’exécute au chargement de la page et ne lie aucun nom. Le supprimer arrête ce qu’il fait, comme le chargement de ces styles.',
   'frontmatter.styleOrderTip': 'Les feuilles de style s’appliquent dans l’ordre d’import : si deux définissent la même chose, la dernière l’emporte.',
+  'frontmatter.summary.fields': { one: '1 champ', other: '{count} champs' },
+  'frontmatter.summary.items': { one: '1 élément', other: '{count} éléments' },
   'frontmatter.switch.asset': 'Changer de ressource…',
   'frontmatter.switch.component': 'Changer de composant…',
   'frontmatter.switch.confirm': 'Changer quand même',

@@ -188,6 +188,7 @@ export const messages = {
   'assets.pick.audio': 'Pilih file audio',
   'assets.pick.file': 'Pilih file',
   'assets.pick.image': 'Pilih gambar',
+  'assets.pick.replacing': 'Mengganti {name}',
   'assets.pick.video': 'Pilih video',
   'assets.provider.s3': 'Kompatibel dengan S3',
   'assets.request.failed': 'Permintaan media gagal.',

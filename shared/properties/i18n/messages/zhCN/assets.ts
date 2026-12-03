@@ -191,6 +191,7 @@ export const messages = {
   'assets.pick.audio': '选择音频文件',
   'assets.pick.file': '选择文件',
   'assets.pick.image': '选择图片',
+  'assets.pick.replacing': '正在替换 {name}',
   'assets.pick.video': '选择视频',
   'assets.provider.s3': 'S3 兼容',
   'assets.request.failed': '媒体请求失败。',

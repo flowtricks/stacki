@@ -18,6 +18,11 @@ export const messages = {
   'frontmatter.delete.withUses': { one: 'Es samt seiner Verwendung entfernen', other: 'Es samt {count} Verwendungen entfernen' },
   'frontmatter.editCode': 'Code bearbeiten',
   'frontmatter.editInCode': 'Im Code bearbeiten',
+  'frontmatter.fold.from': 'Es importiert {spec}, das sonst nichts auf der Seite liest.',
+  'frontmatter.fold.removeImport.body': 'Nichts anderes auf dieser Seite liest es.',
+  'frontmatter.fold.removeImport.confirm': 'Import entfernen',
+  'frontmatter.fold.removeImport.keep': 'Import behalten',
+  'frontmatter.fold.removeImport.title': 'Auch den Import von {spec} entfernen?',
   'frontmatter.goToFile': 'Zur Datei',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
@@ -68,6 +73,8 @@ export const messages = {
   'frontmatter.sideEffect': 'Nebeneffekt',
   'frontmatter.sideEffectTip': 'Läuft beim Laden der Seite und bindet keinen Namen. Wird es gelöscht, endet, was es tut, etwa das Laden dieser Stile.',
   'frontmatter.styleOrderTip': 'Stylesheets gelten in Import-Reihenfolge: Wo zwei dasselbe festlegen, gewinnt das spätere.',
+  'frontmatter.summary.fields': { one: '1 Feld', other: '{count} Felder' },
+  'frontmatter.summary.items': { one: '1 Element', other: '{count} Elemente' },
   'frontmatter.switch.asset': 'Asset wechseln …',
   'frontmatter.switch.component': 'Komponente wechseln …',
   'frontmatter.switch.confirm': 'Trotzdem wechseln',

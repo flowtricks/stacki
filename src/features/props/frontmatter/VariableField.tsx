@@ -1,4 +1,5 @@
-// One variable's control, under its row: a text box for words, a number box, a switch, the list editor for a list
+// One variable's control: on its row for words (a text box), a number (a number box) and a switch; under its row, once
+// opened, the list editor for a list
 // (the list prop editor itself: drag, remove, Add item, an item editor per row, an object's fields for a list of
 // objects) and the object fields for an object. Every change is the whole new value as code, which the planner
 // writes as the smallest edit of the literal as written (valueEdit.ts), so a list keeps its lines and its quotes.
@@ -35,9 +36,9 @@ export default function VariableField(props: VariableFieldProps) {
       return <NumberValue value={value.value} disabled={props.disabled} label={variable.name} onChange={props.onChange} />;
     case 'boolean':
       return (
-        <div className="fm-value-switch">
+        <span className="fm-row-switch">
           <Switch label={variable.name} checked={value.value} disabled={props.disabled} onToggle={() => props.onChange(value.value ? 'false' : 'true')} />
-        </div>
+        </span>
       );
     case 'null':
       return <CodeInline text="null" language="javascript" className="fm-value-null" />;

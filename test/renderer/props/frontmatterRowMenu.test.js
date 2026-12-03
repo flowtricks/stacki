@@ -1,6 +1,6 @@
 // Goal: the Frontmatter manager's row menu and its switches. The menu button is always shown and wears Central's
-// vertical dots; how often the page uses a row (never, once, many times) heads the menu as a quiet section, each place a
-// line number and its highlighted code, and no tooltip on the row says it any more. A click on an asset row, and Switch
+// vertical dots; how often the page uses a row (never, once, many times) heads the menu as one muted line, the count
+// alone, and no tooltip on the row says it any more. A click on an asset row, and Switch
 // asset… on an image, open the Assets panel to choose; Switch asset… on a non-image keeps the pop-up. Switch component…
 // opens the Components panel through the component pick, and both picks write the same switch the pop-ups wrote.
 // Rename reads "Rename variable", so nobody takes it for renaming the file.
@@ -159,36 +159,31 @@ test('the menu button is always shown and wears Central’s vertical dots', asyn
   await act(async () => root.unmount());
 });
 
-test('usage heads the menu: many, once and never, with each place’s code highlighted; no row tooltip says it', async () => {
+test('usage heads the menu as one muted count line: many, once and never; no places, no filled box, no row tooltip', async () => {
   const { container, root } = await rendered(hostOf([], []));
   assert.equal(rowNamed(container, 'hero').closest('.fm-row-tip') ?? undefined, undefined, 'An asset row has no usage tooltip');
 
   const many = await openMenu(rowNamed(container, 'hero'));
   const header = many.querySelector('.more-menu-header');
-  assert.ok(header, 'The menu opens on its usage section');
-  assert.equal(header.querySelector('.fm-usage-count').textContent, 'Used 3 times');
-  const lines = [...header.querySelectorAll('.fm-usage-line')];
-  assert.equal(lines.length, 1, 'Three reads on one line are listed as that one line');
-  assert.match(lines[0].querySelector('.fm-usage-number').textContent, /^Line \d+$/);
-  const code = lines[0].querySelector('code.code-inline');
-  assert.ok(code, 'The place is shown as highlighted code');
-  assert.match(code.textContent, /hero\.src/);
-  assert.equal(header.querySelector('button') ?? undefined, undefined, 'Nothing in the usage section is clickable');
-  assert.equal(many.style.width, '260px', 'A menu with a usage head keeps its width; long code ends in an ellipsis instead');
-  assert.equal(many.style.maxWidth, '260px');
+  assert.ok(header, 'The menu opens on its usage line');
+  assert.equal(header.textContent, 'Used 3 times', 'Only the count: no line numbers, no code');
+  assert.equal(header.querySelectorAll('.fm-usage-line, code').length, 0, 'No place is listed');
+  assert.equal(header.querySelector('button') ?? undefined, undefined, 'Nothing in the usage line is clickable');
   assert.equal(header.compareDocumentPosition(many.querySelector('.more-menu-item')) & window.Node.DOCUMENT_POSITION_FOLLOWING, 4, 'It sits above the rows');
+  const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
+  const rule = css.match(/\.more-menu-header\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.doesNotMatch(rule, /background/, 'The usage line is muted type on the menu, never a filled box inside it');
   await act(async () => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await act(async () => root.unmount());
 
   const again = await rendered(hostOf([], []));
   const once = await openMenu(rowNamed(again.container, 'Card'));
-  assert.equal(once.querySelector('.fm-usage-count').textContent, '1 instance');
+  assert.equal(once.querySelector('.more-menu-header').textContent, '1 instance');
   await act(async () => again.root.unmount());
 
   const third = await rendered(hostOf([], []));
   const never = await openMenu(rowNamed(third.container, 'spare'));
-  assert.equal(never.querySelector('.fm-usage-count').textContent, 'Not used on this page');
-  assert.equal(never.querySelectorAll('.fm-usage-line').length, 0, 'An unused row lists no places');
+  assert.equal(never.querySelector('.more-menu-header').textContent, 'Not used on this page');
   await act(async () => third.root.unmount());
 });
 
@@ -357,5 +352,37 @@ test('the Components panel’s pick banner names the component and cancels', asy
   assert.equal(container.textContent, '', 'No request, no banner');
   const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
   assert.match(css, /\.asset-picking\.component-picking\s*\{\s*border:\s*0;/, 'The prompt is set apart by its fill, never a rule');
+  await act(async () => root.unmount());
+});
+
+// The row being replaced through a panel's pick wears the selected fill until the pick ends, by a pick, Cancel, Escape
+// or leaving the panel (each ends the request: the Assets panel cancels on Escape and when it unmounts, the Components
+// panel ends its request as 'left'); another row is never marked.
+test('the row a pick replaces is selected while the pick is open, and only then', async () => {
+  const { requests, stop } = listenAssets();
+  const { container, root } = await rendered(hostOf([], []));
+  const selected = () => [...container.querySelectorAll('.fm-row.is-selected')].map((row) => row.getAttribute('aria-label'));
+  assert.deepEqual(selected(), [], 'Nothing is selected before a pick');
+  await act(async () =>
+    rowNamed(container, 'hero')
+      .querySelector('.fm-row-name')
+      .dispatchEvent(new window.MouseEvent('click', { bubbles: true })),
+  );
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  assert.equal(requests[0].replacing, 'hero', 'The Assets panel is told what is being replaced, for its banner');
+  assert.deepEqual(selected(), ['hero'], 'The asking row is selected');
+  assert.equal(rowNamed(container, 'hero').getAttribute('aria-selected'), 'true');
+  await act(async () => modules.clearAssetRequest());
+  assert.deepEqual(selected(), [], 'A pick, Cancel, Escape or leaving the panel clears it');
+  for (const how of ['cancelled', 'left']) {
+    await act(async () => modules.requestComponent({ name: 'Card', current: 'src/components/Card.astro', onPick: () => undefined }));
+    assert.deepEqual(selected(), ['Card'], 'The component row is selected while the Components panel picks');
+    await act(async () => modules.endComponentRequest(how));
+    assert.deepEqual(selected(), [], `and clears when the pick is ${how}`);
+  }
+  await act(async () => modules.requestComponent({ name: 'Card', current: 'src/components/Card.astro', onPick: () => undefined }));
+  await act(async () => modules.answerComponentRequest('src/components/Tile.astro'));
+  assert.deepEqual(selected(), [], 'and when it is answered');
+  stop();
   await act(async () => root.unmount());
 });

@@ -117,6 +117,7 @@ export const messages = {
   'pages.select.stop': 'Concluir',
   'pages.select.stopTitle': 'Sair do modo de seleção',
   'pages.select.undo': 'Excluir {what}',
+  'pages.settings.address': 'Abre em {url}',
   'pages.settings.confirm.confirm': 'Confirmar',
   'pages.settings.confirm.delete': 'Excluir página',
   'pages.settings.confirm.deleteErrorPage': 'Esta é a página de erro do site. Sem ela, um endereço inexistente mostra a página padrão do Astro.',
@@ -159,7 +160,8 @@ export const messages = {
   'pages.settings.folder.root': 'Páginas (raiz)',
   'pages.settings.home.confirm': 'Tornar página inicial',
   'pages.settings.home.isHome': 'Esta página é a inicial, servida em /.',
-  'pages.settings.home.label': 'Converter em inicial',
+  'pages.settings.home.help':
+    'Troca os endereços: esta página passa para / e a página inicial atual passa para o endereço desta página. Os links para as duas são atualizados, e um único Desfazer volta tudo ao que era.',
   'pages.settings.home.make': 'Tornar esta página a inicial',
   'pages.settings.home.refusal.alreadyHome': 'Esta página já é a inicial.',
   'pages.settings.home.refusal.collision': 'Outra página já responde no endereço desta. Resolva isso primeiro.',

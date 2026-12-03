@@ -145,6 +145,7 @@ export const messages = {
   'pages.select.stop': 'Gotowe',
   'pages.select.stopTitle': 'Wyjdź z trybu zaznaczania',
   'pages.select.undo': 'Usuń {what}',
+  'pages.settings.address': 'Otwiera się pod adresem {url}',
   'pages.settings.confirm.confirm': 'Potwierdź',
   'pages.settings.confirm.delete': 'Usuń stronę',
   'pages.settings.confirm.deleteErrorPage': 'To strona błędu witryny. Bez niej brakujący adres pokaże domyślną stronę Astro.',
@@ -204,7 +205,8 @@ export const messages = {
   'pages.settings.folder.root': 'Strony (katalog główny)',
   'pages.settings.home.confirm': 'Ustaw jako stronę główną',
   'pages.settings.home.isHome': 'Ta strona jest stroną główną, udostępnianą pod adresem /.',
-  'pages.settings.home.label': 'Zamień na stronę główną',
+  'pages.settings.home.help':
+    'Zamienia adresy: ta strona przechodzi pod /, a obecna strona główna pod adres tej strony. Linki do obu są aktualizowane, a jedno Cofnij przywraca wszystko.',
   'pages.settings.home.make': 'Ustaw tę stronę jako stronę główną',
   'pages.settings.home.refusal.alreadyHome': 'Ta strona jest już stroną główną.',
   'pages.settings.home.refusal.collision': 'Inna strona już odpowiada pod adresem tej strony. Najpierw to rozwiąż.',

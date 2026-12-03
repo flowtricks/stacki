@@ -59,7 +59,7 @@ export function ComponentCanvasPanel({ canvas, state }: { readonly canvas: Compo
         <span className="badge">{translate('componentCanvas.panel.frames', { count: state.layout.frames.length })}</span>
       </div>
       <section className="component-canvas-section component-canvas-scope-row">
-        <CanvasSectionHeading canvas={canvas} state={state} section="frame" title={translate('componentCanvas.panel.scope.label')} />
+        <CanvasSectionHeading canvas={canvas} state={state} section="frame" look="field" title={translate('componentCanvas.panel.scope.label')} />
       </section>
       {state.subject === 'root' ? <RootSection canvas={canvas} state={state} /> : <FrameSection canvas={canvas} state={state} />}
     </div>
@@ -72,12 +72,11 @@ function FrameSection({ canvas, state }: { readonly canvas: ComponentCanvasContr
   const targets = layoutTargets(groupFrames(state.layout.frames), reached);
   return (
     <>
-      <section className="component-canvas-section" aria-label={translate('componentCanvas.panel.size')}>
-        <SectionTitle title={translate('componentCanvas.panel.size')} />
+      {/* One section per subject, as the canvas root's is: a heading, then its fields. */}
+      <section className="component-canvas-section" aria-label={translate('componentCanvas.panel.frame')}>
+        <SectionTitle title={translate('componentCanvas.panel.frame')} />
         <LengthField side="width" canvas={canvas} state={state} />
         <LengthField side="height" canvas={canvas} state={state} />
-      </section>
-      <section className="component-canvas-section" aria-label={translate('componentCanvas.panel.background')}>
         <BackgroundField canvas={canvas} state={state} />
       </section>
       {/* Only a group of several has children to lay out: where the scope holds none, there is no Layout. */}
@@ -124,7 +123,7 @@ function LayoutSection({
   assert(first !== undefined, 'A Layout control arranges a level');
   const value: CanvasArrangement | 'mixed' = shown.size === 1 ? first.value : 'mixed';
   const chosen = found.some((level) => level.chosen);
-  // Drawn with the Style panel's direction icons; each choice's words are its tooltip and accessible name.
+  // Drawn with the Style panel's direction icons; each choice's words (Row, Column, Wrap) are its tooltip and name.
   const option = (arrangement: CanvasArrangement, icon: ReactNode, name: string) => ({
     value: arrangement,
     label: icon,
@@ -140,13 +139,14 @@ function LayoutSection({
     <section className="component-canvas-section" aria-label={title}>
       <div className="component-canvas-heading-row">
         <span className="component-canvas-heading-title">
-          <ResetLabel
-            label={title}
-            active={chosen}
-            tone={value === 'mixed' ? 'overridden' : undefined}
-            tip={value === 'mixed' ? translate('componentCanvas.level.mixedLayout') : undefined}
-            onReset={() => canvas.setArrangement(targets, undefined)}
-          />
+          {title}
+          {(chosen || value === 'mixed') && (
+            <ChangedMark
+              tone={value === 'mixed' ? 'mixed' : 'set'}
+              tip={value === 'mixed' ? translate('componentCanvas.level.mixedLayout') : translate('componentCanvas.panel.layout.reset')}
+              onReset={() => canvas.setArrangement(targets, undefined)}
+            />
+          )}
         </span>
         {/* The layout is never shared: at All components it says whose it is. */}
         {state.scopes.frame === PROJECT_SCOPE && <span className="component-canvas-own">{translate('componentCanvas.panel.scope.component')}</span>}
@@ -167,6 +167,18 @@ function LayoutSection({
         />
       </div>
     </section>
+  );
+}
+
+// A section heading's changed mark: the plain heading keeps its look, and a dot after it says a value is chosen here
+// (the accent, as a set field label is blue) or that the levels it covers differ (the Style panel's orange). The dot is
+// the reset: pressing it puts the section back to its defaults; its tip says so, or why the levels differ.
+function ChangedMark({ tone, tip, onReset }: { readonly tone: 'set' | 'mixed'; readonly tip: string; readonly onReset: () => void }) {
+  assert(tip.length > 0, 'A changed mark says what it means');
+  return (
+    <button type="button" className={`component-canvas-changed is-${tone}`} aria-label={tip} title={tip} onClick={onReset}>
+      <span className="component-canvas-changed-dot" />
+    </button>
   );
 }
 

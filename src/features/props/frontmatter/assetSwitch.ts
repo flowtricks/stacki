@@ -26,10 +26,12 @@ export function assetSwitchRequest(what: {
   readonly mediaKind: AssetRequest['mediaKind'];
   readonly current: string;
   readonly origin: AssetSwitchOrigin;
+  /** The binding being replaced, named in the Assets panel's banner and marked on its row. */
+  readonly replacing: string;
   readonly onPick: (picked: string) => void;
 }): AssetRequest {
   assert(what.current.length > 0, 'A switched asset names its file');
   const presentation = assetSwitchPresentation(what.mediaKind, what.origin);
   assert(presentation === 'panel' || what.origin === 'menu', 'A row click always opens the Assets panel');
-  return { mediaKind: what.mediaKind, current: what.current, presentation, onPick: (picked) => what.onPick(picked) };
+  return { mediaKind: what.mediaKind, current: what.current, presentation, replacing: what.replacing, onPick: (picked) => what.onPick(picked) };
 }

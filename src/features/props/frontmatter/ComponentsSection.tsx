@@ -19,7 +19,7 @@ import ManagedSection from './ManagedSection';
 import { applyOperation, deleteImport, importable, moveImportRow, refOf, specInStyle, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
 import { rowUsage } from './rowUsage';
-import { requestComponent } from '../../../ui/componentPick';
+import { requestComponent, usePickedComponentName } from '../../../ui/componentPick';
 
 /** Component rows drawn before "Show N more". */
 const COMPONENT_ROWS_SHOWN_MAX = 50;
@@ -39,6 +39,8 @@ export default function ComponentsSection(props: {
   const acting: Acting = { host, inventory, translate };
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [adding, setAdding] = useState<Adding | undefined>(undefined);
+  // The row the Components panel is choosing a replacement for, marked until the pick ends.
+  const replacing = usePickedComponentName();
   const editable = host.apply !== undefined && inventory.valid;
   const firstInstance = (name: string): string | undefined => inventory.usages.get(name)?.find((usage) => usage.form === 'tag')?.nodeId;
   return (
@@ -64,6 +66,7 @@ export default function ComponentsSection(props: {
             rowKey={`${entry.order}:${entry.spec}`}
             leading={<ComponentIcon size={14} />}
             name={name}
+            selected={replacing === name}
             detail={entry.spec}
             usage={rowUsage(inventory, binding === undefined ? [] : [binding.local], { translate, instances: true })}
             reorder={reorder}

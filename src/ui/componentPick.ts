@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { assert } from '../../shared/core/assert';
 
 // "Choose a component" requests, from the Frontmatter manager's Switch component… to the Components panel.
@@ -137,4 +138,14 @@ function emit(event: ComponentPickEvent): void {
   for (const listener of [...listeners]) {
     listener(event);
   }
+}
+
+/** The name the open request replaces, while one is open; undefined otherwise. Redraws as requests open and end. */
+export function usePickedComponentName(): string | undefined {
+  const [name, setName] = useState<string | undefined>(() => pending?.name);
+  useEffect(() => {
+    setName(pending?.name);
+    return onComponentRequest((event) => setName(event.kind === 'open' ? event.request.name : undefined));
+  }, []);
+  return name;
 }

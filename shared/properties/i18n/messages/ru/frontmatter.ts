@@ -33,6 +33,11 @@ export const messages = {
   },
   'frontmatter.editCode': 'Изменить код',
   'frontmatter.editInCode': 'Изменить в коде',
+  'frontmatter.fold.from': 'Импортирует {spec}, который больше ничто на странице не читает.',
+  'frontmatter.fold.removeImport.body': 'Больше ничто на этой странице его не читает.',
+  'frontmatter.fold.removeImport.confirm': 'Удалить импорт',
+  'frontmatter.fold.removeImport.keep': 'Оставить импорт',
+  'frontmatter.fold.removeImport.title': 'Удалить также импорт {spec}?',
   'frontmatter.goToFile': 'Перейти к файлу',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Код',
@@ -83,6 +88,8 @@ export const messages = {
   'frontmatter.sideEffectTip':
     'Выполняется при загрузке страницы и не привязывает имя. Если удалить, прекратится то, что он делает, например загрузка этих стилей.',
   'frontmatter.styleOrderTip': 'Таблицы стилей применяются в порядке импорта: если две задают одно и то же, побеждает более поздняя.',
+  'frontmatter.summary.fields': { one: '{count} поле', few: '{count} поля', many: '{count} полей', other: '{count} поля' },
+  'frontmatter.summary.items': { one: '{count} элемент', few: '{count} элемента', many: '{count} элементов', other: '{count} элемента' },
   'frontmatter.switch.asset': 'Заменить ресурс…',
   'frontmatter.switch.component': 'Заменить компонент…',
   'frontmatter.switch.confirm': 'Всё равно заменить',

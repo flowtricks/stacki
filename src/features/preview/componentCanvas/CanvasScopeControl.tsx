@@ -12,6 +12,7 @@ import type { Translator } from '../../../lib/i18n/localeContext';
 import { COMPONENT_SCOPE, PROJECT_SCOPE, type CanvasOpen, type CanvasSection, type ComponentCanvasControl } from './componentCanvasSession';
 import type { ModelFrame } from './canvasModel';
 import { partLabel } from './frameLabel';
+import { CAPTION_LABEL_FOR } from '../../../ui/captionLabel';
 import './componentCanvas.css';
 
 export interface CanvasScope {
@@ -93,17 +94,23 @@ export function sectionScopes(state: CanvasOpen, section: CanvasSection, transla
   return frameScopes(frame, frames, translate, state.picked.kind === 'group' && state.subject === 'frame' ? state.picked.key : undefined);
 }
 
-/** A section's heading row: its title, and the dropdown choosing where its edits go, at the row's end. */
+/**
+ * Where a section's edits go. `heading` (the Settings panel, over its preview values): the title, and the dropdown at the
+ * row's end. `field` (Frame settings): a field of the Props panel's own look, the title as its label above the dropdown
+ * at the card's full width, so it lines up with every field under it.
+ */
 export function CanvasSectionHeading({
   canvas,
   state,
   section,
   title,
+  look = 'heading',
 }: {
   readonly canvas: ComponentCanvasControl;
   readonly state: CanvasOpen;
   readonly section: CanvasSection;
   readonly title: string;
+  readonly look?: 'heading' | 'field';
 }) {
   const translate = useTranslate();
   const scopes = sectionScopes(state, section, translate);
@@ -119,25 +126,38 @@ export function CanvasSectionHeading({
     ...(scope.title === undefined ? {} : { title: scope.title }),
   }));
   const framesOf = (scope: string | undefined): readonly string[] | undefined => scopes.find((candidate) => candidate.value === scope)?.frames;
+  const listed = scopes.some((scope) => scope.value === value);
+  const dropdown = (
+    <Dropdown
+      className={look === 'field' ? 'component-canvas-scope is-field' : 'component-canvas-scope'}
+      menuClassName="component-canvas-scope-menu"
+      ariaLabel={translate('componentCanvas.panel.scope.label')}
+      value={value}
+      options={options}
+      menuWidthMin={200}
+      // The rows pointed at or arrowed to outline their frames; none once the menu closes or the pointer leaves the rows.
+      onHighlight={(scope) => canvas.showTargets(scope === undefined ? undefined : framesOf(scope))}
+      onChange={(scope) => {
+        canvas.showTargets(undefined);
+        canvas.setScope(section, scope);
+      }}
+    />
+  );
+  if (look === 'field') {
+    // One choice is still shown, so the card always says where its edits go.
+    return listed ? (
+      <div className="props-field component-canvas-scope-field">
+        <label htmlFor={CAPTION_LABEL_FOR} onClick={(event) => event.preventDefault()}>
+          {title}
+        </label>
+        {dropdown}
+      </div>
+    ) : undefined;
+  }
   return (
     <div className="component-canvas-heading-row">
       <span className="component-canvas-heading-title">{title}</span>
-      {scopes.length > 1 && scopes.some((scope) => scope.value === value) && (
-        <Dropdown
-          className="component-canvas-scope"
-          menuClassName="component-canvas-scope-menu"
-          ariaLabel={translate('componentCanvas.panel.scope.label')}
-          value={value}
-          options={options}
-          menuWidthMin={200}
-          // The rows pointed at or arrowed to outline their frames; none once the menu closes or the pointer leaves the rows.
-          onHighlight={(scope) => canvas.showTargets(scope === undefined ? undefined : framesOf(scope))}
-          onChange={(scope) => {
-            canvas.showTargets(undefined);
-            canvas.setScope(section, scope);
-          }}
-        />
-      )}
+      {scopes.length > 1 && listed && dropdown}
     </div>
   );
 }

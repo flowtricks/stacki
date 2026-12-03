@@ -117,6 +117,7 @@ export const messages = {
   'pages.select.stop': 'Listo',
   'pages.select.stopTitle': 'Salir del modo de selección',
   'pages.select.undo': 'Eliminar {what}',
+  'pages.settings.address': 'Se abre en {url}',
   'pages.settings.confirm.confirm': 'Confirmar',
   'pages.settings.confirm.delete': 'Eliminar página',
   'pages.settings.confirm.deleteErrorPage':
@@ -160,7 +161,8 @@ export const messages = {
   'pages.settings.folder.root': 'Páginas (raíz)',
   'pages.settings.home.confirm': 'Hacer página de inicio',
   'pages.settings.home.isHome': 'Esta página es la de inicio, servida en /.',
-  'pages.settings.home.label': 'Convertir en inicio',
+  'pages.settings.home.help':
+    'Intercambia las direcciones: esta página pasa a / y la página de inicio actual pasa a la dirección de esta página. Los enlaces a ambas se actualizan y un solo Deshacer lo revierte todo.',
   'pages.settings.home.make': 'Convertir esta página en la de inicio',
   'pages.settings.home.refusal.alreadyHome': 'Esta página ya es la de inicio.',
   'pages.settings.home.refusal.collision': 'Otra página ya responde en la dirección de esta. Resuélvelo primero.',

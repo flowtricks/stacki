@@ -36,6 +36,7 @@ buildSync({
       "export { fileLookOf } from './src/ui/ElementIcons';",
       "export { openFrontmatterVariable, registerFrontmatterVariableOpener } from './src/features/props/frontmatterVariable';",
       "export { codeExpressionOf, importedCallOf } from './src/features/props/frontmatter/codeVariable';",
+      "export { foldedImports } from './src/features/props/frontmatter/importFold';",
     ].join('\n'),
     resolveDir: ROOT,
     loader: 'ts',
@@ -126,11 +127,11 @@ test('four sections with their counts, the other files grouped by kind', async (
   assert.deepEqual(headIcons, [true, true, true, true], 'Every section header carries its Central icon after the chevron');
   assert.equal(container.querySelector('.fm-row-usage') ?? undefined, undefined, 'No usage count badge is drawn on a row');
   const counts = [...container.querySelectorAll('.panel-block-count')].map((node) => node.textContent);
-  assert.deepEqual(counts, ['1', '1', '6', '2']);
+  assert.deepEqual(counts, ['1', '1', '5', '2'], 'getServices, read only by services, is shown with that variable (importFold.ts)');
   const groups = [...container.querySelectorAll('.fm-group-label')].map((node) => node.firstChild.textContent);
-  assert.deepEqual(groups, ['Code', 'Data', 'Content', 'Styles', 'Packages', 'Astro']);
+  assert.deepEqual(groups, ['Data', 'Content', 'Styles', 'Packages', 'Astro']);
   const names = [...container.querySelectorAll('.fm-row-name')].map((node) => node.textContent);
-  assert.ok(names.includes('{ getServices }'));
+  assert.ok(!names.includes('{ getServices }'), 'The import only services reads has no row of its own');
   assert.ok(names.includes('side effect'), 'A style sheet that binds nothing is listed by what it is');
   const code = container.querySelector('.fm-variable[data-fm-variable="services"]');
   assert.equal(code?.querySelector('.fm-code-expression-source')?.textContent, 'await getServices()', 'The awaited value shows its code on its row');
@@ -223,8 +224,8 @@ test('rows and sections are set apart by fills: the manager stylesheet draws no 
 test('the row menu is a compact square ghost button, not the base button pill', () => {
   const css = fs.readFileSync(repoPath('src/features/props/frontmatter/frontmatterManager.css'), 'utf8');
   const rule = css.match(/\.fm-row \.fm-row-menu\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(rule, /width:\s*26px;/);
-  assert.match(rule, /height:\s*26px;/);
+  assert.match(rule, /width:\s*24px;/);
+  assert.match(rule, /height:\s*24px;/);
   assert.match(rule, /padding:\s*0;/);
   assert.match(rule, /background:\s*transparent;/);
 });
@@ -270,8 +271,9 @@ test('a code variable is one item: name, highlighted expression and an always-sh
   assert.deepEqual(await menuOf(container, 'doubled'), ['Edit code', 'Rename variable', 'Delete'], 'A local expression has no file to go to');
   assert.deepEqual(await menuOf(container, 'posts'), ['Edit code', 'Rename variable', 'Delete'], "A call to Astro's module has no project file");
   const literal = container.querySelector('.fm-variable[data-fm-variable="species"]');
-  assert.equal(literal.querySelectorAll('.fm-row').length, 1, 'A literal keeps its one row, and its control under it');
-  assert.ok(literal.querySelector('.fm-variable-value .list-field') !== null);
+  assert.equal(literal.querySelectorAll('.fm-row').length, 1, 'A list is one row');
+  assert.equal(literal.querySelector('.fm-variable-value') ?? undefined, undefined, 'closed at first');
+  assert.equal(literal.querySelector('.fm-row-summary')?.textContent, '2 items', 'with what it holds summed up');
   await act(async () => root.unmount());
 });
 
@@ -351,4 +353,77 @@ test("Go to file opens the imported module on the called function's declaration"
   await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
   assert.deepEqual(opened, [{ path: 'src/utils/content.ts', at: { line: 3, lineLast: 5 } }]);
   await act(async () => root.unmount());
+});
+
+// A list or an object is a disclosure: closed at first, a press on its row (or its chevron), Enter or Right opens it to
+// edit its items, and a second press, Enter or Left closes it. Simple values are edited on their own row, never under it.
+test('a list opens and closes from its row, by the pointer and by the keyboard; simple values stay one row', async () => {
+  const { container, root } = await rendered(hostOf(fileOf(PAGE), []));
+  const item = () => container.querySelector('.fm-variable[data-fm-variable="options"]');
+  const row = () => item().querySelector('.fm-row');
+  const open = () => item().querySelector('.fm-variable-value .list-field') !== null;
+  // The data picker's ask in an earlier test opened `options` (an ask opens what it names), and that is remembered for
+  // the session: closed by its chevron first. A list nobody opened starts closed (the code variable test's `species`).
+  if (open()) {
+    await act(async () => row().querySelector('.fm-row-grip').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  }
+  assert.equal(open(), false, 'closed');
+  assert.equal(row().getAttribute('aria-expanded'), 'false');
+  assert.ok(row().querySelector('.fm-row-grip.is-chevron svg'), 'its chevron sits in the grip column');
+  await act(async () =>
+    row()
+      .querySelector('.fm-row-main')
+      .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })),
+  );
+  assert.equal(open(), true, 'a press on the row opens it');
+  assert.equal(row().getAttribute('aria-expanded'), 'true');
+  await act(async () =>
+    row()
+      .querySelector('.fm-row-grip')
+      .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })),
+  );
+  assert.equal(open(), false, 'a press on the chevron closes it');
+  const key = (name) => act(async () => row().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true })));
+  await key('Enter');
+  assert.equal(open(), true, 'Enter opens it');
+  await key('ArrowLeft');
+  assert.equal(open(), false, 'Left closes it');
+  await key('ArrowRight');
+  assert.equal(open(), true, 'Right opens it');
+  await key('Enter');
+  assert.equal(open(), false, 'Enter closes it again');
+  await act(async () => root.unmount());
+  const again = await rendered(hostOf(fileOf(PAGE), []));
+  assert.equal(again.container.querySelector('.fm-variable[data-fm-variable="options"] .fm-variable-value') ?? undefined, undefined, 'It is remembered closed');
+  await act(async () => again.root.unmount());
+  const simple = await rendered(hostOf(fileOf('---\nconst title = "Hi";\nconst open = true;\n---\n<p>{title}{open}</p>\n'), []));
+  for (const name of ['title', 'open']) {
+    const variable = simple.container.querySelector(`.fm-variable[data-fm-variable="${name}"]`);
+    assert.equal(variable.querySelector('.fm-variable-value') ?? undefined, undefined, `${name} has nothing under its row`);
+    assert.ok(variable.querySelector('.fm-row .fm-row-value'), `${name}'s value is on its row`);
+  }
+  await act(async () => simple.root.unmount());
+});
+
+// A file import read only inside one variable's expression is that variable's: it has no Other files row. Read in the
+// template too, or by two variables, it keeps its own row.
+test('a file import only one variable reads is folded into it; one read elsewhere keeps its row', () => {
+  const head = 'import { getServices } from "@/utils/content.ts";\n';
+  const fold = (body, template) => {
+    const inventory = modules.readInventory(fileOf(`---\n${head}${body}---\n${template}\n`));
+    const folded = modules.foldedImports(inventory);
+    return Object.fromEntries([...folded].map(([name, entries]) => [name, entries.map((entry) => entry.spec)]));
+  };
+  assert.deepEqual(
+    fold('const services = await getServices();\n', '<p>{services.length}</p>'),
+    { services: ['@/utils/content.ts'] },
+    'read by one variable alone: folded',
+  );
+  assert.deepEqual(fold('const services = await getServices();\n', '<p>{services.length}{getServices}</p>'), {}, 'read in the template too: its own row');
+  assert.deepEqual(
+    fold('const services = await getServices();\nconst more = await getServices();\n', '<p>{services.length}{more.length}</p>'),
+    {},
+    'read by two variables: its own row',
+  );
+  assert.deepEqual(fold('const services = 1;\n', '<p>{services}</p>'), {}, 'unread: its own row, so it can be removed');
 });

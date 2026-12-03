@@ -117,6 +117,7 @@ export const messages = {
   'pages.select.stop': 'Fine',
   'pages.select.stopTitle': 'Esci dalla modalità di selezione',
   'pages.select.undo': 'Elimina {what}',
+  'pages.settings.address': 'Si apre su {url}',
   'pages.settings.confirm.confirm': 'Conferma',
   'pages.settings.confirm.delete': 'Elimina pagina',
   'pages.settings.confirm.deleteErrorPage':
@@ -160,7 +161,8 @@ export const messages = {
   'pages.settings.folder.root': 'Pagine (radice)',
   'pages.settings.home.confirm': 'Imposta come homepage',
   'pages.settings.home.isHome': 'Questa pagina è la homepage, servita su /.',
-  'pages.settings.home.label': 'Converti in home',
+  'pages.settings.home.help':
+    'Scambia gli indirizzi: questa pagina passa a / e l’attuale homepage passa all’indirizzo di questa pagina. I link a entrambe vengono aggiornati e un solo Annulla ripristina tutto.',
   'pages.settings.home.make': 'Imposta questa pagina come homepage',
   'pages.settings.home.refusal.alreadyHome': 'Questa pagina è già la homepage.',
   'pages.settings.home.refusal.collision': 'Un’altra pagina risponde già all’indirizzo di questa. Risolvi prima il conflitto.',
