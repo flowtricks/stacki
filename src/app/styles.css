@@ -4702,6 +4702,13 @@ body > .embed-editor_provenance {
   font-weight: 500;
   line-height: 1.2;
 }
+/* A row with no description ("Build once (SSG)" in Page settings > Rendering) has one line, so its label spans
+   both rows and is centred across them, on the same centre line as the icon and the check. Left in the first row,
+   it sat 4px above them: the taller icon had stretched the empty second row beneath it. */
+.dd-stacked .dd-option:not(.described) .dd-option-label {
+  grid-row: 1 / 3;
+  align-self: center;
+}
 .dd-stacked .dd-description {
   grid-area: 2 / 2;
   overflow: hidden;
