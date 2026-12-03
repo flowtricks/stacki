@@ -40,6 +40,14 @@ enforce these invariants:
   so the navigator exposes their markup without rewriting the flattening operation.
   Referenced callbacks remain loops without invented children: their markup belongs
   to the referenced implementation, not to the call site.
+- A loop call followed by array steps that leave each rendered item as it is carries them
+  as `tail`, the text after the call's closing parenthesis, byte for byte:
+  `.flatMap((node) => [node, " "])` (a separator after each item) and `.filter(Boolean)`.
+  `shared/page/loopTail.ts` is the one reader: the parser splits a tail only when every
+  step is one it names (at most `LOOP_TAIL_LIMITS.stepsMax`), and both wire parsers refuse
+  any other `tail`. The call itself is read as any loop, so a loop over a conditional stays
+  a loop holding a condition; the printers write the tail back after the call, the preview
+  included. Anything else after `.map(…)` leaves the expression as it was read before.
 
   TypeScript was already a runtime dependency. Its package is also unpacked beside the
   preview parser because the project's plain Node process cannot load it from ASAR.
