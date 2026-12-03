@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FrontmatterInventory, ManagedVariable } from '../../../../shared/engine/frontmatterManager/managerTypes';
 import { NEW_VARIABLE_KINDS, type NewVariableKind } from '../../../../shared/engine/frontmatterManager/addVariable';
 import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatterManager/managerLimits';
+import { frontmatterLines } from '../../../../shared/engine/frontmatterManager/frontmatterLines';
 import Menu from '../../../ui/Menu';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
 import { VariableIcon as VariablesRailIcon, BracesIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
@@ -106,6 +107,15 @@ export default function VariablesSection(props: {
           // A value written as code is still a name: renaming it renames its reads and leaves its code as written.
           const renamable = editable && !(variable.value.kind === 'code' && variable.value.reason === 'destructured');
           const valueSource = variable.valueSpan === undefined ? variable.text : source.slice(variable.valueSpan.from, variable.valueSpan.to);
+          // Opens the frontmatter on this variable's lines, centred and banded; at the top when they cannot be told.
+          const openCode = host.openCode;
+          const openAtVariable =
+            openCode === undefined
+              ? undefined
+              : () => {
+                  const lines = frontmatterLines(source, inventory.frontmatter, variable.statement);
+                  openCode(lines === undefined ? undefined : { line: lines.line, lineLast: lines.lineLast });
+                };
           return (
             <div
               key={`${variable.statement.from}:${variable.name}`}
@@ -119,13 +129,13 @@ export default function VariablesSection(props: {
                 usage={rowUsage(inventory, [variable.name], { translate, instances: false })}
                 reorder={variable.shared ? undefined : reorder}
                 onMove={(step) => move(index, step < 0 ? index - 1 : index + 2)}
-                onOpen={host.openCode}
+                onOpen={openAtVariable}
                 onDelete={editable && !variable.shared ? () => void remove(variable) : undefined}
                 onRename={renamable ? (to) => applyOperation(acting, { kind: 'rename', from: variable.name, to }) : undefined}
                 renaming={renaming === variable.name}
                 onRenameDone={() => setRenaming(undefined)}
                 actions={[
-                  host.openCode !== undefined && { label: translate('frontmatter.editInCode'), icon: <BracesIcon size={13} />, onSelect: host.openCode },
+                  openAtVariable !== undefined && { label: translate('frontmatter.editInCode'), icon: <BracesIcon size={13} />, onSelect: openAtVariable },
                   renamable && {
                     label: translate('frontmatter.rename'),
                     icon: <PencilIcon size={13} />,

@@ -26,7 +26,7 @@ const bundled = esbuild.build({
     contents: [
       "export { SettingCodeValue } from './src/ui/settingTrace/SettingCodeValue.tsx';",
       "export { SettingTraceContext } from './src/lib/settingTraceHost.ts';",
-      "export { revealFlashLines, revealOffset, REVEAL_FLASH_MS } from './src/ui/codeRevealFlash.ts';",
+      "export { revealFlashLines, revealOffset, revealScrollTop, REVEAL_FLASH_MS } from './src/ui/codeRevealFlash.ts';",
       "export { default as CodeEditor } from './src/ui/CodeEditor.tsx';",
       "export { EditorState } from '@codemirror/state';",
       "export { EditorView } from '@codemirror/view';",
@@ -303,6 +303,19 @@ test('the band covers exactly the revealed lines, clamped; the editor bands a ra
   assert.equal(lib.revealOffset(imports, { line: 2, column: undefined }), indented.from + 2, "no column: where the line's text starts");
   assert.equal(lib.revealOffset(imports, { line: 2, column: 999 }), indented.to, 'a column past the line is clamped to its end');
   assert.equal(lib.revealOffset(imports, { line: 9, column: 1 }), indented.from, 'a line past the document is clamped to its last');
+  // Where the scroller goes: a range that fits is centred, a taller one starts 24 px below the top, both clamped.
+  const scroller = { viewHeight: 800, scrollTopMax: 5000 };
+  assert.equal(lib.revealScrollTop({ ...scroller, rangeTop: 2000, rangeBottom: 2200 }), 1700, 'a range that fits is centred');
+  assert.equal(lib.revealScrollTop({ ...scroller, rangeTop: 2000, rangeBottom: 3000 }), 1976, 'a tall range starts near the top');
+  assert.equal(lib.revealScrollTop({ ...scroller, rangeTop: 100, rangeBottom: 120 }), 0, 'a range near the start does not scroll past it');
+  assert.equal(lib.revealScrollTop({ ...scroller, rangeTop: 5600, rangeBottom: 5620 }), 5000, 'a range near the end stops at the end');
+  assert.equal(lib.revealScrollTop({ viewHeight: 800, scrollTopMax: -10, rangeTop: 10, rangeBottom: 20 }), 0, 'a scroller with nothing to scroll stays put');
+  assert.throws(() => lib.revealScrollTop({ ...scroller, rangeTop: 20, rangeBottom: 10 }), {
+    message: 'Assertion failed: revealScrollTop: a range ends on or below its start',
+  });
+  assert.throws(() => lib.revealScrollTop({ ...scroller, viewHeight: -1, rangeTop: 0, rangeBottom: 0 }), {
+    message: 'Assertion failed: revealScrollTop: a view has no negative height',
+  });
 
   root = createRoot(document.getElementById('root'));
   const source = "export default {\n  i18n: {\n    locales: ['en'],\n  },\n};\n";
