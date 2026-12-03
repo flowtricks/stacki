@@ -223,6 +223,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Membuka {name} di pengaturan Frontmatter milik {file}.',
   'props.dataHome.tip.remote':
     'Membuka koleksi {collection} di panel CMS. Barisnya berasal dari web, jadi tabel di sana hanya-baca, dengan Segarkan. Dibaca di {file}.',
+  'props.dataPicker.accepts.boolean': 'Kolom ini menerima nyala atau mati',
+  'props.dataPicker.accepts.image': 'Kolom ini menerima gambar',
+  'props.dataPicker.accepts.list': 'Kolom ini menerima daftar',
+  'props.dataPicker.accepts.number': 'Kolom ini menerima angka',
+  'props.dataPicker.accepts.object': 'Kolom ini menerima sekelompok kolom',
+  'props.dataPicker.accepts.text': 'Kolom ini menerima teks',
   'props.dataPicker.contentCollection': 'Koleksi konten',
   'props.dataPicker.editPropSettings': 'Edit pengaturan {name}',
   'props.dataPicker.editSettings': 'Edit pengaturan',

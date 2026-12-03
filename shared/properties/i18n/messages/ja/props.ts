@@ -223,6 +223,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': '{file}のFrontmatter設定で{name}を開きます。',
   'props.dataHome.tip.remote':
     'CMSパネルで{collection}コレクションを開きます。行はウェブから取得されるため、テーブルは読み取り専用で、更新が使えます。{file}で読み込まれています。',
+  'props.dataPicker.accepts.boolean': 'このフィールドにはオンかオフを指定できます',
+  'props.dataPicker.accepts.image': 'このフィールドには画像を指定できます',
+  'props.dataPicker.accepts.list': 'このフィールドにはリストを指定できます',
+  'props.dataPicker.accepts.number': 'このフィールドには数値を指定できます',
+  'props.dataPicker.accepts.object': 'このフィールドにはフィールドのグループを指定できます',
+  'props.dataPicker.accepts.text': 'このフィールドにはテキストを指定できます',
   'props.dataPicker.contentCollection': 'コンテンツコレクション',
   'props.dataPicker.editPropSettings': '{name}の設定を編集',
   'props.dataPicker.editSettings': '設定を編集',

@@ -232,6 +232,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Otwiera {name} w ustawieniach Frontmatter pliku {file}.',
   'props.dataHome.tip.remote':
     'Otwiera kolekcję {collection} w panelu CMS. Jej wiersze pochodzą z sieci, więc tabela jest tam tylko do odczytu, z opcją Odśwież. Jest odczytywana w {file}.',
+  'props.dataPicker.accepts.boolean': 'To pole przyjmuje włączone lub wyłączone',
+  'props.dataPicker.accepts.image': 'To pole przyjmuje obraz',
+  'props.dataPicker.accepts.list': 'To pole przyjmuje listę',
+  'props.dataPicker.accepts.number': 'To pole przyjmuje liczbę',
+  'props.dataPicker.accepts.object': 'To pole przyjmuje grupę pól',
+  'props.dataPicker.accepts.text': 'To pole przyjmuje tekst',
   'props.dataPicker.contentCollection': 'Kolekcja treści',
   'props.dataPicker.editPropSettings': 'Edytuj ustawienia {name}',
   'props.dataPicker.editSettings': 'Edytuj ustawienia',

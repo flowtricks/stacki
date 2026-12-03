@@ -222,6 +222,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Opens {name} in the Frontmatter settings of {file}.',
   'props.dataHome.tip.remote':
     'Opens the {collection} collection in the CMS panel. Its rows come from the web, so the table is read-only there, with Refresh. It is read in {file}.',
+  'props.dataPicker.accepts.boolean': 'This field takes on or off',
+  'props.dataPicker.accepts.image': 'This field takes an image',
+  'props.dataPicker.accepts.list': 'This field takes a list',
+  'props.dataPicker.accepts.number': 'This field takes a number',
+  'props.dataPicker.accepts.object': 'This field takes a group of fields',
+  'props.dataPicker.accepts.text': 'This field takes text',
   'props.dataPicker.contentCollection': 'Content collection',
   'props.dataPicker.editPropSettings': 'Edit {name} settings',
   'props.dataPicker.editSettings': 'Edit settings',

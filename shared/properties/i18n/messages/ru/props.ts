@@ -232,6 +232,12 @@ export const messages = {
   'props.dataHome.tip.frontmatter': 'Открывает {name} в настройках Frontmatter файла {file}.',
   'props.dataHome.tip.remote':
     'Открывает коллекцию {collection} на панели CMS. Её строки приходят из интернета, поэтому таблица там только для чтения, с кнопкой «Обновить». Она читается в {file}.',
+  'props.dataPicker.accepts.boolean': 'Это поле принимает «вкл» или «выкл»',
+  'props.dataPicker.accepts.image': 'Это поле принимает изображение',
+  'props.dataPicker.accepts.list': 'Это поле принимает список',
+  'props.dataPicker.accepts.number': 'Это поле принимает число',
+  'props.dataPicker.accepts.object': 'Это поле принимает группу полей',
+  'props.dataPicker.accepts.text': 'Это поле принимает текст',
   'props.dataPicker.contentCollection': 'Коллекция контента',
   'props.dataPicker.editPropSettings': 'Изменить настройки {name}',
   'props.dataPicker.editSettings': 'Изменить настройки',
