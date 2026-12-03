@@ -31,6 +31,12 @@ permissions:
   actions: write
   checks: read
 
+# onnxruntime-node (through @huggingface/transformers) downloads its CUDA 12 providers from NuGet on every Linux x64
+# install. Stacki runs the speech model on onnxruntime-web and loads none of them; the download made every install
+# depend on a host outside the npm registry, and one timeout failed a whole Check job (run 47051254279).
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   resolve:
     runs-on: ubuntu-latest
