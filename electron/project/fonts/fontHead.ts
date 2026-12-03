@@ -4,6 +4,7 @@
 // none of those is plain, or where the name `Font` already means something else, is refused, and the screen
 // gives the person the line to add instead.
 import { assert } from '../../../shared/core/assert';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { isCssVariable } from '../../../shared/properties/fonts/fontNames';
 import { fontComponentNames, fontTagsOf, frontmatterOf } from './fontAstro';
 
@@ -105,7 +106,7 @@ export function removeFontTags(text: string, cssVariable: string): HeadEdit {
   const cuts: { start: number; end: number }[] = [];
   const removed: string[] = [];
   for (const name of names) {
-    const pattern = new RegExp(`<${name.replace(/\$/g, '\\$')}\\b([^>]*?)/?>`, 'g');
+    const pattern = new RegExp(`<${escapeRegExp(name)}\\b([^>]*?)/?>`, 'g');
     pattern.lastIndex = front.end;
     for (let match = pattern.exec(text); match !== null && cuts.length < 64; match = pattern.exec(text)) {
       const literal = /\bcssVariable\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/.exec(match[1] ?? '');

@@ -6,6 +6,7 @@
 // one, and a stylesheet that parsed before still parses. The astro.config entry is edited by configFontEdit.ts;
 // this module only rewrites the site's own files, and never writes: the plan is shown first (fontChangePlan.ts).
 import postcss from 'postcss';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
@@ -33,7 +34,7 @@ const NAME_TAIL = '(?![A-Za-z0-9_-])';
 
 function escaped(variable: string): string {
   assert(isCssVariable(variable), 'Only a CSS variable is searched for');
-  return variable.replace(/[-]/g, '\\-');
+  return escapeRegExp(variable);
 }
 
 /** `var(--x` read anywhere: the name only, so a fallback after it stays as written. */

@@ -12,6 +12,7 @@
 // unless they declare `define:vars`, so they are left out otherwise.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
 import { identifierMentionSource } from '../../shared/page/identifierMention';
 import { BLOCK_ATTRIBUTES } from '../../shared/page/blockAttributes';
@@ -43,7 +44,7 @@ export function unusedProps(source: string, names: readonly string[]): ReadonlyS
       local === undefined
         ? restRead ||
           !/^[A-Za-z_$][\w$]*$/.test(name) ||
-          new RegExp(`Astro\\.props\\s*(\\.\\s*${identifierMentionSource(name)}|\\[\\s*["']${name.replace(/\$/g, '\\$')}["']\\s*\\])`).test(source)
+          new RegExp(`Astro\\.props\\s*(\\.\\s*${identifierMentionSource(name)}|\\[\\s*["']${escapeRegExp(name)}["']\\s*\\])`).test(source)
         : identifierIn(reading, local);
     if (!used) {
       unused.add(name);
@@ -101,7 +102,7 @@ function markupExpressions(body: string): readonly string[] {
 
 function identifierIn(text: string, name: string): boolean {
   assert(/^[A-Za-z_$][\w$]*$/.test(name), 'identifierIn: a local is an identifier');
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   // Not a property of something else (`item.title`), nor part of a longer
   // name; a spread (`{...rest}`) reads it.
   return new RegExp(`(^|[^\\w$.]|\\.\\.\\.)${escaped}(?![\\w$])`).test(text);

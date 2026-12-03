@@ -14,6 +14,7 @@
 //
 // Every refusal is a toast in plain words; nothing is written for one.
 import type { ShellView } from '../App';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { selectCanvasPath } from '../shell/AppPanes';
 import { parsePageSource, readText } from '../../ipc/bridge';
 import { resolveProjectImport } from '../../ipc/appBridge';
@@ -325,7 +326,7 @@ function ownImportAfter(
   decl: ImportDecl,
   component: { readonly nodes: readonly PageNode[]; readonly imports: readonly ImportDecl[] },
 ): OwnImport {
-  const name = decl.name.replace(/\$/g, '\\$');
+  const name = escapeRegExp(decl.name);
   if (new RegExp(`(^|[^\\w$])${name}($|[^\\w$])`).test(rest)) {
     return 'keep';
   }

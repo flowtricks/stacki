@@ -3,6 +3,7 @@
 // reach those files through their imports. A tag whose `cssVariable` is an expression is "built by code":
 // reported, never guessed.
 import * as path from 'node:path';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 
@@ -59,7 +60,7 @@ export function fontTagsOf(source: AstroFile): readonly FontTag[] {
   const tags: FontTag[] = [];
   const template = frontmatterOf(source.text).end;
   for (const name of names) {
-    const pattern = new RegExp(`<${name.replace(/\$/g, '\\$')}\\b([^>]*?)/?>`, 'g');
+    const pattern = new RegExp(`<${escapeRegExp(name)}\\b([^>]*?)/?>`, 'g');
     pattern.lastIndex = template;
     for (let match = pattern.exec(source.text); match !== null && tags.length < FONT_LIMITS.usesMax; match = pattern.exec(source.text)) {
       const attributes = match[1] ?? '';

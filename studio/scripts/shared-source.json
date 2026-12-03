@@ -338,6 +338,7 @@
     "shared/core/internalAttributes.ts",
     "shared/core/limits.ts",
     "shared/core/record.ts",
+    "shared/core/regExpText.ts",
     "shared/core/result.ts",
     "shared/core/span.ts",
     "shared/engine/byteSearch.ts",

@@ -7,6 +7,7 @@
 // code, a random order, a hand-picked selection, a list read from anywhere but a
 // literal constant — has no order here, and the edit keeps its refusal.
 import { assert } from '../vendor/stacki/shared/core/assert';
+import { escapeRegExp } from '../vendor/stacki/shared/core/regExpText';
 import { readLoop } from '../vendor/stacki/src/editor/loopQueryRead';
 import { splitMapHead } from '../vendor/stacki/src/editor/loopBindings';
 import { ITEM_FIELD, type LoopCondition, type LoopLiteral, type LoopQuery, type LoopSort } from '../vendor/stacki/src/editor/loopQuery';
@@ -49,7 +50,7 @@ export function loopRun(frontmatter: string, head: string | undefined): LoopRun 
 
 /** `const name = [ … ]` read as data, when it holds nothing but literals. */
 export function literalArray(frontmatter: string, name: string): readonly unknown[] | undefined {
-  const declaration = new RegExp(`(?:^|[\\s;])const\\s+${name.replace(/[$]/g, '\\$')}\\s*=\\s*\\[`).exec(frontmatter);
+  const declaration = new RegExp(`(?:^|[\\s;])const\\s+${escapeRegExp(name)}\\s*=\\s*\\[`).exec(frontmatter);
   if (declaration === null) {
     return undefined;
   }

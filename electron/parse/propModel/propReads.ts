@@ -6,6 +6,7 @@
 // escapes whole (`{...Astro.props}`), which makes "unread" unknowable.
 
 import ts from 'typescript';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import type { PropDefault } from '../../../shared/properties/propSchema';
@@ -189,7 +190,7 @@ export function literalValue(node: ts.Expression): PropDefault | undefined {
 function templateReads(template: string, holders: ReadonlySet<string>): { readonly direct: readonly string[]; readonly escapes: boolean } {
   const direct: string[] = [];
   let escapes = false;
-  const owners = ['Astro\\.props', ...[...holders].map((name) => name.replace(/\$/g, '\\$'))];
+  const owners = ['Astro\\.props', ...[...holders].map((name) => escapeRegExp(name))];
   const mention = new RegExp(
     String.raw`(?<![\w$])(?<![^.]\.)(?:${owners.join('|')})(?![\w$])(\s*\.\s*([A-Za-z_$][\w$]*)|\s*\[\s*(?:"([^"\n]+)"|'([^'\n]+)')\s*\])?`,
     'g',

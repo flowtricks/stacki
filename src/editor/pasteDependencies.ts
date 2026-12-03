@@ -38,6 +38,7 @@
 // Pure: no I/O, no clock. The host reads the clipboard, rebases import specifiers and writes.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { LIMITS } from '../../shared/core/limits';
 import type { ImportDecl } from '../../shared/page/pageNode';
 import { readModuleScope, type JsAnalysis } from '../../shared/engine/jsScope';
@@ -479,7 +480,7 @@ function statementCode(statement: FrontmatterStatement, read: SourceRead): strin
 function renamedCode(text: string, renames: ReadonlyMap<string, string>): string {
   let out = text;
   for (const [from, to] of renames) {
-    if (new RegExp(`(?<![\\w$])${from.replace(/\$/g, '\\$')}(?![\\w$])`).test(out)) {
+    if (new RegExp(`(?<![\\w$])${escapeRegExp(from)}(?![\\w$])`).test(out)) {
       out = renamedFrontmatter(out, { from, to });
     }
   }
@@ -634,7 +635,7 @@ function selfContained(code: string): boolean {
 
 /** A value for an unknown that renders and does not throw where the markup uses it. */
 export function placeholderFor(name: string, code: string): string {
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   if (new RegExp(`(?<![\\w$.])${escaped}\\s*\\??\\.\\s*(map|filter|forEach|slice|length|some|every|find|flatMap|reduce|sort|at|join)\\b`).test(code)) {
     return '[]';
   }

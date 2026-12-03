@@ -3,6 +3,7 @@
 // literal they name, so the panel shows the real default.
 
 import { readSource } from '../lib/mainLimits';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import type { SchemaField } from '../parse/astroParserTypes';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -370,7 +371,7 @@ export function defaultAssetIn(source: string, expression: string, filePath: str
     if (spec !== undefined) {
       return assetRelFor(spec, filePath, projectPath);
     }
-    const alias = code.match(new RegExp(`(?:^|\\n)\\s*(?:export\\s+)?const\\s+${escapeIdentifier(name)}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]+)`));
+    const alias = code.match(new RegExp(`(?:^|\\n)\\s*(?:export\\s+)?const\\s+${escapeRegExp(name)}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]+)`));
     name = alias ? importedNameOf(capture(alias, 1)) : undefined;
   }
   return undefined;
@@ -383,7 +384,7 @@ function importedNameOf(expression: string): string | undefined {
 }
 
 function defaultImportSpec(code: string, name: string): string | undefined {
-  const match = code.match(new RegExp(`import\\s+${escapeIdentifier(name)}\\s+from\\s*['"]([^'"]+)['"]`));
+  const match = code.match(new RegExp(`import\\s+${escapeRegExp(name)}\\s+from\\s*['"]([^'"]+)['"]`));
   return match ? capture(match, 1) : undefined;
 }
 
@@ -398,9 +399,4 @@ function assetRelFor(spec: string, filePath: string, projectPath: string): strin
   }
   const rel = path.relative(projectPath, absolute).split(path.sep).join('/');
   return /^(src|public)\//.test(rel) ? rel : undefined;
-}
-
-// `$` is legal in an identifier and special in a pattern.
-function escapeIdentifier(name: string): string {
-  return name.replace(/\$/g, '\\$');
 }
