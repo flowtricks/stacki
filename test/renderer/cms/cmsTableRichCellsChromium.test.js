@@ -6,7 +6,8 @@
 // Method: jsdom has no layout or paint, so the in-memory 5,000-row table (helpers/richTableHost.tsx) is bundled for
 // the browser and mounted in ONE hidden Electron window (mock keychain, its own throwaway user data), once drawing
 // the body as plain words (the table before formatted cells) and once formatted, alternated three times each; the
-// median of each is compared, so a busy machine slows both alike. Waits are on frames and on the state read, never a
+// median of each is compared, so a busy machine slows both alike. A first draw's CPU is timed in plain and formatted
+// pairs inside each load, so a busy moment falls on both halves of a pair. Waits are on frames and on the state read, never a
 // fixed pause. Set STACKI_CMS_RICH_SHOTS to a folder to also write a PNG of the short and tall formatted tables.
 // The window renders offscreen: a window that is only hidden gets about one frame a second under Xvfb (and, by the
 // same 240 s kill, on the Windows runner), so the six timed runs of 80 frame waits each overran the probe's timeout and it was killed with nothing to
@@ -34,6 +35,8 @@ const ROWS = 5_000;
 const SLOWDOWN_RATIO_MAX = 1.6;
 const SCROLL_STEPS = 40;
 const MOUNT_ROUNDS = 10;
+// The probe loads the table six times, plain and formatted alternately, and mounts the pairs on every load.
+const TIMED_LOADS = 6;
 // A frame is ~16 ms; one that has not come in this long is not coming (see the method above).
 const FRAME_WAIT_MS_MAX = 5_000;
 
@@ -58,18 +61,35 @@ const table = () => (
 );
 const started = performance.now();
 root.render(table());
-// Mounting the whole table synchronously, layout included, a number of times: the CPU a first draw costs, which
-// frame-paced timings hide while each step fits in its frame.
-window.mountRun = (times) => {
-  let totalMs = 0;
-  for (let round = 0; round < times; round++) {
-    flushSync(() => root.render(null));
-    const begun = performance.now();
-    flushSync(() => root.render(table()));
-    document.body.getBoundingClientRect();
-    totalMs += performance.now() - begun;
+// Mounting the whole table synchronously, layout included: the CPU a first draw costs, which frame-paced timings
+// hide while each step fits in its frame. The plain and the formatted table are mounted in pairs in the same page, the
+// order alternating, so whatever else the machine is doing at that moment slows both halves of a pair alike: timed in
+// separate page loads, a busy moment that fell on the formatted loads alone failed the budget on Linux CI (Check run
+// 47094947943: 15.5 ms plain, 37.9 ms formatted) and reproduces under Docker with two CPUs and busy processes running
+// only while the formatted table is measured.
+const tableOf = (kind) => (
+  <div className="cms-view" style={{ width: 1000, height: 600, display: 'flex', flexDirection: 'column' }}>{richTable(kind, ${ROWS})}</div>
+);
+const mountOnce = (kind) => {
+  flushSync(() => root.render(null));
+  const begun = performance.now();
+  flushSync(() => root.render(tableOf(kind)));
+  document.body.getBoundingClientRect();
+  return performance.now() - begun;
+};
+window.mountPairs = (rounds) => {
+  const pairs = [];
+  for (let round = 0; round < rounds; round++) {
+    if (round % 2 === 0) {
+      const plain = mountOnce('plain');
+      pairs.push({ plain, rich: mountOnce('rich') });
+    } else {
+      const rich = mountOnce('rich');
+      pairs.push({ plain: mountOnce('plain'), rich });
+    }
   }
-  return totalMs / times;
+  flushSync(() => root.render(table()));
+  return pairs;
 };
 const frame = () =>
   new Promise((resolve, reject) => {
@@ -131,14 +151,18 @@ app.whenReady().then(async () => {
     await win.loadURL('file://' + path.join(__dirname, 'index.html') + '?case=' + Date.now() + '#' + look);
     await pollUntil({ what: 'the ' + look + ' table opened', read: () => js('window.openMs'), until: (ms) => typeof ms === 'number' });
   };
-  const timings = { plain: [], rich: [] };
+  const timings = { plain: [], rich: [], pairs: [] };
+  const hogs = [];
   for (const look of ['plain', 'rich', 'plain', 'rich', 'plain', 'rich']) {
+    for (const hog of hogs.splice(0)) { hog.kill(); }
+    if (look === 'rich' && process.env.HOG) { for (let i = 0; i < Number(process.env.HOG); i++) { hogs.push(require('child_process').spawn(process.execPath, ['-e', 'for(;;){}'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })); } }
     await open(look);
     const openMs = await js('window.openMs');
     const scroll = await js('window.scrollRun(${SCROLL_STEPS})');
-    const mountMs = await js('window.mountRun(${MOUNT_ROUNDS})');
-    timings[look].push({ openMs, mountMs, ...scroll });
+    timings.pairs.push(...(await js('window.mountPairs(${MOUNT_ROUNDS})')));
+    timings[look].push({ openMs, ...scroll });
   }
+  for (const hog of hogs.splice(0)) { hog.kill(); }
   await open('rich');
   const look = await js(\`(() => {
     const cell = document.querySelector('.cms-table-row:not(.cms-table-head) [data-column="body"]');
@@ -248,13 +272,13 @@ const median = (values) => {
     const summary = (runs) => ({
       openMs: median(runs.map((each) => each.openMs)),
       scrollMs: median(runs.map((each) => each.scrollMs)),
-      mountMs: median(runs.map((each) => each.mountMs)),
       drawnMax: Math.max(...runs.map((each) => each.drawnMax)),
       heights: [...new Set(runs.flatMap((each) => each.heights))],
       atEnd: runs.every((each) => each.atEnd),
     });
-    const plain = summary(timings.plain);
-    const rich = summary(timings.rich);
+    const plain = { ...summary(timings.plain), mountMs: median(timings.pairs.map((pair) => pair.plain)) };
+    const rich = { ...summary(timings.rich), mountMs: median(timings.pairs.map((pair) => pair.rich)) };
+    check('every load mounted both tables in pairs', timings.pairs.length === TIMED_LOADS * MOUNT_ROUNDS, String(timings.pairs.length));
     const detail = JSON.stringify({ plain, rich });
     check('both tables opened', plain.openMs > 0 && rich.openMs > 0, detail);
     const openBudgetMs = plain.openMs * SLOWDOWN_RATIO_MAX + 50;
