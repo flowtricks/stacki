@@ -216,6 +216,19 @@
   height: 28px;
 }
 
+/* The Sort panel's sorts: a list like the Fields panel's, each row dragged by its handle. */
+.cms-grid-sorts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cms-grid-field-row.is-sort {
+  padding: 0;
+}
+.cms-grid-field-row.is-sort:hover {
+  background: none;
+}
+
 /* The Fields panel's rows: a handle, the type's icon, the name, a pin mark and the switch. */
 .cms-grid-fields {
   display: flex;
