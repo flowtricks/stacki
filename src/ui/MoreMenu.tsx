@@ -162,7 +162,9 @@ export function MenuSurface({ rows, box, width, menuRef, close, open, anchor, he
       ref={menuRef}
       className="more-menu"
       role="menu"
-      style={{ position: 'fixed', ...box, minWidth: width }}
+      // A menu with a header is exactly `width` wide: the header's code lines end in an ellipsis rather than
+      // widening the menu past the edge it was placed against.
+      style={{ position: 'fixed', ...box, minWidth: width, ...(header === undefined ? {} : { width, maxWidth: width }) }}
       onMouseDown={(event) => event.stopPropagation()}
     >
       {({ finish }) => (

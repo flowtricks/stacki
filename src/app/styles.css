@@ -4121,6 +4121,10 @@ body > .embed-editor_provenance {
 .palette-item.is-current {
   background: var(--accent-soft);
 }
+/* The pick prompt is set apart by its fill alone, never a rule (the shared .asset-picking draws one). */
+.asset-picking.component-picking {
+  border: 0;
+}
 /* A row that answers a pick on a click: a pointer, not the drag hand. */
 .palette-item[data-pick-file],
 .palette-item[data-pick-file]:active {
@@ -8747,6 +8751,8 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .more-menu-header {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   gap: 2px;
   margin-bottom: 4px;
   padding: 6px 8px;

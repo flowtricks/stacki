@@ -168,12 +168,14 @@ test('usage heads the menu: many, once and never, with each place’s code highl
   assert.ok(header, 'The menu opens on its usage section');
   assert.equal(header.querySelector('.fm-usage-count').textContent, 'Used 3 times');
   const lines = [...header.querySelectorAll('.fm-usage-line')];
-  assert.equal(lines.length, 3);
+  assert.equal(lines.length, 1, 'Three reads on one line are listed as that one line');
   assert.match(lines[0].querySelector('.fm-usage-number').textContent, /^Line \d+$/);
   const code = lines[0].querySelector('code.code-inline');
   assert.ok(code, 'The place is shown as highlighted code');
   assert.match(code.textContent, /hero\.src/);
   assert.equal(header.querySelector('button') ?? undefined, undefined, 'Nothing in the usage section is clickable');
+  assert.equal(many.style.width, '260px', 'A menu with a usage head keeps its width; long code ends in an ellipsis instead');
+  assert.equal(many.style.maxWidth, '260px');
   assert.equal(header.compareDocumentPosition(many.querySelector('.more-menu-item')) & window.Node.DOCUMENT_POSITION_FOLLOWING, 4, 'It sits above the rows');
   await act(async () => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await act(async () => root.unmount());
@@ -353,5 +355,7 @@ test('the Components panel’s pick banner names the component and cancels', asy
   assert.equal(modules.getPendingComponent(), undefined, 'Cancel ends the request');
   await act(async () => root.render(React.createElement(modules.ComponentPickBanner, { pick: undefined })));
   assert.equal(container.textContent, '', 'No request, no banner');
+  const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
+  assert.match(css, /\.asset-picking\.component-picking\s*\{\s*border:\s*0;/, 'The prompt is set apart by its fill, never a rule');
   await act(async () => root.unmount());
 });

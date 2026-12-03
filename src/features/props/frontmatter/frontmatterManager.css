@@ -141,8 +141,9 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  max-inline-size: 320px;
+  max-inline-size: 100%;
   min-inline-size: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
 .more-menu-header .fm-usage-number {
