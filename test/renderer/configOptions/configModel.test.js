@@ -72,6 +72,9 @@ const STATE = {
   ],
   plugins: { kind: 'none' },
   integrations: [],
+  integrationsByCode: false,
+  output: { kind: 'unset' },
+  adapter: { kind: 'unset' },
   envNames: { kind: 'none' },
 };
 const rows = model.allRowsById(STATE);
@@ -143,6 +146,17 @@ test('a section the config leaves alone reads Default; a set one reads in words'
   assert.deepEqual(summaryOf('images'), { text: 'Remote images from 2 sites · Image layout: Constrained · +1 more', changed: 3 });
   assert.equal(summaryOf('site').text, 'Web address set in code · Compress HTML: Keep spaces between words');
   assert.equal(summaryOf('vite').text, 'Import shortcuts: 1 entry');
+  // The hosting rows read in their own words, never "set in code", for a value the row shows and changes.
+  const hosting = {
+    ...STATE,
+    options: [],
+    output: { kind: 'value', value: 'server' },
+    adapter: { kind: 'value', value: '@astrojs/node' },
+    integrations: [{ name: '@astrojs/sitemap', direct: true }],
+  };
+  assert.equal(summaryOf('build', hosting).text, 'Hosting mode: Build on each visit (SSR) · Hosting adapter: @astrojs/node · +1 more');
+  const byCode = { ...STATE, options: [{ id: 'adapter', state: 'code', code: 'adapter: pick()' }], adapter: { kind: 'code' } };
+  assert.equal(summaryOf('build', byCode).text, 'Hosting adapter set in code', 'code stays code');
   const one = { ...STATE, options: [{ id: 'image.domains', state: 'value', value: ['a.example'], code: '' }] };
   assert.equal(summaryOf('images', one).text, 'Remote images from 1 site', 'plural by count');
   const flags = {
