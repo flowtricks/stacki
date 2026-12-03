@@ -41,6 +41,18 @@ export const messages = {
   'workspace.files.editor.conflict.theirsHint': 'Descarta suas alterações não salvas',
   'workspace.files.editor.conflict.title': '{name} foi alterado no disco',
   'workspace.files.editor.deleted': '{name} foi excluído fora do editor',
+  'workspace.files.editor.format': 'Formatar',
+  'workspace.files.editor.format.failed': 'O Prettier não conseguiu formatar {name}: {message}',
+  'workspace.files.editor.format.hint': 'Formatar com o Prettier do projeto',
+  'workspace.files.editor.format.ignored': '{name} é ignorado pelo .prettierignore',
+  'workspace.files.editor.format.noPrettier':
+    'Este projeto não tem formatador. Adicione o Prettier às dependências de desenvolvimento para formatar o código aqui e ao salvar.',
+  'workspace.files.editor.format.savedAsWritten': 'Salvo como está. {reason}',
+  'workspace.files.editor.format.syntax': 'O Prettier não conseguiu ler {name}, linha {line}',
+  'workspace.files.editor.format.syntaxNoLine': 'O Prettier não conseguiu ler {name}',
+  'workspace.files.editor.format.unchanged': 'Já formatado',
+  'workspace.files.editor.format.unsupported':
+    'O Prettier não sabe formatar este tipo de arquivo. Talvez o projeto precise de um plugin do Prettier para isso.',
   'workspace.files.editor.media': 'Prévia de {name}',
   'workspace.files.editor.recreate.body': 'O arquivo foi excluído. Salvar o cria novamente com seu texto.',
   'workspace.files.editor.recreate.confirm': 'Recriar',

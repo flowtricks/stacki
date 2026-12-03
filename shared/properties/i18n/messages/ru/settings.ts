@@ -327,6 +327,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Переменные, easing, тени, градиенты и clip-path в CSS-коде показываются как чипы, открывающие свои редакторы. Выключено: обычный CSS.',
   'settings.editor.code.chips.label': 'Показывать CSS-чипы в коде',
+  'settings.editor.code.formatOnSave.info':
+    'При сохранении файла из редактора кода Prettier проекта сначала форматирует его по настройкам проекта. Проекты без Prettier сохраняют текст как есть. Изменения на холсте никогда не переформатируются.',
+  'settings.editor.code.formatOnSave.label': 'Форматировать Prettier при сохранении',
   'settings.editor.loading': 'Загрузка настроек…',
   'settings.editor.preferences': 'Настройки приложения',
   'settings.editor.privacy.hideDetails.info': 'Приложения видят только ID для каждого проекта, а не ваше имя в Git, адрес эл. почты или аккаунт GitHub.',

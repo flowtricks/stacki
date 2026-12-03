@@ -289,6 +289,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'CSS कोड में वेरिएबल, ईज़िंग, शैडो, ग्रेडिएंट और क्लिप-पाथ चिप के रूप में दिखते हैं जो उनके एडिटर खोलते हैं। बंद होने पर: सादा CSS।',
   'settings.editor.code.chips.label': 'कोड में CSS चिप दिखाएँ',
+  'settings.editor.code.formatOnSave.info':
+    'जब आप किसी कोड एडिटर से फ़ाइल सेव करते हैं, तो प्रोजेक्ट का अपना Prettier पहले उसे प्रोजेक्ट की सेटिंग के अनुसार फ़ॉर्मैट करता है। जिन प्रोजेक्ट में Prettier नहीं है, उनमें टेक्स्ट जैसा लिखा है वैसा ही सेव होता है। कैनवस पर किए गए बदलाव कभी दोबारा फ़ॉर्मैट नहीं होते।',
+  'settings.editor.code.formatOnSave.label': 'सेव करते समय Prettier से फ़ॉर्मैट करें',
   'settings.editor.loading': 'प्राथमिकताएँ लोड हो रही हैं…',
   'settings.editor.preferences': 'ऐप की प्राथमिकताएँ',
   'settings.editor.privacy.hideDetails.info': 'ऐप को केवल प्रोजेक्ट-विशेष आईडी दिखती है, आपका Git नाम, ईमेल या GitHub खाता नहीं।',

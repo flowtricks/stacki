@@ -346,6 +346,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'لقطة قبل كل تغيير من AI وبعده',
   'settings.editor.code.chips.info': 'تظهر المتغيرات ومنحنيات التسارع والظلال والتدرجات وclip-path في كود CSS كشارات تفتح محرراتها. عند الإيقاف: CSS عادي.',
   'settings.editor.code.chips.label': 'عرض شارات CSS في الكود',
+  'settings.editor.code.formatOnSave.info':
+    'عند حفظ ملف من محرر الكود، يقوم Prettier الخاص بالمشروع بتنسيقه أولًا وفق إعدادات المشروع. المشاريع التي لا تستخدم Prettier تحفظ النص كما هو. لا يُعاد تنسيق التعديلات على اللوحة أبدًا.',
+  'settings.editor.code.formatOnSave.label': 'التنسيق باستخدام Prettier عند الحفظ',
   'settings.editor.loading': 'جارٍ تحميل التفضيلات…',
   'settings.editor.preferences': 'تفضيلات التطبيق',
   'settings.editor.privacy.hideDetails.info': 'ترى التطبيقات معرّفًا خاصًا بالمشروع فقط، وليس اسمك في Git أو بريدك أو حساب GitHub.',

@@ -284,6 +284,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'AI 변경 전후 스냅샷',
   'settings.editor.code.chips.info': 'CSS 코드의 변수, 이징, 그림자, 그라디언트, clip-path가 편집기를 여는 칩으로 표시됩니다. 끄면 일반 CSS로 표시됩니다.',
   'settings.editor.code.chips.label': '코드에 CSS 칩 표시',
+  'settings.editor.code.formatOnSave.info':
+    '코드 에디터에서 파일을 저장하면 프로젝트의 Prettier가 프로젝트 설정에 따라 먼저 서식을 지정합니다. Prettier를 쓰지 않는 프로젝트는 텍스트를 그대로 저장합니다. 캔버스에서 한 편집은 다시 서식이 지정되지 않습니다.',
+  'settings.editor.code.formatOnSave.label': '저장할 때 Prettier로 서식 지정',
   'settings.editor.loading': '환경설정 불러오는 중…',
   'settings.editor.preferences': '앱 환경설정',
   'settings.editor.privacy.hideDetails.info': '앱에는 프로젝트별 ID만 표시되며 Git 이름, 이메일, GitHub 계정은 공개되지 않습니다.',

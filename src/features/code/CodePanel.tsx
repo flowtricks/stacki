@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { Extension } from '@codemirror/state';
+import { baseName, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import type { EditorModel } from '../../editor/pageView';
 import {
   componentSourceRanges,
@@ -11,8 +12,10 @@ import {
   textSelectionOf,
   type SourceRange,
 } from './codePanelModel';
-import CodeEditor, { type CodeEditorSelection } from '../../ui/CodeEditor';
-import Menu from '../../ui/Menu';
+import CodeEditor, { type CodeEditorHandle, type CodeEditorSelection } from '../../ui/CodeEditor';
+import type { MenuEntry } from '../../ui/Menu';
+import { PointerMenu, type PointerMenuPoint } from '../../ui/PointerMenu';
+import { formatShortcutLabel, useCodeFormat, type CodeFormatNoticeKind } from '../../ui/useCodeFormat';
 import { useShortcutTip } from '../../ui/shortcutTip';
 import { SparkleIcon } from '../../ui/Icons';
 import { currentDesktopPlatform, isAddToChatKey, shortcutLabel } from '../../lib/shortcutLabel';
@@ -35,15 +38,30 @@ interface CodePanelProps {
   readonly overlay?: ReactNode;
   /** "Add to chat" for what is selected here: the selected text, else the highlighted element. Absent where there is no AI panel. */
   readonly onAddToChat?: ((request: CodeAddRequest) => void) | undefined;
+  /**
+   * Format for the page, with the project's own formatter: ⇧⌥F while the editor has the cursor, and the right-click
+   * menu. By hand only: the page saves itself as it is typed, so nothing formats it on save. Absent for a page outside
+   * the project.
+   */
+  readonly format?: CodePanelFormat | undefined;
+}
+
+export interface CodePanelFormat {
+  readonly projectPath: string;
+  readonly path: ExplorerPath;
+  readonly notify: (message: string, kind: CodeFormatNoticeKind) => void;
 }
 
 export default function CodePanel(props: CodePanelProps) {
   const translate = useTranslate();
-  const { source, relativePath, model, selectedId, revealRange, onChange, onSelect, onOpenComponent, extensions, overlay, onAddToChat } = props;
+  const { source, relativePath, model, selectedId, revealRange, onChange, onSelect, onOpenComponent, extensions, overlay, onAddToChat, format } = props;
   const selectionRange = useMemo(() => sourceRangeForSelection(model, selectedId, source.length), [model, selectedId, source.length]);
   const activeRange = revealRange ?? selectionRange;
   const components = useMemo(() => componentSourceRanges(model?.nodes ?? [], source), [model, source]);
-  const chat = useCodeSelection({ source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat });
+  const handle = useRef<CodeEditorHandle | undefined>(undefined);
+  const formatting = useCodeFormat(format === undefined ? undefined : { ...format, name: baseName(format.path), readText: () => source, handle });
+  const onFormat = format === undefined ? undefined : () => void formatting.run('manual');
+  const chat = useCodeSelection({ source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat, onFormat });
   const lineLabel = sourceLineLabel(source, chat.textRange ?? activeRange);
   return (
     <section className="code-panel" onKeyDown={chat.onKeyDown}>
@@ -80,6 +98,8 @@ export default function CodePanel(props: CodePanelProps) {
           onOpenComponent={onOpenComponent}
           onSelectionChange={chat.onSelectionChange}
           extensions={extensions}
+          handle={handle}
+          onFormat={onFormat}
         />
         {overlay}
         {chat.menu}
@@ -89,16 +109,17 @@ export default function CodePanel(props: CodePanelProps) {
 }
 
 // What "Add to chat" takes here, and the three ways to ask for it: the header's button, ⌘L and the right-click menu.
+// The same menu offers Format when the page can be formatted.
 function useCodeSelection(
   props: Pick<CodePanelProps, 'source' | 'relativePath' | 'model' | 'selectedId' | 'revealRange' | 'onAddToChat'> & {
     readonly activeRange: SourceRange | undefined;
+    readonly onFormat: (() => void) | undefined;
   },
 ) {
   const translate = useTranslate();
-  const { source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat } = props;
+  const { source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat, onFormat } = props;
   const [selected, setSelected] = useState<CodeEditorSelection | undefined>(undefined);
-  const [menuAt, setMenuAt] = useState<{ readonly left: number; readonly top: number } | undefined>(undefined);
-  const [anchor, setAnchor] = useState<HTMLElement | undefined>(undefined);
+  const [menuAt, setMenuAt] = useState<PointerMenuPoint | undefined>(undefined);
   useEffect(() => {
     setSelected(undefined);
     setMenuAt(undefined);
@@ -117,7 +138,26 @@ function useCodeSelection(
       onAddToChat?.(selection);
     }
   };
-  const shortcut = shortcutLabel('L', 'primary', currentDesktopPlatform());
+  const platform = currentDesktopPlatform();
+  const entries: MenuEntry[] = [];
+  if (onFormat !== undefined) {
+    entries.push({
+      kind: 'item',
+      id: 'format',
+      label: translate('workspace.files.editor.format'),
+      shortcut: formatShortcutLabel(platform),
+      onSelect: onFormat,
+    });
+  }
+  if (onAddToChat !== undefined && selection !== undefined) {
+    entries.push({
+      kind: 'item',
+      id: 'add-to-chat',
+      label: translate('workspace.code.addToChat'),
+      shortcut: shortcutLabel('L', 'primary', platform),
+      onSelect: add,
+    });
+  }
   return {
     textRange,
     selection,
@@ -131,24 +171,14 @@ function useCodeSelection(
       }
     },
     onContextMenu: (event: MouseEvent): void => {
-      if (onAddToChat !== undefined && selection !== undefined) {
+      if (entries.length > 0) {
         event.preventDefault();
         setMenuAt({ left: event.clientX, top: event.clientY });
       }
     },
     menu:
-      menuAt === undefined ? undefined : (
-        <>
-          <span ref={(element) => setAnchor(element ?? undefined)} className="code-panel-menu-anchor" style={{ left: menuAt.left, top: menuAt.top }} />
-          <Menu
-            open={anchor !== undefined}
-            anchor={anchor}
-            label={translate('workspace.code.addToChat')}
-            onClose={() => setMenuAt(undefined)}
-            placement="below-start"
-            entries={[{ kind: 'item', id: 'add-to-chat', label: translate('workspace.code.addToChat'), shortcut, onSelect: add }]}
-          />
-        </>
+      menuAt === undefined || entries.length === 0 ? undefined : (
+        <PointerMenu at={menuAt} label={translate('workspace.code.title')} onClose={() => setMenuAt(undefined)} entries={entries} />
       ),
   };
 }

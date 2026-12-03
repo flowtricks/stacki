@@ -409,6 +409,7 @@ interface InvokeChannels {
   readonly nativeUndo: 'native:undo';
   readonly nativeRedo: 'native:redo';
   readonly codeIntel: 'codeIntel:request';
+  readonly codeFormat: 'code:format';
   readonly listFiles: 'files:list';
   readonly readFile: 'files:read';
   readonly writeFile: 'files:write';

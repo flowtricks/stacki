@@ -287,6 +287,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variabel, easing, bayangan, gradien, dan clip-path di kode CSS tampil sebagai chip yang membuka editornya. Nonaktif: CSS biasa.',
   'settings.editor.code.chips.label': 'Tampilkan chip CSS di kode',
+  'settings.editor.code.formatOnSave.info':
+    'Saat Anda menyimpan file dari editor kode, Prettier milik proyek memformatnya terlebih dahulu, dengan pengaturan proyek. Proyek tanpa Prettier menyimpan teks apa adanya. Perubahan di kanvas tidak pernah diformat ulang.',
+  'settings.editor.code.formatOnSave.label': 'Format dengan Prettier saat menyimpan',
   'settings.editor.loading': 'Memuat preferensi…',
   'settings.editor.preferences': 'Preferensi app',
   'settings.editor.privacy.hideDetails.info': 'App hanya melihat ID per proyek, bukan nama Git, email, atau akun GitHub Anda.',

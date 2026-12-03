@@ -293,6 +293,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'CSS コード内の変数、イージング、シャドウ、グラデーション、clip-path は、それぞれのエディターを開くチップとして表示されます。オフにすると通常の CSS になります。',
   'settings.editor.code.chips.label': 'コード内に CSS チップを表示',
+  'settings.editor.code.formatOnSave.info':
+    'コードエディターからファイルを保存すると、プロジェクトの Prettier がプロジェクトの設定で先に整形します。Prettier を使っていないプロジェクトでは、そのまま保存されます。キャンバス上の編集が整形し直されることはありません。',
+  'settings.editor.code.formatOnSave.label': '保存時に Prettier で整形',
   'settings.editor.loading': '環境設定を読み込み中…',
   'settings.editor.preferences': 'アプリの環境設定',
   'settings.editor.privacy.hideDetails.info': 'アプリにはプロジェクトごとのIDだけが渡され、Gitの名前、メールアドレス、GitHubアカウントは渡されません。',
