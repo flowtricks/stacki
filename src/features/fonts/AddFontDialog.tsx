@@ -43,7 +43,6 @@ export function AddFontDialog({
   state,
   start,
   catalog,
-  sampleText,
   onClose,
   onAdded,
   run,
@@ -52,7 +51,6 @@ export function AddFontDialog({
   readonly state: FontsState;
   readonly start: AddFontStart;
   readonly catalog: CatalogAccess;
-  readonly sampleText: string;
   readonly onClose: () => void;
   readonly onAdded: (family: string) => void;
   readonly run: (send: (state: FontsState) => Promise<FontsResult<FontsChanged>>) => Promise<boolean>;
@@ -142,7 +140,7 @@ export function AddFontDialog({
                 {draft.source === 'upload' ? (
                   <UploadFaces host={host} draft={draft} update={update} files={start.files} />
                 ) : (
-                  <OnlineFields host={host} draft={draft} update={update} catalog={catalog} sampleText={sampleText} />
+                  <OnlineFields host={host} draft={draft} update={update} catalog={catalog} />
                 )}
                 {mode.kind !== 'faces' && <SetupFields state={state} draft={draft} update={update} mode={mode.kind} />}
               </>

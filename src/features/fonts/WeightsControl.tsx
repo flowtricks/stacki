@@ -1,111 +1,111 @@
-// A font's weights and italic as one compact strip, each chip drawn in its own weight: filled blue when the site
-// loads it, a quiet grey fill when the font comes in it but the site does not load it. Weights the font does not
-// come in are not shown at all; when the provider's list is unknown, the other named weights wait behind one
-// "+N" chip. Italic is the last chip of the same strip, drawn in italic, and hidden when the font has none. One quiet line above sums it up in
-// words ("3 of 9 weights · Light to Bold · with italic"). Pressing a chip opens Review changes (the astro.config
-// entry's `weights` and `styles`, or an uploaded font's files); a chip's tip says how often the site's styles ask
-// for that weight ("Bold is used in 12 places"). The last weight cannot be turned off: a font always loads one.
-// Which weights show, and what a press writes, is the pure weightsModel.ts.
-import { useState } from 'react';
+// A font's weights and styles as two fields, drawn as the Props panel draws a field (styles.css `.props-field`):
+// "Weights" and "Styles", each a label above a full-width multi-select (src/ui/DropdownMulti.tsx), never a native
+// select and never chips. A field lists only what the font comes in: an online font's weights from its provider's
+// list (when that list is not known, the other named weights follow with a tip saying they may not exist), an
+// uploaded font's weights and styles from its files. The closed field says the choice in words ("Regular, Medium",
+// "4 weights"), on one line. Toggles collect while the menu is open; closing it opens Review changes once (the
+// astro.config entry's `weights` and `styles`, or the uploaded files a choice leaves out), which writes one undo
+// step. The last weight and the last style cannot be taken out: the row stays listed, its tip says why. A variable
+// range is shown ("Light to Bold") and changed in the code view. Which rows show, and what a choice writes, is the
+// pure weightsModel.ts.
 import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
 import type { FontFamilyView, FontsState } from '../../../shared/properties/fonts/fontsContract';
+import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { PlusIcon } from '../../ui/Icons';
-import TipAnchor from '../../ui/TipAnchor';
+import type { DropdownOption } from '../../ui/Dropdown';
+import DropdownMulti, { type DropdownMultiAction } from '../../ui/DropdownMulti';
+import { ComponentPropertiesIcon, PlusIcon } from '../../ui/Icons';
+import { FieldHelp } from './card/FieldHelp';
 import type { FontAction } from './fontActions';
 import { hasItalic, usesOfWeight, weightsOf, weightText, weightWord } from './fontWords';
-import { isLastWeight, isLoaded, loadedCount, loadedSpan, toggledWeights, weightsStrip, type WeightsStrip } from './weightsModel';
-import './weights.css';
+import {
+  droppedFiles,
+  faceStyles,
+  faceWeights,
+  isLastChoice,
+  loadedSpan,
+  weightsStrip,
+  type FaceChoice,
+  type FaceStyle,
+  type WeightsStrip,
+} from './weightsModel';
 
 type Family = Extract<FontFamilyView, { readonly kind: 'family' }>;
 type Translate = ReturnType<typeof useTranslate>;
 
-interface ChipProps {
-  readonly label: string;
-  readonly on: boolean;
-  readonly locked: boolean;
-  readonly tip: string | undefined;
-  readonly fontFamily: string;
-  readonly weight: string;
-  readonly italic: boolean;
-  /** `style`: the strip's italic chip, which stands for a style rather than one weight. */
-  readonly part: 'weight' | 'style';
-  readonly onToggle: () => void;
-}
-
-function Chip({ label, on, locked, tip, fontFamily, weight, italic, part, onToggle }: ChipProps) {
-  return (
-    <TipAnchor text={tip}>
-      <button
-        type="button"
-        className={on ? 'fonts-strip-chip on' : 'fonts-strip-chip'}
-        aria-pressed={on}
-        aria-disabled={locked || undefined}
-        data-weight={part === 'weight' ? weight : undefined}
-        data-style={part === 'style' ? 'italic' : undefined}
-        style={{ fontFamily, fontWeight: weight.split(' ')[0], fontStyle: italic ? 'italic' : 'normal' }}
-        // A locked chip stays focusable so its tip ("A font keeps at least one weight") is reachable by keyboard.
-        onClick={locked ? undefined : onToggle}
-      >
-        {label}
-      </button>
-    </TipAnchor>
-  );
-}
-
-/** "3 of 9 weights · Light to Bold · with italic", or "Variable · Thin to Black" for a range. */
-function summaryOf(translate: Translate, strip: WeightsStrip): string {
-  const span = loadedSpan(strip);
-  const spanText =
-    span === undefined ? undefined : weightText(translate, span.low === span.high ? String(span.low) : `${String(span.low)} ${String(span.high)}`);
-  const head =
-    strip.ranges.length > 0
-      ? translate('fonts.weights.variable')
-      : translate('fonts.weights.summary', { loaded: loadedCount(strip), count: strip.offered.length });
-  const parts = [head, spanText, strip.italic === 'on' ? translate('fonts.weights.withItalic') : undefined];
-  return parts.filter((part): part is string => part !== undefined).join(' · ');
-}
+/** Chosen values the closed field names one by one; past this it says how many. */
+const NAMED_IN_SUMMARY_MAX = 2;
 
 export function WeightsControl({
   state,
   family,
-  fontFamily,
   catalog,
   canChange,
   act,
 }: {
   readonly state: FontsState;
   readonly family: Family;
-  readonly fontFamily: string;
   /** The provider's own list for this family, when it is known. */
   readonly catalog: CatalogFamily | undefined;
   readonly canChange: boolean;
   readonly act: (action: FontAction) => void;
 }) {
-  const translate = useTranslate();
-  const usedTip = (weight: number): string | undefined => {
-    const uses = usesOfWeight(state, weight);
-    return uses === 0 ? undefined : translate('fonts.weights.used', { weight: weightWord(translate, weight), count: uses });
-  };
   if (family.provider === 'local') {
-    return <LocalFaces state={state} family={family} fontFamily={fontFamily} canChange={canChange} act={act} usedTip={usedTip} />;
+    return <LocalFields state={state} family={family} canChange={canChange} act={act} />;
   }
-  return <OnlineStrip state={state} family={family} fontFamily={fontFamily} catalog={catalog} canChange={canChange} act={act} usedTip={usedTip} />;
+  return <OnlineFields state={state} family={family} catalog={catalog} canChange={canChange} act={act} />;
 }
 
-interface StripProps {
+interface FieldsProps {
   readonly state: FontsState;
   readonly family: Family;
-  readonly fontFamily: string;
   readonly canChange: boolean;
   readonly act: (action: FontAction) => void;
-  readonly usedTip: (weight: number) => string | undefined;
 }
 
-// An uploaded font is its files: one chip per file, a press takes that file out (through Review changes).
-function LocalFaces({ state, family, fontFamily, canChange, act, usedTip }: StripProps) {
+/** "Regular, Medium" while it is short, "4 weights" past that (and for none, which only a written range shows). */
+function summaryOf(labels: readonly string[], counted: string): string {
+  if (labels.length > 0) {
+    if (labels.length <= NAMED_IN_SUMMARY_MAX) {
+      return labels.join(', ');
+    }
+  }
+  return counted;
+}
+
+function usedTip(translate: Translate, state: FontsState, weight: number): string | undefined {
+  const uses = usesOfWeight(state, weight);
+  return uses === 0 ? undefined : translate('fonts.weights.used', { weight: weightWord(translate, weight), count: uses });
+}
+
+/** One field: its label with the kind icon above, as the Props panel's (`.props-field`), and its control below. */
+function Field({ name, label, help, children }: { readonly name: string; readonly label: string; readonly help: string; readonly children: React.ReactNode }) {
+  return (
+    <div className="props-field fonts-choice-field" data-choice-field={name}>
+      <label>
+        <span className="prop-label">
+          <ComponentPropertiesIcon size={12} className="prop-label-icon is-enum" />
+          {label}
+        </span>
+        <FieldHelp text={help} />
+      </label>
+      {children}
+    </div>
+  );
+}
+
+// An uploaded font is its files: taking a weight or a style out takes out the files that hold it (Review changes
+// offers to delete them), and "Add files" adds more.
+function LocalFields({ state, family, canChange, act }: FieldsProps) {
   const translate = useTranslate();
-  const remove = (file: string): void =>
+  const faces: readonly FaceChoice[] = family.faces.map((face) => ({
+    file: face.file,
+    weight: face.weight ?? '400',
+    style: face.style === 'italic' ? 'italic' : 'normal',
+  }));
+  const weights = faceWeights(faces);
+  const styles = faceStyles(faces);
+  const remove = (files: readonly string[]): void =>
     act({
       kind: 'review',
       title: translate('fonts.change.facesTitle', { family: family.name }),
@@ -116,68 +116,76 @@ function LocalFaces({ state, family, fontFamily, canChange, act, usedTip }: Stri
         revision: current.revision,
         cssVariable: family.cssVariable,
         add: [],
-        remove: [file],
+        remove: files,
         deleteFiles: options.deleteFiles,
       }),
     });
-  const only = family.faces.length <= 1;
-  const italic = hasItalic(family);
-  const summary = translate('fonts.weights.files', { count: family.faces.length });
+  const addFiles: DropdownMultiAction | undefined = canChange
+    ? {
+        label: translate('fonts.weights.addFiles'),
+        icon: <PlusIcon size={11} />,
+        onSelect: () =>
+          act({
+            kind: 'add',
+            start: {
+              mode: { kind: 'faces', cssVariable: family.cssVariable, family: family.name },
+              cssVariable: undefined,
+              tag: 'exists',
+              search: undefined,
+              files: [],
+            },
+          }),
+      }
+    : undefined;
+  const weightOptions = weights.map((weight) =>
+    titled<string>({ value: weight, label: weightText(translate, weight) }, usedTip(translate, state, Number(weight.split(' ')[0]))),
+  );
+  const styleOptions = styles.map((style): DropdownOption<FaceStyle> => ({ value: style, label: styleLabel(translate, style) }));
   return (
-    <div className="fonts-strip" data-weights-strip="">
-      <span className="fonts-strip-summary" data-weights-summary="">
-        {italic ? `${summary} · ${translate('fonts.weights.withItalic')}` : summary}
-      </span>
-      <div className="fonts-strip-chips" role="group" aria-label={translate('fonts.weights.label')}>
-        {family.faces.map((face) => {
-          const weight = face.weight ?? '400';
-          const first = Number(weight.split(' ')[0]);
-          const label = `${weightText(translate, weight)}${face.style === 'italic' ? ` ${translate('fonts.card.italic')}` : ''}`;
-          const file = face.file.split('/').at(-1) ?? face.file;
-          return (
-            <Chip
-              key={face.file}
-              label={label}
-              on
-              locked={!canChange || only}
-              tip={only ? translate('fonts.weights.last') : (usedTip(first) ?? translate('fonts.weights.removeFile', { file }))}
-              fontFamily={fontFamily}
-              weight={weight}
-              italic={face.style === 'italic'}
-              part="weight"
-              onToggle={() => remove(face.file)}
-            />
-          );
-        })}
-        {canChange && (
-          <button
-            type="button"
-            className="fonts-strip-chip fonts-strip-add"
-            onClick={() =>
-              act({
-                kind: 'add',
-                start: {
-                  mode: { kind: 'faces', cssVariable: family.cssVariable, family: family.name },
-                  cssVariable: undefined,
-                  tag: 'exists',
-                  search: undefined,
-                  files: [],
-                },
-              })
-            }
-          >
-            <PlusIcon size={11} />
-            {translate('fonts.weights.addFiles')}
-          </button>
-        )}
-      </div>
+    <div className="fonts-choice-fields" data-weights-fields="">
+      <Field name="weights" label={translate('fonts.weights.field')} help={translate('fonts.help.weights')}>
+        <DropdownMulti<string>
+          ariaLabel={translate('fonts.weights.field')}
+          values={weights}
+          options={weightOptions}
+          disabled={!canChange}
+          action={addFiles}
+          summary={(chosen) =>
+            summaryOf(
+              chosen.map((weight) => weightText(translate, weight)),
+              translate('fonts.weights.count', { count: chosen.length }),
+            )
+          }
+          lockedReason={(draft, value) => (isLastChoice(draft, value) ? translate('fonts.weights.last') : undefined)}
+          onChange={(chosen) => remove(droppedFiles(faces, chosen, styles))}
+        />
+      </Field>
+      <Field name="styles" label={translate('fonts.styles.field')} help={translate('fonts.help.styles')}>
+        <DropdownMulti<FaceStyle>
+          ariaLabel={translate('fonts.styles.field')}
+          values={styles}
+          options={styleOptions}
+          disabled={!canChange}
+          summary={(chosen) => chosen.map((style) => styleLabel(translate, style)).join(', ')}
+          lockedReason={(draft, value) => (isLastChoice(draft, value) ? translate('fonts.styles.last') : undefined)}
+          onChange={(chosen) => remove(droppedFiles(faces, weights, chosen))}
+        />
+      </Field>
     </div>
   );
 }
 
-function OnlineStrip({ state, family, fontFamily, catalog, canChange, act, usedTip }: StripProps & { readonly catalog: CatalogFamily | undefined }) {
+/** An option with its tip, when it has one (an absent tip is no `title` key at all). */
+function titled<T>(option: DropdownOption<T>, title: string | undefined): DropdownOption<T> {
+  return title === undefined ? option : { ...option, title };
+}
+
+function styleLabel(translate: Translate, style: FaceStyle): string {
+  return translate(style === 'italic' ? 'fonts.card.italic' : 'fonts.styles.normal');
+}
+
+function OnlineFields({ state, family, catalog, canChange, act }: FieldsProps & { readonly catalog: CatalogFamily | undefined }) {
   const translate = useTranslate();
-  const [all, setAll] = useState(false);
   const italic = hasItalic(family);
   const strip = weightsStrip({ written: weightsOf(family), italic, catalog, canChange: canChange && family.provider !== 'other' });
   const write = (weights: readonly number[], styles: { readonly italic: boolean }): void =>
@@ -189,63 +197,69 @@ function OnlineStrip({ state, family, fontFamily, catalog, canChange, act, usedT
       changeOf: (current) => ({ kind: 'styles', revision: current.revision, cssVariable: family.cssVariable, weights, italic: styles.italic }),
     });
   const rangeTip = strip.ranges.length > 0 ? translate('fonts.weights.rangeHelp') : undefined;
-  const shown = all ? [...strip.offered, ...strip.unknown].sort((first, second) => first - second) : strip.offered;
-  const tipOf = (weight: number): string => {
-    if (rangeTip !== undefined) {
-      return rangeTip;
-    }
-    if (isLastWeight(strip, weight)) {
-      return translate('fonts.weights.last');
-    }
-    return usedTip(weight) ?? weightWord(translate, weight);
-  };
-  const italicTip =
-    rangeTip ?? (strip.italic === 'on' && state.italicUses > 0 ? translate('fonts.weights.italicUsed', { count: state.italicUses }) : undefined);
+  // Why a field is off: a range is changed in the code view; a look-only role changes nothing.
+  const offTip = rangeTip ?? (canChange ? undefined : translate('fonts.rename.readOnly'));
+  const weightOptions = [
+    ...strip.offered.map((weight) => titled<number>({ value: weight, label: weightWord(translate, weight) }, usedTip(translate, state, weight))),
+    // The provider's list is not known: the other named weights are listed too, each with a tip saying it may not exist.
+    ...strip.unknown.map((weight): DropdownOption<number> => ({
+      value: weight,
+      label: weightWord(translate, weight),
+      title: translate('fonts.weights.unknownHelp'),
+    })),
+    // Lightest first, as a designer reads weights, whatever the provider's list says.
+  ].sort((first, second) => first.value - second.value);
+  const styleValues: readonly FaceStyle[] = strip.italic === 'on' ? ['normal', 'italic'] : ['normal'];
+  const styleOptions: readonly DropdownOption<FaceStyle>[] = [
+    { value: 'normal', label: styleLabel(translate, 'normal') },
+    ...(strip.italic === 'unavailable'
+      ? []
+      : [titled<FaceStyle>({ value: 'italic', label: styleLabel(translate, 'italic') }, italicTip(translate, state, strip))]),
+  ];
   return (
-    <div className="fonts-strip" data-weights-strip="">
-      <span className="fonts-strip-summary" data-weights-summary="">
-        {summaryOf(translate, strip)}
-      </span>
-      <div className="fonts-strip-chips" role="group" aria-label={translate('fonts.weights.label')}>
-        {shown.map((weight) => (
-          <Chip
-            key={weight}
-            label={weightWord(translate, weight)}
-            on={isLoaded(strip, weight)}
-            locked={!strip.editable || isLastWeight(strip, weight)}
-            tip={tipOf(weight)}
-            fontFamily={fontFamily}
-            weight={String(weight)}
-            italic={false}
-            part="weight"
-            onToggle={() => write(toggledWeights(strip, weight), { italic })}
-          />
-        ))}
-        {!all && strip.unknown.length > 0 && (
-          <TipAnchor text={translate('fonts.weights.moreHelp')}>
-            <button type="button" className="fonts-strip-chip fonts-strip-more" data-weights-more="" onClick={() => setAll(true)}>
-              {translate('fonts.card.plusMore', { count: strip.unknown.length })}
-            </button>
-          </TipAnchor>
-        )}
-        {strip.italic !== 'unavailable' && (
-          // Italic pairs with the weights in the same strip, set a little apart; a font with no italic shows no chip.
-          <>
-            <span className="fonts-strip-gap" aria-hidden="true" />
-            <Chip
-              label={translate('fonts.card.italic')}
-              on={strip.italic === 'on'}
-              locked={!strip.editable}
-              tip={italicTip}
-              fontFamily={fontFamily}
-              weight="400"
-              italic
-              part="style"
-              onToggle={() => write(strip.loaded, { italic: !italic })}
-            />
-          </>
-        )}
-      </div>
+    <div className="fonts-choice-fields" data-weights-fields="">
+      <Field name="weights" label={translate('fonts.weights.field')} help={translate('fonts.help.weights')}>
+        <DropdownMulti<number>
+          ariaLabel={translate('fonts.weights.field')}
+          values={strip.loaded}
+          options={weightOptions}
+          disabled={!strip.editable}
+          title={offTip}
+          summary={(chosen) => weightsSummary(translate, strip, chosen)}
+          lockedReason={(draft, value) => (isLastChoice(draft, value) ? translate('fonts.weights.last') : undefined)}
+          onChange={(chosen) => write(chosen, { italic })}
+        />
+      </Field>
+      <Field name="styles" label={translate('fonts.styles.field')} help={translate('fonts.help.styles')}>
+        <DropdownMulti<FaceStyle>
+          ariaLabel={translate('fonts.styles.field')}
+          values={styleValues}
+          options={styleOptions}
+          disabled={!strip.editable}
+          title={offTip}
+          summary={(chosen) => chosen.map((style) => styleLabel(translate, style)).join(', ')}
+          // Normal always loads: the entry's styles say only whether italic loads too.
+          lockedReason={(_draft, value) => (value === 'normal' ? translate('fonts.styles.normalKept') : undefined)}
+          onChange={(chosen) => write(strip.loaded, { italic: chosen.includes('italic') })}
+        />
+      </Field>
     </div>
   );
+}
+
+/** The closed Weights field: the chosen weights in words, or a variable range's span ("Light to Bold"). */
+function weightsSummary(translate: Translate, strip: WeightsStrip, chosen: readonly number[]): string {
+  if (strip.ranges.length > 0) {
+    const span = loadedSpan(strip);
+    assert(span !== undefined, 'weightsSummary: a range has a span');
+    return weightText(translate, span.low === span.high ? String(span.low) : `${String(span.low)} ${String(span.high)}`);
+  }
+  return summaryOf(
+    chosen.map((weight) => weightWord(translate, weight)),
+    translate('fonts.weights.count', { count: chosen.length }),
+  );
+}
+
+function italicTip(translate: Translate, state: FontsState, strip: WeightsStrip): string | undefined {
+  return strip.italic === 'on' && state.italicUses > 0 ? translate('fonts.weights.italicUsed', { count: state.italicUses }) : undefined;
 }

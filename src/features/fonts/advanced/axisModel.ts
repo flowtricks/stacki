@@ -1,7 +1,7 @@
 // Variable font axes in plain words: each known OpenType axis tag gets a friendly name (`opsz` is "Optical size")
-// and the span its slider covers. The description of a configured font does not say which values its own files
-// support, so a slider covers the axis's usual span, widened to take in whatever the config already writes: a
-// slider never clamps a written value it cannot show. Pure, so the card and its tests share one rule.
+// and the span its number fields accept. The description of a configured font does not say which values its own
+// files support, so a field accepts the axis's usual span, widened to take in whatever the config already writes: a
+// field never refuses a written value it cannot show. Pure, so the card and its tests share one rule.
 import { assert } from '../../../../shared/core/assert';
 import { ADVANCED_LIMITS, isAxisTag, type AxisRange, type TagSetting } from '../../../../shared/properties/fonts/fontAdvanced';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
@@ -55,14 +55,6 @@ export function axisSpan(tag: string, values: readonly number[]): SliderSpan {
   return { min, max, step: known.step };
 }
 
-/** A range with one end moved, kept in order: a low end dragged past the high end takes the high end with it. */
-export function movedEnd(range: AxisRange, end: 'min' | 'max', value: number): AxisRange {
-  assert(Number.isFinite(value), 'A slider gives a number');
-  const next = end === 'min' ? { ...range, min: value, max: Math.max(range.max, value) } : { ...range, max: value, min: Math.min(range.min, value) };
-  assert(next.min <= next.max, 'A moved range stays in order');
-  return next;
-}
-
 /** The registered axes (the first rows of AXES): the ones offered as suggestions; the rest are added by tag. */
 export const SUGGESTED_AXES_COUNT = 5;
 
@@ -86,11 +78,4 @@ export function suggestedSetting(axis: AxisInfo): TagSetting {
   assert(middle >= axis.min, 'A suggested value lies on the axis');
   assert(middle <= axis.max, 'A suggested value lies on the axis');
   return { tag: axis.tag, value: middle };
-}
-
-/** CSS `font-variation-settings` for a live preview: each axis at the end of its range the person is looking at. */
-export function previewVariations(ranges: readonly AxisRange[], end: 'min' | 'max'): string {
-  assert(ranges.length <= ADVANCED_LIMITS.axisRangesMax, 'Axis lists are bounded');
-  const usable = ranges.filter((range) => isAxisTag(range.tag));
-  return usable.length === 0 ? 'normal' : usable.map((range) => `"${range.tag}" ${String(range[end])}`).join(', ');
 }

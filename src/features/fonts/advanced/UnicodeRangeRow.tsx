@@ -1,8 +1,10 @@
-// Unicode range: preset chips for common scripts (Latin, Cyrillic, Greek…) that add or take out their ranges in one
-// tap, and the raw list typed beside them (`U+0000-00FF, U+0131`), checked as it is typed, its problem in the
-// review button's tip, with how many characters the list covers. The list is a draft until "Review changes".
+// Unicode range, as Props-panel fields: a multi-select of presets for the common scripts (Latin, Cyrillic, Greek…)
+// that adds or takes out their ranges, and the raw list below in the app's input (`U+0000-00FF, U+0131`), checked as
+// it is typed, its problem in the field's tip (never a paragraph), with a readable helper line saying how many
+// characters the list covers. The list is a draft until "Review changes".
 import { useState } from 'react';
 import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
+import DropdownMulti from '../../../ui/DropdownMulti';
 import TipAnchor from '../../../ui/TipAnchor';
 import { DRAFT_PROBLEM_KEYS, ROW_KEYS, sameList, unicodeDraft } from './advancedModel';
 import { DraftReview, SettingRow } from './SettingRow';
@@ -24,53 +26,53 @@ export function UnicodeRangeRow({ setting, editable, version, send }: RowProps<r
   // An emptied list is allowed here: it takes the key out, so the font is used for every character again.
   const problem = parsed.problem === undefined || parsed.problem === 'empty' ? undefined : translate(DRAFT_PROBLEM_KEYS[parsed.problem]);
   const count = characterCount(parsed.values);
+  const presetsOn = UNICODE_PRESETS.filter((preset) => presetOn(parsed.values, preset)).map((preset) => preset.id);
   return (
-    <SettingRow name="unicodeRange" status={statusOf(setting)} version={version} layout="stacked">
-      <div className="fonts-toggles" role="group" aria-label={translate('fonts.advanced.unicodePresets')}>
-        {UNICODE_PRESETS.map((preset) => {
-          const on = presetOn(parsed.values, preset);
-          return (
-            <TipAnchor key={preset.id} text={preset.ranges.join(', ')}>
-              <button
-                type="button"
-                className={on ? 'fonts-toggle on' : 'fonts-toggle'}
-                aria-pressed={on}
-                disabled={!editable}
-                data-unicode-preset={preset.id}
-                onClick={() => setDraft({ from: writtenText, text: toggledPreset(parsed.values, preset).join(', ') })}
-              >
-                {translate(preset.name)}
-              </button>
-            </TipAnchor>
+    <SettingRow name="unicodeRange" status={statusOf(setting)} version={version} layout="field">
+      <DropdownMulti<string>
+        ariaLabel={translate('fonts.advanced.unicodePresets')}
+        className="fonts-unicode-presets"
+        values={presetsOn}
+        options={UNICODE_PRESETS.map((preset) => ({ value: preset.id, label: translate(preset.name), title: preset.ranges.join(', ') }))}
+        disabled={!editable}
+        summary={(chosen) =>
+          chosen.length === 0
+            ? translate('fonts.advanced.unicodePresetsNone')
+            : chosen.map((id) => translate(UNICODE_PRESETS.find((preset) => preset.id === id)?.name ?? 'fonts.advanced.unicodePresets')).join(', ')
+        }
+        onChange={(chosen) => {
+          // Each preset that changed side is toggled in the typed list, so ranges typed by hand stay where they are.
+          const next = UNICODE_PRESETS.reduce(
+            (values, preset) => (chosen.includes(preset.id) === presetOn(values, preset) ? values : toggledPreset(values, preset)),
+            parsed.values,
           );
-        })}
-      </div>
-      <div className="fonts-setting-add">
-        <TipAnchor text={changed ? problem : undefined} className="fonts-setting-input fonts-setting-wide">
-          <input
-            type="text"
-            className="fonts-mono"
-            value={text}
-            disabled={!editable}
-            maxLength={TEXT_CHARS_MAX}
-            spellCheck={false}
-            aria-invalid={changed && problem !== undefined}
-            aria-label={translate(ROW_KEYS.unicodeRange.label)}
-            placeholder={RANGE_EXAMPLE}
-            onChange={(event) => setDraft({ from: writtenText, text: event.target.value })}
-          />
-        </TipAnchor>
-        <span className="fonts-quiet" data-unicode-count={count}>
-          {count === 0 ? translate('fonts.advanced.unicodeAll') : translate('fonts.advanced.unicodeCount', { count, shown: formatNumber(count) })}
-        </span>
-        {editable && (
-          <DraftReview
-            problem={problem}
-            changed={changed}
-            onReview={() => send({ key: 'unicodeRange', value: parsed.values.length === 0 ? undefined : parsed.values })}
-          />
-        )}
-      </div>
+          setDraft({ from: writtenText, text: next.join(', ') });
+        }}
+      />
+      <TipAnchor text={changed ? problem : undefined} className="fonts-setting-input">
+        <input
+          type="text"
+          className="fonts-mono"
+          value={text}
+          disabled={!editable}
+          maxLength={TEXT_CHARS_MAX}
+          spellCheck={false}
+          aria-invalid={changed && problem !== undefined}
+          aria-label={translate(ROW_KEYS.unicodeRange.label)}
+          placeholder={RANGE_EXAMPLE}
+          onChange={(event) => setDraft({ from: writtenText, text: event.target.value })}
+        />
+      </TipAnchor>
+      <span className="fonts-helper" data-unicode-count={count}>
+        {count === 0 ? translate('fonts.advanced.unicodeAll') : translate('fonts.advanced.unicodeCount', { count, shown: formatNumber(count) })}
+      </span>
+      {editable && (
+        <DraftReview
+          problem={problem}
+          changed={changed}
+          onReview={() => send({ key: 'unicodeRange', value: parsed.values.length === 0 ? undefined : parsed.values })}
+        />
+      )}
     </SettingRow>
   );
 }

@@ -1,31 +1,28 @@
-// OpenType feature settings (`featureSettings`, CSS's `"smcp" 1, "liga" 0`): the common features as chips named in
-// plain words ("Small caps"), each with its tag as small code, stepping through not set, on and off
-// (featureModel.ts). Any other tag is a custom row with its value, added by "Add custom". Rows are a draft until
-// "Review changes"; a settings string that is not the plain tag and number form is "Set in code" upstream and never
-// reaches here.
+// OpenType feature settings (`featureSettings`, CSS's `"smcp" 1, "liga" 0`) as Props-panel fields: one searchable
+// multi-select of the common features named in plain words ("Small caps"), grouped (Ligatures, Numbers…), each row
+// with its tag as small code; a check means the feature is on as readers see it (featureModel.ts). The closed field
+// names the first few ("Ligatures, Kerning +2 more"). Closing the menu with a new choice opens Review changes once.
+// Any other tag is a custom row with its value, added by "Add custom", and drafted until "Review changes"; a
+// settings string that is not the plain tag and number form is "Set in code" upstream and never reaches here.
 import { ADVANCED_LIMITS, parseTagSettings, tagSettingsText } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
+import DropdownMulti from '../../../ui/DropdownMulti';
 import { CloseIcon } from '../../../ui/Icons';
-import TipAnchor from '../../../ui/TipAnchor';
 import { DRAFT_PROBLEM_KEYS, ROW_KEYS, sameList, tagSettingsProblem } from './advancedModel';
 import { CustomTagAdder } from './CustomTagAdder';
-import { customIndexes, FEATURES, featureState, steppedFeature, type FeatureState } from './featureModel';
+import { customIndexes, FEATURE_GROUP_KEYS, FEATURES, featuresOn, rowsWithFeatures } from './featureModel';
 import { DraftReview, SettingRow } from './SettingRow';
 import { statusOf, type RowProps } from './rowProps';
 import { useTagDraft } from './useTagDraft';
 
 const OPEN_TYPE_TAG = /^[A-Za-z0-9 ]{4}$/;
+/** Features the closed field names before it says "+N more". */
+const NAMED_MAX = 2;
 
 function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
-
-const STATE_TIPS: Readonly<Record<FeatureState, 'fonts.advanced.featureUnset' | 'fonts.advanced.featureOn' | 'fonts.advanced.featureOff'>> = {
-  unset: 'fonts.advanced.featureUnset',
-  on: 'fonts.advanced.featureOn',
-  off: 'fonts.advanced.featureOff',
-};
 
 export function FeaturesRow({ setting, editable, version, send }: RowProps<string>) {
   const translate = useTranslate();
@@ -33,30 +30,35 @@ export function FeaturesRow({ setting, editable, version, send }: RowProps<strin
   const [rows, change] = useTagDraft(written);
   const problem = tagSettingsProblem(rows);
   const full = rows.length >= ADVANCED_LIMITS.settingsMax;
+  const nameOf = (tag: string): string => {
+    const info = FEATURES.find((each) => each.tag === tag);
+    return info === undefined ? tag : translate(info.name);
+  };
+  const write = (next: readonly { readonly tag: string; readonly value: number }[]): void =>
+    send({ key: 'featureSettings', value: next.length === 0 ? undefined : tagSettingsText(next) });
   return (
-    <SettingRow name="featureSettings" status={statusOf(setting)} version={version} layout="stacked">
-      <div className="fonts-toggles" role="group" aria-label={translate(ROW_KEYS.featureSettings.label)}>
-        {FEATURES.map((feature) => {
-          const state = featureState(rows, feature.tag);
-          const name = translate(feature.name);
-          return (
-            <TipAnchor key={feature.tag} text={translate(STATE_TIPS[state], { name })}>
-              <button
-                type="button"
-                className={`fonts-toggle fonts-feature is-${state}${state === 'on' ? ' on' : ''}`}
-                aria-pressed={state === 'unset' ? false : state === 'on' ? true : 'mixed'}
-                disabled={!editable || (state === 'unset' && full)}
-                data-feature={feature.tag}
-                data-state={state}
-                onClick={() => change(steppedFeature(rows, feature.tag))}
-              >
-                <span className="fonts-feature-name">{state === 'off' ? translate('fonts.advanced.featureOffLabel', { name }) : name}</span>
-                <CodeInline text={feature.tag} language="css" className="fonts-feature-tag" />
-              </button>
-            </TipAnchor>
-          );
-        })}
-      </div>
+    <SettingRow name="featureSettings" status={statusOf(setting)} version={version} layout="field">
+      <DropdownMulti<string>
+        ariaLabel={translate(ROW_KEYS.featureSettings.label)}
+        values={featuresOn(rows)}
+        options={FEATURES.map((info) => ({ value: info.tag, label: translate(info.name), group: translate(FEATURE_GROUP_KEYS[info.group]) }))}
+        codeOf={(tag) => tag}
+        searchable
+        disabled={!editable}
+        summary={(chosen) => {
+          if (chosen.length === 0) {
+            return translate('fonts.advanced.summary.none');
+          }
+          const named = chosen.slice(0, NAMED_MAX).map(nameOf).join(', ');
+          return chosen.length > NAMED_MAX ? `${named} ${translate('fonts.card.plusMore', { count: chosen.length - NAMED_MAX })}` : named;
+        }}
+        onChange={(chosen) => {
+          const next = rowsWithFeatures(rows, chosen);
+          if (!sameList(next, written)) {
+            write(next);
+          }
+        }}
+      />
       <div className="fonts-custom-tags" role="list" aria-label={translate('fonts.advanced.customTags')}>
         {customIndexes(rows).map((index) => {
           const row = rows[index];
@@ -102,7 +104,7 @@ export function FeaturesRow({ setting, editable, version, send }: RowProps<strin
           <DraftReview
             problem={problem === undefined ? undefined : translate(DRAFT_PROBLEM_KEYS[problem])}
             changed={!sameList(rows, written)}
-            onReview={() => send({ key: 'featureSettings', value: rows.length === 0 ? undefined : tagSettingsText(rows) })}
+            onReview={() => write(rows)}
           />
         </div>
       )}
