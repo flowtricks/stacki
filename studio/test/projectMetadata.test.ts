@@ -18,6 +18,7 @@ import { filePath, record } from '../src/shared/validation';
 import { metadataFiles } from '../src/features/settings/projectMetadata';
 import { METADATA_FILES, metadataKind, parseMetadataResult, type MetadataKind } from '../vendor/stacki/shared/properties/projectMetadata';
 import { DEFAULT_PUBLISH_CONFIG, parsePublishSource } from '../vendor/stacki/shared/properties/publishConfig';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 const firstSettings = {
   components: {
@@ -194,7 +195,7 @@ async function fixture() {
       return body;
     }).catch((error: unknown) => {
       response.statusCode = 400;
-      response.end(JSON.stringify({ error: String(error) }));
+      response.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
     });
   });
   server.listen(0, '127.0.0.1');

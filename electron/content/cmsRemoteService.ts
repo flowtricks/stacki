@@ -128,8 +128,8 @@ export function cmsFailureProblem(error: unknown): Described {
     }
     return error.message.length > 0 ? { message: error.message } : described('cmsBackend.network.failed');
   }
-  const text = String(error);
-  return text.length > 0 ? { message: text } : described('cmsBackend.network.failed');
+  // Anything thrown that is not an Error is never printed: its text could carry a stack to the panel.
+  return described('cmsBackend.network.failed');
 }
 
 /** The English sentence of `cmsFailureProblem`. */

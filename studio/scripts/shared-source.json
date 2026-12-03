@@ -328,6 +328,7 @@
     "shared/core/boundary.ts",
     "shared/core/brand.ts",
     "shared/core/codeLiteral.ts",
+    "shared/core/errorText.ts",
     "shared/core/i18n/catalog.ts",
     "shared/core/i18n/format.ts",
     "shared/core/i18n/locales.ts",

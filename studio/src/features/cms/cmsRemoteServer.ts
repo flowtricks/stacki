@@ -176,7 +176,8 @@ class LocalConnections {
       if (error instanceof CmsInputError) {
         return { ok: false, message: error.message, messageRef: error.messageRef };
       }
-      const message = error instanceof Error ? error.message : String(error);
+      // Anything thrown that is not an Error is never printed: its text could carry a stack to the client.
+      const message = error instanceof Error ? error.message : '';
       return message === '' ? { ok: false, ...described('cmsConnections.studio.saveFailed') } : { ok: false, message: message.slice(0, 900) };
     }
   }

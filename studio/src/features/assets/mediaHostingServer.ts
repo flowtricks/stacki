@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { errorMessage } from '../../../vendor/stacki/shared/core/errorText';
 import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -214,9 +215,10 @@ async function attempt<T>(run: () => Promise<T>): Promise<MediaResult<T>> {
   try {
     return { ok: true, value: await run() };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
     // i18n-ignore: the Studio server has no language; this reply is relayed to the client as received.
-    return { ok: false, message: message.slice(0, MESSAGE_CHARS_MAX) || 'The media host did not answer.' };
+    const fallback = 'The media host did not answer.';
+    // The error's own sentence, never a printed object that could carry a stack to the client.
+    return { ok: false, message: errorMessage(error, fallback).slice(0, MESSAGE_CHARS_MAX) || fallback };
   }
 }
 
