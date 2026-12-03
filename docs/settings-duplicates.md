@@ -44,7 +44,7 @@ robots.txt, Sitemap and Roles), so nothing there duplicates.
 | Web address | astro.config `site` | Site > Basics; Config > Site and URLs; Sitemap setup (only when unset) | yes | Config > Site and URLs. Sitemap setup keeps its one-time fill as a prerequisite. robots.txt's "Set address" opens Config there |
 | Base path | `base` | Site > Basics; Config > Site and URLs | yes | Config > Site and URLs |
 | Ending slash | `trailingSlash` | Site > Basics; Config > Site and URLs | yes | Config > Site and URLs |
-| Languages, default language, default language in addresses | `i18n.locales`, `i18n.defaultLocale`, `i18n.routing.prefixDefaultLocale` | Site > Basics; Config > Languages | yes | Config > Site and URLs ("Site languages"); the rest of `i18n` in Config > Languages |
+| Languages, default language, default language in addresses | `i18n.locales`, `i18n.defaultLocale`, `i18n.routing.prefixDefaultLocale` | Site > Basics; Config > Languages | yes | Config > Site and URLs ("Site languages"), and the rest of `i18n` (routing, fallbacks, domains) under its "More options": the separate Languages section is gone |
 | Page files | `build.format` | Site > More options; Config > Build and output | yes | Config > Build and output |
 | Stylesheets in the page | `build.inlineStylesheets` | Site > More options; Config > Build and output | yes | Config > Build and output |
 | Image domains | `image.domains` | Site > More options; Config > Images | yes | Config > Images |
@@ -75,6 +75,8 @@ edit the same key), 3 were one-time prerequisites, 1 was shown twice but edited 
   examples and "Worth a look" files now show in Config's review.
 - Config no longer draws `fonts` or `redirects`; "Find a setting" lists them with "In Fonts" / "In Redirects" and opens
   that panel.
+- Compress HTML and the component style method moved from "Site and URLs" to "Build and output": they are how the build
+  writes pages, not where the site lives.
 - A "More options" fold hides at least four settings (`MORE_OPTIONS_FIELDS_MIN`), else its settings show inline; a
   lone setting is never a line to open first.
 

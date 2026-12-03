@@ -89,3 +89,21 @@ button.setting-trace-chip:hover:not(:disabled) {
   overflow: auto;
   scrollbar-gutter: stable;
 }
+
+/* The helper-line look: where the value comes from as one quiet line under the field, no pill. */
+.setting-trace-hops[data-look='line'] button.setting-trace-chip {
+  padding: 0;
+  background: transparent;
+  font-size: 11px;
+}
+.setting-trace-hops[data-look='line'] button.setting-trace-chip:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+}
+.setting-trace-hops[data-look='line'] {
+  padding-inline: 2px;
+}
+.setting-trace-line-dot {
+  color: var(--text-faint);
+}

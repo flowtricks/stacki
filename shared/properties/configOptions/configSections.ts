@@ -12,13 +12,18 @@ import { isConfigHomed } from '../settingHomes';
 import { CONFIG_OPTIONS } from './configCatalog';
 import { CONFIG_GROUPS, type ConfigGroupId } from './configGroups';
 
-/** One row of a section: a single option, or a named cluster of options drawn as one row that opens into each. */
+/**
+ * One row of a section: a single option, or a named cluster of options. A `fold` cluster is one row with a preview in
+ * words that opens into its options; a `group` is a plain heading over its options, always shown, on the dialog's own
+ * surface (no fill, no card): for settings a designer changes together and reads at once (the site's languages).
+ */
 export interface ConfigCluster {
   /** The single option's id, or the cluster's own name for tests and requests. */
   readonly id: string;
   /** A cluster's name; undefined for a single option (its row carries the option's own label). */
   readonly label: MessageKey | undefined;
   readonly options: readonly string[];
+  readonly display: 'fold' | 'group';
 }
 
 export interface ConfigSection {
@@ -43,8 +48,9 @@ export const MORE_OPTIONS_FIELDS_MIN = 4;
 /** Sections whose "More options" may hide fewer than `MORE_OPTIONS_FIELDS_MIN` settings, and why. None today. */
 export const SMALL_FOLD_REASONS: Readonly<Partial<Record<ConfigGroupId, string>>> = {};
 
-const one = (id: string): ConfigCluster => ({ id, label: undefined, options: [id] });
-const cluster = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options });
+const one = (id: string): ConfigCluster => ({ id, label: undefined, options: [id], display: 'fold' });
+const cluster = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options, display: 'fold' });
+const group = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options, display: 'group' });
 
 interface SectionSpec {
   readonly primary: readonly ConfigCluster[];
@@ -59,9 +65,10 @@ const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
       one('site'),
       one('base'),
       one('trailingSlash'),
-      cluster('languages', 'site.section.languages', ['i18n.locales', 'i18n.defaultLocale', 'i18n.routing.prefixDefaultLocale']),
+      group('languages', 'site.section.languages', ['i18n.locales', 'i18n.defaultLocale', 'i18n.routing.prefixDefaultLocale']),
     ],
-    more: [one('compressHTML'), one('scopedStyleStrategy')],
+    // How addresses carry the languages: rarer, and only for a site with several.
+    more: [one('i18n.routing.redirectToDefaultLocale'), one('i18n.routing.fallbackType'), one('i18n.fallback'), one('i18n.domains')],
   },
   // The hosting mode, the adapter and the add-ons are drawn by their own rows (the old Site screen's Hosting and
   // add-ons group), each change reviewed and written on its own.
@@ -70,6 +77,8 @@ const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
     more: [
       cluster('folders', 'configSection.cluster.folders', ['outDir', 'publicDir', 'srcDir', 'cacheDir', 'build.assets', 'root']),
       cluster('building', 'configSection.cluster.building', ['build.concurrency', 'build.redirects', 'prerenderConflictBehavior']),
+      one('compressHTML'),
+      one('scopedStyleStrategy'),
     ],
   },
   server: {
@@ -90,10 +99,6 @@ const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
       cluster('codeBlocks', 'configSection.cluster.codeBlocks', ['markdown.shikiConfig.theme', 'markdown.shikiConfig.wrap']),
     ],
     more: [one('markdown.syntaxHighlight'), cluster('markdownPlugins', 'configSection.cluster.plugins', ['markdown.remarkPlugins', 'markdown.rehypePlugins'])],
-  },
-  i18n: {
-    primary: [one('i18n.routing.redirectToDefaultLocale'), one('i18n.routing.fallbackType'), one('i18n.fallback')],
-    more: [one('i18n.domains')],
   },
   prefetch: { primary: [one('prefetch')], more: [] },
   security: {
@@ -173,7 +178,10 @@ function buildSection(group: ConfigGroupId): ConfigSection {
   assert(reached.length === ids.length, `configSections: every ${group} option is reachable exactly once`);
   assert(new Set(reached).size === reached.length, `configSections: no ${group} option is reachable twice`);
   assert(leading.length <= SECTION_PRIMARY_ROWS_MAX, `configSections: ${group} leads with at most ${SECTION_PRIMARY_ROWS_MAX} rows`);
-  assert(more.length === 0 || foldProblem({ group, primary, more }) === undefined, `configSections: ${group} folds at least ${MORE_OPTIONS_FIELDS_MIN} settings`);
+  assert(
+    more.length === 0 || foldProblem({ group, primary, more }) === undefined,
+    `configSections: ${group} folds at least ${MORE_OPTIONS_FIELDS_MIN} settings`,
+  );
   return { group, primary, more };
 }
 

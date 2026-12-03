@@ -1,7 +1,7 @@
 /* Settings as calm, plain lists (SettingsRow). Rows are plain text, set apart by spacing and a hover fill. Never a
-   card, a border or a divider. One layout: in a narrow container the label sits over a full-width control (a switch
-   sits beside its label); from 560px (the `settings-group` container, which Config's dialog body declares) the label and the control are two aligned columns, the control column a fixed width. All
-   sides are logical (inline-start/end), so the lists mirror in right-to-left languages. */
+   card, a border or a divider. One layout at every width, the Props panel's: the label (and its "?") over a
+   full-width control; a switch sits beside its label on one line. All sides are logical (inline-start/end), so the
+   lists mirror in right-to-left languages. */
 
 /* How many settings a fold holds that the config decides (Config's "More options"). */
 .settings-group-count {
@@ -76,39 +76,17 @@
 }
 .settings-row[data-control='switch'] .settings-row-head {
   grid-column: 1;
+  /* A long label wraps its own words; the row's small actions stay on its line, beside the switch. */
+  flex-wrap: nowrap;
 }
 .settings-row[data-control='switch'] .settings-row-control {
   grid-row: 1;
   grid-column: 2;
 }
-/* Wide: two aligned columns, the control column one fixed width for every row. */
-@container settings-group (min-width: 560px) {
-  /* The label line starts level with the control's top, so a tall control (a list, a pair of menus) keeps its label
-     beside its first line instead of centring it; the line is the field's height, so a one-line control is level. */
-  .settings-row {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: start;
-  }
-  .settings-row .settings-row-head {
-    min-height: 28px;
-  }
-  .settings-row[data-control='switch'] {
-    align-items: center;
-  }
-  .settings-row .settings-row-head,
-  .settings-row[data-control='switch'] .settings-row-head {
-    grid-column: 1;
-  }
-  .settings-row .settings-row-control,
-  .settings-row[data-control='switch'] .settings-row-control {
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .settings-row .settings-row-below {
-    grid-column: 2;
-  }
-}
 /* The "?" right after the label (src/ui/PropTip.tsx): the label and its tip stay together on one line. */
+.settings-row input::placeholder {
+  color: var(--text-faint);
+}
 .settings-row-tip {
   display: inline-flex;
   /* Centred on the label's line; the icon keeps its own 5px gap (PropTip's), as it has beside a prop's name. */

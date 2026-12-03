@@ -13,7 +13,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { Switch } from '../../ui/Switch';
-import { choiceText, fallbackText, literalText, optionLabel } from './configText';
+import { choiceText, fallbackText, literalText, optionLabel, placeholderText } from './configText';
 
 export interface ControlProps {
   readonly option: ConfigOption;
@@ -129,7 +129,7 @@ export function TextControl({ option, view, disabled, propose }: ControlProps) {
       disabled={disabled}
       aria-invalid={invalid}
       aria-label={label}
-      placeholder={fallbackText(translate, option)}
+      placeholder={placeholderText(translate, option)}
       spellCheck={false}
       onChange={(event) => {
         setDraft(event.target.value);

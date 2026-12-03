@@ -144,7 +144,8 @@ test('every section’s writable options fit one request, so Done and Reset sect
 test('a section the config leaves alone reads Default; a set one reads in words', () => {
   assert.deepEqual(summaryOf('server'), { text: 'Default', changed: 0 });
   assert.deepEqual(summaryOf('images'), { text: 'Remote images from 2 sites · Image layout: Constrained · +1 more', changed: 3 });
-  assert.equal(summaryOf('site').text, 'Web address set in code · Compress HTML: Keep spaces between words');
+  assert.equal(summaryOf('site').text, 'Web address set in code');
+  assert.ok(summaryOf('build').text.includes('Compress HTML: Keep spaces between words'), 'how the build writes HTML is Build and output’s');
   assert.equal(summaryOf('vite').text, 'Import shortcuts: 1 entry');
   // The hosting rows read in their own words, never "set in code", for a value the row shows and changes.
   const hosting = {
@@ -199,7 +200,9 @@ test('a draft holds edits until Done, and drops an edit back to what the config 
 
 test('Reset section drafts only options set plainly that the screen writes', () => {
   const site = model.sectionRows(rows, model.configSection('site'));
-  assert.deepEqual(model.sectionResets(site), [{ id: 'compressHTML', value: undefined }], 'code stays code');
+  assert.deepEqual(model.sectionResets(site), [], 'code stays code');
+  const build = model.sectionRows(rows, model.configSection('build'));
+  assert.deepEqual(model.sectionResets(build), [{ id: 'compressHTML', value: undefined }]);
   assert.deepEqual(model.sectionResets(model.sectionRows(rows, model.configSection('server'))), [], 'nothing set, nothing to reset');
   const output = { ...STATE, options: [{ id: 'output', state: 'value', value: 'server', code: "output: 'server'" }] };
   assert.deepEqual(
@@ -215,7 +218,8 @@ test('Find a setting: by label, key, group or synonym, bounded and lower-cased, 
   assert.ok(find('compress').includes('compressHTML'), 'by its label');
   assert.ok(find('images').includes('image.dangerouslyProcessSVG'), 'by its section, folded options too');
   assert.deepEqual(find('zzzz'), []);
-  const elsewhere = (query) => model.findElsewhere(translate, { query: model.settingsQueryOf(query), changedOnly: false }).map((result) => `${result.option.id}>${result.home}`);
+  const elsewhere = (query) =>
+    model.findElsewhere(translate, { query: model.settingsQueryOf(query), changedOnly: false }).map((result) => `${result.option.id}>${result.home}`);
   assert.deepEqual(elsewhere('font'), ['fonts>fonts'], 'fonts are found and lead to the Fonts panel');
   assert.deepEqual(elsewhere('redirect'), ['redirects>redirects']);
   assert.ok(!find('font').includes('fonts'), 'never as a row of Config');

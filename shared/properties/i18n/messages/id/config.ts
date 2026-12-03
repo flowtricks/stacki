@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Variabel yang diharapkan situs Anda. Nilainya tetap di file .env dan host Anda, tidak pernah di astro.config.',
   'config.group.experimental': 'Eksperimental',
   'config.group.experimentalHelp': 'Fitur awal Astro. Fitur ini bisa berubah atau hilang di versi berikutnya, jadi coba dengan hati-hati.',
-  'config.group.i18n': 'Bahasa',
-  'config.group.i18nHelp': 'Cara alamat membawa bahasa situs Anda. Halaman tidak dibuat atau diterjemahkan di sini.',
   'config.group.images': 'Gambar',
   'config.group.imagesHelp': 'Cara Astro mengubah ukuran dan menata gambar secara bawaan.',
   'config.group.markdown': 'Markdown dan MDX',

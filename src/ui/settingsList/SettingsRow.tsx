@@ -1,7 +1,6 @@
-// One setting as a plain row, in one layout for every setting. In a narrow group the label sits on top and the
-// control below it at full width, so every control shares one left edge and one width; a switch is the only
-// control beside its label. In a wide group (560px and up) the label and the control are two aligned columns, the
-// control column a fixed width. The label is plain text; its help is the app's one "?" tip right after it
+// One setting as a plain row, in one layout for every setting at every width (the Props panel's field language): the
+// label sits on top and the control below it at full width, so every control shares one left edge and one width; a
+// switch is the only control beside its label. The label is plain text; its help is the app's one "?" tip right after it
 // (src/ui/PropTip.tsx, the same one prop labels carry), so a designer sees there is an explanation; small cues (a
 // "changed" dot, a version chip) follow the label, and small actions (reset, "Open") end the label's line. `below`
 // sits under the control: chips, a value as written. The row is a labelled group, so keyboard focus moves row by
@@ -34,13 +33,7 @@ export function SettingsRow({ label, help, cues, actions, control, controlKind, 
   const labelId = useId();
   const kind = control === undefined ? 'none' : (controlKind ?? 'field');
   return (
-    <div
-      {...attributes}
-      className="settings-row"
-      data-control={kind}
-      role="group"
-      aria-labelledby={labelId}
-    >
+    <div {...attributes} className="settings-row" data-control={kind} role="group" aria-labelledby={labelId}>
       <div className="settings-row-head">
         <span className="settings-row-label" id={labelId}>
           <HighlightedLabel text={label} />

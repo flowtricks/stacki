@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'المتغيّرات التي يتوقعها موقعك. تبقى قيمها في ملفات .env وعند مزوّد الاستضافة، ولا تُكتب أبدًا في astro.config.',
   'config.group.experimental': 'تجريبية',
   'config.group.experimentalHelp': 'ميزات مبكرة في Astro. قد تتغيّر أو تختفي في إصدار لاحق، لذا جرّبها بحذر.',
-  'config.group.i18n': 'اللغات',
-  'config.group.i18nHelp': 'كيف تحمل العناوين لغات موقعك. لا تُنشأ الصفحات ولا تُترجم هنا.',
   'config.group.images': 'الصور',
   'config.group.imagesHelp': 'كيف يغيّر Astro حجم الصور ويضبط تنسيقها افتراضيًا.',
   'config.group.markdown': 'Markdown وMDX',

@@ -251,8 +251,9 @@
   color: var(--text-faint);
 }
 
-/* A section's dialog: sized for a form, its body scrolled inside under a header and over a footer that stay put. Its
-   body is the settings list's width container, so from 560px a row is label left, control right. */
+/* A section's dialog: sized for a form, its body scrolled inside under a header and over a footer that stay put. Rows
+   are the Props panel's field language at every width: label and "?" above a full-width control; only a switch sits
+   beside its label. */
 .popup-surface.config-section-dialog {
   display: flex;
   flex-direction: column;
@@ -288,7 +289,6 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  container: settings-group / inline-size;
 }
 .config-section-foot {
   flex: 0 0 auto;
@@ -323,15 +323,13 @@
   font-size: 11px;
 }
 
-/* A cluster (or a default option under "More options") as one line: its name, what it says in words, a chevron. */
+/* A cluster as one line: its name, what it says in words, a chevron. Open, its rows follow on the same surface (no
+   fill: never a card inside the dialog). */
 .config-disclosure {
   display: flex;
   flex-direction: column;
   min-width: 0;
   border-radius: 6px;
-}
-.config-disclosure[data-open='true'] {
-  background: var(--bg-hover);
 }
 .config-disclosure-line {
   display: flex;
@@ -390,9 +388,20 @@
   min-width: 0;
   padding-block-end: 4px;
 }
-.config-disclosure-body .settings-row:hover,
-.config-disclosure-body .settings-row:focus-within {
-  background: var(--bg-active);
+
+/* A group: settings changed together (the site's languages) under a plain heading, on the dialog's own surface. */
+.config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-block-start: 8px;
+}
+.config-group-heading {
+  padding-inline: 8px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* "More options": a quiet fold after the settings a section leads with. */

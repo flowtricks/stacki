@@ -88,6 +88,16 @@ export function ConfigCluster(props: ConfigClusterProps) {
   if (rows.length === 1) {
     return drawn;
   }
+  if (cluster.display === 'group') {
+    return (
+      <div className="config-group" data-cluster={cluster.id} role="group" aria-label={clusterLabel(translate, cluster, rows)}>
+        <div className="config-group-heading">
+          <HighlightedLabel text={clusterLabel(translate, cluster, rows)} />
+        </div>
+        {drawn}
+      </div>
+    );
+  }
   return (
     <Disclosure
       id={cluster.id}

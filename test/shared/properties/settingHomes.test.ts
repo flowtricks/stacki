@@ -108,7 +108,10 @@ test('every "More options" fold hides at least the minimum, unless a reason is w
   for (const reason of Object.values(SMALL_FOLD_REASONS)) {
     assert.ok(typeof reason === 'string' && reason.length > 20, 'a small fold’s reason is written out');
   }
-  assert.equal(foldProblem({ group: 'site', primary: [], more: [{ id: 'compressHTML', label: undefined, options: ['compressHTML'] }] }), 'too-few');
+  assert.equal(
+    foldProblem({ group: 'site', primary: [], more: [{ id: 'compressHTML', label: undefined, options: ['compressHTML'], display: 'fold' }] }),
+    'too-few',
+  );
 });
 
 test('every setting Config draws has a tip, or is marked as deliberately raw with a reason', () => {
@@ -119,7 +122,7 @@ test('every setting Config draws has a tip, or is marked as deliberately raw wit
     const help = helpSourceOf(option);
     if (help.kind === 'words') {
       assert.ok(keys.has(help.key), `${id}: its tip ${help.key} has English words`);
-      assert.ok(String(english[help.key as keyof typeof english]).length > 10, `${id}: its tip says something`);
+      assert.ok(String(Reflect.get(english, help.key)).length > 10, `${id}: its tip says something`);
     } else {
       assert.equal(help.reason, UNCURATED_HELP_REASON);
       assert.ok(help.reason.length > 20);

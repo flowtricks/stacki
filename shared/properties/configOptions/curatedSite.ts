@@ -10,8 +10,16 @@ export const CURATED_SITE: readonly CuratedOption[] = [
     help: 'site.field.siteHelp',
     siteField: 'site',
     synonyms: ['url', 'domain', 'address', 'www', 'website', 'canonical'],
+    example: 'https://example.com',
   },
-  { path: 'base', group: 'site', label: 'site.field.base', help: 'site.field.baseHelp', siteField: 'base', synonyms: ['subfolder', 'path', 'folder', 'subdirectory'] },
+  {
+    path: 'base',
+    group: 'site',
+    label: 'site.field.base',
+    help: 'site.field.baseHelp',
+    siteField: 'base',
+    synonyms: ['subfolder', 'path', 'folder', 'subdirectory'],
+  },
   {
     path: 'trailingSlash',
     group: 'site',
@@ -23,7 +31,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'compressHTML',
-    group: 'site',
+    group: 'build',
     label: 'configSite.compressHtml',
     help: 'configSite.compressHtmlHelp',
     synonyms: ['minify', 'whitespace'],
@@ -31,7 +39,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'scopedStyleStrategy',
-    group: 'site',
+    group: 'build',
     label: 'configSite.scopedStyleStrategy',
     help: 'configSite.scopedStyleStrategyHelp',
     synonyms: ['css', 'scope', 'specificity'],

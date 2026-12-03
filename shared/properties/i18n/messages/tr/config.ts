@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Sitenizin beklediği değişkenler. Değerleri .env dosyalarında ve barındırıcınızda kalır, asla astro.config içinde değil.',
   'config.group.experimental': 'Deneysel',
   'config.group.experimentalHelp': 'Astro’nun erken özellikleri. Sonraki bir sürümde değişebilir veya kalkabilir, bu yüzden dikkatle deneyin.',
-  'config.group.i18n': 'Diller',
-  'config.group.i18nHelp': 'Adreslerin sitenizin dillerini nasıl taşıdığı. Sayfalar burada oluşturulmaz veya çevrilmez.',
   'config.group.images': 'Görseller',
   'config.group.imagesHelp': 'Astro’nun görselleri varsayılan olarak nasıl yeniden boyutlandırıp biçimlendirdiği.',
   'config.group.markdown': 'Markdown ve MDX',

@@ -42,8 +42,6 @@ export const messages = {
   'config.group.experimental': 'Experimentell',
   'config.group.experimentalHelp':
     'Frühe Astro-Funktionen. Sie können sich in einer späteren Version ändern oder wegfallen, probiere sie also mit Vorsicht aus.',
-  'config.group.i18n': 'Sprachen',
-  'config.group.i18nHelp': 'Wie Adressen die Sprachen deiner Site tragen. Seiten werden hier weder erstellt noch übersetzt.',
   'config.group.images': 'Bilder',
   'config.group.imagesHelp': 'Wie Astro Bilder standardmäßig skaliert und gestaltet.',
   'config.group.markdown': 'Markdown und MDX',

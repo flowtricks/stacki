@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'वे वेरिएबल जिनकी आपकी साइट को उम्मीद है। उनकी वैल्यू .env फ़ाइलों और आपके होस्ट पर रहती हैं, astro.config में कभी नहीं।',
   'config.group.experimental': 'प्रायोगिक',
   'config.group.experimentalHelp': 'Astro की शुरुआती सुविधाएँ। ये आगे के वर्शन में बदल सकती हैं या हट सकती हैं, इसलिए सावधानी से आज़माएँ।',
-  'config.group.i18n': 'भाषाएँ',
-  'config.group.i18nHelp': 'पते आपकी साइट की भाषाएँ कैसे दिखाते हैं। पेज यहाँ बनाए या अनुवादित नहीं होते।',
   'config.group.images': 'इमेज',
   'config.group.imagesHelp': 'Astro इमेज का आकार और स्टाइल डिफ़ॉल्ट रूप से कैसे बदलता है।',
   'config.group.markdown': 'Markdown और MDX',

@@ -41,6 +41,11 @@ export interface CuratedOption {
   readonly fallback?: ConfigLiteral;
   /** Words for a default that is not one value (`vite.build.cssTarget` follows `vite.build.target`). */
   readonly fallbackWords?: MessageKey;
+  /**
+   * What an empty field shows when Astro has no default to show: a value in the option's own form (`en`,
+   * `https://example.com`). Written as code, never translated.
+   */
+  readonly example?: string;
 }
 
 /** On and off, for a choice that holds `true` and `false` among other values. */

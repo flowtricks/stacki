@@ -90,15 +90,14 @@ function ownerAction(translate: Translator, props: ConfigRowProps): ReactNode {
   if (reason === 'packages') {
     return <SettingsAction label={translate('config.openPackages')} onClick={() => props.openView('packages')} />;
   }
-  const open = props.openCode;
-  return open === undefined || props.row.view.state === 'unset' ? undefined : <OpenOptionAction path={props.row.option.path} openCode={open} />;
+  return undefined;
 }
 
-/** "Open as code" at the option's own lines in astro.config (key through value), not the top of the file. */
-function OpenOptionAction({ path, openCode }: { readonly path: readonly string[]; readonly openCode: () => void }) {
+/** `{}` at the end of a read-only value: astro.config at the option's own lines (key through value), not the top of the file. */
+function OpenOptionBrace({ path, openCode }: { readonly path: readonly string[]; readonly openCode: () => void }) {
   const translate = useTranslate();
   const openSetting = useOpenSetting();
-  return <SettingsAction label={translate('config.openCode')} onClick={() => openSetting(path, openCode)} />;
+  return <CodeBraceButton label={translate('config.openCode')} onClick={() => openSetting(path, openCode)} />;
 }
 
 /** The control of an option the screen edits; a `code` option never reaches here (ConfigRow shows it read-only). */
@@ -139,8 +138,8 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
   if (view.state === 'unset') {
     return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
   }
-  // Written as code: the value it really has and where it comes from (src/ui/settingTrace), as Site settings rows show it.
-  // The row's own action opens it.
+  // Written as code: one read-only field with the code as written and `{}` at its end, and where the value comes from
+  // as the field's helper line (`SITE_URL · astro.config.mjs:4`, src/ui/settingTrace).
   if (view.state === 'code' && option.readOnly === undefined) {
     return (
       <SettingCodeValue
@@ -149,28 +148,40 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
         tone="code"
         openLabel={translate('config.openCode')}
         openCode={openCode}
-        openPlace="row"
+        hops="line"
       />
     );
   }
   return (
-    <SettingsReadOnly tone="code">
+    <SettingsReadOnly tone="code" end={openCode === undefined ? undefined : <OpenOptionBrace path={option.path} openCode={openCode} />}>
       <CodeInline text={oneLine(view.code)} language="typescript" className="config-read-only-code" />
     </SettingsReadOnly>
   );
 }
 
+/** The row's "?" tip: the option's explanation, then why it is read-only when the config writes it as code. */
+function rowHelp(translate: Translator, row: ConfigRowModel): string {
+  const help = optionHelp(translate, row.option);
+  switch (row.view.state) {
+    case 'code':
+      return `${help} ${translate('config.setInCodeHelp')}`;
+    case 'unsupported':
+      return `${help} ${translate('config.writtenOtherHelp')}`;
+    case 'unset':
+    case 'value':
+      return help;
+    default: {
+      const exhaustive: never = row.view;
+      return exhaustive;
+    }
+  }
+}
+
 function cuesOf(translate: Translator, props: ConfigRowProps, { shownOnly }: { readonly shownOnly: boolean }): ReactNode {
   const { option, view, supported } = props.row;
-  const written = view.state === 'code' || view.state === 'unsupported';
   const marks: ReactNode[] = [];
-  if (written) {
-    marks.push(
-      <SettingsChip key="written" tip={translate(view.state === 'code' ? 'config.setInCodeHelp' : 'config.writtenOtherHelp')}>
-        {translate(view.state === 'code' ? 'config.setInCode' : 'config.writtenOther')}
-      </SettingsChip>,
-    );
-  } else if (view.state === 'value' && !shownOnly) {
+  // A value written as code says so in its "?" tip (`rowHelp`); the read-only code field shows it, so no chip is added.
+  if (view.state === 'value' && !shownOnly) {
     marks.push(<SettingsChangedDot key="changed" label={translate('site.changedCue')} />);
   }
   if (!supported) {
@@ -221,11 +232,14 @@ function OptionRow(props: ConfigRowProps) {
         onClick={() => props.propose([{ id: option.id, value: undefined }])}
       />
     ) : undefined;
+  // A row only shown already is its code; `{}` swaps an editable control for the code it writes.
   const actions = (
     <>
       {shownOnly && ownerAction(translate, props)}
       {reset}
-      <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
+      {!shownOnly && (
+        <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
+      )}
     </>
   );
   const body: RowControl = codeOn
@@ -248,7 +262,7 @@ function OptionRow(props: ConfigRowProps) {
     <SettingsRow
       attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) }}
       label={label}
-      help={optionHelp(translate, option)}
+      help={rowHelp(translate, props.row)}
       cues={cuesOf(translate, props, { shownOnly })}
       actions={actions}
       control={body.control}

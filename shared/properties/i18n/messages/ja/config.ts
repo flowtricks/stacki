@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'サイトが必要とする変数です。値は .env ファイルとホスティング先に置かれ、astro.config には入りません。',
   'config.group.experimental': '実験的機能',
   'config.group.experimentalHelp': 'Astro の初期段階の機能です。今後のバージョンで変更や廃止があるかもしれないので、慎重にお試しください。',
-  'config.group.i18n': '言語',
-  'config.group.i18nHelp': 'アドレスにサイトの言語をどう含めるかを設定します。ページの作成や翻訳はここでは行いません。',
   'config.group.images': '画像',
   'config.group.imagesHelp': 'Astro が画像をサイズ変更しスタイルを付ける既定の方法です。',
   'config.group.markdown': 'Markdown と MDX',

@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': '你的站点所需的变量。它们的值保存在 .env 文件和你的主机上，绝不写入 astro.config。',
   'config.group.experimental': '实验性功能',
   'config.group.experimentalHelp': 'Astro 的早期功能。它们可能在后续版本中变化或移除，请谨慎尝试。',
-  'config.group.i18n': '语言',
-  'config.group.i18nHelp': '地址如何体现站点的语言。这里不会创建或翻译页面。',
   'config.group.images': '图片',
   'config.group.imagesHelp': 'Astro 默认如何调整图片尺寸并设置样式。',
   'config.group.markdown': 'Markdown 和 MDX',

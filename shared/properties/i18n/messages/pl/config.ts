@@ -40,8 +40,6 @@ export const messages = {
   'config.group.envHelp': 'Zmienne, których oczekuje Twoja witryna. Ich wartości zostają w plikach .env i u Twojego hostingu, nigdy w astro.config.',
   'config.group.experimental': 'Eksperymentalne',
   'config.group.experimentalHelp': 'Wczesne funkcje Astro. Mogą się zmienić lub zniknąć w późniejszej wersji, więc wypróbowuj je ostrożnie.',
-  'config.group.i18n': 'Języki',
-  'config.group.i18nHelp': 'Jak adresy niosą języki Twojej witryny. Strony nie są tu tworzone ani tłumaczone.',
   'config.group.images': 'Obrazy',
   'config.group.imagesHelp': 'Jak Astro domyślnie zmienia rozmiar i stylizuje obrazy.',
   'config.group.markdown': 'Markdown i MDX',

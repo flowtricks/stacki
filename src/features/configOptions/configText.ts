@@ -75,6 +75,21 @@ export function choiceText(translate: Translator, option: ConfigOption, { choice
   return key === undefined ? String(choice) : translate(key);
 }
 
+/**
+ * What an empty field shows, in the placeholder colour: Astro's default when it has one, else an example of the
+ * option's form (`en`), else "Not set". Never "Astro decides", which reads like a value in an empty field.
+ */
+export function placeholderText(translate: Translator, option: ConfigOption): string {
+  const example = option.curated?.example;
+  if (example !== undefined) {
+    return example;
+  }
+  if (option.fallback === undefined && option.curated?.fallbackWords === undefined) {
+    return translate('config.notSet');
+  }
+  return fallbackText(translate, option);
+}
+
 /** Astro's default for the option in words, for the placeholder and the dropdown's first row. */
 export function fallbackText(translate: Translator, option: ConfigOption): string {
   const words = option.curated?.fallbackWords;

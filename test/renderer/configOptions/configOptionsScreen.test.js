@@ -2,7 +2,7 @@
 //
 //   node test/renderer/configOptions/configOptionsScreen.test.js
 //
-// Goal: the Config screen is the calm index the owner asked for (docs/config-options.md): one row per section (twelve,
+// Goal: the Config screen is the calm index the owner asked for (docs/config-options.md): one row per section (eleven,
 // each its own Central icon, name, one-line summary of what the config sets in words or "Default", a changed dot only
 // where something is set, a chevron), no borders, nothing scrolled sideways, each summary one line even at the app's
 // 240px panel. A row opens the section in the app's own dialog (never native), focus inside it: the dialog leads with
@@ -168,7 +168,7 @@ app.whenReady().then(async () => { try {
   // Layout and fit opens into its rows: label left, control right at the dialog's width.
   await click(D + ' [data-cluster=layoutFit] .config-disclosure-head');
   await until(optionRow('image.responsiveStyles'));
-  const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' [data-cluster=layoutFit] .settings-row")]; const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return control.left > label.right && Math.abs(control.top - label.top) < 12; }); })()');
+  const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' [data-cluster=layoutFit] .settings-row")]; const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return r.dataset.control === "switch" ? control.left > label.right : control.top >= label.bottom - 1 && Math.abs(control.left - label.left) < 12; }); })()');
   await shot('config-images-layout', D);
   // Two edits, no review yet.
   await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; r.querySelector(".ui-switch").click(); return true; })()');
@@ -210,11 +210,9 @@ app.whenReady().then(async () => { try {
   // Site and URLs: a row set in code, a changed row's and the section's {}.
   await click(P + ' .config-index-row[data-section=site]');
   await dialogOpen('site');
-  const siteCode = await seek('(() => { const r = ' + optionRow('site') + '; return r ? { cue: r.querySelector(".settings-row-cues").textContent, value: (r.querySelector(".settings-row-control .settings-read-only[data-tone=code] .config-read-only-code") || {}).textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()', (code) => code !== undefined && code.highlighted);
-  await click(D + ' .config-more-head');
-  await until(optionRow('compressHTML'));
-  await js('[...' + optionRow('compressHTML') + '.querySelectorAll(".settings-row-actions .prop-expr-toggle")].pop().click()');
-  const rowCode = await until('(() => { const r = ' + optionRow('compressHTML') + '; const c = r && r.querySelector(".config-code"); return c && c.textContent; })()');
+  const siteCode = await seek('(() => { const r = ' + optionRow('site') + '; return r ? { cue: (r.querySelector(".settings-row-cues") || { textContent: "" }).textContent, brace: !!r.querySelector(".settings-row-control .prop-expr-toggle"), chips: r.querySelectorAll(".setting-trace-hops[data-look=chips]").length, value: (r.querySelector(".settings-row-control .settings-read-only[data-tone=code] .config-read-only-code") || {}).textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()', (code) => code !== undefined && code.highlighted);
+  await js('[...' + optionRow('trailingSlash') + '.querySelectorAll(".settings-row-actions .prop-expr-toggle")].pop().click()');
+  const rowCode = await until('(() => { const r = ' + optionRow('trailingSlash') + '; const c = r && r.querySelector(".config-code"); return c && c.textContent; })()');
   await js('[...document.querySelectorAll("' + D + ' .config-section-head .prop-expr-toggle")].find((b) => b.getAttribute("aria-label") === "Show as code").click()');
   const sectionCode = await until('(() => { const c = document.querySelector("' + D + ' .config-group-code"); return c && c.textContent; })()');
   await closeDialog();
@@ -222,7 +220,7 @@ app.whenReady().then(async () => { try {
   await click(P + ' .config-index-row[data-section=server]');
   await dialogOpen('server');
   await click(D + ' .config-more-head');
-  const written = await until('(() => { const r = ' + optionRow('server.allowedHosts') + '; return r && { cue: r.querySelector(".settings-row-cues").textContent, value: r.querySelector(".settings-row-control .settings-read-only").textContent }; })()');
+  const written = await until('(() => { const r = ' + optionRow('server.allowedHosts') + '; return r && { brace: !!r.querySelector(".settings-row-control .prop-expr-toggle"), value: r.querySelector(".settings-row-control .settings-read-only").textContent }; })()');
   await closeDialog();
   await click(P + ' .config-index-row[data-section=experimental]');
   await dialogOpen('experimental');
@@ -284,6 +282,9 @@ app.whenReady().then(async () => { try {
       await type(P + ' .config-search input', '');
     }
     if (SHOTS !== '') {
+      // The dialogs at a 380px-wide dialog (a narrow window: the dialog is the window's width less its margins).
+      win.setContentSize(412, 1400);
+      await steady('innerWidth');
       for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
         await click(P + ' .config-index-row[data-section=' + group + ']');
         await dialogOpen(group);
@@ -374,10 +375,14 @@ app.whenReady().then(async () => { try {
         JSON.stringify([seen.linked, seen.focusInside]),
       );
       const index = seen.index;
-      check('the index: twelve sections, one row each', index.length === 12, JSON.stringify(index.map((row) => row.section)));
+      check(
+        'the index: eleven sections, one row each (no separate Languages)',
+        index.length === 11 && !index.some((row) => row.section === 'i18n'),
+        JSON.stringify(index.map((row) => row.section)),
+      );
       check(
         'each section row has its own distinct Central icon and a chevron',
-        index.every((row) => row.icon !== '' && row.chevron) && new Set(index.map((row) => row.icon)).size === 12,
+        index.every((row) => row.icon !== '' && row.chevron) && new Set(index.map((row) => row.icon)).size === 11,
         JSON.stringify(index.map((row) => row.icon)),
       );
       const row = (section) => index.find((each) => each.section === section) || {};
@@ -421,7 +426,11 @@ app.whenReady().then(async () => { try {
         ['Open as code', 'Reset section', 'Done'].every((label) => images.foot.some((text) => text.includes(label))),
         JSON.stringify(images.foot),
       );
-      check('a cluster opens into rows, label left, control right', seen.columns.length === 4 && seen.columns.every(Boolean), JSON.stringify(seen.columns));
+      check(
+        'a cluster opens into rows, label above a full-width control (a switch beside its label)',
+        seen.columns.length === 4 && seen.columns.every(Boolean),
+        JSON.stringify(seen.columns),
+      );
       check(
         'two edits make no review until Done',
         seen.drafted.pending.startsWith('2') && !seen.drafted.review && seen.drafted.previews === 0,
@@ -454,15 +463,15 @@ app.whenReady().then(async () => { try {
       check('closing the dialog drops its draft', seen.reopened === true);
       const code = seen.siteCode;
       check(
-        'a row set in code: "Set in code", the code highlighted and read-only, a way to the file',
-        code && code.cue.includes('Set in code') && code.value === 'site: SITE_URL' && code.highlighted && code.open.includes('Open as code') && !code.input,
+        'a row set in code: one read-only field with the code highlighted and {} at its end, no chip, no row action',
+        code && code.cue === '' && code.brace && code.chips === 0 && code.value === 'site: SITE_URL' && code.highlighted && code.open === '' && !code.input,
         JSON.stringify(code),
       );
-      check('a row’s {} shows its code', typeof seen.rowCode === 'string' && seen.rowCode.includes("compressHTML: 'jsx'"), String(seen.rowCode));
+      check('a row’s {} shows its code', typeof seen.rowCode === 'string' && seen.rowCode.includes("trailingSlash: 'always'"), String(seen.rowCode));
       check('a section’s {} shows its code', typeof seen.sectionCode === 'string' && seen.sectionCode.includes('site: SITE_URL'), String(seen.sectionCode));
       check(
         'a row written another way is shown as written',
-        seen.written && seen.written.cue.includes('Written another way') && seen.written.value.includes('allowedHosts: true'),
+        seen.written && seen.written.brace && seen.written.value.includes('allowedHosts: true'),
         JSON.stringify(seen.written),
       );
       check(
