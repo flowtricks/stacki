@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': 'أعاد {formatter} ما ليس كودًا، لذلك لم يتغيّر شيء.',
   'formatting.error.outputTooLarge': 'أعاد {formatter} نصًا أكبر مما يقبله Stacki، لذلك لم يتغيّر شيء.',
   'formatting.error.timeout': 'استغرق {formatter} أكثر من 10 ثوانٍ وتم إيقافه.',
-  'formatting.error.tooLarge': 'هذا الكود كبير جدًا للتنسيق.',
   'formatting.formatterFallback': 'المنسّق',
   'formatting.reason.failedInfo': 'تعذّر على Stacki قراءة منسّق هذا المشروع.',
   'formatting.reason.noProject': 'افتح مشروعًا لتنسيق الكود الخاص به.',

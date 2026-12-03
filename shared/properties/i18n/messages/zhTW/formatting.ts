@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} 傳回的不是程式碼，因此未做任何變更。',
   'formatting.error.outputTooLarge': '{formatter} 傳回的文字超過 Stacki 可接受的大小，因此未做任何變更。',
   'formatting.error.timeout': '{formatter} 耗時超過 10 秒，已被停止。',
-  'formatting.error.tooLarge': '此程式碼太大，無法格式化。',
   'formatting.formatterFallback': '格式化工具',
   'formatting.reason.failedInfo': 'Stacki 無法讀取此專案的格式化工具。',
   'formatting.reason.noProject': '開啟專案以格式化其程式碼。',

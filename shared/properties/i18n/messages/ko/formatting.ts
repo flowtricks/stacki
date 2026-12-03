@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter}이(가) 코드가 아닌 응답을 반환하여 아무것도 변경되지 않았습니다.',
   'formatting.error.outputTooLarge': '{formatter}이(가) Stacki가 허용하는 것보다 많은 텍스트를 반환하여 아무것도 변경되지 않았습니다.',
   'formatting.error.timeout': '{formatter}이(가) 10초 넘게 걸려 중지되었습니다.',
-  'formatting.error.tooLarge': '이 코드는 너무 커서 포맷할 수 없습니다.',
   'formatting.formatterFallback': '포맷터',
   'formatting.reason.failedInfo': 'Stacki가 이 프로젝트의 포맷터를 읽지 못했습니다.',
   'formatting.reason.noProject': '코드를 포맷하려면 프로젝트를 여세요.',

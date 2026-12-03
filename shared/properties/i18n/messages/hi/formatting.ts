@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} ने कोड के बजाय कुछ और लौटाया, इसलिए कुछ नहीं बदला गया।',
   'formatting.error.outputTooLarge': '{formatter} ने Stacki की सीमा से ज़्यादा टेक्स्ट लौटाया, इसलिए कुछ नहीं बदला गया।',
   'formatting.error.timeout': '{formatter} को 10 सेकंड से ज़्यादा लगे और उसे रोक दिया गया।',
-  'formatting.error.tooLarge': 'यह कोड फ़ॉर्मैट करने के लिए बहुत बड़ा है।',
   'formatting.formatterFallback': 'फ़ॉर्मैटर',
   'formatting.reason.failedInfo': 'Stacki इस प्रोजेक्ट का फ़ॉर्मैटर नहीं पढ़ सका।',
   'formatting.reason.noProject': 'कोड फ़ॉर्मैट करने के लिए कोई प्रोजेक्ट खोलें।',

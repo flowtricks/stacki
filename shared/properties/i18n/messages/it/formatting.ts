@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} ha risposto con qualcosa che non è codice, quindi non è cambiato nulla.',
   'formatting.error.outputTooLarge': '{formatter} ha risposto con più testo di quanto Stacki accetti, quindi non è cambiato nulla.',
   'formatting.error.timeout': '{formatter} ha impiegato più di 10 secondi ed è stato fermato.',
-  'formatting.error.tooLarge': 'Questo codice è troppo grande da formattare.',
   'formatting.formatterFallback': 'Il formattatore',
   'formatting.reason.failedInfo': 'Stacki non è riuscito a leggere il formattatore di questo progetto.',
   'formatting.reason.noProject': 'Apri un progetto per formattarne il codice.',

@@ -52,11 +52,11 @@ Shipped entries:
 |---|---|---|---|
 | `prettier` | `prettier` | `prettier --stdin-filepath <file>` | `.prettierrc*`, `prettier.config.*`, `package.json` `prettier`, `.editorconfig` |
 | `biome` | `@biomejs/biome` | `biome format --stdin-file-path=<file>` | `biome.json`, `biome.jsonc`, `.biome.json(c)` |
-| `vite-plus` | `vite-plus` (`vp fmt`), else `oxfmt` | `vp fmt --stdin-filepath <file>` / `oxfmt --stdin-filepath=<file>` | `vite.config.*` `fmt` block, `.oxfmtrc.json(c)`, `oxfmt.config.(m)ts` |
+| `vite-plus` | `vite-plus` (`vp fmt`), else `oxfmt` | `vp fmt --stdin-filepath=<file>` / `oxfmt --stdin-filepath=<file>` | `vite.config.*` `fmt` block, `.oxfmtrc.json(c)`, `oxfmt.config.(m)ts` |
 
 Vite+ was verified against its documentation and source: `vp fmt` "formats code with Oxfmt", reads its options from
 the `fmt` block of the root `vite.config.ts` (https://viteplus.dev/guide/fmt), and accepts `--stdin-filepath` with no
-banner on stdout since voidzero-dev/vite-plus#1619 (merged 19 May 2026; `vite-plus@1.9.0` is the current `latest`).
+banner on stdout since voidzero-dev/vite-plus#1619 (merged 19 May 2026; `vite-plus@1.9.0` is the current `latest`). In the package source, `vp fmt --help` lists `--stdin-filepath=PATH` (crates/vp_cli_snapshots, command_fmt_help) and the `vp` bin is a Node ES module (packages/cli/bin/vp), so it runs under the resolved Node like the others.
 Oxfmt's own flags are at https://oxc.rs/docs/guide/usage/formatter/cli.html. Oxfmt does not format `.astro`, so the
 Format button is disabled on Astro files in a Vite+ project, with a tooltip saying so.
 
@@ -92,9 +92,9 @@ formatter: Stacki applies the answer as an edit. Each run is bounded (`FORMAT_LI
 
 | Bound | Value | When reached |
 |---|---|---|
-| Input | 2 MiB of text | Refused before a process starts (`too-large`). |
-| Time | 10 s | The process tree is killed (`timeout`). |
-| Output | 4 MiB on stdout, 16 KiB of stderr kept | Killed (`output-too-large`); stderr is cut to its tail. |
+| Input | none | A file is never refused for its size (AGENTS.md rule 11); the bounds below grow with it. |
+| Time | 10 s + 1 s per 64 Ki characters | The process tree is killed (`timeout`): a guard on a hung outside process, not on the file. |
+| Output | 4 MiB or 8 bytes per character sent, whichever is more; 16 KiB of stderr kept | Killed (`output-too-large`): a runaway guard; stderr is cut to its tail. |
 | Concurrent runs | 2 per project | A third waits its turn; at most 8 wait, past that `busy`. |
 | Config files read | 64 KiB each, 256 root names | Larger files are not read for style; detection still sees their names. |
 

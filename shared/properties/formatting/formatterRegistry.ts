@@ -133,7 +133,7 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
     status: 'available',
     // `vp fmt` is Oxfmt behind Vite+'s config (viteplus.dev/guide/fmt); a project with Oxfmt alone runs it directly.
     runners: [
-      { packageName: 'vite-plus', bin: 'vp', stdinArguments: (path) => ['fmt', '--stdin-filepath', path] },
+      { packageName: 'vite-plus', bin: 'vp', stdinArguments: (path) => ['fmt', `--stdin-filepath=${path}`] },
       { packageName: 'oxfmt', bin: 'oxfmt', stdinArguments: (path) => [`--stdin-filepath=${path}`] },
     ],
     // Oxfmt has no Astro support (oxc.rs/docs/guide/usage/formatter).

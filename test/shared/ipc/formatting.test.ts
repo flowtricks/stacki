@@ -62,7 +62,8 @@ test('each bad reply is refused', () => {
 });
 
 test('a request past the input bound is refused before it is sent', () => {
-  assert.throws(() => parseIpcPayload('format:text', { projectPath: '/site', path: 'a.ts', text: 'x'.repeat(FORMAT_LIMITS.inputCharsMax + 1) }), /exceeds/);
+  // A large text is sent as it is (rule 11): no size refuses it.
+  assert.doesNotThrow(() => parseIpcPayload('format:text', { projectPath: '/site', path: 'a.ts', text: 'x'.repeat(8 * 1024 * 1024) }));
   assert.throws(() => parseIpcPayload('format:text', { projectPath: '/site', path: '../a.ts', text: '' }));
 });
 

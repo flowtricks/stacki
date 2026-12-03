@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} kod olmayan bir yanıt verdi, bu yüzden hiçbir şey değişmedi.',
   'formatting.error.outputTooLarge': '{formatter} Stacki’nin kabul ettiğinden fazla metin döndürdü, bu yüzden hiçbir şey değişmedi.',
   'formatting.error.timeout': '{formatter} 10 saniyeden uzun sürdü ve durduruldu.',
-  'formatting.error.tooLarge': 'Bu kod biçimlendirmek için çok büyük.',
   'formatting.formatterFallback': 'Biçimlendirici',
   'formatting.reason.failedInfo': 'Stacki bu projenin biçimlendiricisini okuyamadı.',
   'formatting.reason.noProject': 'Kodunu biçimlendirmek için bir proje aç.',

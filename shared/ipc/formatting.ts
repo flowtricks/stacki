@@ -4,6 +4,7 @@
 // a caller (a save) can always go on without it.
 
 import { boolean, count, object, optional, pathText, record, text } from '../core/boundary';
+import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 import type { CodeStyle } from '../properties/formatting/formatterRegistry';
 import { FORMATTERS, parseFormatterId, type FormatterId } from '../properties/formatting/formatterRegistry';
@@ -12,16 +13,21 @@ import { CODE_STYLE_LIMITS } from '../properties/formatting/codeStyle';
 import { parseFormatterChoice, type FormattingSetting } from '../properties/formatting/formattingSetting';
 import { parseExplorerPath, type ExplorerPath } from './fileExplorer';
 
+// No bound here refuses a person's file for its size (AGENTS.md rule 11: never cap user content). The text sent is
+// whatever the editor holds; the bounds below guard against the formatter, an outside process, and grow with the
+// text: a run may take longer and print more for a larger file (runBoundsFor).
 export const FORMAT_LIMITS = {
-  /** Text sent to a formatter; longer text is refused before a process starts. */
-  inputCharsMax: 2 * 1024 * 1024,
-  /** What a formatter may print on stdout before it is stopped. */
-  outputBytesMax: 4 * 1024 * 1024,
   /** The tail of stderr kept for the message. */
   stderrCharsMax: 16 * 1024,
   /** The part of the formatter's message a toast shows. */
   detailCharsMax: 300,
+  /** A hung formatter is stopped after this, plus `timeoutMsPerChunk` per `chunkChars` of text. */
   timeoutMs: 10_000,
+  timeoutMsPerChunk: 1_000,
+  chunkChars: 64 * 1024,
+  /** A runaway formatter is stopped past this many bytes on stdout, or `outputBytesPerChar` per character sent. */
+  outputBytesMin: 4 * 1024 * 1024,
+  outputBytesPerChar: 8,
   /** Runs at once per project; another is refused as `busy`. */
   concurrentRunsMax: 2,
   versionCharsMax: 64,
@@ -33,7 +39,6 @@ export const FORMAT_ERROR_CODES = [
   'no-formatter',
   'not-installed',
   'unsupported',
-  'too-large',
   'timeout',
   'output-too-large',
   'output-invalid',
@@ -68,16 +73,18 @@ export interface FormatInfo {
 
 const project = { projectPath: pathText };
 
-function formatInput(input: unknown): string {
-  const value = text(input);
-  if (value.length > FORMAT_LIMITS.inputCharsMax) {
-    throw new Error('Format: the text exceeds the bound');
-  }
-  return value;
+/** How long a run for `charCount` characters of text may take and how much it may print: the guard on a hung or runaway process grows with the file. */
+export function runBoundsFor(charCount: number): { readonly timeoutMs: number; readonly outputBytesMax: number } {
+  assert(Number.isSafeInteger(charCount), 'runBoundsFor: a whole count');
+  assert(charCount >= 0, 'runBoundsFor: a count is never negative');
+  return {
+    timeoutMs: FORMAT_LIMITS.timeoutMs + Math.ceil(charCount / FORMAT_LIMITS.chunkChars) * FORMAT_LIMITS.timeoutMsPerChunk,
+    outputBytesMax: Math.max(FORMAT_LIMITS.outputBytesMin, charCount * FORMAT_LIMITS.outputBytesPerChar),
+  };
 }
 
 export const FORMATTING_PAYLOADS = {
-  'format:text': object({ ...project, path: parseExplorerPath, text: formatInput }),
+  'format:text': object({ ...project, path: parseExplorerPath, text }),
   'format:info': object({ ...project }),
 } as const;
 
@@ -107,11 +114,7 @@ export function formatDetail(raw: string): string {
 export function parseFormatTextReply(input: unknown): FormatTextReply {
   const value = record(input);
   if (boolean(value['ok'])) {
-    const formatted = text(record(value['value'])['text']);
-    if (formatted.length > FORMAT_LIMITS.outputBytesMax) {
-      throw new Error('Format: the reply exceeds the bound');
-    }
-    return ok({ text: formatted });
+    return ok({ text: text(record(value['value'])['text']) });
   }
   const error = record(value['error']);
   const detail = optional(text)(error['detail']);

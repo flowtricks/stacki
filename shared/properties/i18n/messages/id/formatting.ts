@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} menjawab dengan sesuatu yang bukan kode, jadi tidak ada yang diubah.',
   'formatting.error.outputTooLarge': '{formatter} menjawab dengan teks lebih banyak dari yang diterima Stacki, jadi tidak ada yang diubah.',
   'formatting.error.timeout': '{formatter} memakan waktu lebih dari 10 detik dan dihentikan.',
-  'formatting.error.tooLarge': 'Kode ini terlalu besar untuk diformat.',
   'formatting.formatterFallback': 'Formatter',
   'formatting.reason.failedInfo': 'Stacki tidak dapat membaca formatter proyek ini.',
   'formatting.reason.noProject': 'Buka proyek untuk memformat kodenya.',

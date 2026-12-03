@@ -63,8 +63,6 @@ export function formatErrorText(translate: Translator, error: FormatError, forma
         : translate('formatting.error.failedDetail', { formatter: name, detail: error.detail });
     case 'timeout':
       return translate('formatting.error.timeout', { formatter: name });
-    case 'too-large':
-      return translate('formatting.error.tooLarge');
     case 'output-too-large':
       return translate('formatting.error.outputTooLarge', { formatter: name });
     case 'output-invalid':

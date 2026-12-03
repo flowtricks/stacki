@@ -15,7 +15,7 @@ import * as path from 'node:path';
 import { binEntry, parsedOutput, runFormatter, spawnFormatter } from '#dist/electron/project/formatting/formatRunner.js';
 import { formatInfoOf, formatTextIn } from '#dist/electron/project/formatting/formatService.js';
 import { FORMATTERS } from '#dist/shared/properties/formatting/formatterRegistry.js';
-import { FORMAT_LIMITS } from '#dist/shared/ipc/formatting.js';
+import { FORMAT_LIMITS, runBoundsFor } from '#dist/shared/ipc/formatting.js';
 
 const REPOSITORY = path.resolve(import.meta.dirname, '../../../..');
 const host = { nodeBin: () => process.execPath };
@@ -89,8 +89,12 @@ test('time and output bounds stop the process', async () => {
     { timeoutMs: 5000, outputBytesMax: 1024 },
   );
   assert.deepEqual(flood, { ok: false, error: { code: 'output-too-large' } });
-  const huge = await runFormatter({ root, runner: prettierRunner, arguments: [], text: 'x'.repeat(FORMAT_LIMITS.inputCharsMax + 1) }, host);
-  assert.deepEqual(huge, { ok: false, error: { code: 'too-large' } });
+  // A large file is never refused for its size (rule 11): a 6 MB text goes through, and its bounds grew with it.
+  const big = standIn("process.stdin.pipe(process.stdout);");
+  const text = 'a{}\n'.repeat(1_500_000);
+  assert.deepEqual(await runFormatter({ root: big, runner: prettierRunner, arguments: [], text }, host), { ok: true, value: { text } });
+  assert.ok(runBoundsFor(text.length).timeoutMs > FORMAT_LIMITS.timeoutMs);
+  assert.ok(runBoundsFor(text.length).outputBytesMax >= text.length * 4);
 });
 
 test('output that is not text, or nothing for something, is refused', () => {

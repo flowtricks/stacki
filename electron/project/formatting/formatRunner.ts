@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
 import { err, ok } from '../../../shared/core/result';
-import { FORMAT_LIMITS, formatDetail, type FormatTextReply } from '../../../shared/ipc/formatting';
+import { FORMAT_LIMITS, formatDetail, runBoundsFor, type FormatTextReply } from '../../../shared/ipc/formatting';
 import type { FormatterRunner } from '../../../shared/properties/formatting/formatterRegistry';
 import { isPathWithin } from '../../lib/platform';
 import { resolveNodeBin, stopProcessTree } from '../../lib/nodeTools';
@@ -58,9 +58,6 @@ export function binEntry(root: string, runner: FormatterRunner): string | undefi
 
 /** Formats `run.text`; every failure is a value, so a save that asked can go on without it. */
 export async function runFormatter(run: FormatRun, host: FormatProcessHost = DEFAULT_HOST): Promise<FormatTextReply> {
-  if (run.text.length > FORMAT_LIMITS.inputCharsMax) {
-    return err({ code: 'too-large' });
-  }
   const entry = binEntry(run.root, run.runner);
   if (entry === undefined) {
     return err({ code: 'not-installed' });
@@ -90,16 +87,16 @@ export async function runFormatter(run: FormatRun, host: FormatProcessHost = DEF
 
 /** Starts `command` and settles with its bounded answer. Exported for the tests' stand-in formatter. */
 /** The bounds of one run; FORMAT_LIMITS unless a test shortens them to reach them quickly. */
-export type RunBounds = Pick<typeof FORMAT_LIMITS, 'timeoutMs' | 'outputBytesMax'>;
+export type RunBounds = ReturnType<typeof runBoundsFor>;
 
 export function spawnFormatter(
   command: string,
   argv: readonly string[],
   run: Pick<FormatRun, 'root' | 'text'>,
-  bounds: RunBounds = FORMAT_LIMITS,
+  bounds: RunBounds = runBoundsFor(run.text.length),
 ): Promise<FormatTextReply> {
   assert(bounds.timeoutMs > 0, 'spawnFormatter: a run has time');
-  assert(bounds.outputBytesMax <= FORMAT_LIMITS.outputBytesMax, 'spawnFormatter: never more output than the contract allows');
+  assert(bounds.outputBytesMax > 0, 'spawnFormatter: a run may print');
   return new Promise((resolve) => {
     // A child of Electron that inherits ELECTRON_RUN_AS_NODE runs Electron as Node, not the project's Node.
     const environment: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'ELECTRON_RUN_AS_NODE'));

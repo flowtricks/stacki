@@ -18,7 +18,6 @@ export const messages = {
   'formatting.error.outputInvalid': '{formatter} החזיר משהו שאינו קוד, ולכן דבר לא שונה.',
   'formatting.error.outputTooLarge': '{formatter} החזיר יותר טקסט ממה ש-Stacki מקבל, ולכן דבר לא שונה.',
   'formatting.error.timeout': '{formatter} לקח יותר מ-10 שניות ונעצר.',
-  'formatting.error.tooLarge': 'הקוד הזה גדול מדי לעיצוב.',
   'formatting.formatterFallback': 'המעצב',
   'formatting.reason.failedInfo': 'Stacki לא הצליח לקרוא את המעצב של הפרויקט הזה.',
   'formatting.reason.noProject': 'פתחו פרויקט כדי לעצב את הקוד שלו.',
