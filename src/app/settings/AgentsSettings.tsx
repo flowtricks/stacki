@@ -262,8 +262,8 @@ function AgentRow(props: { readonly agent: ProjectAgent; readonly editable: bool
   const label = agentLabel(agent.provider);
   return (
     <li className="agents-row">
-      <button type="button" className="agents-row-main" onClick={props.onOpen} title={translate('settings.agents.open', { file: agent.path })}>
-        <span className="agents-row-mark" aria-label={label} title={label}>
+      <button type="button" className="agents-row-main" onClick={props.onOpen} data-tooltip={translate('settings.agents.open', { file: agent.path })}>
+        <span className="agents-row-mark" aria-label={label} data-tooltip={label}>
           <ProviderMark provider={agent.provider} />
         </span>
         <span className="agents-row-text">
@@ -292,7 +292,7 @@ function AgentRow(props: { readonly agent: ProjectAgent; readonly editable: bool
           type="button"
           className="agents-row-delete"
           aria-label={translate('settings.agents.delete.label', { name: agent.name })}
-          title={translate('settings.agents.delete.label', { name: agent.name })}
+          data-tooltip={translate('settings.agents.delete.label', { name: agent.name })}
           onClick={props.onDelete}
         >
           <TrashIcon size={13} />
@@ -342,7 +342,7 @@ function PairRow(props: { readonly pair: PairedAgent; readonly editable: boolean
       {props.editable && (
         <span className="agents-pair-actions">
           {pairNeedsSync(pair) && (
-            <button type="button" onClick={props.onResync} title={translate('settings.agents.resync.tip')}>
+            <button type="button" onClick={props.onResync} data-tooltip={translate('settings.agents.resync.tip')}>
               <SyncIcon size={12} />
               <span>{translate('settings.agents.resync.label')}</span>
             </button>

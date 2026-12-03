@@ -95,7 +95,7 @@ const heading = (text) => sections().find((element) => element.querySelector('.d
 const headingTexts = () => sections().map((element) => element.querySelector('.dp-section-heading').textContent);
 const count = (text) => heading(text)?.querySelector('.dp-section-count')?.textContent;
 const rowKeys = () => [...document.querySelectorAll('.dp-row')].map((row) => row.querySelector('.dp-key').textContent);
-const rowPaths = () => [...document.querySelectorAll('.dp-row')].map((row) => row.getAttribute('title').split(' — ')[0]);
+const rowPaths = () => [...document.querySelectorAll('.dp-row')].map((row) => row.getAttribute('data-tooltip').split(' — ')[0]);
 const lit = () => [...document.querySelectorAll('.dp-row.selected')].map((row) => row.querySelector('.dp-key').textContent);
 const click = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const search = (value) =>
@@ -167,7 +167,7 @@ test('a data file the page imports appears once; files it does not import are li
   assert.deepEqual(files, ['consts.ts', 'sitemap.settings.json'], 'a part per file');
   assert.equal(count('consts.ts'), '1', 'only NAV, which the page does not import');
   assert.equal(count('sitemap.settings.json'), '1');
-  assert.equal(heading(PROJECT).getAttribute('title'), 'Data files in this project that this page does not import yet. Picking one adds its import.');
+  assert.equal(heading(PROJECT).getAttribute('data-tooltip'), 'Data files in this project that this page does not import yet. Picking one adds its import.');
   await act(async () => root.unmount());
 });
 

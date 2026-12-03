@@ -91,7 +91,7 @@ export default function GridTrackExpression(props: GridTrackExpressionProps) {
           disabled={busy}
           aria-label={ariaLabel}
           aria-invalid={problem !== undefined}
-          title={problem === undefined ? value : translate(problemKey(problem))}
+          data-tooltip={problem === undefined ? value : translate(problemKey(problem))}
           onChange={(event) => change(event.target.value)}
           onFocus={() => {
             focused.current = true;

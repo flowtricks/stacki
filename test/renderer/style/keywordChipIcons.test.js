@@ -287,7 +287,7 @@ const keywordChips = (view) =>
     element: chip,
     icon: chip.querySelector('[data-central-icon]')?.getAttribute('data-central-icon'),
     label: chip.getAttribute('aria-label'),
-    title: chip.title,
+    title: chip.getAttribute('data-tooltip') ?? '',
   }));
 
 test('the editor draws each display and pointer-events chip with its own icon and plain-words name', () => {

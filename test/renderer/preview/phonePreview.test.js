@@ -200,7 +200,7 @@ test('the phone preview: hidden without a server, header and switch, confirm onc
       'the address of the page the canvas shows, on one line without the scheme, a path that does not fit cut in its middle',
     );
     const TYPING = 'Scan the code or use Copy: typing this address isn’t enough.';
-    assert.equal(document.querySelector('.phone-preview-url').getAttribute('title'), TYPING);
+    assert.equal(document.querySelector('.phone-preview-url').getAttribute('data-tooltip'), TYPING);
     assert.equal(toggle().disabled, false);
     assert.equal(button().className, 'titlebar-btn url-phone on');
     assert.equal(document.querySelector('.phone-preview-picker') ?? undefined, undefined, 'no picker with one address');
@@ -260,7 +260,7 @@ test('the phone preview: hidden without a server, header and switch, confirm onc
     assert.equal(scannedOnly().getAttribute('aria-checked'), 'false');
     assert.deepEqual(main.calls.at(-1), { projectPath: '/site', mode: 'network', access: 'open' });
     assert.equal(dialog(), undefined, 'no second question: the preview is already on');
-    assert.equal(document.querySelector('.phone-preview-url').getAttribute('title'), 'http://192.168.1.23:4321/blog/post');
+    assert.equal(document.querySelector('.phone-preview-url').getAttribute('data-tooltip'), 'http://192.168.1.23:4321/blog/post');
     await click(window, copyButton());
     await until(() => clipboard.written.length === 2, 'the open copy');
     assert.equal(clipboard.written[1], 'http://192.168.1.23:4321/blog/post');

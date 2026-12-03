@@ -320,7 +320,7 @@ test('the feed’s table header: Refresh with its last fetch in a tooltip, and t
     }),
   );
   const refresh = document.querySelector('.cms-source-refresh');
-  assert.match(refresh.title, /Last fetched 5 min ago/);
+  assert.match(refresh.getAttribute('data-tooltip'), /Last fetched 5 min ago/);
   // The menu every web kind shares: Open, the kind's change, Remove source…, in that order.
   await click(document.querySelector('button[aria-haspopup="menu"].cms-source-refresh'));
   assert.deepEqual(

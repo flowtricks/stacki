@@ -108,7 +108,7 @@ export function ChatRow(props: ChatRowProps) {
     </span>
   );
   const meta = (
-    <span className="ai-row-meta" title={detail}>
+    <span className="ai-row-meta" data-tooltip={detail}>
       {running ? <LoaderDots label={translate('ai.sessions.running')} dotPx={3} /> : undefined}
       <span className="ai-row-agent">{agentLabel(chat.agent)}</span>
       {running ? undefined : <span className="ai-list-time">{age}</span>}
@@ -124,7 +124,7 @@ export function ChatRow(props: ChatRowProps) {
       }}
     >
       {archived ? (
-        <span className="ai-list-open is-static" title={detail}>
+        <span className="ai-list-open is-static" data-tooltip={detail}>
           {lead}
           <span className="ai-row-text">
             <span className="ai-row-line">
@@ -140,7 +140,7 @@ export function ChatRow(props: ChatRowProps) {
         <button
           {...dragProps}
           className="ai-list-open"
-          title={chat.title}
+          data-tooltip={chat.title}
           aria-current={props.selected ? 'true' : undefined}
           onClick={() => void openChat(chat.id)}
           onKeyDown={onKeyDown}

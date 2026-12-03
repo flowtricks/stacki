@@ -194,7 +194,12 @@ function BrowserHeader(props: {
       actions={
         props.addSource ??
         (props.onCreate && (
-          <button className="ghost" title={translate('cmsRemote.collection.new')} onClick={props.onCreate}>
+          <button
+            className="ghost"
+            data-tooltip={translate('cmsRemote.collection.new')}
+            aria-label={translate('cmsRemote.collection.new')}
+            onClick={props.onCreate}
+          >
             <PlusIcon size={14} />
           </button>
         ))
@@ -212,7 +217,7 @@ function FileCollectionIcon(props: { readonly kind: CmsSourceKind | undefined })
   }
   const label = translate(sourceDescriptor(props.kind).labelKey);
   return (
-    <span className="cms-collection-kind" title={label} aria-label={label} role="img">
+    <span className="cms-collection-kind" data-tooltip={label} aria-label={label} role="img">
       <SourceKindIcon kind={props.kind} size={14} />
     </span>
   );
@@ -249,7 +254,8 @@ function CollectionList(props: {
           <button
             type="button"
             className="ghost cms-collection-settings"
-            title={translate('cmsRemote.collection.settings')}
+            data-tooltip={translate('cmsRemote.collection.settings')}
+            aria-label={translate('cmsRemote.collection.settings')}
             onClick={(event) => {
               event.stopPropagation();
               props.onSettings(collection);

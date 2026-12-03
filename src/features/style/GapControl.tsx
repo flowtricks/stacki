@@ -453,7 +453,7 @@ function GapLinkButton({ linked, busy, onToggle }: { linked: boolean; busy: bool
       className={`embed-editor_icon-btn embed-editor_gap-link ${linked ? 'is-active' : ''}`}
       disabled={busy}
       aria-pressed={linked}
-      title={linked ? translate('style.gapControl.linked') : translate('style.gapControl.unlinked')}
+      data-tooltip={linked ? translate('style.gapControl.linked') : translate('style.gapControl.unlinked')}
       onClick={onToggle}
     >
       {linked ? <LockedIcon /> : <UnlockedIcon />}

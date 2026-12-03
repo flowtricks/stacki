@@ -67,7 +67,8 @@ export function RemoteCollectionSettings(props: {
       <div className="cms-detail-head remote-cms-toolbar">
         <button
           className="ghost cms-back"
-          title={translate('cmsRemote.settings.backToItems')}
+          data-tooltip={translate('cmsRemote.settings.backToItems')}
+          aria-label={translate('cmsRemote.settings.backToItems')}
           onClick={() => props.onSelect({ ...selection, mode: undefined })}
         >
           <ChevronLeftIcon size={13} />
@@ -460,14 +461,16 @@ function FieldEditor(props: {
         <span className="remote-cms-settings-spacer" />
         <button
           className="ghost remote-cms-settings-tool"
-          title={translate('cmsRemote.settings.deleteField')}
+          data-tooltip={translate('cmsRemote.settings.deleteField')}
+          aria-label={translate('cmsRemote.settings.deleteField')}
           onClick={() => void removeField(props, translate)}
         >
           <TrashIcon size={13} />
         </button>
         <button
           className="ghost remote-cms-settings-tool"
-          title={translate('cmsRemote.settings.duplicateField')}
+          data-tooltip={translate('cmsRemote.settings.duplicateField')}
+          aria-label={translate('cmsRemote.settings.duplicateField')}
           disabled={!duplicable(field.kind)}
           onClick={() => duplicateField(props)}
         >

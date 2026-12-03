@@ -414,7 +414,7 @@ function PropertyActions({ name, removable, onRemove }: { readonly name: string;
       <button
         className="danger"
         aria-label={translate('componentProps.editor.deleteNamed', { name })}
-        title={translate('componentProps.editor.delete')}
+        data-tooltip={translate('componentProps.editor.delete')}
         onClick={() => onRemove(name)}
       >
         <TrashIcon size={14} />

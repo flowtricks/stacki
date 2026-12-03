@@ -367,7 +367,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
     <div className="titlebar">
       <button
         className="app-title project-back"
-        title={translate('shell.titleBar.backToProjects')}
+        data-tooltip={translate('shell.titleBar.backToProjects')}
         aria-label={translate('shell.titleBar.backToProjects')}
         disabled={app.propertySave.phase === 'saving' || app.defaultsCanvas.state.kind !== 'idle'}
         onClick={() => {
@@ -383,7 +383,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
       {app.defaultsCanvas.state.kind !== 'idle' ? (
         <button
           className="page-switch-btn comp-back"
-          title={translate('shell.titleBar.closeDefaults')}
+          data-tooltip={translate('shell.titleBar.closeDefaults')}
           aria-label={translate('shell.titleBar.closeDefaults')}
           disabled={app.defaultsCanvas.state.kind === 'saving'}
           onClick={() => void app.defaultsCanvas.run('done')}
@@ -396,7 +396,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
       ) : app.editStack.length > 1 ? (
         <button
           className="page-switch-btn comp-back"
-          title={translate('shell.titleBar.back')}
+          data-tooltip={translate('shell.titleBar.back')}
           onClick={() => {
             // Opening the parent file reports its own failures.
             void app.closeComponent();
@@ -514,7 +514,7 @@ function OpenBrowserButton({ liveUrl }: { readonly liveUrl: ShellView['liveUrl']
   return (
     <button
       className="titlebar-btn url-open"
-      title={translate('shell.titleBar.openInBrowser')}
+      data-tooltip={translate('shell.titleBar.openInBrowser')}
       aria-label={translate('shell.titleBar.openInBrowser')}
       disabled={!liveUrl}
       onClick={() => {
@@ -571,7 +571,8 @@ export function TitleActions({ app }: { readonly app: ShellView }) {
         <button
           className={`titlebar-btn ${app.termOpen ? 'on' : ''}`}
           aria-pressed={app.termOpen}
-          title={translate(app.termOpen ? 'shell.titleBar.terminalHide' : 'shell.titleBar.terminalShow', { shortcut: terminalKey })}
+          data-tooltip={translate(app.termOpen ? 'shell.titleBar.terminalHide' : 'shell.titleBar.terminalShow', { shortcut: terminalKey })}
+          aria-label={translate(app.termOpen ? 'shell.titleBar.terminalHide' : 'shell.titleBar.terminalShow', { shortcut: terminalKey })}
           onClick={() => app.setTermOpen((open) => !open)}
         >
           <TerminalIcon size={14} />

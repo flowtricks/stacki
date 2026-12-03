@@ -47,7 +47,7 @@ export function IgnoredList(props: { readonly findings: readonly AuditFinding[];
         <section key={group.file} className="audits-ignored-group" aria-label={group.file}>
           <div className="list-item audits-row audits-group-row">
             <FileKindIcon file={group.file} kind={undefined} />
-            <span className="label audits-title" title={group.file}>
+            <span className="label audits-title" data-tooltip={group.file}>
               {group.file}
             </span>
           </div>
@@ -68,11 +68,11 @@ export function IgnoredList(props: { readonly findings: readonly AuditFinding[];
             const note = rowNote(row, translate('audits.ignored.stale'));
             return (
               <div key={row.id} className="list-item audits-row audits-ignored-row">
-                <span className="label audits-title" title={row.label}>
+                <span className="label audits-title" data-tooltip={row.label}>
                   {row.label}
                 </span>
                 {note !== undefined && (
-                  <span className="audits-muted-text" title={note}>
+                  <span className="audits-muted-text" data-tooltip={note}>
                     {note}
                   </span>
                 )}

@@ -156,7 +156,7 @@ function NumberSettingField(props: {
   readonly onChange: (text: string) => void;
 }) {
   return (
-    <label title={props.title}>
+    <label data-tooltip={props.title}>
       {props.label}
       <input
         aria-label={props.label}

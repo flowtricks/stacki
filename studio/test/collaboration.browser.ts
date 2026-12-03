@@ -51,9 +51,9 @@ try {
     .filter({ has: first.locator('text=SE') })
     .waitFor();
   await first.getByRole('button', { name: 'Pages', exact: true }).click();
-  await first.locator('.file-row[data-file="src/pages/index.astro"]').getByRole('group').getByTitle('First', { exact: true }).waitFor();
-  await first.locator('.file-row[data-file="src/pages/404.astro"]').getByRole('group').getByTitle('Second', { exact: true }).waitFor();
-  await first.waitForFunction(() => document.querySelector('[aria-label="Go to Second’s selection"]')?.getAttribute('title')?.includes('404.astro'));
+  await first.locator('.file-row[data-file="src/pages/index.astro"]').getByRole('group').locator('[data-tooltip="First"]').waitFor();
+  await first.locator('.file-row[data-file="src/pages/404.astro"]').getByRole('group').locator('[data-tooltip="Second"]').waitFor();
+  await first.waitForFunction(() => document.querySelector('[aria-label="Go to Second’s selection"]')?.getAttribute('data-tooltip')?.includes('404.astro'));
   await first.getByRole('button', { name: 'Go to Second’s selection', exact: true }).click();
   await first.waitForFunction(() => document.querySelector('[aria-label="Current page"]')?.getAttribute('data-file') === 'src/pages/404.astro');
   await first.locator('.node-outline.sel').waitFor();
@@ -94,12 +94,12 @@ try {
   await first.frameLocator('iframe[title="Site preview"]').getByRole('heading', { name: original, exact: true }).waitFor();
   await first.getByRole('button', { name: 'Pages', exact: true }).click();
   const pagePeople = first.locator('.file-row[data-file="src/pages/index.astro"] .page-presence');
-  await pagePeople.getByTitle('First', { exact: true }).waitFor();
-  await pagePeople.getByTitle('Second', { exact: true }).waitFor();
+  await pagePeople.locator('[data-tooltip="First"]').waitFor();
+  await pagePeople.locator('[data-tooltip="Second"]').waitFor();
   assert.equal(await first.locator('.file-row[data-file="src/pages/404.astro"] .page-presence').count(), 0);
   await secondContext.close();
-  await pagePeople.getByTitle('Second', { exact: true }).waitFor({ state: 'detached' });
-  await pagePeople.getByTitle('First', { exact: true }).waitFor();
+  await pagePeople.locator('[data-tooltip="Second"]').waitFor({ state: 'detached' });
+  await pagePeople.locator('[data-tooltip="First"]').waitFor();
   await first.screenshot({ path: 'test-results/page-presence.png' });
   console.log(
     'Blue collaborator outline, avatar following across pages, exact selection, immediate text previews, and page presence movement/disconnection passed.',

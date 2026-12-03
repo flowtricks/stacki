@@ -269,7 +269,7 @@ function FolderRow(props: {
         <KindIcon kind={props.kind} />
         <FolderTitle label={label} customized={props.customized} busy={props.busy} onReset={props.onReset} />
         <div className="app-folder-actions">
-          <button type="button" disabled={props.busy} onClick={props.onAdd} title={translate('settings.folders.addTip', { roots })}>
+          <button type="button" disabled={props.busy} onClick={props.onAdd} data-tooltip={translate('settings.folders.addTip', { roots })}>
             <PlusIcon size={12} />
             <span>{translate('settings.folders.add')}</span>
           </button>

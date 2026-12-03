@@ -176,7 +176,7 @@ function LayoutSection({
 function ChangedMark({ tone, tip, onReset }: { readonly tone: 'set' | 'mixed'; readonly tip: string; readonly onReset: () => void }) {
   assert(tip.length > 0, 'A changed mark says what it means');
   return (
-    <button type="button" className={`component-canvas-changed is-${tone}`} aria-label={tip} title={tip} onClick={onReset}>
+    <button type="button" className={`component-canvas-changed is-${tone}`} aria-label={tip} data-tooltip={tip} onClick={onReset}>
       <span className="component-canvas-changed-dot" />
     </button>
   );
@@ -338,7 +338,7 @@ function BackgroundField({ canvas, state }: { readonly canvas: ComponentCanvasCo
           <span
             className="prop-label embed-editor_prop-orange component-canvas-inherited"
             // The canvas root borrows only from every component's canvas, and says so.
-            title={rootScope ? translate('componentCanvas.panel.scope.project') : undefined}
+            data-tooltip={rootScope ? translate('componentCanvas.panel.scope.project') : undefined}
           >
             {label}
           </span>

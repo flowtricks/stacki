@@ -54,7 +54,7 @@ export function CodeBraceButton(props: CodeBraceButtonProps) {
     <button
       type="button"
       className={classes.join(' ')}
-      title={tip ?? label}
+      data-tooltip={tip ?? label}
       aria-label={label}
       aria-pressed={pressed}
       aria-disabled={availability === 'refused'}

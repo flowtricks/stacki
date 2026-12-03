@@ -163,7 +163,7 @@ function StopButton({ stop }: { readonly stop: StopControl }) {
     <button
       type="button"
       className="ai-running-stop"
-      title={translate('ai.running.stopTitle')}
+      data-tooltip={translate('ai.running.stopTitle')}
       disabled={stop.stopping}
       aria-busy={stop.stopping}
       onClick={stop.stopping ? undefined : stop.run}
@@ -279,7 +279,7 @@ const AgentRow = memo(function AgentRow({
       <button
         type="button"
         className="ai-running-head"
-        title={[name, agent.role, model].filter((part) => part !== undefined && part !== '').join(' · ')}
+        data-tooltip={[name, agent.role, model].filter((part) => part !== undefined && part !== '').join(' · ')}
         aria-expanded={open}
         aria-controls={open ? bodyId : undefined}
         onClick={() => change({ open: !open })}
@@ -316,7 +316,7 @@ function CommandRow({ item }: { readonly item: Extract<RunningItem, { readonly k
       <button
         type="button"
         className="ai-running-head"
-        title={name}
+        data-tooltip={name}
         aria-expanded={open}
         aria-controls={open ? bodyId : undefined}
         onClick={() => setOpen(!open)}

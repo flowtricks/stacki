@@ -85,7 +85,11 @@ test('a long-text cell draws its markup: em, strong, a break mark, a link, code 
   assert.equal(cell.querySelector('.rich-preview-chip')?.textContent, 'Greeting');
   assert.ok(cell.querySelector('.cms-table-text.cms-table-rich'), 'the preview sits in the cell’s clipping line');
   assert.ok(!cell.textContent.includes('<'), 'no tag text shows');
-  assert.equal(cell.querySelector('.rich-preview')?.getAttribute('title'), 'Every pet gets a proper hello\nsee our site, run npm i', 'the tooltip is plain');
+  assert.equal(
+    cell.querySelector('.rich-preview')?.getAttribute('data-tooltip'),
+    'Every pet gets a proper hello\nsee our site, run npm i',
+    'the tooltip is plain',
+  );
 });
 
 test('a text cell and an empty-typed cell with markup draw it too; a plain value keeps its plain line', () => {

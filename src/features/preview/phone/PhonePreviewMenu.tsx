@@ -80,7 +80,7 @@ export function PhonePreviewMenu(props: PhonePreviewMenuProps) {
         ref={button}
         type="button"
         className={props.preview.state.kind === 'on' ? 'titlebar-btn url-phone on' : 'titlebar-btn url-phone'}
-        title={label}
+        data-tooltip={label}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -244,7 +244,11 @@ function PhoneAddress({
   const copyLabel = copied ? translate('preview.phone.copied') : translate('preview.phone.copy');
   return (
     <div className="phone-preview-address" role="group" aria-label={translate('preview.phone.url')}>
-      <span className="phone-preview-url" title={access === 'key' ? translate('preview.phone.keyedAddress') : shown}>
+      <span
+        className="phone-preview-url"
+        data-tooltip={access === 'key' ? translate('preview.phone.keyedAddress') : shown}
+        aria-label={access === 'key' ? translate('preview.phone.keyedAddress') : shown}
+      >
         <CodeInline text={phoneAddressText(shown)} language="shell" />
       </span>
       <button type="button" className="phone-preview-icon-button" aria-label={copyLabel} data-copied={copied || undefined} onClick={copy}>
@@ -254,7 +258,7 @@ function PhoneAddress({
         type="button"
         className="phone-preview-icon-button"
         aria-label={translate('preview.phone.settings')}
-        title={translate('preview.phone.settings')}
+        data-tooltip={translate('preview.phone.settings')}
         aria-expanded={settingsOpen}
         data-open={settingsOpen || undefined}
         onClick={onSettings}

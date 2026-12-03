@@ -459,7 +459,7 @@ export function EditQueryForm({
   return (
     <div className="embed-editor_add-query is-rename">
       <div className="embed-editor_add-query-controls">
-        <span className="embed-editor_add-query-count" title={translate('styleModel.embed.query.blocksIn', { count: uses, source: sourceLabel })}>
+        <span className="embed-editor_add-query-count" data-tooltip={translate('styleModel.embed.query.blocksIn', { count: uses, source: sourceLabel })}>
           {translate('styleModel.embed.query.blocksIn', { count: uses, source: sourceLabel })}
         </span>
         <div className="embed-editor_add-query-actions">
@@ -677,7 +677,7 @@ export function CssCodeHeader({ open, sourceLabel, onToggle }: { readonly open: 
     >
       <span className="embed-editor_css-code-title">{translate('styleModel.embed.query.codeTitle')}</span>
       {sourceLabel ? (
-        <span className="embed-editor_css-code-source" title={sourceLabel}>
+        <span className="embed-editor_css-code-source" data-tooltip={sourceLabel}>
           {sourceLabel}
         </span>
       ) : undefined}

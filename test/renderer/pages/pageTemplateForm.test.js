@@ -259,7 +259,7 @@ const toastTold = (pattern) =>
 test('+ opens a menu with both kinds, and Create page keeps today’s flow', async (context) => {
   const { root } = fixture(context);
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   const items = [...document.querySelectorAll('.more-menu [role="menuitem"]')];
   assert.deepEqual(
     items.map((item) => item.textContent),
@@ -284,7 +284,7 @@ test('Create page template plans from a chosen collection, shows the code, and c
     },
   });
   await act(async () => root.render(React.createElement(form.PagesPanel, props)));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   assert.equal(document.querySelector('.modal-header').textContent, 'Create page template');
@@ -332,7 +332,7 @@ test('the address select disables what cannot work and shows what a slugified on
     }),
   });
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   await click(byText('.page-template-trigger', 'Entry id'));
@@ -350,7 +350,7 @@ test('the address select disables what cannot work and shows what a slugified on
 test('hovering a select’s option changes nothing until it is chosen', async (context) => {
   const { dom, root, calls } = fixture(context);
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   const hover = async (label) => {
@@ -392,7 +392,7 @@ const sanitySamples = (calls) => async (input) => {
 };
 async function openSanity(root, props = panelProps()) {
   await act(async () => root.render(React.createElement(form.PagesPanel, props)));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   await click([...document.querySelectorAll('.modal button')].find((button) => button.textContent.includes('Content collection')));
@@ -456,7 +456,7 @@ test('the layout is asked for only when there is a choice, and never as “no la
   const open = async (root, layouts) => {
     const scan = { pages: [], pageFolders: [], layouts };
     await act(async () => root.render(React.createElement(form.PagesPanel, panelProps({ scan }))));
-    await click(document.querySelector('button[title="New page"]'));
+    await click(document.querySelector('button[data-tooltip="New page"]'));
     await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
     await settled();
   };
@@ -488,7 +488,7 @@ test('the layout is asked for only when there is a choice, and never as “no la
 test('editing the address ends with Done, Enter, Escape or leaving, unless it cannot work', async (context) => {
   const { dom, root } = fixture(context);
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   const input = () => document.querySelector('.page-template-preview input');
@@ -533,7 +533,7 @@ test('editing the address ends with Done, Enter, Escape or leaving, unless it ca
 test('a project without collections leads with a new one, and stays quiet until touched', async (context) => {
   const { dom, root } = fixture(context, { contentCollections: async () => ({ collections: [] }) });
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   const trigger = [...document.querySelectorAll('.modal button')].find((button) => button.textContent.includes('Choose a collection'));
@@ -554,7 +554,7 @@ test('a project without collections leads with a new one, and stays quiet until 
 test('each collection carries the CMS icon, and the new row keeps its plus', async (context) => {
   const { root } = fixture(context);
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   await click([...document.querySelectorAll('.modal button')].find((button) => button.textContent.includes('Content collection')));
@@ -585,7 +585,7 @@ test('the first collection fills the form, and leaves a choice or typed route al
 
 async function openJSON(root, props = panelProps()) {
   await act(async () => root.render(React.createElement(form.PagesPanel, props)));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   await click([...document.querySelectorAll('.modal button')].find((button) => button.textContent.includes('Content collection')));
@@ -820,16 +820,16 @@ test('the fields popover searches, steps through items on the item row, and sele
   );
   assert.equal(row('item').querySelector('.dp-item-count').textContent, '1/3', 'the stepper sits on the item’s row');
   assert.equal(shownValue('title'), 'One');
-  await click(row('item').querySelector('button[title="Next item"]'));
+  await click(row('item').querySelector('button[data-tooltip="Next item"]'));
   assert.equal(shownValue('title'), 'Two', 'the arrows show the next item’s values');
   assert.equal(row('item').querySelector('.dp-item-count').textContent, '2/3');
-  await click(row('item').querySelector('button[title="Previous item"]'));
-  await click(row('item').querySelector('button[title="Previous item"]'));
+  await click(row('item').querySelector('button[data-tooltip="Previous item"]'));
+  await click(row('item').querySelector('button[data-tooltip="Previous item"]'));
   assert.equal(row('item').querySelector('.dp-item-count').textContent, '3/3', 'stepping back from the first item wraps to the last');
   assert.equal(shownValue('title'), 'Three');
-  await click(row('item').querySelector('button[title="Next item"]'));
-  await click(row('item').querySelector('button[title="Next item"]'));
-  await click(row('author').querySelector('.dp-twist[title="Open"]'));
+  await click(row('item').querySelector('button[data-tooltip="Next item"]'));
+  await click(row('item').querySelector('button[data-tooltip="Next item"]'));
+  await click(row('author').querySelector('.dp-twist[data-tooltip="Open"]'));
   assert.equal(shownValue('name'), 'Bo', 'nested fields open under their object');
   await click(byText('.page-template-data .dp-section-action', 'Deselect all'));
   await settled();
@@ -923,7 +923,7 @@ test('a nested field can address the pages', async (context) => {
   await settled();
   assert.equal(calls.plan.at(-1).draft.source.slugPath, 'author.name', 'the default reaches inside objects');
   await click(byText('.page-template-trigger', 'author.name'));
-  await click(row('author').querySelector('.dp-twist[title="Open"]'));
+  await click(row('author').querySelector('.dp-twist[data-tooltip="Open"]'));
   assert.ok(row('name').classList.contains('selected'));
   assert.ok(row('name').lastElementChild.matches('.dp-check'));
 });
@@ -967,7 +967,7 @@ test('a failure no form value caused reads as a sentence, and the detail goes to
   const logged = [];
   context.mock.method(console, 'error', (...items) => logged.push(items.join(' ')));
   await act(async () => root.render(React.createElement(form.PagesPanel, panelProps())));
-  await click(document.querySelector('button[title="New page"]'));
+  await click(document.querySelector('button[data-tooltip="New page"]'));
   await click(byText('.more-menu [role="menuitem"]', 'Create page template'));
   await settled();
   await settled();

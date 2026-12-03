@@ -47,13 +47,13 @@ try {
   const saved = record((await api(first, 'cms:read', payload))['value'])['data'];
   assert.ok(Array.isArray(saved));
   assert.equal(record(saved[0])['title'], 'Shared item');
-  await first.getByTitle('New item', { exact: true }).click();
+  await first.locator('[data-tooltip="New item"]').click();
   await first.locator('.cms-item').filter({ hasText: 'Item 9' }).waitFor();
-  await first.getByTitle('Duplicate item', { exact: true }).click();
+  await first.locator('[data-tooltip="Duplicate item"]').click();
   await first.getByPlaceholder('Search items').fill('Shared');
   assert.equal(await first.locator('.cms-item').count(), 1);
   await first.getByPlaceholder('Search items').fill('');
-  await first.locator('.cms-collection.on').getByTitle('Collection settings').click();
+  await first.locator('.cms-collection.on').locator('[data-tooltip*="Collection settings"]').click();
   await first.getByRole('button', { name: 'Add field', exact: true }).first().click();
   await first
     .getByRole('button')
@@ -98,8 +98,8 @@ async function api(page: Page, operation: string, payload: unknown, versions: un
 }
 async function openCollection(page: Page) {
   await page.getByRole('button', { name: 'Collections', exact: true }).click();
-  await page.locator('.cms-collection[title="src/data"]').click();
-  await page.locator(`.cms-collection[title="src/${rel}"]`).click();
+  await page.locator('.cms-collection[data-tooltip="src/data"]').click();
+  await page.locator(`.cms-collection[data-tooltip="src/${rel}"]`).click();
   await field(page, 'Title').locator('input').waitFor();
 }
 function field(page: Page, label: string) {

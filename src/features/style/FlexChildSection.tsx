@@ -428,7 +428,7 @@ function FlexSegments({
           className={'embed-editor_display-seg ' + (current === seg.value ? 'is-selected' : '')}
           disabled={busy}
           aria-label={seg.label}
-          title={seg.label}
+          data-tooltip={seg.label}
           onClick={() => pickPreset(seg.value)}
         >
           {seg.icon}
@@ -440,7 +440,7 @@ function FlexSegments({
         disabled={busy}
         aria-pressed={customized}
         aria-label={translate('style.flexChildSection.customizeGrowShrink')}
-        title={translate('style.flexChildSection.customizeGrowShrink')}
+        data-tooltip={translate('style.flexChildSection.customizeGrowShrink')}
         onClick={togglePanel}
       >
         <MoreDotsIcon />

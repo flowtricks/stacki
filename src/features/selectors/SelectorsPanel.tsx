@@ -219,7 +219,7 @@ function ProjectSelectors({ project, showToast, onRecordUndo }: SelectorsPanelPr
       <PanelHeader
         title={translate('selectors.title')}
         actions={
-          <span className="tip-anchor" title={unused.length === 0 ? translate('selectors.cleanup.none') : translate('selectors.cleanup.action')}>
+          <span className="tip-anchor" data-tooltip={unused.length === 0 ? translate('selectors.cleanup.none') : translate('selectors.cleanup.action')}>
             <button
               className="ghost selectors-clean"
               aria-label={translate('selectors.cleanup.action')}
@@ -650,7 +650,7 @@ function FolderHeading({ folder, locks, motion }: { readonly folder: string; rea
   return (
     <div className={`selectors-folder-slot ${slotClass(motion)}`} aria-hidden={motion === 'collapsing' ? true : undefined}>
       <div className="selectors-heading selectors-folder">
-        <h3 className="selectors-heading-name" title={name}>
+        <h3 className="selectors-heading-name" data-tooltip={name}>
           {name}
         </h3>
         {locks !== undefined && folder !== '' && (
@@ -672,7 +672,7 @@ function SheetSection({ sheet, locks, ...actions }: { readonly sheet: SelectorGr
     >
       <div className="selectors-group-body">
         <div className="selectors-heading">
-          <h3 className="selectors-heading-name selectors-file" title={sheet.rel}>
+          <h3 className="selectors-heading-name selectors-file" data-tooltip={sheet.rel}>
             {name}
           </h3>
           {locks !== undefined && <SheetLock target={sheet.rel} name={name} covering={covering} onToggle={locks.onToggle} />}
@@ -715,7 +715,7 @@ function SheetLock({
       : translate('selectors.sheet.lock', { name });
   const tip = own ? translate('selectors.sheet.unlockTip') : label;
   return (
-    <span className="tip-anchor selectors-sheet-lock-anchor" title={tip}>
+    <span className="tip-anchor selectors-sheet-lock-anchor" data-tooltip={tip}>
       <button
         className={`ghost selectors-sheet-lock ${covering === undefined ? '' : 'on'}`}
         aria-label={label}

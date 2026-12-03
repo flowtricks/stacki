@@ -373,7 +373,7 @@ function SearchResults({
       <div
         key={page.path}
         className={`list-item ${isCollectionRoute(page.name) ? 'collection' : ''} ${selection === undefined && currentPage?.path === page.path ? 'active' : ''} ${selection === undefined ? '' : `page-selecting ${ticked ? 'page-selected' : ''} ${refusal === undefined ? '' : 'page-refused'}`}`}
-        title={refusal === undefined ? undefined : translate('pages.settings.delete.homeRefused')}
+        data-tooltip={refusal === undefined ? undefined : translate('pages.settings.delete.homeRefused')}
         onClick={(event) => (selection === undefined ? select(page) : selection.click(page.name, event.shiftKey))}
       >
         {selection !== undefined && (
@@ -436,7 +436,7 @@ function InjectedRoutes({
             key={route.route}
             className={`list-item ${currentPage?.route === route.route ? 'active' : ''}`}
             style={{ paddingInlineStart: 22 }}
-            title={`${route.route}${route.entrypoint ? `\n${route.entrypoint}` : ''}`}
+            data-tooltip={`${route.route}${route.entrypoint ? `\n${route.entrypoint}` : ''}`}
             onClick={() => select?.(route)}
           >
             <span className="icon">
@@ -513,7 +513,7 @@ function PagesHeader({
                 className="asset-select-link"
                 aria-label={translate(selecting ? 'pages.select.stop' : 'pages.select.start')}
                 aria-pressed={selecting}
-                title={translate(selecting ? 'pages.select.stopTitle' : 'pages.select.startTitle')}
+                data-tooltip={translate(selecting ? 'pages.select.stopTitle' : 'pages.select.startTitle')}
                 onClick={toggleSelecting}
               >
                 {translate(selecting ? 'pages.select.stop' : 'pages.select.start')}
@@ -521,7 +521,7 @@ function PagesHeader({
             )}
             {creatable && !selecting && (
               <>
-                <button className="ghost" title={translate('pages.folder.new')} onClick={createFolder}>
+                <button className="ghost" data-tooltip={translate('pages.folder.new')} aria-label={translate('pages.folder.new')} onClick={createFolder}>
                   <FolderPlusIcon size={13} />
                 </button>
                 <MoreMenu

@@ -134,7 +134,7 @@ function MessageImages({ images }: { readonly images: ChatMessage['images'] }) {
           className="ai-image-open"
           aria-label={translate('ai.screenshot.enlarge', { name: image.name })}
           aria-haspopup="dialog"
-          title={image.name}
+          data-tooltip={image.name}
           onClick={() => setViewing(image)}
         >
           <img src={image.url} alt={image.name} />
@@ -188,7 +188,7 @@ function ProposalCard({
               <button
                 className="ai-file-toggle"
                 aria-expanded={isOpen}
-                title={change.file}
+                data-tooltip={change.file}
                 onClick={() =>
                   setOpen((previous) => {
                     const next = new Set(previous);

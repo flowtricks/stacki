@@ -125,7 +125,7 @@ function PickerControl(
         className="date-time-open"
         aria-label={translate('ui.dateTime.choose', { label: props.label })}
         aria-expanded={props.open}
-        title={translate(props.mode === 'date' ? 'ui.dateTime.openCalendar' : 'ui.dateTime.openCalendarClock')}
+        data-tooltip={translate(props.mode === 'date' ? 'ui.dateTime.openCalendar' : 'ui.dateTime.openCalendarClock')}
         onClick={props.onToggle}
       >
         <CalendarIcon size={13} />
@@ -196,7 +196,7 @@ function CalendarPane(props: {
       {/* The chosen day in words, so the jump to today never reads as the value. */}
       <div className="date-time-footer">
         <span className="date-time-chosen">{props.selected === undefined ? translate('ui.dateTime.noDate') : longDay(props.selected, locale)}</span>
-        <button type="button" className="date-time-today" title={translate('ui.dateTime.goToToday')} onClick={() => props.onPick(now)}>
+        <button type="button" className="date-time-today" data-tooltip={translate('ui.dateTime.goToToday')} onClick={() => props.onPick(now)}>
           {translate('ui.dateTime.today')}
         </button>
       </div>

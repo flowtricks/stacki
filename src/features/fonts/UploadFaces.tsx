@@ -39,7 +39,7 @@ function FaceRow({ face, update }: { readonly face: DraftFace; readonly update: 
     <div className={face.skipped ? 'fonts-face fonts-face-skipped' : 'fonts-face'} data-face={face.name}>
       <div className="seo-row">
         <span className="seo-row-name">
-          <span className="seo-row-text" title={face.name}>
+          <span className="seo-row-text" data-tooltip={face.name}>
             {face.name}
           </span>
           <InfoHint text={face.license === undefined ? said : `${said} ${translate('fonts.face.license', { license: face.license })}`} />
@@ -49,7 +49,7 @@ function FaceRow({ face, update }: { readonly face: DraftFace; readonly update: 
           type="button"
           className="seo-icon-button"
           aria-label={translate('fonts.face.remove', { name: face.name })}
-          title={translate('fonts.face.remove', { name: face.name })}
+          data-tooltip={translate('fonts.face.remove', { name: face.name })}
           onClick={() => update((current) => withoutFace(current, face.token))}
         >
           <TrashIcon size={13} />

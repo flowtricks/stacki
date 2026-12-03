@@ -79,7 +79,7 @@ export function FieldsPanel(props: {
               <span className="cms-grid-field-icon">{column.icon}</span>
               <span className="cms-grid-field-label">{column.label}</span>
               {pinned.has(column.key) && (
-                <span className="cms-grid-field-pin" data-tip={translate('cmsGrid.header.pinned')}>
+                <span className="cms-grid-field-pin" data-tip={translate('cmsGrid.header.pinned')} aria-label={translate('cmsGrid.header.pinned')}>
                   <PinIcon size={12} />
                 </span>
               )}

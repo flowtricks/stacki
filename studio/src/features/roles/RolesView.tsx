@@ -265,7 +265,7 @@ function RoleSection(props: {
         const shown = friendlyMember(member);
         return (
           <div key={member} className="roles-view-member">
-            <span className="roles-view-who" title={member}>
+            <span className="roles-view-who" data-tooltip={member}>
               <ProviderIcon provider={shown.provider} />
               <span>{shown.label}</span>
               {identityKey(member) === identityKey(info.me) && <span className="roles-view-you">{translate('roles.studio.you')}</span>}
@@ -281,7 +281,7 @@ function RoleSection(props: {
                 <button
                   type="button"
                   className="ghost"
-                  title={translate('roles.studio.remove', { name: shown.label })}
+                  data-tooltip={translate('roles.studio.remove', { name: shown.label })}
                   aria-label={translate('roles.studio.remove', { name: shown.label })}
                   onClick={() => void props.onRemove(member)}
                 >
@@ -466,7 +466,7 @@ function PasskeyAdmin(props: { readonly view: PasskeyView; readonly now: () => n
                 <button
                   type="button"
                   className="ghost"
-                  title={translate('roles.studio.lockHint')}
+                  data-tooltip={translate('roles.studio.lockHint')}
                   onClick={() => props.onCommand({ action: 'lock', handle: person.handle })}
                 >
                   {translate('roles.studio.lock')}

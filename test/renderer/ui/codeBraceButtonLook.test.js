@@ -8,7 +8,7 @@
 //     things apart with backgrounds, never edges;
 //   - transparent and the faint text colour at rest, the hover fill when hovered, purple on a purple wash while
 //     pressed (the colour a binding is written in), 0.4 opacity when disabled, a ring on keyboard focus;
-//   - named by its label and titled by its tip, `aria-pressed` only on a switch;
+//   - named by its label and tipped (data-tooltip) by its tip, `aria-pressed` only on a switch;
 // and in a header row next to a file chip (the MCP header, drawn by the real McpHeader) its middle is the row's middle.
 // The window is 480px wide, under the 760px at which the Settings editors (`.seo`) grow their buttons to 44px for touch;
 // the `{}` keeps the reference's size there too.
@@ -198,7 +198,7 @@ async function measure(page) {
       radius: style.borderRadius,
       border: ['Top', 'Right', 'Bottom', 'Left'].map((side) => style['border' + side + 'Width']).join(' '),
       outline: style.outlineStyle,
-      title: button.getAttribute('title'),
+      title: button.getAttribute('data-tooltip'),
       label: button.getAttribute('aria-label'),
       pressed: button.getAttribute('aria-pressed'),
       disabled: button.disabled,

@@ -1,5 +1,5 @@
 import type { TextareaHTMLAttributes } from 'react';
-interface AutoTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface AutoTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'title'> {
   readonly minRows?: number;
   /** The tallest it grows; longer text scrolls inside it. */
   readonly heightPxMax?: number;

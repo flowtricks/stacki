@@ -464,7 +464,7 @@ export function CancelAddButton({ onCancel }: { onCancel: () => void }) {
       className="embed-editor_icon-btn"
       type="button"
       onClick={onCancel}
-      title={translate('ui.cancel')}
+      data-tooltip={translate('ui.cancel')}
       aria-label={translate('styleModel.embed.add.cancel')}
     >
       ✕

@@ -71,7 +71,7 @@ export default function ReorderGrip({ label, index, count, disabled, className =
       data-drag-through=""
       aria-label={translate('ui.reorder.grip', { name: label })}
       aria-pressed={lifted}
-      title={translate('ui.reorder.hint')}
+      data-tooltip={translate('ui.reorder.hint')}
       disabled={disabled || count < 2}
       ref={button}
       onBlur={() => {

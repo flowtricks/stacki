@@ -120,7 +120,7 @@ export function ChatComposer({ chat, file, files, config }: ComposerProps) {
               className={`ghost ai-tool-button${voice.listening ? ' is-listening' : ''}`}
               aria-label={voice.listening ? translate('ai.composer.dictate.stop') : translate('ai.studio.voiceInput')}
               aria-pressed={voice.listening}
-              title={voice.supported ? translate('ai.composer.dictate.title') : translate('ai.studio.voiceUnavailable')}
+              data-tooltip={voice.supported ? translate('ai.composer.dictate.title') : translate('ai.studio.voiceUnavailable')}
               onClick={voice.toggle}
             >
               <ChatIcon name="mic" />
@@ -130,7 +130,7 @@ export function ChatComposer({ chat, file, files, config }: ComposerProps) {
                 type="button"
                 className="ai-send ai-stop"
                 aria-label={translate('ai.studio.stopResponse')}
-                title={translate('ai.studio.stopResponseTitle')}
+                data-tooltip={translate('ai.studio.stopResponseTitle')}
                 onClick={() => stopChat(chat.id)}
               >
                 <span className="ai-stop-square" />
@@ -141,7 +141,7 @@ export function ChatComposer({ chat, file, files, config }: ComposerProps) {
                 type="submit"
                 className="ai-send"
                 aria-label={translate('ai.studio.sendMessage')}
-                title={translate('ai.composer.send.title')}
+                data-tooltip={translate('ai.composer.send.title')}
                 disabled={loading || voice.listening || !connected || chat.status !== 'idle'}
               >
                 <ChatIcon name="send" />
@@ -153,7 +153,7 @@ export function ChatComposer({ chat, file, files, config }: ComposerProps) {
       <div className="ai-status-line">
         <ModelChip chat={chat} config={config} />
         <span className="ai-status-spacer" />
-        <span className="ai-chip-quiet" title={translate('ai.studio.proposedAgainst', { file })}>
+        <span className="ai-chip-quiet" data-tooltip={translate('ai.studio.proposedAgainst', { file })}>
           {baseName(file)}
         </span>
       </div>
@@ -185,7 +185,7 @@ function PlusMenu({
         aria-label={translate('ai.composer.add.label')}
         aria-haspopup="menu"
         aria-expanded={trigger.open}
-        title={translate('ai.studio.addTitle')}
+        data-tooltip={translate('ai.studio.addTitle')}
         onClick={trigger.toggle}
       >
         <PlusIcon size={14} />

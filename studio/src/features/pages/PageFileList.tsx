@@ -163,7 +163,7 @@ function FileRow({
       aria-current={props.file === page.path ? 'page' : undefined}
       className={`list-item file-row ${collection ? 'collection' : ''} ${props.file === page.path ? 'active' : ''}`}
       style={{ paddingInlineStart: 8 + depth * 14 }}
-      title={props.collection ? page.path : page.route}
+      data-tooltip={props.collection ? page.path : page.route}
       onClick={() => props.open(page.path)}
       draggable={reorder.enabled && siblings.length > 0}
       onDragStart={(event) => reorder.start(event, page.name)}

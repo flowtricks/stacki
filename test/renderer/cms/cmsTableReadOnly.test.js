@@ -171,11 +171,11 @@ test('the Read-only marker says why; a local Refresh has nothing to refresh', as
   try {
     const marker = document.querySelector('.cms-source-read-only');
     assert.ok(marker, 'the marker is shown');
-    assert.equal(marker.getAttribute('title'), reason, 'its tooltip is the reason');
+    assert.equal(marker.getAttribute('data-tooltip'), reason, 'its tooltip is the reason');
     assert.equal(marker.textContent, 'Read-only');
     assert.equal(marker.classList.contains('is-errored'), false);
     const refresh = document.querySelector('.cms-source-refresh');
-    assert.equal(refresh.getAttribute('title'), 'These rows are in your site’s files.');
+    assert.equal(refresh.getAttribute('data-tooltip'), 'These rows are in your site’s files.');
     await act(async () => refresh.click());
     await waitFor({ what: 'the refresh toast', read: async () => (await settle(), toastMessages()), until: (text) => /Nothing to refresh/.test(text) });
     assert.equal(toastNotices()[0].kind, 'info');
@@ -191,10 +191,10 @@ test('a web source’s failed refresh turns stale with a toast; an errored sourc
   try {
     assert.ok(document.querySelector('.cms-source-read-only.is-errored'), 'the errored state is marked');
     const refresh = document.querySelector('.cms-source-refresh');
-    assert.equal(refresh.getAttribute('title'), 'Not fetched yet');
+    assert.equal(refresh.getAttribute('data-tooltip'), 'Not fetched yet');
     await act(async () => refresh.click());
     await waitFor({ what: 'the stale state', read: async () => (await settle(), refresh.className), until: (name) => name.includes('is-stale') });
-    assert.equal(refresh.getAttribute('title'), 'Couldn’t update. Showing the last rows.');
+    assert.equal(refresh.getAttribute('data-tooltip'), 'Couldn’t update. Showing the last rows.');
     assert.equal(toastNotices()[0].kind, 'error');
   } finally {
     await act(async () => root.unmount());
@@ -209,7 +209,7 @@ test('an API source’s Refresh is off where the window has no channel for it (S
     const anchor = refresh.closest('.tip-anchor');
     const tip = document.getElementById(anchor?.getAttribute('aria-describedby') ?? '')?.textContent;
     assert.equal(tip, 'Not fetched yet. Works in Stacki Desktop');
-    assert.equal(refresh.getAttribute('title') === null, true);
+    assert.equal(refresh.getAttribute('data-tooltip') === null, true);
     assert.equal(refresh.disabled, true);
     assert.equal(document.querySelector('button[aria-label="Source options"]') === null, true, 'no Edit connection or Remove without the channel');
   } finally {

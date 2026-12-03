@@ -530,7 +530,7 @@ class StackiButton extends KitTextElement {
         type="button"
         className={classes === '' ? undefined : classes}
         aria-label={name}
-        title={iconOnly ? name : undefined}
+        data-tooltip={iconOnly ? name : undefined}
         aria-pressed={toggle ? this.pressed : undefined}
         disabled={this.hasAttribute('disabled')}
         onClick={

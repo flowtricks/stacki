@@ -11,7 +11,7 @@ export function SpreadRow({ expression }: { readonly expression: string }) {
   return (
     <div className="props-field">
       <label htmlFor={CAPTION_LABEL_FOR} onClick={(event) => event.preventDefault()}>
-        <span className="prop-label" title={translate('props.spread.rowTip')}>
+        <span className="prop-label" data-tooltip={translate('props.spread.rowTip')}>
           {translate('props.spread.row')}
         </span>
       </label>

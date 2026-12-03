@@ -53,7 +53,7 @@ function applyRule(rule: ControlRule): void {
       } else {
         element.dataset['demoDisabled'] = rule.reason;
         element.setAttribute('aria-disabled', 'true');
-        element.title = rule.reason;
+        element.dataset['tooltip'] = rule.reason;
       }
     }
   }

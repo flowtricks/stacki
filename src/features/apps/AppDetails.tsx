@@ -266,7 +266,7 @@ function AppMeta({ app, avatar, place }: Pick<AppDetailsContext, 'app' | 'avatar
   const repository = appRepository(app, place);
   return (
     <span className="apps-details-meta">
-      <span className="apps-details-version" title={translate('apps.details.versionNamed', { version: manifest.version })}>
+      <span className="apps-details-version" data-tooltip={translate('apps.details.versionNamed', { version: manifest.version })}>
         v{manifest.version}
       </span>
       {/* No author, nothing: "Unknown" beside a made-up picture says nothing. */}
@@ -282,7 +282,7 @@ function AppMeta({ app, avatar, place }: Pick<AppDetailsContext, 'app' | 'avatar
           href={repositoryURL(repository.owner, repository.repository)}
           target="_blank"
           rel="noopener noreferrer"
-          title={translate('apps.details.openOnGitHub', { repository: `${repository.owner}/${repository.repository}` })}
+          data-tooltip={translate('apps.details.openOnGitHub', { repository: `${repository.owner}/${repository.repository}` })}
         >
           <GitHubIcon size={12} />
           <span>
@@ -308,7 +308,7 @@ function AboutSection({ app, place }: AppDetailsContext) {
       {manifest.description !== '' && <AboutText text={manifest.description} />}
       <AppDetailsList label={translate('apps.details.aboutNamed', { name: manifest.name })}>
         <AppDetailsItem label={translate('apps.about.installedFrom')}>
-          <span title={installSourceLabel(lock.source, translate)}>{installSourceShortLabel(lock.source, translate)}</span>
+          <span data-tooltip={installSourceLabel(lock.source, translate)}>{installSourceShortLabel(lock.source, translate)}</span>
         </AppDetailsItem>
         {place.listedVersion !== undefined && (
           <AppDetailsItem label={translate('apps.about.listed')} hint={translate('apps.about.listedHint')}>
@@ -359,7 +359,7 @@ function ListedLatest({
           href={repositoryURL(repository.owner, repository.repository)}
           target="_blank"
           rel="noopener noreferrer"
-          title={translate('apps.details.openOnGitHub', { repository: `${repository.owner}/${repository.repository}` })}
+          data-tooltip={translate('apps.details.openOnGitHub', { repository: `${repository.owner}/${repository.repository}` })}
         >
           {repository.owner}/{repository.repository}
         </a>

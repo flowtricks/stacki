@@ -54,7 +54,7 @@ export function EmDashCode({
         type="button"
         className="ghost emdash-code-copy"
         aria-label={translate('emdash.install.copy')}
-        title={translate('emdash.install.copy')}
+        data-tooltip={translate('emdash.install.copy')}
         onClick={copy}
       >
         {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}

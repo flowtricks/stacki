@@ -78,7 +78,7 @@ export const SubagentCard = memo(function SubagentCard({ unit, chatId, projectPa
     <div ref={element} className={`ai-subagent ai-subagent-${agent.status.kind}`} data-subagent={agent.call}>
       <button
         className="ai-subagent-head"
-        title={agentTooltip([name, agent.role, model, statusTip(agent.status, translate)])}
+        data-tooltip={agentTooltip([name, agent.role, model, statusTip(agent.status, translate)])}
         aria-expanded={open}
         aria-controls={open ? bodyId : undefined}
         onClick={() => change({ open: !open })}

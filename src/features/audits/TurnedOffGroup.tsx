@@ -46,7 +46,7 @@ export function TurnedOffGroup(props: TurnedOffGroupProps) {
         className="audits-off-toggle"
         aria-expanded={open}
         aria-controls={bodyId}
-        title={translate('auditsUi.off.groupTitle')}
+        data-tooltip={translate('auditsUi.off.groupTitle')}
         onClick={toggle}
       >
         <span className="audits-chevron" aria-hidden="true">
@@ -77,11 +77,11 @@ function OffRow(props: TurnedOffGroupProps & { readonly audit: OffAudit }) {
       <span className="audits-off-icon">
         <Icon size={14} />
       </span>
-      <span className="audits-off-name" title={name}>
+      <span className="audits-off-name" data-tooltip={name}>
         {name}
       </span>
       {audit.kind === 'builtin' ? (
-        <span className="audits-off-builtin" title={translate('auditsUi.off.builtInTitle')}>
+        <span className="audits-off-builtin" data-tooltip={translate('auditsUi.off.builtInTitle')}>
           {translate('auditsUi.off.builtIn')}
         </span>
       ) : (

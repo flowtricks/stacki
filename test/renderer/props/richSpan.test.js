@@ -139,7 +139,7 @@ const check = (what, condition, detail) => {
   };
   await selectTail();
 
-  const bubbleButton = (title) => [...host.querySelectorAll('.rich-bubble button')].find((button) => button.getAttribute('title') === title);
+  const bubbleButton = (title) => [...host.querySelectorAll('.rich-bubble button')].find((button) => button.getAttribute('data-tooltip') === title);
   const press = async (button) => {
     await act(async () => {
       button.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
@@ -156,10 +156,10 @@ const check = (what, condition, detail) => {
     check(
       'no button in the bubble is an emoji',
       emoji.length === 0,
-      emoji.map((button) => `${button.getAttribute('title')}: ${button.textContent}`).join(', '),
+      emoji.map((button) => `${button.getAttribute('data-tooltip')}: ${button.textContent}`).join(', '),
     );
     const link = bubbleButton('Link');
-    check('the link button is there', !!link, buttons.map((button) => button.getAttribute('title')).join(', '));
+    check('the link button is there', !!link, buttons.map((button) => button.getAttribute('data-tooltip')).join(', '));
     check('and it is drawn, not typed', !!link?.querySelector('svg'), link?.innerHTML);
     // The compact bar draws superscript, subscript and code on the icon grid,
     // so none of them is a typed glyph heavier than its neighbours.
@@ -170,14 +170,14 @@ const check = (what, condition, detail) => {
     // Every function the bar had before the restyle is still in it, in order.
     check(
       'the bar keeps every press, in order',
-      JSON.stringify(buttons.map((button) => button.getAttribute('title'))) ===
+      JSON.stringify(buttons.map((button) => button.getAttribute('data-tooltip'))) ===
         JSON.stringify(['Bold', 'Italic', 'Superscript', 'Subscript', 'Code', 'Wrap in a span', 'Link']),
-      JSON.stringify(buttons.map((button) => button.getAttribute('title'))),
+      JSON.stringify(buttons.map((button) => button.getAttribute('data-tooltip'))),
     );
     // The pressed state is a fill on screen; for a screen reader it is aria-pressed,
     // which must agree with the class that draws the fill, on and off alike.
     const disagree = buttons.filter((button) => (button.getAttribute('aria-pressed') === 'true') !== button.classList.contains('on'));
-    check('each button says whether it is pressed', disagree.length === 0, disagree.map((button) => button.getAttribute('title')).join(', '));
+    check('each button says whether it is pressed', disagree.length === 0, disagree.map((button) => button.getAttribute('data-tooltip')).join(', '));
     // Space separates the buttons; the only other thing in the row is the one
     // highlight that slides behind them, hidden from assistive technology.
     const row = host.querySelector('.rich-bubble .rich-format-row');
@@ -225,10 +225,10 @@ const check = (what, condition, detail) => {
   check(
     'the bubble offers a span',
     !!spanButton,
-    [...host.querySelectorAll('.rich-bubble button')].map((button) => button.getAttribute('title')).join(' | ') || 'no bubble',
+    [...host.querySelectorAll('.rich-bubble button')].map((button) => button.getAttribute('data-tooltip')).join(' | ') || 'no bubble',
   );
   // It sits alongside the ones that were already there, not instead of them.
-  const titles = [...host.querySelectorAll('.rich-bubble button')].map((button) => button.getAttribute('title'));
+  const titles = [...host.querySelectorAll('.rich-bubble button')].map((button) => button.getAttribute('data-tooltip'));
   check(
     'beside the existing tools',
     ['Bold', 'Italic', 'Code'].every((title) => titles.includes(title)),

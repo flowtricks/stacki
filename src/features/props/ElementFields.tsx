@@ -124,7 +124,7 @@ function ContentLabel(props: {
     <>
       <span
         className={`prop-label${props.provenance?.tone === 'inherited' ? ' inherited' : props.active ? ' set' : ''}`}
-        title={props.provenance?.tip ?? (props.active ? translate('props.element.resetHint') : undefined)}
+        data-tooltip={props.provenance?.tip ?? (props.active ? translate('props.element.resetHint') : undefined)}
         onClick={(event) => {
           event.preventDefault();
           // Words given from elsewhere (a canvas frame's component defaults) have nothing here to reset.

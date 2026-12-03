@@ -177,7 +177,7 @@ function TreeRow(props: {
       <span className="app-role-components-icon" aria-hidden="true">
         {row.kind === 'folder' ? <FolderIcon size={14} /> : <ElementComponentIcon size={14} />}
       </span>
-      <span className="app-role-components-name" title={row.path}>
+      <span className="app-role-components-name" data-tooltip={row.path}>
         {row.name}
       </span>
       {row.kind === 'folder' && (
@@ -229,7 +229,7 @@ function MissingRules(props: { readonly rules: readonly ComponentRule[]; readonl
       <h4>{translate('settings.roles.components.missing')}</h4>
       {props.rules.map((rule) => (
         <div key={`${rule.kind}:${rule.path}`} className="app-role-components-row app-role-components-missing-row">
-          <span className="app-role-components-name" title={rule.path}>
+          <span className="app-role-components-name" data-tooltip={rule.path}>
             {rule.path}
           </span>
           <span className="app-role-components-note">

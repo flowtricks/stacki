@@ -220,7 +220,7 @@ window.steps = (() => {
       const label = tile.querySelector('.asset-name');
       const head = label.querySelector('.asset-name-head');
       const tail = label.querySelector('.asset-name-tail');
-      return { found: true, title: label.getAttribute('title'), text: label.textContent, headCut: head.scrollWidth > head.clientWidth, headOverflow: getComputedStyle(head).textOverflow, tail: tail.textContent, tailWhole: tail.scrollWidth <= tail.clientWidth + 1, oneLine: label.getBoundingClientRect().height <= 17 };
+      return { found: true, title: label.getAttribute('data-tooltip'), text: label.textContent, headCut: head.scrollWidth > head.clientWidth, headOverflow: getComputedStyle(head).textOverflow, tail: tail.textContent, tailWhole: tail.scrollWidth <= tail.clientWidth + 1, oneLine: label.getBoundingClientRect().height <= 17 };
     },
     async resize(widthPx) {
       const before = getComputedStyle(document.querySelector('.asset-items-window')).gridTemplateColumns.split(' ').length;

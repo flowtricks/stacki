@@ -204,7 +204,7 @@ test('computed inheritance fills style controls without authoring CSS', async ()
     assert.match(provenance.textContent, /Value comes from:/);
     assert.match(provenance.textContent, /Heading \(.heading\)/);
     assert.equal(provenance.textContent.includes('Clear'), false, 'inherited values cannot reset');
-    await React.act(async () => provenance.querySelector('[title^="Select "]').click());
+    await React.act(async () => provenance.querySelector('[data-tooltip^="Select "]').click());
     assert.deepEqual(selections, ['heading'], 'the source link selects the parent element');
     assert.equal(control('Text color').querySelector('span').style.background, 'rgb(12, 34, 56)');
     assert.deepEqual(writes, [], 'displaying the parent declaration never writes an override');

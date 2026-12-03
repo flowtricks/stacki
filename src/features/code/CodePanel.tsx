@@ -52,7 +52,10 @@ export default function CodePanel(props: CodePanelProps) {
   // Format (the header's button and Shift+Alt+F) formats the page's file as the project's formatter would; a page known
   // only by its name formats as an Astro snippet of the project (docs/formatting.md).
   const formatter = useMemo(() => createCodeFormatController(), []);
-  const formatTarget = useMemo((): CodeFormatTarget => (relativePath.includes('.') ? { path: relativePath, fragment: 'file' } : snippetTarget('astro')), [relativePath]);
+  const formatTarget = useMemo(
+    (): CodeFormatTarget => (relativePath.includes('.') ? { path: relativePath, fragment: 'file' } : snippetTarget('astro')),
+    [relativePath],
+  );
   const formatProject = useCodeFormatProject();
   return (
     <section className="code-panel" onKeyDown={chat.onKeyDown}>
@@ -60,7 +63,7 @@ export default function CodePanel(props: CodePanelProps) {
         title={translate('workspace.code.title')}
         actions={
           <>
-            <span className="code-panel-path" title={relativePath}>
+            <span className="code-panel-path" data-tooltip={relativePath}>
               {/* Cut from the start so the file name stays visible; styles.css says how. */}
               <bdi dir="ltr">{relativePath}</bdi>
             </span>

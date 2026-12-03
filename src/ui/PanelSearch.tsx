@@ -47,7 +47,7 @@ export function PanelSearch({ value, placeholder, onChange, hint, clearLabel }: 
           type="button"
           className="ghost panel-search-clear"
           aria-label={clearLabel}
-          title={clearLabel}
+          data-tooltip={clearLabel}
           onClick={(event) => {
             // The box keeps the focus, so the person types the next search straight away.
             event.currentTarget.parentElement?.querySelector('input')?.focus();

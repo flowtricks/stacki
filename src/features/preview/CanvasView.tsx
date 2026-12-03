@@ -439,16 +439,16 @@ function CanvasControls({ view, onZoom, onFit }: { readonly view: ViewState; rea
   const translate = useTranslate();
   return (
     <div className="canvas-controls" onPointerDown={(event) => event.stopPropagation()}>
-      <button title={translate('preview.canvas.zoomOut')} onClick={() => onZoom(view.scale / 1.25)}>
+      <button data-tooltip={translate('preview.canvas.zoomOut')} onClick={() => onZoom(view.scale / 1.25)}>
         −
       </button>
-      <button className="pct" title={translate('preview.canvas.zoomReset')} onClick={() => onZoom(1)}>
+      <button className="pct" data-tooltip={translate('preview.canvas.zoomReset')} onClick={() => onZoom(1)}>
         {Math.round(view.scale * 100)}%
       </button>
-      <button title={translate('preview.canvas.zoomIn')} onClick={() => onZoom(view.scale * 1.25)}>
+      <button data-tooltip={translate('preview.canvas.zoomIn')} onClick={() => onZoom(view.scale * 1.25)}>
         +
       </button>
-      <button title={translate('preview.canvas.fitAll')} onClick={onFit}>
+      <button data-tooltip={translate('preview.canvas.fitAll')} onClick={onFit}>
         {translate('preview.canvas.fit')}
       </button>
     </div>

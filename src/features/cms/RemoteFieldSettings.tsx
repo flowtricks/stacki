@@ -521,13 +521,19 @@ function MemberRow(props: {
           className="ghost remote-cms-settings-tool"
           aria-expanded={open}
           aria-label={translate('cmsRemote.items.fieldSettings')}
-          title={translate('cmsRemote.items.fieldSettings')}
+          data-tooltip={translate('cmsRemote.items.fieldSettings')}
           disabled={!configurable}
           onClick={() => setOpen(!open)}
         >
           {open ? <ChevronDownIcon size={13} /> : <ChevronRightIcon size={13} />}
         </button>
-        <button type="button" className="ghost remote-cms-settings-tool" title={translate('cmsRemote.items.removeField')} onClick={props.onRemove}>
+        <button
+          type="button"
+          className="ghost remote-cms-settings-tool"
+          data-tooltip={translate('cmsRemote.items.removeField')}
+          aria-label={translate('cmsRemote.items.removeField')}
+          onClick={props.onRemove}
+        >
           <TrashIcon size={13} />
         </button>
       </div>

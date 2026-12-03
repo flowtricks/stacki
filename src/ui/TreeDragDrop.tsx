@@ -11,7 +11,7 @@ export interface TreeDropBehavior {
   readonly refuse?: (event: React.DragEvent<HTMLDivElement>) => void;
 }
 
-type RowProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'onDragOver' | 'onDrop'> & {
+type RowProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'onDragOver' | 'onDrop' | 'title'> & {
   readonly dropBehavior?: TreeDropBehavior;
 };
 

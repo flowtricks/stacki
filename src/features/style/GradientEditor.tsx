@@ -443,7 +443,7 @@ function RepeatRow({ gradient, busy, patch, patchStops }: { gradient: Gradient; 
         type="button"
         className="embed-editor_icon-btn"
         disabled={busy}
-        title={translate('style.gradientEditor.reverseStops')}
+        data-tooltip={translate('style.gradientEditor.reverseStops')}
         aria-label={translate('style.gradientEditor.reverseGradientStops')}
         onClick={() =>
           patchStops(

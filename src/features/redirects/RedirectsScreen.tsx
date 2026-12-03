@@ -180,7 +180,7 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
       <div className="seo-head">
         <div className="seo-head-row">
           <div className="seo-heading">
-            <span className="seo-made" title={made.line}>
+            <span className="seo-made" data-tooltip={made.line}>
               {made.line}
             </span>
             <InfoHint text={made.help} />

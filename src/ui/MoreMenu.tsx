@@ -77,7 +77,7 @@ export default function MoreMenu({ items, title = 'Options', className = '', wid
         ref={buttonRef}
         type="button"
         className={`more-menu-button ${className} ${open ? 'is-open' : ''}`}
-        title={title}
+        data-tooltip={title}
         aria-label={title}
         aria-haspopup="menu"
         aria-expanded={open}

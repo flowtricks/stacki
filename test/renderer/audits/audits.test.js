@@ -548,7 +548,7 @@ test('the panel: a calm clean state, one flat list of one-line rules, and a fixe
   assert.equal(occurrences.length, 2);
   assert.equal(occurrences[1].querySelector('.audits-title').textContent, 'img', 'the Navigator’s label, not the page’s name');
   assert.equal(occurrences[1].querySelector('.audits-tag') ?? undefined, undefined, 'no tag text on the right');
-  assert.equal(occurrences[1].hasAttribute('title'), false, 'no tooltip');
+  assert.equal(occurrences[1].hasAttribute('data-tooltip'), false, 'no tooltip');
   await act(async () => occurrences[1].click());
   assert.deepEqual(reveals, [['src/pages/index.astro', [1]]], 'the whole row goes to the element');
   await act(async () =>

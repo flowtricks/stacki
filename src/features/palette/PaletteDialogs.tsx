@@ -265,7 +265,7 @@ function MoveStyleRow({
           />
         </span>
       )}
-      <span className="move-style-home" title={homes}>
+      <span className="move-style-home" data-tooltip={homes}>
         {homes}
       </span>
     </label>
@@ -707,7 +707,7 @@ function UsageFiles({
 
 function UsageFileRow({ file, onOpen }: { readonly file: ComponentUsageFile; readonly onOpen: (file: ComponentUsageFile) => void }) {
   return (
-    <button type="button" className={`instances-row ${file.kind === 'page' ? 'is-page' : ''}`} title={file.rel} onClick={() => onOpen(file)}>
+    <button type="button" className={`instances-row ${file.kind === 'page' ? 'is-page' : ''}`} data-tooltip={file.rel} onClick={() => onOpen(file)}>
       <span className="icon">{usageFileIcon(file)}</span>
       <span className="instances-name">{usageFileLabel(file)}</span>
       <span className="instances-count">{file.count}</span>

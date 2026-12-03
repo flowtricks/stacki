@@ -220,7 +220,7 @@ test('ten is the most: the button then explains itself in a tooltip', async (con
   }
   assert.equal(cards().length, 10);
   assert.equal(button('Add destination').disabled, true);
-  assert.equal(button('Add destination').parentElement.title, 'A project can have up to 10 destinations.');
+  assert.equal(button('Add destination').parentElement.getAttribute('data-tooltip'), 'A project can have up to 10 destinations.');
   await save();
   assert.equal(view.saved().length, 10);
   assert.deepEqual(view.toasts, []);

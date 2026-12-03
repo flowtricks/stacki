@@ -104,10 +104,14 @@ function SwitchBranchFooter({
       <button onClick={onCancel} disabled={working}>
         {translate('ui.cancel')}
       </button>
-      <button onClick={() => onCommitFirst(message.trim() || `Update ${from}`)} disabled={working} title={translate('git.switch.commitFirstTitle', { from })}>
+      <button
+        onClick={() => onCommitFirst(message.trim() || `Update ${from}`)}
+        disabled={working}
+        data-tooltip={translate('git.switch.commitFirstTitle', { from })}
+      >
         {translate('git.switch.commitFirst')}
       </button>
-      <button className="primary" disabled={working} onClick={onLeaveHere} title={translate('git.switch.leaveTitle', { from })}>
+      <button className="primary" disabled={working} onClick={onLeaveHere} data-tooltip={translate('git.switch.leaveTitle', { from })}>
         {translate('git.switch.leave', { from })}
       </button>
     </div>

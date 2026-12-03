@@ -116,7 +116,7 @@ function ClearableFieldLabel(props: Props) {
         // back (a slider drag's release, liveLabelStable.test.js). The click handler and the
         // drag handle below refuse a press instead; the scrub checks busy itself (useScrub).
         aria-disabled={disabled ? true : undefined}
-        title={nativeTitle}
+        data-tooltip={nativeTitle}
         onMouseDown={disabled ? undefined : onMouseDown}
         {...scrubProps}
         onClick={onLabelClick}
@@ -174,7 +174,7 @@ function DimCaption({
     <span
       ref={hoverTip.ref}
       className={['u-field-label', props.tooltip ? 'is-hoverable' : '', props.className].filter(Boolean).join(' ')}
-      title={nativeTitle}
+      data-tooltip={nativeTitle}
       onMouseDown={props.onMouseDown}
       {...props.scrubProps}
       {...hoverTip.hoverProps}

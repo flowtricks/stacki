@@ -314,7 +314,7 @@ async function runInElectron({ window, project, options }) {
       report.notes.push(
         `overlay text: ${JSON.stringify(await driver.evaluate(`(document.querySelector('.asset-pick-overlay') || {}).innerText || ''`)).slice(0, 400)}`,
       );
-      const tile = `[...document.querySelectorAll('.asset-pick-overlay [title="popup-two.svg"]')].find((e) => e.getClientRects().length > 0) || undefined`;
+      const tile = `[...document.querySelectorAll('.asset-pick-overlay [data-tooltip="popup-two.svg"]')].find((e) => e.getClientRects().length > 0) || undefined`;
       if (await click(tile, 'pick popup-two.svg')) {
         await becomes('the picked picture written to the page', () => read().includes('image="/popup-two.svg"'));
         await driver.settle();

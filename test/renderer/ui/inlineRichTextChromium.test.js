@@ -157,7 +157,7 @@ window.steps = {
     const selection = getSelection().getRangeAt(0).getBoundingClientRect();
     return {
       tools: [...element.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
-      titles: [...element.querySelectorAll('button')].map((button) => button.getAttribute('title')),
+      titles: [...element.querySelectorAll('button')].map((button) => button.getAttribute('data-tooltip')),
       clearOfSelection: box(element).bottom <= selection.top + 1 || box(element).top >= selection.bottom - 1,
       inWindow: box(element).left >= 0 && box(element).right <= innerWidth,
     };

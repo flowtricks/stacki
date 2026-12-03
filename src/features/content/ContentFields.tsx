@@ -83,7 +83,12 @@ function ReferenceList({ field, value, context, onChange }: FieldProps) {
         return (
           <div key={`${id}-${index}`} className="content-chip">
             <span className={target ? '' : 'missing'}>{target ? target.title : translate('contentUi.field.missing', { id })}</span>
-            <button className="ghost" title={translate('ui.remove')} onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}>
+            <button
+              className="ghost"
+              data-tooltip={translate('ui.remove')}
+              aria-label={translate('ui.remove')}
+              onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}
+            >
               <CloseIcon size={9} />
             </button>
           </div>
@@ -119,7 +124,12 @@ function TagsField({ value, onChange }: Pick<FieldProps, 'value' | 'onChange'>) 
       {values.map((tag, index) => (
         <span key={`${tag}-${index}`} className="content-chip">
           {tag}
-          <button className="ghost" title={translate('ui.remove')} onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}>
+          <button
+            className="ghost"
+            data-tooltip={translate('ui.remove')}
+            aria-label={translate('ui.remove')}
+            onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}
+          >
             <CloseIcon size={9} />
           </button>
         </span>
@@ -161,7 +171,12 @@ function RecordField(props: FieldProps) {
         <div key={key} className="content-record-row">
           <div className="content-record-head">
             <input className="content-key" value={key} onChange={(event) => props.onChange(renameRecordKey(values, key, event.target.value))} />
-            <button className="ghost danger" title={translate('ui.remove')} onClick={() => props.onChange(omitField(values, key))}>
+            <button
+              className="ghost danger"
+              data-tooltip={translate('ui.remove')}
+              aria-label={translate('ui.remove')}
+              onClick={() => props.onChange(omitField(values, key))}
+            >
               <TrashIcon size={11} />
             </button>
           </div>
@@ -338,7 +353,8 @@ function SimpleList(props: ListProps) {
           )}
           <button
             className="ghost danger"
-            title={translate('ui.remove')}
+            data-tooltip={translate('ui.remove')}
+            aria-label={translate('ui.remove')}
             disabled={props.values.length <= props.minimum}
             onClick={() => props.onChange(props.values.filter((_, itemIndex) => itemIndex !== index))}
           >
@@ -375,7 +391,8 @@ function ComplexList(props: ComplexListProps) {
           <span className="cms-repeat-title">{listTitle(props.item, value, index, translate)}</span>
           <button
             className="ghost"
-            title={translate('ui.remove')}
+            data-tooltip={translate('ui.remove')}
+            aria-label={translate('ui.remove')}
             disabled={props.values.length <= props.minimum}
             onClick={(event) => {
               event.stopPropagation();
@@ -724,7 +741,7 @@ function FieldHeader(
           onReset={() => props.onChange(undefined)}
         />
         {props.field.required && (
-          <span className="content-required" title={translate('contentUi.field.required')}>
+          <span className="content-required" data-tooltip={translate('contentUi.field.required')}>
             {' '}
             *
           </span>
@@ -735,14 +752,14 @@ function FieldHeader(
       {props.field.nullable && (
         <button
           className={`content-none ${props.value === null ? 'on' : ''}`}
-          title={translate('contentUi.field.noneTitle')}
+          data-tooltip={translate('contentUi.field.noneTitle')}
           onClick={() => props.onChange(props.value === null ? blankFor(props.field) : NULL_DATA)}
         >
           {translate('contentUi.field.none')}
         </button>
       )}
       {props.synthesized && (
-        <span className="content-note" title={props.context.parserNote}>
+        <span className="content-note" data-tooltip={props.context.parserNote}>
           {translate('contentUi.field.fromParser')}
         </span>
       )}

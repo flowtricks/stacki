@@ -103,7 +103,12 @@ export function RemotePendingItem(props: {
     <div className="cms-detail remote-cms-item is-pending">
       <div className="cms-detail-head remote-cms-item-head">
         {props.onBack && (
-          <button className="ghost cms-back" title={translate('cmsRemote.item.backToList')} onClick={props.onBack}>
+          <button
+            className="ghost cms-back"
+            data-tooltip={translate('cmsRemote.item.backToList')}
+            aria-label={translate('cmsRemote.item.backToList')}
+            onClick={props.onBack}
+          >
             <ChevronLeftIcon size={13} />
           </button>
         )}
@@ -116,7 +121,7 @@ export function RemotePendingItem(props: {
             type="button"
             className="primary"
             disabled={busy}
-            title={blocked ? translate('cmsRemote.pending.blocked') : undefined}
+            data-tooltip={blocked ? translate('cmsRemote.pending.blocked') : undefined}
             onClick={() => void create()}
           >
             {busy ? translate('cmsRemote.pending.creating') : translate('cmsRemote.pending.create')}

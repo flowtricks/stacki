@@ -204,7 +204,7 @@ export function SegmentButtons({
       aria-checked={current === segment.value}
       className={`embed-editor_display-seg ${current === segment.value ? 'is-selected' : ''}`}
       disabled={busy}
-      title={segment.label}
+      data-tooltip={segment.label}
       aria-label={segment.label}
       onClick={() => onPick(segment.value)}
     >

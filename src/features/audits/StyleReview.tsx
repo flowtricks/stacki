@@ -111,7 +111,7 @@ export function StyleReview(props: {
         </span>
       }
       trailing={
-        <button className="ghost" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={props.onClose}>
+        <button className="ghost" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={props.onClose}>
           <CloseIcon size={14} />
         </button>
       }
@@ -187,7 +187,7 @@ export function StyleReview(props: {
             <button className="audits-review-file-head" aria-expanded={!folded.has(name)} onClick={() => fold(name)}>
               <span className="audits-chevron">{folded.has(name) ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}</span>
               <FileKindIcon file={name} kind={undefined} />
-              <span className="audits-review-path" title={name}>
+              <span className="audits-review-path" data-tooltip={name}>
                 {name}
               </span>
               <span className="audits-count">{list.length}</span>
@@ -284,10 +284,10 @@ function ReviewLine(props: {
   const selector = css === undefined ? finding.detail : css.selector || 'style=""';
   return (
     <div className={`audits-review-row ${props.nested === true ? 'nested' : ''}`} role="row">
-      <span className="audits-review-cell audits-review-selector" title={selector}>
+      <span className="audits-review-cell audits-review-selector" data-tooltip={selector}>
         {css === undefined ? <span className="audits-muted-text">{selector}</span> : <CodeInline text={selector} language="css" />}
       </span>
-      <span className="audits-review-cell audits-review-declaration" title={css === undefined ? undefined : `${css.property}: ${css.value}`}>
+      <span className="audits-review-cell audits-review-declaration" data-tooltip={css === undefined ? undefined : `${css.property}: ${css.value}`}>
         {css !== undefined && (
           <>
             <CodeInline text={`${css.property}:`} language="css" />
@@ -296,7 +296,7 @@ function ReviewLine(props: {
           </>
         )}
         {props.uses !== undefined && (
-          <button className="audits-uses" title={translate('auditsUi.review.showUses')} onClick={props.onExpand}>
+          <button className="audits-uses" data-tooltip={translate('auditsUi.review.showUses')} onClick={props.onExpand}>
             {props.uses}×
           </button>
         )}
@@ -321,7 +321,7 @@ function ReviewLine(props: {
           finding.fix !== undefined && (
             <button
               className="audits-link audits-review-suggestion"
-              title={`${finding.fix.before} → ${finding.fix.after}`}
+              data-tooltip={`${finding.fix.before} → ${finding.fix.after}`}
               disabled={actions.busy}
               onClick={() => finding.fix !== undefined && void applyTo(finding.fix)}
             >
@@ -335,7 +335,7 @@ function ReviewLine(props: {
         <button
           className="ghost audits-icon-button"
           aria-label={translate('auditsUi.review.goToRule')}
-          title={translate('auditsUi.review.goToRule')}
+          data-tooltip={translate('auditsUi.review.goToRule')}
           onClick={go}
         >
           <CrosshairIcon size={13} />

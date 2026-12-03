@@ -54,7 +54,7 @@ export function ReadOnlyBadge(props: { readonly reason: string; readonly errored
   const translate = useTranslate();
   assert(props.reason.length > 0, 'A read-only table says why');
   return (
-    <span className={`cms-source-read-only${props.errored ? ' is-errored' : ''}`} title={props.reason} aria-label={props.reason} role="img">
+    <span className={`cms-source-read-only${props.errored ? ' is-errored' : ''}`} data-tooltip={props.reason} aria-label={props.reason} role="img">
       <LockIcon size={12} />
       <span className="cms-source-read-only-label">{translate('cmsSources.readOnly.label')}</span>
     </span>

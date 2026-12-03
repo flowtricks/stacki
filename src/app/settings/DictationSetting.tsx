@@ -272,7 +272,7 @@ function ModelDetails({
           <dt>{translate('dictation.details.model')}</dt>
           <dd>{modelDisplayName(details)}</dd>
           <dt>{translate('dictation.settings.source')}</dt>
-          <dd title={`${details.repository} @ ${details.revision}`}>{details.repository}</dd>
+          <dd data-tooltip={`${details.repository} @ ${details.revision}`}>{details.repository}</dd>
           <dt>{translate('dictation.settings.license')}</dt>
           <dd>{translate('dictation.details.licenseValue', { license: details.license })}</dd>
           <dt>{translate('dictation.settings.storage')}</dt>
@@ -281,7 +281,7 @@ function ModelDetails({
               <Skeleton width="70%" />
             ) : (
               <>
-                <span className="dictation-details-path" title={`${folder}/${details.revision}`}>
+                <span className="dictation-details-path" data-tooltip={`${folder}/${details.revision}`} aria-label={`${folder}/${details.revision}`}>
                   <CodeInline text={shortenMiddle(folder, PATH_CHARS_SHOWN)} language="shell" />
                 </span>
                 {status.kind === 'ready' && (

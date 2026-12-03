@@ -162,8 +162,8 @@ async function checkFragment(syntax) {
     }
     assert.equal(label(fragment), 'Fragment');
     assert.equal(row(fragment).classList.contains('is-component'), false, 'Fragment uses neutral group styling');
-    assert.match(row(fragment).title, /inline group/i, 'Fragment explains that its contents are an inline group');
-    assert.match(row(fragment).title, /no separate (?:component )?file/i, 'Fragment explains why double-click cannot open a file');
+    assert.match(row(fragment).getAttribute('data-tooltip'), /inline group/i, 'Fragment explains that its contents are an inline group');
+    assert.match(row(fragment).getAttribute('data-tooltip'), /no separate (?:component )?file/i, 'Fragment explains why double-click cannot open a file');
     assert.equal(row(modal).classList.contains('is-component'), true, 'real components retain their distinct styling');
     assert.equal(label(shell), '.sermon-search_wrap');
     assert.equal(label(modal), 'Modal');

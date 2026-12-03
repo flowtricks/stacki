@@ -43,9 +43,9 @@ export default function InfoHint({
         className="settings-info"
         aria-label={label ?? translate('settings.info.label')}
         aria-describedby={descriptionId}
-        // An empty title blanks any `title` an ancestor carries: the browser titles every descendant of a titled element, and its
-        // native box would draw over this tip at the same moment. The name and description stay on the aria attributes.
-        title=""
+        // An empty tip blanks any `data-tooltip` an ancestor carries: GlobalTooltip reads the nearest one, and would draw a second
+        // tip over this one at the same moment. The name and description stay on the aria attributes.
+        data-tooltip=""
         onMouseEnter={(event) => tip.show(event.currentTarget)}
         onMouseLeave={tip.hide}
         onFocus={(event) => tip.showNow(event.currentTarget)}

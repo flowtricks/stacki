@@ -111,7 +111,7 @@ export default function CodeWindow(props: CodeWindowProps) {
         <span className="type-tag">{language}</span>
         <span style={{ flex: 1 }} />
         {reveal.spots !== undefined && <CodeSpotStepper index={reveal.index} count={reveal.spots.length} onStep={reveal.step} />}
-        <button className="ghost" title={translate('workspace.code.close')} onClick={onClose}>
+        <button className="ghost" data-tooltip={translate('workspace.code.close')} aria-label={translate('workspace.code.close')} onClick={onClose}>
           <CloseIcon size={12} />
         </button>
       </div>

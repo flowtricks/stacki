@@ -39,7 +39,7 @@ export function AssetFooter({
         type="button"
         className="ghost asset-footer-sort"
         aria-label={translate('assets.sort.label', { sort: sortLabel })}
-        title={translate('assets.sort.menu')}
+        data-tooltip={translate('assets.sort.menu')}
         aria-haspopup="menu"
         aria-expanded={sortMenu.open}
         onClick={sortMenu.toggle}
@@ -53,7 +53,7 @@ export function AssetFooter({
         type="button"
         className="ghost asset-footer-view"
         aria-label={translate('assets.view.label', { view: viewLabel })}
-        title={translate('assets.view.label', { view: viewLabel })}
+        data-tooltip={translate('assets.view.label', { view: viewLabel })}
         aria-haspopup="menu"
         aria-expanded={viewMenu.open}
         onClick={viewMenu.toggle}

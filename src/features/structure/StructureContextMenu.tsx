@@ -138,7 +138,16 @@ function MenuItem({
   const { props, tip } = useShortcutTip(label, shortcut);
   return (
     <>
-      <button type="button" role="menuitem" className="ctx-menu-item" disabled={disabled} aria-disabled={disabled} title={title} onClick={onSelect} {...props}>
+      <button
+        type="button"
+        role="menuitem"
+        className="ctx-menu-item"
+        disabled={disabled}
+        aria-disabled={disabled}
+        data-tooltip={title}
+        onClick={onSelect}
+        {...props}
+      >
         <span>{label}</span>
       </button>
       {tip}

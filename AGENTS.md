@@ -679,6 +679,15 @@ the operating system's menu, which cannot be styled or themed, so it looks and b
 every other menu; one component keeps the look, the keyboard and the check at the end of the
 row the same everywhere. `stacki/no-native-select` rejects `<select>` and `createElement('select')`.
 
+## Tooltips
+
+Hover text is always the app's own tip: put `data-tooltip="…"` on the element (drawn by
+`GlobalTooltip`, `src/ui/GlobalTooltip.tsx`), never `title`, in Desktop, Studio and the demo alike;
+an icon-only control also keeps an `aria-label`. Why: the browser's tooltip is drawn by the operating
+system, cannot be styled or themed, waits its own long delay and covers the app's own tips.
+`stacki/no-native-title` and `test/renderer/ui/nativeTitleCollision.test.ts` reject a `title`
+(an iframe's `title`, its accessible name, is the one exception).
+
 ## Scroll containers
 
 Every element with `overflow` `auto`, `scroll` or `overlay` declares `scrollbar-gutter: stable`

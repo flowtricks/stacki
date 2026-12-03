@@ -45,7 +45,7 @@ export function KitPopover(props: {
         ref={buttonRef}
         type="button"
         className={props.icon === undefined ? 'ghost' : 'ghost stacki-kit-icon-button'}
-        title={props.icon === undefined ? undefined : props.label}
+        data-tooltip={props.icon === undefined ? undefined : props.label}
         aria-label={props.icon === undefined ? undefined : props.label}
         aria-haspopup="dialog"
         aria-expanded={props.open}

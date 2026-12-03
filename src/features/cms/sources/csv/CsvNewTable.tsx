@@ -62,7 +62,7 @@ export function CsvNewTable(props: { readonly state: NewState; readonly onChange
                 type="button"
                 className="ghost"
                 aria-label={translate('cmsSources.csvStep.removeColumn', { column })}
-                title={translate('cmsSources.csvStep.removeColumn', { column })}
+                data-tooltip={translate('cmsSources.csvStep.removeColumn', { column })}
                 disabled={state.columns.length <= 1 || column === state.idColumn}
                 onClick={() => props.onChange({ ...state, columns: state.columns.filter((_, at) => at !== index) })}
               >

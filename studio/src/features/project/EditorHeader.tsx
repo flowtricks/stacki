@@ -104,7 +104,7 @@ function Collaborators({ document, session, follow }: { document: SharedDocument
           onClick={() => follow(peer)}
           aria-label={translate('studio.header.goToSelection', { name: peer.name })}
           key={peer.githubId === undefined ? `connection:${peer.id}` : `github:${peer.githubId}`}
-          title={`${peer.name} · ${peer.page}${peer.selection ? ' · ' + peer.selection : ''}`}
+          data-tooltip={`${peer.name} · ${peer.page}${peer.selection ? ' · ' + peer.selection : ''}`}
           style={
             peer.id === document?.selfId || (session?.kind === 'github' && peer.githubId === session.id)
               ? undefined
@@ -141,7 +141,7 @@ function HeaderNavigation({
         <button
           className="page-switch-btn comp-back"
           onClick={back}
-          title={translate('shell.titleBar.closeDefaults')}
+          data-tooltip={translate('shell.titleBar.closeDefaults')}
           aria-label={translate('shell.titleBar.closeDefaults')}
           aria-keyshortcuts="Escape"
         >
@@ -149,7 +149,7 @@ function HeaderNavigation({
           <span>{translate('shell.titleBar.closeDefaults')}</span>
         </button>
       ) : componentOpen ? (
-        <button className="page-switch-btn comp-back" onClick={back} title={translate('studio.header.backToPage')} aria-keyshortcuts="Escape">
+        <button className="page-switch-btn comp-back" onClick={back} data-tooltip={translate('studio.header.backToPage')} aria-keyshortcuts="Escape">
           <span>←</span>
           <span className="page-switch-label">{file.split('/').at(-1)}</span>
         </button>

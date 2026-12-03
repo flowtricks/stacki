@@ -78,7 +78,7 @@ export function SyncFileRow(props: {
           onChange={props.onCheckFile}
         />
         <KindIcon kind={props.file.kind} />
-        <span className="breakpoint-sync-path" title={props.file.rel}>
+        <span className="breakpoint-sync-path" data-tooltip={props.file.rel}>
           {middleEllipsis(props.file.rel, PATH_CHARS_MAX)}
         </span>
         <span className="breakpoint-sync-count">{props.file.occurrences.length}</span>

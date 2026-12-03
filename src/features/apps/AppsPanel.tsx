@@ -605,7 +605,7 @@ export function AppRow({
             <button
               type="button"
               className="apps-icon-button"
-              title={translate('apps.menu.updateTo', { version: updating.update.version })}
+              data-tooltip={translate('apps.menu.updateTo', { version: updating.update.version })}
               aria-label={translate('apps.panel.updateNamed', { name: manifest.name })}
               disabled={actions.busy}
               onClick={() => actions.update(app)}

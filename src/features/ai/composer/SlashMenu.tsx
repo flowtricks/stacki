@@ -64,7 +64,7 @@ export function SlashMenu(props: SlashMenuProps) {
           role="option"
           aria-selected={index === props.activeIndex}
           className={index === props.activeIndex ? 'ai-command on' : 'ai-command'}
-          title={row.kind === 'skill' ? row.skill.path : undefined}
+          data-tooltip={row.kind === 'skill' ? row.skill.path : undefined}
           onMouseEnter={() => props.onActiveChange(index)}
           onMouseDown={(event) => {
             event.preventDefault();

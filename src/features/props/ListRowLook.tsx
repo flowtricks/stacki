@@ -74,7 +74,7 @@ export function RowWords({ item, variant }: { readonly item: Item; readonly vari
       return <>{alt}</>;
     }
     return (
-      <span className="list-field-blank" title={translate('props.list.noAltTip')}>
+      <span className="list-field-blank" data-tooltip={translate('props.list.noAltTip')}>
         {translate('props.list.noAlt')}
       </span>
     );

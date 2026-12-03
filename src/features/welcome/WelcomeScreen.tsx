@@ -297,10 +297,11 @@ function RecentRail({
     <div className="recents">
       <RecentRailScroller>
         {projects.map((project) => (
-          <div key={project.path} className="recent-card" title={project.path} onClick={() => open(project.path)}>
+          <div key={project.path} className="recent-card" data-tooltip={project.path} onClick={() => open(project.path)}>
             <button
               className="recent-remove"
-              title={translate('welcome.recent.remove')}
+              data-tooltip={translate('welcome.recent.remove')}
+              aria-label={translate('welcome.recent.remove')}
               onClick={(event) => {
                 event.stopPropagation();
                 remove(project.path);

@@ -435,7 +435,7 @@ export function SegBarSegments({
           className={`embed-editor_display-seg ${current === seg.value ? 'is-selected' : ''}`}
           disabled={busy}
           aria-label={seg.label}
-          title={seg.label}
+          data-tooltip={seg.label}
           onClick={() => onPick(seg.value)}
         >
           {seg.icon}
@@ -447,7 +447,7 @@ export function SegBarSegments({
           className="embed-editor_display-seg"
           disabled={busy}
           aria-label={translate('style.typographyKit.customAria', { name: ariaLabel })}
-          title={translate('style.typographyKit.customAria', { name: ariaLabel })}
+          data-tooltip={translate('style.typographyKit.customAria', { name: ariaLabel })}
           onClick={onMore}
         >
           <MoreIcon />

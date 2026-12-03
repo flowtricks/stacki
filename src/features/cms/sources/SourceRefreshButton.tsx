@@ -36,7 +36,7 @@ export function SourceRefreshButton(props: {
     <button
       type="button"
       className={className}
-      title={fetched}
+      data-tooltip={fetched}
       aria-label={`${translate('cmsSources.refresh.action')}. ${fetched}`}
       aria-busy={state.kind === 'running'}
       disabled={state.kind === 'running'}

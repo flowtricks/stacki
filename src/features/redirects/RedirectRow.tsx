@@ -41,13 +41,19 @@ export function RedirectRow({
         </div>
         {canEdit && (
           <div className="redirects-actions">
-            <button type="button" className="seo-icon-button" title={translate('redirects.edit')} aria-label={translate('redirects.edit')} onClick={onEdit}>
+            <button
+              type="button"
+              className="seo-icon-button"
+              data-tooltip={translate('redirects.edit')}
+              aria-label={translate('redirects.edit')}
+              onClick={onEdit}
+            >
               <PencilIcon size={12} />
             </button>
             <button
               type="button"
               className="seo-icon-button"
-              title={translate('redirects.remove')}
+              data-tooltip={translate('redirects.remove')}
               aria-label={translate('redirects.remove')}
               onClick={onRemove}
             >

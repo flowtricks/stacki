@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 /** The `!` itself, for a face that places it in its own flow (a spacing label). */
 export function ImportantBadge() {
   return (
-    <span className="embed-editor_important-badge" role="img" aria-label="!important" title="!important">
+    <span className="embed-editor_important-badge" role="img" aria-label="!important" data-tooltip="!important">
       !
     </span>
   );

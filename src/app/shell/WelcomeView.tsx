@@ -46,7 +46,7 @@ export function SettingsButton() {
   return (
     <button
       className="titlebar-btn"
-      title={translate('rail.withShortcut', { label: translate('rail.settings'), shortcut: shortcutLabel(',', 'primary', platform) })}
+      data-tooltip={translate('rail.withShortcut', { label: translate('rail.settings'), shortcut: shortcutLabel(',', 'primary', platform) })}
       aria-label={translate('rail.settings')}
       onClick={() => openAppSettings()}
     >

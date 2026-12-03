@@ -166,8 +166,8 @@ function row(page: Page, name: string) {
 }
 
 async function replacePreviewFrame(page: Page) {
-  await page.getByTitle('Canvas — all breakpoints — 4', { exact: true }).click();
-  await page.getByTitle('Desktop — 1', { exact: true }).click();
+  await page.locator('[data-tooltip="Canvas — all breakpoints — 4"]').click();
+  await page.locator('[data-tooltip="Desktop — 1"]').click();
   const preview = page.frameLocator('iframe[title="Site preview"]');
   await preview.locator('#studio-live-cursors').waitFor({ state: 'attached' });
   await page.getByLabel('Stacki account menu', { exact: true }).click();

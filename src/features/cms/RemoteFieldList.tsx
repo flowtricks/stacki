@@ -69,7 +69,8 @@ function DocumentFields(props: {
           type="button"
           className={`remote-cms-sync${sync.on ? ' on' : ''}`}
           aria-pressed={sync.on}
-          title={translate(sync.on ? 'cmsRemote.fieldList.syncOn' : 'cmsRemote.fieldList.syncOff')}
+          data-tooltip={translate(sync.on ? 'cmsRemote.fieldList.syncOn' : 'cmsRemote.fieldList.syncOff')}
+          aria-label={translate(sync.on ? 'cmsRemote.fieldList.syncOn' : 'cmsRemote.fieldList.syncOff')}
           onClick={sync.toggle}
         >
           <SyncIcon size={12} />

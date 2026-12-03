@@ -182,7 +182,7 @@ const box = (element, rect) => {
 };
 
 async function openPopup(host) {
-  const button = sourceRow(host).querySelector('button[title^="Edit "]');
+  const button = sourceRow(host).querySelector('button[data-tooltip^="Edit "]');
   assert.ok(button, 'The Source row has the pencil');
   await act(async () => button.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   const popup = sourceRow(host).querySelector('.var-src') ?? document.querySelector('.var-src');
@@ -281,7 +281,7 @@ test('the popup names the component its frontmatter is in, with the cube', async
   const chip = popup.querySelector('.var-src-file');
   assert.ok(chip.classList.contains('component'));
   assert.equal(chip.textContent, 'PricingCard');
-  assert.equal(chip.title, 'In the component PricingCard');
+  assert.equal(chip.getAttribute('data-tooltip'), 'In the component PricingCard');
   assert.ok(chip.querySelector('svg'), 'It wears the icon');
 });
 

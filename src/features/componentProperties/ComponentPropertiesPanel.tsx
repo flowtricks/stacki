@@ -101,7 +101,7 @@ function PropertyPanelContent({ data, busy, save, saveHost, host }: PropertyCont
         <button
           className="property-add"
           aria-label={translate('componentProps.panel.add')}
-          title={translate('componentProps.panel.add')}
+          data-tooltip={translate('componentProps.panel.add')}
           disabled={busy}
           onClick={() =>
             setSelection({
@@ -263,7 +263,7 @@ function PropertyList({ data, busy, onSelect, onOpenSlot, onChange }: PropertyLi
               {unused.has(property.name) && (
                 <span
                   className="property-unused"
-                  title={translate('componentProps.panel.unused')}
+                  data-tooltip={translate('componentProps.panel.unused')}
                   role="img"
                   aria-label={translate('componentProps.panel.unused')}
                 >
@@ -276,7 +276,7 @@ function PropertyList({ data, busy, onSelect, onOpenSlot, onChange }: PropertyLi
           {property.name}
           {/* A controller with a fallback option may be left out: it reads as that option, so it is not required. */}
           {property.required && !hasFallback(data.variantGroups, property.name) && (
-            <span title={translate('componentProps.panel.required')} className="property-required">
+            <span data-tooltip={translate('componentProps.panel.required')} className="property-required">
               {' '}
               *
             </span>
@@ -317,7 +317,7 @@ function SharedPropertyGroups({
           <button
             type="button"
             className="property-shared-file"
-            title={translate('componentProps.panel.openFile', { path: group.path })}
+            data-tooltip={translate('componentProps.panel.openFile', { path: group.path })}
             onClick={() => onOpenFile(group.path)}
           >
             {group.path}
@@ -341,7 +341,7 @@ function SharedPropertyGroups({
           >
             {property.name}
             {property.required && (
-              <span title={translate('componentProps.panel.required')} className="property-required">
+              <span data-tooltip={translate('componentProps.panel.required')} className="property-required">
                 {' '}
                 *
               </span>

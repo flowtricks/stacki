@@ -34,7 +34,7 @@ export function TemplateCodeRow(props: {
       className={`structure-node is-code${props.selected ? ' selected' : ''}`}
       data-code-of={props.ownerId}
       data-depth={props.depth}
-      title={tip}
+      data-tooltip={tip}
       style={{ paddingInlineStart: props.indent }}
       onClick={(event) => {
         event.stopPropagation();
@@ -55,7 +55,7 @@ export function TemplateCodeRow(props: {
       <span className="label">{translate('structure.code.label')}</span>
       {summary.shown.length > 0 && (
         // Each name with the type it is written with, the type muted: `label: string, href`.
-        <span className="prop-preview" title={summary.text}>
+        <span className="prop-preview" data-tooltip={summary.text}>
           {summary.shown.map((entry, index) => (
             <React.Fragment key={entry.name}>
               {index > 0 && ', '}

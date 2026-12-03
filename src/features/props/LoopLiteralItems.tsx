@@ -148,7 +148,7 @@ function ItemRows(props: { readonly items: readonly string[]; readonly toggle: R
                 type="button"
                 className="loop-settings-item-remove"
                 aria-label={translate('props.loop.items.remove')}
-                title={translate('ui.remove')}
+                data-tooltip={translate('ui.remove')}
                 onClick={() => write(items.filter((_, at) => at !== index))}
               >
                 <TrashIcon size={13} />

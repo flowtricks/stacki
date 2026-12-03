@@ -176,7 +176,7 @@ test('graph inspection, filters, paging and stale responses', async () => {
     assert.ok(currentBranch, 'the filter offers the current branch');
     await click(currentBranch);
     assert.equal(document.querySelector('[aria-label="Filter commits by branch"]').textContent.trim(), 'Current branch');
-    assert.match(document.querySelector('.history-graph-filter').getAttribute('title'), /^Showing commits on /);
+    assert.match(document.querySelector('.history-graph-filter').getAttribute('data-tooltip'), /^Showing commits on /);
     assert.equal(requests[2].payload.ref, 'HEAD');
     assert.equal(requests[2].payload.skip, 0);
     await render({ ...props, projectPath: '/another-project' });

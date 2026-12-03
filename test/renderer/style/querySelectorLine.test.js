@@ -292,7 +292,7 @@ const selectorsOf = (css, placed = QUERY) => [...selectorsInContext(indexQuerySe
     ],
     'chip line, query line, selectors line, fitted to the row',
   );
-  assert.equal(inner.querySelector('.u-select-subline').title, ':root, .card, .hero_title', 'the title keeps the whole list');
+  assert.equal(inner.querySelector('.u-select-subline').getAttribute('data-tooltip'), ':root, .card, .hero_title', 'the title keeps the whole list');
   assert.deepEqual(
     lines(both),
     [

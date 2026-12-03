@@ -304,7 +304,7 @@ function ItemFieldRow(props: Omit<RowsProps, 'parent'> & { readonly field: ItemF
           type="button"
           className="loop-settings-remove"
           aria-label={translate('props.sections.removeField')}
-          title={translate('ui.remove')}
+          data-tooltip={translate('ui.remove')}
           disabled={siblingCount <= 1}
           onClick={remove}
         >

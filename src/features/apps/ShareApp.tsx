@@ -712,7 +712,7 @@ export function SharedState(
           </span>
         </div>
         <div className="apps-share-link-row">
-          <a className="apps-share-link" href={url} target="_blank" rel="noopener noreferrer" title={url}>
+          <a className="apps-share-link" href={url} target="_blank" rel="noopener noreferrer" data-tooltip={url}>
             <GitHubIcon size={12} />
             <span>
               {shared.owner}/{shared.repository}

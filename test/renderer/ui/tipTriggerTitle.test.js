@@ -1,10 +1,10 @@
-// Goal: the app's own tip triggers never show the browser's native tooltip as well, even inside an element that carries a
-// `title`. Chromium titles every descendant of a titled element, so an (i) mark inside a titled row label drew the native box
-// over the app's tip (the Audits settings rows). Each trigger blanks the inherited title with `title=""` and keeps its
-// accessible name and description on aria attributes, so a screen reader hears the same thing as before.
-// Method: bundle the real InfoHint, TipAnchor and Tooltip with esbuild, mount each in jsdom inside `<span title="...">`, and
-// check the trigger's own title is empty (which stops inheritance), that it has no non-empty title anywhere between it and
-// the titled ancestor, and that its accessible name and description are still present and point at the explanation.
+// Goal: the app's own tip triggers never show a second tip, even inside an element that carries one. GlobalTooltip reads the
+// nearest `data-tooltip` (as Chromium titled every descendant of a titled element), so an (i) mark inside a row label with a
+// tip would show both at once (the Audits settings rows did, with the native title). Each trigger blanks the inherited tip
+// with `data-tooltip=""` and keeps its accessible name and description on aria attributes.
+// Method: bundle the real InfoHint, TipAnchor and Tooltip with esbuild, mount each in jsdom inside `<span data-tooltip="...">`,
+// and check the trigger's own tip is empty (which stops inheritance), that it has no non-empty tip anywhere between it and
+// the ancestor, and that its accessible name and description are still present and point at the explanation.
 const assert = require('node:assert/strict');
 const { test, afterEach } = require('node:test');
 const fs = require('node:fs');
@@ -65,27 +65,27 @@ async function mountInTitledRow(child) {
   dom.window.document.body.append(container);
   const root = createRoot(container);
   mounted.push({ root, container });
-  await act(async () => root.render(React.createElement('span', { id: 'row', title: ROW_TITLE }, ROW_TITLE, child)));
+  await act(async () => root.render(React.createElement('span', { id: 'row', 'data-tooltip': ROW_TITLE }, ROW_TITLE, child)));
   return dom.window.document.getElementById('row');
 }
 
-// The title the browser would show for `element`: its own, or the nearest ancestor's (HTML's inherited advisory text).
-function effectiveTitle(element) {
+// The tip GlobalTooltip would show for `element`: its own, or the nearest ancestor's (GlobalTooltip reads `closest('[data-tooltip]')`).
+function effectiveTip(element) {
   for (let node = element; node !== null; node = node.parentElement) {
-    if (node.hasAttribute('title')) {
-      return node.getAttribute('title') ?? undefined;
+    if (node.hasAttribute('data-tooltip')) {
+      return node.getAttribute('data-tooltip') ?? undefined;
     }
   }
   return undefined;
 }
 
-test('InfoHint: the (i) button blanks the row title and keeps its name and description', async () => {
+test('InfoHint: the (i) button blanks the row tip and keeps its name and description', async () => {
   const row = await mountInTitledRow(React.createElement(InfoHint, { text: WHY }));
   const button = row.querySelector('button.settings-info');
   assert.ok(button, 'the (i) button renders');
-  assert.equal(button.getAttribute('title'), '', 'an empty title stops the row title from reaching the button');
-  assert.equal(effectiveTitle(button), '');
-  assert.equal(effectiveTitle(row), ROW_TITLE, 'the row text keeps its own title');
+  assert.equal(button.getAttribute('data-tooltip'), '', 'an empty tip stops the row tip from reaching the button');
+  assert.equal(effectiveTip(button), '');
+  assert.equal(effectiveTip(row), ROW_TITLE, 'the row text keeps its own tip');
   const name = button.getAttribute('aria-label');
   assert.ok(name !== null && name.length > 0, 'the button still has an accessible name');
   const description = dom.window.document.getElementById(button.getAttribute('aria-describedby'));
@@ -93,20 +93,22 @@ test('InfoHint: the (i) button blanks the row title and keeps its name and descr
   assert.equal(description.textContent, WHY);
 });
 
-test('TipAnchor: the wrapper blanks an outer title only while it has an explanation', async () => {
+test('TipAnchor: the wrapper blanks an outer tip only while it has an explanation', async () => {
   const row = await mountInTitledRow(React.createElement(TipAnchor, { text: WHY }, React.createElement('button', { id: 'save' }, 'Save')));
   const save = dom.window.document.getElementById('save');
-  assert.equal(effectiveTitle(save), '', 'the outer title does not reach the wrapped control');
+  assert.equal(effectiveTip(save), '', 'the outer tip does not reach the wrapped control');
   const wrapper = row.querySelector('.tip-anchor');
   assert.equal(dom.window.document.getElementById(wrapper.getAttribute('aria-describedby')).textContent, WHY);
-  await act(async () => mounted[0].root.render(React.createElement('span', { title: ROW_TITLE }, React.createElement(TipAnchor, { text: undefined }, 'x'))));
-  assert.equal(dom.window.document.querySelector('.tip-anchor').hasAttribute('title'), false, 'no explanation, no blank: the outer title applies');
+  await act(async () =>
+    mounted[0].root.render(React.createElement('span', { 'data-tooltip': ROW_TITLE }, React.createElement(TipAnchor, { text: undefined }, 'x'))),
+  );
+  assert.equal(dom.window.document.querySelector('.tip-anchor').hasAttribute('data-tooltip'), false, 'no explanation, no blank: the outer tip applies');
 });
 
-test('Tooltip: the trigger text blanks an outer title', async () => {
+test('Tooltip: the trigger text blanks an outer tip', async () => {
   const row = await mountInTitledRow(React.createElement(Tooltip, { text: 'Hover me', className: 'tip-trigger' }));
   const trigger = row.querySelector('.tip-trigger');
   assert.ok(trigger, 'the trigger renders');
-  assert.equal(effectiveTitle(trigger), '');
+  assert.equal(effectiveTip(trigger), '');
   assert.equal(trigger.textContent, 'Hover me');
 });

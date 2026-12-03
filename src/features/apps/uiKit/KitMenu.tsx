@@ -82,7 +82,7 @@ export function KitMenu(props: {
         ref={buttonRef}
         type="button"
         className="ghost stacki-kit-menu-button"
-        title={props.label}
+        data-tooltip={props.label}
         aria-label={props.label}
         aria-haspopup="menu"
         aria-expanded={box !== undefined}

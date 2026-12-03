@@ -235,7 +235,12 @@ function ItemHeader(props: {
   return (
     <div className="cms-detail-head remote-cms-item-head">
       {props.onBack && (
-        <button className="ghost cms-back" title={translate('cmsRemote.item.backToList')} onClick={props.onBack}>
+        <button
+          className="ghost cms-back"
+          data-tooltip={translate('cmsRemote.item.backToList')}
+          aria-label={translate('cmsRemote.item.backToList')}
+          onClick={props.onBack}
+        >
           <ChevronLeftIcon size={13} />
         </button>
       )}
@@ -277,7 +282,7 @@ function DocumentState(props: {
     <>
       {/* The times are its tooltip too, for a header too narrow to show them. */}
       {props.shows === 'status' && (
-        <span className={`remote-cms-status is-${status}`} title={times.join(' · ')}>
+        <span className={`remote-cms-status is-${status}`} data-tooltip={times.join(' · ')}>
           {translate(STATUS_KEYS[status])}
         </span>
       )}

@@ -194,7 +194,7 @@ test('the Assets panel draws By folder and All assets, and remembers which', asy
   assert.equal(ui.container.querySelectorAll('.asset-folder').length, 0, 'no folder rows in the flat grid');
   assert.deepEqual([...ui.tileNames()].sort(), ['ana.jpg', 'brochure.pdf', 'clip.mp4', 'hero.png', 'logo.svg', 'logo.svg']);
   const logos = ui.tiles().filter((tile) => tile.querySelector('.asset-name')?.textContent === 'logo.svg');
-  assert.deepEqual(logos.map((tile) => tile.querySelector('.asset-path')?.getAttribute('title')).sort(), [
+  assert.deepEqual(logos.map((tile) => tile.querySelector('.asset-path')?.getAttribute('data-tooltip')).sort(), [
     '/public/images/logo.svg · To move this file, switch to By folder',
     '/src/assets/images/logo.svg · To move this file, switch to By folder',
   ]);
@@ -247,10 +247,10 @@ test('the flat grid never moves a dragged file, uploads where the panel last was
   );
   await ui.click(ui.scopeButton('All assets'));
   const upload = ui.container.querySelector('button[aria-label="Upload assets"]');
-  assert.equal(upload.getAttribute('title'), 'Upload to /src/assets/images');
+  assert.equal(upload.getAttribute('data-tooltip'), 'Upload to /src/assets/images');
   const newFolder = ui.container.querySelector('button[aria-label="New folder"]');
   assert.equal(newFolder.disabled, true, 'no new folder without an open folder');
-  assert.equal(newFolder.getAttribute('title'), 'Switch to By folder to add a folder');
+  assert.equal(newFolder.getAttribute('data-tooltip'), 'Switch to By folder to add a folder');
 
   // A dragged tile dropped on the flat grid does not move.
   const body = ui.container.querySelector('.asset-body');
@@ -315,7 +315,7 @@ test('the expand icon fills the editor and returns, and the flat grid says when 
   await ui.render({ projectPath: '/menu', expansion: { expanded: false, onToggle: () => toggles.push('expand') } });
   const expand = ui.container.querySelector('.asset-panel-expand');
   assert.equal(expand.getAttribute('aria-label'), 'Expand to fill the editor');
-  assert.equal(expand.getAttribute('title'), 'Expand to fill the editor');
+  assert.equal(expand.getAttribute('data-tooltip'), 'Expand', 'the tip is the glyph’s one word');
   assert.equal(expand.getAttribute('aria-pressed'), 'false');
   assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no empty or single-item menu in the side panel');
   const upload = ui.container.querySelector('button[aria-label="Upload assets"]');
@@ -329,9 +329,9 @@ test('the expand icon fills the editor and returns, and the flat grid says when 
   assert.ok(ui.container.querySelector('.asset-panel-expanded'), 'the panel knows it fills the editor');
   const back = ui.container.querySelector('.asset-panel-expand');
   assert.equal(back.getAttribute('aria-label'), 'Return to the side panel');
-  assert.equal(back.getAttribute('title'), 'Return to the side panel');
+  assert.equal(back.getAttribute('data-tooltip'), 'Collapse');
   assert.equal(back.getAttribute('aria-pressed'), 'true');
-  assert.equal(back.querySelector('svg')?.dataset.centralIcon, 'layout', 'the panel-layout glyph returns');
+  assert.equal(back.querySelector('svg')?.dataset.centralIcon, 'collapse', 'the Central collapse glyph, the expand glyph’s inward pair');
   assert.equal(ui.container.querySelector('.asset-panel-more') === null, true, 'no menu in the expanded header either');
   assert.equal(document.querySelector('[role="menu"]') === null, true);
   await ui.click(back);

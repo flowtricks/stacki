@@ -165,7 +165,7 @@ function LayerRow({
             transfer.setData('text/plain', String(index));
           }}
           onDragEnd={onDragEndRow}
-          title={translate('style.layerList.dragToReorder')}
+          data-tooltip={translate('style.layerList.dragToReorder')}
           aria-label={translate('style.layerList.dragToReorder')}
         >
           <GripIcon />
@@ -175,7 +175,7 @@ function LayerRow({
           className="embed-editor_bg-layer-main"
           onClick={(event) => onOpen(index, event.currentTarget.closest<HTMLElement>('li') ?? event.currentTarget)}
           disabled={busy}
-          title={translate('style.layerList.editLayer')}
+          data-tooltip={translate('style.layerList.editLayer')}
         >
           {preview}
           <span className="embed-editor_bg-layer-label">{label}</span>
@@ -214,7 +214,7 @@ function LayerRowActions({ index, busy, hidden, onRemove, onToggleHidden }: Pick
           onClick={() => onToggleHidden(index)}
           disabled={busy}
           aria-pressed={hidden}
-          title={hidden ? translate('style.layerList.show') : translate('style.layerList.hide')}
+          data-tooltip={hidden ? translate('style.layerList.show') : translate('style.layerList.hide')}
           aria-label={hidden ? translate('style.layerList.showLayer') : translate('style.layerList.hideLayer')}
         >
           {hidden ? <EyeOffIcon /> : <EyeIcon />}
@@ -225,7 +225,7 @@ function LayerRowActions({ index, busy, hidden, onRemove, onToggleHidden }: Pick
         className="embed-editor_bg-layer-action embed-editor_bg-layer-trash"
         onClick={() => onRemove(index)}
         disabled={busy}
-        title={translate('style.layerList.removeLayer')}
+        data-tooltip={translate('style.layerList.removeLayer')}
         aria-label={translate('style.layerList.removeLayer')}
       >
         <TrashIcon />

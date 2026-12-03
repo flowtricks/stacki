@@ -41,7 +41,7 @@ export function EmDashDialog({ projectPath, project, onProject, onClose }: EmDas
               className="ghost emdash-dialog-close"
               disabled={running}
               aria-label={translate('ui.close')}
-              title={translate('ui.close')}
+              data-tooltip={translate('ui.close')}
               onClick={close}
             >
               <CloseIcon size={13} />

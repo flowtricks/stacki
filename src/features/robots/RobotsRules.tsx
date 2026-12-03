@@ -157,7 +157,7 @@ function RuleRow(props: {
               {translate(KIND_WORDS[rule.kind])}
             </span>
           </TipAnchor>
-          <span className="robots-path" title={rule.path}>
+          <span className="robots-path" data-tooltip={rule.path}>
             {rule.path}
           </span>
           {props.hidesSite && <HidesSiteMark />}

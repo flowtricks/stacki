@@ -39,7 +39,7 @@ export function PanelRow(props: PanelRowProps) {
       style={indentOf(props.depth)}
       role="treeitem"
       tabIndex={0}
-      title={props.title}
+      data-tooltip={props.title}
       aria-selected={props.selected}
       aria-expanded={props.folder?.open}
       onClick={props.onActivate}

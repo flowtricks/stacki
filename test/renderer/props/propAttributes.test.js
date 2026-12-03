@@ -157,7 +157,7 @@ const internalAttributeKept = async () => {
   assert.deepEqual(props['data-stacki-key'], key, 'renaming another attribute keeps the key and its value');
   assert.deepEqual(props['data-id'], { type: 'string', value: 'lead' });
   // Several pairs pasted at once write one patch beside the key.
-  await act(async () => document.querySelector('button[title="Add attribute"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  await act(async () => document.querySelector('button[data-tooltip="Add attribute"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   await renderKeyed();
   await pasteKeyed('role="button" tabindex={0}');
   assert.deepEqual(props['data-stacki-key'], key, 'a bulk paste keeps the key and its value');
@@ -276,7 +276,7 @@ const connectedRest = async () => {
   ]);
   assert.ok(document.querySelector('.attr-editor') === null);
   assert.equal(writes, 2);
-  await press(document.querySelector('button[title="Add attribute"]'));
+  await press(document.querySelector('button[data-tooltip="Add attribute"]'));
   await paste('role="button"');
   assert.deepEqual(entries.at(-1), { key: 'role', raw: '"button"' });
   const before = writes;
@@ -318,7 +318,7 @@ const connectedRest = async () => {
   await act(async () => valueField.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true })));
   assert.ok(document.querySelector('.attr-editor.var-src') === null);
   assert.ok(valueField.querySelector('.cm-lineWrapping'));
-  await act(async () => document.querySelector('button[title="Expand value"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  await act(async () => document.querySelector('button[data-tooltip="Expand value"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   const expanded = document.querySelector('.attr-editor.var-src');
   assert.ok(expanded);
   assert.equal(expanded.style.width, '760px');

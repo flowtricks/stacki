@@ -17,7 +17,7 @@ try {
   await saved(page);
   const preview = page.frameLocator('iframe[title="Site preview"]');
   await preview.locator('h1').dblclick();
-  const back = page.getByTitle('Back to page', { exact: true });
+  const back = page.locator('[data-tooltip="Back to page"]');
   await back.waitFor();
   await saved(page);
   const initial = await centered(page);
@@ -63,7 +63,7 @@ async function saved(page: Page) {
 
 async function centered(page: Page) {
   const header = await page.locator('.studio-titlebar').boundingBox();
-  const back = await page.getByTitle('Back to page', { exact: true }).boundingBox();
+  const back = await page.locator('[data-tooltip="Back to page"]').boundingBox();
   const switcher = await page.getByRole('button', { name: 'Current page', exact: true }).boundingBox();
   const publish = await page.getByRole('button', { name: 'Publish', exact: true }).boundingBox();
   assert.ok(header && back && switcher && publish);

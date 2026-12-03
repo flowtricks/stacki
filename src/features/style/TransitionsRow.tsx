@@ -120,7 +120,7 @@ export function EasingField({
         className="embed-editor_trans-easing-btn"
         onClick={onEditEasing}
         disabled={busy}
-        title={translate('style.transitionsRow.editEasing')}
+        data-tooltip={translate('style.transitionsRow.editEasing')}
         aria-label={translate('style.transitionsRow.editEasing')}
       >
         <EaseCurveIcon timing={value} />
@@ -211,7 +211,7 @@ export function TransitionsRow({ props }: { props: Props }) {
           type="button"
           className="embed-editor_icon-btn"
           disabled={busy}
-          title={translate('style.transitionsRow.addTransition')}
+          data-tooltip={translate('style.transitionsRow.addTransition')}
           aria-label={translate('style.transitionsRow.addTransition')}
           onClick={stack.add}
         >

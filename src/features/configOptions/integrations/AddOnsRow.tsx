@@ -110,19 +110,22 @@ export function AddOnsRow({
               const editable = reason === undefined && entry.direct && !busy;
               // Options another panel owns are shown, never changed here; the entry itself may still be removed.
               const home = optionsHomeOf(entry.packageName);
-              const propose = editable && home === undefined
-                ? (path: readonly string[], value: OptionValue) => integrations.propose({ kind: 'set', index: entry.index, path, value })
-                : undefined;
+              const propose =
+                editable && home === undefined
+                  ? (path: readonly string[], value: OptionValue) => integrations.propose({ kind: 'set', index: entry.index, path, value })
+                  : undefined;
               const slug = integrationMark(entry.packageName);
               return (
                 <TipAnchor
                   key={entry.index}
-                  text={entry.direct ? (reason ?? (home === undefined ? undefined : translate('config.readOnly.sitemap'))) : translate('siteIntegrations.notDirect')}
+                  text={
+                    entry.direct ? (reason ?? (home === undefined ? undefined : translate('config.readOnly.sitemap'))) : translate('siteIntegrations.notDirect')
+                  }
                 >
                   <div className="site-addon" data-addon={entry.packageName ?? entry.name} data-direct={entry.direct ? 'yes' : 'no'}>
                     <div className="site-addon-head">
                       <BrandLogo look={slug === undefined ? { kind: 'icon', icon: <BoxIcon size={12} />, name: 'box' } : { kind: 'mark', slug }} />
-                      <span className="site-addon-name" title={entry.packageName ?? entry.name}>
+                      <span className="site-addon-name" data-tooltip={entry.packageName ?? entry.name}>
                         {entry.packageName ?? entry.name}
                       </span>
                       {home !== undefined && (

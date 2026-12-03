@@ -288,8 +288,16 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   assert.equal(width().querySelector('input') ?? undefined, undefined, 'no one size to show');
   const label = width().querySelector('.prop-label');
   assert.match(label.className, /embed-editor_prop-orange/, 'frames that differ are said in orange');
-  assert.match(label.title, /frames here show different values\. A value set here gives them all that value\./, 'and what a value set here does');
-  assert.match(label.title, /This frame has its own value\. 1 frame here keeps its own value\. Reset to give it this one\./, 'and which, with Reset');
+  assert.match(
+    label.getAttribute('data-tooltip'),
+    /frames here show different values\. A value set here gives them all that value\./,
+    'and what a value set here does',
+  );
+  assert.match(
+    label.getAttribute('data-tooltip'),
+    /This frame has its own value\. 1 frame here keeps its own value\. Reset to give it this one\./,
+    'and which, with Reset',
+  );
   // Every frame fixed, at different sizes: Fixed, with the pixels left empty and saying Mixed.
   const sized = {
     ...base,
@@ -667,7 +675,7 @@ test('Backspace on a borrowed background removes it for this component, and only
   await press();
   assert.deepEqual(edits, [], 'at All components the field shows its own value: nothing borrowed to remove');
   await render(atRoot(borrowed));
-  assert.equal(host.querySelector('.component-canvas-inherited').getAttribute('title'), 'All components', 'orange says whose value it is');
+  assert.equal(host.querySelector('.component-canvas-inherited').getAttribute('data-tooltip'), 'All components', 'orange says whose value it is');
   await press();
   assert.deepEqual(edits, [{ kind: 'background', value: 'transparent' }]);
 });

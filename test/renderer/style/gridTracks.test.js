@@ -458,7 +458,11 @@ const check = (what, condition, detail) => {
         fs.readFileSync(repoPath('src/features/style/embedEditor.css'), 'utf8'),
       ),
     );
-    check('the full value is the tooltip', count('Grid columns')?.title === AUTOFIT, count('Grid columns')?.title);
+    check(
+      'the full value is the tooltip',
+      count('Grid columns')?.getAttribute('data-tooltip') === AUTOFIT,
+      count('Grid columns')?.getAttribute('data-tooltip'),
+    );
 
     // Simple values keep the stepper exactly as it was.
     await mountCounts({ 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' });

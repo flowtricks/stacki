@@ -96,7 +96,7 @@ test('each view opens under a header whose icon is its row icon, and Back return
     assert.deepEqual(children, ['ghost', 'settings-sub-header-icon', 'H2'], `${label}: chevron, icon, title in order`);
     const back = header().querySelector('.panel-header-back');
     assert.ok(back.getAttribute('aria-label'), 'Back keeps its accessible name');
-    assert.equal(back.getAttribute('title'), back.getAttribute('aria-label'), 'Back keeps its tooltip');
+    assert.equal(back.getAttribute('data-tooltip'), back.getAttribute('aria-label'), 'Back keeps its tooltip');
     await act(async () => back.click());
     await settle();
     assert.equal(rows().length, views.length, `${label}: Back returns to the list`);

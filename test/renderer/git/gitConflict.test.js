@@ -142,20 +142,20 @@ test('merge dialog sends exact selected choices and locks binary choices while b
     assert.equal(view.state.doc.toString(), 'ours\ntheirs\ncombined');
     await act(async () => redo(view));
     assert.match(view.state.doc.toString(), /Override/);
-    await click(document.querySelector('[title="image.png"]'));
+    await click(document.querySelector('[data-tooltip="image.png"]'));
     await click(button('.conflict-whole button', 'topic'));
     await click(document.querySelector('.modal-footer .primary'));
     assert.equal(resolutions[0]['a.astro'].kind, 'text');
     assert.equal(resolutions[0]['a.astro'].text, 'ours\ntheirs\ncombined\n<!-- Override -->');
     assert.equal(resolutions[0]['image.png'], 'theirs');
-    await click(document.querySelector('[title="a.astro"]'));
+    await click(document.querySelector('[data-tooltip="a.astro"]'));
     const restored = EditorView.findFromDOM(document.querySelector('.merge-result-editor .cm-editor'));
     assert.match(restored.state.doc.toString(), /Override/);
     await show('Merging…');
     const beforeBusy = restored.state.doc.toString();
     await act(async () => restored.dispatch({ changes: { from: 0, insert: 'Blocked' } }));
     assert.equal(restored.state.doc.toString(), beforeBusy);
-    await click(document.querySelector('[title="image.png"]'));
+    await click(document.querySelector('[data-tooltip="image.png"]'));
     assert.ok([...document.querySelectorAll('.conflict-whole button')].every((entry) => entry.disabled));
     await act(async () => {
       const dialog = document.querySelector('dialog.popup-dialog');

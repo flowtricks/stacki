@@ -104,7 +104,7 @@ function Chip(props: {
       type="button"
       className="stacki-branch-chip"
       data-state={props.state}
-      title={title}
+      data-tooltip={title}
       aria-label={title}
       disabled={props.onOpen === undefined}
       onClick={props.onOpen}

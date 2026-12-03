@@ -90,7 +90,7 @@ function DestinationHeader(props: Props) {
         type="button"
         className="publish-destination-remove"
         aria-label={translate('publish.destination.removeNamed', { label: destination.label })}
-        title={translate('publish.destination.remove')}
+        data-tooltip={translate('publish.destination.remove')}
         onClick={() => void remove()}
       >
         <TrashIcon size={13} />

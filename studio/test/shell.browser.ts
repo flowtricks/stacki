@@ -64,7 +64,7 @@ async function railAndPages(page: Page) {
 }
 async function switcherAndState(page: Page) {
   await page.getByRole('button', { name: 'Pages', exact: true }).click();
-  await page.getByTitle('Phone (375px) — 3', { exact: true }).click();
+  await page.locator('[data-tooltip="Phone (375px) — 3"]').click();
   await page.getByRole('button', { name: 'Style', exact: true }).click();
   await page.getByLabel('Current page', { exact: true }).click();
   await page.getByLabel('Search pages', { exact: true }).fill('404');
@@ -78,7 +78,7 @@ async function switcherAndState(page: Page) {
   await page.getByLabel('Canvas width', { exact: true }).press('Enter');
   await switchPage(page, 'src/pages/index.astro');
   await page.waitForFunction(() => document.querySelector('iframe')?.clientWidth === 1200);
-  await page.getByTitle('Desktop — 1', { exact: true }).click();
+  await page.locator('[data-tooltip="Desktop — 1"]').click();
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   const panel = await page.locator('.studio-left').boundingBox();
   assert.ok(panel && panel.width >= 360, 'Code panel uses Stacki’s wider shell');
@@ -108,7 +108,7 @@ async function assetsAndPicker(page: Page) {
   await page.getByRole('heading', { name: 'Navigator', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Choose Image…', exact: true }).click();
   await page.getByLabel('Search assets').fill('.');
-  const titles = await page.locator('.asset-tile').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('title')));
+  const titles = await page.locator('.asset-tile').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('data-tooltip')));
   assert.ok(titles.length > 0);
   assert.ok(
     titles.every((title) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(title ?? '')),

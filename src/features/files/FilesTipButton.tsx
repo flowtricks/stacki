@@ -19,7 +19,7 @@ export function FilesTipButton(props: { readonly label: string; readonly disable
         className="ghost"
         aria-label={props.label}
         disabled={props.disabled}
-        title=""
+        data-tooltip=""
         onMouseEnter={(event) => placement.show(event.currentTarget)}
         onMouseLeave={placement.hide}
         onFocus={(event) => placement.show(event.currentTarget)}

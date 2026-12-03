@@ -153,7 +153,7 @@ test('a message of pins: words and names, a status per pin, no instructions, no 
   // The crop opens large. This chat kept no full copy, so it opens the small one and says so.
   const picture = message.querySelector('button.ai-pins-message-picture');
   assert.equal(picture.getAttribute('aria-label'), 'Enlarge Heading 1');
-  assert.equal(picture.getAttribute('title'), 'Only a small copy of this image was saved');
+  assert.equal(picture.getAttribute('data-tooltip'), 'Only a small copy of this image was saved');
   assert.equal(message.querySelectorAll('.ai-pins-message-picture').length, 1, 'a comment with no picture is as it was');
   await act(async () => picture.click());
   assert.equal(document.querySelector('.ai-lightbox-image')?.getAttribute('src'), THUMB);
@@ -232,7 +232,7 @@ test('a pin that needs the person shows its question with choices and Reply; a p
   );
   const tag = asking.querySelector('.ai-pins-message-model');
   assert.equal(tag.textContent, 'Chat model', 'its subagent ran without the chosen model: the card says what it ran on');
-  assert.match(tag.getAttribute('title'), /You chose Haiku/);
+  assert.match(tag.getAttribute('data-tooltip'), /You chose Haiku/);
   assert.match(waiting.querySelector('.ai-pin-progress').textContent, /Not started/);
   assert.equal(waiting.querySelector('.ai-pin-ask') ?? undefined, undefined, 'nothing to answer, so nothing asks');
   // A press, then the state it leads to: the chat opens and the message is sent through promises of their own.
@@ -267,7 +267,7 @@ test('a pin that needs the person shows its question with choices and Reply; a p
   });
   const named = container.querySelector('.ai-pins-message-model');
   assert.equal(named.textContent, 'Haiku', 'it ran on the chosen model: the card names it quietly');
-  assert.equal(named.getAttribute('title') ?? '', '');
+  assert.equal(named.getAttribute('data-tooltip') ?? '', '');
   await act(async () => second.unmount());
   container.remove();
 });

@@ -49,7 +49,7 @@ export function DiffView({
     <div className={`ai-diffview ai-diffview-${size}`}>
       {header === 'path' && (
         <div className="ai-diffview-head">
-          <span className="ai-diff-path" title={diff.path}>
+          <span className="ai-diff-path" data-tooltip={diff.path}>
             {name}
           </span>
           {diff.oldText === undefined && <span className="ai-diffview-kind">{translate('ai.diff.newFile')}</span>}

@@ -17,10 +17,10 @@ export function PagePresence({ peers, page }: { readonly peers: readonly Peer[];
       className="page-presence"
       role="group"
       aria-label={translate('pages.studio.presence', { names })}
-      title={translate('pages.studio.presence', { names })}
+      data-tooltip={translate('pages.studio.presence', { names })}
     >
       {people.slice(0, 3).map((peer) => (
-        <span className="page-presence-avatar" key={peer.githubId ?? peer.id} title={peer.name}>
+        <span className="page-presence-avatar" key={peer.githubId ?? peer.id} data-tooltip={peer.name} aria-label={peer.name}>
           <Avatar id={peer.githubId} name={peer.name} />
         </span>
       ))}

@@ -47,7 +47,8 @@ export function RemoteColumnPicker(props: {
         ref={button}
         type="button"
         className="ghost remote-cms-pin"
-        title={translate('cmsRemote.columns.choose')}
+        data-tooltip={translate('cmsRemote.columns.choose')}
+        aria-label={translate('cmsRemote.columns.choose')}
         aria-expanded={open}
         onClick={(event) => {
           event.stopPropagation();

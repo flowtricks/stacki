@@ -133,7 +133,7 @@ export function ConditionalBadge({ label, tone }: { readonly label?: string; rea
   return (
     <span
       className={`conditional-badge${tone === 'computed' ? ' conditional-badge-computed' : ''}`}
-      title={label === undefined ? translate('props.conditional.value') : label}
+      data-tooltip={label === undefined ? translate('props.conditional.value') : label}
     >
       <BranchIcon size={11} />
       {label ?? translate('props.conditional.chip')}
@@ -151,7 +151,7 @@ export function ComputedField(props: { readonly code: string; readonly onEditCod
   const translate = useTranslate();
   return (
     <div className="conditional-field conditional-computed-field">
-      <span className="conditional-chip conditional-chip-computed" title={translate('props.conditional.computedTitle')}>
+      <span className="conditional-chip conditional-chip-computed" data-tooltip={translate('props.conditional.computedTitle')}>
         <BranchIcon size={11} />
         {translate('props.conditional.computed')}
       </span>
@@ -184,7 +184,13 @@ export function ConditionalField(props: ConditionalFieldProps) {
         <BranchIcon size={11} />
         {translate('props.conditional.chip')}
       </button>
-      <button type="button" className="conditional-summary" title={translate('props.conditional.edit')} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="conditional-summary"
+        data-tooltip={translate('props.conditional.edit')}
+        aria-label={translate('props.conditional.edit')}
+        onClick={() => setOpen(true)}
+      >
         <ConditionalSummary model={presentedModel(props.model)} catalog={catalog} language={props.language} />
       </button>
       {open && (
@@ -233,7 +239,7 @@ export function ResultWords({ result, language }: { readonly result: Conditional
   if (result.kind === 'fallback') {
     // The first value that is set: each value as it reads, the operator between them muted.
     return (
-      <span className="conditional-fallback" title={resultWords(result)}>
+      <span className="conditional-fallback" data-tooltip={resultWords(result)}>
         {result.operands.map((operand, index) => (
           <span key={index} className="conditional-fallback-operand">
             {index > 0 && <span className="conditional-fallback-operator">{result.operator}</span>}
@@ -290,7 +296,7 @@ function TemplateWords({ parts, language }: { readonly parts: readonly TemplateP
   const runs =
     language === 'css' ? highlightedRuns(parts) : parts.map((part) => (part.kind === 'text' ? { kind: 'text' as const, line: [{ text: part.text }] } : part));
   return (
-    <code className={`code-inline conditional-text${language === 'css' ? ' conditional-css' : ''}`} title={resultWords({ kind: 'template', parts })}>
+    <code className={`code-inline conditional-text${language === 'css' ? ' conditional-css' : ''}`} data-tooltip={resultWords({ kind: 'template', parts })}>
       {runs.map((run, index) =>
         run.kind === 'text' ? (
           <CodeTokens key={index} line={run.line} />
@@ -482,7 +488,7 @@ export function ConditionalEditor(props: ConditionalEditorProps) {
             type="button"
             className="loop-settings-remove"
             aria-label={translate('props.conditional.remove')}
-            title={translate('props.conditional.remove')}
+            data-tooltip={translate('props.conditional.remove')}
             onClick={unlink}
           >
             <UnlinkIcon size={12} />
@@ -874,7 +880,7 @@ export function LockedConditionLine(props: { readonly code: string; readonly onR
       subject={
         <span
           className={`conditional-code-condition${open === undefined ? '' : ' is-editable'}`}
-          title={props.code}
+          data-tooltip={props.code}
           {...(open === undefined
             ? {}
             : {
@@ -936,7 +942,7 @@ export function GroupHeading(props: {
           <span className="conditional-phrase">{translate('props.conditional.groupPhrase')}</span>
         </>
       )}
-      <button type="button" className="loop-settings-remove" aria-label={removeLabel} title={removeLabel} onClick={props.onRemove}>
+      <button type="button" className="loop-settings-remove" aria-label={removeLabel} data-tooltip={removeLabel} onClick={props.onRemove}>
         <TrashIcon size={12} />
       </button>
     </div>
@@ -964,7 +970,7 @@ export function ConditionLine(props: {
           type="button"
           className="loop-settings-remove"
           aria-label={translate('props.conditional.removeCondition')}
-          title={translate('props.conditional.removeCondition')}
+          data-tooltip={translate('props.conditional.removeCondition')}
           onClick={props.onRemove}
         >
           <CloseIcon size={12} />

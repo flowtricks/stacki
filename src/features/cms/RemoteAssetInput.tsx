@@ -94,7 +94,7 @@ export function ImageTile(props: {
       <button
         type="button"
         className="remote-cms-tile is-empty"
-        title={translate('cmsRemote.asset.uploadAnImage')}
+        data-tooltip={translate('cmsRemote.asset.uploadAnImage')}
         disabled={props.busy}
         onClick={props.onChoose}
       >
@@ -116,7 +116,7 @@ export function ImageTile(props: {
   return (
     <div
       className={`remote-cms-tile ${loaded ? '' : 'is-loading'} ${props.vector ? 'is-vector' : ''}`}
-      title={props.asset?.filename}
+      data-tooltip={props.asset?.filename}
       style={props.shape === 'natural' ? style : undefined}
     >
       {props.asset && (
@@ -134,10 +134,16 @@ export function ImageTile(props: {
         />
       )}
       <div className="remote-cms-tile-actions">
-        <button type="button" title={translate('cmsRemote.asset.replace')} disabled={props.busy} onClick={props.onChoose}>
+        <button
+          type="button"
+          data-tooltip={translate('cmsRemote.asset.replace')}
+          aria-label={translate('cmsRemote.asset.replace')}
+          disabled={props.busy}
+          onClick={props.onChoose}
+        >
           <UploadIcon size={12} />
         </button>
-        <button type="button" className="is-remove" title={translate('ui.remove')} onClick={props.onRemove}>
+        <button type="button" className="is-remove" data-tooltip={translate('ui.remove')} aria-label={translate('ui.remove')} onClick={props.onRemove}>
           <TrashIcon size={12} />
         </button>
       </div>
@@ -164,7 +170,7 @@ function FileRow(props: {
           <UploadIcon size={12} /> {props.busy ? translate('cmsRemote.asset.uploading') : action}
         </button>
         {!empty && (
-          <button type="button" className="ghost" title={translate('ui.remove')} onClick={props.onRemove}>
+          <button type="button" className="ghost" data-tooltip={translate('ui.remove')} aria-label={translate('ui.remove')} onClick={props.onRemove}>
             <TrashIcon size={12} />
           </button>
         )}

@@ -86,7 +86,7 @@ function PageRow({ page, props }: { readonly page: PageTreePage; readonly props:
       className={`list-item ${collection ? 'collection' : ''} ${selection === undefined && props.currentPage?.path === page.path ? 'active' : ''} ${selectionClasses(selection, page.name)}`}
       style={{ paddingInlineStart: 8 + props.depth * 14 }}
       data-order-key={page.name}
-      title={refusal === undefined ? page.route : translate('pages.settings.delete.homeRefused')}
+      data-tooltip={refusal === undefined ? page.route : translate('pages.settings.delete.homeRefused')}
       draggable={!editing && props.reorder.enabled && selection === undefined}
       onDragStart={(event) => {
         startPageDrag(event, page);
@@ -220,7 +220,7 @@ function FolderGlyph({ collapsed, toggle }: { readonly collapsed: boolean; reado
     <span
       className="icon page-select-folder-toggle"
       role="button"
-      title={translate('pages.select.folderToggle')}
+      data-tooltip={translate('pages.select.folderToggle')}
       aria-label={translate('pages.select.folderToggle')}
       aria-expanded={!collapsed}
       onClick={(event) => {

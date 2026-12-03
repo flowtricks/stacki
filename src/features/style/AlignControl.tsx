@@ -501,7 +501,7 @@ function AlignDots({ justify, align, column, busy, onSet }: Pick<Props, 'justify
             className="embed-editor_align-dot"
             disabled={busy}
             aria-label={translate('style.alignControl.alignAt', { horizontal: axisLabel(cx, 'x', translate), vertical: axisLabel(ry, 'y', translate) })}
-            title={norm(justify) === 'space-between' ? translate('style.alignControl.alignHere') : translate('style.alignControl.spaceBetweenHint')}
+            data-tooltip={norm(justify) === 'space-between' ? translate('style.alignControl.alignHere') : translate('style.alignControl.spaceBetweenHint')}
             onClick={() => {
               for (const [prop, value] of alignDotWrites(state, cx, ry)) {
                 onSet(prop, value);

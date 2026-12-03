@@ -35,7 +35,7 @@ export function OverrideNote({ selector, onSelect }: { selector: string; onSelec
   return (
     <div className="embed-editor_override-note">
       <span>{translate('style.bordersKit.overriddenBySelector')}</span>
-      <button type="button" className="embed-editor_override-note-sel" title={translate('style.bordersKit.selectSelector')} onClick={onSelect}>
+      <button type="button" className="embed-editor_override-note-sel" data-tooltip={translate('style.bordersKit.selectSelector')} onClick={onSelect}>
         {selector}
       </button>
     </div>

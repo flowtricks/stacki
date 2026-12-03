@@ -43,7 +43,7 @@ try {
   const element = await page.locator('iframe[title="Site preview"]').elementHandle();
   assert.ok(element);
   await frame.getByRole('heading', { name: 'Inside the component' }).dblclick();
-  const back = page.getByTitle('Back to page', { exact: true });
+  const back = page.locator('[data-tooltip="Back to page"]');
   await back.waitFor();
   await page.locator('.save-state').filter({ hasText: 'Saved' }).waitFor();
   await frame.getByRole('heading', { name: 'Inside the component' }).click();

@@ -82,7 +82,7 @@ async function checkOverflow(page: Page) {
   await page.getByRole('button', { name: 'More preview actions', exact: true }).tap();
   const menu = page.getByRole('dialog', { name: 'More preview actions', exact: true });
   await menu.waitFor();
-  await menu.getByTitle('Tablet (768px) — 2', { exact: true }).tap();
+  await menu.locator('[data-tooltip="Tablet (768px) — 2"]').tap();
   await menu.waitFor({ state: 'detached' });
   assert.equal(
     await page

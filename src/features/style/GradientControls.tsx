@@ -213,7 +213,7 @@ export function AngleDial({ deg, busy, onChange }: { deg: number; busy: boolean;
       onPointerUp={onUp}
       onPointerCancel={onUp}
       aria-label={translate('style.gradientControls.gradientAngle')}
-      title={translate('style.gradientControls.dragAngle')}
+      data-tooltip={translate('style.gradientControls.dragAngle')}
     >
       <span className="embed-editor_grad-dial-dot" style={{ left: `${50 + 38 * Math.sin(rad)}%`, top: `${50 - 38 * Math.cos(rad)}%` }} />
     </button>
@@ -237,7 +237,7 @@ export function AngleControl({ angle, busy, onChange }: { angle: string; busy: b
         type="button"
         className="embed-editor_grad-rotate"
         disabled={busy}
-        title={translate('style.gradientControls.rotateCcwTitle')}
+        data-tooltip={translate('style.gradientControls.rotateCcwTitle')}
         aria-label={translate('style.gradientControls.rotateCcw')}
         onClick={() => set(deg - 45, { live: false })}
       >
@@ -247,7 +247,7 @@ export function AngleControl({ angle, busy, onChange }: { angle: string; busy: b
         type="button"
         className="embed-editor_grad-rotate"
         disabled={busy}
-        title={translate('style.gradientControls.rotateCwTitle')}
+        data-tooltip={translate('style.gradientControls.rotateCwTitle')}
         aria-label={translate('style.gradientControls.rotateCw')}
         onClick={() => set(deg + 45, { live: false })}
       >

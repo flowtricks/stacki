@@ -72,7 +72,7 @@ export function PropFieldPill({ state }: { readonly state: PropState }) {
   return (
     <span
       className={classes.join(' ')}
-      title={provenance?.tip ?? ownTitle}
+      data-tooltip={provenance?.tip ?? ownTitle}
       onClick={resets ? onLabelClick : undefined}
       onContextMenu={resets ? onLabelContextMenu : undefined}
     >
@@ -83,7 +83,7 @@ export function PropFieldPill({ state }: { readonly state: PropState }) {
           className={`prop-required${missingRequired ? ' missing' : ''}`}
           role="img"
           aria-label={missingRequired ? translate('props.field.requiredNotSet') : translate('props.sections.required')}
-          title={missingRequired ? translate('props.field.requiredNeeds') : translate('props.sections.required')}
+          data-tooltip={missingRequired ? translate('props.field.requiredNeeds') : translate('props.sections.required')}
         />
       )}
     </span>
@@ -134,13 +134,13 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
       {state.deprecated !== undefined && (
         <span
           className="prop-deprecated"
-          title={state.deprecated === '' ? translate('props.field.deprecated') : translate('props.field.deprecatedNote', { note: state.deprecated })}
+          data-tooltip={state.deprecated === '' ? translate('props.field.deprecated') : translate('props.field.deprecatedNote', { note: state.deprecated })}
         >
           {translate('props.field.deprecated')}
         </span>
       )}
       {reason && (
-        <span className="prop-inert" title={reason}>
+        <span className="prop-inert" data-tooltip={reason}>
           {translate('props.field.ignored')}
         </span>
       )}

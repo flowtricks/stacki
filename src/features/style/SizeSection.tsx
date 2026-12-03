@@ -166,7 +166,7 @@ function OverflowField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
       onClick={() => setExpanded((open) => !open)}
       aria-expanded={expanded}
       aria-label={expanded ? translate('style.sizeSection.hideAxes') : translate('style.sizeSection.showAxes')}
-      title={translate('style.sizeSection.perAxis')}
+      data-tooltip={translate('style.sizeSection.perAxis')}
     >
       <ChevronIcon />
     </button>

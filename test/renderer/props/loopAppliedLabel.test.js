@@ -160,7 +160,7 @@ async function resetSection(host, section) {
 test('an applied label is the shared reset label; an unapplied one is plain text', () => {
   installDom();
   const markup = (applied) => renderToStaticMarkup(React.createElement(modules.AppliedLabel, { title: 'Filters', reset: { applied, onReset: () => {} } }));
-  assert.match(markup(true), /^<span class="prop-label set" role="button" tabindex="0" title="[^"]+">Filters<\/span>$/);
+  assert.match(markup(true), /^<span class="prop-label set" role="button" tabindex="0" data-tooltip="[^"]+">Filters<\/span>$/);
   assert.equal(markup(false), '<span class="prop-label">Filters</span>');
 });
 
