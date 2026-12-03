@@ -145,6 +145,7 @@ export const messages = {
   'pages.select.stop': 'Готово',
   'pages.select.stopTitle': 'Выйти из режима выбора',
   'pages.select.undo': 'Удаление: {what}',
+  'pages.settings.address': 'Открывается по адресу {url}',
   'pages.settings.confirm.confirm': 'Подтвердить',
   'pages.settings.confirm.delete': 'Удалить страницу',
   'pages.settings.confirm.deleteErrorPage': 'Это страница ошибки сайта. Без неё на отсутствующем адресе показывается страница Astro по умолчанию.',
@@ -204,7 +205,8 @@ export const messages = {
   'pages.settings.folder.root': 'Страницы (корень)',
   'pages.settings.home.confirm': 'Сделать главной',
   'pages.settings.home.isHome': 'Эта страница — главная, она открывается по адресу /.',
-  'pages.settings.home.label': 'Сделать главной',
+  'pages.settings.home.help':
+    'Меняет адреса местами: эта страница переходит на /, а текущая главная — на адрес этой страницы. Ссылки на обе обновляются, а одно действие «Отменить» возвращает всё как было.',
   'pages.settings.home.make': 'Сделать эту страницу главной',
   'pages.settings.home.refusal.alreadyHome': 'Эта страница уже главная.',
   'pages.settings.home.refusal.collision': 'По адресу этой страницы уже отвечает другая страница. Сначала устраните это.',

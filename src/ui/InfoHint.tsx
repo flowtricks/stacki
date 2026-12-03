@@ -11,18 +11,23 @@ import { createPortal } from 'react-dom';
 import { assert } from '../../shared/core/assert';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { centralIcon } from './central/CentralIcon';
-import { info as centralInfo } from './central/centralGeometry';
+import { help as centralHelp, info as centralInfo } from './central/centralGeometry';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import './infoHint.css';
 
 const InfoIcon = centralIcon(centralInfo, 12);
+// The '?' mark: for a setting whose effect needs explaining ("what does this do?"), where the (i) adds detail.
+const HelpIcon = centralIcon(centralHelp, 12);
 
 export default function InfoHint({
   text,
   label,
+  mark = 'info',
 }: {
   readonly text: string;
+  /** Which mark: (i) for more detail, '?' for a setting whose effect is not obvious from its label. */
+  readonly mark?: 'info' | 'help';
   /** The button's own name, when it says what it explains ("More about Tools"); "More information" by default. */ readonly label?: string | undefined;
 }) {
   assert(text.length > 0, 'InfoHint: the explanation is not empty');
@@ -54,7 +59,7 @@ export default function InfoHint({
           }
         }}
       >
-        <InfoIcon />
+        {mark === 'help' ? <HelpIcon /> : <InfoIcon />}
       </button>
       <span id={descriptionId} className="info-hint-text">
         {text}

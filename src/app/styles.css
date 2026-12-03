@@ -2536,8 +2536,8 @@ html[data-platform='win32'] .titlebar {
   gap: 10px;
   align-items: center;
   padding: 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 6px;
+  background: var(--bg-input);
 }
 .af-thumb {
   width: 56px;

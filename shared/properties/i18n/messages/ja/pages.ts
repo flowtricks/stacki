@@ -111,6 +111,7 @@ export const messages = {
   'pages.select.stop': '完了',
   'pages.select.stopTitle': '選択モードを終了',
   'pages.select.undo': '{what}の削除',
+  'pages.settings.address': '{url}で開きます',
   'pages.settings.confirm.confirm': '確定',
   'pages.settings.confirm.delete': 'ページを削除',
   'pages.settings.confirm.deleteErrorPage':
@@ -151,7 +152,8 @@ export const messages = {
   'pages.settings.folder.root': 'ページ（ルート）',
   'pages.settings.home.confirm': 'ホームページにする',
   'pages.settings.home.isHome': 'このページはホームページで、/で配信されます。',
-  'pages.settings.home.label': 'ホームに変換',
+  'pages.settings.home.help':
+    'アドレスを入れ替えます。このページは/に移動し、現在のホームページはこのページのアドレスに移動します。両方へのリンクは更新され、1回の「元に戻す」ですべて元どおりになります。',
   'pages.settings.home.make': 'このページをホームページにする',
   'pages.settings.home.refusal.alreadyHome': 'このページはすでにホームページです。',
   'pages.settings.home.refusal.collision': 'このページのアドレスには別のページがすでに応答しています。先にそれを解決してください。',

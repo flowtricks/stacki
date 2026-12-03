@@ -28,7 +28,16 @@ export default function AutoTextarea({ value, minRows: rowsMin = 1, heightPxMax 
     }
     const ro = new ResizeObserver(() => fitTextarea(element, heightPxMax));
     ro.observe(element);
-    return () => ro.disconnect();
+    // A web font that finishes loading after the first fit re-wraps the text at the same width, which the observer
+    // never sees: the field kept its old height and cut the last line in half (the Page settings description).
+    const refit = () => fitTextarea(element, heightPxMax);
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    fonts?.addEventListener('loadingdone', refit);
+    void fonts?.ready.then(refit);
+    return () => {
+      ro.disconnect();
+      fonts?.removeEventListener('loadingdone', refit);
+    };
   }, [heightPxMax]);
 
   return <textarea ref={ref} rows={rowsMin} value={value} style={{ overflowX: 'hidden', resize: 'none', scrollbarGutter: 'stable', ...style }} {...props} />;
