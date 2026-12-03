@@ -13,6 +13,7 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { info as centralInfo } from '../../ui/central/centralGeometry';
 import { ArrowRightIcon, ClockIcon, WarningTriangleIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
+import { markAutofocus } from './redirectsText';
 import TipAnchor from '../../ui/TipAnchor';
 import { IMPORT_NOTE_KEYS, IMPORT_SKIP_KEYS } from './redirectsText';
 
@@ -61,8 +62,9 @@ export function ImportDialog({
                 placeholder={PLACEHOLDER}
                 spellCheck={false}
                 aria-label={translate('redirects.import.paste')}
-                // The window is opened to paste into this field.
-                autoFocus
+                // A modal window gives its first focus to the element marked `autofocus` (showModal), else to its first
+                // focusable one, which here is a "?" whose tip would open at once; React's autoFocus sets no attribute.
+                ref={markAutofocus}
                 onChange={(event) => setText(event.target.value)}
               />
             </div>

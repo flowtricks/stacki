@@ -110,3 +110,11 @@ export function targetText(translate: Translator, target: RedirectsTarget): { re
     }
   }
 }
+
+/** Marks the field a modal window should focus first, as `showModal` reads it: the DOM's own `autofocus` attribute. */
+export function markAutofocus(element: unknown): void {
+  // React hands a ref callback the element, then nothing once it is gone.
+  if (element instanceof HTMLElement) {
+    element.setAttribute('autofocus', '');
+  }
+}

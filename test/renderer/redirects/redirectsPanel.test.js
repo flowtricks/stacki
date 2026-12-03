@@ -244,6 +244,8 @@ app.whenReady().then(async () => { try {
   // The add window: a missing leading slash is one press to fix; the address it then names hides a page.
   await js('document.querySelector("[data-panel=list-322] .redirects-add-icon").click()');
   await until('document.querySelector(".redirects-dialog [data-control=dialog-from]")');
+  // The window opens on its first field, never on a "?" whose tip would pop up at once.
+  const focusFirst = await until('document.activeElement && document.activeElement.dataset.control === "dialog-from" && !document.querySelector(".settings-info-tip, .prop-tip") && true');
   await type('.redirects-dialog input[data-control=dialog-from]', 'pricing');
   const slashIssue = await until('document.querySelector(".redirects-dialog [data-help-for=dialog-from] [data-control=dialog-issue]") && true');
   await motionSettled();
@@ -281,7 +283,7 @@ app.whenReady().then(async () => { try {
   const loop = await until('document.querySelector(".redirects-dialog [data-trace=loop]") && true');
   await shot('test-dialog-loop', '.redirects-dialog');
   const testAudit = await js('(' + ${JSON.stringify(AUDIT)} + ')([".redirects-dialog"])');
-  console.log('RESULT ' + JSON.stringify({ measured, audit, hovered, problemTip, searched, none, slashIssue, fixedFrom, dialogAudit, dialogHelp, menu, imported, importButton, importAudit, traced, loop, testAudit }));
+  console.log('RESULT ' + JSON.stringify({ measured, focusFirst, audit, hovered, problemTip, searched, none, slashIssue, fixedFrom, dialogAudit, dialogHelp, menu, imported, importButton, importAudit, traced, loop, testAudit }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -407,6 +409,7 @@ function auditChecks(where, audit) {
       );
       check('search narrows the list', JSON.stringify(seen.searched) === JSON.stringify(['/loop-a', '/loop-b']), JSON.stringify(seen.searched));
       check('search with nothing found is one quiet line', seen.none === 'No redirects match', String(seen.none));
+      check('the add window opens on its first field, with no tip popping up', seen.focusFirst === true);
       check('a missing leading slash is flagged as typed', seen.slashIssue === true);
       check('one press adds it, and the page it would hide is flagged', seen.fixedFrom === '/pricing', String(seen.fixedFrom));
       check(

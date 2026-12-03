@@ -14,6 +14,7 @@ import { reportErrorToast } from '../../ui/errorNotices';
 import HelpTip from '../../ui/HelpTip';
 import { FileIcon, WarningTriangleIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
+import { markAutofocus } from './redirectsText';
 import SegmentedControl from '../../ui/SegmentedControl';
 import TipAnchor from '../../ui/TipAnchor';
 import { REDIRECT_FIX_KEYS, REDIRECT_PROBLEM_KEYS } from './redirectsText';
@@ -155,8 +156,9 @@ export function RedirectDialog({
                 spellCheck={false}
                 aria-label={translate('redirects.dialog.from')}
                 aria-invalid={invalid === 'from'}
-                // The first field of a window opened to fill it in.
-                autoFocus={start.from.length === 0}
+                // A modal window gives its first focus to the element marked `autofocus` (showModal), else to its first
+                // focusable one, which here is a "?" whose tip would open at once; React's autoFocus sets no attribute.
+                ref={markAutofocus}
                 onChange={(event) => set('from', event.target.value)}
               />
             </div>

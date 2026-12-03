@@ -11,6 +11,7 @@ import { CodeInline } from '../../ui/CodeBlock';
 import HelpTip from '../../ui/HelpTip';
 import { ArrowRightIcon, ExternalIcon, FileIcon, RepeatIcon, WarningTriangleIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
+import { markAutofocus } from './redirectsText';
 
 function endText(translate: Translator, end: TraceEnd): string {
   switch (end.kind) {
@@ -78,8 +79,9 @@ export function TestDialog({ state, start, onClose }: { readonly state: Redirect
                 placeholder="/old-page"
                 spellCheck={false}
                 aria-label={translate('redirects.test.address')}
-                // The window is opened to type an address into this field.
-                autoFocus
+                // A modal window gives its first focus to the element marked `autofocus` (showModal), else to its first
+                // focusable one, which here is a "?" whose tip would open at once; React's autoFocus sets no attribute.
+                ref={markAutofocus}
                 onFocus={(event) => event.currentTarget.select()}
                 onChange={(event) => setAddress(event.target.value)}
               />
