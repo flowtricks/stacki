@@ -37,6 +37,7 @@ export const messages = {
   'componentCanvas.panel.background': 'Arrière-plan',
   'componentCanvas.panel.backgroundVariable': 'Connecter à une variable',
   'componentCanvas.panel.fixed': 'Fixe',
+  'componentCanvas.panel.frame': 'Cadre',
   'componentCanvas.panel.frames': {
     one: '{count} cadre',
     other: '{count} cadres',
@@ -44,8 +45,9 @@ export const messages = {
   'componentCanvas.panel.height': 'Hauteur',
   'componentCanvas.panel.hug': 'Au contenu',
   'componentCanvas.panel.layout': 'Disposition',
-  'componentCanvas.panel.layout.column': 'Empilés',
-  'componentCanvas.panel.layout.row': 'Côte à côte',
+  'componentCanvas.panel.layout.column': 'Colonne',
+  'componentCanvas.panel.layout.reset': 'La disposition est choisie ici. Cliquez pour revenir à celle par défaut.',
+  'componentCanvas.panel.layout.row': 'Ligne',
   'componentCanvas.panel.layout.wrap': 'Retour à la ligne',
   'componentCanvas.panel.mixed': 'Mixte',
   'componentCanvas.panel.overriddenHere': 'Ce composant a sa propre valeur, ce changement ne s’affiche donc pas ici.',
@@ -57,7 +59,6 @@ export const messages = {
   'componentCanvas.panel.scope.frame': 'Ce cadre',
   'componentCanvas.panel.scope.label': 'Appliquer à',
   'componentCanvas.panel.scope.project': 'Tous les composants',
-  'componentCanvas.panel.size': 'Taille',
   'componentCanvas.panel.transparent': 'Transparent', // same
   'componentCanvas.panel.width': 'Largeur',
   'componentCanvas.popup.expand': 'Développer les réglages du cadre',

@@ -272,7 +272,7 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   const base = { ...opened, settings, frame: link, scopes: { props: link, frame: '' } };
   canvas.noteComponentCanvas(base);
   await draw(base);
-  const width = () => host.querySelector('section[aria-label="Size"]').querySelectorAll('.props-field')[0];
+  const width = () => host.querySelector('section[aria-label="Frame"]').querySelectorAll('.props-field')[0];
   const pressed = () => width().querySelector('[role="radio"][aria-checked="true"]')?.textContent;
   assert.equal(pressed(), 'Hug', 'nothing set at All frames: Hug');
   const fixed = [...width().querySelectorAll('[role="radio"]')].find((button) => button.textContent === 'Fixed');
@@ -325,7 +325,7 @@ test('Layout shows direction icons, named and tipped by their words', async (con
   const segments = [...group.querySelectorAll('[role="radio"]')];
   assert.deepEqual(
     segments.map((segment) => segment.getAttribute('aria-label')),
-    ['Side by side', 'Stacked', 'Wrap'],
+    ['Row', 'Column', 'Wrap'],
   );
   for (const segment of segments) {
     assert.equal(segment.textContent, '', 'no visible words');
@@ -345,7 +345,7 @@ test('Layout shows direction icons, named and tipped by their words', async (con
       await act(async () => {});
       return document.querySelector('[role="tooltip"]')?.textContent ?? '';
     },
-    until: (tip) => tip === 'Stacked',
+    until: (tip) => tip === 'Column',
   });
   await act(async () => segments[2].dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(arrangements, ['wrap']);
@@ -459,7 +459,7 @@ test('Layout arranges every group the chosen set holds, and is not offered where
   assert.equal(dropdowns(), 1);
   const section = host.querySelector('section[aria-label="Layout"]');
   assert.equal(section.querySelector('[role="radio"][aria-checked="true"]') ?? undefined, undefined, 'groups arranged differently show no choice');
-  assert.match(section.querySelector('.prop-label').className, /embed-editor_prop-orange/);
+  assert.ok(section.querySelector('.component-canvas-changed.is-mixed'), 'the plain Layout heading carries the orange mixed mark');
   await act(async () => section.querySelectorAll('[role="radio"]')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(calls, [[['variant=main', 'variant=play'], 'row']]);
 });
@@ -608,8 +608,8 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
   const empty = { version: 1, components: {} };
   await draw(empty);
   assert.equal(checked(), undefined, 'not Stacked: the groups’ frames sit side by side');
-  assert.match(section().querySelector('.prop-label').className, /embed-editor_prop-orange/);
-  const stackedRadio = section().querySelector('[role="radio"][aria-label="Stacked"]');
+  assert.ok(section().querySelector('.component-canvas-changed.is-mixed'), 'the plain Layout heading carries the orange mixed mark');
+  const stackedRadio = section().querySelector('[role="radio"][aria-label="Column"]');
   await act(async () => stackedRadio.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(calls, [[every, 'column']], 'Stacked reaches every level, so every frame goes down the page');
   // Written as the app writes it: every level is then Stacked, and the control says so.
@@ -618,9 +618,9 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
   const saved = canvas.parseComponentCanvasSource(canvas.serializeComponentCanvas(stacked));
   assert.equal(saved.ok, true, 'and it survives being saved and read again');
   await draw(saved.value);
-  assert.equal(checked(), 'Stacked');
+  assert.equal(checked(), 'Column');
   for (const [name, value] of [
-    ['Side by side', 'row'],
+    ['Row', 'row'],
     ['Wrap', 'wrap'],
   ]) {
     await draw(canvas.arrangementChange(atRoot(saved.value), every, value)(saved.value));
