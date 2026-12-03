@@ -4,14 +4,13 @@
 //
 // The full gate is skipped only when it would repeat a verdict already reached
 // for the same inputs (decidePushGate): every pushed commit's tree passed the
-// full gate here (gateMarker.ts), or a tag names a commit origin/main already
-// holds and check.yml passed on every platform. The static checks still run.
+// full gate here (gateMarker.ts). Since 1.4.25 check.yml is the release gate
+// (static checks and the Windows risk set), not the full suite, so a green
+// Check no longer proves a tag. The static checks still run.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import tty from 'node:tty';
-import { flowtricksEnvironment, systemCommandRunner } from '../release/releaseCommands.mts';
-import { exactCheckProblem, readExactCheckRun } from '../release/releaseStatus.mts';
 import { POLICY_LIMITS } from './limits.mts';
 
 const PUSH_TIMEOUT_MS = 30 * 60 * 1_000;
@@ -70,11 +69,9 @@ export function readPushedRefs(descriptor: number): string | undefined {
 export interface PushEvidence {
   // The commit's tree passed the full gate on this machine with this gate (gateMarker.ts).
   readonly marker: (commit: string) => string | undefined;
-  // A tag's commit is already on origin/main and check.yml is green on exactly that commit.
-  readonly taggedOnGreenMain: (commit: string) => string | undefined;
 }
 
-export const NO_PUSH_EVIDENCE: PushEvidence = { marker: () => undefined, taggedOnGreenMain: () => undefined };
+export const NO_PUSH_EVIDENCE: PushEvidence = { marker: () => undefined };
 
 export interface PushedRef {
   readonly localObject: string;
@@ -99,8 +96,7 @@ export type PushGateDecision = { readonly kind: 'full'; readonly reason: string 
 
 /**
  * The full gate is skipped only when every pushed object is already proven: its tree has a valid
- * marker, or it is a tag on a commit that origin/main already holds and check.yml passed. One
- * unproven object, or nothing to judge (a hand-run hook), runs the full gate as before.
+ * marker. One unproven object, or nothing to judge (a hand-run hook), runs the full gate as before.
  */
 export function decidePushGate(pushedRefs: string, evidence: PushEvidence): PushGateDecision {
   const refs = parsePushedRefs(pushedRefs);
@@ -114,21 +110,13 @@ export function decidePushGate(pushedRefs: string, evidence: PushEvidence): Push
       reasons.push(`${ref.remoteRef}: ${marker}`);
       continue;
     }
-    if (ref.remoteRef.startsWith('refs/tags/')) {
-      const proven = evidence.taggedOnGreenMain(ref.localObject);
-      if (proven !== undefined) {
-        reasons.push(`${ref.remoteRef}: ${proven}`);
-        continue;
-      }
-    }
     return { kind: 'full', reason: `${ref.remoteRef} (${ref.localObject.slice(0, 12)}) has no passed gate for its tree` };
   }
   return { kind: 'skip', reasons };
 }
 
-/** The evidence a real push reads: the marker through the compiled gate, the tag through git and gh. */
+/** The evidence a real push reads: the marker through the compiled gate. */
 export function systemPushEvidence(root: string, environment: NodeJS.ProcessEnv): PushEvidence {
-  const readOnly = systemCommandRunner(process.env);
   return {
     marker: (commit) => {
       const result = spawnSync(process.execPath, [path.join(root, 'dist/scripts/gate/gateMarker.js'), 'check', commit], {
@@ -140,25 +128,6 @@ export function systemPushEvidence(root: string, environment: NodeJS.ProcessEnv)
         windowsHide: true,
       });
       return result.status === 0 ? result.stdout.trim() : undefined;
-    },
-    taggedOnGreenMain: (object) => {
-      const commit = readOnly({ command: 'git', argumentsList: ['rev-parse', '--verify', `${object}^{commit}`] });
-      const main = readOnly({ command: 'git', argumentsList: ['ls-remote', 'origin', 'refs/heads/main'] });
-      if (!commit.ok || !main.ok) {
-        return undefined;
-      }
-      const commitSha = commit.value.trim();
-      const mainSha = main.value.split('\t')[0]?.trim() ?? '';
-      const onMain = readOnly({ command: 'git', argumentsList: ['merge-base', '--is-ancestor', commitSha, mainSha] });
-      if (!onMain.ok) {
-        return undefined;
-      }
-      const runner = systemCommandRunner(flowtricksEnvironment(process.env, readOnly));
-      const evidence = readExactCheckRun(commitSha, runner);
-      if (!evidence.ok || exactCheckProblem(evidence.value) !== undefined || evidence.value === undefined) {
-        return undefined;
-      }
-      return `the tagged commit is on origin/main and check.yml passed it: ${evidence.value.run.url}`;
     },
   };
 }

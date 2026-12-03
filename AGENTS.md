@@ -95,9 +95,12 @@ the rules that remain for review.
   All Desktop compiler targets and test source paths also run at agent finish,
   because config changes and deleted files can break unchanged callers.
 - Git hooks check staged files, commit messages, and pushes. Never skip them
-  (`--no-verify`); the agent hooks refuse it, and CI runs the same checks.
-- Pushes run the full clean-build and regression gate locally so passing
-  TypeScript alone cannot send a known test failure to GitHub.
+  (`--no-verify`); the agent hooks refuse it, and CI runs the same static checks.
+- Pushes run the full clean-build and regression gate locally; it is the only
+  place the full suite blocks anything. CI runs the static checks and the
+  Windows risk set on every push, and the full suite nightly (`suite.yml`).
+  `npm run release:ship` refuses to bump or tag code whose tree has no local
+  gate marker (`npm run release:preflight` makes one).
 - The files that define the gates (this file, lint and compiler configs,
   `scripts/{eslintPlugin,policy,agent}/`, hook configs, `shared/core/limits.ts`)
   change only with a human's approval.
