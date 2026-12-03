@@ -707,6 +707,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCP सर्वर प्रोजेक्ट की .mcp.json में रहते हैं, जिसे आपके कंप्यूटर के एजेंट पढ़ते हैं। होस्टेड Studio अभी उन्हें दिखा या संपादित नहीं कर सकता।',
   'settings.hosted.mcp.line': 'होस्टेड Studio में अभी उपलब्ध नहीं। Stacki Desktop का उपयोग करें।',
+  'settings.hosted.packages.info':
+    'पैकेज उस कंप्यूटर पर इंस्टॉल होते हैं जो आपकी साइट बनाता है। उन्हें Stacki Desktop में जोड़ें, अपडेट करें या हटाएँ, प्रकाशित करें, फिर Studio को दोबारा डिप्लॉय करें।',
+  'settings.hosted.packages.line': 'होस्ट किए गए Studio में उपलब्ध नहीं। Stacki Desktop इस्तेमाल करें।',
   'settings.hosted.secrets.info': 'सीक्रेट प्रोजेक्ट की .env फ़ाइल में रहते हैं, जो कभी कमिट नहीं होती, इसलिए होस्टेड Studio उन्हें पढ़ या बदल नहीं सकता।',
   'settings.hosted.secrets.line': 'होस्टेड Studio में उपलब्ध नहीं। Stacki Desktop का उपयोग करें।',
   'settings.folders.loading': 'फ़ोल्डर लोड हो रहे हैं…',

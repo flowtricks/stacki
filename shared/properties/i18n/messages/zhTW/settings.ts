@@ -688,6 +688,8 @@ export const messages = {
   'settings.mcp.value.show': '顯示 {name}',
   'settings.hosted.mcp.info': 'MCP 伺服器位於專案的 .mcp.json 中，由你電腦上的代理讀取。託管版 Studio 目前尚無法顯示或編輯它們。',
   'settings.hosted.mcp.line': '託管版 Studio 尚不支援。請使用 Stacki Desktop。',
+  'settings.hosted.packages.info': '套件安裝在建置網站的電腦上。請在 Stacki Desktop 中新增、更新或移除，發佈後重新部署 Studio。',
+  'settings.hosted.packages.line': '託管版 Studio 中無法使用。請使用 Stacki Desktop。',
   'settings.hosted.secrets.info': '機密位於專案的 .env 檔案中，該檔案永遠不會被提交，因此託管版 Studio 無法讀取或變更它們。',
   'settings.hosted.secrets.line': '託管版 Studio 不支援。請使用 Stacki Desktop。',
   'settings.folders.loading': '正在載入資料夾…',

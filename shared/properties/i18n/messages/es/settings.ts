@@ -710,6 +710,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Los servidores MCP viven en el .mcp.json del proyecto, que leen los agentes de tu ordenador. Studio alojado aún no puede mostrarlos ni editarlos.',
   'settings.hosted.mcp.line': 'Aún no disponible en Studio alojado. Usa Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Los paquetes se instalan en el equipo que compila tu sitio. Añádelos, actualízalos o quítalos en Stacki Desktop, publica y luego vuelve a desplegar Studio.',
+  'settings.hosted.packages.line': 'No disponible en Studio alojado. Usa Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Los secretos viven en el archivo .env del proyecto, que nunca se confirma en Git, así que Studio alojado no puede leerlos ni cambiarlos.',
   'settings.hosted.secrets.line': 'No disponible en Studio alojado. Usa Stacki Desktop.',

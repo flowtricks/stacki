@@ -687,6 +687,8 @@ export const messages = {
   'settings.mcp.value.show': '显示 {name}',
   'settings.hosted.mcp.info': 'MCP 服务器位于项目的 .mcp.json 中，由你电脑上的代理读取。托管版 Studio 暂时无法显示或编辑它们。',
   'settings.hosted.mcp.line': '托管版 Studio 暂不可用。请使用 Stacki Desktop。',
+  'settings.hosted.packages.info': '软件包安装在构建网站的电脑上。请在 Stacki Desktop 中添加、更新或移除，发布后重新部署 Studio。',
+  'settings.hosted.packages.line': '托管版 Studio 中不可用。请使用 Stacki Desktop。',
   'settings.hosted.secrets.info': '机密位于项目的 .env 文件中，该文件从不提交，因此托管版 Studio 无法读取或更改它们。',
   'settings.hosted.secrets.line': '托管版 Studio 中不可用。请使用 Stacki Desktop。',
   'settings.folders.loading': '正在加载文件夹…',

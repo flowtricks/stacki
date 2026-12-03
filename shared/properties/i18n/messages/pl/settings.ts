@@ -742,6 +742,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Serwery MCP znajdują się w pliku .mcp.json projektu, który czytają agenci na Twoim komputerze. Hostowane Studio nie może ich jeszcze pokazać ani edytować.',
   'settings.hosted.mcp.line': 'Jeszcze niedostępne w hostowanym Studio. Użyj Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Pakiety instaluje się na komputerze, który buduje stronę. Dodawaj, aktualizuj i usuwaj je w Stacki Desktop, opublikuj, a potem wdróż Studio ponownie.',
+  'settings.hosted.packages.line': 'Niedostępne w hostowanym Studio. Użyj Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Sekrety znajdują się w pliku .env projektu, który nigdy nie jest zatwierdzany, więc hostowane Studio nie może ich odczytać ani zmienić.',
   'settings.hosted.secrets.line': 'Niedostępne w hostowanym Studio. Użyj Stacki Desktop.',

@@ -700,6 +700,9 @@ export const messages = {
   'settings.mcp.value.show': '{name} 표시',
   'settings.hosted.mcp.info': 'MCP 서버는 컴퓨터의 에이전트가 읽는 프로젝트의 .mcp.json에 있습니다. 호스팅된 Studio에서는 아직 표시하거나 편집할 수 없습니다.',
   'settings.hosted.mcp.line': '호스팅된 Studio에서는 아직 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
+  'settings.hosted.packages.info':
+    '패키지는 사이트를 빌드하는 컴퓨터에 설치됩니다. Stacki Desktop에서 추가, 업데이트, 제거하고 게시한 뒤 Studio를 다시 배포하세요.',
+  'settings.hosted.packages.line': '호스팅된 Studio에서는 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
   'settings.hosted.secrets.info': '시크릿은 커밋되지 않는 프로젝트의 .env 파일에 있으므로 호스팅된 Studio에서 읽거나 변경할 수 없습니다.',
   'settings.hosted.secrets.line': '호스팅된 Studio에서는 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
   'settings.folders.loading': '폴더 불러오는 중…',

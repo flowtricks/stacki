@@ -704,6 +704,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Server MCP berada di .mcp.json proyek, yang dibaca agen di komputer Anda. Studio terhosting belum dapat menampilkan atau mengeditnya.',
   'settings.hosted.mcp.line': 'Belum tersedia di Studio terhosting. Gunakan Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Paket dipasang di komputer yang membangun situs Anda. Tambah, perbarui, atau hapus paket di Stacki Desktop, terbitkan, lalu deploy ulang Studio.',
+  'settings.hosted.packages.line': 'Tidak tersedia di Studio yang di-host. Gunakan Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Secret berada di file .env proyek, yang tidak pernah di-commit, jadi Studio terhosting tidak dapat membaca atau mengubahnya.',
   'settings.hosted.secrets.line': 'Tidak tersedia di Studio terhosting. Gunakan Stacki Desktop.',
