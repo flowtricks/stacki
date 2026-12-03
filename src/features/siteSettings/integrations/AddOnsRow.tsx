@@ -13,7 +13,7 @@ import { BrandLogo } from '../../../ui/brandLogos/BrandLogo';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { box } from '../../../ui/central/centralGeometry';
 import { CodeInline } from '../../../ui/CodeBlock';
-import { BracesIcon, TrashIcon } from '../../../ui/Icons';
+import { TrashIcon } from '../../../ui/Icons';
 import { SettingsRow, type SettingsRowProps } from '../../../ui/settingsList/SettingsRow';
 import { SettingsAction, SettingsChip, SettingsIconAction, SettingsValue } from '../../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../../ui/TipAnchor';
@@ -22,6 +22,7 @@ import { IntegrationReviewDialog } from './IntegrationReview';
 import { OptionControl } from './OptionControl';
 import { useIntegrations } from './useIntegrations';
 import './integrations.css';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 const BoxIcon = centralIcon(box, 12);
 
@@ -93,12 +94,7 @@ export function AddOnsRow({
                       <BrandLogo look={slug === undefined ? { kind: 'icon', icon: <BoxIcon size={12} />, name: 'box' } : { kind: 'mark', slug }} />
                       <span className="site-addon-name">{entry.packageName ?? entry.name}</span>
                       {openAt !== undefined && (
-                        <SettingsIconAction
-                          label={translate('site.openCode')}
-                          icon={<BracesIcon size={12} />}
-                          presence="hover"
-                          onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })}
-                        />
+                        <CodeBraceButton label={translate('site.openCode')} onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })} />
                       )}
                       {editable && (
                         <SettingsIconAction

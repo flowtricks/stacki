@@ -6,19 +6,18 @@ import { useEffect, useRef, useState } from 'react';
 import { EditorView } from '@codemirror/view';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../lib/i18n/localeContext';
-import TipAnchor from '../../ui/TipAnchor';
 import Popup from '../../ui/Popup';
 import HtmlField from '../../ui/HtmlField';
 import InlineHtmlField from '../../ui/InlineHtmlField';
 import { inlineProjection } from '../../ui/inlineHtmlModel';
 import CodeEditor from '../../ui/CodeEditor';
-import { BracesIcon } from '../../ui/Icons';
 import type { InlineNode } from './richContentModel';
 import { richTextNodes, richTextView, sameRichContent, withoutLayoutSpace, type RichTextCodeReason } from './richTextContent';
 import { CAPTION_LABEL_FOR } from '../../ui/captionLabel';
 import { ResetLabel } from '../../ui/ResetLabel';
 import { provenanceResets, type PropFieldProvenance } from './propFieldExtras';
 import './propFieldExtras.css';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export { sameRichContent } from './richTextContent';
 
@@ -88,22 +87,17 @@ export function RichTextContentField(props: {
             )}
           </span>
         )}
-        <TipAnchor text={tip}>
-          <button
-            type="button"
-            className={`prop-expr-toggle${view === 'code' ? ' on' : ''}`}
-            aria-pressed={view === 'code'}
-            aria-disabled={decision.view === 'code'}
-            aria-label={translate('props.richText.asCode')}
-            onClick={() => {
-              if (decision.view === 'rich') {
-                setChosen(view === 'code' ? 'rich' : 'code');
-              }
-            }}
-          >
-            <BracesIcon size={12} />
-          </button>
-        </TipAnchor>
+        <CodeBraceButton
+          label={translate('props.richText.asCode')}
+          tip={tip}
+          pressed={view === 'code'}
+          availability={decision.view === 'code' ? 'refused' : 'enabled'}
+          onClick={() => {
+            if (decision.view === 'rich') {
+              setChosen(view === 'code' ? 'rich' : 'code');
+            }
+          }}
+        />
       </label>
       {view === 'code' ? (
         <RichTextCode source={props.source ?? ''} onSetSource={props.onSetSource} />

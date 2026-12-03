@@ -7,13 +7,13 @@ import type { SiteSettingsState } from '../../../shared/properties/siteSettings/
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
-import { BracesIcon } from '../../ui/Icons';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
-import { SettingsAction, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import { SettingsAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import type { SiteHostingHost } from '../../lib/siteHostingHost';
 import { HostingRows } from './hosting/HostingRows';
 import { AddOnsRow } from './integrations/AddOnsRow';
 import type { SiteIntegrationsHost } from '../../lib/siteIntegrationsHost';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export type SiteFact = 'output' | 'adapter' | 'integrations' | 'env' | 'redirects';
 
@@ -79,14 +79,7 @@ export function SiteFacts({
   const openSetting = useOpenSetting();
   // The environment schema's own lines in astro.config, not the top of the file.
   const openFile =
-    openCode === undefined ? undefined : (
-      <SettingsIconAction
-        label={translate('site.openCode')}
-        icon={<BracesIcon size={12} />}
-        presence="always"
-        onClick={() => openSetting(['env', 'schema'], openCode)}
-      />
-    );
+    openCode === undefined ? undefined : <CodeBraceButton label={translate('site.openCode')} onClick={() => openSetting(['env', 'schema'], openCode)} />;
   return (
     <>
       <HostingRows

@@ -1,10 +1,10 @@
 // The `{}` button a CMS form's head carries to open the file behind the form as code, in the Files panel's editor.
-// One component, so the data file view and the content entry view look and read the same. The braces are the app's
-// sign for "this as code" (the SEO editors' code toggle, Settings → Folders → Open config).
+// One component, so the data file view and the content entry view look and read the same; its `{}` is the app's one
+// code button (CodeBraceButton.tsx), and this adds only the wait while the form saves.
 import { useState } from 'react';
 import { assert } from '../../shared/core/assert';
 import { useTranslate } from '../lib/i18n/useTranslate';
-import { BracesIcon } from './Icons';
+import { CodeBraceButton } from './CodeBraceButton';
 
 export interface OpenAsCodeButtonProps {
   /** Saves what the form still holds, then opens the file; it reports its own failures. */
@@ -18,18 +18,14 @@ export function OpenAsCodeButton({ onOpen }: OpenAsCodeButtonProps) {
   const label = translate('cms.view.openAsCode');
   assert(label.length > 0, 'OpenAsCodeButton: the label is translated');
   return (
-    <button
-      type="button"
-      className="ghost cms-open-code"
-      aria-label={label}
-      title={label}
-      disabled={busy}
+    <CodeBraceButton
+      className="cms-open-code"
+      label={label}
+      availability={busy ? 'disabled' : 'enabled'}
       onClick={() => {
         setBusy(true);
         void onOpen().finally(() => setBusy(false));
       }}
-    >
-      <BracesIcon size={13} />
-    </button>
+    />
   );
 }

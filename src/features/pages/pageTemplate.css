@@ -129,9 +129,6 @@
 .page-template-code-toggle {
   margin-inline-end: auto;
 }
-.page-template-code-toggle.is-on {
-  background: rgba(255, 255, 255, 0.12);
-}
 .page-template-preview {
   display: flex;
   flex-direction: column;

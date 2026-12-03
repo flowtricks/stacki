@@ -38,29 +38,6 @@
 .seo-heading .tip-anchor {
   display: inline-flex;
 }
-.seo-code-toggle {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-}
-.seo-code-toggle:hover:not(:disabled) {
-  background: var(--bg-active);
-  color: var(--text);
-}
-/* On, it wears the same purple a field's `{}` does. */
-.seo-code-toggle.on,
-.seo-code-toggle.on:hover:not(:disabled) {
-  background: rgba(146, 116, 255, 0.2);
-  color: #9274ff;
-}
 .seo-chips {
   display: flex;
   flex-wrap: wrap;
@@ -378,15 +355,15 @@ input.seo-commit {
   display: inline-flex;
 }
 
-/* Fingers and small windows: every control is at least 44px to touch. */
+/* Fingers and small windows: every control is at least 44px to touch, except the `{}` box (CodeBraceButton.tsx),
+   which keeps the Props panel's size everywhere so a header's `{}` never differs from a field's. */
 @media (pointer: coarse), (max-width: 760px) {
-  .seo button:not(.ui-switch):not(.settings-info),
+  .seo button:not(.ui-switch):not(.settings-info):not(.prop-expr-toggle),
   .seo input,
   .seo .dd-trigger {
     min-height: 44px;
   }
-  .seo .seo-icon-button,
-  .seo .seo-code-toggle {
+  .seo .seo-icon-button {
     width: 44px;
     height: 44px;
   }

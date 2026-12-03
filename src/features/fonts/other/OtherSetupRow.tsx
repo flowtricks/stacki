@@ -7,12 +7,13 @@ import type { OtherSetup } from '../../../../shared/properties/fonts/fontsContra
 import type { CodeLanguage } from '../../../ui/codeHighlight';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeBlock } from '../../../ui/CodeBlock';
-import { BracesIcon, FileIcon, FolderOpenIcon } from '../../../ui/Icons';
+import { FileIcon, FolderOpenIcon } from '../../../ui/Icons';
 import MoreMenu from '../../../ui/MoreMenu';
 import TipAnchor from '../../../ui/TipAnchor';
 import type { CardContext } from '../card/cardContext';
 import { OTHER_KEYS } from '../fontsText';
 import { setupBlockedText } from './otherText';
+import { CodeBraceButton } from '../../../ui/CodeBraceButton';
 
 function languageOf(setup: OtherSetup): CodeLanguage {
   switch (setup.kind) {
@@ -78,16 +79,12 @@ export function OtherSetupRow({ context, setup }: { readonly context: CardContex
           </button>
         </TipAnchor>
         {setup.code !== undefined && (
-          <button
-            type="button"
-            className={code ? 'fonts-code-toggle on' : 'fonts-code-toggle'}
-            aria-pressed={code}
-            aria-label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family ?? kind })}
-            data-code-toggle=""
+          <CodeBraceButton
+            label={translate(code ? 'fonts.code.hide' : 'fonts.code.show', { family: family ?? kind })}
+            pressed={code}
+            marker="data-code-toggle"
             onClick={() => setCode(!code)}
-          >
-            <BracesIcon size={12} />
-          </button>
+          />
         )}
         {openFile !== undefined && (
           <MoreMenu

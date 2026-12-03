@@ -2,9 +2,9 @@
 // window where the role may open code), the reasons the screen only looks when it does, and the `{}` toggle that
 // shows the whole file. The Astro version and what the screen is for are the file chip's tip, not chips of their own.
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { BracesIcon } from '../../ui/Icons';
 import { SettingsChip } from '../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../ui/TipAnchor';
+import { CodeBraceButton } from '../../ui/CodeBraceButton';
 
 export interface SiteSourceProps {
   readonly configFile: string | undefined;
@@ -40,16 +40,13 @@ export function SiteSource({ configFile, astroVersion, warnings, openCode, code 
         </SettingsChip>
       ))}
       {code !== undefined && (
-        <button
-          type="button"
-          className={code.on ? 'seo-code-toggle on' : 'seo-code-toggle'}
-          aria-pressed={code.on}
-          aria-label={translate('seo.code.show')}
-          title={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+        <CodeBraceButton
+          className="site-source-code"
+          label={translate('seo.code.show')}
+          tip={translate(code.on ? 'seo.code.hide' : 'seo.code.show')}
+          pressed={code.on}
           onClick={code.toggle}
-        >
-          <BracesIcon size={13} />
-        </button>
+        />
       )}
     </div>
   );

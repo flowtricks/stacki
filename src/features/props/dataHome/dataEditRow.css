@@ -19,8 +19,7 @@
   flex: 1;
 }
 
-.dp-edit-main,
-.dp-edit-code {
+.dp-edit-main {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -41,14 +40,12 @@
   justify-content: flex-start;
 }
 
-.dp-edit-main:hover,
-.dp-edit-code:hover {
+.dp-edit-main:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
 
-.dp-edit-main:focus-visible,
-.dp-edit-code:focus-visible {
+.dp-edit-main:focus-visible {
   outline: none;
   box-shadow: 0 0 0 1px var(--color-border-focus, var(--accent));
 }
@@ -59,6 +56,8 @@
   text-overflow: ellipsis;
 }
 
-.dp-edit-code {
-  flex: none;
+/* The `{}` (CodeBraceButton.tsx) keeps its own box; the row only centres it on the Edit button's line. */
+.dp-edit .dp-edit-code {
+  align-self: center;
+  margin-inline: 2px;
 }
