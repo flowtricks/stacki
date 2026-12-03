@@ -3,7 +3,9 @@
 // drawn by the operating system, cannot be themed, waits its own delay and covers the app's own tips.
 // Method: parse each .ts and .tsx file with the TypeScript compiler and report (1) a `title` attribute on a DOM element in
 // JSX, `title=""` included, since the blank now lives on `data-tooltip=""`; (2) a `<title>` element in JSX, which an SVG
-// shows as hover text; (3) a `.title = …` assignment or a `setAttribute('title', …)` call on an element. A component's
+// shows as hover text; (3) a `.title = …` assignment or a `setAttribute('title', …)` call on an element; (4) ` title="` in
+// markup built in a string (TokenField's chip HTML); (5) `title` in an `attributes` object handed to the DOM (CodeMirror's
+// decorations, as MergeResultEditor had). A component's
 // `title` prop is not reported: it is a heading (Section, PanelHeader), and a component that forwards DOM attributes omits
 // `title` from its props type (TreeDragDrop, AutoTextarea), so the compiler rejects it there. The allowed cases:
 // an iframe's `title` is its accessible name and the browser never shows it on hover, and `document.title` is the window's
@@ -18,7 +20,7 @@ export interface NativeTitle {
   /** One-based line of the title. */
   readonly line: number;
   /** What was found. */
-  readonly reason: 'title-attribute' | 'title-element' | 'title-property' | 'title-set-attribute';
+  readonly reason: 'title-attribute' | 'title-element' | 'title-in-markup' | 'title-property' | 'title-set-attribute';
   /** The element's tag, or the receiver's text for a property or a call. */
   readonly tag: string;
 }
@@ -112,7 +114,40 @@ function checkNode(node: ts.Node, source: ts.SourceFile, found: NativeTitle[]): 
     if (first !== undefined && ts.isStringLiteralLike(first) && first.text === 'title') {
       found.push({ file: source.fileName, line: lineOf(node, source), reason: 'title-set-attribute', tag: node.expression.expression.getText(source) });
     }
+    return;
   }
+  if (isMarkupText(node) && MARKUP_TITLE.test(node.text)) {
+    found.push({ file: source.fileName, line: lineOf(node, source), reason: 'title-in-markup', tag: 'string' });
+    return;
+  }
+  if (ts.isPropertyAssignment(node) && propertyName(node.name) === 'title' && isAttributesObject(node.parent)) {
+    found.push({ file: source.fileName, line: lineOf(node, source), reason: 'title-attribute', tag: 'attributes' });
+  }
+}
+
+// Markup built in a string: ` title="…"` inside an element's opening tag (TokenField's chip HTML did this).
+const MARKUP_TITLE = /<[a-z][^<>]*\stitle=["']|^[^<>]*\stitle=["'][^<>]*$/;
+
+function isMarkupText(node: ts.Node): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.TemplateLiteralLikeNode {
+  return (
+    ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)
+  );
+}
+
+// The object an editor hands the DOM as attributes: CodeMirror's `Decoration.mark({ attributes: { … } })` and the like.
+function isAttributesObject(node: ts.Node): boolean {
+  if (ts.isObjectLiteralExpression(node) && ts.isPropertyAssignment(node.parent)) {
+    const name = propertyName(node.parent.name);
+    return name === 'attributes' || name === 'attrs';
+  }
+  return false;
+}
+
+function propertyName(name: ts.PropertyName): string | undefined {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) {
+    return name.text;
+  }
+  return undefined;
 }
 
 function hasTitleAttribute(opening: ts.JsxOpeningLikeElement, source: ts.SourceFile): boolean {

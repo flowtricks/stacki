@@ -47,6 +47,16 @@ test('the scanner reports a title set on an element from code', () => {
   assert.equal(set[0]?.reason, 'title-set-attribute');
 });
 
+test('the scanner reports a title in markup built in a string, and in an editor decoration’s attributes', () => {
+  const chip = scanText('a.ts', 'const html = ` data-value="${value}" title="${name}"`;');
+  assert.equal(chip.length, 1);
+  assert.equal(chip[0]?.reason, 'title-in-markup');
+  assert.equal(scanText('a.ts', `const html = '<span class="chip" title="Name">x</span>';`).length, 1);
+  const decoration = scanText('a.ts', "Decoration.mark({ class: 'mark', attributes: { title: why } });");
+  assert.equal(decoration.length, 1);
+  assert.equal(decoration[0]?.reason, 'title-attribute');
+});
+
 test('the scanner accepts data-tooltip, a heading prop, an iframe name, document.title and reading a title', () => {
   assert.deepEqual(scanText('a.tsx', 'const a = <button data-tooltip="Close" aria-label="Close">x</button>;'), []);
   assert.deepEqual(scanText('a.tsx', 'const a = <span data-tooltip="">{name}</span>;'), []);
@@ -54,4 +64,6 @@ test('the scanner accepts data-tooltip, a heading prop, an iframe name, document
   assert.deepEqual(scanText('a.tsx', 'const a = <iframe title="Preview" src={url} />;'), []);
   assert.deepEqual(scanText('a.ts', 'document.title = name;'), []);
   assert.deepEqual(scanText('a.ts', "const t = element.getAttribute('title') ?? entry.title;"), []);
+  assert.deepEqual(scanText('a.ts', 'const page = `<head><title>${name}</title></head>`;'), [], 'a document head title in served HTML');
+  assert.deepEqual(scanText('a.ts', "const entry = { title: 'Home', attributes: { id: 'x' } };"), [], 'a title beside, not inside, attributes');
 });
