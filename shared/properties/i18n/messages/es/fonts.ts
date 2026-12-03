@@ -91,8 +91,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Distinto del valor predeterminado de Astro',
   'fonts.advanced.groupReset': 'Restablecer {group} a los valores predeterminados de Astro',
   'fonts.advanced.lastChoice': 'Astro necesita al menos uno, así que el último se queda.',
-  'fonts.advanced.moveDown': 'Bajar {name}',
-  'fonts.advanced.moveUp': 'Subir {name}',
   'fonts.advanced.noFallbacks': 'Sin fuentes de respaldo',
   'fonts.advanced.optimizedFallbacks': 'Respaldos optimizados',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -425,7 +423,7 @@ export const messages = {
   'fonts.setup.variableHelp': 'El nombre que usan los estilos para elegir esta fuente, como var(--name).',
   'fonts.styles.field': 'Estilos',
   'fonts.styles.last': 'Una fuente conserva al menos un estilo.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'Normal siempre se carga. Solo se puede añadir o quitar la cursiva.',
   'fonts.summary': { one: '{count} fuente configurada', other: '{count} fuentes configuradas' },
   'fonts.title': 'Fuentes',

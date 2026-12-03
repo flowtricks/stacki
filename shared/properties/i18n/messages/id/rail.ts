@@ -17,9 +17,7 @@ export const messages = {
   'rail.files': 'File',
   'rail.history': 'Git', // same
   'rail.more': 'Lainnya',
-  'rail.moveDown': 'Pindahkan ke bawah',
   'rail.moveToRail': 'Pindahkan ke sidebar',
-  'rail.moveUp': 'Pindahkan ke atas',
   'rail.movedBottom': '{label}: grup bawah, posisi {position} dari {count}',
   'rail.movedSettings': '{label}: Pengaturan, posisi {position} dari {count}',
   'rail.movedTop': '{label}: grup atas, posisi {position} dari {count}',

@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Gewijzigd ten opzichte van de standaard van Astro',
   'fonts.advanced.groupReset': '{group} terugzetten naar de standaardwaarden van Astro',
   'fonts.advanced.lastChoice': 'Astro heeft er minstens één nodig, dus de laatste blijft.',
-  'fonts.advanced.moveDown': '{name} omlaag verplaatsen',
-  'fonts.advanced.moveUp': '{name} omhoog verplaatsen',
   'fonts.advanced.noFallbacks': 'Geen reservelettertypen',
   'fonts.advanced.optimizedFallbacks': 'Geoptimaliseerde reserves',
   'fonts.advanced.optimizedFallbacksHelp':

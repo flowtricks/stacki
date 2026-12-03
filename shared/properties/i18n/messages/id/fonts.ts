@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Berbeda dari bawaan Astro',
   'fonts.advanced.groupReset': 'Setel ulang {group} ke bawaan Astro',
   'fonts.advanced.lastChoice': 'Astro membutuhkan minimal satu, jadi yang terakhir tetap ada.',
-  'fonts.advanced.moveDown': 'Geser {name} ke bawah',
-  'fonts.advanced.moveUp': 'Geser {name} ke atas',
   'fonts.advanced.noFallbacks': 'Tanpa font cadangan',
   'fonts.advanced.optimizedFallbacks': 'Cadangan yang dioptimalkan',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -415,7 +413,7 @@ export const messages = {
   'fonts.setup.variableHelp': 'Nama yang dipakai gaya untuk memilih font ini, sebagai var(--name).',
   'fonts.styles.field': 'Gaya',
   'fonts.styles.last': 'Font menyisakan minimal satu gaya.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'Normal selalu dimuat. Hanya miring yang bisa ditambah atau dihapus.',
   'fonts.summary': { other: '{count} font diatur' },
   'fonts.title': 'Font',

@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Diferente do padrão do Astro',
   'fonts.advanced.groupReset': 'Redefinir {group} para os padrões do Astro',
   'fonts.advanced.lastChoice': 'O Astro precisa de pelo menos um, então o último permanece.',
-  'fonts.advanced.moveDown': 'Mover {name} para baixo',
-  'fonts.advanced.moveUp': 'Mover {name} para cima',
   'fonts.advanced.noFallbacks': 'Sem fontes reserva',
   'fonts.advanced.optimizedFallbacks': 'Reservas otimizadas',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -419,7 +417,7 @@ export const messages = {
   'fonts.setup.variableHelp': 'O nome que os estilos usam para escolher esta fonte, como var(--name).',
   'fonts.styles.field': 'Estilos',
   'fonts.styles.last': 'Uma fonte mantém pelo menos um estilo.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'O Normal sempre é carregado. Só o itálico pode ser adicionado ou removido.',
   'fonts.summary': { one: '{count} fonte configurada', other: '{count} fontes configuradas' },
   'fonts.title': 'Fontes',

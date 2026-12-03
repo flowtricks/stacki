@@ -1,19 +1,28 @@
 // A section's header in the sessions list: its name, how many chats it shows and a chevron that folds the rows away, with a "⋯" menu on
-// hover (rename, move up, move down, delete) and a double click to rename in place. The implicit first section
+// hover (rename, delete) and a double click to rename in place. A section is moved by dragging its header (the shared
+// insertion line shows where it lands), or with Alt+Up and Alt+Down on the focused header; never by menu arrows. The implicit first section
 // ("No section") has no stored state, so it has a name only: it cannot fold, rename or be deleted.
-import { useEffect } from 'react';
+import { useEffect, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type RefCallback } from 'react';
 import type { ChatSection } from '../../../../shared/properties/ai/chatModel';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
-import { ArrowDownIcon, ChevronDownIcon, ChevronRightIcon, MoreIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, MoreIcon, PencilIcon, TrashIcon } from '../../../ui/Icons';
 import Menu, { useMenuTrigger } from '../../../ui/Menu';
 import type { MenuEntry } from '../../../ui/Menu';
 import { collapseSection, deleteSection, moveSection, renameSection } from '../aiStore';
 import { RenameField } from './RenameField';
 import { SECTION_NAME_CHARS_MAX, sectionStep } from './sessionsModel';
 
+/** The header's part of the section drag (SessionsView.tsx): its row handlers and its drop mark. */
+export interface SectionReorder {
+  readonly rowProps: HTMLAttributes<HTMLElement> & { readonly ref: RefCallback<HTMLElement> };
+  readonly className: string;
+}
+
 export interface SectionHeaderProps {
+  /** Undefined for a header that cannot move (the implicit first section). */
+  readonly reorder?: SectionReorder | undefined;
   readonly name: string;
   /** Undefined for the implicit first section. */
   readonly section: ChatSection | undefined;
@@ -66,10 +75,13 @@ export function SectionHeader(props: SectionHeaderProps) {
     );
   }
   return (
-    <div className={`ai-section-head${trigger.open ? ' has-menu' : ''}`}>
+    <div {...props.reorder?.rowProps} className={`ai-section-head${trigger.open ? ' has-menu' : ''} ${props.reorder?.className ?? ''}`}>
       <button
         className="ai-section-toggle"
+        data-drag-through=""
         aria-expanded={!props.collapsed}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        onKeyDown={(event) => moveSectionByKey(event, props.sections, section)}
         onClick={() => void collapseSection(section.id, { collapsed: !props.collapsed })}
         onDoubleClick={props.onRenameStart}
         title={props.collapsed ? translate('ai.sessions.showSection', { name: section.name }) : translate('ai.sessions.hideSection', { name: section.name })}
@@ -100,9 +112,23 @@ export function SectionHeader(props: SectionHeaderProps) {
   );
 }
 
+// Alt+Up and Alt+Down on a focused header move its section a place, as a drag of the header does.
+function moveSectionByKey(event: ReactKeyboardEvent<HTMLButtonElement>, sections: readonly ChatSection[], section: ChatSection): void {
+  if (!event.altKey) {
+    return;
+  }
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  const step = sectionStep(sections, section.id, event.key === 'ArrowUp' ? 'up' : 'down');
+  if (step !== undefined) {
+    void moveSection(section.id, step);
+  }
+}
+
 function sectionMenuEntries(props: SectionHeaderProps, section: ChatSection, translate: Translator): readonly MenuEntry[] {
-  const up = sectionStep(props.sections, section.id, 'up');
-  const down = sectionStep(props.sections, section.id, 'down');
   return [
     {
       kind: 'item',
@@ -112,26 +138,6 @@ function sectionMenuEntries(props: SectionHeaderProps, section: ChatSection, tra
       shortcut: 'R',
       accelerator: 'r',
       onSelect: props.onRenameStart,
-    },
-    {
-      kind: 'item',
-      id: 'up',
-      label: translate('ai.sessions.moveUp'),
-      icon: (
-        <span style={{ display: 'inline-flex', transform: 'rotate(180deg)' }}>
-          <ArrowDownIcon size={14} />
-        </span>
-      ),
-      disabled: up === undefined,
-      onSelect: () => up !== undefined && void moveSection(section.id, up),
-    },
-    {
-      kind: 'item',
-      id: 'down',
-      label: translate('ai.sessions.moveDown'),
-      icon: <ArrowDownIcon size={14} />,
-      disabled: down === undefined,
-      onSelect: () => down !== undefined && void moveSection(section.id, down),
     },
     { kind: 'divider', id: 'divider-delete' },
     {

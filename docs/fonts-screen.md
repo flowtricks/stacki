@@ -60,7 +60,7 @@ and is never rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |
 |---|---|---|
-| Fallbacks | fallbacks | Rows drawn in their own font: drag by the grip to reorder, × to remove; one searchable dropdown of generic families and system fonts, plus "Another font name…". |
+| Fallbacks | fallbacks | Rows drawn in their own font: drag to reorder (the shared insertion line shows where; the grip lifts a row for the arrow keys, ReorderGrip.tsx), × to remove; one searchable dropdown of generic families and system fonts, plus "Another font name…". |
 | Loading | optimizedFallbacks, display | Switch at the end of its name line (default on); dropdown with a plain-words line under each value. |
 | Languages and files | subsets, formats, unicodeRange | Multi-selects with plain-words tips (latin: English and most Western European languages); formats limited to what the provider serves; a multi-select of common ranges plus the raw field (its problem as a tip) and a readable character count. |
 | Variable font axes | variableAxis (Google) | One row per axis: friendly name, tag as code, lowest and highest as number fields, ×; "Add an axis" dropdown with the registered axes and "Custom axis…". |

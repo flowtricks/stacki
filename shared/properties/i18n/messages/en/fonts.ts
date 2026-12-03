@@ -88,8 +88,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Changed from Astro’s default',
   'fonts.advanced.groupReset': 'Reset {group} to Astro’s defaults',
   'fonts.advanced.lastChoice': 'Astro needs at least one, so the last one stays.',
-  'fonts.advanced.moveDown': 'Move {name} down',
-  'fonts.advanced.moveUp': 'Move {name} up',
   'fonts.advanced.noFallbacks': 'No fallbacks',
   'fonts.advanced.optimizedFallbacks': 'Optimized fallbacks',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro adjusts the last fallback’s size and spacing to match this font, so text moves less when the font arrives.',

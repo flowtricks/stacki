@@ -107,8 +107,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'Het minimum ligt boven het maximum.',
   'componentProps.problem.nameShape': 'Gebruik een naam zoals title, imageUrl of isVisible.',
   'componentProps.problem.typeMissing': 'Geef de eigenschap een type.',
-  'componentProps.reorder.hint': 'Sleep om te herschikken (of gebruik de pijltoetsen)',
-  'componentProps.reorder.label': '{name} herschikken',
   'componentProps.settings.auto': 'Auto', // same
   'componentProps.settings.decimals': 'Decimalen',
   'componentProps.settings.decimalsHint': 'Hoeveel decimalen het getal behoudt: 0 is een geheel getal, hoogstens {max}.',

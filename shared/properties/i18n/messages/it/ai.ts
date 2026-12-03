@@ -682,9 +682,7 @@ export const messages = {
   'ai.sessions.filter.unread': 'Solo non lette',
   'ai.sessions.fork': 'Fork', // same
   'ai.sessions.hideSection': 'Nascondi {name}',
-  'ai.sessions.moveDown': 'Sposta giù',
   'ai.sessions.moveToSection': 'Sposta nella sezione',
-  'ai.sessions.moveUp': 'Sposta su',
   'ai.sessions.newChat': 'Nuova chat',
   'ai.sessions.newSection': 'Nuova sezione',
   'ai.sessions.newSectionMenu': 'Nuova sezione…',

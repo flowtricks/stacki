@@ -105,8 +105,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': '最小値が最大値を上回っています。',
   'componentProps.problem.nameShape': 'title、imageUrl、isVisible のような名前を使用してください。',
   'componentProps.problem.typeMissing': 'プロパティに型を指定してください。',
-  'componentProps.reorder.hint': 'ドラッグして並べ替え（矢印キーも使用可）',
-  'componentProps.reorder.label': '{name} を並べ替え',
   'componentProps.settings.auto': '自動',
   'componentProps.settings.decimals': '小数点以下の桁数',
   'componentProps.settings.decimalsHint': '数値が保持する小数点以下の桁数。0 は整数で、最大 {max} です。',

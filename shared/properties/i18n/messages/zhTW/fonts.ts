@@ -87,8 +87,6 @@ export const messages = {
   'fonts.advanced.groupChanged': '與 Astro 預設值不同',
   'fonts.advanced.groupReset': '將{group}重設為 Astro 預設值',
   'fonts.advanced.lastChoice': 'Astro 至少需要保留一個，所以最後一個會保留。',
-  'fonts.advanced.moveDown': '下移 {name}',
-  'fonts.advanced.moveUp': '上移 {name}',
   'fonts.advanced.noFallbacks': '沒有備用字型',
   'fonts.advanced.optimizedFallbacks': '最佳化的備用字型',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro 會調整最後一個備用字型的大小與間距以符合此字型，讓字型抵達時文字移動更少。',

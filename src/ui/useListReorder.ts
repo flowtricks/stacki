@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HTMLAttributes, MutableRefObject, RefCallback } from 'react';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
+import { dropEdgeOf, type DropEdge } from './DropLine';
 
 interface ReorderOptions {
   readonly count: number;
@@ -69,6 +70,8 @@ export default function useListReorder({ count, onMove, disabled = false }: Reor
     rowProps: (index: number) => reorderRowProps(index, state, { disabled }),
     slotProps: (index: number) => ({ ref: reorderRowRef(rows, index) }),
     rowClass: (index: number) => reorderRowClass(index, { from, to, count }),
+    /** The edge of row `index` the drop line is drawn on while a drag is under way (DropLine.tsx DropGap). */
+    dropEdge: (index: number): DropEdge | undefined => (from === undefined ? undefined : dropEdgeOf(index, to, count)),
   };
 }
 

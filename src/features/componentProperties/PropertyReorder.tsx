@@ -1,7 +1,5 @@
 import { assert } from '../../../shared/core/assert';
 import { PROPERTY_LIMITS } from '../../../shared/properties/propertyEditing';
-import { useTranslate } from '../../lib/i18n/useTranslate';
-import { DragIcon } from '../../ui/Icons';
 
 // Drop targets are gaps before removal, matching the shared list gesture hook.
 export function movePropertyItem<Value>(items: readonly Value[], source: number, gap: number): readonly Value[] {
@@ -21,42 +19,4 @@ export function movePropertyItem<Value>(items: readonly Value[], source: number,
   next.splice(target, 0, ...moved);
   assert(next.length === items.length, 'Reordering must preserve the property count');
   return next;
-}
-
-export function PropertyGrip({
-  label,
-  index,
-  count,
-  disabled,
-  onMove,
-}: {
-  readonly label: string;
-  readonly index: number;
-  readonly count: number;
-  readonly disabled: boolean;
-  readonly onMove: (source: number, gap: number) => void;
-}) {
-  const translate = useTranslate();
-  return (
-    <button
-      type="button"
-      className="list-field-grip"
-      data-drag-through
-      aria-label={translate('componentProps.reorder.label', { name: label })}
-      title={translate('componentProps.reorder.hint')}
-      disabled={disabled || count < 2}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowUp' && index > 0) {
-          event.preventDefault();
-          onMove(index, index - 1);
-        }
-        if (event.key === 'ArrowDown' && index < count - 1) {
-          event.preventDefault();
-          onMove(index, index + 2);
-        }
-      }}
-    >
-      <DragIcon size={12} />
-    </button>
-  );
 }

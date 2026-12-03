@@ -89,8 +89,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Astro के डिफ़ॉल्ट से बदला गया',
   'fonts.advanced.groupReset': '{group} को Astro के डिफ़ॉल्ट पर रीसेट करें',
   'fonts.advanced.lastChoice': 'Astro को कम से कम एक चाहिए, इसलिए आख़िरी वाला रहता है।',
-  'fonts.advanced.moveDown': '{name} को नीचे ले जाएँ',
-  'fonts.advanced.moveUp': '{name} को ऊपर ले जाएँ',
   'fonts.advanced.noFallbacks': 'कोई बैकअप फ़ॉन्ट नहीं',
   'fonts.advanced.optimizedFallbacks': 'ऑप्टिमाइज़ किए गए बैकअप',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro आख़िरी बैकअप फ़ॉन्ट का आकार और स्पेसिंग इस फ़ॉन्ट से मिलाता है, ताकि फ़ॉन्ट पहुँचने पर टेक्स्ट कम खिसके।',

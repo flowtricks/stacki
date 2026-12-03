@@ -56,7 +56,7 @@ export const messages = {
     'Polices que le navigateur utilise, dans l’ordre, pendant le chargement de celle-ci ou si elle ne peut pas se charger. Terminez par une famille générique comme sans-serif.',
   'fonts.advanced.featureGroup.alternates': 'Variantes',
   'fonts.advanced.featureGroup.capitals': 'Capitales',
-  'fonts.advanced.featureGroup.ligatures': 'Ligatures',
+  'fonts.advanced.featureGroup.ligatures': 'Ligatures', // same
   'fonts.advanced.featureGroup.numbers': 'Chiffres',
   'fonts.advanced.featureGroup.spacing': 'Espacement',
   'fonts.advanced.featureName.c2sc': 'Capitales en petites capitales',
@@ -92,8 +92,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Modifié par rapport aux valeurs par défaut d’Astro',
   'fonts.advanced.groupReset': 'Rétablir {group} aux valeurs par défaut d’Astro',
   'fonts.advanced.lastChoice': 'Astro en a besoin d’au moins un, donc le dernier reste.',
-  'fonts.advanced.moveDown': 'Descendre {name}',
-  'fonts.advanced.moveUp': 'Monter {name}',
   'fonts.advanced.noFallbacks': 'Aucune police de secours',
   'fonts.advanced.optimizedFallbacks': 'Secours optimisés',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -430,9 +428,9 @@ export const messages = {
   'fonts.setup.serif': 'Serif', // same
   'fonts.setup.variable': 'Variable CSS',
   'fonts.setup.variableHelp': 'Le nom que les styles utilisent pour choisir cette police, sous la forme var(--name).',
-  'fonts.styles.field': 'Styles',
+  'fonts.styles.field': 'Styles', // same
   'fonts.styles.last': 'Une police garde au moins un style.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'Normal est toujours chargé. Seul l’italique peut être ajouté ou retiré.',
   'fonts.summary': { one: '{count} police configurée', other: '{count} polices configurées' },
   'fonts.title': 'Polices',

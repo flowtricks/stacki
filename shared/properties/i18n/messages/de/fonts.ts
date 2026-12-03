@@ -91,8 +91,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Von Astros Standard abweichend',
   'fonts.advanced.groupReset': '{group} auf Astros Standard zurücksetzen',
   'fonts.advanced.lastChoice': 'Astro braucht mindestens eine, deshalb bleibt die letzte.',
-  'fonts.advanced.moveDown': '{name} nach unten verschieben',
-  'fonts.advanced.moveUp': '{name} nach oben verschieben',
   'fonts.advanced.noFallbacks': 'Keine Ersatzschriften',
   'fonts.advanced.optimizedFallbacks': 'Optimierte Ersatzschriften',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -425,7 +423,7 @@ export const messages = {
   'fonts.setup.variableHelp': 'Der Name, mit dem Stile diese Schrift auswählen, als var(--name).',
   'fonts.styles.field': 'Stile',
   'fonts.styles.last': 'Eine Schrift behält mindestens einen Stil.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'Normal wird immer geladen. Nur Kursiv lässt sich hinzufügen oder entfernen.',
   'fonts.summary': { one: '{count} Schrift eingerichtet', other: '{count} Schriften eingerichtet' },
   'fonts.title': 'Schriften',

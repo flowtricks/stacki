@@ -58,7 +58,7 @@ export function FieldsPanel(props: {
               key={column.key}
               role="listitem"
               data-field={column.key}
-              className={`cms-grid-field-row${drag.over === index ? ' is-drop-before' : ''}${drag.over === fields.length && index === fields.length - 1 ? ' is-drop-after' : ''}${drag.dragging === column.key ? ' is-dragging' : ''}`}
+              className={`cms-grid-field-row${drag.over === index ? ' drop-before' : ''}${drag.over === fields.length && index === fields.length - 1 ? ' drop-after' : ''}${drag.dragging === column.key ? ' is-dragging' : ''}`}
             >
               <button
                 type="button"

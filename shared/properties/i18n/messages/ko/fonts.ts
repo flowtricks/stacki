@@ -89,8 +89,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Astro 기본값에서 변경됨',
   'fonts.advanced.groupReset': '{group}을(를) Astro 기본값으로 재설정',
   'fonts.advanced.lastChoice': 'Astro에는 하나 이상 필요하므로 마지막 항목은 남습니다.',
-  'fonts.advanced.moveDown': '{name} 아래로 이동',
-  'fonts.advanced.moveUp': '{name} 위로 이동',
   'fonts.advanced.noFallbacks': '대체 글꼴 없음',
   'fonts.advanced.optimizedFallbacks': '최적화된 대체 글꼴',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro가 마지막 대체 글꼴의 크기와 간격을 이 글꼴에 맞춰 조정하므로, 글꼴이 도착할 때 텍스트가 덜 움직입니다.',

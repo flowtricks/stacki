@@ -87,8 +87,6 @@ export const messages = {
   'fonts.advanced.groupChanged': '与 Astro 默认值不同',
   'fonts.advanced.groupReset': '将{group}重置为 Astro 默认值',
   'fonts.advanced.lastChoice': 'Astro 至少需要保留一个，所以最后一个会保留。',
-  'fonts.advanced.moveDown': '下移 {name}',
-  'fonts.advanced.moveUp': '上移 {name}',
   'fonts.advanced.noFallbacks': '没有备用字体',
   'fonts.advanced.optimizedFallbacks': '优化的备用字体',
   'fonts.advanced.optimizedFallbacksHelp': 'Astro 会调整最后一个备用字体的大小和间距以匹配此字体，让字体到达时文字移动更少。',

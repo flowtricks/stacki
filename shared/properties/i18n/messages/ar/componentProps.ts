@@ -119,8 +119,6 @@ export const messages = {
   'componentProps.problem.minAboveMax': 'الحد الأدنى أكبر من الحد الأقصى.',
   'componentProps.problem.nameShape': 'استخدم اسمًا مثل title أو imageUrl أو isVisible.',
   'componentProps.problem.typeMissing': 'حدّد نوعًا للخاصية.',
-  'componentProps.reorder.hint': 'اسحب لإعادة الترتيب (أو استخدم مفاتيح الأسهم)',
-  'componentProps.reorder.label': 'إعادة ترتيب {name}',
   'componentProps.settings.auto': 'تلقائي',
   'componentProps.settings.decimals': 'الخانات العشرية',
   'componentProps.settings.decimalsHint': 'عدد الخانات العشرية التي يحتفظ بها الرقم: 0 عدد صحيح، والحد الأقصى {max}.',

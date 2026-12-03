@@ -67,8 +67,6 @@ export const messages = {
   'cmsGrid.height.short': 'छोटी',
   'cmsGrid.height.tall': 'ऊँची',
   'cmsGrid.height.title': 'पंक्ति की ऊँचाई',
-  'cmsGrid.moveDown': 'नीचे ले जाएँ',
-  'cmsGrid.moveUp': 'ऊपर ले जाएँ',
   'cmsGrid.remove': 'हटाएँ',
   'cmsGrid.sort.add': 'सॉर्ट जोड़ें',
   'cmsGrid.sort.checkDown': 'चालू पहले',

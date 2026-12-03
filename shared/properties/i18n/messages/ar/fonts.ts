@@ -88,8 +88,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'تغيّر عن الإعداد الافتراضي في Astro',
   'fonts.advanced.groupReset': 'إعادة ضبط {group} إلى الإعدادات الافتراضية في Astro',
   'fonts.advanced.lastChoice': 'يحتاج Astro إلى خيار واحد على الأقل، لذا يبقى الأخير.',
-  'fonts.advanced.moveDown': 'تحريك {name} لأسفل',
-  'fonts.advanced.moveUp': 'تحريك {name} لأعلى',
   'fonts.advanced.noFallbacks': 'لا خطوط احتياطية',
   'fonts.advanced.optimizedFallbacks': 'خطوط احتياطية محسّنة',
   'fonts.advanced.optimizedFallbacksHelp': 'يضبط Astro حجم آخر خط احتياطي وتباعده ليطابق هذا الخط، فيتحرك النص أقل عند وصول الخط.',

@@ -37,7 +37,9 @@ export const messages = {
     many: 'إزالته مع {count} استخدامًا',
     other: 'إزالته مع {count} استخدام',
   },
+  'frontmatter.editCode': 'تحرير الشيفرة',
   'frontmatter.editInCode': 'تحرير في الشيفرة',
+  'frontmatter.goToFile': 'الانتقال إلى الملف',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'الشيفرة',
   'frontmatter.group.content': 'المحتوى',
@@ -82,13 +84,12 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'يبدأ اسم المكوّن بحرف كبير، وإلا يقرأ Astro <{name}> على أنه وسم HTML.',
   'frontmatter.problem.usesInCode': '«{name}» مستخدم داخل الشيفرة في السطر {lines}. أزل هذه الاستخدامات في الشيفرة أولًا.',
   'frontmatter.remove': 'حذف',
-  'frontmatter.rename': 'إعادة تسمية',
+  'frontmatter.rename': 'إعادة تسمية المتغيّر',
   'frontmatter.renameLabel': 'اسم جديد لـ {name}',
   'frontmatter.section.assets': 'الأصول',
   'frontmatter.section.components': 'المكوّنات',
   'frontmatter.section.files': 'ملفات أخرى',
   'frontmatter.section.variables': 'المتغيّرات',
-  'frontmatter.setInCode': 'مُعيَّن في الشيفرة',
   'frontmatter.setInCodeTip': 'يُحسب عند بناء الصفحة، لذا يُحرَّر في الشيفرة: {source}',
   'frontmatter.showMore': {
     zero: 'عرض المزيد',
@@ -113,7 +114,6 @@ export const messages = {
   'frontmatter.typeOnly': 'نوع',
   'frontmatter.unused': 'غير مستخدم في هذه الصفحة',
   'frontmatter.usage.instances': { zero: 'لا نسخ', one: 'نسخة واحدة', two: 'نسختان', few: '{count} نسخ', many: '{count} نسخة', other: '{count} نسخة' },
-  'frontmatter.usage.line': 'السطر {line}: {excerpt}',
   'frontmatter.usage.times': {
     zero: 'غير مستخدم',
     one: 'استُخدم مرة واحدة',

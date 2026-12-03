@@ -90,8 +90,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Zmienione względem domyślnych ustawień Astro',
   'fonts.advanced.groupReset': 'Przywróć domyślne ustawienia Astro dla: {group}',
   'fonts.advanced.lastChoice': 'Astro potrzebuje co najmniej jednego, więc ostatni zostaje.',
-  'fonts.advanced.moveDown': 'Przesuń {name} w dół',
-  'fonts.advanced.moveUp': 'Przesuń {name} w górę',
   'fonts.advanced.noFallbacks': 'Brak czcionek zapasowych',
   'fonts.advanced.optimizedFallbacks': 'Zoptymalizowane czcionki zapasowe',
   'fonts.advanced.optimizedFallbacksHelp':

@@ -89,8 +89,6 @@ export const messages = {
   'fonts.advanced.groupChanged': 'Astro’nun varsayılanından değiştirildi',
   'fonts.advanced.groupReset': '{group} ayarını Astro’nun varsayılanlarına sıfırla',
   'fonts.advanced.lastChoice': 'Astro en az bir tane ister, bu yüzden sonuncusu kalır.',
-  'fonts.advanced.moveDown': '{name} öğesini aşağı taşı',
-  'fonts.advanced.moveUp': '{name} öğesini yukarı taşı',
   'fonts.advanced.noFallbacks': 'Yedek yazı tipi yok',
   'fonts.advanced.optimizedFallbacks': 'Optimize edilmiş yedekler',
   'fonts.advanced.optimizedFallbacksHelp':
@@ -423,7 +421,7 @@ export const messages = {
   'fonts.setup.variableHelp': 'Stillerin bu yazı tipini seçmek için kullandığı ad, var(--name) biçiminde.',
   'fonts.styles.field': 'Stiller',
   'fonts.styles.last': 'Bir yazı tipinin en az bir stili kalır.',
-  'fonts.styles.normal': 'Normal',
+  'fonts.styles.normal': 'Normal', // same
   'fonts.styles.normalKept': 'Normal her zaman yüklenir. Yalnızca italik eklenebilir veya çıkarılabilir.',
   'fonts.summary': { one: '{count} yazı tipi ayarlandı', other: '{count} yazı tipi ayarlandı' },
   'fonts.title': 'Yazı tipleri',

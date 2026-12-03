@@ -16,7 +16,9 @@ export const messages = {
   'frontmatter.delete.used': { one: 'Het wordt één keer gebruikt op deze pagina:', other: 'Het wordt {count} keer gebruikt op deze pagina:' },
   'frontmatter.delete.withInstances': { one: 'De import en de instantie ervan verwijderen', other: 'De import en {count} instanties verwijderen' },
   'frontmatter.delete.withUses': { one: 'Het met het gebruik ervan verwijderen', other: 'Het met de {count} gebruiken ervan verwijderen' },
+  'frontmatter.editCode': 'Code bewerken',
   'frontmatter.editInCode': 'Bewerken in de code',
+  'frontmatter.goToFile': 'Naar bestand',
   'frontmatter.group.astro': 'Astro', // same
   'frontmatter.group.code': 'Code', // same
   'frontmatter.group.content': 'Inhoud',
@@ -54,13 +56,12 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'De naam van een component begint met een hoofdletter, anders leest Astro <{name}> als een HTML-tag.',
   'frontmatter.problem.usesInCode': '“{name}” wordt in code gebruikt op regel {lines}. Verwijder die toepassingen eerst in de code.',
   'frontmatter.remove': 'Verwijderen',
-  'frontmatter.rename': 'Hernoemen',
+  'frontmatter.rename': 'Variabele hernoemen',
   'frontmatter.renameLabel': 'Nieuwe naam voor {name}',
   'frontmatter.section.assets': 'Assets', // same
   'frontmatter.section.components': 'Componenten',
   'frontmatter.section.files': 'Overige bestanden',
   'frontmatter.section.variables': 'Variabelen',
-  'frontmatter.setInCode': 'In code ingesteld',
   'frontmatter.setInCodeTip': 'Wordt berekend wanneer de pagina wordt gebouwd, dus bewerk je in de code: {source}',
   'frontmatter.showMore': { one: '1 meer tonen', other: '{count} meer tonen' },
   'frontmatter.sideEffect': 'neveneffect',
@@ -78,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': 'type', // same
   'frontmatter.unused': 'Niet gebruikt op deze pagina',
   'frontmatter.usage.instances': { one: '1 instantie', other: '{count} instanties' },
-  'frontmatter.usage.line': 'Regel {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Eén keer gebruikt', other: '{count} keer gebruikt' },
   'frontmatter.virtualTip': 'Geleverd door Astro zelf: er is geen bestand om te wisselen. De documentatie vertelt wat het biedt.',
 } as const satisfies CatalogOf<MessageKey>;

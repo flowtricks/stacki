@@ -1146,6 +1146,7 @@ html[data-platform='win32'] .titlebar {
   color: var(--text-faint);
 }
 .list-field-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1154,9 +1155,6 @@ html[data-platform='win32'] .titlebar {
   padding-inline: 4px 6px;
   font-size: 12px;
   min-width: 0;
-  /* The line a drop would land on is drawn on the row itself, so a list that
-     scrolls cannot leave one behind. */
-  box-shadow: none;
 }
 .list-field-row + .list-field-row {
   border-top: 1px solid var(--border);
@@ -1167,11 +1165,29 @@ html[data-platform='win32'] .titlebar {
 .list-field-row.is-dragging {
   opacity: 0.4;
 }
-.list-field-row.is-before {
-  box-shadow: inset 0 1px 0 0 var(--accent);
+/* Where a dragged row would land, in every reorderable list (DropLine.tsx DropGap): the Navigator's insertion line
+   (.drop-indicator) in a zero-height gap on the row's top or bottom edge, starting where the row starts, so a nested
+   list's line is indented with it. Inside the row, a list that scrolls cannot leave one behind, and the row's own
+   fill, border and size never change. A list field's first row's top and last row's bottom hold the line one pixel
+   in, so the list's rounded clip never cuts it. */
+.drop-gap {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
 }
-.list-field-row.is-after {
-  box-shadow: inset 0 -1px 0 0 var(--accent);
+.drop-gap.is-before {
+  top: 0;
+}
+.drop-gap.is-after {
+  bottom: 0;
+}
+.list-field-row:first-child > .drop-gap.is-before {
+  top: 1px;
+}
+.list-field-row:last-child > .drop-gap.is-after {
+  bottom: 1px;
 }
 .list-field-grip {
   display: flex;
@@ -4117,6 +4133,19 @@ body > .embed-editor_provenance {
   background: var(--bg-hover);
   color: var(--text);
 }
+/* The component a Switch component… is replacing, while the panel picks its successor (ComponentPickBanner.tsx). */
+.palette-item.is-current {
+  background: var(--accent-soft);
+}
+/* The pick prompt is set apart by its fill alone, never a rule (the shared .asset-picking draws one). */
+.asset-picking.component-picking {
+  border: 0;
+}
+/* A row that answers a pick on a click: a pointer, not the drag hand. */
+.palette-item[data-pick-file],
+.palette-item[data-pick-file]:active {
+  cursor: pointer;
+}
 .palette-item:hover .icon {
   color: var(--accent);
 }
@@ -4580,16 +4609,41 @@ body > .embed-editor_provenance {
 .navigator .panel-body.is-drag-over .nav-gap.nav-gap-overlay {
   pointer-events: auto;
 }
-.drop-indicator {
-  /* The marker must not move the gap or become a new drag target. */
+/* The insertion line, the one look every reorderable list shows where a dragged row would land (DropLine.tsx).
+   The owner's rule: a list is reordered by dragging, and the drop is this line between rows, never a row's border,
+   outline or fill (docs/ui-conventions.md). A row a list marks `.drop-before` or `.drop-after` (useListReorder.ts
+   rowClass) draws the same line on that edge from this same rule, so no list keeps a look of its own. */
+.drop-indicator,
+.drop-before::before,
+.drop-after::after {
+  /* The marker must not move the gap or the row, or become a new drag target. */
   position: absolute;
-  inset: 50% 0 auto;
-  transform: translateY(-50%);
   pointer-events: none;
   height: 2px;
   border-radius: 1px;
   background: var(--accent);
   box-shadow: 0 0 6px rgba(0, 153, 255, 0.6);
+}
+.drop-indicator {
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+}
+/* A marked row holds its line; `:where` so a row that is already positioned (absolute, sticky) keeps its own. */
+:where(.drop-before, .drop-after) {
+  position: relative;
+}
+.drop-before::before,
+.drop-after::after {
+  content: '';
+  inset-inline: 0;
+  z-index: 2;
+}
+/* Inside the row's own edge, so a row that clips its content (rounded, overflow hidden) never cuts the line. */
+.drop-before::before {
+  top: 0;
+}
+.drop-after::after {
+  bottom: 0;
 }
 .drop-zone-empty {
   border: 1px dashed var(--border-strong);
@@ -7229,12 +7283,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   background: var(--bg-active);
   color: var(--text);
 }
-.cms-item.drop-before {
-  border-top-color: var(--accent);
-}
-.cms-item.drop-after {
-  border-bottom-color: var(--accent);
-}
 .cms-item-title {
   flex: 1;
   min-width: 0;
@@ -7489,12 +7537,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .cms-option-row:hover {
   background: var(--bg-hover);
 }
-.cms-option-row.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.cms-option-row.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
 .cms-option-row.is-dragging {
   opacity: 0.4;
 }
@@ -7619,12 +7661,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .cms-repeat-row:hover {
   color: var(--text);
   background: var(--bg-hover);
-}
-.cms-repeat-row.drop-before {
-  border-top-color: var(--accent);
-}
-.cms-repeat-row.drop-after {
-  border-bottom-color: var(--accent);
 }
 .cms-repeat-title {
   flex: 1;
@@ -7751,12 +7787,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg-input);
-}
-.cms-schema-row.drop-before {
-  border-top-color: var(--accent);
-}
-.cms-schema-row.drop-after {
-  border-bottom-color: var(--accent);
 }
 .cms-schema-grip {
   color: var(--text-faint);
@@ -8733,6 +8763,24 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A menu's quiet section above its rows (MoreMenu `header`): what the thing is, not something to do. Set apart from the
+   rows by its own fill, never a rule; nothing in it is clickable, so it takes no hover. */
+.more-menu-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg-panel-2);
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: default;
+  user-select: text;
+}
 /* Each row owns its grid: labels stay fixed, while value tracks share the same
    width bounds so headings and cells resize together. */
 .vars-row {
@@ -8816,12 +8864,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .vars-row.is-dragging {
   background: rgba(255, 255, 255, 0.09);
   opacity: 0.75;
-}
-.vars-row.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-.vars-row.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .vars-name {
