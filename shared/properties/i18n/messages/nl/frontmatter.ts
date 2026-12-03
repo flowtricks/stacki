@@ -56,7 +56,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'De naam van een component begint met een hoofdletter, anders leest Astro <{name}> als een HTML-tag.',
   'frontmatter.problem.usesInCode': '“{name}” wordt in code gebruikt op regel {lines}. Verwijder die toepassingen eerst in de code.',
   'frontmatter.remove': 'Verwijderen',
-  'frontmatter.rename': 'Hernoemen',
+  'frontmatter.rename': 'Variabele hernoemen',
   'frontmatter.renameLabel': 'Nieuwe naam voor {name}',
   'frontmatter.section.assets': 'Assets', // same
   'frontmatter.section.components': 'Componenten',
@@ -79,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': 'type', // same
   'frontmatter.unused': 'Niet gebruikt op deze pagina',
   'frontmatter.usage.instances': { one: '1 instantie', other: '{count} instanties' },
-  'frontmatter.usage.line': 'Regel {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Eén keer gebruikt', other: '{count} keer gebruikt' },
   'frontmatter.virtualTip': 'Geleverd door Astro zelf: er is geen bestand om te wisselen. De documentatie vertelt wat het biedt.',
 } as const satisfies CatalogOf<MessageKey>;

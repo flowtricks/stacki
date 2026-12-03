@@ -145,6 +145,8 @@ export const messages = {
   'palette.panel.search': 'Поиск компонентов',
   'palette.panel.searchHidden': 'Скрыт из поиска',
   'palette.panel.title': 'Компоненты',
+  'palette.pick.itemHint': 'Нажмите, чтобы переключиться на этот компонент',
+  'palette.pick.prompt': 'Выберите компонент, который заменит {name}',
   'palette.preview.clientOnly': 'Этот компонент работает только в браузере, поэтому его нельзя отрисовать заранее.',
   'palette.preview.loading': 'Загрузка предпросмотра…',
   'palette.preview.needsProps': 'Нужно значение для: {names}. Откройте экземпляр на странице, чтобы увидеть предпросмотр.',

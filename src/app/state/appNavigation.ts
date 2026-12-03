@@ -39,10 +39,13 @@ import {
   useOpenFile,
 } from './appLifecycle';
 import { usePreviewServer } from './appPreviewServer';
+import { useComponentPickPanel } from './componentPickPanel';
 
 // Notices, the dev server and the project’s lifecycle.
 export function useLifecycle(coreState: ReturnType<typeof useCoreState>) {
   const assetPickScope = useAssetPick(coreState);
+  // A Switch component… from the Frontmatter manager opens the Components panel to choose (componentPickPanel.ts).
+  useComponentPickPanel(coreState.setLeftTab);
   const toasts = useToasts();
   const devEvents = useDevEvents(coreState, assetPickScope);
   const scans = useScans(coreState);

@@ -60,7 +60,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'שם של רכיב מתחיל באות גדולה, אחרת Astro קורא את <{name}> כתגית HTML.',
   'frontmatter.problem.usesInCode': '“{name}” בשימוש בתוך קוד בשורה {lines}. הסירו קודם את השימושים האלה בקוד.',
   'frontmatter.remove': 'מחיקה',
-  'frontmatter.rename': 'שינוי שם',
+  'frontmatter.rename': 'שינוי שם המשתנה',
   'frontmatter.renameLabel': 'שם חדש עבור {name}',
   'frontmatter.section.assets': 'נכסים',
   'frontmatter.section.components': 'רכיבים',
@@ -83,7 +83,6 @@ export const messages = {
   'frontmatter.typeOnly': 'טיפוס',
   'frontmatter.unused': 'לא בשימוש בעמוד הזה',
   'frontmatter.usage.instances': { one: 'מופע אחד', two: 'שני מופעים', other: '{count} מופעים' },
-  'frontmatter.usage.line': 'שורה {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'בשימוש פעם אחת', two: 'בשימוש פעמיים', other: 'בשימוש {count} פעמים' },
   'frontmatter.virtualTip': 'מסופק על ידי Astro עצמו: אין קובץ להחלפה. התיעוד מסביר מה הוא מציע.',
 } as const satisfies CatalogOf<MessageKey>;

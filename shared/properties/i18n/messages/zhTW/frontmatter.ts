@@ -56,7 +56,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': '元件名稱以大寫字母開頭，否則 Astro 會把 <{name}> 當作 HTML 標籤。',
   'frontmatter.problem.usesInCode': '「{name}」在程式碼的第 {lines} 行中被使用。請先在程式碼中移除這些使用。',
   'frontmatter.remove': '刪除',
-  'frontmatter.rename': '重新命名',
+  'frontmatter.rename': '重新命名變數',
   'frontmatter.renameLabel': '{name} 的新名稱',
   'frontmatter.section.assets': '素材',
   'frontmatter.section.components': '元件',
@@ -79,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': '型別',
   'frontmatter.unused': '此頁面未使用',
   'frontmatter.usage.instances': { other: '{count} 個實例' },
-  'frontmatter.usage.line': '第 {line} 行：{excerpt}',
   'frontmatter.usage.times': { other: '使用了 {count} 次' },
   'frontmatter.virtualTip': '由 Astro 本身提供：沒有可切換的檔案。文件會說明它提供什麼。',
 } as const satisfies CatalogOf<MessageKey>;

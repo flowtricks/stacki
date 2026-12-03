@@ -56,7 +56,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'A component’s name starts with a capital letter, or Astro reads <{name}> as an HTML tag.',
   'frontmatter.problem.usesInCode': '“{name}” is used inside code on line {lines}. Remove those uses in the code first.',
   'frontmatter.remove': 'Delete',
-  'frontmatter.rename': 'Rename',
+  'frontmatter.rename': 'Rename variable',
   'frontmatter.renameLabel': 'New name for {name}',
   'frontmatter.section.assets': 'Assets',
   'frontmatter.section.components': 'Components',
@@ -79,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': 'type',
   'frontmatter.unused': 'Not used on this page',
   'frontmatter.usage.instances': { one: '1 instance', other: '{count} instances' },
-  'frontmatter.usage.line': 'Line {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Used once', other: 'Used {count} times' },
   'frontmatter.virtualTip': 'Provided by Astro itself: there is no file to switch. The docs say what it offers.',
 } as const satisfies CatalogOf<`frontmatter.${string}`>;

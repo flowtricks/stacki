@@ -123,6 +123,8 @@ export const messages = {
   'palette.panel.search': 'Komponenten suchen',
   'palette.panel.searchHidden': 'In der Suche ausgeblendet',
   'palette.panel.title': 'Komponenten',
+  'palette.pick.itemHint': 'Klicken, um zu dieser Komponente zu wechseln',
+  'palette.pick.prompt': 'Wähle die Komponente, die {name} ersetzt',
   'palette.preview.clientOnly': 'Diese Komponente funktioniert nur im Browser und kann nicht vorab gezeichnet werden.',
   'palette.preview.loading': 'Vorschau wird geladen …',
   'palette.preview.needsProps': 'Benötigt einen Wert für: {names}. Öffne eine Instanz auf einer Seite, um sie anzuzeigen.',

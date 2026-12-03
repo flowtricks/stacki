@@ -139,8 +139,8 @@ export default function VariablesSection(props: {
           };
           const className = revealName === variable.name ? 'fm-variable fm-variable-revealed' : 'fm-variable';
           if (variable.value.kind === 'code') {
-            // A value written as code is one item: its name and its expression on one row, with the row's menu
-            // always shown, since Edit code and Go to file are the ways to change it.
+            // A value written as code is one item: its name and its expression on one row; Edit code and Go to file,
+            // the ways to change it, are in the row's menu.
             const expression = codeExpressionOf(variable, source);
             const call = importedCallOf(expression, inventory.imports);
             const goToFile = call === undefined ? undefined : importedFileOpener(host, call);
@@ -148,7 +148,6 @@ export default function VariablesSection(props: {
               <div key={`${variable.statement.from}:${variable.name}`} className={`${className} fm-variable-code`} data-fm-variable={variable.name}>
                 <ManagedRow
                   {...rowProps}
-                  menu="kebab"
                   badge={expression === undefined ? undefined : <CodeExpression expression={expression} />}
                   actions={[
                     editCode !== undefined && { label: translate('frontmatter.editCode'), icon: <BracesIcon size={13} />, onSelect: editCode },

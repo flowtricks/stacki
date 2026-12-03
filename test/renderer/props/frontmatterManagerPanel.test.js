@@ -244,7 +244,7 @@ const posts = await getCollection("blog");
 
 async function menuOf(container, name) {
   const item = container.querySelector(`.fm-variable[data-fm-variable="${name}"]`);
-  const kebab = item?.querySelector('.row-kebab');
+  const kebab = item?.querySelector('.fm-row-menu');
   if (kebab === null || kebab === undefined) {
     return undefined;
   }
@@ -263,15 +263,14 @@ test('a code variable is one item: name, highlighted expression and an always-sh
     assert.equal(item.querySelectorAll('.fm-row').length, 1, `${name} is one row`);
     assert.equal(item.querySelector('.fm-variable-value') ?? undefined, undefined, `${name} has nothing under its row`);
     assert.ok(item.querySelector('.fm-row .fm-code-expression-source .code-token') !== null, `${name}'s code is highlighted on its row`);
-    assert.ok(item.querySelector('.fm-row .row-kebab') !== null, `${name}'s menu is the three dots`);
-    assert.equal(item.querySelector('.fm-row-menu') ?? undefined, undefined, `${name} has no hover-only menu`);
+    assert.ok(item.querySelector('.fm-row .fm-row-menu') !== null, `${name}'s menu is the three dots`);
   }
   assert.equal(container.querySelector('.fm-chip') ?? undefined, undefined, 'No "Set in code" chip is drawn');
-  assert.deepEqual(await menuOf(container, 'services'), ['Edit code', 'Go to file', 'Rename', 'Delete'], 'An imported call goes to its file');
-  assert.deepEqual(await menuOf(container, 'doubled'), ['Edit code', 'Rename', 'Delete'], 'A local expression has no file to go to');
-  assert.deepEqual(await menuOf(container, 'posts'), ['Edit code', 'Rename', 'Delete'], "A call to Astro's module has no project file");
+  assert.deepEqual(await menuOf(container, 'services'), ['Edit code', 'Go to file', 'Rename variable', 'Delete'], 'An imported call goes to its file');
+  assert.deepEqual(await menuOf(container, 'doubled'), ['Edit code', 'Rename variable', 'Delete'], 'A local expression has no file to go to');
+  assert.deepEqual(await menuOf(container, 'posts'), ['Edit code', 'Rename variable', 'Delete'], "A call to Astro's module has no project file");
   const literal = container.querySelector('.fm-variable[data-fm-variable="species"]');
-  assert.equal(literal.querySelector('.row-kebab') ?? undefined, undefined, 'A literal keeps its row menu and its control');
+  assert.equal(literal.querySelectorAll('.fm-row').length, 1, 'A literal keeps its one row, and its control under it');
   assert.ok(literal.querySelector('.fm-variable-value .list-field') !== null);
   await act(async () => root.unmount());
 });
@@ -279,7 +278,7 @@ test('a code variable is one item: name, highlighted expression and an always-sh
 test('Go to file needs a host that can resolve and open a file', async () => {
   const host = { ...hostOf(fileOf(CODE_PAGE), []), resolve: undefined };
   const { container, root } = await rendered(host);
-  assert.deepEqual(await menuOf(container, 'services'), ['Rename', 'Delete']);
+  assert.deepEqual(await menuOf(container, 'services'), ['Rename variable', 'Delete']);
   await act(async () => root.unmount());
 });
 
@@ -287,7 +286,7 @@ test('Edit code opens the code editor at the declaration line', async () => {
   const lines = [];
   const host = { ...hostOf(fileOf(CODE_PAGE), []), openCode: (at) => lines.push(at?.line) };
   const { container, root } = await rendered(host);
-  const kebab = container.querySelector('.fm-variable[data-fm-variable="services"] .row-kebab');
+  const kebab = container.querySelector('.fm-variable[data-fm-variable="services"] .fm-row-menu');
   await act(async () => kebab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   const edit = [...document.querySelectorAll('.more-menu-item')].find((node) => node.textContent === 'Edit code');
   await act(async () => edit.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));

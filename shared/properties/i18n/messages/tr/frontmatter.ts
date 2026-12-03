@@ -56,7 +56,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Bir bileşenin adı büyük harfle başlar, yoksa Astro <{name}> öğesini HTML etiketi olarak okur.',
   'frontmatter.problem.usesInCode': '“{name}” kod içinde {lines}. satırda kullanılıyor. Önce bu kullanımları kodda kaldırın.',
   'frontmatter.remove': 'Sil',
-  'frontmatter.rename': 'Yeniden adlandır',
+  'frontmatter.rename': 'Değişkeni yeniden adlandır',
   'frontmatter.renameLabel': '{name} için yeni ad',
   'frontmatter.section.assets': 'Varlıklar',
   'frontmatter.section.components': 'Bileşenler',
@@ -79,7 +79,6 @@ export const messages = {
   'frontmatter.typeOnly': 'tür',
   'frontmatter.unused': 'Bu sayfada kullanılmıyor',
   'frontmatter.usage.instances': { one: '1 örnek', other: '{count} örnek' },
-  'frontmatter.usage.line': 'Satır {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Bir kez kullanıldı', other: '{count} kez kullanıldı' },
   'frontmatter.virtualTip': 'Astro’nun kendisi sağlar: değiştirilecek bir dosya yok. Neler sunduğunu belgeler anlatır.',
 } as const satisfies CatalogOf<MessageKey>;

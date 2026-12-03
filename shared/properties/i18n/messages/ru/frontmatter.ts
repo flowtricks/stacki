@@ -71,7 +71,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Имя компонента начинается с заглавной буквы, иначе Astro прочитает <{name}> как HTML-тег.',
   'frontmatter.problem.usesInCode': '«{name}» используется в коде в строке {lines}. Сначала уберите эти использования в коде.',
   'frontmatter.remove': 'Удалить',
-  'frontmatter.rename': 'Переименовать',
+  'frontmatter.rename': 'Переименовать переменную',
   'frontmatter.renameLabel': 'Новое имя для {name}',
   'frontmatter.section.assets': 'Ресурсы',
   'frontmatter.section.components': 'Компоненты',
@@ -95,7 +95,6 @@ export const messages = {
   'frontmatter.typeOnly': 'тип',
   'frontmatter.unused': 'Не используется на этой странице',
   'frontmatter.usage.instances': { one: '{count} экземпляр', few: '{count} экземпляра', many: '{count} экземпляров', other: '{count} экземпляра' },
-  'frontmatter.usage.line': 'Строка {line}: {excerpt}',
   'frontmatter.usage.times': {
     one: 'Используется {count} раз',
     few: 'Используется {count} раза',

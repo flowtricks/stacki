@@ -117,6 +117,8 @@ export const messages = {
   'palette.panel.search': '搜索组件',
   'palette.panel.searchHidden': '在搜索中隐藏',
   'palette.panel.title': '组件',
+  'palette.pick.itemHint': '点击切换到此组件',
+  'palette.pick.prompt': '选择用于替换 {name} 的组件',
   'palette.preview.clientOnly': '此组件只能在浏览器中运行，因此无法预先绘制。',
   'palette.preview.loading': '正在加载预览…',
   'palette.preview.needsProps': '需要以下值：{names}。请在页面上打开一个实例进行预览。',

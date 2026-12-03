@@ -57,7 +57,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Der Name einer Komponente beginnt mit einem Großbuchstaben, sonst liest Astro <{name}> als HTML-Tag.',
   'frontmatter.problem.usesInCode': '„{name}“ wird in Code in Zeile {lines} verwendet. Entferne diese Verwendungen zuerst im Code.',
   'frontmatter.remove': 'Löschen',
-  'frontmatter.rename': 'Umbenennen',
+  'frontmatter.rename': 'Variable umbenennen',
   'frontmatter.renameLabel': 'Neuer Name für {name}',
   'frontmatter.section.assets': 'Assets', // same
   'frontmatter.section.components': 'Komponenten',
@@ -80,7 +80,6 @@ export const messages = {
   'frontmatter.typeOnly': 'Typ',
   'frontmatter.unused': 'Auf dieser Seite nicht verwendet',
   'frontmatter.usage.instances': { one: '1 Instanz', other: '{count} Instanzen' },
-  'frontmatter.usage.line': 'Zeile {line}: {excerpt}',
   'frontmatter.usage.times': { one: 'Einmal verwendet', other: '{count}-mal verwendet' },
   'frontmatter.virtualTip': 'Von Astro selbst bereitgestellt: Es gibt keine Datei zum Wechseln. Die Dokumentation zeigt, was es bietet.',
 } as const satisfies CatalogOf<MessageKey>;
