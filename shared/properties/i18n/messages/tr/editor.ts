@@ -188,7 +188,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Yapıştırıldı. Ayrıca getirilenler: {list}. Bazı değerler boş başlıyor: Nelerin değiştiğine bakın.',
   'editor.paste.change.filled': '{name} getirilemedi, bu yüzden {value} olarak başlıyor.',
   'editor.paste.change.import': '{name}, {path} yolundan içe aktarıldı.',
-  'editor.paste.change.more': { one: '…ve {count} değişiklik daha.', other: '…ve {count} değişiklik daha.' },
   'editor.paste.change.propDefault': '{name} değeri {value} olarak ayarlandı; başka bir şey verilmediğinde bileşendeki değeri budur.',
   'editor.paste.change.propPlaceholder': '{name} bileşenin ayarlarından geldi, bu yüzden {value} olarak başlıyor. Kod panelinden ayarlayın.',
   'editor.paste.change.renamed': 'Bu dosyada zaten bir {from} olduğu için {from}, {to} olarak yeniden adlandırıldı.',

@@ -186,7 +186,6 @@ export const messages = {
   'editor.paste.broughtCheck': '붙여넣었습니다. 함께 가져온 항목: {list}. 일부 값은 비어 있는 상태로 시작합니다. 변경 사항을 확인하세요.',
   'editor.paste.change.filled': '{name}을(를) 가져올 수 없어 {value}(으)로 시작합니다.',
   'editor.paste.change.import': '{path}에서 {name}을(를) 가져왔습니다.',
-  'editor.paste.change.more': { other: '…외 변경 사항 {count}개.' },
   'editor.paste.change.propDefault': '{name}이(가) {value}(으)로 설정되었습니다. 다른 값이 없을 때 컴포넌트에서 사용하는 값입니다.',
   'editor.paste.change.propPlaceholder': '{name}은(는) 컴포넌트 설정에서 왔으므로 {value}(으)로 시작합니다. 코드 패널에서 설정하세요.',
   'editor.paste.change.renamed': '이 파일에 이미 {from}이(가) 있어 {from}의 이름을 {to}(으)로 변경했습니다.',

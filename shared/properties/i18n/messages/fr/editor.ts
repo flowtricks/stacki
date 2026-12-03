@@ -189,7 +189,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Collé. Également apporté : {list}. Certaines valeurs sont vides au départ : voir Ce qui a changé.',
   'editor.paste.change.filled': '{name} n’a pas pu suivre, il commence donc à {value}.',
   'editor.paste.change.import': '{name} importé depuis {path}.',
-  'editor.paste.change.more': { one: '…et {count} autre changement.', other: '…et {count} autres changements.' },
   'editor.paste.change.propDefault': '{name} vaut {value}, la valeur qu’il a dans le composant quand rien d’autre n’est donné.',
   'editor.paste.change.propPlaceholder': '{name} venait des réglages du composant, il commence donc à {value}. Définissez-le dans le panneau Code.',
   'editor.paste.change.renamed': '{from} renommé en {to}, car ce fichier a déjà un {from}.',

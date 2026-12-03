@@ -190,7 +190,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Pegado. También se trajo: {list}. Algunos valores empiezan vacíos: mira Qué cambió.',
   'editor.paste.change.filled': '{name} no pudo venir, así que empieza como {value}.',
   'editor.paste.change.import': 'Se importó {name} desde {path}.',
-  'editor.paste.change.more': { one: '…y {count} cambio más.', other: '…y {count} cambios más.' },
   'editor.paste.change.propDefault': '{name} vale {value}, el valor que tiene en el componente cuando no se le da otro.',
   'editor.paste.change.propPlaceholder': '{name} venía de los ajustes del componente, así que empieza como {value}. Defínelo en el panel Código.',
   'editor.paste.change.renamed': 'Se renombró {from} a {to}, porque este archivo ya tiene un {from}.',

@@ -189,7 +189,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Ditempel. Ikut dibawa juga: {list}. Beberapa nilai dimulai kosong: lihat Yang berubah.',
   'editor.paste.change.filled': '{name} tidak dapat ikut, jadi dimulai sebagai {value}.',
   'editor.paste.change.import': '{name} diimpor dari {path}.',
-  'editor.paste.change.more': { other: '…dan {count} perubahan lagi.' },
   'editor.paste.change.propDefault': '{name} diatur ke {value}, nilai yang dimilikinya di komponen saat tidak ada yang lain diberikan.',
   'editor.paste.change.propPlaceholder': '{name} berasal dari pengaturan komponen, jadi dimulai sebagai {value}. Atur di panel Kode.',
   'editor.paste.change.renamed': '{from} diganti namanya menjadi {to}, karena file ini sudah memiliki {from}.',

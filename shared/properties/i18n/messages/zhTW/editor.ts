@@ -186,7 +186,6 @@ export const messages = {
   'editor.paste.broughtCheck': '已貼上。一併帶入：{list}。部分值一開始是空的：請查看「變更內容」。',
   'editor.paste.change.filled': '{name} 無法一併帶入，因此一開始為 {value}。',
   'editor.paste.change.import': '已從 {path} 匯入 {name}。',
-  'editor.paste.change.more': { other: '…以及另外 {count} 項變更。' },
   'editor.paste.change.propDefault': '{name} 已設為 {value}，也就是沒有其他輸入時它在元件中的值。',
   'editor.paste.change.propPlaceholder': '{name} 來自元件的設定，因此一開始為 {value}。請在「程式碼」面板中設定。',
   'editor.paste.change.renamed': '已將 {from} 重新命名為 {to}，因為此檔案已有 {from}。',

@@ -189,7 +189,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'ペーストしました。一緒に持ち込んだもの：{list}。一部の値は空で始まります：「変更内容」を確認してください。',
   'editor.paste.change.filled': '{name} は持ち込めなかったため、{value} で始まります。',
   'editor.paste.change.import': '{path} から {name} をインポートしました。',
-  'editor.paste.change.more': { other: '…ほか {count} 件の変更。' },
   'editor.paste.change.propDefault': '{name} は {value} に設定されています。これは、ほかに何も指定されていないときのコンポーネント内での値です。',
   'editor.paste.change.propPlaceholder': '{name} はコンポーネントの設定から来ているため、{value} で始まります。コードパネルで設定してください。',
   'editor.paste.change.renamed': 'このファイルにはすでに {from} があるため、{from} を {to} に名前変更しました。',

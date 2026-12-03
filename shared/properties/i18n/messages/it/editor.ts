@@ -191,7 +191,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Incollato. Portato anche: {list}. Alcuni valori partono vuoti: vedi Cosa è cambiato.',
   'editor.paste.change.filled': '{name} non ha potuto essere portato, quindi parte come {value}.',
   'editor.paste.change.import': 'Importato {name} da {path}.',
-  'editor.paste.change.more': { one: '…e {count} altra modifica.', other: '…e altre {count} modifiche.' },
   'editor.paste.change.propDefault': '{name} è impostato su {value}, il valore che ha nel componente quando non viene dato altro.',
   'editor.paste.change.propPlaceholder': '{name} proveniva dalle impostazioni del componente, quindi parte come {value}. Impostalo nel pannello Codice.',
   'editor.paste.change.renamed': 'Rinominato {from} in {to}, perché questo file ha già un {from}.',

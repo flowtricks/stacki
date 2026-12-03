@@ -189,12 +189,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Wklejono. Dołączono też: {list}. Niektóre wartości zaczynają jako puste: zobacz Co się zmieniło.',
   'editor.paste.change.filled': '{name} nie mogło zostać dołączone, więc zaczyna jako {value}.',
   'editor.paste.change.import': 'Zaimportowano {name} z {path}.',
-  'editor.paste.change.more': {
-    one: '…i jeszcze {count} zmiana.',
-    few: '…i jeszcze {count} zmiany.',
-    many: '…i jeszcze {count} zmian.',
-    other: '…i jeszcze {count} zmiany.',
-  },
   'editor.paste.change.propDefault': '{name} ma ustawioną wartość {value}, czyli taką, jaką ma w komponencie, gdy nic innego nie podano.',
   'editor.paste.change.propPlaceholder': '{name} pochodziło z ustawień komponentu, więc zaczyna jako {value}. Ustaw je w panelu Kod.',
   'editor.paste.change.renamed': 'Zmieniono nazwę {from} na {to}, bo ten plik ma już {from}.',

@@ -492,6 +492,11 @@ html[data-platform='win32'] .titlebar {
   color: var(--text-dim);
   white-space: pre-line;
 }
+.confirm-body .paste-changes {
+  max-height: 50vh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
 .confirm-body strong {
   color: var(--text);
   font-weight: 600;

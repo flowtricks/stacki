@@ -186,7 +186,6 @@ export const messages = {
   'editor.paste.broughtCheck': '已粘贴。同时带入：{list}。部分值初始为空：请查看“更改内容”。',
   'editor.paste.change.filled': '{name} 无法一同带入，因此初始为 {value}。',
   'editor.paste.change.import': '已从 {path} 导入 {name}。',
-  'editor.paste.change.more': { other: '…以及另外 {count} 项更改。' },
   'editor.paste.change.propDefault': '{name} 设为 {value}，即未提供其他值时它在组件中的值。',
   'editor.paste.change.propPlaceholder': '{name} 来自组件的设置，因此初始为 {value}。请在代码面板中设置。',
   'editor.paste.change.renamed': '已将 {from} 重命名为 {to}，因为此文件中已有 {from}。',

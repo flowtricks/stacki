@@ -186,7 +186,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Pasted. Also brought along: {list}. Some values start empty: see What changed.',
   'editor.paste.change.filled': '{name} couldn’t come along, so it starts as {value}.',
   'editor.paste.change.import': 'Imported {name} from {path}.',
-  'editor.paste.change.more': { one: '…and {count} more change.', other: '…and {count} more changes.' },
   'editor.paste.change.propDefault': '{name} is set to {value}, the value it has in the component when nothing else is given.',
   'editor.paste.change.propPlaceholder': '{name} came from the component’s settings, so it starts as {value}. Set it in the Code panel.',
   'editor.paste.change.renamed': 'Renamed {from} to {to}, because this file already has a {from}.',
