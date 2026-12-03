@@ -9,7 +9,7 @@ import type { ScanPage } from '../../../../shared/properties/projectScan';
 import { useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
 import Dropdown, { type DropdownOption } from '../../../ui/Dropdown';
 import { reportErrorToast } from '../../../ui/errorNotices';
-import { FileIcon, ServerIcon } from '../../../ui/Icons';
+import { renderingModeIcon } from '../../../ui/renderingModeIcon';
 import TipAnchor from '../../../ui/TipAnchor';
 import { AdapterDialog } from './AdapterDialog';
 import type { PageRenderingHost } from './renderingHost';
@@ -82,7 +82,7 @@ function modeOption(mode: RenderingMode, choice: ModeChoice, translate: Translat
     value: mode,
     label: modeLabel(mode, translate),
     title: mode === 'static' ? translate('pages.rendering.static.tip') : translate('pages.rendering.server.tip'),
-    icon: mode === 'static' ? <FileIcon size={13} /> : <ServerIcon size={13} />,
+    icon: renderingModeIcon(mode, 13),
   };
   return choice.kind === 'refused' ? { ...option, disabled: true, description: refusalText(choice.reason, translate) } : option;
 }

@@ -152,11 +152,21 @@
   flex-shrink: 0;
   color: var(--text-dim);
 }
+/* One icon column for every row and the closed field: at least 16px wide (the size a 13px icon is drawn at), the icon
+   centred in it. A 12px icon in one row and a 16px icon in the next then start their labels at one edge; the row
+   centres the box on its label. No least height: a field with a 12px icon keeps its height. Larger marks (logos)
+   keep their own size. */
 .dd-icon {
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 16px;
   flex-shrink: 0;
   color: var(--text-faint);
+}
+/* A slot a picker leaves empty (no field chosen yet) takes no width, as before the column had a least width. */
+.dd-icon:empty {
+  min-width: 0;
 }
 .dd-option.highlight .dd-icon {
   color: rgba(255, 255, 255, 0.85);
