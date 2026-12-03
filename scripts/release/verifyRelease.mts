@@ -291,7 +291,7 @@ export function evaluateSite(version: string, facts: SiteFacts): readonly CheckR
     rows.push({ group: 'site', name: '/stacki-release.txt', verdict: 'fail', detail: facts.builtFrom.error.message });
   }
   if (facts.admin.ok) {
-    const toAccess = facts.admin.value.status === 302 && (facts.admin.value.location ?? '').includes('cloudflareaccess.com');
+    const toAccess = facts.admin.value.status === 302 && isCloudflareAccessURL(facts.admin.value.location);
     rows.push({
       group: 'site',
       name: '/marketplace/admin',
@@ -302,6 +302,30 @@ export function evaluateSite(version: string, facts: SiteFacts): readonly CheckR
     rows.push({ group: 'site', name: '/marketplace/admin', verdict: 'fail', detail: facts.admin.error.message });
   }
   return rows;
+}
+
+const CLOUDFLARE_ACCESS_DOMAIN = 'cloudflareaccess.com';
+
+/**
+ * Whether a redirect goes to Cloudflare Access: an https URL whose host is the Access domain or one of its
+ * subdomains (`team.cloudflareaccess.com`). The host is parsed and compared whole, so the domain in a path, a query
+ * or another host's name (`cloudflareaccess.com.example.net`) does not count.
+ */
+export function isCloudflareAccessURL(location: string | undefined): boolean {
+  if (location === undefined) {
+    return false;
+  }
+  if (!URL.canParse(location)) {
+    return false;
+  }
+  const url = new URL(location);
+  if (url.protocol !== 'https:') {
+    return false;
+  }
+  if (url.hostname === CLOUDFLARE_ACCESS_DOMAIN) {
+    return true;
+  }
+  return url.hostname.endsWith(`.${CLOUDFLARE_ACCESS_DOMAIN}`);
 }
 
 export function renderTable(rows: readonly CheckRow[]): string {

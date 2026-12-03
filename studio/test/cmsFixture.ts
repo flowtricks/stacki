@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createRooms } from '../src/features/collaboration/rooms';
 import { cmsRoutes } from '../src/features/cms/cmsServer';
 import { record } from '../src/shared/validation';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 export async function cmsFixture(files: Readonly<Record<string, string>>) {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-cms-test-'));
@@ -27,7 +28,7 @@ export async function cmsFixture(files: Readonly<Record<string, string>>) {
       return body;
     }).catch((error: unknown) => {
       res.statusCode = 400;
-      res.end(JSON.stringify({ error: String(error) }));
+      res.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
     });
   });
   server.listen(0, '127.0.0.1');

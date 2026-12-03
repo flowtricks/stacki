@@ -18,6 +18,7 @@
 // under-counts — the wrong answer here is deleting something still in use.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { LIMITS } from '../../shared/core/limits';
 import type { ImportDecl } from '../../shared/page/pageNode';
 import { astroQueryCode, assertLoopQuery, chainQueryCode, listQueryCode, sanityQueryCode, type LoopField, type LoopQuery, type LoopSource } from './loopQuery';
@@ -700,7 +701,7 @@ function exported(frontmatter: ParsedFrontmatter, from: number): boolean {
 }
 
 function mentions(text: string, name: string): boolean {
-  const escaped = name.replace(/[$]/g, '\\$');
+  const escaped = escapeRegExp(name);
   return new RegExp(`(?<![\\w$])${escaped}(?![\\w$])`).test(text);
 }
 

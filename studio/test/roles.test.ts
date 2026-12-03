@@ -17,6 +17,7 @@ import path from 'node:path';
 import { assertRouteAllowed, gatedRoutePaths, metadataFeatures, requestRole, RoleRefusal, routeRule } from '../src/features/roles/serverAccess';
 import { getEditorRole, getStudioRole, setEditorRole, setStudioRoles } from '../src/features/roles/roleStore';
 import { ADMIN_VIEW, DEFAULT_PROJECT_ROLES, roleViewOf } from '../vendor/stacki/shared/properties/projectRoles';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 const roles = {
   version: 1,
@@ -56,7 +57,7 @@ async function server(root: string) {
         response.end('{}');
       } catch (error) {
         response.statusCode = error instanceof RoleRefusal ? 403 : 400;
-        response.end(JSON.stringify({ error: String(error) }));
+        response.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
       }
     })();
   });

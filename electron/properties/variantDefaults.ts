@@ -18,6 +18,7 @@
 // new one is appended in the table's own layout. An entry another line reads
 // directly (`named.play`) is never removed.
 import ts from 'typescript';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { refusal } from '../../shared/properties/propertyErrors';
@@ -253,8 +254,8 @@ function tableMention(
 
 // `named.play`, `named["play"]` anywhere but the table itself: removing that entry would break it.
 function readsEntryDirectly(document: PropertySyntax, table: string, option: string): boolean {
-  const name = table.replace(/[$]/g, '\\$&');
-  const key = option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = escapeRegExp(table);
+  const key = escapeRegExp(option);
   const pattern = new RegExp(`(?<![\\w$.])${name}\\s*(?:\\?\\.|\\.)\\s*${key}(?![\\w$])|(?<![\\w$.])${name}\\s*\\[\\s*(["'])${key}\\1\\s*\\]`);
   return pattern.test(document.source);
 }

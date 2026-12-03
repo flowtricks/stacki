@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Attr } from '../vendor/stacki/shared/page/pageNodeTypes';
+import { removeUntilStable } from '../vendor/stacki/shared/core/markupStrip';
 import {
   buildTemplate,
   dependsOnPage,
@@ -590,6 +591,12 @@ test('a template page renders its probes with one entry only', () => {
   const store: Record<string, unknown> = {};
   const run = new Function('globalThis', `return ${condition};`) as (scope: Record<string, unknown>) => unknown;
   assert.deepEqual([run(store), run(store), run(store)], [true, false, false], 'The first entry renders them, no later one does');
+  // Code scanning: the key is written into template code, so a hostile one cannot end the expression or a script.
+  const hostile = onceGuard('src/pages/[slug].astro', '<X />', '"})</script><script>alert(1)</script>');
+  assert.ok(!hostile.includes('</script>'), 'No closing tag survives in the guard');
+  const hostileCondition = hostile.slice(1, hostile.indexOf(' && <X'));
+  const hostileRun = new Function('globalThis', `return ${hostileCondition};`) as (scope: Record<string, unknown>) => unknown;
+  assert.deepEqual([hostileRun(store), hostileRun(store)], [true, false], 'The hostile key is one key like any other');
 });
 
 test('an instance that reads the page’s code is probed and kept per template entry', () => {
@@ -630,7 +637,7 @@ test('what Astro writes once per page is set aside to lift a run, and put back a
     'An edit to the text that places them refuses rather than guess',
   );
   assert.equal(restorePageOnce('<html></html>', once), undefined, 'An edit that removed their place refuses');
-  assert.equal(pageOnce(run.replace(/<link[^>]*>\n|<script[^>]*><\/script>\n/g, ''), template), undefined, 'Nothing to set aside');
+  assert.equal(pageOnce(removeUntilStable(run, /<link[^>]*>\n|<script\b[^>]*><\/script\b[^>]*>\n/gi), template), undefined, 'Nothing to set aside');
 });
 
 test('changes far apart are kept as line hunks, not the whole span between them', () => {

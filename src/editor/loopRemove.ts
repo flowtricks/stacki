@@ -15,6 +15,7 @@
 // Pure: it builds new nodes and never touches the old ones.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { LIMITS } from '../../shared/core/limits';
 import { encodeText } from '../../shared/page/htmlText';
 import type { Attr } from '../../shared/page/pageNode';
@@ -81,8 +82,8 @@ interface Scope {
 
 // `item`, `item.data.x`, `item?.data`, and the position name when there is one.
 function referencePattern(names: { readonly item: string; readonly index: string }): RegExp {
-  const item = names.item.replace(/\$/g, '\\$');
-  const index = names.index === '' ? undefined : names.index.replace(/\$/g, '\\$');
+  const item = escapeRegExp(names.item);
+  const index = names.index === '' ? undefined : escapeRegExp(names.index);
   const alternatives = [`${item}((?:\\??\\.[A-Za-z_$][\\w$]*)*)`, ...(index === undefined ? [] : [`(${index})(?![\\w$])`])];
   return new RegExp(`(?<![.\\w$])(?:${alternatives.join('|')})`, 'g');
 }

@@ -344,6 +344,9 @@ test('link rules: only a same-frame link on the site navigates; it keeps the des
   assert.deepEqual(canvasLinkDestination({ href: 'about/', target: '_self', download: false }, FRAME, plain), { kind: 'page' });
   assert.deepEqual(canvasLinkDestination({ href: '#pricing', target: '', download: false }, FRAME, plain), { kind: 'page' });
   assert.deepEqual(canvasLinkDestination({ href: 'javascript:void 0', target: '', download: false }, FRAME, plain), { kind: 'page' });
+  // Code scanning: the other script-bearing schemes are named, and do nothing.
+  assert.deepEqual(canvasLinkDestination({ href: 'data:text/html,<script>alert(1)</script>', target: '', download: false }, FRAME, plain), { kind: 'none' });
+  assert.deepEqual(canvasLinkDestination({ href: 'VBScript:msgbox(1)', target: '_blank', download: false }, FRAME, plain), { kind: 'none' });
   assert.deepEqual(canvasLinkDestination({ href: 'https://github.com/x', target: '', download: false }, FRAME, plain), {
     kind: 'browser',
     url: 'https://github.com/x',

@@ -14,6 +14,7 @@
 // its dev server); readImportedValues is the part both share.
 
 import { assert } from '../../shared/core/assert';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import { NON_DATA_EXT, TOOL_MODULE, scanValue, skipString, type ImportLike } from './dataSource';
 
 export const IMPORTED_VALUE_LIMITS = {
@@ -166,7 +167,7 @@ function localExport(code: string, local: string): ImportedValue | undefined {
 
 // Whether the module declares `function name(…)` at the top level (async and generators too).
 function declaresFunction(code: string, name: string, options: { readonly exported: boolean }): boolean {
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   const lead = options.exported ? 'export\\s+(?:default\\s+)?' : '(?:export\\s+)?';
   return new RegExp(`(?:^|\\n)[ \\t]*${lead}(?:async\\s+)?function\\s*\\*?\\s*${escaped}\\s*[<(]`).test(code);
 }
@@ -174,7 +175,7 @@ function declaresFunction(code: string, name: string, options: { readonly export
 // The value text of a top-level `const|let|var NAME = …`, with an optional
 // type annotation, or undefined. `exported` asks for the `export` keyword.
 function declarationValue(code: string, name: string, options: { readonly exported: boolean }): string | undefined {
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   const lead = options.exported ? 'export\\s+' : '(?:export\\s+)?';
   const head = new RegExp(`(?:^|\\n)[ \\t]*${lead}(?:const|let|var)\\s+${escaped}\\s*(?::[^=\\n]*)?=(?!=)\\s*`).exec(code);
   if (head === null) {

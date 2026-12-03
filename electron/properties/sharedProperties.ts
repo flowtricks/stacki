@@ -17,6 +17,7 @@
 // and leaves every other kind of edit available.
 
 import fs from 'node:fs';
+import { escapeRegExp } from '../../shared/core/regExpText';
 import path from 'node:path';
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
@@ -447,7 +448,7 @@ function renameRestReads(source: string, rename: { readonly from: string; readon
   const template = source.slice(document.end);
   const offset = document.end;
   for (const rest of rests) {
-    const escaped = rest.replace(/[$]/g, '\\$');
+    const escaped = escapeRegExp(rest);
     for (const match of template.matchAll(new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])(\\s*\\.\\s*([\\w$]+)|\\s*\\[)?`, 'g'))) {
       const access = match[1];
       const key = match[2];

@@ -5,6 +5,7 @@
 // copy shown, which are examples (spreadValue.ts, `varies`).
 
 import { assert } from '../../../shared/core/assert';
+import { escapeRegExp } from '../../../shared/core/regExpText';
 import { toRecord } from '../../../shared/core/record';
 import { parseLoopHead } from '../loopSource';
 import { loopIndexesOfCopy } from '../loopSelection';
@@ -125,7 +126,7 @@ function isWhole(value: Value, depth: number): boolean {
 // `name.title = …`, `name[0] = …`, `name = …`, `name.push(…)`, `Object.assign(name, …)`, `delete name.title`.
 // A wrong "changed" only turns a known value into an unknown one, so the test is generous.
 function changedAfterDeclaration(source: string, name: string): boolean {
-  const escaped = name.replace(/\$/g, '\\$');
+  const escaped = escapeRegExp(name);
   const member = '(?:\\??\\.[A-Za-z_$][\\w$]*|\\[[^\\]\\n]*\\])';
   const assigns = new RegExp(`(?<![\\w$.])${escaped}${member}+\\s*(?:[-+*/%&|^]|\\|\\||&&|\\?\\?)?=(?!=|>)`);
   const calls = new RegExp(`(?<![\\w$.])${escaped}(?:${member})*\\.(?:push|pop|shift|unshift|splice|sort|reverse|fill|set|delete)\\s*\\(`);
@@ -227,7 +228,7 @@ function oneLoop(
 }
 
 function mentions(head: string, name: string): boolean {
-  return new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(head);
+  return new RegExp(`(?<![\\w$.])${escapeRegExp(name)}(?![\\w$])`).test(head);
 }
 
 // One item as an example, with the keys only other items have as ones it may pass.

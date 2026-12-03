@@ -104,7 +104,19 @@ export function previewRendersOnlyName(markup: string, name: string): boolean {
   if (typeof markup !== 'string' || typeof name !== 'string') {
     throw new Error('previewRendersOnlyName: expected strings');
   }
-  const body = markup.replace(/<(script|style|template|noscript)[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  // Removing repeats until nothing is left to remove: one pass can join the text around a removal into a new block.
+  // A changing pass shortens the markup, so there are at most as many passes as characters.
+  let body = markup;
+  let previous: string;
+  let passesLeft = markup.length + 1;
+  do {
+    if (passesLeft === 0) {
+      throw new Error('previewRendersOnlyName: every changing pass shortens the markup');
+    }
+    passesLeft -= 1;
+    previous = body;
+    body = body.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\b[^>]*>/gi, '').replace(/<!--[\s\S]*?--!?>/g, '');
+  } while (body !== previous);
   // A picture, a control or a frame is content, whatever words come with it.
   if (/<(img|svg|video|canvas|picture|iframe|object|embed|input|textarea|select|hr)\b/i.test(body)) {
     return false;
@@ -129,7 +141,19 @@ export function previewRendersNoContent(markup: string): boolean {
   if (typeof markup !== 'string') {
     throw new Error('previewRendersNoContent: expected a string');
   }
-  const body = markup.replace(/<(script|style|template|noscript)[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  // Removing repeats until nothing is left to remove: one pass can join the text around a removal into a new block.
+  // A changing pass shortens the markup, so there are at most as many passes as characters.
+  let body = markup;
+  let previous: string;
+  let passesLeft = markup.length + 1;
+  do {
+    if (passesLeft === 0) {
+      throw new Error('previewRendersNoContent: every changing pass shortens the markup');
+    }
+    passesLeft -= 1;
+    previous = body;
+    body = body.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\b[^>]*>/gi, '').replace(/<!--[\s\S]*?--!?>/g, '');
+  } while (body !== previous);
   if (/<(img|svg|video|canvas|picture|iframe|object|embed|input|textarea|select|hr)\b/i.test(body)) {
     return false;
   }

@@ -5,6 +5,7 @@
 // code (`split('/')`, `endsWith('/')`), so it is read as the homepage only where a key names a link
 // (`href: '/'`, `"url": "/"`, `to="/"`); anywhere else it is left alone.
 import { assert } from '../../shared/core/assert';
+import { isStringQuote, plainStringBody, stringBody } from '../../shared/core/codeLiteral';
 import { pageURLPath } from '../../shared/properties/pageRename';
 import { NON_PAGE_FILE, readsRelative } from './pageRenameLinks';
 
@@ -103,9 +104,13 @@ function swapMatch(match: string, groups: readonly unknown[], offset: number, so
 
 function swapLiteral(match: string, literal: string, before: string, context: SwapLinkContext): string {
   const quote = match.charAt(0);
+  assert(isStringQuote(quote), 'Swap links: a string literal opens with a quote');
   assert(match.endsWith(quote), 'Swap links: a string literal closes with its own quote');
-  const escaped = literal.includes('\\/');
-  const plain = escaped ? literal.replace(/\\\//g, '/') : literal;
+  // A literal spelled with escapes beyond one character each is more than a plain path: it is left as written.
+  const plain = plainStringBody(literal);
+  if (plain === undefined) {
+    return match;
+  }
   // A key names many things besides links (`to: 'top'`), so only a value spelled as a relative path is rebased.
   const relative = /^\.{1,2}\//.test(plain) ? 'rebase' : 'keep';
   const next = swapLink(plain, context, LINK_KEY_BEFORE.test(before) ? { kind: 'link', relative } : { kind: 'string' });
@@ -113,7 +118,7 @@ function swapLiteral(match: string, literal: string, before: string, context: Sw
   if (next === plain) {
     return match;
   }
-  return quote + (escaped ? next.replace(/\//g, '\\/') : next) + quote;
+  return quote + stringBody(next, quote, { escapedSlashes: literal.includes('\\/') }) + quote;
 }
 
 function bareKind(prefix: string, at: { readonly source: string; readonly offset: number; readonly file: string }): ValueKind {

@@ -215,7 +215,9 @@ function plain(input: unknown): string {
 /** A base path: `/`, or `/docs` and deeper, written as a folder of web-safe characters. */
 export function basePathValue(input: unknown): string {
   const value = plain(input);
-  if (!/^\/(?:[A-Za-z0-9._~%-]+\/?)*$/.test(value) || value.includes('//')) {
+  // Segments joined by single slashes: each character has one place in the pattern, so a long hostile path is read in
+  // one pass (the old `(segment/?)*` retried every way of splitting a segment).
+  if (!/^\/(?:[A-Za-z0-9._~%-]+(?:\/[A-Za-z0-9._~%-]+)*\/?)?$/.test(value) || value.includes('//')) {
     throw new Error('A base path starts with / and holds letters, numbers, dots, dashes and slashes');
   }
   return value;

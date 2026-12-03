@@ -21,6 +21,7 @@ import path from 'node:path';
 import { createRooms } from '../src/features/collaboration/rooms';
 import { saveSource } from '../src/features/settings/styleRoutes';
 import { loadEmbedDocs, writeEmbedDocument, type EmbedSource } from '../vendor/stacki/src/features/style/model/webflow';
+import { errorMessage } from '../vendor/stacki/shared/core/errorText';
 
 const FILE = 'src/styles/global.css';
 const INITIAL = '.section.hero { clip-path: inset(0% round 0%); }';
@@ -53,7 +54,7 @@ test('a burst of live drag writes lands as a bounded number of writes with no co
         response.end(JSON.stringify(result));
       } catch (error) {
         response.writeHead(409, { 'Content-Type': 'application/json' });
-        response.end(JSON.stringify({ error: String(error) }));
+        response.end(JSON.stringify({ error: errorMessage(error, 'The request failed.') }));
       }
     })();
   });

@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
+import { errorMessage } from '../../../vendor/stacki/shared/core/errorText';
 import { can } from '../../../vendor/stacki/shared/properties/projectRoles';
 import {
   GITHUB_PROVIDER_ID,
@@ -179,7 +180,9 @@ export function studioAppData(root: string) {
         if (error instanceof Error && error.message.startsWith('Assertion failed')) {
           throw error;
         }
-        return { ok: false, message: error instanceof Error ? error.message : String(error) };
+        // The error's own sentence, never a printed object that could carry a stack to the app.
+        // i18n-ignore: the Studio server has no language; this reply is relayed to the app as received.
+        return { ok: false, message: errorMessage(error, 'The app data request failed.') };
       }
     },
   };
