@@ -7,7 +7,7 @@
 // instead of one preview per frame. Panning and zooming transform the world, which the canvas measures through, so
 // the outlines stay on what they outline at every zoom.
 import { assert } from '../../../../shared/core/assert';
-import { CANVAS_LIMITS } from '../../../../shared/properties/componentCanvas';
+import { CANVAS_ARRANGEMENTS, CANVAS_LEVEL, CANVAS_LIMITS, DEFAULT_ARRANGEMENT } from '../../../../shared/properties/componentCanvas';
 
 export const CHROME_LIMITS = {
   /** The widest a frame grows while it hugs its component: the Desktop frame width of the all-breakpoints canvas. */
@@ -506,6 +506,20 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var side = right && bottom ? 'xy' : right ? 'x' : bottom ? 'y' : null;
     return side ? { frame: frame, side: side } : null;
   }
+  var ARRANGEMENTS = ${JSON.stringify(CANVAS_ARRANGEMENTS)};
+  function arrange(level, value) {
+    if (ARRANGEMENTS.indexOf(value) < 0) return;
+    if (level === ${JSON.stringify(CANVAS_LEVEL)}) {
+      var flow = world.getAttribute('data-flow') === 'column' ? 'column' : ${JSON.stringify(DEFAULT_ARRANGEMENT)};
+      if (value === flow) root.removeAttribute('data-stacki-arrange'); else root.setAttribute('data-stacki-arrange', value);
+      return;
+    }
+    var all = groups();
+    for (var g = 0; g < all.length; g++) {
+      if (all[g].getAttribute('data-group') !== level) continue;
+      if (value === ${JSON.stringify(DEFAULT_ARRANGEMENT)}) all[g].removeAttribute('data-arrange'); else all[g].setAttribute('data-arrange', value);
+    }
+  }
   function sizeOf(frame) { return { width: frame.offsetWidth, height: frame.offsetHeight }; }
   function tellResize(phase) {
     if (!resizing) return;
@@ -615,6 +629,15 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
           element.style.setProperty('background', color, 'important');
         }
       }
+    }
+    // A Layout choice, drawn at once: each level's arrangement on the element that holds its children, written as the
+    // page writes it (canvasPage.ts: no attribute for a level's default). The page's rewrite then brings the same.
+    // A changed layout changes the canvas's whole shape, so the view fits it again, as it does when it first opens.
+    if (data.command === 'arrange' && data.levels && typeof data.levels === 'object') {
+      var names = Object.keys(data.levels).slice(0, ${String(CANVAS_LIMITS.entriesMax)});
+      for (var n = 0; n < names.length; n++) arrange(names[n], data.levels[names[n]]);
+      moved = false;
+      requestAnimationFrame(function () { fit(); });
     }
     if (data.command === 'cancelResize') endResize('cancel');
     if (data.command === 'targets' && Array.isArray(data.frames)) {

@@ -33,6 +33,7 @@ import { CANVAS_ARRANGEMENTS, CANVAS_LIMITS, DEFAULT_ARRANGEMENT } from '../../.
 import { EMPTY_CANVAS_CONTEXT, type CanvasPageContext } from '../../../../shared/properties/canvasPageContext';
 import { chromeScript, chromeStyles } from './canvasChrome';
 import { CONTEXT_BODY_END, CONTEXT_BODY_START, CONTEXT_HEAD, contextVariablesCss } from './canvasContextMarkup';
+import { canvasRootFrontmatter, ROOT_BINDINGS } from './canvasRootTheme';
 import type { CanvasBox, CanvasInstance } from './componentCanvasSession';
 
 /** A group box as the page draws it (canvasGroups.ts), its header already in words. */
@@ -151,14 +152,15 @@ const chrome = ${JSON.stringify(chromeStyles(input.theme, surface))};
 const script = ${JSON.stringify(chromeScript(input.id, input.theme))};
 const pageContext = ${JSON.stringify(context)};
 const contextVariables = ${JSON.stringify(variables)};
+${canvasRootFrontmatter(input.rootClasses ?? [])}
 ---
-<html {...htmlAttributes} {...pageContext.html} class={[pageContext.html.class ?? htmlAttributes.class, ${rootClassList(input.rootClasses ?? [])}'stacki-designer'].filter(Boolean).join(' ')}${surface === undefined ? '' : ' data-stacki-surface'}${arranged}>
+<html {...${ROOT_BINDINGS.html}}${surface === undefined ? '' : ' data-stacki-surface'}${arranged}>
 <head>
 <meta charset="utf-8" />
 <style is:inline data-stacki-chrome set:html={chrome}></style>
 ${CONTEXT_HEAD}
 </head>
-<body {...bodyAttributes} {...pageContext.body} ${UNMARKED} data-flow="${world.flow}">
+<body {...${ROOT_BINDINGS.body}} ${UNMARKED} data-flow="${world.flow}">
 ${CONTEXT_BODY_START}
 {contextStyles.map((css) => <style is:inline set:html={css}></style>)}
 ${world.html}
@@ -264,17 +266,6 @@ function labelAttribute(node: Pick<CanvasTreeNode, 'props'>): string {
   const attribute = node.props?.['data-label'];
   const label: unknown = attribute?.type === 'expr' && attribute.value !== undefined ? JSON.parse(attribute.value) : undefined;
   return typeof label === 'string' ? label : '';
-}
-
-// The root's classes as literal array items: componentCanvas.ts canvasRootClasses admitted only selector-safe names.
-function rootClassList(classes: readonly string[]): string {
-  assert(classes.length <= CANVAS_LIMITS.rootClassesMax, 'The canvas root carries a bounded number of classes');
-  return classes
-    .map((name) => {
-      assert(/^-?[A-Za-z_][\w-]*$/.test(name), 'A root class is a plain class name');
-      return `${JSON.stringify(name)}, `;
-    })
-    .join('');
 }
 
 /** What an inserted instance is given (the component defaults), which a frame shows unless it sets its own. */

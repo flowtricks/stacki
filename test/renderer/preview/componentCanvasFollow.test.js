@@ -29,7 +29,7 @@ const output = path.join(directory, 'component-canvas-follow.cjs');
 buildSync({
   stdin: {
     contents: [
-      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange } from './src/app/state/useDesktopComponentCanvas';",
+      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown } from './src/app/state/useDesktopComponentCanvas';",
       "export { rootSettings } from './src/app/shell/canvasFrameSettings';",
       "export { ComponentCanvasPanel } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { noteComponentCanvas } from './src/features/preview/componentCanvas/componentCanvasSession';",
@@ -629,6 +629,24 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
   // A group arranged on its own afterwards makes the whole canvas Mixed again.
   await draw(canvas.arrangementChange(atRoot(saved.value), ['variant=play'], 'row')(saved.value));
   assert.equal(checked(), undefined);
+});
+
+// The canvas is told each level's layout the moment a choice is made (canvasChrome.ts `arrange`): it once waited for the
+// dev server to render the rewritten page, and the frames stayed as they were for as long as that took.
+test('a Layout choice tells the canvas each level it reaches, and Reset tells it each level’s own default', () => {
+  const { state: opened } = openCanvas();
+  const every = canvas.rootLayoutTargets(canvas.groupFrames(opened.layout.frames));
+  for (const value of ['row', 'column', 'wrap']) {
+    assert.deepEqual(canvas.arrangementShown(opened, every, value), Object.fromEntries(every.map((level) => [level, value])), `${value} reaches every level`);
+  }
+  assert.deepEqual(
+    canvas.arrangementShown(opened, every, undefined),
+    { '*canvas': 'column', 'variant=main': 'row', 'variant=play': 'row' },
+    'Reset: the canvas goes down, each group across',
+  );
+  assert.deepEqual(canvas.arrangementShown(opened, ['variant=play'], 'wrap'), { 'variant=play': 'wrap' }, 'a group alone');
+  const flat = { layout: canvas.buildCanvasLayout(component, { split: ['variant'] }) };
+  assert.deepEqual(canvas.arrangementShown(flat, ['*canvas'], undefined), { '*canvas': 'row' }, 'no groups: the canvas’s default is across');
 });
 
 // A borrowed background is only the empty field's placeholder: Backspace there must remove it here, never do nothing.

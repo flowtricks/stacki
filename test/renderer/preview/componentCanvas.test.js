@@ -252,7 +252,7 @@ test('the surface is the canvas setting, else the site page’s own; frames are 
   const layout = model.buildCanvasLayout(button, undefined);
   assert.match(
     pageOf(layout, { surface: 'var(--background)' }),
-    /'stacki-designer'\]\.filter\(Boolean\)\.join\(' '\)\} data-stacki-surface>/,
+    /<html \{\.\.\.canvasRootHtml\} data-stacki-surface>/,
     'a canvas background setting marks the root',
   );
   assert.doesNotMatch(pageOf(layout), /\} data-stacki-surface>/);
@@ -358,15 +358,15 @@ test('a prop value from the Settings panel is a preview value only when the canv
   assert.equal(model.previewValue({ type: 'spread', value: 'rest' }), undefined);
 });
 
-test('the canvas root is the page’s <html>: its path is found, and its classes follow the layout’s', () => {
+test('the canvas root is the page’s <html>: its path is found, and it is written with one class attribute', () => {
   const layout = model.buildCanvasLayout(button, undefined);
   const source = pageOf(layout, { rootClasses: ['theme-dark', 'u-wide'] });
-  assert.match(
-    source,
-    /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, "theme-dark", "u-wide", 'stacki-designer'\]/,
-    'after the page’s own (else the layout’s), before the canvas’s',
-  );
-  assert.match(pageOf(layout), /class=\{\[pageContext\.html\.class \?\? htmlAttributes\.class, 'stacki-designer'\]/, 'none set, the page’s alone');
+  // Each spread once wrote a class of its own and the parser kept the first: one merged object, one class (canvasRootTheme.ts).
+  assert.match(source, /<html \{\.\.\.canvasRootHtml\}>/, 'the root spreads one merged object');
+  assert.match(source, /<body \{\.\.\.canvasRootBody\} /, 'and so does its body');
+  assert.doesNotMatch(source, /<html[^>]*class=/, 'no class attribute beside the spread');
+  assert.match(source, /const canvasRootChosen = \["theme-dark","u-wide"\];/, 'the person’s classes are the frontmatter’s');
+  assert.match(pageOf(layout), /const canvasRootChosen = \[\];/, 'none set, the page’s alone');
   const parsed = parsePage(source);
   assert.equal(parsed.editable, true);
   const tree = page.canvasTreeOf(parsed.model.nodes);
@@ -686,8 +686,11 @@ test('the page the canvas was opened from gives its <html>, <body>, styles, shee
     variables: { '--button-background': 'rgb(255, 120, 0)', 'font-size': '20px' },
   };
   const source = pageOf(layout, { context });
-  assert.match(source, /<html \{\.\.\.htmlAttributes\} \{\.\.\.pageContext\.html\}/, 'the page’s attributes after the layout’s, so they win');
-  assert.match(source, /<body \{\.\.\.bodyAttributes\} \{\.\.\.pageContext\.body\}/);
+  // Merged into one object each, the page's after the layout's so they win (canvasRootTheme.ts), then spread once.
+  assert.match(source, /const canvasRootPage = \{ \.\.\.htmlAttributes, \.\.\.pageContext\.html \};/, 'the page’s attributes after the layout’s, so they win');
+  assert.match(source, /const canvasBodyPage = \{ \.\.\.bodyAttributes, \.\.\.pageContext\.body \};/);
+  assert.match(source, /<html \{\.\.\.canvasRootHtml\}>/);
+  assert.match(source, /<body \{\.\.\.canvasRootBody\} /);
   const declared = /const pageContext = (.*);\n/.exec(source);
   assert.ok(declared, 'the context is written as data');
   assert.deepEqual(JSON.parse(declared[1]), context, 'written exactly, as data, never as markup');
