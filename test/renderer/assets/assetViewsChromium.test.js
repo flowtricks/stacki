@@ -373,7 +373,9 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 520, height: ${PANE.height}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, partition } });
+  // Offscreen: a window that is only hidden gets about one frame a second under Linux's Xvfb, which stretched this probe
+  // to over a minute on CI (test/renderer/lib/probeWindowsOffscreen.test.js has the timings).
+  const win = new BrowserWindow({ show: false, width: 520, height: ${PANE.height}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true, partition } });
   // Each step is logged as it starts, so a probe that runs out of time says where it was.
   const startedAt = Date.now();
   const host = (code) => { console.log('STEP +' + Math.round((Date.now() - startedAt) / 1000) + 's ' + code.slice(0, 80).replace(/\\s+/g, ' ')); return win.webContents.executeJavaScript(code); };

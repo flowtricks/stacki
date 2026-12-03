@@ -198,7 +198,9 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1000, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false } });
+  // Offscreen: a window that is only hidden gets about one frame a second under Linux's Xvfb, which stretched this probe
+  // to over a minute on CI (test/renderer/lib/probeWindowsOffscreen.test.js has the timings).
+  const win = new BrowserWindow({ show: false, width: 1000, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const output = { cases: [], error: undefined, console: [] };
   win.webContents.on('console-message', (event) => { if (output.console.length < 12) { output.console.push(String(event.message ?? '').slice(0, 300)); } });
   try {

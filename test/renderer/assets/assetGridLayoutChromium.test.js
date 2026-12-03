@@ -220,7 +220,9 @@ app.whenReady().then(async () => {
     }
     fs.writeFileSync(path.join(DIRECTORY, raster.name + '.png'), nativeImage.createFromBitmap(pixels, { width: raster.width, height: raster.height }).toPNG());
   }
-  const win = new BrowserWindow({ show: false, width: 640, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, partition } });
+  // Offscreen: a window that is only hidden gets about one frame a second under Linux's Xvfb, which stretched this probe
+  // to over a minute on CI (test/renderer/lib/probeWindowsOffscreen.test.js has the timings).
+  const win = new BrowserWindow({ show: false, width: 640, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true, partition } });
   const host = (code) => win.webContents.executeJavaScript(code);
   const output = { runs: [], error: undefined };
   try {
