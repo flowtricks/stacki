@@ -1,9 +1,8 @@
 // Parsers for the parts of a Config reply that site settings share (the hosting mode and adapter, the environment
 // variable names, what an address change affects, the `{}` view's source): every reply is checked before the screen
 // uses it, with the same bounds the host keeps, so a broken or hostile reply fails loudly at the door.
-import { boolean, count, digest, list, optional, record, text } from '../../core/boundary';
+import { boolean, count, digest, list, record, text } from '../../core/boundary';
 import { projectFile } from '../fonts/fontsContract';
-import { parseChangePreview } from './changePreview';
 import { IMPACT_REASONS, type EnvNames, type ReadOnlySetting, type SiteImpact, type SiteSource } from './siteSettingsContract';
 import { SITE_SETTINGS_LIMITS } from './siteSettingsLimits';
 

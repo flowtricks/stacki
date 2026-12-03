@@ -7,7 +7,6 @@ import { boolean, count, digest, list, optional, record, text } from '../../core
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import { webAddress } from '../seo/seoValues';
-import type { ChangePreview } from './changePreview';
 import { SITE_SETTINGS_LIMITS } from './siteSettingsLimits';
 
 export const SITE_SECTIONS = ['address', 'urls', 'languages', 'images', 'speed', 'preview', 'security'] as const;

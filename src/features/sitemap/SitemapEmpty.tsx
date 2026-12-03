@@ -13,7 +13,7 @@ import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { EmptyState } from '../../ui/EmptyState';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
-import { HelpTip } from './HelpTip';
+import { SitemapHelp } from './SitemapHelp';
 import { BuildAction, FailureMark } from './SitemapHeader';
 import { SitemapIcon } from './SitemapStart';
 import type { SitemapNext } from './sitemapStatus';
@@ -94,7 +94,7 @@ function EmptyAction(props: {
       return (
         <span className="sitemap-empty-desktop" data-sitemap-desktop>
           {translate('sitemapPanel.empty.desktopNote')}
-          <HelpTip text={translate('sitemapPanel.help.desktop')} topic="desktop" />
+          <SitemapHelp text={translate('sitemapPanel.help.desktop')} topic="desktop" />
         </span>
       );
     case 'nothing':

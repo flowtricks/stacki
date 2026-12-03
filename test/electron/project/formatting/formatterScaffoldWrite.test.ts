@@ -31,7 +31,22 @@ function site(manifest: string, files: Readonly<Record<string, string>> = {}): s
 function manifestOf(directory: string): Record<string, Record<string, string>> {
   const parsed: unknown = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
   assert.ok(typeof parsed === 'object' && parsed !== null);
-  return parsed as Record<string, Record<string, string>>;
+  // Each section that is an object of strings (dependencies, devDependencies, scripts) is kept; anything else is not read.
+  const manifest: Record<string, Record<string, string>> = {};
+  const sections: ReadonlyArray<readonly [string, unknown]> = Object.entries(parsed);
+  for (const [section, value] of sections) {
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      const strings: Record<string, string> = {};
+      for (const [name, item] of Object.entries(value)) {
+        const text: unknown = item;
+        if (typeof text === 'string') {
+          strings[name] = text;
+        }
+      }
+      manifest[section] = strings;
+    }
+  }
+  return manifest;
 }
 
 test('Astro wizard + Prettier: packages, .prettierrc with the Astro parser, detected as Prettier', () => {

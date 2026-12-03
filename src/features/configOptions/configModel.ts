@@ -116,8 +116,20 @@ export function viewOfHome(panel: SettingPanel): ConfigOtherView {
     case 'packages':
     case 'sitemap':
       return panel;
-    default:
+    case 'config':
+    case 'robots':
+    case 'secrets':
+    case 'mcp':
+    case 'instructions':
+    case 'agents':
+    case 'publishing':
+    case 'pageSettings':
+    case 'appSettings':
       throw new Error(`Assertion failed: ${panel} owns no astro.config option Config links to`);
+    default: {
+      const exhaustive: never = panel;
+      return exhaustive;
+    }
   }
 }
 

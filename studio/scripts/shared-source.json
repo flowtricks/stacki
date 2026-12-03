@@ -506,7 +506,7 @@
     "src/ui/settingsSource/ChangeReview.tsx",
     "src/ui/settingsSource/SourceCodeView.tsx",
     "src/ui/settingsSource/settingsSource.css",
-    "src/features/sitemap/HelpTip.tsx",
+    "src/features/sitemap/SitemapHelp.tsx",
     "src/features/sitemap/PageRows.tsx",
     "src/features/sitemap/ResultSitemap.tsx",
     "src/features/sitemap/SitemapAddPage.tsx",

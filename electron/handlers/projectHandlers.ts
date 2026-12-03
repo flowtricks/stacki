@@ -96,26 +96,29 @@ function registerProjectCreateStarterHandlers({ ipcMain, send }: Pick<MainHost, 
   // Starting from a starter. The scaffolder, the first commit and the package's
   // name are in ./starter.js; what is here is the install that follows and the
   // log the wizard reads.
-  ipcMain.handle('project:createStarter', async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm', formatter = CREATE_FORMATTER_DEFAULT }) => {
-    ensureToolPath(); // npm and git are both on the PATH the Dock does not have
-    await requirePackageManager(packageManager);
-    const result = await createStarter({
-      starter,
-      parentPath,
-      name,
-      manager: packageManager,
-      onLog: (text) => send('create:log', text),
-    });
-    const label = STARTERS[starter]?.label ?? starter;
-    await finishNewSite({ send }, result.projectPath, {
-      install: true,
-      manager: packageManager,
-      history: true,
-      formatter,
-      label,
-    });
-    return result;
-  });
+  ipcMain.handle(
+    'project:createStarter',
+    async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm', formatter = CREATE_FORMATTER_DEFAULT }) => {
+      ensureToolPath(); // npm and git are both on the PATH the Dock does not have
+      await requirePackageManager(packageManager);
+      const result = await createStarter({
+        starter,
+        parentPath,
+        name,
+        manager: packageManager,
+        onLog: (text) => send('create:log', text),
+      });
+      const label = STARTERS[starter]?.label ?? starter;
+      await finishNewSite({ send }, result.projectPath, {
+        install: true,
+        manager: packageManager,
+        history: true,
+        formatter,
+        label,
+      });
+      return result;
+    },
+  );
 }
 
 function registerAstroCopyHandlers({ ipcMain, send, showOpenDialog }: Pick<MainHost, 'ipcMain' | 'send' | 'showOpenDialog'>): void {

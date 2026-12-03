@@ -18,7 +18,7 @@ import { ClockIcon, CloseIcon, CodeIcon, StarIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoSection } from '../../ui/seo/SeoFrame';
-import { HelpTip } from './HelpTip';
+import { SitemapHelp } from './SitemapHelp';
 import { SitemapAddPage } from './SitemapAddPage';
 import { sendSitemap, type SitemapContext } from './sitemapChanges';
 import { withFacts } from './sitemapFacts';
@@ -222,7 +222,7 @@ export function SitemapSettingsDialog(props: {
         <>
           <div className="modal-header sitemap-dialog-head">
             {title}
-            <HelpTip text={translate('sitemapPanel.help.settings')} topic="settings" />
+            <SitemapHelp text={translate('sitemapPanel.help.settings')} topic="settings" />
           </div>
           <div className="modal-body sitemap-dialog-body" data-sitemap-settings>
             <SettingsBody context={props.context} view={props.view} reply={props.reply} />

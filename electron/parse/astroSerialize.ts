@@ -205,7 +205,8 @@ function blockAsWritten(node: ParserNode, indent: string, depth: number, unit: s
   // A trailing callback comma belongs to `.map(...)`, not to the returned
   // conditional. The rebuilt form may omit that optional separator while the
   // untouched source must retain its original spelling.
-  const comparedSource = node.kind === 'map' && node.children.length === 1 && node.children[0]?.kind === 'cond' ? conditionalMapCompared(node, node.source) : node.source;
+  const comparedSource =
+    node.kind === 'map' && node.children.length === 1 && node.children[0]?.kind === 'cond' ? conditionalMapCompared(node, node.source) : node.source;
   if (flat(rebuilt.join('\n')) !== flat(comparedSource)) {
     return undefined;
   }

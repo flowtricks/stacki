@@ -15,7 +15,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import Popup from '../../ui/Popup';
 import { SearchField } from '../../ui/SearchField';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
-import { HelpTip } from './HelpTip';
+import { SitemapHelp } from './SitemapHelp';
 import { FolderLine, PageLine, RouteLine, ShowMore, type RowNames, type RowTools } from './PageRows';
 import { NO_FACTS, type PageFacts } from './sitemapFacts';
 import { rememberedOpen, rememberOpen, toggledAfter } from './sitemapOpen';
@@ -197,7 +197,7 @@ export function SitemapPages({ items, base, choose, hide, edit, details, facts =
             setShownMax(ROWS_STEP);
           }}
         />
-        <HelpTip text={translate(TAB_WORDS[tab].help)} topic={`tab-${tab}`} />
+        <SitemapHelp text={translate(TAB_WORDS[tab].help)} topic={`tab-${tab}`} />
       </div>
       {items.length >= SEARCH_PAGES_MIN && (
         <SearchField

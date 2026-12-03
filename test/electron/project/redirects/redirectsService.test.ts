@@ -282,7 +282,7 @@ test('a 2 MB, 40,000-line _redirects is read whole, searched and edited one line
   assert.ok(file.length > 2_000_000, `the file is over 2 MB (${file.length})`);
   const root = project({ 'public/_redirects': file });
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  // Desktop reads a person's list whole (siteSettingsHandlers.ts); the same port, on plain files.
+  // Desktop reads a person's list whole (redirectsHandlers.ts); the same port, on plain files.
   const service = new RedirectsService({ port: (projectRoot: string) => plainTextPort(projectRoot, { reads: 'whole' }) });
   const started = performance.now();
   const state = read(service, root);

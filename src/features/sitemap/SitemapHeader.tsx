@@ -18,7 +18,7 @@ import { MoreIcon, RefreshIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { CODE_BRACE_BOX_CLASS, CODE_BRACE_ICON_PX, CodeBraceButton } from '../../ui/CodeBraceButton';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
 import TipAnchor from '../../ui/TipAnchor';
-import { HelpTip } from './HelpTip';
+import { SitemapHelp } from './SitemapHelp';
 import type { SitemapFreshness, SitemapRebuild } from './sitemapStatus';
 
 /** The most entries the `⋯` holds: versions, file, copy, settings, paths, refresh, start, code, robots. */
@@ -140,7 +140,7 @@ function FactsLine({ facts }: { readonly facts: SitemapFacts }) {
           <span className={freshness === 'stale' ? 'sitemap-state-chip is-warn' : 'sitemap-state-chip'} data-sitemap-state-chip={freshness}>
             {translate(FRESHNESS_WORDS[freshness].label)}
           </span>
-          <HelpTip text={translate(FRESHNESS_WORDS[freshness].help)} topic={`state-${freshness}`} />
+          <SitemapHelp text={translate(FRESHNESS_WORDS[freshness].help)} topic={`state-${freshness}`} />
         </span>
       )}
       <span className="sitemap-facts-text" data-sitemap-facts-text>
@@ -174,7 +174,7 @@ export function SitemapHeader({ source, code, menu, facts }: SitemapHeaderProps)
               </span>
             </TipAnchor>
           )}
-          <HelpTip text={translate('sitemapPanel.help.sitemap')} topic="sitemap" />
+          <SitemapHelp text={translate('sitemapPanel.help.sitemap')} topic="sitemap" />
         </div>
         {code !== undefined && (
           <CodeBraceButton

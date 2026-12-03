@@ -39,7 +39,7 @@ import { RedirectRow, type AddressField } from './RedirectRow';
 import { REDIRECT_ERROR_KEYS, targetText } from './redirectsText';
 import { TestDialog } from './TestDialog';
 import { useRedirects, type RedirectsScreen as Screen } from './useRedirects';
-import { ROW_HEIGHT_PX, useVirtualRows } from './useVirtualRows';
+import { ROW_HEIGHT_PX, useRedirectWindow } from './useRedirectWindow';
 import './redirects.css';
 
 const RedirectsIcon = centralIcon(centralArrowRight);
@@ -176,7 +176,7 @@ function ReadyScreen({
     return byRule;
   }, [state.problems]);
   const listRef = useRef<HTMLOListElement>(null);
-  const drawn = useVirtualRows(shown.length, listRef);
+  const drawn = useRedirectWindow(shown.length, listRef);
   // Order decides which rule wins only in `_redirects`; Astro sorts its own routes.
   const orderMatters = state.target.kind === 'file' && editable && state.rules.length > 1;
   const write = (edit: RedirectEdit, message: string): Promise<boolean> => screen.write(edit, message);

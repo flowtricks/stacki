@@ -34,7 +34,13 @@ export function HostingReviewDialog({
   const plan = review.kind === 'planning' ? undefined : review.plan;
   const removePackage = review.kind === 'planning' ? false : review.removePackage;
   return (
-    <Popup className="modal config-review-dialog" role="dialog" label={translate('site.review.title')} onClose={onCancel} dismissible={review.kind !== 'saving'}>
+    <Popup
+      className="modal config-review-dialog"
+      role="dialog"
+      label={translate('site.review.title')}
+      onClose={onCancel}
+      dismissible={review.kind !== 'saving'}
+    >
       {({ close }) => (
         <>
           <div className="modal-header">{translate('site.review.title')}</div>

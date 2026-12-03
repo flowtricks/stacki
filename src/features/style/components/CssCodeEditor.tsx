@@ -236,7 +236,19 @@ export function CodeEditor({
       ...selectionExtensions,
       ...extraExtensions,
     ];
-  }, [language, lineOverflow, onSelectionChange, prefixLength, suffixLength, tokenHighlights, value.length, variableExtension, chipExtension, formatExtension, extraExtensions]);
+  }, [
+    language,
+    lineOverflow,
+    onSelectionChange,
+    prefixLength,
+    suffixLength,
+    tokenHighlights,
+    value.length,
+    variableExtension,
+    chipExtension,
+    formatExtension,
+    extraExtensions,
+  ]);
 
   // The frame holds the bind dot in the editor's top-left corner, shown on
   // hover as it is over every value field (embed-editor_varconnect's rules).

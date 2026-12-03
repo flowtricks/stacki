@@ -43,7 +43,7 @@ export function rowWindow(count: number, viewTopPx: number, viewHeightPx: number
   return { start, end };
 }
 
-export function useVirtualRows(count: number, list: RefObject<HTMLElement>): RowWindow {
+export function useRedirectWindow(count: number, list: RefObject<HTMLElement>): RowWindow {
   const [view, setView] = useState({ top: 0, height: 1200 });
   useLayoutEffect(() => {
     const element = list.current;

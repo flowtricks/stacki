@@ -8,7 +8,14 @@ import { digest, list, record } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import { SITE_ERROR_CODES, type EnvNames, type ReadOnlySetting, type SiteBlock, type SiteImpact, type SiteIntegration } from '../siteSettings/siteSettingsContract';
+import {
+  SITE_ERROR_CODES,
+  type EnvNames,
+  type ReadOnlySetting,
+  type SiteBlock,
+  type SiteImpact,
+  type SiteIntegration,
+} from '../siteSettings/siteSettingsContract';
 import { parseConfigOptionId, parseOptionValue } from './configCatalog';
 import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 import type { ConfigLiteral } from './optionTypes';
