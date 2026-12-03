@@ -8,6 +8,10 @@
 // the body as plain words (the table before formatted cells) and once formatted, alternated three times each; the
 // median of each is compared, so a busy machine slows both alike. Waits are on frames and on the state read, never a
 // fixed pause. Set STACKI_CMS_RICH_SHOTS to a folder to also write a PNG of the short and tall formatted tables.
+// The window renders offscreen: a window that is only hidden gets about one frame a second under Xvfb (and, by the
+// same 240 s kill, on the Windows runner), so the six timed runs of 80 frame waits each overran the probe's timeout and it was killed with nothing to
+// say. Offscreen rendering keeps its own 60 Hz frame clock on every platform. Every frame wait is also bounded
+// (FRAME_WAIT_MS_MAX), so a frame that never comes fails the probe at once, saying so, instead of at the timeout.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -30,6 +34,8 @@ const ROWS = 5_000;
 const SLOWDOWN_RATIO_MAX = 1.6;
 const SCROLL_STEPS = 40;
 const MOUNT_ROUNDS = 10;
+// A frame is ~16 ms; one that has not come in this long is not coming (see the method above).
+const FRAME_WAIT_MS_MAX = 5_000;
 
 const SHEETS = [
   'src/features/style/tokens.css',
@@ -65,7 +71,15 @@ window.mountRun = (times) => {
   }
   return totalMs / times;
 };
-const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const frame = () =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('no frame came in ${FRAME_WAIT_MS_MAX} ms: the window stopped drawing')), ${FRAME_WAIT_MS_MAX});
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+window.frame = frame;
 const bodyRows = () => document.querySelectorAll('.cms-table-row:not(.cms-table-head):not(.cms-table-group)');
 // Opening ends on the first frame that shows body rows; 600 frames is ten seconds at 60 Hz.
 (async () => {
@@ -109,7 +123,7 @@ process.on('unhandledRejection', (error) => {
   app.exit(1);
 });
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 1040, height: 660, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: 1040, height: 660, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false, offscreen: true } });
   const js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_CMS_RICH_SHOTS;
   const open = async (look) => {
@@ -158,7 +172,8 @@ app.whenReady().then(async () => {
   await js("[...document.querySelectorAll('[role^=menuitem]')].find((item) => item.textContent.includes('Tall')).click()");
   await pollUntil({ what: 'tall rows', read: () => js("document.querySelector('.cms-table-view').classList.contains('is-rows-tall')"), until: (tall) => tall === true });
   const tall = await js(\`(async () => {
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await window.frame();
+    await window.frame();
     const rich = document.querySelector('.cms-table-row:not(.cms-table-head) [data-column="body"] .cms-table-rich');
     const lineHeight = parseFloat(getComputedStyle(rich).lineHeight) || 18;
     const wraps = rich.getBoundingClientRect().height > lineHeight * 1.5;
@@ -169,7 +184,7 @@ app.whenReady().then(async () => {
   if (dir) {
     await js("document.querySelector('.cms-table-scroller').scrollTop = 0");
     await pollUntil({ what: 'the top rows', read: () => js("document.querySelector('.cms-table-scroller').scrollTop"), until: (top) => top === 0 });
-    await js('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    await js('window.frame().then(() => window.frame())');
     fs.writeFileSync(path.join(dir, 'cms-rich-cells-tall.png'), (await win.webContents.capturePage()).toPNG());
   }
   console.log(JSON.stringify({ timings, look, tall }));
@@ -222,7 +237,8 @@ const median = (values) => {
     timeout: 240000,
     env: environment,
   });
-  fs.rmSync(userData, { recursive: true, force: true });
+  // Chromium's helper processes can hold the profile a moment after the main process exits (EBUSY on Windows).
+  fs.rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   const line = (run.stdout || '').split('\n').find((text) => text.trim().startsWith('{'));
   if (!line) {
     check('the browser probe ran', false, (run.stderr || run.stdout || '').slice(0, 800));
