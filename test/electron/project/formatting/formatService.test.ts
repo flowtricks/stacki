@@ -17,7 +17,8 @@ import { formatInfoOf, formatTextIn } from '#dist/electron/project/formatting/fo
 import { FORMATTERS } from '#dist/shared/properties/formatting/formatterRegistry.js';
 import { FORMAT_LIMITS, runBoundsFor } from '#dist/shared/ipc/formatting.js';
 
-const REPOSITORY = path.resolve(import.meta.dirname, '../../../..');
+// Tests run from the repository root (the gate's working directory).
+const REPOSITORY = process.cwd();
 const host = { nodeBin: () => process.execPath };
 const prettierRunner = FORMATTERS.prettier.runners[0];
 assert.ok(prettierRunner !== undefined, 'Prettier has a runner');
@@ -90,7 +91,7 @@ test('time and output bounds stop the process', async () => {
   );
   assert.deepEqual(flood, { ok: false, error: { code: 'output-too-large' } });
   // A large file is never refused for its size (rule 11): a 6 MB text goes through, and its bounds grew with it.
-  const big = standIn("process.stdin.pipe(process.stdout);");
+  const big = standIn('process.stdin.pipe(process.stdout);');
   const text = 'a{}\n'.repeat(1_500_000);
   assert.deepEqual(await runFormatter({ root: big, runner: prettierRunner, arguments: [], text }, host), { ok: true, value: { text } });
   assert.ok(runBoundsFor(text.length).timeoutMs > FORMAT_LIMITS.timeoutMs);

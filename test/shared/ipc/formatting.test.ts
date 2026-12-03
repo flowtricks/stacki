@@ -5,10 +5,10 @@
 // Method: a known-good reply of each kind, then each corruption in turn, pinning the message.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT_LIMITS, formatDetail, infoFormats, parseFormatInfo, parseFormatTextReply } from '#dist/shared/ipc/formatting.js';
+import { FORMAT_LIMITS, formatDetail, infoFormats, parseFormatInfo, parseFormatTextReply, type FormatInfo } from '#dist/shared/ipc/formatting.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
 
-const info = {
+const info: FormatInfo = {
   setting: { formatter: 'project', formatOnSave: true },
   settingReadable: true,
   detection: { kind: 'formatter', id: 'prettier', source: 'config', file: '.prettierrc' },
