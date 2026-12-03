@@ -11,7 +11,8 @@
 // a tip, or a stated reason it needs none; no control carries the browser's own `title`; nothing draws a border; the
 // list's text meets AA contrast. The search filters and says when nothing matches. The add window checks as it is typed
 // (a missing leading slash is one press to fix, then the page it would hide is flagged), the paste window reads a list
-// line by line, and "Test an address" traces a visit to its end.
+// line by line, and "Test an address" traces a visit to its end. A 40,000-line list is never cut: it is drawn a window
+// at a time, scrolls to any row and is searched whole.
 // Methodology: copies of the Lumos test site (studio/test/fixtures/site) with added pages and a `_redirects` file are
 // described by the real RedirectsService in Node; the states are handed to a host page
 // (test/helpers/redirectsPanelHost.tsx) bundled fresh from source and served from 127.0.0.1 to a hidden Electron window.
@@ -93,13 +94,21 @@ async function states() {
     ),
     all,
   );
+  // A 2 MB, 40,000-line list: never cut, drawn a window at a time.
+  const bigLines = Array.from({ length: 40_000 }, (_, index) => `/archive/2019/posts/old-article-number-${index}  /blog/article-number-${index}  301`);
+  const big = service.read(copySite(parent, 'big', { 'public/_redirects': `${bigLines.join('\n')}\n` }), all);
   fs.rmSync(parent, { recursive: true, force: true });
-  check('the fixtures describe', empty.ok && list.ok && config.ok, JSON.stringify([empty, list, config].map((each) => (each.ok ? 'ok' : each.error.code))));
+  check(
+    'the fixtures describe',
+    empty.ok && list.ok && config.ok && big.ok,
+    JSON.stringify([empty, list, config].map((each) => (each.ok ? 'ok' : each.error.code))),
+  );
   return {
     panels: [
       ...WIDTHS.map((width) => ({ name: `list-${width}`, width, state: list.value, look: false })),
       { name: 'config-322', width: 322, state: config.value, look: false },
       ...WIDTHS.map((width) => ({ name: `empty-${width}`, width, state: empty.value, look: false })),
+      { name: 'big-322', width: 322, state: big.value, look: false },
     ],
   };
 }
@@ -219,7 +228,7 @@ app.whenReady().then(async () => { try {
   };
   const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
   const hover = async (selector) => { const p = await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()'); win.webContents.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y }); };
-  await until('document.querySelectorAll("[data-redirects-screen]").length === 7 && document.querySelectorAll("[data-list=mine] .redirects-row").length > 20');
+  await until('document.querySelectorAll("[data-redirects-screen]").length === 8 && document.querySelectorAll("[data-list=mine] .redirects-row").length > 20');
   const measured = {};
   for (const name of ['list-280', 'list-322', 'list-380', 'empty-280', 'empty-322', 'empty-380', 'config-322']) {
     measured[name] = await steady('(' + ${JSON.stringify(MEASURE)} + ')(' + JSON.stringify(name) + ')');
@@ -283,7 +292,16 @@ app.whenReady().then(async () => { try {
   const loop = await until('document.querySelector(".redirects-dialog [data-trace=loop]") && true');
   await shot('test-dialog-loop', '.redirects-dialog');
   const testAudit = await js('(' + ${JSON.stringify(AUDIT)} + ')([".redirects-dialog"])');
-  console.log('RESULT ' + JSON.stringify({ measured, focusFirst, audit, hovered, problemTip, searched, none, slashIssue, fixedFrom, dialogAudit, dialogHelp, menu, imported, importButton, importAudit, traced, loop, testAudit }));
+  // The long list: 40,000 rules, a window of them drawn; scrolling draws the ones come into view; search finds one.
+  const BIG = '[data-panel=big-322]';
+  const bigOpen = await until('(() => { const l = document.querySelector("' + BIG + ' [data-list=mine]"); return l && { rows: Number(l.dataset.rows), drawn: l.querySelectorAll(".redirects-row").length, height: Math.round(l.getBoundingClientRect().height) }; })()');
+  await js('(() => { const l = document.querySelector("' + BIG + ' [data-list=mine]"); window.scrollTo(0, l.getBoundingClientRect().top + window.scrollY + 20000 * 28); return true; })()');
+  const bigScrolled = await until('!!document.querySelector("' + BIG + ' [data-rule$=number-20000]")');
+  await js('window.scrollTo(0, 0)');
+  await type(BIG + ' .ui-search input', 'number-39999');
+  const bigFound = await until('(() => { const rows = [...document.querySelectorAll("' + BIG + ' [data-list=mine] .redirects-row")]; return rows.length === 1 && rows[0].dataset.rule; })()');
+  await type(BIG + ' .ui-search input', '');
+  console.log('RESULT ' + JSON.stringify({ measured, bigOpen, bigScrolled, bigFound, focusFirst, audit, hovered, problemTip, searched, none, slashIssue, fixedFrom, dialogAudit, dialogHelp, menu, imported, importButton, importAudit, traced, loop, testAudit }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -410,6 +428,13 @@ function auditChecks(where, audit) {
       check('search narrows the list', JSON.stringify(seen.searched) === JSON.stringify(['/loop-a', '/loop-b']), JSON.stringify(seen.searched));
       check('search with nothing found is one quiet line', seen.none === 'No redirects match', String(seen.none));
       check('the add window opens on its first field, with no tip popping up', seen.focusFirst === true);
+      check(
+        'a 40,000-line list is listed whole but drawn a window at a time',
+        seen.bigOpen?.rows === 40_000 && seen.bigOpen.drawn < 200 && seen.bigOpen.height >= 40_000 * 28,
+        JSON.stringify(seen.bigOpen),
+      );
+      check('scrolling a long list draws the rows come into view', seen.bigScrolled === true);
+      check('search finds one rule in 40,000', seen.bigFound === '/archive/2019/posts/old-article-number-39999', String(seen.bigFound));
       check('a missing leading slash is flagged as typed', seen.slashIssue === true);
       check('one press adds it, and the page it would hide is flagged', seen.fixedFrom === '/pricing', String(seen.fixedFrom));
       check(

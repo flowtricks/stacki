@@ -4,7 +4,6 @@
 // One press adds every redirect it read as one step, so one Undo takes them all back (shared/.../redirectImport.ts).
 import { useMemo, useState } from 'react';
 import { readImport, type ImportRow } from '../../../shared/properties/redirects/redirectImport';
-import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectEdit, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
@@ -58,7 +57,6 @@ export function ImportDialog({
                 data-control="import-paste"
                 value={text}
                 rows={5}
-                maxLength={REDIRECT_LIMITS.importCharsMax}
                 placeholder={PLACEHOLDER}
                 spellCheck={false}
                 aria-label={translate('redirects.import.paste')}

@@ -10,7 +10,7 @@ import { assert } from '../../shared/core/assert';
 import { err, ok } from '../../shared/core/result';
 import { digestOf } from '../documents/atomicWrite';
 import type { DocumentActors } from '../documents/documentActors';
-import { readEditableText, removeProjectText } from '../project/changeSteps/textFiles';
+import { readEditableText, removeProjectText, type TextReads } from '../project/changeSteps/textFiles';
 import type { TextFilePort } from '../project/changeSteps/textSteps';
 import { RedirectsService } from '../project/redirects/redirectsService';
 import { projectPath } from '../project/seo/seoFiles';
@@ -21,10 +21,10 @@ type Host = Pick<MainHost, 'ipcMain' | 'assertInProject' | 'noteAppWrite'> & { r
 
 const DESKTOP_CALLER = { siteSettings: true, code: true } as const;
 
-export function desktopTextPort(root: string, host: Pick<Host, 'documents' | 'noteAppWrite'>): TextFilePort {
+export function desktopTextPort(root: string, host: Pick<Host, 'documents' | 'noteAppWrite'>, options: TextReads = { reads: 'bounded' }): TextFilePort {
   const absoluteOf = (file: string): string | undefined => projectPath(root, file);
   return {
-    readText: (file) => readEditableText(root, file),
+    readText: (file) => readEditableText(root, file, options),
     writeText: (file, before, after) => {
       const absolute = absoluteOf(file);
       if (absolute === undefined) {
@@ -71,7 +71,8 @@ export function desktopTextPort(root: string, host: Pick<Host, 'documents' | 'no
 export function registerSiteSettingsHandlers(host: Host): void {
   const port = (root: string): TextFilePort => desktopTextPort(root, host);
   const site = new SiteSettingsService({ port });
-  const redirects = new RedirectsService({ port });
+  // A person's redirects are read whole, however long (AGENTS.md: never cap user content).
+  const redirects = new RedirectsService({ port: (projectRoot: string): TextFilePort => desktopTextPort(projectRoot, host, { reads: 'whole' }) });
   // The canonical project, checked to be the one the app has open.
   const root = (projectPath: string): string => {
     const canonical = fs.realpathSync(projectPath);

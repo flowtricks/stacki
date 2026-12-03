@@ -16,7 +16,7 @@ import type { OtherRedirects, RedirectLock, RedirectsState, RedirectsTarget, Red
 import { isPlainRule, parseRedirectsFile, type RedirectsFile } from '../../../shared/properties/redirects/redirectsFile';
 import { settingAt } from '../astroConfig/configPaths';
 import { readConfigRedirects, type ConfigRedirects } from '../astroConfig/configRedirects';
-import { readProjectFile } from '../seo/seoFiles';
+import { readWholeProjectFile } from '../seo/seoFiles';
 import { readSiteModel, type SiteModel } from '../seo/siteModel';
 import { adapterKind, fileHostOf } from './redirectsHosting';
 import { adapterOf } from '../siteSettings/siteSettingsState';
@@ -78,11 +78,11 @@ function hostViews(rules: HostRules): readonly RedirectView[] {
 }
 
 function readHostFile(root: string, file: string, read: (text: string) => HostRules): HostRules | 'missing' {
-  const found = readProjectFile(root, file);
+  const found = readWholeProjectFile(root, file);
   if (found.kind === 'missing') {
     return 'missing';
   }
-  if (found.kind === 'unreadable' || found.text.length > REDIRECT_LIMITS.fileCharsMax) {
+  if (found.kind === 'unreadable') {
     return { rules: [], unreadable: true };
   }
   return read(found.text);
@@ -112,17 +112,15 @@ function othersOf(root: string, model: SiteModel, source: RedirectsSource): read
 
 function sourceOf(root: string, model: SiteModel): { readonly source: RedirectsSource; readonly target: RedirectsTarget } {
   const file = `${model.publicDirectory}/_redirects`;
-  const found = readProjectFile(root, file);
+  const found = readWholeProjectFile(root, file);
   const host = fileHostOf(model);
-  if (found.kind === 'unreadable' || (found.kind === 'text' && found.text.length > REDIRECT_LIMITS.fileCharsMax)) {
+  if (found.kind === 'unreadable') {
     return { source: { kind: 'none', file, text: undefined }, target: { kind: 'none', file, block: 'file-unreadable' } };
   }
   if (found.kind === 'text' || host !== undefined) {
     const text = found.kind === 'text' ? found.text : undefined;
     const parsed = parseRedirectsFile(text ?? '');
-    const target: RedirectsTarget = parsed.truncated
-      ? { kind: 'none', file, block: 'too-many' }
-      : { kind: 'file', file, host: found.kind === 'text' ? 'existing' : (host ?? 'existing') };
+    const target: RedirectsTarget = { kind: 'file', file, host: found.kind === 'text' ? 'existing' : (host ?? 'existing') };
     return { source: { kind: 'file', file, text, parsed }, target };
   }
   const config = model.configFile;
@@ -135,9 +133,6 @@ function sourceOf(root: string, model: SiteModel): { readonly source: RedirectsS
   const redirects = readConfigRedirects(model.tree);
   if (model.tree.options === undefined || redirects.kind === 'code') {
     return { source: { kind: 'none', file: config, text: model.configText }, target: { kind: 'none', file: config, block: 'config-code' } };
-  }
-  if (redirects.kind === 'object' && redirects.truncated) {
-    return { source: { kind: 'none', file: config, text: model.configText }, target: { kind: 'none', file: config, block: 'too-many' } };
   }
   const written = adapterOf(model.tree);
   const adapter = written.kind === 'value' ? adapterKind(written.value) : written.kind === 'code' ? 'other' : 'none';
@@ -162,32 +157,31 @@ export function readRedirects(root: string): RedirectsSnapshot {
   // `_redirects` paths are the host's, with the base path; config keys are routes, without it.
   const pages = model.pages
     .filter((page) => page.kind === 'page')
-    .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
-    .slice(0, REDIRECT_LIMITS.pagesMax);
+    .map((page) =>
+      source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path,
+    );
   const routes = model.pages
     .filter((page) => page.kind === 'dynamic')
-    .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
-    .slice(0, REDIRECT_LIMITS.routesMax);
+    .map((page) =>
+      source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path,
+    );
   const trailingSlash = trailingSlashOf(model);
   const checked = rules.filter((rule) => rule.lock !== 'code' && rule.to.length > 0);
-  const problems = checkRedirects(checked, { pages, routes, trailingSlash, winner: source.kind === 'file' ? 'first' : 'last' }).flatMap(
-    (problem) => {
-      const rule = checked[problem.index];
-      assert(rule !== undefined, 'A problem names a checked rule');
-      // A rule kept as written (a rewrite, conditions, another status) still takes part in loops and duplicates,
-      // but its own address checks are for the host's rules to decide.
-      if (rule.lock !== undefined && !ROUTING_PROBLEMS.has(problem.code)) {
-        return [];
-      }
-      // Reported by the rule's place in the full list.
-      return [{ ...problem, index: rules.indexOf(rule) }];
-    },
-  );
+  const problems = checkRedirects(checked, { pages, routes, trailingSlash, winner: source.kind === 'file' ? 'first' : 'last' }).flatMap((problem) => {
+    const rule = checked[problem.index];
+    assert(rule !== undefined, 'A problem names a checked rule');
+    // A rule kept as written (a rewrite, conditions, another status) still takes part in loops and duplicates,
+    // but its own address checks are for the host's rules to decide.
+    if (rule.lock !== undefined && !ROUTING_PROBLEMS.has(problem.code)) {
+      return [];
+    }
+    // Reported by the rule's place in the full list.
+    return [{ ...problem, index: rules.indexOf(rule) }];
+  });
   const state: RedirectsState = {
     revision: revisionOf(model, source),
     target,
     rules,
-    truncated: source.kind === 'config' && source.redirects.kind === 'object' && source.redirects.truncated,
     problems,
     others: othersOf(root, model, source),
     pages,

@@ -5,7 +5,6 @@
 // Code as well. Desktop gives its own person every permission; a host that serves others passes theirs.
 import { assert } from '../../../shared/core/assert';
 import { err, ok } from '../../../shared/core/result';
-import { parseRedirectsFile } from '../../../shared/properties/redirects/redirectsFile';
 import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type {
   RedirectsChanged,
@@ -160,10 +159,8 @@ export class RedirectsService {
     if (sourceDigest(source.text) !== request.revision) {
       return err({ code: 'changed' });
     }
-    if (request.text.length > REDIRECT_LIMITS.fileCharsMax && source.kind === 'file') {
-      return err({ code: 'too-large' });
-    }
-    const valid = source.kind === 'file' ? !parseRedirectsFile(request.text).truncated : readConfigTree(request.text) !== undefined;
+    // A `_redirects` file is any text (a line it cannot read is kept as written); a config must still read as code.
+    const valid = source.kind === 'file' || readConfigTree(request.text) !== undefined;
     if (!valid) {
       return err({ code: 'invalid' });
     }

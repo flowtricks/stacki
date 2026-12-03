@@ -1,8 +1,8 @@
 // Goal: "Test an address" answers what a host would: which redirect an address meets (both a host's `*`, `:splat`
 // and `:slug` and Astro's `[slug]` and `[...path]`), what the captured parts make of the new address, which rule wins
 // (the first in `_redirects`; in astro.config an exact address before a pattern, then the last), and where a visit
-// ends: a page, a pattern page, another site, no page, or a loop, a long chain stopping at the bound. Method: small
-// lists with the exact trace expected, valid and invalid addresses, and a 200-step chain.
+// ends: a page, a pattern page, another site, no page, or a loop, a long chain followed to its end. Method: small
+// lists with the exact trace expected, valid and invalid addresses, and a 200-step chain and loop.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fillAddress, isPattern, matchAddress, ruleFor, traceRedirects } from '#dist/shared/properties/redirects/redirectMatch.js';
@@ -64,10 +64,13 @@ test('a visit ends at a page, another site, no page, or a loop', () => {
   assert.deepEqual(traceRedirects(rules, '/news', CONTEXT), { steps: [], end: { kind: 'page', address: '/news' } });
 });
 
-test('a chain past the bound is a loop, and an address off the site is refused', () => {
+test('a long chain is followed to its end, a long loop found, and an address off the site refused', () => {
   const rules = Array.from({ length: 200 }, (_, index) => rule(`/p${index}`, `/p${index + 1}`));
   const trace = traceRedirects(rules, '/p0', CONTEXT);
-  assert.equal(trace.end.kind, 'loop');
-  assert.equal(trace.steps.length, 64);
+  assert.equal(trace.end.kind, 'missing', 'bounded by the list, not by a count');
+  assert.equal(trace.steps.length, 200);
+  const looped = traceRedirects([...rules, rule('/p200', '/p0')], '/p0', CONTEXT);
+  assert.equal(looped.end.kind, 'loop');
+  assert.equal(looped.steps.length, 201);
   assert.throws(() => traceRedirects(rules, 'p0', CONTEXT), /path on this site/);
 });

@@ -30,8 +30,6 @@ export interface RedirectsFile {
   readonly eol: '\n' | '\r\n';
   /** The text ends with a line break. */
   readonly closed: boolean;
-  /** More lines than are read; such a file is edited only in code. */
-  readonly truncated: boolean;
 }
 
 const STATUS = /^([1-5]\d\d)(!?)$/;
@@ -79,12 +77,12 @@ export function parseRuleLine(text: string): FileRule | undefined {
 }
 
 export function parseRedirectsFile(text: string): RedirectsFile {
-  assert(text.length <= REDIRECT_LIMITS.fileCharsMax, 'A redirects file is read within its bound');
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const closed = text.endsWith('\n');
   const body = closed ? text.slice(0, text.endsWith('\r\n') ? -2 : -1) : text;
   const raw = body.length === 0 ? [] : body.split(/\r?\n/);
-  const lines = raw.slice(0, REDIRECT_LIMITS.linesMax).map((line): RedirectsLine => {
+  // One pass over every line, however many: the file is the person's, and a line is read once.
+  const lines = raw.map((line): RedirectsLine => {
     const trimmed = line.trim();
     if (trimmed.length === 0) {
       return { kind: 'blank', text: line };
@@ -95,7 +93,8 @@ export function parseRedirectsFile(text: string): RedirectsFile {
     const rule = parseRuleLine(line);
     return rule === undefined ? { kind: 'unreadable', text: line } : { kind: 'rule', text: line, rule };
   });
-  return { lines, eol, closed, truncated: raw.length > lines.length };
+  assert(lines.length === raw.length, 'Every line of the file is read');
+  return { lines, eol, closed };
 }
 
 /** A rule the list can edit: an old and a new address and a 301 or 302, nothing else on the line. */
@@ -123,7 +122,6 @@ export type FileEdit =
 /** The file's text with one line added, replaced or removed; every other line stays byte for byte. */
 export function editedRedirects(text: string, edit: FileEdit): string {
   const file = parseRedirectsFile(text);
-  assert(!file.truncated, 'Only a file read whole is edited');
   const lines = file.lines.map((line) => line.text);
   switch (edit.kind) {
     case 'add':

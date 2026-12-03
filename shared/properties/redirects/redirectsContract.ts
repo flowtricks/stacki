@@ -8,7 +8,6 @@ import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
 import type { RedirectProblem } from './redirectChecks';
-import { REDIRECT_LIMITS } from './redirectLimits';
 import { newAddress, oldAddress, redirectStatus, type RedirectStatus } from './redirectValues';
 
 export const REDIRECT_HOSTS = ['cloudflare', 'netlify', 'existing'] as const;
@@ -21,7 +20,7 @@ export type RedirectAdapter = (typeof REDIRECT_ADAPTERS)[number];
 export const TRAILING_SLASHES = ['always', 'never', 'ignore'] as const;
 export type TrailingSlash = (typeof TRAILING_SLASHES)[number];
 
-export const REDIRECT_TARGET_BLOCKS = ['config-missing', 'config-unreadable', 'config-code', 'file-unreadable', 'too-many'] as const;
+export const REDIRECT_TARGET_BLOCKS = ['config-missing', 'config-unreadable', 'config-code', 'file-unreadable'] as const;
 export type RedirectTargetBlock = (typeof REDIRECT_TARGET_BLOCKS)[number];
 
 export type RedirectsTarget =
@@ -60,8 +59,6 @@ export interface RedirectsState {
   readonly revision: Digest;
   readonly target: RedirectsTarget;
   readonly rules: readonly RedirectView[];
-  /** The source holds more rules than are listed; it is edited only in code. */
-  readonly truncated: boolean;
   readonly problems: readonly RedirectProblem[];
   readonly others: readonly OtherRedirects[];
   /** Static page addresses, for the page chooser and the "no page there" check. */
@@ -153,12 +150,9 @@ function parseRule(input: unknown): RedirectRule {
   return { from: oldAddress(value['from']), to: newAddress(value['to']), status: redirectStatus(value['status']) };
 }
 
+// A rule's place in its source; the host refuses one it did not list ("not-found").
 function ruleId(input: unknown): number {
-  const id = count(input);
-  if (id >= REDIRECT_LIMITS.linesMax) {
-    throw new Error('A rule is one the list showed');
-  }
-  return id;
+  return count(input);
 }
 
 function parseEdit(input: unknown): RedirectEdit {
@@ -172,8 +166,8 @@ function parseEdit(input: unknown): RedirectEdit {
       return { kind: 'remove', id: ruleId(value['id']) };
     case 'add-many': {
       const rules = list(parseRule)(value['rules']);
-      if (rules.length === 0 || rules.length > REDIRECT_LIMITS.importRowsMax) {
-        throw new Error('A pasted list adds between one rule and the import bound');
+      if (rules.length === 0) {
+        throw new Error('A pasted list adds at least one rule');
       }
       return { kind: 'add-many', rules };
     }
@@ -207,9 +201,9 @@ export function parseRedirectsRevertRequest(input: unknown): RedirectsRevertRequ
 export function parseRedirectsSaveRequest(input: unknown): RedirectsSaveRequest {
   const value = record(input);
   const source = value['text'];
-  // The larger of the two files the view saves: a hosting file, or an astro.config.
-  if (typeof source !== 'string' || source.length > 1_000_000) {
-    throw new Error('The saved text is bounded');
+  // The person's own file, saved whole however long (never capped).
+  if (typeof source !== 'string') {
+    throw new Error('The saved text is text');
   }
   return { revision: digest(value['revision']), text: source };
 }

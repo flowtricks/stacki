@@ -13,8 +13,6 @@ export const messages = {
   'redirects.block.configUnreadableHelp': '你的 astro.config 过大或有错误，因此 Stacki 不会修改它。请先以代码方式修复。',
   'redirects.block.fileUnreadable': '无法读取 _redirects',
   'redirects.block.fileUnreadableHelp': '{file} 过大或不是纯文本，因此 Stacki 不会修改它。',
-  'redirects.block.tooMany': '太多，无法在此编辑',
-  'redirects.block.tooManyHelp': '此列表超出了 Stacki 能安全编辑的范围。请以代码方式编辑 {file}。',
   'redirects.dialog.cancel': '取消',
   'redirects.dialog.choosePage': '选择页面',
   'redirects.dialog.close': '关闭',

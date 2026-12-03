@@ -55,6 +55,28 @@ export function readProjectFile(root: string, relative: string): FileRead {
   }
 }
 
+/**
+ * A project file read whole, however large: a person's own list (Settings > Redirects' `_redirects` and the hosting
+ * files beside it) is never cut to a size (AGENTS.md: never cap user content). The same refusals as
+ * `readProjectFile` otherwise: a path out of the project or through a link, a folder, bytes that are not UTF-8.
+ */
+export function readWholeProjectFile(root: string, relative: string): FileRead {
+  const absolute = projectPath(root, relative);
+  if (absolute === undefined) {
+    return { kind: 'unreadable' };
+  }
+  try {
+    if (!fs.statSync(absolute).isFile()) {
+      return { kind: 'unreadable' };
+    }
+    const text = fs.readFileSync(absolute, 'utf8');
+    return text.includes('\0') || text.includes('\uFFFD') ? { kind: 'unreadable' } : { kind: 'text', text };
+  } catch (error: unknown) {
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? { kind: 'missing' } : { kind: 'unreadable' };
+  }
+}
+
 /** The file's text, or undefined when it is missing or cannot be read. */
 export function projectText(root: string, relative: string): string | undefined {
   const read = readProjectFile(root, relative);

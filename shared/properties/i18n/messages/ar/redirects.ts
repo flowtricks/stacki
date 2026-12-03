@@ -13,8 +13,6 @@ export const messages = {
   'redirects.block.configUnreadableHelp': 'ملف astro.config كبير جدًا أو فيه خطأ، لذلك لن يغيّره Stacki. أصلحه أولًا كشيفرة.',
   'redirects.block.fileUnreadable': 'تعذّرت قراءة _redirects',
   'redirects.block.fileUnreadableHelp': 'الملف {file} كبير جدًا أو ليس نصًا عاديًا، لذلك لن يغيّره Stacki.',
-  'redirects.block.tooMany': 'أكثر من أن تُعدَّل هنا',
-  'redirects.block.tooManyHelp': 'هذه القائمة أطول مما يعدّله Stacki بأمان. عدّل {file} كشيفرة.',
   'redirects.dialog.cancel': 'إلغاء',
   'redirects.dialog.choosePage': 'اختر صفحة',
   'redirects.dialog.close': 'إغلاق',

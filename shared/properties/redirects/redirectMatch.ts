@@ -3,9 +3,9 @@
 // `:splat`, `/posts/:slug`) and Astro's (`/posts/[slug]`, `/docs/[...path]`). A captured part is put into the new
 // address where it names it. Matching follows the host's order: `_redirects` uses the first rule that matches;
 // Astro's config prefers an exact address over a pattern, then the last entry. Bounded: an address is split into at
-// most `segmentsMax` parts and a visit follows at most `chainStepsMax` redirects before it is called a loop.
+// most `segmentsMax` parts (a path no host serves is longer) and a visit is bounded by the list: past its length it
+// has looped.
 import { assert } from '../../core/assert';
-import { REDIRECT_LIMITS } from './redirectLimits';
 
 /** One part of a pattern: written as is, one part of the address, or the rest of it. */
 type PatternPart =
@@ -135,7 +135,6 @@ function internal(address: string): boolean {
 
 /** The rule an address meets, by the host's own order, or undefined when none does. */
 export function ruleFor(rules: readonly MatchedRule[], address: string, winner: 'first' | 'last'): { readonly index: number; readonly to: string } | undefined {
-  assert(rules.length <= REDIRECT_LIMITS.rulesMax, 'A matched list is bounded');
   const order = winner === 'first' ? rules.map((_, index) => index) : rules.map((_, index) => rules.length - 1 - index);
   let pattern: { readonly index: number; readonly to: string } | undefined;
   for (const index of order) {
@@ -168,7 +167,8 @@ export function traceRedirects(rules: readonly MatchedRule[], address: string, c
   const steps: TraceStep[] = [];
   const passed = new Set<string>();
   let current = address;
-  for (let step = 0; step < REDIRECT_LIMITS.chainStepsMax; step += 1) {
+  // A visit that meets more redirects than the list holds has met one twice: bounded by the list itself.
+  for (let step = 0; step <= rules.length; step += 1) {
     const key = comparable(current);
     if (passed.has(key)) {
       return { steps, end: { kind: 'loop', address: current } };
@@ -186,6 +186,6 @@ export function traceRedirects(rules: readonly MatchedRule[], address: string, c
     }
     current = found.to;
   }
-  // A chain longer than the bound is never what anyone meant: it reads as a loop.
+  assert(false, 'A visit longer than the list has passed an address twice');
   return { steps, end: { kind: 'loop', address: current } };
 }

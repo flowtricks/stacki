@@ -104,10 +104,19 @@ test('ending slashes against trailingSlash, and capital letters', () => {
   assert.deepEqual(codes([['/old?Ref=1', '/about']]), [], 'a query is not the path');
 });
 
-test('a chain longer than the bound is a loop, and the walk stops', () => {
-  const rules = Array.from({ length: 200 }, (_, index) => [`/p${index}`, `/p${index + 1}`] as const);
+test('a long chain is a chain, a long loop a loop: each rule walked once, bounded by the list', () => {
+  const rules = Array.from({ length: 20_000 }, (_, index) => [`/p${index}`, `/p${index + 1}`] as const);
   const found = codes(rules, { ...IGNORE, pages: [] });
-  assert.ok(found.includes('0:loop'), 'the start of a 200-step chain is reported');
+  assert.equal(found.length, 19_999, 'every rule but the last lands on another');
+  assert.ok(found.every((code) => code.endsWith(':chain')));
+  const chain = checkRedirects(
+    rules.map(([from, to]) => ({ from, to })),
+    { ...IGNORE, pages: [] },
+  );
+  assert.equal(chain[0]?.detail, '/p20000', 'the first names where the whole chain lands');
+  const loop = codes([...rules.slice(0, 19_999), ['/p19999', '/p0']], { ...IGNORE, pages: [] });
+  assert.equal(loop.length, 20_000);
+  assert.ok(loop.every((code) => code.endsWith(':loop')));
   assert.equal(comparable('/a/?x#y'), '/a');
   assert.equal(comparable('/'), '/');
 });

@@ -7,7 +7,6 @@ import { useState, type HTMLAttributes, type RefCallback } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
 import { isPattern } from '../../../shared/properties/redirects/redirectMatch';
-import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
@@ -52,7 +51,6 @@ export function RedirectRow({
 }) {
   const translate = useTranslate();
   const [renaming, setRenaming] = useState<AddressField | undefined>(undefined);
-  assert(problems.length <= REDIRECT_LIMITS.problemsMax, 'A row lists a bounded number of problems');
   assert(
     problems.every((problem) => problem.code in REDIRECT_PROBLEM_KEYS),
     'Every problem has words',
