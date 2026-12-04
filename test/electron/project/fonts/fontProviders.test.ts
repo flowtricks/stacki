@@ -155,7 +155,7 @@ test('the loaders read recorded replies, ask only their own addresses, and refus
 });
 
 test('the npm provider lists the project’s font packages and the families their stylesheets declare', (context) => {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-font-packages-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-font-packages-')));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const write = (file: string, text: string): void => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

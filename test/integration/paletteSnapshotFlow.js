@@ -217,7 +217,8 @@ async function liveContent(window, label) {
 async function pixel(app, x, y) {
   return app.evaluate(
     async ({ BrowserWindow }, point) => {
-      const image = await BrowserWindow.getAllWindows()[0].capturePage({ x: point.x, y: point.y, width: 1, height: 1 });
+      // The retrying capture hiddenFlowPreload.js hands to main: the compositor refuses a copy now and then.
+      const image = await globalThis.capturePageRetrying(BrowserWindow.getAllWindows()[0].webContents, { x: point.x, y: point.y, width: 1, height: 1 });
       const bitmap = image.toBitmap();
       // BGRA.
       return [bitmap[2], bitmap[1], bitmap[0]];
@@ -230,7 +231,7 @@ const near = (first, second, tolerance) => first.reduce((sum, value, index) => s
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-palette-snapshots-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-palette-snapshots-')));
   const project = path.join(root, 'site');
   writeFixture(project);
   const app = await electron.launch({
@@ -249,7 +250,7 @@ const near = (first, second, tolerance) => first.reduce((sum, value, index) => s
   const shot = async (name) => {
     const png = await app.evaluate(async ({ BrowserWindow }) => {
       const target = BrowserWindow.getAllWindows().find((candidate) => candidate.isVisible()) ?? BrowserWindow.getAllWindows()[0];
-      return target === undefined ? '' : (await target.capturePage()).toPNG().toString('base64');
+      return target === undefined ? '' : (await globalThis.capturePageRetrying(target.webContents)).toPNG().toString('base64');
     });
     fs.writeFileSync(path.join(SHOTS, name), Buffer.from(png, 'base64'));
     console.log(`shot ${path.join(SHOTS, name)}`);

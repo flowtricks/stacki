@@ -46,7 +46,7 @@ const CONFIG = [
 ].join('\n');
 
 function project(): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-font-capabilities-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-font-capabilities-')));
   const files: Readonly<Record<string, string | Buffer>> = {
     'package.json': '{}\n',
     'node_modules/astro/package.json': '{ "version": "7.4.13" }\n',

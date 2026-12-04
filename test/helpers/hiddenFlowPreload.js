@@ -13,6 +13,8 @@
 require('./hideDockPreload.js');
 
 if (process.versions.electron !== undefined && process.type === 'browser') {
+  // A flow's `app.evaluate` runs in main without `require`: the retrying capture (capturePage.js) is handed to it here.
+  globalThis.capturePageRetrying = require('./capturePage.js').capturePageRetrying;
   // Queued after hideDockPreload's own patches of the same methods, so these are the ones left standing.
   setImmediate(() => {
     const { app, BrowserWindow } = require('electron');

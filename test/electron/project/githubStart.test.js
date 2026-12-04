@@ -23,7 +23,7 @@ test.after(() => {
   }
 });
 const temporary = (prefix) => {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   folders.push(folder);
   return folder;
 };

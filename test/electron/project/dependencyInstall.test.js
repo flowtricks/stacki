@@ -25,7 +25,7 @@ test.after(() => {
 });
 
 function project(files) {
-  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-deps-')));
+  const directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-deps-')));
   folders.push(directory);
   // A repository's top folder: detection and install folders stop here, never in the temporary folder above.
   fs.mkdirSync(path.join(directory, '.git'));

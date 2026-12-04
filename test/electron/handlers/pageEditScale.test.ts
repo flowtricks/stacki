@@ -78,7 +78,7 @@ function countNodes(nodes: readonly unknown[]): number {
 }
 
 test('a canvas edit on a large Lumos page costs main a bounded, page-sized amount', async () => {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-page-edit-scale-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-page-edit-scale-')));
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-page-edit-scale-user-'));
   const harness = mainHarness(userData);
   try {
