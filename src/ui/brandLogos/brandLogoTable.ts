@@ -28,7 +28,6 @@ export const BRAND_LOGOS = {
   fontawesome: { title: 'Font Awesome', hex: '538DD7' },
   framer: { title: 'Framer', hex: '0055FF' },
   google: { title: 'Google', hex: '4285F4' },
-  googlefonts: { title: 'Google Fonts', hex: '4285F4' },
   googlegemini: { title: 'Google Gemini', hex: '8E75B2' },
   gsap: { title: 'GSAP', hex: '0AE448' },
   htmx: { title: 'htmx', hex: '3366CC' },

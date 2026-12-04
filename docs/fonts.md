@@ -146,6 +146,11 @@ the catalog loaders (`electron/project/fonts/fontOnline.ts`, `CATALOG_LOADERS`) 
   and reads only the project's public description. An ID written as code (`process.env.ADOBE_ID`) reads as code and is
   never rewritten. Needs the person's own published web project; not verified against a live project (the recorded
   reply follows Adobe's documented example).
+- **Marks:** Google Fonts (also Google Icons), Fontsource and Fontshare wear the marks their own sites draw, vendored in
+  `resources/fontProviderLogos/` with each source URL and its terms (NOTICE.md there); Bunny Fonts wears simple-icons'
+  bunny.net mark. Adobe Fonts wears Central's font icon: Adobe's trademark guidelines
+  (adobe.com/legal/permissions/trademarks.html) forbid Adobe logos and product icons in third-party software without a
+  written licence. Package, local files and a custom provider wear Central icons.
 - **From a package:** a package not in the project yet is added on the Packages screen ("Add a package…" opens it).
   Packages are read from the project only (`projectPath`, no link followed), nothing is fetched.
 - **Read back:** each written entry reads back as the same provider and values (`sameDetail`) or the write is refused.
