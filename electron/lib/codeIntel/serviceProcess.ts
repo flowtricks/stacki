@@ -2,8 +2,16 @@
 // reading a project's types can never stall the window or the preview, and a crash or a runaway project ends only
 // this process. One message in is one reply out, each parsed on both sides.
 import { CODE_INTEL_LIMITS, parseCodeIntelRequest, UNAVAILABLE, type CodeIntelReply } from '../../../shared/ipc/codeIntel';
+import { containCompilerExits } from './compilerTrap';
 import { parseServiceMessage, type ServiceAnswer } from './messages';
 import { createCodeIntelService } from './service';
+
+// A dead Astro compiler's leftover timers throw after their call returned; they must not end this process (compilerTrap.ts).
+containCompilerExits({
+  onUncaughtException: (listener) => process.on('uncaughtException', listener),
+  log: (message) => console.error(message),
+  exit: (code) => process.exit(code),
+});
 
 const service = createCodeIntelService();
 /** Long enough for the last answer to leave before the process ends. */

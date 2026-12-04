@@ -223,7 +223,9 @@ declared by a shared type is deleted in that type's file, as before.
 
 `typescript` and `@astrojs/compiler` move from development dependencies to runtime
 dependencies; their existing versions are unchanged. TypeScript parses authored
-types and expressions, and Astro identifies markup attributes and code regions.
+types and expressions. Markup attributes and code regions are read by Stacki's
+own template reader (`electron/parse/astroTemplateTree.ts`), held to the Astro
+compiler's tree by tests: the compiler's heap ran out on large pages.
 The platform has no TypeScript or Astro parser, and text replacement cannot
 distinguish actual prop references from comments, text, or unrelated attributes.
 This adds the existing compiler packages (including Astro's WASM) to the packaged
