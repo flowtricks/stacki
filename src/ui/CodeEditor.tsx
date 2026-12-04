@@ -20,6 +20,7 @@ import { CODE_TOKEN_RULES } from './codeHighlight';
 import { codeStickyScroll } from './codeStickyScroll';
 import { revealCode, revealFlash } from './codeRevealFlash';
 import { tomlLanguage } from './tomlSyntax';
+import { yamlLanguage } from './yamlSyntax';
 import { robotsLanguage } from './robotsSyntax';
 import { lineChanges } from '../lib/lineDiff';
 
@@ -607,6 +608,9 @@ export function codeEditorLanguage(language: string | undefined): LanguageSuppor
   }
   if (language === 'toml') {
     return new LanguageSupport(tomlLanguage);
+  }
+  if (language === 'yaml') {
+    return new LanguageSupport(yamlLanguage);
   }
   if (language === 'robots') {
     return new LanguageSupport(robotsLanguage);

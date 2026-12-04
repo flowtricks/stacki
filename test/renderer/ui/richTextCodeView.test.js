@@ -224,7 +224,7 @@ for (const place of [
   });
 }
 
-const remoteContext = { projectPath: '/project', connectionId: 'site', assets: new Map(), addAsset() {}, folder: '', depth: 0 };
+const remoteContext = { projectPath: '/project', connectionId: 'site', assets: new Map(), addAsset() {}, folder: '', file: undefined, depth: 0 };
 const remoteField = (type) => (value, onChange) =>
   React.createElement(modules.RemoteField, {
     field: { name: 'body', title: 'Body', description: '', required: false, rules: [], type },
@@ -257,10 +257,11 @@ test('a rich text item of a connected CMS list offers {} with its stored blocks'
   const blocks = [{ _type: 'block', _key: 'a', style: 'normal', markDefs: [], children: [{ _type: 'span', _key: 'b', text: 'Hello', marks: [] }] }];
   await withField({ value: [blocks], draw: remoteField({ kind: 'array', of: [{ kind: 'richText' }] }) }, async ({ writes }) => {
     await click(container().querySelector('.remote-cms-list-row.is-opens'));
-    assert.equal(codeButtons().length, 1, 'the opened item has its own {}');
-    await click(codeButtons()[0]);
+    // The list's own `{}` (the whole list as code, structuredCodeField.test.js) comes first; the opened item's follows.
+    assert.equal(codeButtons().length, 2, 'the list has its {}, and the opened item its own');
+    await click(codeButtons()[1]);
     assert.deepEqual(JSON.parse(editors()[0].state.doc.toString()), blocks);
-    await click(codeButtons()[0]);
+    await click(codeButtons()[1]);
     assert.deepEqual(writes, []);
   });
 });
