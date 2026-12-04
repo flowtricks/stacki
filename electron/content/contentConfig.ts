@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { spawn, type ChildProcess } from 'child_process';
 
 import { assert } from '../../shared/core/assert';
@@ -8,6 +7,7 @@ import { toRecord, toArray } from '../../shared/core/record';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import { contentWorkerPath } from '../lib/runtimePaths';
 import { installedAstroVersion } from './sources/astroInstalled';
+import { installFolders } from '../lib/installFolders';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -53,56 +53,14 @@ function configPathOf(projectPath: string): { abs: string; rel: string } | undef
   return undefined;
 }
 
-// The bundler comes with the project's Vite, which comes with Astro, so any
-// project that can build can do this. Resolving it from the project (rather
-// than shipping our own) keeps us on the version the project already runs.
-// Vite 7 and older (Astro 6 and older) bring esbuild; Vite 8 (Astro 7) brings
-// rolldown instead and no esbuild at all, so a new Astro 7 project has only
-// rolldown. Either one is enough. The build surface used here is the one every
-// version of each that this app supports exposes.
-type BuildFunction = (options: Record<string, unknown>) => Promise<unknown>;
-
-/** The project's own bundler, by which tool it is. */
-export type ProjectBundler = { readonly kind: 'esbuild'; readonly build: BuildFunction } | { readonly kind: 'rolldown'; readonly build: BuildFunction };
-
-// Where each bundler sits in a project, in the order they are tried: esbuild
-// first, because a project that has it has always been read with it.
-const BUNDLER_SPECS = [
-  { kind: 'esbuild', spec: 'esbuild' },
-  { kind: 'esbuild', spec: 'vite/node_modules/esbuild' },
-  { kind: 'rolldown', spec: 'rolldown' },
-  { kind: 'rolldown', spec: 'vite/node_modules/rolldown' },
-] as const;
-
-function buildFunctionOf(input: unknown): BuildFunction | undefined {
-  const candidate = toRecord(input);
-  const build = candidate?.['build'];
-  if (typeof build !== 'function') {
-    return undefined;
-  }
-  // The module's own build, called with an options object; what it answers is narrowed by bundle().
-  return (options) => Promise.resolve(build.call(candidate, options));
-}
-
-/** The project's bundler: its esbuild, else its rolldown; undefined when it has neither installed. */
-export function bundlerOf(projectPath: string): ProjectBundler | undefined {
-  assert(path.isAbsolute(projectPath), 'A bundler is resolved from a project by its full path');
-  const projectRequire = createRequire(path.join(projectPath, 'package.json'));
-  for (const { kind, spec } of BUNDLER_SPECS) {
-    let mod: unknown;
-    try {
-      // Rolldown is an ES module; Node (22.12 and later, every Electron this app ships) requires one directly.
-      mod = projectRequire(spec);
-    } catch {
-      continue;
-    }
-    const build = buildFunctionOf(mod);
-    if (build !== undefined) {
-      return { kind, build };
-    }
-  }
-  return undefined;
-}
+// The bundler comes with the project's Vite, which comes with Astro, so any project that can build can do this.
+// Resolving it from the project (rather than shipping our own) keeps us on the version the project already runs:
+// Vite 7 and older bring esbuild, Vite 8 (Astro 7) brings rolldown. The bundle runs in a process of its own
+// (workers/bundleConfig.mjs), never in main: Node remembers every package.json it looked for, missing ones too,
+// so a read made mid-install would leave the bundler missing to main until the app quit.
+const BUNDLE_TIMEOUT_MS = 60_000;
+const BUNDLE_SENTINEL = '<<<stacki:content-bundle>>>';
+const NO_DEPENDENCIES = 'Reading the content config needs the project dependencies installed.';
 
 // The generated bundle lives in the project so that `astro/zod` — left
 // external, so the config and our stubs share one zod instance — resolves
@@ -115,7 +73,7 @@ const workDirectoryOf = (projectPath: string): string => path.join(projectPath, 
 function stageRunner(projectPath: string, configAbs: string): { directory: string; entry: string } {
   const directory = workDirectoryOf(projectPath);
   fs.mkdirSync(directory, { recursive: true });
-  for (const name of ['stubAstroContent.mjs', 'stubAstroLoaders.mjs', 'schemaTools.mjs', 'introspect.mjs']) {
+  for (const name of ['stubAstroContent.mjs', 'stubAstroLoaders.mjs', 'schemaTools.mjs', 'introspect.mjs', 'bundleConfig.mjs']) {
     fs.writeFileSync(path.join(directory, name), fs.readFileSync(contentWorkerPath(name), 'utf8'), 'utf8');
   }
   fs.writeFileSync(path.join(directory, ENV_STUB_FILE), ENV_STUB_TEXT, 'utf8');
@@ -176,7 +134,8 @@ const IMPORT_META_ENV = JSON.stringify({ MODE: 'production', DEV: false, PROD: t
 // sits — inside the project.
 const REQUIRE_BANNER = ["import { createRequire as __stackiRequire } from 'node:module';", 'const require = __stackiRequire(import.meta.url);'].join('\n');
 
-async function bundle(bundler: ProjectBundler, projectPath: string, directory: string, entry: string): Promise<{ outfile: string; inputs: string[] }> {
+// The bundle, made by the project's own bundler in a child process: the files that went in, or a throw that says why.
+function bundle(projectPath: string, directory: string, entry: string): Promise<{ outfile: string; inputs: string[] }> {
   const outfile = path.join(directory, 'read-config.mjs');
   const tsconfig = ['tsconfig.json', 'jsconfig.json'].map((fileName) => path.join(projectPath, fileName)).find((candidate) => fs.existsSync(candidate));
   const alias = {
@@ -185,99 +144,87 @@ async function bundle(bundler: ProjectBundler, projectPath: string, directory: s
     'astro:env/server': path.join(directory, ENV_STUB_FILE),
     'astro:env/client': path.join(directory, ENV_STUB_FILE),
   };
-  switch (bundler.kind) {
-    case 'esbuild':
-      return bundleWithEsbuild(bundler.build, { projectPath, entry, outfile, tsconfig, alias });
-    case 'rolldown':
-      return bundleWithRolldown(bundler.build, { projectPath, entry, outfile, tsconfig, alias });
-    default: {
-      const exhaustive: never = bundler;
-      return exhaustive;
-    }
-  }
-}
-
-interface BundleJob {
-  readonly projectPath: string;
-  readonly entry: string;
-  readonly outfile: string;
-  readonly tsconfig: string | undefined;
-  readonly alias: Readonly<Record<string, string>>;
-}
-
-async function bundleWithEsbuild(build: BuildFunction, job: BundleJob): Promise<{ outfile: string; inputs: string[] }> {
-  const { projectPath, entry, outfile, tsconfig, alias } = job;
-  const result = toRecord(
-    await build({
-      entryPoints: [entry],
-      outfile,
-      bundle: true,
-      write: true,
-      platform: 'node',
-      format: 'esm',
-      target: 'node20',
-      absWorkingDir: projectPath,
-      // The project's aliases (`@/loaders/events.ts`) are how the config reaches
-      // its own code.
-      tsconfig,
-      alias,
-      define: { 'import.meta.env': IMPORT_META_ENV },
-      // One zod, resolved from the project — the schemas the config builds have
-      // to be the same objects our introspection walks.
-      external: ['astro/zod', 'astro:*'],
-      banner: { js: REQUIRE_BANNER },
-      logLevel: 'silent',
-      // Which files went in, so the answer can be cached until one of them
-      // changes.
-      metafile: true,
-      sourcemap: false,
-    }),
-  );
-  const inputs = Object.keys(toRecord(toRecord(result?.['metafile'])?.['inputs']) ?? {});
-  assert(inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
-  return { outfile, inputs };
-}
-
-// The same bundle through rolldown, whose options differ in name only. An
-// alias is resolved before the external check in esbuild but after it in
-// rolldown, so the two stubbed `astro:` modules are kept out of the external
-// test by hand.
-async function bundleWithRolldown(build: BuildFunction, job: BundleJob): Promise<{ outfile: string; inputs: string[] }> {
-  const { projectPath, entry, outfile, tsconfig, alias } = job;
-  const external = (id: string): boolean => {
-    if (id in alias) {
-      return false;
-    }
-    return id === 'astro/zod' || id.startsWith('astro:');
-  };
-  const result = toRecord(
-    await build({
-      input: entry,
+  const job = { projectPath, entry, outfile, tsconfig, alias, importMetaEnv: IMPORT_META_ENV, banner: REQUIRE_BANNER };
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(directory, 'bundleConfig.mjs'), JSON.stringify(job)], {
       cwd: projectPath,
-      platform: 'node',
-      ...(tsconfig === undefined ? {} : { tsconfig }),
-      resolve: { alias },
-      external,
-      logLevel: 'silent',
-      transform: { target: 'node20', define: { 'import.meta.env': IMPORT_META_ENV } },
-      write: true,
-      // One file, as esbuild writes: a dynamic import in the config is inlined, not split off.
-      output: { file: outfile, format: 'esm', banner: REQUIRE_BANNER, sourcemap: false, codeSplitting: false },
-    }),
-  );
-  const chunks = toArray(result?.['output']) ?? [];
-  assert(chunks.length > 0, 'A rolldown build answers with the chunk it wrote');
-  // Which files went in, so the answer can be cached until one of them changes.
-  // Rolldown names its own runtime with a leading NUL; that is no file.
-  const inputs = chunks
-    .flatMap((chunk) => toArray(toRecord(chunk)?.['moduleIds']) ?? [])
-    .filter((id): id is string => typeof id === 'string' && !id.startsWith('\0'))
-    .map((id) => toPosix(path.relative(projectPath, id)));
-  assert(inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
-  return { outfile, inputs };
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'] as const,
+    });
+    trackRunner(child);
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error('Reading the content config timed out.'));
+    }, BUNDLE_TIMEOUT_MS);
+    timer.unref?.();
+    child.stdout.on('data', (chunk) => {
+      stdout = (stdout + String(chunk)).slice(-MAIN_LIMITS.runnerLineCharsMax);
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr = (stderr + String(chunk)).slice(-MAIN_LIMITS.runnerStderrCharsMax);
+    });
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on('exit', () => {
+      clearTimeout(timer);
+      const answer = bundleAnswerOf(stdout);
+      if (answer === undefined) {
+        reject(new Error(cleanError(stderr) || 'The content config could not be read.'));
+        return;
+      }
+      switch (answer.kind) {
+        case 'none':
+          reject(new Error(NO_DEPENDENCIES));
+          return;
+        case 'failed':
+          reject(new Error(answer.message));
+          return;
+        case 'built':
+          assert(answer.inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
+          resolve({ outfile, inputs: answer.inputs });
+          return;
+        default: {
+          const exhaustive: never = answer;
+          reject(new Error(String(exhaustive)));
+        }
+      }
+    });
+  });
 }
 
-const toPosix = (file: string): string => file.split(path.sep).join('/');
+type BundleAnswer = { readonly kind: 'none' } | { readonly kind: 'failed'; readonly message: string } | { readonly kind: 'built'; readonly inputs: string[] };
+
+/** The bundle child's answer: its one line after the sentinel. Undefined when it printed none (it crashed). */
+export function bundleAnswerOf(stdout: string): BundleAnswer | undefined {
+  const at = stdout.lastIndexOf(BUNDLE_SENTINEL);
+  if (at === -1) {
+    return undefined;
+  }
+  const line = stdout.slice(at + BUNDLE_SENTINEL.length).split('\n')[0] ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  const answer = toRecord(parsed);
+  const kind = answer?.['kind'];
+  if (kind === 'none') {
+    return { kind: 'none' };
+  }
+  if (kind === 'failed') {
+    return { kind: 'failed', message: String(answer?.['message'] ?? '') };
+  }
+  if (kind === 'esbuild' || kind === 'rolldown') {
+    const inputs = (toArray(answer?.['inputs']) ?? []).filter((input): input is string => typeof input === 'string');
+    return { kind: 'built', inputs };
+  }
+  return undefined;
+}
 
 // `esbuild` and Node both decorate what they print; the first real lines are the
 // part that names what went wrong.
@@ -431,12 +378,12 @@ class ConfigService {
     if (this.stopped) {
       throw new Error(RELOADED);
     }
-    const bundler = bundlerOf(projectPath);
-    if (bundler === undefined) {
-      throw new Error('Reading the content config needs the project dependencies installed.');
+    // No node_modules anywhere the project installs to: nothing to bundle with, and staging must not make one.
+    if (!installFolders(projectPath).some((folder) => fs.existsSync(path.join(folder, 'node_modules')))) {
+      throw new Error(NO_DEPENDENCIES);
     }
     const { directory, entry } = stageRunner(projectPath, configAbs);
-    const { outfile, inputs } = await bundle(bundler, projectPath, directory, entry);
+    const { outfile, inputs } = await bundle(projectPath, directory, entry);
     // Closing a project while esbuild is running must not leave a new child
     // behind once the asynchronous build eventually finishes.
     if (this.stopped) {
