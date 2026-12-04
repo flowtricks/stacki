@@ -63,6 +63,8 @@ test('project opening starts the preview before waiting for scanning', async () 
       events.push('start');
       return startup.promise;
     },
+    // Once main watches the project, its packages are checked (deps:ensure); here they are installed.
+    ensureDependencies: async () => ({ kind: 'ready' }),
   };
   function Harness() {
     const [devStatus, setDevStatus] = React.useState('off');

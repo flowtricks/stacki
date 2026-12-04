@@ -39,7 +39,7 @@ test('Vite development modules link the renderer contract dependencies', async (
     logLevel: 'silent',
   });
   try {
-    const loadModule = createModuleLoader(server);
+    const loadModule = createModuleLoader(server, `/@fs${cacheDirectory}/deps/`);
     for (const entry of ENTRY_MODULES) {
       const module = await loadModule(`/${entry.file}`);
       await module.link(loadModule);
@@ -57,11 +57,16 @@ test('Vite development modules link the renderer contract dependencies', async (
   }
 });
 
-function createModuleLoader(server: ViteDevServer): (url: string) => Promise<SourceTextModule> {
+// The graph is the renderer's own modules and the packages they import (the template parsers read code with
+// @lezer/javascript), which Vite serves pre-bundled from its cache's deps folder as browser ES modules.
+function createModuleLoader(server: ViteDevServer, dependencies: string): (url: string) => Promise<SourceTextModule> {
   // One bounded cache preserves module identity when contract imports overlap.
   const modules = new Map<string, Promise<SourceTextModule>>();
   return (url) => {
-    assert.match(url, /^\/(?:src|shared)\//, 'Only local renderer contracts belong to this graph');
+    // A url outside the graph fails the link. vm's link may then stall rather than throw, and the suite is cancelled.
+    if (!/^\/(?:src|shared)\//.test(url)) {
+      assert.ok(url.startsWith(dependencies), `Only the renderer's modules and Vite's pre-bundled packages belong to this graph: ${url}`);
+    }
     const existing = modules.get(url);
     if (existing) {
       return existing;

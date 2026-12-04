@@ -41,7 +41,8 @@ globalThis.window = {
     },
   },
 };
-globalThis.document = { activeElement: undefined };
+// The key handlers' modules reach CodeMirror, which reads the document's style when it loads to know the browser.
+globalThis.document = { activeElement: undefined, documentElement: { style: {} } };
 
 const { handleAppKeyDown, menuCopy } = load('src/app/model/appKeys.ts');
 const { structuralSelection, selectedPseudo } = load('src/app/model/selectionStructure.ts');

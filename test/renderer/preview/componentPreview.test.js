@@ -17,6 +17,7 @@ const { toIntent } = require('#dist/shared/engine/intent.js');
 const { planIntent } = require('#dist/shared/engine/planner.js');
 const { applySplices, inverseEdits } = require('#dist/shared/engine/splice.js');
 const { repoPath, stubPanels } = require('../../helpers/sources.js');
+const { keptTabPassThrough } = require('../../helpers/appGestures.js');
 
 // A visual edit request as main's handler applies it (step 9: every edit of an
 // .astro file is splices): main's translation and planner, on the text held.
@@ -67,6 +68,8 @@ test('component navigation keeps the real iframe ' + 'and inspector mounted whil
           loader: 'jsx',
         };
       }),
+      // The test reads the Settings panel's props while the Style tab is shown: the hidden tab renders through.
+      keptTabPassThrough(),
     ],
   });
   const { JSDOM } = require('jsdom');
@@ -120,6 +123,9 @@ test('component navigation keeps the real iframe ' + 'and inspector mounted whil
         pageFolders: [],
       }),
       startDevServer: async () => ({ url: 'http://localhost:4321' }),
+      // As main answers: the watch started, and the project's packages are installed.
+      watchProject: async () => ({ ok: true }),
+      ensureDependencies: async () => ({ kind: 'ready' }),
       listProjectClasses: async () => [],
       resolveImport: async () => ({ path: card.path }),
       readPage: async (file) => heldReads.get(file)?.promise ?? structuredClone(states.get(file)),

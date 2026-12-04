@@ -205,7 +205,8 @@ test("a list's {} opens its YAML, writes a valid edit once, and goes back to the
   await withField({ field: HOURS, value: VALUE }, 'src/content/clinics/a.md', async ({ writes, toasts }) => {
     assert.equal(braces().length, 1, 'one {} for the list');
     await act(async () => braces()[0].click());
-    assert.equal(editor().state.doc.toString(), modules.structuredCodeOf(VALUE, HOURS.type, 'yaml'), 'the list as YAML');
+    // The code view keeps the line breaks around the code but does not show them (RawCodeView.tsx): YAML's last newline.
+    assert.equal(editor().state.doc.toString(), modules.structuredCodeOf(VALUE, HOURS.type, 'yaml').replace(/\n+$/, ''), 'the list as YAML');
     assert.deepEqual(writes, [], 'opening the code writes nothing');
     await type('- day: tue\n  opens: "8:00"\n');
     assert.deepEqual(writes, [], 'typing alone writes nothing');
