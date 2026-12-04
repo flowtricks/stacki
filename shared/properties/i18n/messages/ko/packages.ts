@@ -279,7 +279,6 @@ export const messages = {
   'packages.mark.small': '{version}(으)로 소규모 업데이트',
   'packages.mark.warning': { other: '경고 {count}건' },
   'packages.moreFiles': { other: '파일 {count}개 더' },
-  'packages.morePackages': { other: '패키지 {count}개 더' },
   'packages.noManifest': 'package.json 없음',
   'packages.noUse': '직접 쓰는 곳을 찾지 못함',
   'packages.noUseHelp': '지워도 안전하다는 뜻은 아닙니다. 코드와 도구가 Stacki가 볼 수 없는 방식으로 쓸 수 있습니다.',

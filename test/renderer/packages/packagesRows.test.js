@@ -3,7 +3,8 @@
 // ran (off, on with no issues, on with issues, on but failed, each with its own time); packages are one-line rows
 // (logo, name, marks, version) whose purpose is a description, never on-screen text, with Markdown stripped; marks
 // have accessible names; "Needs attention" comes first and open; sections collapse and the choice is remembered per
-// project; the filter field appears only for a long list and narrows it; the arrow keys move between rows; an empty
+// project; the filter field appears only for a long list and narrows it; 3,000 packages are all listed, a window at a
+// time, and the last is reached by scrolling, the keyboard and search; the arrow keys move between rows; an empty
 // project, a project without a lockfile and a 400-package project all draw within bounds; no (i) marks remain.
 // A row opens a details window (a native modal dialog: focus inside, Escape and the close icon close it, focus back on
 // the row) whose foot keeps Update and Remove, with icons, outside the scrolling body; both still go through "Review
@@ -453,11 +454,49 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
   const many = Array.from({ length: 400 }, (_, index) =>
     row(`package-${index}`, { group: index % 2 === 0 ? 'site' : 'build', section: index % 2 === 0 ? 'dependencies' : 'devDependencies' }),
   );
-  await mount(context, state({ packages: many, packagesMore: 12 }));
+  await mount(context, state({ packages: many }));
   assert.deepEqual(sectionIds(), ['tools', 'other']);
   assert.equal(all('[data-package]').length, 0, 'long sections start closed');
   assert.ok(one('.packages-search'));
-  assert.equal(one('.packages-list > .packages-more').textContent, 'and 12 more packages');
+  assert.equal(one('.packages-more'), undefined, 'never "and N more": every package is listed');
+});
+
+test('3,000 packages: every one listed, drawn a window at a time; the last is reached by scrolling, the keyboard and search', async (context) => {
+  const count = 3000;
+  const many = Array.from({ length: count }, (_, index) => row(`package-${index}`));
+  const started = performance.now();
+  await mount(context, state({ packages: many }), `project-${Math.random()}`);
+  await click(one('[data-section=other] .packages-section-toggle'));
+  const elapsedMs = performance.now() - started;
+  const box = one('[data-virtual]');
+  assert.ok(box, 'a long list is drawn in its own window');
+  const drawn = () => all('[data-virtual] [data-package]').map((each) => each.dataset.package);
+  assert.ok(drawn().length > 0 && drawn().length < 80, `only a window of rows is in the page (${drawn().length})`);
+  assert.equal(one('[data-virtual] .packages-virtual-space').style.height, `${(count + 1) * 30}px`, 'the window is as tall as every package');
+  assert.ok(elapsedMs < 4000, `drawn in ${Math.round(elapsedMs)} ms`);
+  // Scrolled to the end, the last package is drawn.
+  await act(async () => {
+    box.scrollTop = (count + 1) * 30;
+    box.dispatchEvent(new dom.window.Event('scroll'));
+  });
+  assert.ok(drawn().includes('package-999'), 'names sort as text: package-999 is last');
+  // The keyboard walks the whole list: Home goes to the heading, End to the last row, focused.
+  const first = one('[data-virtual] [data-package] .packages-row-head');
+  first.focus();
+  await act(async () => first.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Home', bubbles: true })));
+  assert.equal(document.activeElement?.classList.contains('packages-section-toggle'), true, 'Home reaches the heading');
+  await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true })));
+  assert.equal(document.activeElement?.closest('[data-package]')?.dataset.package, 'package-999', 'End reaches the last package');
+  // Search finds one package among them all.
+  const field = one('.packages-search input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(field, 'package-2999');
+    field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+  assert.deepEqual(
+    all('[data-package]').map((each) => each.dataset.package),
+    ['package-2999'],
+  );
 });
 
 // The Add a package dialog and the online checks, over a stand-in host whose answers the test controls.

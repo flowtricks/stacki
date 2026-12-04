@@ -382,3 +382,21 @@ test('progress: a step of the run, determinate, putting back is the last step; t
   ]);
   assert.deepEqual(outputCommands(''), []);
 });
+
+const virtual = loadRenderer('src/features/packages/VirtualRows.tsx');
+
+test('a long list window: the items under the box and a few either side, clamped at both ends; scrolling brings an item into view', () => {
+  const { itemPx, overscanItems } = virtual.VIRTUAL_LIMITS;
+  assert.deepEqual(virtual.windowOf(0, 600, 3000), { first: 0, last: Math.ceil(600 / itemPx) + overscanItems });
+  assert.deepEqual(
+    virtual.windowOf(3000 * itemPx, 600, 3000),
+    { first: 3000 - overscanItems, last: 2999 },
+    'scrolled past the end: the last item and a few before it',
+  );
+  assert.deepEqual(virtual.windowOf(-50, 600, 5), { first: 0, last: 4 });
+  assert.throws(() => virtual.windowOf(0, 600, 0), /a list with items/);
+  assert.throws(() => virtual.windowOf(0, 0, 10), /has a height/);
+  assert.equal(virtual.scrollFor(0, 900, 600), 0, 'above the box: scroll up to it');
+  assert.equal(virtual.scrollFor(100, 0, 600), 101 * itemPx - 600, 'below the box: scroll until its bottom shows');
+  assert.equal(virtual.scrollFor(10, 0, 600), 0, 'already in view: no scroll');
+});

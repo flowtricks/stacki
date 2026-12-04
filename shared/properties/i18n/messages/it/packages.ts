@@ -297,7 +297,6 @@ export const messages = {
   'packages.mark.small': 'Piccolo aggiornamento a {version}',
   'packages.mark.warning': { one: '{count} avviso', other: '{count} avvisi' },
   'packages.moreFiles': { one: 'e altro {count} file', other: 'e altri {count} file' },
-  'packages.morePackages': { one: 'e altro {count} pacchetto', other: 'e altri {count} pacchetti' },
   'packages.noManifest': 'Nessun package.json',
   'packages.noUse': 'Nessun uso diretto trovato',
   'packages.noUseHelp': 'Questo non significa che sia sicuro rimuoverlo: codice e strumenti possono usarlo in modi che Stacki non vede.',

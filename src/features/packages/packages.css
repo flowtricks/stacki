@@ -1202,3 +1202,21 @@ button.packages-file-row:focus-visible {
   flex-direction: column;
   gap: 6px;
 }
+
+/* A long list, drawn a window at a time (VirtualRows.tsx): its own scroll box, every item one 30px line. */
+.packages-virtual {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.packages-virtual-space {
+  position: relative;
+  min-width: 0;
+}
+.packages-virtual-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}

@@ -339,12 +339,6 @@ export const messages = {
     many: 'i jeszcze {count} plików',
     other: 'i jeszcze {count} pliku',
   },
-  'packages.morePackages': {
-    one: 'i jeszcze {count} pakiet',
-    few: 'i jeszcze {count} pakiety',
-    many: 'i jeszcze {count} pakietów',
-    other: 'i jeszcze {count} pakietu',
-  },
   'packages.noManifest': 'Brak package.json',
   'packages.noUse': 'Nie znaleziono bezpośredniego użycia',
   'packages.noUseHelp': 'To nie znaczy, że można go bezpiecznie usunąć: kod i narzędzia mogą go używać w sposób, którego Stacki nie widzi.',

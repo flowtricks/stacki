@@ -296,7 +296,6 @@ export const messages = {
   'packages.mark.small': '{version} sürümüne küçük güncelleme',
   'packages.mark.warning': { one: '{count} uyarı', other: '{count} uyarı' },
   'packages.moreFiles': { one: 've {count} dosya daha', other: 've {count} dosya daha' },
-  'packages.morePackages': { one: 've {count} paket daha', other: 've {count} paket daha' },
   'packages.noManifest': 'package.json yok',
   'packages.noUse': 'Doğrudan kullanım bulunamadı',
   'packages.noUseHelp': 'Bu, kaldırmanın güvenli olduğu anlamına gelmez: kod ve araçlar onu Stacki’nin göremediği şekillerde kullanabilir.',

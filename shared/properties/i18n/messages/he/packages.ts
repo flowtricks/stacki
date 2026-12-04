@@ -288,7 +288,6 @@ export const messages = {
   'packages.mark.small': 'עדכון קטן ל-{version}',
   'packages.mark.warning': { one: 'אזהרה {count}', two: '{count} אזהרות', other: '{count} אזהרות' },
   'packages.moreFiles': { one: 'ועוד קובץ {count}', two: 'ועוד {count} קבצים', other: 'ועוד {count} קבצים' },
-  'packages.morePackages': { one: 'ועוד חבילה {count}', two: 'ועוד {count} חבילות', other: 'ועוד {count} חבילות' },
   'packages.noManifest': 'אין package.json',
   'packages.noUse': 'לא נמצא שימוש ישיר',
   'packages.noUseHelp': 'זה לא אומר שבטוח להסיר אותה: קוד וכלים יכולים להשתמש בה בדרכים ש-Stacki לא רואה.',

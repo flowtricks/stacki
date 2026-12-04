@@ -282,7 +282,6 @@ export const messages = {
   'packages.mark.small': 'Pembaruan kecil ke {version}',
   'packages.mark.warning': { other: '{count} peringatan' },
   'packages.moreFiles': { other: 'dan {count} file lagi' },
-  'packages.morePackages': { other: 'dan {count} paket lagi' },
   'packages.noManifest': 'Tidak ada package.json',
   'packages.noUse': 'Tidak ada pemakaian langsung',
   'packages.noUseHelp': 'Ini tidak berarti aman untuk dihapus: kode dan alat bisa memakainya dengan cara yang tidak terlihat oleh Stacki.',

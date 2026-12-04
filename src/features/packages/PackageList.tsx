@@ -20,7 +20,9 @@ import {
 } from '../../ui/central/centralGeometry';
 import { SearchField } from '../../ui/SearchField';
 import { PackagesHelp, plain, type HelpTopic } from './helpTopics';
-import { LIST_LIMITS, packageSections, sectionOpenByDefault, stopIndex, type Section, type SectionId } from './packageSections';
+import { LIST_LIMITS, packageSections, sectionOpenByDefault, stopIndex, type ListedRow, type Section, type SectionId } from './packageSections';
+import { VIRTUAL_LIMITS, VirtualRows } from './VirtualRows';
+import { assert } from '../../../shared/core/assert';
 import { PackageRow, purposeOf } from './PackageRow';
 import { readSectionChoices, writeSectionChoices, type SectionChoices } from './sectionMemory';
 
@@ -35,8 +37,13 @@ const SECTION_KEYS: Readonly<Record<SectionId, { readonly label: MessageKey; rea
   other: { label: 'packages.group.other', help: 'other', icon: centralIcon(centralBox, 12) },
 };
 
+type ListItem = { readonly kind: 'head'; readonly section: Section } | { readonly kind: 'row'; readonly listed: ListedRow };
+
 /** Moves the focus between the list's headings and rows, as a list of buttons does on the keyboard. */
 function moveFocus(event: KeyboardEvent<HTMLDivElement>): void {
+  if (event.defaultPrevented) {
+    return; // A long list's window moved the focus itself (VirtualRows.tsx).
+  }
   const target = event.target;
   if (!(target instanceof HTMLElement) || !target.hasAttribute('data-nav')) {
     return;
@@ -90,6 +97,37 @@ export function PackageList({
     writeSectionChoices(project, next);
   };
 
+  const head = (section: Section) => {
+    const open = isOpen(section);
+    const keys = SECTION_KEYS[section.id];
+    const Icon = keys.icon;
+    return (
+      <div className="packages-section-head">
+        <button
+          type="button"
+          className="packages-section-toggle"
+          data-nav=""
+          aria-expanded={open}
+          {...plain('section')}
+          onClick={() => toggle(section.id, { open })}
+        >
+          <span className="packages-section-chevron">{open ? <OpenIcon size={10} /> : <ClosedIcon size={10} />}</span>
+          <span className="packages-section-icon" aria-hidden="true">
+            <Icon size={12} />
+          </span>
+          <span className="packages-section-label">{translate(keys.label)}</span>
+          <span className="packages-section-count">{section.rows.length}</span>
+        </button>
+        <PackagesHelp topic={keys.help} />
+      </div>
+    );
+  };
+  // One line per heading and per row of an open section: a long list is drawn from these a window at a time.
+  const items: ListItem[] = sections.flatMap((section): ListItem[] => [
+    { kind: 'head', section },
+    ...(isOpen(section) ? section.rows.map((listed): ListItem => ({ kind: 'row', listed })) : []),
+  ]);
+
   return (
     <div className="packages-list" onKeyDown={moveFocus}>
       {state.packages.length >= LIST_LIMITS.searchFromRowsMin && (
@@ -102,35 +140,29 @@ export function PackageList({
         />
       )}
       {sections.length === 0 && <span className="packages-empty">{translate('packages.list.noMatch')}</span>}
-      {sections.map((section) => {
-        const open = isOpen(section);
-        const keys = SECTION_KEYS[section.id];
-        const Icon = keys.icon;
-        return (
-          <section key={section.id} className="packages-section" data-section={section.id} aria-label={translate(keys.label)}>
-            <div className="packages-section-head">
-              <button
-                type="button"
-                className="packages-section-toggle"
-                data-nav=""
-                aria-expanded={open}
-                {...plain('section')}
-                onClick={() => toggle(section.id, { open })}
-              >
-                <span className="packages-section-chevron">{open ? <OpenIcon size={10} /> : <ClosedIcon size={10} />}</span>
-                <span className="packages-section-icon" aria-hidden="true">
-                  <Icon size={12} />
-                </span>
-                <span className="packages-section-label">{translate(keys.label)}</span>
-                <span className="packages-section-count">{section.rows.length}</span>
-              </button>
-              <PackagesHelp topic={keys.help} />
-            </div>
-            {open && section.rows.map(({ row, marks }) => <PackageRow key={row.name} row={row} marks={marks} onOpen={() => onOpen(row.name)} />)}
+      {items.length > VIRTUAL_LIMITS.fromItemsMin ? (
+        <VirtualRows
+          count={items.length}
+          item={(index) => {
+            const entry = items[index];
+            assert(entry !== undefined, 'PackageList: a drawn item is in the list');
+            return entry.kind === 'head' ? (
+              <div className="packages-section" data-section={entry.section.id}>
+                {head(entry.section)}
+              </div>
+            ) : (
+              <PackageRow row={entry.listed.row} marks={entry.listed.marks} onOpen={() => onOpen(entry.listed.row.name)} />
+            );
+          }}
+        />
+      ) : (
+        sections.map((section) => (
+          <section key={section.id} className="packages-section" data-section={section.id} aria-label={translate(SECTION_KEYS[section.id].label)}>
+            {head(section)}
+            {isOpen(section) && section.rows.map(({ row, marks }) => <PackageRow key={row.name} row={row} marks={marks} onOpen={() => onOpen(row.name)} />)}
           </section>
-        );
-      })}
-      {state.packagesMore > 0 && <span className="packages-more">{translate('packages.morePackages', { count: state.packagesMore })}</span>}
+        ))
+      )}
     </div>
   );
 }

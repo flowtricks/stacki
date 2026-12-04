@@ -288,7 +288,6 @@ export const messages = {
   'packages.mark.small': '{version} への小さなアップデート',
   'packages.mark.warning': { other: '警告 {count} 件' },
   'packages.moreFiles': { other: '他 {count} 個のファイル' },
-  'packages.morePackages': { other: '他 {count} 個のパッケージ' },
   'packages.noManifest': 'package.json がありません',
   'packages.noUse': '直接の使用は見つかりません',
   'packages.noUseHelp': '削除しても安全という意味ではありません。コードやツールが、Stacki から見えない形で使っている場合があります。',

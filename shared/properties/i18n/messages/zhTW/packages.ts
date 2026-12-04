@@ -261,7 +261,6 @@ export const messages = {
   'packages.mark.small': '小更新至 {version}',
   'packages.mark.warning': { other: '{count} 則警告' },
   'packages.moreFiles': { other: '另有 {count} 個檔案' },
-  'packages.morePackages': { other: '另有 {count} 個套件' },
   'packages.noManifest': '沒有 package.json',
   'packages.noUse': '未發現直接用途',
   'packages.noUseHelp': '這並不代表可以放心移除：程式碼和工具可能以 Stacki 看不到的方式使用它。',

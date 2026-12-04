@@ -336,7 +336,6 @@ export const messages = {
   'packages.mark.small': 'Небольшое обновление до {version}',
   'packages.mark.warning': { one: '{count} предупреждение', few: '{count} предупреждения', many: '{count} предупреждений', other: '{count} предупреждения' },
   'packages.moreFiles': { one: 'и ещё {count} файл', few: 'и ещё {count} файла', many: 'и ещё {count} файлов', other: 'и ещё {count} файла' },
-  'packages.morePackages': { one: 'и ещё {count} пакет', few: 'и ещё {count} пакета', many: 'и ещё {count} пакетов', other: 'и ещё {count} пакета' },
   'packages.noManifest': 'Нет package.json',
   'packages.noUse': 'Прямого использования не найдено',
   'packages.noUseHelp': 'Это не значит, что пакет можно безопасно удалить: код и инструменты могут использовать его так, как Stacki не видит.',

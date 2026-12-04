@@ -6,8 +6,12 @@ export const PACKAGES_LIMITS = {
   nameCharsMax: 214,
   /** A version or a version range as package.json writes it ("^7.4.13", ">=22.12.0 <23", "workspace:*"). */
   specCharsMax: 256,
-  /** Direct packages listed from one package.json: real sites list tens; a monorepo root a few hundred. */
-  directPackagesMax: 400,
+  /**
+   * Direct packages read from one package.json: a runaway guard, never a display cap (AGENTS.md rule 11: every
+   * package listed is shown). The shortest entry, `"a":"1",`, is 8 bytes, so a package.json within manifestBytesMax
+   * can never list more; the screen draws a long list a window at a time.
+   */
+  directPackagesMax: Math.floor((1024 * 1024) / 8),
   /** Every package a lockfile records, direct and indirect: large sites reach a few thousand. */
   lockPackagesMax: 20_000,
   /** package.json is read whole; a real one is a few KiB. */
