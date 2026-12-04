@@ -29,7 +29,7 @@ label with its kind icon and "?" above, a full-width filled control below, the a
 | Name, Variable | Text fields edited in place; Enter or leaving checks the name (`shared/properties/fonts/fontRename.ts`), a refused one is a toast, an accepted one opens Review changes. The variable is drawn highlighted at rest. An online font's name is read-only. | No "Name and variable" heading: the labels say it. |
 | Weights | Multi-select (`src/ui/DropdownMulti.tsx`) of only the weights the font comes in; the closed field says "Regular, Medium" or "4 weights". Toggles collect while the menu is open; closing opens Review changes once. The last weight stays, its tip says why. A variable range shows its span ("Light to Bold") and is changed in the code view. | Chips plus a summary line did not scan. |
 | Styles | Multi-select of Normal and Italic (only those the font has). Normal always loads for an online font. | Same. |
-| Provider | Dropdown with each provider's mark (`src/ui/ProviderLogo.tsx`) and name, the config call (`fontProviders.google()`) as a code line under it; another provider opens Replace for the same family; Bunny, Fontshare, Adobe and NPM are listed off. | Where a font comes from is a first question. |
+| Provider | Dropdown with each provider's mark (`src/features/fonts/providerLogos.tsx` in the `src/ui/ProviderLogo.tsx` tile) and name, the config call (`fontProviders.adobe({ id: '…' })`) as a code line under it; every provider Astro has is offered and opens Replace on that provider for the same family; a custom provider is shown and left alone. | Where a font comes from is a first question. |
 
 Then: **Used in N places** (closed to the count; open, one row per file with its icon, name and plain kind, a row
 opens the file at its first use; the list grows as it is scrolled, `card/growingSlice.ts`, 12 files a step, every
@@ -52,10 +52,11 @@ Leaving with unreviewed edits asks first. "Not set up" rows show their `@font-fa
 
 Only keys the provider takes in the installed Astro (7.4.13's `FontFamilySchema`); each tip says what a setting
 does and "Astro 7.x reads this setting" (the field's "?"). Opened, Advanced is part of the card's one surface: the
-Fallbacks field first, then the other settings in flat groups under small muted headings, each group shown in place
-(none holds four fields). A group's name line ends with the one changed indicator (a dot, purple for code) and one
-undo that takes every written key of the group out as one change (the `advanced` request's bounded `also` list): one
-Review changes, one undo step. Every other edit is one key of one entry. A value written as code shows "Set in code"
+Fallbacks field first, then the other settings as plain fields, related ones set apart from the next by a little more
+space, with no group headings (the owner's review: they repeated the fields' own labels). Each field's label line ends
+with its own changed indicator (a dot, purple for code) and its undo, as Props fields do: one Review changes, one undo
+step. On/off settings use the Props panel's On | Off control (`src/ui/SegSwitch.tsx`), stacked like every field.
+Disclosures' chevrons line up with the fields' left edge. Every other edit is one key of one entry. A value written as code shows "Set in code"
 and is never rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |

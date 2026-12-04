@@ -60,7 +60,7 @@ import {
   type NewPropHost,
   type NewPropSeed,
 } from './newPropModel';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { classListLocal } from './classListProp';
 import './loopSettings.css';
 

@@ -19,7 +19,6 @@ import { OnlineFields } from './OnlineFields';
 import { PlanReview } from './PlanReview';
 import { SetupFields } from './SetupFields';
 import { UploadFaces } from './UploadFaces';
-import type { CatalogAccess } from './useCatalog';
 
 type Step = { readonly kind: 'font' } | { readonly kind: 'review'; readonly plan: FontPlan } | { readonly kind: 'writing'; readonly plan: FontPlan };
 
@@ -42,7 +41,6 @@ export function AddFontDialog({
   host,
   state,
   start,
-  catalog,
   onClose,
   onAdded,
   run,
@@ -50,7 +48,6 @@ export function AddFontDialog({
   readonly host: FontsHost;
   readonly state: FontsState;
   readonly start: AddFontStart;
-  readonly catalog: CatalogAccess;
   readonly onClose: () => void;
   readonly onAdded: (family: string) => void;
   readonly run: (send: (state: FontsState) => Promise<FontsResult<FontsChanged>>) => Promise<boolean>;
@@ -140,7 +137,7 @@ export function AddFontDialog({
                 {draft.source === 'upload' ? (
                   <UploadFaces host={host} draft={draft} update={update} files={start.files} />
                 ) : (
-                  <OnlineFields host={host} draft={draft} update={update} catalog={catalog} />
+                  <OnlineFields host={host} draft={draft} update={update} />
                 )}
                 {mode.kind !== 'faces' && <SetupFields state={state} draft={draft} update={update} mode={mode.kind} />}
               </>

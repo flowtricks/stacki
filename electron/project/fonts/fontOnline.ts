@@ -1,7 +1,9 @@
-// Online font search and previews, through safeFetch only (docs/safe-fetch.md): https, two allowed hosts
-// (fontCatalog.ts, CATALOG_HOSTS), bounded size and time, no cookies, no redirects followed. The catalog is the
-// whole list, downloaded once and kept for a day (in memory, and on disk so an offline search still works and
-// says the list's date); searching filters it on the person's computer, so what they type never leaves it.
+// Online font search and previews, through safeFetch only (docs/safe-fetch.md): https, the allowed hosts
+// (fontCatalog.ts, CATALOG_HOSTS), bounded size and time, no cookies, no redirects followed. Each provider's catalog
+// (Fontsource's, Bunny Fonts', Fontshare's, an Adobe Fonts web project's) is its whole list, downloaded once and
+// kept for a day (in memory, and on disk so an offline search still works and says the list's date); searching
+// filters it on the person's computer, so what they type never leaves it. One loader per catalog in `CATALOG_LOADERS`,
+// keyed by the registry's network catalogs (fontProviderRegistry.ts), so a catalog without a loader does not compile.
 // A preview downloads one face's WOFF2 file, built from checked parts (never a link from a reply), reads it in
 // the separate reading process (fontReader.ts) to prove it is the font it claims, and hands the bytes to the
 // screen, which draws them with `FontFace` from memory: no remote CSS or font is ever loaded into the page.
@@ -16,23 +18,36 @@ import {
   parseCatalog,
   parseCatalogReply,
   previewUrlOf,
+  type CatalogFamily,
+  type CatalogParse,
   type FontCatalog,
   type OnlinePreviewRequest,
 } from '../../../shared/properties/fonts/fontCatalog';
+import {
+  adobeProjectUrl,
+  BUNNY_LIST_URL,
+  fontshareListUrl,
+  parseAdobeProject,
+  parseBunnyCatalog,
+  parseFontsharePage,
+} from '../../../shared/properties/fonts/fontProviderCatalogs';
+import type { NetworkCatalog } from '../../../shared/properties/fonts/fontProviderRegistry';
+import type { CatalogRequest } from '../../../shared/properties/fonts/fontProviderRequests';
 import type { FontError, FontsResult } from '../../../shared/properties/fonts/fontsContract';
 import type { FetchProblem } from '../../../shared/properties/safeFetch/fetchProblem';
 import type { SafeFetch } from '../../lib/safeFetch/safeFetcher';
 import type { FontReader } from './fontReader';
 
 export interface OnlineFonts {
-  readonly catalog: () => Promise<FontsResult<FontCatalog>>;
+  /** A provider's list of families; Fontsource's when no request is given (the samples of configured fonts). */
+  readonly catalog: (request?: CatalogRequest) => Promise<FontsResult<FontCatalog>>;
   readonly preview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
 }
 
 export interface OnlineOptions {
   readonly fetch: SafeFetch;
   readonly reader: FontReader;
-  /** Where the downloaded list is kept between runs; undefined keeps it in memory only. */
+  /** Where Fontsource's downloaded list is kept between runs (the others beside it); undefined keeps them in memory only. */
   readonly cacheFile: string | undefined;
   readonly now: () => number;
   readonly timeoutMs: number;
@@ -109,16 +124,89 @@ function decodeJson(bytes: Uint8Array): unknown {
   }
 }
 
+/** Projects whose lists are kept in memory at once; a person tries one or two. */
+const PROJECTS_KEPT_MAX = 8;
+
+type Fetched = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: FontError };
+type GetJson = (url: string) => Promise<Fetched>;
+
+/** One catalog's download: every reply parsed into families, or refused. */
+type Loader = (get: GetJson, request: CatalogRequest) => Promise<FontsResult<readonly CatalogFamily[]>>;
+
+function familiesOf(parsed: CatalogParse): FontsResult<readonly CatalogFamily[]> {
+  return parsed.kind === 'refused' ? err({ code: 'online-unexpected' }) : ok(parsed.families);
+}
+
+async function whole(get: GetJson, url: string, parse: (input: unknown) => CatalogParse): Promise<FontsResult<readonly CatalogFamily[]>> {
+  const reply = await get(url);
+  return reply.ok ? familiesOf(parse(reply.value)) : reply;
+}
+
+/** Fontshare's list, page by page while it says there is more, at most `pagesMax` pages. */
+async function fontsharePages(get: GetJson): Promise<FontsResult<readonly CatalogFamily[]>> {
+  const families: CatalogFamily[] = [];
+  for (let page = 0; page < CATALOG_LIMITS.pagesMax; page += 1) {
+    const reply = await get(fontshareListUrl(page));
+    if (!reply.ok) {
+      return reply;
+    }
+    const parsed = parseFontsharePage(reply.value);
+    if (parsed.kind === 'refused') {
+      return err({ code: 'online-unexpected' });
+    }
+    families.push(...parsed.families);
+    if (!parsed.more) {
+      return families.length === 0 ? err({ code: 'online-unexpected' }) : ok(families);
+    }
+  }
+  // Still more past the bound: the list is not what it was when the bound was set.
+  return err({ code: 'online-unexpected' });
+}
+
+export const CATALOG_LOADERS: Readonly<Record<NetworkCatalog, Loader>> = {
+  fontsource: (get) => whole(get, CATALOG_URL, parseCatalog),
+  bunny: (get) => whole(get, BUNNY_LIST_URL, parseBunnyCatalog),
+  fontshare: (get) => fontsharePages(get),
+  'adobe-kit': (get, request) => {
+    assert(request.catalog === 'adobe-kit', 'The Adobe loader reads a web project');
+    return whole(get, adobeProjectUrl(request.project), parseAdobeProject);
+  },
+};
+
+/** Where a catalog is kept on disk: Fontsource's at the given file, each other beside it. */
+function cacheFileOf(file: string | undefined, request: CatalogRequest): string | undefined {
+  if (file === undefined) {
+    return undefined;
+  }
+  switch (request.catalog) {
+    case 'fontsource':
+      return file;
+    case 'bunny':
+    case 'fontshare':
+      return file.replace(/\.json$/, `-${request.catalog}.json`);
+    case 'adobe-kit':
+      return file.replace(/\.json$/, `-adobe-${request.project}.json`);
+    default: {
+      const exhaustive: never = request;
+      return exhaustive;
+    }
+  }
+}
+
+function keyOf(request: CatalogRequest): string {
+  return request.catalog === 'adobe-kit' ? `adobe-kit:${request.project}` : request.catalog;
+}
+
 export function createOnlineFonts(options: OnlineOptions): OnlineFonts {
   assert(options.timeoutMs > 0, 'Online requests have a deadline');
-  let kept: FontCatalog | undefined;
-  let loading: Promise<FontsResult<FontCatalog>> | undefined;
+  const kept = new Map<string, FontCatalog>();
+  const loading = new Map<string, Promise<FontsResult<FontCatalog>>>();
   const previews = new Map<string, Uint8Array>();
 
-  const download = async (): Promise<FontsResult<FontCatalog>> => {
-    assert(isCatalogHostUrl(CATALOG_URL), 'The catalog is on an allowed host');
+  const get: GetJson = async (url) => {
+    assert(isCatalogHostUrl(url), 'A catalog is on an allowed host');
     const reply = await options.fetch({
-      url: CATALOG_URL,
+      url,
       expect: 'json',
       redirects: 'report',
       statuses: 'success',
@@ -133,30 +221,48 @@ export function createOnlineFonts(options: OnlineOptions): OnlineFonts {
     if (reply.value.status !== 200) {
       return err({ code: 'online-unexpected' });
     }
-    const parsed = parseCatalog(decodeJson(reply.value.body));
-    if (parsed.kind === 'refused') {
-      return err({ code: 'online-unexpected' });
+    return { ok: true, value: decodeJson(reply.value.body) };
+  };
+
+  const download = async (request: CatalogRequest): Promise<FontsResult<FontCatalog>> => {
+    const families = await CATALOG_LOADERS[request.catalog](get, request);
+    if (!families.ok) {
+      return families;
     }
-    const catalog: FontCatalog = { fetchedMs: options.now(), families: parsed.families };
-    writeCache(options.cacheFile, catalog);
+    assert(families.value.length <= CATALOG_LIMITS.familiesMax * 2, 'A downloaded catalog is bounded');
+    const catalog: FontCatalog = { fetchedMs: options.now(), families: families.value.slice(0, CATALOG_LIMITS.familiesMax) };
+    writeCache(cacheFileOf(options.cacheFile, request), catalog);
     return ok(catalog);
   };
 
-  const catalog = async (): Promise<FontsResult<FontCatalog>> => {
-    kept ??= readCache(options.cacheFile);
-    if (kept !== undefined && options.now() - kept.fetchedMs < CATALOG_LIMITS.freshMsMax) {
-      return ok(kept);
+  const catalog = async (asked?: CatalogRequest): Promise<FontsResult<FontCatalog>> => {
+    const request: CatalogRequest = asked ?? { catalog: 'fontsource' };
+    const key = keyOf(request);
+    const known = kept.get(key) ?? readCache(cacheFileOf(options.cacheFile, request));
+    if (known !== undefined && options.now() - known.fetchedMs < CATALOG_LIMITS.freshMsMax) {
+      kept.set(key, known);
+      return ok(known);
     }
-    loading ??= download().finally(() => {
-      loading = undefined;
-    });
-    const downloaded = await loading;
+    let pending = loading.get(key);
+    if (pending === undefined) {
+      pending = download(request).finally(() => {
+        loading.delete(key);
+      });
+      loading.set(key, pending);
+    }
+    const downloaded = await pending;
     if (downloaded.ok) {
-      kept = downloaded.value;
+      kept.set(key, downloaded.value);
+      for (const oldest of kept.keys()) {
+        if (kept.size <= PROJECTS_KEPT_MAX + 3) {
+          break;
+        }
+        kept.delete(oldest);
+      }
       return downloaded;
     }
     // An older list beats none: the screen shows its date.
-    return kept === undefined ? downloaded : ok(kept);
+    return known === undefined ? downloaded : ok(known);
   };
 
   const preview = async (request: OnlinePreviewRequest): Promise<FontsResult<{ readonly bytes: Uint8Array }>> => {

@@ -5,27 +5,30 @@
 // group out in one Review changes and one undo step. Pure, so the card and its tests share one rule.
 import { assert } from '../../../../shared/core/assert';
 import { parseTagSettings, type AdvancedEdit, type AdvancedKey, type FontAdvancedView } from '../../../../shared/properties/fonts/fontAdvanced';
-import type { MessageKey, Translator } from '../../../lib/i18n/localeContext';
+import type { Translator } from '../../../lib/i18n/localeContext';
 import type { CardContext, Family } from '../card/cardContext';
 import type { FontAction } from '../fontActions';
-import { advancedRows } from './advancedModel';
+import { advancedRows, ROW_KEYS } from './advancedModel';
 
 export const GROUP_IDS = ['fallbacks', 'loading', 'files', 'axes', 'features', 'width'] as const;
 export type GroupId = (typeof GROUP_IDS)[number];
 
+/**
+ * Settings that belong together, set apart by a little more space and named by nothing but their own field labels
+ * (the owner's review: the group headings repeated what the labels said).
+ */
 export interface GroupDefinition {
   readonly id: GroupId;
-  readonly title: MessageKey;
   readonly keys: readonly AdvancedKey[];
 }
 
 export const GROUPS: readonly GroupDefinition[] = [
-  { id: 'fallbacks', title: 'fonts.advanced.group.fallbacks', keys: ['fallbacks'] },
-  { id: 'loading', title: 'fonts.advanced.group.loading', keys: ['display', 'optimizedFallbacks'] },
-  { id: 'files', title: 'fonts.advanced.group.files', keys: ['subsets', 'formats', 'unicodeRange'] },
-  { id: 'axes', title: 'fonts.advanced.group.axes', keys: ['variableAxis'] },
-  { id: 'features', title: 'fonts.advanced.group.features', keys: ['featureSettings', 'variationSettings'] },
-  { id: 'width', title: 'fonts.advanced.group.width', keys: ['stretch'] },
+  { id: 'fallbacks', keys: ['fallbacks'] },
+  { id: 'loading', keys: ['display', 'optimizedFallbacks'] },
+  { id: 'files', keys: ['subsets', 'formats', 'unicodeRange'] },
+  { id: 'axes', keys: ['variableAxis'] },
+  { id: 'features', keys: ['featureSettings', 'variationSettings'] },
+  { id: 'width', keys: ['stretch'] },
 ];
 
 /**
@@ -34,9 +37,6 @@ export const GROUPS: readonly GroupDefinition[] = [
  * simply be shown, and hides less than it adds. Smaller groups are shown in place.
  */
 export const DISCLOSURE_FIELDS_MIN = 4;
-
-/** Groups in one section before each wears a small muted heading; with fewer, space alone sets them apart. */
-export const GROUP_HEADINGS_MIN = 3;
 
 /** Whether a set of fields goes behind a disclosure (the rule above). */
 export function needsDisclosure(fields: { readonly fieldCount: number; readonly rareAndRisky: boolean }): boolean {
@@ -83,6 +83,19 @@ export function groupResetEdits(group: ShownGroup, advanced: FontAdvancedView): 
   return edits;
 }
 
+/** What a reset names: the field's own label, or the labels of the group's fields together. */
+export function groupName(translate: Translator, group: Pick<ShownGroup, 'shown'>): string {
+  const names = group.shown.map((key) => translate(ROW_KEYS[key].label));
+  assert(names.length > 0, 'A group names at least one field');
+  return names.join(', ');
+}
+
+/** One field as a group of its own, for its own changed mark and undo on its label line. */
+export function fieldGroup(group: ShownGroup, key: AdvancedKey): ShownGroup {
+  assert(group.shown.includes(key), 'A field belongs to the group it is taken from');
+  return { ...group, shown: [key] };
+}
+
 /** The Review changes window a group's reset opens, as one change: one review, one undo step. */
 export function groupResetAction(translate: Translator, context: Pick<CardContext, 'state'>, family: Family, group: ShownGroup): FontAction | undefined {
   const [first, ...also] = groupResetEdits(group, family.advanced);
@@ -91,7 +104,7 @@ export function groupResetAction(translate: Translator, context: Pick<CardContex
   }
   return {
     kind: 'review',
-    title: translate('fonts.change.advancedGroupResetTitle', { group: translate(group.title), family: family.name }),
+    title: translate('fonts.change.advancedGroupResetTitle', { group: groupName(translate, group), family: family.name }),
     deleteSwitch: false,
     state: context.state,
     changeOf: (current) =>

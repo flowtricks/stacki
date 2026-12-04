@@ -24,7 +24,7 @@ function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
 
-export function FeaturesRow({ setting, editable, version, send }: RowProps<string>) {
+export function FeaturesRow({ setting, editable, version, send, end }: RowProps<string>) {
   const translate = useTranslate();
   const written = setting.kind === 'value' ? (parseTagSettings(setting.value) ?? []) : [];
   const [rows, change] = useTagDraft(written);
@@ -37,7 +37,7 @@ export function FeaturesRow({ setting, editable, version, send }: RowProps<strin
   const write = (next: readonly { readonly tag: string; readonly value: number }[]): void =>
     send({ key: 'featureSettings', value: next.length === 0 ? undefined : tagSettingsText(next) });
   return (
-    <SettingRow name="featureSettings" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="featureSettings" status={statusOf(setting)} version={version} layout="field" end={end}>
       <DropdownMulti<string>
         ariaLabel={translate(ROW_KEYS.featureSettings.label)}
         values={featuresOn(rows)}

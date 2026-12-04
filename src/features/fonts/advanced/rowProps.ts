@@ -1,5 +1,6 @@
 // What every advanced row takes: the setting as astro.config has it, whether it may be edited, and `send`,
 // which opens Review changes for one edit (advancedModel.ts `advancedAction`).
+import type { ReactNode } from 'react';
 import type { AdvancedEdit, AdvancedSetting } from '../../../../shared/properties/fonts/fontAdvanced';
 import type { RowStatus } from './SettingRow';
 
@@ -8,6 +9,8 @@ export interface RowProps<T> {
   readonly editable: boolean;
   readonly version: string | undefined;
   readonly send: (edit: AdvancedEdit) => void;
+  /** What ends the field's label line: its changed mark and undo. */
+  readonly end?: ReactNode;
 }
 
 export function statusOf<T>(setting: AdvancedSetting<T>): RowStatus {

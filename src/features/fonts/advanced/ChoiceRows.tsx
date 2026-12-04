@@ -6,7 +6,7 @@ import { FONT_DISPLAYS, STRETCH_KEYWORDS, type FontDisplay } from '../../../../s
 import type { MessageKey } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import Dropdown from '../../../ui/Dropdown';
-import { Switch } from '../../../ui/Switch';
+import SegSwitch from '../../../ui/SegSwitch';
 import { ROW_KEYS } from './advancedModel';
 import { SettingRow } from './SettingRow';
 import { statusOf, type RowProps } from './rowProps';
@@ -22,7 +22,7 @@ const DISPLAY_HINTS: Readonly<Record<FontDisplay, MessageKey>> = {
   auto: 'fonts.advanced.displayHint.auto',
 };
 
-export function DisplayRow({ setting, editable, version, send }: RowProps<FontDisplay>) {
+export function DisplayRow({ setting, editable, version, send, end }: RowProps<FontDisplay>) {
   const translate = useTranslate();
   const value = setting.kind === 'value' ? setting.value : DEFAULT;
   const options = [
@@ -30,7 +30,7 @@ export function DisplayRow({ setting, editable, version, send }: RowProps<FontDi
     ...FONT_DISPLAYS.map((display) => ({ value: display, label: display, description: translate(DISPLAY_HINTS[display]) })),
   ];
   return (
-    <SettingRow name="display" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="display" status={statusOf(setting)} version={version} layout="field" end={end}>
       <Dropdown<string>
         ariaLabel={translate(ROW_KEYS.display.label)}
         className="fonts-setting-dropdown"
@@ -51,7 +51,7 @@ export function DisplayRow({ setting, editable, version, send }: RowProps<FontDi
   );
 }
 
-export function StretchRow({ setting, editable, version, send }: RowProps<string>) {
+export function StretchRow({ setting, editable, version, send, end }: RowProps<string>) {
   const translate = useTranslate();
   const value = setting.kind === 'value' ? setting.value : DEFAULT;
   // A percentage written in the config is kept as a choice of its own, so reading it never loses it.
@@ -62,7 +62,7 @@ export function StretchRow({ setting, editable, version, send }: RowProps<string
     ...written.map((each) => ({ value: each, label: each })),
   ];
   return (
-    <SettingRow name="stretch" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="stretch" status={statusOf(setting)} version={version} layout="field" end={end}>
       <Dropdown<string>
         ariaLabel={translate(ROW_KEYS.stretch.label)}
         className="fonts-setting-dropdown"
@@ -79,17 +79,23 @@ export function StretchRow({ setting, editable, version, send }: RowProps<string
   );
 }
 
-export function OptimizedFallbacksRow({ setting, editable, version, send }: RowProps<boolean>) {
+export function OptimizedFallbacksRow({ setting, editable, version, send, end }: RowProps<boolean>) {
   const translate = useTranslate();
-  // Astro's default is on.
+  // Astro's default is on. The Props panel's own on/off control (SegSwitch), stacked under the label like every field.
   const checked = setting.kind === 'value' ? setting.value : true;
   return (
-    <SettingRow name="optimizedFallbacks" status={statusOf(setting)} version={version} layout="switch">
-      <Switch
-        label={translate(ROW_KEYS.optimizedFallbacks.label)}
-        checked={checked}
-        disabled={!editable}
-        onToggle={() => send({ key: 'optimizedFallbacks', value: !checked })}
+    <SettingRow name="optimizedFallbacks" status={statusOf(setting)} version={version} layout="field" end={end}>
+      <SegSwitch
+        options={[
+          { value: true, label: translate('config.choice.on'), ...(editable ? {} : { disabledReason: translate('fonts.lookOnly.code') }) },
+          { value: false, label: translate('config.choice.off'), ...(editable ? {} : { disabledReason: translate('fonts.lookOnly.code') }) },
+        ]}
+        current={checked}
+        onPick={(value) => {
+          if (value !== checked) {
+            send({ key: 'optimizedFallbacks', value });
+          }
+        }}
       />
     </SettingRow>
   );

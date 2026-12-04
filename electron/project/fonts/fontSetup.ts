@@ -6,7 +6,16 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { slugOf } from '../../../shared/properties/fonts/fontNames';
-import type { FontChangeView, FontError, FontSetupRequest, FontsState, UploadFace } from '../../../shared/properties/fonts/fontsContract';
+import { FONT_PROVIDER_SPECS } from '../../../shared/properties/fonts/fontProviderRegistry';
+import type {
+  FontChangeView,
+  FontError,
+  FontSetupRequest,
+  FontSource,
+  FontsState,
+  OnlineChoice,
+  UploadFace,
+} from '../../../shared/properties/fonts/fontsContract';
 import { appendFont, type FontEntry, type FontEntryVariant } from '../astroConfig/configFonts';
 import { addFontTag } from './fontHead';
 import type { FontFileOnDisk } from './fontScan';
@@ -79,14 +88,40 @@ export function uploadFiles(
   return ok({ variants, added });
 }
 
+/** The provider and the one value it needs, out of an online source. */
+export function onlineChoiceOf(source: Extract<FontSource, { readonly kind: 'online' }>): OnlineChoice {
+  switch (source.provider) {
+    case 'adobe':
+      return { provider: source.provider, project: source.project };
+    case 'npm':
+      return { provider: source.provider, package: source.package };
+    case 'google':
+    case 'fontsource':
+    case 'bunny':
+    case 'fontshare':
+    case 'googleicons':
+      return { provider: source.provider };
+    default: {
+      const exhaustive: never = source;
+      return exhaustive;
+    }
+  }
+}
+
 export function entryOf(request: Pick<FontSetupRequest, 'family' | 'cssVariable' | 'fallback' | 'source'>, variants: readonly FontEntryVariant[]): FontEntry {
   const shared = { name: request.family, cssVariable: request.cssVariable, fallbacks: [request.fallback] };
   if (request.source.kind === 'upload') {
     return { ...shared, provider: 'local', weights: [], styles: [], subsets: [], variants };
   }
-  const { provider, weights, italic, subsets } = request.source;
+  const { weights, italic, subsets } = request.source;
+  const choice = onlineChoiceOf(request.source);
+  const spec = FONT_PROVIDER_SPECS[choice.provider];
   const ordered = [...new Set(weights)].sort((first, second) => first - second);
-  return { ...shared, provider, weights: ordered, styles: italic ? ['normal', 'italic'] : ['normal'], subsets: [...new Set(subsets)], variants: [] };
+  assert(ordered.length > 0, 'An online font has a weight');
+  // A provider that takes no subsets gets none written; a request may still carry the old default.
+  const written = spec.subsets ? [...new Set(subsets)] : [];
+  const styles = italic && spec.italic ? ['normal', 'italic'] : ['normal'];
+  return { ...shared, ...choice, weights: ordered, styles, subsets: written, variants: [] };
 }
 
 export function planFontSetup(context: SetupContext, request: FontSetupRequest): Result<SetupPlan, FontError> {

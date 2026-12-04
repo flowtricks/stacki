@@ -1,4 +1,4 @@
-// Two or three choices, side by side, one of them on. The props panel's yes/no
+// Two or three choices, side by side, one of them on. The props panel's yes/no, the Fonts screen's on/off settings
 // and the object field's use the same one — a boolean looks the same wherever
 // it is asked about.
 export default function SegSwitch<T extends string | number | boolean>({

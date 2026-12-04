@@ -1,0 +1,16 @@
+{
+  "kit": {
+    "id": "nfx3ygt",
+    "families": [
+      { "id": "gkmg", "name": "Droid Sans", "slug": "droid-sans", "css_names": ["droid-sans-1", "droid-sans-2"], "variations": ["n4"], "subset": "default" },
+      {
+        "id": "vcsm",
+        "name": "Proxima Nova",
+        "slug": "proxima-nova",
+        "css_names": ["proxima-nova"],
+        "variations": ["n4", "i4", "n7", "i7"],
+        "subset": "default"
+      }
+    ]
+  }
+}

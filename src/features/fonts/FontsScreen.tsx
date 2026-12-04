@@ -23,7 +23,7 @@ import { hasOnlineConsent, loadOpenFont, saveOpenFont } from './fontsMemory';
 import { OtherSetups } from './OtherSetups';
 import { RecoveryBar } from './RecoveryBar';
 import { blockText, lookOnlyText } from './fontsText';
-import { useCatalog } from './useCatalog';
+import { FONTSOURCE_CATALOG, useCatalog } from './useCatalog';
 import { useFontsScreen } from './useFontsScreen';
 import '../../ui/rowSurface.css';
 import './fonts.css';
@@ -58,7 +58,7 @@ function lookChips(
 export default function FontsScreen({ host, notify }: { readonly host: FontsHost; readonly notify: (message: string) => void }) {
   const translate = useTranslate();
   const screen = useFontsScreen(host);
-  const catalog = useCatalog(host);
+  const catalog = useCatalog(host, FONTSOURCE_CATALOG);
   const [action, setAction] = useState<FontAction | undefined>(undefined);
   // One card open at a time, remembered per project: opening one closes the other.
   const [openFont, setOpen] = useState(() => loadOpenFont(host.project));
@@ -145,7 +145,6 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
           host={host}
           state={state}
           start={action.start}
-          catalog={catalog}
           onClose={closeOnly(action)}
           onAdded={(family) => notify(translate(action.start.mode.kind === 'add' ? 'fonts.added' : 'fonts.changed', { family }))}
           run={screen.run}

@@ -139,17 +139,39 @@
   border-radius: 6px;
   background: var(--bg-input);
 }
+.fonts-results-track {
+  position: relative;
+  flex: 0 0 auto;
+}
 .fonts-result {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  position: absolute;
+  inset-inline: 0;
+  height: 26px;
+  min-width: 0;
+  padding: 0 8px;
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: var(--text);
   font-size: 12px;
   text-align: start;
+}
+.fonts-result-name,
+.fonts-result-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fonts-result-name {
+  min-width: 0;
+}
+.fonts-result-meta {
+  flex: 0 1 auto;
+  max-width: 50%;
 }
 .fonts-result:hover {
   background: var(--bg-hover);
@@ -191,4 +213,23 @@
   .modal.fonts-dialog.fonts-dialog-small {
     width: 100vw;
   }
+}
+
+/* A provider's mark keeps an opaque tile in the provider menus, so it stays legible on the highlighted row's accent. */
+.fonts-provider-menu .provider-logo {
+  background: var(--bg-panel-2);
+}
+/* The Adobe Fonts project ID beside the button that lists its fonts, on one line. */
+.fonts-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fonts-inline-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fonts-inline-field > .tip-anchor {
+  flex: 0 0 auto;
 }

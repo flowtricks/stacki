@@ -74,6 +74,7 @@ test('a config with no fonts gains a list, an import of fontProviders and nothin
     name: 'Roboto',
     cssVariable: '--font-roboto',
     provider: 'google',
+    detail: { kind: 'none' },
     weights: ['400', '700'],
     styles: ['normal'],
     subsets: ['latin'],

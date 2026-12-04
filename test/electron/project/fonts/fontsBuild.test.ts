@@ -1,8 +1,8 @@
 // Goal: what the Fonts screen writes is what real Astro builds. A page that asks for a font that is not set up
 // fails the build with Astro's FontFamilyNotFound; the finder names it; the one-click upload setup repairs it,
-// and the built page then carries the font's CSS variable and the preload link for its regular face only. An
-// online provider's entry (written, not built, so no test contacts Google or Fontsource) passes Astro's own
-// font schema.
+// and the built page then carries the font's CSS variable and the preload link for its regular face only. Every
+// online provider's entry (Google, Fontsource, Bunny, Fontshare, Adobe, npm, Google Icons; written, not built, so no test
+// contacts a provider) passes Astro's own font schema.
 // Method: a small Astro site under the OS temp directory, its node_modules linked to the Astro that Studio
 // installs (studio/node_modules, 7.4.13), driven through the same service Desktop calls, and `astro build` run
 // on it. Without that Astro installed the suite says so and skips.
@@ -122,26 +122,33 @@ test('an online entry Stacki writes passes Astro’s own font schema', async (co
   const service = testFontService({ port: plainFontPort });
   const described = service.read(project, ALL);
   assert.ok(described.ok);
-  for (const [provider, cssVariable] of [
-    ['google', '--font-roboto'],
-    ['fontsource', '--font-inter'],
-  ] as const) {
+  // One entry per online provider, each as Astro takes it (fontProviderRegistry.ts).
+  const sources = [
+    { family: 'Roboto', cssVariable: '--font-roboto', choice: { provider: 'google' } },
+    { family: 'Inter', cssVariable: '--font-inter', choice: { provider: 'fontsource' } },
+    { family: 'Lobster', cssVariable: '--font-lobster', choice: { provider: 'bunny' } },
+    { family: 'Satoshi', cssVariable: '--font-satoshi', choice: { provider: 'fontshare' } },
+    { family: 'Proxima Nova', cssVariable: '--font-proxima', choice: { provider: 'adobe', project: 'nfx3ygt' } },
+    { family: 'DM Sans', cssVariable: '--font-dm-sans', choice: { provider: 'npm', package: '@fontsource/dm-sans' } },
+    { family: 'Material Symbols Outlined', cssVariable: '--font-icons', choice: { provider: 'googleicons' } },
+  ] as const;
+  for (const { family, cssVariable, choice } of sources) {
     const state = service.read(project, ALL);
     assert.ok(state.ok);
     const written = service.setUp(
       project,
       {
         revision: state.value.revision,
-        family: provider === 'google' ? 'Roboto' : 'Inter',
+        family,
         cssVariable,
         fallback: 'sans-serif',
         preload: false,
         head: 'src/layouts/Base.astro',
-        source: { kind: 'online', provider, weights: [400, 700], italic: true, subsets: ['latin'] },
+        source: { kind: 'online', weights: [400, 700], italic: true, subsets: ['latin'], ...choice },
       },
       ALL,
     );
-    assert.ok(written.ok, written.ok ? '' : written.error.code);
+    assert.ok(written.ok, written.ok ? '' : `${choice.provider}: ${written.error.code}`);
   }
   // Loading the config runs only its own module: fontProviders.<name>() makes an object and fetches nothing.
   const loaded: unknown = await import(pathToFileURL(path.join(project, 'astro.config.mjs')).href);
@@ -152,7 +159,7 @@ test('an online entry Stacki writes passes Astro’s own font schema', async (co
   const family = schema.FontFamilySchema;
   assert.ok(typeof config === 'object' && config !== null && 'fonts' in config && Array.isArray(config.fonts));
   assert.ok(typeof family === 'object' && family !== null && 'safeParse' in family && typeof family.safeParse === 'function');
-  assert.equal(config.fonts.length, 2);
+  assert.equal(config.fonts.length, sources.length);
   for (const entry of config.fonts) {
     const parsed: unknown = Reflect.apply(family.safeParse, family, [entry]);
     assert.ok(typeof parsed === 'object' && parsed !== null && 'success' in parsed && parsed.success === true, JSON.stringify(parsed));

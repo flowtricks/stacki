@@ -328,7 +328,7 @@ app.whenReady().then(async () => { try {
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-advanced-rows]') + ')');
   // Every group holds fewer than four fields, so none hides behind a disclosure: each is shown in place.
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-group-body=axes] [data-axis]') + ')');
-  const groups = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const fallbacks = card.querySelector("[data-setting=fallbacks]"); return [{ id: "fallbacks", layout: "field", mark: !!fallbacks?.querySelector("[data-group-mark]"), reset: !!fallbacks?.querySelector("[data-group-reset]"), fill: fallbacks === null ? "" : getComputedStyle(fallbacks).backgroundColor, toggles: 0, settings: 1 }, ...[...card.querySelectorAll("[data-group]")].map((each) => ({ id: each.dataset.group, layout: [...each.classList].find((name) => name.startsWith("is-")), status: each.dataset.groupStatus, reset: !!each.querySelector("[data-group-reset]"), mark: !!each.querySelector("[data-group-mark]"), fill: getComputedStyle(each).backgroundColor, border: getComputedStyle(each).borderTopWidth, toggles: each.querySelectorAll("[data-group-toggle]").length, settings: each.querySelectorAll("[data-setting]").length }))]; })()');
+  const groups = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return [...card.querySelectorAll("[data-group]")].map((each) => ({ id: each.dataset.group, headings: each.querySelectorAll("h5, .fonts-group-heading, .fonts-group-head").length, marked: [...each.querySelectorAll("[data-setting]")].filter((setting) => setting.querySelector(".fonts-setting-head [data-group-mark]")).map((setting) => setting.dataset.setting), resets: [...each.querySelectorAll("[data-setting]")].filter((setting) => setting.querySelector(".fonts-setting-head [data-group-reset]")).map((setting) => setting.dataset.setting), fill: getComputedStyle(each).backgroundColor, border: getComputedStyle(each).borderTopWidth, toggles: each.querySelectorAll("[data-group-toggle]").length, settings: each.querySelectorAll("[data-setting]").length })); })()');
   const helps = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); return [...card.querySelectorAll(".props-field")].map((field) => (field.dataset.setting ?? field.dataset.choiceField ?? field.dataset.nameRow) + "=" + !!field.querySelector("[data-field-help]")); })()');
   const advanced = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const rows = [...card.querySelectorAll("[data-setting]")]; return { rows: rows.map((row) => row.dataset.setting + ":" + (row.dataset.status ?? "")), fallbacks: [...card.querySelectorAll("[data-fallback]")].map((each) => each.dataset.fallback), subsets: card.querySelector("[data-setting=subsets] .dd-multi .dd-label")?.textContent, axes: [...card.querySelectorAll("[data-axis]")].map((row) => row.dataset.axis + ":" + [...row.querySelectorAll("input[type=number]")].map((input) => input.value).join("-")), axisNames: [...card.querySelectorAll("[data-axis] .fonts-axis-label")].map((each) => each.textContent), features: card.querySelector("[data-setting=featureSettings] .dd-multi .dd-label")?.textContent, presets: !!card.querySelector("[data-setting=unicodeRange] .dd-multi"), provider: card.querySelector("[data-setting=provider] .code-inline")?.textContent, previews: card.querySelectorAll("[data-fallback-preview], [data-axis-preview], [role=slider]").length, chips: card.querySelectorAll(".fonts-toggle, [data-feature], [data-unicode-preset]").length }; })()');
   await shot('after-advanced', main + ' [data-font="--font-fraunces"]');
@@ -423,9 +423,9 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector(".fonts-dialog .modal-footer button").click()');
   await until('document.querySelector(".fonts-dialog .fonts-drop")');
   await js('[...document.querySelectorAll(".fonts-dialog button")].find((b) => b.textContent === "Online font").click()');
-  // This panel's screen opened before search was turned on: one click turns it on, with no second notice.
-  await until('document.querySelector(".fonts-dialog .fonts-search-on")');
-  await js('document.querySelector(".fonts-dialog .fonts-search-on").click()');
+  // Search was turned on in the other window: this one searches at once (or after one click), with no second notice.
+  await until('document.querySelector(".fonts-dialog .fonts-search-on, .fonts-dialog input[type=search]")');
+  await js('document.querySelector(".fonts-dialog .fonts-search-on")?.click()');
   const noticeAgain = await js('[...document.querySelectorAll("dialog, [role=dialog], [role=alertdialog]")].some((d) => d.textContent.includes("network address"))');
   await until('document.querySelector(".fonts-dialog input[type=search]")');
   // The search starts from the name the dropped files gave; typing over it searches anew.
@@ -649,16 +649,15 @@ app.whenReady().then(async () => { try {
       check('fallbacks are ordered rows', JSON.stringify(seen.advanced.fallbacks) === JSON.stringify(['Georgia', 'serif']), JSON.stringify(seen.advanced));
       check('subsets are a multi-select naming latin', String(seen.advanced.subsets).includes('latin'), JSON.stringify(seen.advanced.subsets));
       check(
-        'no group hides fewer than four fields: every group is shown in place, flat (no fill, no border), the changed ones marked with their undo',
+        'the groups are shown in place with no heading, flat (no fill, no border); each changed field wears its own mark and undo',
         JSON.stringify(seen.groups.map((each) => each.id)) === JSON.stringify(['fallbacks', 'loading', 'files', 'axes', 'features', 'width']) &&
           seen.groups.every(
-            (each) =>
-              each.toggles === 0 && each.settings > 0 && (each.fill === 'rgba(0, 0, 0, 0)' || each.id === 'fallbacks') && (each.border ?? '0px') === '0px',
+            (each) => each.toggles === 0 && each.headings === 0 && each.settings > 0 && each.fill === 'rgba(0, 0, 0, 0)' && (each.border ?? '0px') === '0px',
           ) &&
-          seen.groups.find((each) => each.id === 'fallbacks')?.mark === true &&
-          seen.groups.find((each) => each.id === 'fallbacks')?.reset === true &&
-          seen.groups.find((each) => each.id === 'loading')?.status === 'default' &&
-          seen.groups.find((each) => each.id === 'loading')?.reset === false,
+          JSON.stringify(seen.groups.find((each) => each.id === 'fallbacks')?.marked) === JSON.stringify(['fallbacks']) &&
+          JSON.stringify(seen.groups.find((each) => each.id === 'fallbacks')?.resets) === JSON.stringify(['fallbacks']) &&
+          JSON.stringify(seen.groups.find((each) => each.id === 'files')?.marked) === JSON.stringify(['subsets']) &&
+          seen.groups.find((each) => each.id === 'loading')?.marked.length === 0,
         JSON.stringify(seen.groups),
       );
       check('every field in the card has its "?"', seen.helps.length > 8 && seen.helps.every((each) => each.endsWith('=true')), JSON.stringify(seen.helps));

@@ -168,7 +168,7 @@ async function previewFaces(context: SampleContext, family: Family): Promise<rea
       if (faces.length >= 4) {
         return faces;
       }
-      const preview = await context.online.preview({ id: found.id, subset: found.defaultSubset, weight, style });
+      const preview = await context.online.preview({ kind: 'fontsource', id: found.id, subset: found.defaultSubset, weight, style });
       if (preview.ok) {
         added(faces, { weight: String(weight), style, bytes: preview.value.bytes });
       }

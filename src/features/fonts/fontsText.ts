@@ -13,6 +13,7 @@ import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import type { SampleMissing } from '../../../shared/properties/fonts/fontChanges';
 import type { DraftProblem } from './addFontModel';
 import type { FontsAccess } from '../../lib/fontsHost';
+import type { NetworkCatalog } from '../../../shared/properties/fonts/fontProviderRegistry';
 
 export const FONT_ERROR_KEYS: Readonly<Record<FontErrorCode, MessageKey>> = {
   changed: 'fonts.error.changed',
@@ -90,8 +91,27 @@ export const PROVIDER_KEYS: Readonly<Record<FontProvider, MessageKey>> = {
   fontshare: 'fonts.provider.fontshare',
   adobe: 'fonts.provider.adobe',
   npm: 'fonts.provider.npm',
+  googleicons: 'fontProviders.provider.googleicons',
   other: 'fonts.provider.other',
 };
+
+/** The service a downloaded list comes from, by name, for the consent question and the list's source line. */
+export function serviceNameKey(catalog: NetworkCatalog): MessageKey {
+  switch (catalog) {
+    case 'fontsource':
+      return 'fonts.provider.fontsource';
+    case 'bunny':
+      return 'fonts.provider.bunny';
+    case 'fontshare':
+      return 'fonts.provider.fontshare';
+    case 'adobe-kit':
+      return 'fonts.provider.adobe';
+    default: {
+      const exhaustive: never = catalog;
+      return exhaustive;
+    }
+  }
+}
 
 export const OTHER_KEYS: Readonly<Record<OtherSetupKind, MessageKey>> = {
   'font-face': 'fonts.other.fontFace',
@@ -139,4 +159,6 @@ export const DRAFT_KEYS: Readonly<Record<DraftProblem, MessageKey>> = {
   'no-files': 'fonts.draft.noFiles',
   'same-face': 'fonts.draft.sameFace',
   'no-weights': 'fonts.draft.noWeights',
+  project: 'fontProviders.draft.project',
+  package: 'fontProviders.draft.package',
 };

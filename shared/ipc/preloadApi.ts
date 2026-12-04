@@ -179,6 +179,7 @@ interface InvokeChannels {
   readonly changeFont: 'fonts:change';
   readonly recoverFonts: 'fonts:recover';
   readonly fontCatalog: 'fonts:catalog';
+  readonly fontPackages: 'fonts:packageFonts';
   readonly previewOnlineFont: 'fonts:onlinePreview';
   readonly fontSample: 'fonts:sample';
   readonly fontFileSample: 'fonts:fileSample';
