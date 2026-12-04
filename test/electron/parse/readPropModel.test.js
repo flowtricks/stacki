@@ -41,8 +41,11 @@ test('declared or only read, and why the control is what it is', () => {
   const model = read('interface Props { title: string; image: ImageMetadata }\nconst { title, image = "x", extra = 3 } = Astro.props;');
   const by = Object.fromEntries(model.props.map((entry) => [entry.name, entry]));
   assert.deepEqual([by.title.declared, by.title.recognition], [true, { source: 'type' }]);
+  // Astro's ImageMetadata is a type the reader settles: the image picker, whatever the default says.
+  assert.deepEqual([by.image.control.kind, by.image.recognition.source], ['image', 'type']);
   // A name the syntax cannot settle takes its kind from its default, and says so.
-  assert.deepEqual([by.image.control.kind, by.image.recognition.source], ['text', 'usage']);
+  const unsettled = read('interface Props { image: Picture }\nconst { image = "x" } = Astro.props;').props[0];
+  assert.deepEqual([unsettled.control.kind, unsettled.recognition.source], ['text', 'usage']);
   assert.deepEqual([by.extra.declared, by.extra.control.kind, by.extra.presence], [false, 'number', 'optional']);
   assert.equal(model.declaration, 'interface');
   assert.equal(read('const { a } = Astro.props;').declaration, 'none');
@@ -176,4 +179,61 @@ test('a list nested as deep as a List property’s fields go is modelled, and th
   }
   assert.equal(beyond.kind, 'list');
   assert.deepEqual(beyond.item, { kind: 'code', reason: 'nestingDepth' });
+});
+
+test('typed values: a collection entry, a Date and an imported picture each get their own control', () => {
+  const frontmatter = [
+    "import type { CollectionEntry } from 'astro:content';",
+    "type Clinic = CollectionEntry<'clinics'>;",
+    'interface Props {',
+    '  clinic: CollectionEntry<"clinics">;',
+    '  backup?: Clinic;',
+    '  inline?: import("astro:content").CollectionEntry<`doctors`>;',
+    '  opens?: Date;',
+    '  photo?: ImageMetadata;',
+    '  clinics?: CollectionEntry<"clinics">[];',
+    '}',
+  ].join('\n');
+  const by = Object.fromEntries(read(frontmatter).props.map((entry) => [entry.name, entry]));
+  assert.deepEqual(by.clinic.control, { kind: 'entry', collection: 'clinics' });
+  assert.equal(by.clinic.presence, 'required');
+  // Through a local alias, and spelled as an import type.
+  assert.deepEqual(by.backup.control, { kind: 'entry', collection: 'clinics' });
+  assert.deepEqual(by.inline.control, { kind: 'entry', collection: 'doctors' });
+  assert.deepEqual(by.opens.control, { kind: 'date' });
+  assert.deepEqual(by.photo.control, { kind: 'image' });
+  assert.deepEqual(by.clinics.control, { kind: 'list', item: { kind: 'entry', collection: 'clinics' } });
+});
+
+test('typed values: what the reader cannot settle stays code, and a local type of the same name wins', () => {
+  const by = Object.fromEntries(
+    read(
+      [
+        'interface Props<C extends string = "clinics"> {',
+        '  generic: CollectionEntry<C>;',
+        '  either: CollectionEntry<"a" | "b">;',
+        '  bare: CollectionEntry;',
+        '  dated: Date<string>;',
+        '  doctor: Doctor;',
+        '}',
+      ].join('\n'),
+    ).props.map((entry) => [entry.name, entry]),
+  );
+  for (const name of ['generic', 'either', 'bare', 'dated', 'doctor']) {
+    assert.deepEqual(by[name].control, { kind: 'code', reason: 'unrecognized' }, name);
+  }
+  // A component's own `Date` interface is its own type, read as one.
+  const own = prop('interface Date { day: number }\ninterface Props { when: Date }', 'when');
+  assert.equal(own.control.kind, 'group');
+});
+
+test('typed values: a model with a malformed entry is refused by the parser', () => {
+  const { parsePropModel } = require('#dist/shared/properties/propModel.js');
+  const model = read('interface Props { clinic: CollectionEntry<"clinics"> }');
+  const broken = JSON.parse(JSON.stringify(model));
+  broken.props[0].control.collection = "clinics'); alert(1); ('";
+  assert.throws(() => parsePropModel(broken), /expected a collection name/);
+  broken.props[0].control.collection = '';
+  assert.throws(() => parsePropModel(broken), /expected a collection name/);
+  assert.deepEqual(parsePropModel(JSON.parse(JSON.stringify(model))).props[0].control, { kind: 'entry', collection: 'clinics' });
 });

@@ -309,8 +309,11 @@ export function usePropFieldModel(props: PropFieldProps) {
   // media whatever it is called; otherwise its name says so.
   // A `@format` that names a kind decides it; the name only speaks when no format does.
   const format = readPropDocumentation(field.doc).format;
+  // A prop typed `ImageMetadata` is an imported picture whatever it is called.
+  const typedImage = field.valueType?.kind === 'image';
   const isMediaAttr =
-    format === undefined ? isMediaName(name) || field.defaultAsset !== undefined : MEDIA_FORMATS.has(format) || field.defaultAsset !== undefined;
+    typedImage ||
+    (format === undefined ? isMediaName(name) || field.defaultAsset !== undefined : MEDIA_FORMATS.has(format) || field.defaultAsset !== undefined);
   // Required and its note are an instance's concern: a defaults recipe or a
   // CMS entry states its own obligations (remoteCms.css marks those).
   const required = policy === 'instance' && isRequiredField(props.field, branchDefault);

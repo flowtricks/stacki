@@ -313,6 +313,8 @@ export const messages = {
   'props.element.looseText': 'Текст рядом с дочерними элементами ниже',
   'props.element.resetHint': '⌥-щелчок, чтобы сбросить до значения по умолчанию',
   'props.element.settings': 'Настройки',
+  'props.entry.chooseA': 'Выберите {name}',
+  'props.entry.chooseAn': 'Выберите {name}',
   'props.field.actionInCode': 'Действие, задано в коде',
   'props.field.chooseColor': 'Выберите цвет для {name}',
   'props.field.clickForOptions': 'Нажмите, чтобы увидеть варианты',
@@ -762,4 +764,7 @@ export const messages = {
   'props.templateCode.declares': 'Объявляет',
   'props.templateCode.title': 'Код',
   'props.textConnect.disconnectHint': 'Нажмите, чтобы отключить, ⌥-щелчок отключает сразу',
+  'props.typed.bindToData': 'Привязать к данным…',
+  'props.typed.expects': 'Ожидается:',
+  'props.typed.noEntries': 'Нет записей для выбора в {collection}',
 } as const satisfies CatalogOf<MessageKey>;

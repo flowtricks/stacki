@@ -79,6 +79,13 @@ export interface ComputedDefault {
   readonly locals: Readonly<Record<string, string>>;
   readonly tables: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
+/**
+ * A value a control of its own fills and writes as code (propModelSchema.ts valueTypeOf): an entry of a
+ * content collection (`CollectionEntry<"clinics">`), a `Date`, an imported picture's `ImageMetadata`.
+ */
+export type PropValueType = { readonly kind: 'entry'; readonly collection: string } | { readonly kind: 'date' } | { readonly kind: 'image' };
+export const PROP_VALUE_TYPE_KINDS = ['entry', 'date', 'image'] as const satisfies readonly PropValueType['kind'][];
+
 export interface PropField {
   readonly name: string;
   // Type text stays open: local schema readers may retain the authored type name.
@@ -91,6 +98,8 @@ export interface PropField {
   readonly codeKind?: CodeKind;
   // The declared type as written, one line, on props whose value is set in code.
   readonly typeText?: string;
+  // What the value is when a control of its own fills it; absent for a plain value.
+  readonly valueType?: PropValueType;
   readonly default?: PropDefault | undefined;
   readonly defaultExpr?: boolean;
   // The default computed from other props, which an instance weighs for its own values.
@@ -140,6 +149,7 @@ export function parseField(input: unknown, where: string): PropField {
       options: schemaOptional(value, 'options', where, (input, at) => schemaStrings(input, at, LIMITS.propOptionsMax)),
       expressionOptions: schemaOptional(value, 'expressionOptions', where, (input, at) => schemaStrings(input, at, LIMITS.propOptionsMax)),
       codeKind: schemaOptional(value, 'codeKind', where, schemaCodeKind),
+      valueType: schemaOptional(value, 'valueType', where, schemaValueType),
       itemKind: schemaOptional(value, 'itemKind', where, schemaItemKind),
       itemVariants: schemaOptional(value, 'itemVariants', where, schemaItemVariants),
       usage: schemaOptional(value, 'usage', where, schemaUsage),
@@ -273,6 +283,21 @@ function schemaOptionalMetadata(value: Readonly<Record<string, unknown>>, where:
     typeText: schemaOptional(value, 'typeText', where, schemaText),
     deprecated: schemaOptional(value, 'deprecated', where, schemaText),
   });
+}
+function schemaValueType(input: unknown, where: string): PropValueType {
+  const value = schemaRecord(input, where);
+  const kind = PROP_VALUE_TYPE_KINDS.find((candidate) => candidate === value['kind']);
+  if (kind === undefined) {
+    fail(`${where}.kind`, `expected one of ${PROP_VALUE_TYPE_KINDS.join(', ')}`);
+  }
+  if (kind !== 'entry') {
+    return { kind };
+  }
+  const collection = schemaText(value['collection'], `${where}.collection`);
+  if (!/^[A-Za-z0-9_$-]+$/.test(collection)) {
+    fail(`${where}.collection`, 'expected a collection name');
+  }
+  return { kind, collection };
 }
 function schemaCodeKind(input: unknown, where: string): CodeKind {
   const kind = CODE_KINDS.find((candidate) => candidate === input);

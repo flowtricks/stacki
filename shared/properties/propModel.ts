@@ -83,6 +83,12 @@ export type PropControl =
   | { readonly kind: 'group'; readonly fields: readonly PropMember[] }
   // A function: an action the component calls, set in code; `signature` is its type as written.
   | { readonly kind: 'callback'; readonly signature: string }
+  // An entry of a content collection: `CollectionEntry<"clinics">`, chosen from that collection's entries.
+  | { readonly kind: 'entry'; readonly collection: string }
+  // A `Date` object, written `new Date("2025-01-15")`: a date picker, never text.
+  | { readonly kind: 'date' }
+  // An imported picture's `ImageMetadata`, written as the import: the image picker.
+  | { readonly kind: 'image' }
   | { readonly kind: 'code'; readonly reason: CodeReason };
 export type PropControlKind = PropControl['kind'];
 export const PROP_CONTROL_KINDS = [
@@ -94,8 +100,14 @@ export const PROP_CONTROL_KINDS = [
   'list',
   'group',
   'callback',
+  'entry',
+  'date',
+  'image',
   'code',
 ] as const satisfies readonly PropControlKind[];
+
+// A collection name as `defineCollection` keys accept it and `getEntry('…')` names it.
+export const COLLECTION_NAME_RE = /^[A-Za-z0-9_$-]+$/;
 
 /** A member of a group: the part of a prop that nests. */
 export interface PropMember {
@@ -251,6 +263,16 @@ function parseControl(input: unknown, where: string, depth: number): PropControl
     }
     case 'callback':
       return { kind, signature: modelText(value['signature'], `${where}.signature`, PROP_MODEL_LIMITS.typeTextCharsMax) };
+    case 'entry': {
+      const collection = modelText(value['collection'], `${where}.collection`, PROP_MODEL_LIMITS.textCharsMax);
+      if (!COLLECTION_NAME_RE.test(collection)) {
+        fail(`${where}.collection`, 'expected a collection name');
+      }
+      return { kind, collection };
+    }
+    case 'date':
+    case 'image':
+      return { kind };
     case 'code':
       return { kind, reason: oneOf(value['reason'], `${where}.reason`, CODE_REASONS) };
     default: {

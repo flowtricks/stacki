@@ -3259,7 +3259,12 @@
     "src/ui/codeFormat/astroSupport.tsx",
     "src/ui/codeFormat/codeTabWidth.ts",
     "src/ui/codeFormat/fieldFormat.ts",
-    "src/ui/codeFormat/formatterNotices.ts"
+    "src/ui/codeFormat/formatterNotices.ts",
+    "src/editor/entryQuery.ts",
+    "src/features/props/TypedValueControls.tsx",
+    "src/features/props/entryChoices.ts",
+    "src/features/props/typedValues.ts",
+    "src/features/props/typedValueControls.css"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

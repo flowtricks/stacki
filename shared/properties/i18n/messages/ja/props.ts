@@ -304,6 +304,8 @@ export const messages = {
   'props.element.looseText': '下の子要素と並ぶテキスト',
   'props.element.resetHint': '⌥-クリックでデフォルトにリセット',
   'props.element.settings': '設定',
+  'props.entry.chooseA': '{name}を選択',
+  'props.entry.chooseAn': '{name}を選択',
   'props.field.actionInCode': 'アクション（コードで設定）',
   'props.field.chooseColor': '{name}の色を選択',
   'props.field.clickForOptions': 'クリックしてオプションを表示',
@@ -709,4 +711,7 @@ export const messages = {
   'props.templateCode.declares': '宣言',
   'props.templateCode.title': 'コード',
   'props.textConnect.disconnectHint': 'クリックで接続を解除、⌥-クリックで即座に解除',
+  'props.typed.bindToData': 'データにバインド…',
+  'props.typed.expects': '想定される型:',
+  'props.typed.noEntries': '{collection}に選択できるエントリーがありません',
 } as const satisfies CatalogOf<MessageKey>;

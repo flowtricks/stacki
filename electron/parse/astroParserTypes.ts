@@ -3,7 +3,7 @@
 // Kind-specific payloads remain a union so serializers cannot invent a node.
 import type { Attr, AttrSpan } from '../../shared/page/pageNode';
 import type { FrontmatterModel } from '../../shared/page/frontmatterSource';
-import type { CodeKind, ComputedDefault, PropFieldUsage, PropItemKind, PropShapeField } from '../../shared/properties/propSchema';
+import type { CodeKind, ComputedDefault, PropFieldUsage, PropItemKind, PropShapeField, PropValueType } from '../../shared/properties/propSchema';
 import type { SchemaFieldType } from '../../shared/properties/propModelSchema';
 
 interface NodeMetadata {
@@ -128,8 +128,10 @@ export interface SchemaField extends NumberRules {
   readonly numeric?: boolean | undefined;
   readonly expressionOptions?: readonly string[] | undefined;
   codeKind?: CodeKind | undefined;
-  // The declared type as written, for the code row; only on code-only props.
+  // The declared type as written, for the code row and the "Expects" line; only on props whose value is code.
   typeText?: string | undefined;
+  // A collection's entry, a Date or an imported picture, which a control of its own writes as code.
+  readonly valueType?: PropValueType;
   readonly doc?: string | undefined;
   readonly shape?: readonly PropShapeField[];
   readonly shapeIsList?: boolean;

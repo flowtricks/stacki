@@ -305,6 +305,8 @@ export const messages = {
   'props.element.looseText': 'Aşağıdaki alt öğelerin yanındaki metin',
   'props.element.resetHint': 'Varsayılana sıfırlamak için ⌥ ile tıklayın',
   'props.element.settings': 'Ayarlar',
+  'props.entry.chooseA': '{name} seçin',
+  'props.entry.chooseAn': '{name} seçin',
   'props.field.actionInCode': 'Eylem, kodda ayarlanmış',
   'props.field.chooseColor': '{name} için rengi seçin',
   'props.field.clickForOptions': 'Seçenekler için tıklayın',
@@ -713,4 +715,7 @@ export const messages = {
   'props.templateCode.declares': 'Tanımlar',
   'props.templateCode.title': 'Kod',
   'props.textConnect.disconnectHint': 'Bağlantıyı kesmek için tıklayın, ⌥ ile tıklamak hemen keser',
+  'props.typed.bindToData': 'Veriye bağla…',
+  'props.typed.expects': 'Beklenen:',
+  'props.typed.noEntries': '{collection} içinde seçilecek girdi yok',
 } as const satisfies CatalogOf<MessageKey>;

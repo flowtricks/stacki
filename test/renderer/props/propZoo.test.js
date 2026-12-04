@@ -80,7 +80,11 @@ const SPEC = {
   },
   ConditionalRender: { props: { showBadge: boolean({ default: false }), showIcon: boolean({ default: true }), title: text({ required: true }) } },
   DateProp: {
-    props: { published: code({ required: true, edit: { type: 'expr', value: "new Date('2027-03-04')" } }), updated: expectProp(undefined, 'TextControl') },
+    props: {
+      // A `Date` is the date picker, writing `new Date("…")`; `Date | string` takes words too, so it stays text.
+      published: expectProp(undefined, 'DateValueControl', { required: true, edit: { type: 'expr', value: "new Date('2027-03-04')" } }),
+      updated: expectProp(undefined, 'TextControl'),
+    },
   },
   DefaultComputed: {
     props: {

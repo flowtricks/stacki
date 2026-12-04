@@ -300,6 +300,8 @@ export const messages = {
   'props.element.looseText': 'טקסט לצד הילדים שלמטה',
   'props.element.resetHint': '⌥-לחיצה לאיפוס לברירת מחדל',
   'props.element.settings': 'הגדרות',
+  'props.entry.chooseA': 'בחירת {name}',
+  'props.entry.chooseAn': 'בחירת {name}',
   'props.field.actionInCode': 'פעולה, מוגדרת בקוד',
   'props.field.chooseColor': 'בחירת הצבע עבור {name}',
   'props.field.clickForOptions': 'לחיצה לאפשרויות',
@@ -712,4 +714,7 @@ export const messages = {
   'props.templateCode.declares': 'מגדיר',
   'props.templateCode.title': 'קוד',
   'props.textConnect.disconnectHint': 'לחיצה לניתוק, ⌥-לחיצה מנתקת מיד',
+  'props.typed.bindToData': 'קישור לנתונים…',
+  'props.typed.expects': 'צפוי:',
+  'props.typed.noEntries': 'אין רשומות לבחירה ב-{collection}',
 } as const satisfies CatalogOf<MessageKey>;

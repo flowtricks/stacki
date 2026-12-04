@@ -11,6 +11,7 @@ import { writeFrontmatter } from '../../../vendor/stacki/shared/page/frontmatter
 import { parsePageModel } from '../../../vendor/stacki/shared/page/pageNode';
 import type { ImportNeed } from '../../../vendor/stacki/src/editor/dataSample';
 import { withCollectionQuery, withDataImport, type FrontmatterAddition, type FrontmatterPart } from '../../../vendor/stacki/src/editor/frontmatterAdditions';
+import { withEntryQuery, type EntryRead } from '../../../vendor/stacki/src/editor/entryQuery';
 import { applyEdits, parsePage } from '../source/source';
 import { frontmatterEdit } from './settingsEdits';
 
@@ -28,6 +29,11 @@ export function collectionQueryEdit(source: string, collection: string): AddedSo
 /** `source` importing a data file's export, joined to the module's existing import when there is one. */
 export function dataImportEdit(source: string, need: ImportNeed): AddedSource {
   return added(source, (model) => withDataImport(model, need));
+}
+
+/** `source` reading one collection entry through a marked `getEntry` query (entryQuery.ts). */
+export function entryQueryEdit(source: string, entry: EntryRead): AddedSource {
+  return added(source, (model) => withEntryQuery(model, entry));
 }
 
 function added(source: string, add: <M extends FrontmatterPart>(model: M) => FrontmatterAddition<M>): AddedSource {

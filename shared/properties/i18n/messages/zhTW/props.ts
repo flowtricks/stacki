@@ -300,6 +300,8 @@ export const messages = {
   'props.element.looseText': '與下方子項目並列的文字',
   'props.element.resetHint': '按住 ⌥ 並按一下以重設為預設值',
   'props.element.settings': '設定',
+  'props.entry.chooseA': '選擇 {name}',
+  'props.entry.chooseAn': '選擇 {name}',
   'props.field.actionInCode': '動作，在程式碼中設定',
   'props.field.chooseColor': '選擇 {name} 的顏色',
   'props.field.clickForOptions': '按一下以查看選項',
@@ -697,4 +699,7 @@ export const messages = {
   'props.templateCode.declares': '宣告',
   'props.templateCode.title': '程式碼',
   'props.textConnect.disconnectHint': '按一下以中斷連結，按住 ⌥ 並按一下可立即中斷',
+  'props.typed.bindToData': '繫結至資料…',
+  'props.typed.expects': '預期：',
+  'props.typed.noEntries': '{collection} 中沒有可選擇的項目',
 } as const satisfies CatalogOf<MessageKey>;

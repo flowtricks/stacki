@@ -305,6 +305,8 @@ export const messages = {
   'props.element.looseText': 'Tekst naast de onderstaande children',
   'props.element.resetHint': '⌥-klik om naar standaard te herstellen',
   'props.element.settings': 'Instellingen',
+  'props.entry.chooseA': 'Kies {name}',
+  'props.entry.chooseAn': 'Kies {name}',
   'props.field.actionInCode': 'Actie, in code ingesteld',
   'props.field.chooseColor': 'Kies de kleur voor {name}',
   'props.field.clickForOptions': 'Klik voor opties',
@@ -713,4 +715,7 @@ export const messages = {
   'props.templateCode.declares': 'Declareert',
   'props.templateCode.title': 'Code', // same
   'props.textConnect.disconnectHint': 'Klik om los te koppelen, ⌥-klik koppelt direct los',
+  'props.typed.bindToData': 'Aan gegevens koppelen…',
+  'props.typed.expects': 'Verwacht:',
+  'props.typed.noEntries': 'Geen items om te kiezen in {collection}',
 } as const satisfies CatalogOf<MessageKey>;

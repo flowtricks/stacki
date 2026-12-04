@@ -1,3 +1,4 @@
+import type { EntryRead } from '../../editor/entryQuery';
 import { assert } from '../../../shared/core/assert';
 import { pickerTree } from './pickerImports';
 import { LIMITS } from '../../../shared/core/limits';
@@ -40,6 +41,8 @@ export interface RichContext extends DataContext {
   readonly ensureQuery?: (collection: string) => string | undefined;
   /** Imports a data file's export the file does not read yet, and answers with the name it is read by. */
   readonly ensureImport?: (need: ImportNeed) => string | undefined;
+  /** Reads one collection entry the file does not read yet (entryQuery.ts), and answers with the name it is read by. */
+  readonly ensureEntry?: (entry: EntryRead) => string | undefined;
   /** The open component, when the file being bound is one: its picker offers new props. */
   readonly newProp?: NewPropHost | undefined;
 }

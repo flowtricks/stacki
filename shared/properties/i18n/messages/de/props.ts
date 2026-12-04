@@ -308,6 +308,8 @@ export const messages = {
   'props.element.looseText': 'Text neben den untenstehenden Kindern',
   'props.element.resetHint': '⌥-Klick, um auf Standard zurückzusetzen',
   'props.element.settings': 'Einstellungen',
+  'props.entry.chooseA': '{name} wählen',
+  'props.entry.chooseAn': '{name} wählen',
   'props.field.actionInCode': 'Aktion, im Code festgelegt',
   'props.field.chooseColor': 'Farbe für {name} wählen',
   'props.field.clickForOptions': 'Klicken für Optionen',
@@ -729,4 +731,7 @@ export const messages = {
   'props.templateCode.declares': 'Deklariert',
   'props.templateCode.title': 'Code', // same
   'props.textConnect.disconnectHint': 'Klicken zum Trennen, ⌥-Klick trennt sofort',
+  'props.typed.bindToData': 'Mit Daten verknüpfen…',
+  'props.typed.expects': 'Erwartet:',
+  'props.typed.noEntries': 'Keine Einträge zur Auswahl in {collection}',
 } as const satisfies CatalogOf<MessageKey>;

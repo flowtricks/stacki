@@ -304,6 +304,8 @@ export const messages = {
   'props.element.looseText': 'नीचे के चाइल्ड के साथ का टेक्स्ट',
   'props.element.resetHint': '⌥-क्लिक से डिफ़ॉल्ट पर रीसेट करें',
   'props.element.settings': 'सेटिंग',
+  'props.entry.chooseA': '{name} चुनें',
+  'props.entry.chooseAn': '{name} चुनें',
   'props.field.actionInCode': 'एक्शन, कोड में सेट',
   'props.field.chooseColor': '{name} के लिए रंग चुनें',
   'props.field.clickForOptions': 'विकल्पों के लिए क्लिक करें',
@@ -714,4 +716,7 @@ export const messages = {
   'props.templateCode.declares': 'घोषित करता है',
   'props.templateCode.title': 'कोड',
   'props.textConnect.disconnectHint': 'अलग करने के लिए क्लिक करें, तुरंत अलग करने के लिए ⌥-क्लिक',
+  'props.typed.bindToData': 'डेटा से जोड़ें…',
+  'props.typed.expects': 'अपेक्षित:',
+  'props.typed.noEntries': '{collection} में चुनने के लिए कोई एंट्री नहीं',
 } as const satisfies CatalogOf<MessageKey>;

@@ -303,6 +303,8 @@ export const messages = {
   'props.element.looseText': 'Teks di samping elemen anak di bawah',
   'props.element.resetHint': '⌥-klik untuk mengatur ulang ke nilai bawaan',
   'props.element.settings': 'Pengaturan',
+  'props.entry.chooseA': 'Pilih {name}',
+  'props.entry.chooseAn': 'Pilih {name}',
   'props.field.actionInCode': 'Aksi, diatur di kode',
   'props.field.chooseColor': 'Pilih warna untuk {name}',
   'props.field.clickForOptions': 'Klik untuk opsi',
@@ -706,4 +708,7 @@ export const messages = {
   'props.templateCode.declares': 'Mendeklarasikan',
   'props.templateCode.title': 'Kode',
   'props.textConnect.disconnectHint': 'Klik untuk memutuskan, ⌥-klik memutuskan seketika',
+  'props.typed.bindToData': 'Ikat ke data…',
+  'props.typed.expects': 'Diharapkan:',
+  'props.typed.noEntries': 'Tidak ada entri untuk dipilih di {collection}',
 } as const satisfies CatalogOf<MessageKey>;

@@ -98,6 +98,9 @@ export function isVague(prop: PropModel): boolean {
     case 'list':
     case 'group':
     case 'callback':
+    case 'entry':
+    case 'date':
+    case 'image':
       return false;
     default: {
       const exhaustive: never = control;
