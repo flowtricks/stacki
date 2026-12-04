@@ -120,6 +120,7 @@ export const messages = {
   'palette.panel.title': 'コンポーネント',
   'palette.pick.itemHint': 'クリックしてこのコンポーネントに切り替え',
   'palette.pick.prompt': '{name} を置き換えるコンポーネントを選択してください',
+  'palette.preview.couldNotRender': 'レンダリングできませんでした: {reason}',
   'palette.preview.clientOnly': 'このコンポーネントはブラウザでのみ動作するため、事前に描画できません。',
   'palette.preview.loading': 'プレビューを読み込み中…',
   'palette.preview.needsProps': '次の値が必要です：{names}。プレビューするには、ページ上のインスタンスを開いてください。',

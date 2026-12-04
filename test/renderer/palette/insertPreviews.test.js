@@ -707,7 +707,11 @@ test('an empty report says why on hover, and Try with sample data renders the ti
     const [first] = producers();
     await send(view, first, { type: 'avb:component-preview', status: 'empty', reason: 'Preview needs data for: items, band. Open an instance on a page.' });
     const note = view.cards()[0].querySelector('.insert-surface-note');
-    assert.equal(note.textContent.startsWith('No preview available'), true);
+    assert.equal(
+      note.querySelector('.insert-surface-note-text').textContent,
+      "Couldn't render: Needs a value for: items, band. Open an instance on a page to preview it.",
+      'a tile that was tried and failed says so, with its reason',
+    );
     assert.equal(
       note.closest('.tip-anchor').querySelector('.info-hint-text').textContent,
       'Needs a value for: items, band. Open an instance on a page to preview it.',
@@ -743,7 +747,7 @@ test('a thrown error is named on hover, and a page that loads and never answers 
     );
     mock.timers.enable({ apis: ['setTimeout'] });
     await view.act(() => second.dispatchEvent(new view.dom.window.Event('load')));
-    await view.act(() => mock.timers.tick(6100));
+    await view.act(() => mock.timers.tick(10_100));
     mock.timers.reset();
     assert.match(
       view.cards()[1].querySelector('.insert-surface-note').closest('.tip-anchor').querySelector('.info-hint-text').textContent,

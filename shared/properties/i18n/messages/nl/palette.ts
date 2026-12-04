@@ -124,6 +124,7 @@ export const messages = {
   'palette.panel.title': 'Componenten',
   'palette.pick.itemHint': 'Klik om naar dit component te schakelen',
   'palette.pick.prompt': 'Kies het component dat {name} vervangt',
+  'palette.preview.couldNotRender': 'Kon niet renderen: {reason}',
   'palette.preview.clientOnly': 'Dit component werkt alleen in de browser, dus kan niet vooraf worden getekend.',
   'palette.preview.loading': 'Preview laden…',
   'palette.preview.needsProps': 'Heeft een waarde nodig voor: {names}. Open een instantie op een pagina om een preview te zien.',

@@ -82,6 +82,17 @@ on its next load, not live.
   Button from a light section stayed light under a dark root. With a root class, a wrapper value survives only where
   the site's own rules give the root none.
 
+### The insert palette's cards
+
+A card's picture is rendered by the preview route (`electron/previewServer/componentPreview.ts`), not the canvas, but
+it needs the same context, so the route's page reads it the same way: it fetches the page that first uses the
+component (else the home page, `previewContextRoute`), copies that page's stylesheets, its SVG definitions (cleaned as
+above) and its `<html>`/`<body>` classes, runs the project's own module scripts (`/src/…`, never inline or third-party
+ones), waits for them (bounded, `CONTEXT_MS_MAX`) and only then captures. The capture carries the definitions, and
+carries every picture, font and background as data: the editor showing a card is another origin than the dev server,
+and Astro's dev server refuses a cross-origin subresource (403), so an address would draw a broken image. Pictures are
+drawn at twice their size on the card, and the whole is bounded (`INLINE_CHARS_MAX`).
+
 ## 2. A route of its own
 
 Canvas pages are asked for at `/__avb/preview?defaults=<id>` and were rendered by the component preview route, which

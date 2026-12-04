@@ -239,7 +239,8 @@ test('the Vite plugin samples instances from a cached index and watches what it 
     assert.ok(typeof parsed === 'object' && parsed !== null && 'attempts' in parsed && Array.isArray(parsed.attempts));
     const list: readonly unknown[] = parsed.attempts;
     const labels = list.map((attempt): unknown => (typeof attempt === 'object' && attempt !== null ? Reflect.get(attempt, 'label') : undefined));
-    assert.equal(labels[0], 'defaults', 'with no recipe the component draws its own defaults before the page instance');
+    // With no recipe, the first use on a page is drawn first; without one, the component's own defaults.
+    assert.equal(labels[0], labels.includes('instance') ? 'instance' : 'defaults', 'the instance comes before the defaults');
     // Without an instance, the first attempt after the defaults: what the component draws from sample data.
     const first: unknown = labels.includes('instance') ? list[labels.indexOf('instance')] : list[1];
     assert.ok(typeof first === 'object' && first !== null);

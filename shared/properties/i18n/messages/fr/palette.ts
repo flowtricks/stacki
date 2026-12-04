@@ -124,6 +124,7 @@ export const messages = {
   'palette.panel.title': 'Composants',
   'palette.pick.itemHint': 'Cliquez pour passer à ce composant',
   'palette.pick.prompt': 'Choisissez le composant qui remplace {name}',
+  'palette.preview.couldNotRender': 'Rendu impossible : {reason}',
   'palette.preview.clientOnly': 'Ce composant ne fonctionne que dans le navigateur ; il ne peut pas être dessiné à l’avance.',
   'palette.preview.loading': 'Chargement de l’aperçu…',
   'palette.preview.needsProps': 'Nécessite une valeur pour : {names}. Ouvrez une instance dans une page pour l’afficher.',

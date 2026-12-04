@@ -265,7 +265,7 @@ test('recipe files: the walk visits no more nodes than it was given, and the bou
 test('the route renders a recipe through the node component, which has one position per slot', () => {
   const page = renderComponentPreviewAttempt();
   assert.match(page, /import RecipeNode from '\.\/stacki-preview-recipe\.astro';/);
-  assert.match(page, /slot\.kind === 'recipe' \? <RecipeNode node=\{slot\.node\} modules=\{modules\} \/>/);
+  assert.match(page, /slot\.kind === 'recipe' \? <RecipeNode node=\{\{ \.\.\.slot\.node, props \}\} modules=\{modules\} \/>/);
   assert.match(renderComponentPreviewPage(), /import Attempt from '\.\/stacki-preview-attempt\.astro';/);
   const node = renderComponentPreviewRecipe();
   assert.equal(node.includes('__STACKI_SLOT_POSITIONS__'), false);

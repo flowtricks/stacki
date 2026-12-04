@@ -6,7 +6,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as path from 'node:path';
 import { readPropModel } from '#dist/electron/parse/propModel/readPropModel.js';
-import { sampleInputs, SAMPLE_IMAGE_URL } from '#dist/electron/previewServer/previewSampleProps.js';
+import {
+  PREVIEW_DATE_TAG,
+  PREVIEW_ENTRY_TAG,
+  PREVIEW_IMAGE_TAG,
+  SAMPLE_DATE,
+  sampleInputs,
+  SAMPLE_IMAGE_URL,
+} from '#dist/electron/previewServer/previewSampleProps.js';
 import { previewTypePrelude, readPathAliases } from '#dist/electron/previewServer/previewTypePrelude.js';
 
 const component = (props: string, body = '') => `---\ninterface Props {\n${props}\n}\nconst p = Astro.props;\n---\n<div>${body}</div>`;
@@ -59,12 +66,37 @@ test('a collection entry, a Date and a picture typed as such are sampled in the 
   const source = component('  clinic: CollectionEntry<"clinics">;\n  opens: Date;\n  photo: ImageMetadata;');
   const { props, unsampled } = sampleInputs(readPropModel(source), 'Hours', 'required');
   assert.deepEqual(unsampled, []);
-  // Compared as JSON: a sample is plain data, and its shape is what the component reads.
+  // Compared as JSON: a sample is plain data. An entry is tagged for the route, which hands the component the
+  // collection's own entry at that index, and the stand-in in Astro's shape only when the collection has none.
   const clinic = JSON.stringify(props['clinic']);
-  assert.match(clinic, /^\{"id":"sample","collection":"clinics","data":\{"id":"sample","title":"Hours",/);
+  assert.match(clinic, new RegExp('^\\{"' + PREVIEW_ENTRY_TAG + '":\\{"collection":"clinics","index":0,"fallback":'));
+  assert.match(clinic, /"fallback":\{"id":"sample","collection":"clinics","data":\{"id":"sample","title":"Hours",/);
   assert.match(clinic, /"href":"#"/);
-  assert.equal(props['opens'], '2025-01-15');
-  assert.deepEqual(props['photo'], { src: SAMPLE_IMAGE_URL, width: 1200, height: 800, format: 'svg' });
+  assert.deepEqual(props['opens'], { [PREVIEW_DATE_TAG]: SAMPLE_DATE }, 'a date is tagged, and the route makes it a Date');
+  assert.deepEqual(
+    props['photo'],
+    { [PREVIEW_IMAGE_TAG]: { fallback: { src: SAMPLE_IMAGE_URL, width: 1200, height: 800, format: 'svg' } } },
+    "a picture is one of the project's at render, the neutral placeholder only without one",
+  );
+});
+
+test('a list of entries names the entries of its collection in turn; its dates stay dates', () => {
+  const source = component('  vets: CollectionEntry<"vets">[];\n  days: Date[];');
+  const { props } = sampleInputs(readPropModel(source), 'Team', 'required');
+  const vets = props['vets'];
+  assert.ok(Array.isArray(vets));
+  const indexes = vets.map((vet: unknown): unknown => {
+    const tag: unknown = typeof vet === 'object' && vet !== null ? Reflect.get(vet, PREVIEW_ENTRY_TAG) : undefined;
+    const index: unknown = typeof tag === 'object' && tag !== null ? Reflect.get(tag, 'index') : undefined;
+    return index;
+  });
+  assert.deepEqual(indexes, [0, 1, 2], 'the second and third items are the next entries, not the first with altered words');
+  const days = props['days'];
+  if (Array.isArray(days)) {
+    for (const day of days) {
+      assert.deepEqual(day, { [PREVIEW_DATE_TAG]: SAMPLE_DATE }, 'a listed date is never varied into text');
+    }
+  }
 });
 
 test('an imported interface is resolved through tsconfig paths and sampled', () => {

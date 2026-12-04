@@ -143,6 +143,7 @@ export const messages = {
   'palette.panel.title': 'Komponenty',
   'palette.pick.itemHint': 'Kliknij, aby przełączyć na ten komponent',
   'palette.pick.prompt': 'Wybierz komponent, który zastąpi {name}',
+  'palette.preview.couldNotRender': 'Nie udało się wyrenderować: {reason}',
   'palette.preview.clientOnly': 'Ten komponent działa tylko w przeglądarce, więc nie można go narysować z wyprzedzeniem.',
   'palette.preview.loading': 'Wczytywanie podglądu…',
   'palette.preview.needsProps': 'Wymaga wartości dla: {names}. Otwórz instancję na stronie, aby zobaczyć podgląd.',

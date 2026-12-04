@@ -119,6 +119,7 @@ export const messages = {
   'palette.panel.title': 'Komponen',
   'palette.pick.itemHint': 'Klik untuk beralih ke komponen ini',
   'palette.pick.prompt': 'Pilih komponen pengganti {name}',
+  'palette.preview.couldNotRender': 'Tidak dapat dirender: {reason}',
   'palette.preview.clientOnly': 'Komponen ini hanya berfungsi di browser, jadi tidak dapat digambar sebelumnya.',
   'palette.preview.loading': 'Memuat pratinjau…',
   'palette.preview.needsProps': 'Memerlukan nilai untuk: {names}. Buka instance di halaman untuk mempratinjaunya.',

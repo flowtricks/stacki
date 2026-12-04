@@ -30,6 +30,18 @@ export const PREVIEW_DATE_TAG = '__stackiPreviewDate';
 /** The day every sample date names. */
 export const SAMPLE_DATE = '2025-01-15';
 
+/**
+ * The key of a sample that the preview route replaces with a real entry of the project's collection, at render time
+ * (componentPreview.ts, PREVIEW_ATTEMPT): `{ collection, index, fallback }`, where the fallback is drawn when the
+ * collection has no entries or cannot be read. This side never runs the project's code; the route does.
+ */
+export const PREVIEW_ENTRY_TAG = '__stackiPreviewEntry';
+
+/** A Date, as JSON can carry one: the route makes it a real Date. */
+function sampleDate(): PreviewJSON {
+  return { [PREVIEW_DATE_TAG]: SAMPLE_DATE };
+}
+
 /** A neutral picture for any prop that wants one: a soft grey card with a landscape mark. */
 export const SAMPLE_IMAGE_URL = sampleImageURL();
 
@@ -42,9 +54,16 @@ function sampleImageURL(): string {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-/** The shape Astro's own image components read: an imported asset's metadata, here an SVG so nothing is resized. */
+/**
+ * The key of a sample the preview route replaces with a picture of the project's own (the first raster image under
+ * src/), imported as Astro imports one: `{ fallback }` is drawn when the project has none. A stand-in made of data
+ * cannot be one, since Astro's image endpoint refuses a data address and the picture draws broken.
+ */
+export const PREVIEW_IMAGE_TAG = '__stackiPreviewImage';
+
+/** The shape Astro's own image components read: an imported asset's metadata, a picture of the project's at render. */
 export function sampleImageMetadata(): PreviewJSON {
-  return { src: SAMPLE_IMAGE_URL, width: 1200, height: 800, format: 'svg' };
+  return { [PREVIEW_IMAGE_TAG]: { fallback: { src: SAMPLE_IMAGE_URL, width: 1200, height: 800, format: 'svg' } } };
 }
 
 export interface SampleInputs {
@@ -139,7 +158,7 @@ function sampleControl(control: PropControl, member: PropMember, label: string, 
     case 'entry':
       return sampleEntry(control.collection, label);
     case 'date':
-      return '2025-01-15';
+      return sampleDate();
     case 'image':
       return sampleImageMetadata();
     case 'code':
@@ -246,7 +265,7 @@ function sampleCode(member: PropMember, label: string): PreviewJSON | undefined 
   if (/\bDate\b/.test(type)) {
     // JSON has no dates: the route turns this tagged value back into a Date (componentPreview.ts, PREVIEW_ATTEMPT),
     // since a component typed `Date` checks `instanceof Date` and draws nothing for a string.
-    return { [PREVIEW_DATE_TAG]: SAMPLE_DATE };
+    return sampleDate();
   }
   const list = /^(?:readonly\s+)?(\w+)\[\]$/.exec(type) ?? /^(?:Readonly)?Array<(\w+)>$/.exec(type);
   const itemType = list?.[1];
@@ -294,7 +313,8 @@ function sampleNamedType(typeName: string, name: string, label: string): Preview
  */
 function sampleEntry(collection: string, label: string): PreviewJSON {
   assert(collection.length > 0, 'sampleEntry: the collection is named');
-  return { id: 'sample', collection, data: genericBag(label), body: SAMPLE_PARAGRAPH };
+  const fallback: PreviewJSON = { id: 'sample', collection, data: genericBag(label), body: SAMPLE_PARAGRAPH };
+  return { [PREVIEW_ENTRY_TAG]: { collection, index: 0, fallback } };
 }
 
 /** The fields components most often read from an item they are handed; enough for most cards, rows and links. */
@@ -332,9 +352,37 @@ function varied(value: PreviewJSON, index: number, depth = 0): PreviewJSON {
     }
     const copy: Record<string, PreviewJSON> = {};
     for (const [key, entry] of Object.entries(value)) {
-      copy[key] = key === 'id' ? `${String(entry)}-${index + 1}` : varied(entry, index, depth + 1);
+      copy[key] = variedMember(key, entry, index, depth);
     }
     return copy;
   }
   return value;
+}
+
+function variedMember(key: string, entry: PreviewJSON, index: number, depth: number): PreviewJSON {
+  if (key === 'id') {
+    return `${String(entry)}-${index + 1}`;
+  }
+  if (key === PREVIEW_DATE_TAG || key === PREVIEW_IMAGE_TAG) {
+    // A date stays a date and a picture a picture the route can read.
+    return entry;
+  }
+  if (key === PREVIEW_ENTRY_TAG) {
+    // An entry of a list is the collection's next one, not the first with altered words.
+    return indexedEntry(entry, index);
+  }
+  return varied(entry, index, depth + 1);
+}
+
+function indexedEntry(tag: PreviewJSON, index: number): PreviewJSON {
+  assert(Number.isSafeInteger(index), 'An entry index is an integer');
+  assert(index >= 0, 'An entry index is not negative');
+  if (typeof tag !== 'object' || Array.isArray(tag)) {
+    return tag;
+  }
+  const copy: Record<string, PreviewJSON> = {};
+  for (const [name, value] of Object.entries(tag)) {
+    copy[name] = name === 'index' ? index : value;
+  }
+  return copy;
 }

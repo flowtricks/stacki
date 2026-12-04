@@ -120,6 +120,7 @@ export const messages = {
   'palette.panel.title': 'Components',
   'palette.pick.itemHint': 'Click to switch to this component',
   'palette.pick.prompt': 'Choose the component that replaces {name}',
+  'palette.preview.couldNotRender': "Couldn't render: {reason}",
   'palette.preview.clientOnly': 'This component only works in the browser, so it cannot be drawn ahead of time.',
   'palette.preview.loading': 'Loading preview…',
   'palette.preview.needsProps': 'Needs a value for: {names}. Open an instance on a page to preview it.',
