@@ -65,8 +65,9 @@ outlines). Not changed here; it is the next place to look on the canvas side.
   (measured 0.1 ms with the sender busy), so main writes while the editor renders. The gesture's React update
   is still queued before the saver's own state changes, so their order is unchanged. Typing and drags keep
   their timers.
-- **Main lets the touch leave before parsing the reply** (`electron/lib/yieldToSockets.ts`, two loop turns,
-  under a millisecond), in `page:edit` and `page:editBatch`.
+- **Main lets the touch leave before parsing the reply** (`electron/lib/yieldToSockets.ts`: the loop turns
+  until fetch reports the request written, 1 to 4 turns by runtime, under a millisecond), in `page:edit` and
+  `page:editBatch`.
 
 Correctness: the file on disk is what the canvas shows (the write and its reply are unchanged; only their
 timing moved), undo is untouched (history is pushed before the save, as before), refusals still revert the

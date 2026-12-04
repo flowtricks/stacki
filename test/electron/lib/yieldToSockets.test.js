@@ -6,9 +6,12 @@
 // request it receives on the epoch clock and prints the stamp. A fetch is started, then the test blocks
 // the loop for BLOCK_MS, as a parse would. Without the yield the server hears the request only after the
 // block; with it, before the block ended. No wall-clock bound: the check is the order of two stamps.
+// A fetch refused before it writes (a closed port) must leave the yield's set of unsent requests:
+// the turns one later yield takes, counted by a loop turning beside it, show it ended at once.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const net = require('node:net');
 const { yieldToSockets } = require('#dist/electron/lib/yieldToSockets.js');
 const { waitFor } = require('../../helpers/waitFor.js');
 
@@ -92,3 +95,29 @@ test('after yieldToSockets, the server has the request before the synchronous wo
     }
   });
 });
+
+test('a fetch that fails before writing does not hold later yields', async () => {
+  const closedPort = await new Promise((resolve) => {
+    const server = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+  await assert.rejects(fetch(`http://127.0.0.1:${closedPort}/__avb/touch`));
+  // Once nothing is unsent the yield ends after its first turn; a request left behind would hold it to the cap (40).
+  assert.ok((await turnsOfYield()) <= 2, 'the refused request left the unsent set');
+});
+
+// The loop turns counted while one yield runs, by a counter turning alongside it.
+async function turnsOfYield() {
+  let ended = false;
+  const yielded = yieldToSockets().then(() => {
+    ended = true;
+  });
+  let turns = 0;
+  for (; turns < 100 && !ended; turns += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  await yielded;
+  return turns;
+}
