@@ -101,6 +101,40 @@ export function acceptsReasonKey(accepts: BindingAccepts): MessageKey {
   }
 }
 
+/** The empty state's line when every row is of another kind: `Nothing here takes a list`. */
+export function nothingTakesKey(accepts: BindingAccepts): MessageKey {
+  switch (accepts) {
+    case 'text':
+      return 'props.dataPicker.nothingTakes.text';
+    case 'number':
+      return 'props.dataPicker.nothingTakes.number';
+    case 'boolean':
+      return 'props.dataPicker.nothingTakes.boolean';
+    case 'list':
+      return 'props.dataPicker.nothingTakes.list';
+    case 'object':
+      return 'props.dataPicker.nothingTakes.object';
+    case 'image':
+      return 'props.dataPicker.nothingTakes.image';
+    case 'media':
+      return 'props.dataPicker.nothingTakes.media';
+    default: {
+      const exhaustive: never = accepts;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * The rows a picker shows when only rows the field can take are shown: every row but the blocked ones (a container is
+ * blocked only when nothing beneath it fits, so the way to every fitting row stays).
+ */
+export function shownRoots<Node extends AcceptNode>(roots: readonly Node[], fits: RowFits): readonly Node[] {
+  const out = roots.filter((node) => fits.get(node) !== 'blocked');
+  assert(out.length <= roots.length, 'shownRoots: showing only removes rows');
+  return out;
+}
+
 // The media words that name a picture: an `<img>`'s or an `<Image>`'s `src` among
 // them. `icon`, `video` and `audio` take text or an image instead: an icon is as
 // often a name as a picture, and a video's address is text to an image field.

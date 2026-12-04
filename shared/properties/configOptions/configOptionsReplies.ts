@@ -6,6 +6,7 @@ import { projectFile } from '../fonts/fontsContract';
 import { parseChangePreview } from '../siteSettings/changePreview';
 import { SITE_BLOCKS } from '../siteSettings/siteSettingsContract';
 import { parseEnvNames, parseImpact, parseReadOnly, parseSiteSource } from '../siteSettings/siteSettingsReplies';
+import { parseEnvSchema, parseValidateSecrets } from '../envSchema';
 import { CONFIG_OPTIONS, parseConfigOptionId, parseOptionValue } from './configCatalog';
 import {
   CONFIG_ERROR_CODES,
@@ -108,6 +109,8 @@ export function parseConfigOptionsState(input: unknown): ConfigOptionsState {
     adapter: parseReadOnly(value['adapter']),
     plugins: parsePlugins(value['plugins']),
     envNames: parseEnvNames(value['envNames']),
+    envSchema: parseEnvSchema(value['envSchema']),
+    validateSecrets: parseValidateSecrets(value['validateSecrets']),
   };
 }
 

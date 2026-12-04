@@ -31,7 +31,10 @@ const { runElectronProbe } = require('../../helpers/electronProbe.js');
 const { repoPath } = require('../../helpers/sources.js');
 
 const HEIGHT_PX = 1400;
-const WIDTHS_PX = [322, 380];
+// The left panel's usual width (where Desktop opens robots.txt), the right panel's least, and a common one.
+const WIDTHS_PX = [260, 322, 380];
+/** Under this panel width, a row that follows the rule above shows its link mark alone. */
+const NARROW_PX = 300;
 const SCENARIOS = ['route', 'plain', 'route-code', 'private', 'empty', 'long'];
 
 const HARNESS = `
@@ -79,6 +82,8 @@ const SCENES = {
   },
   empty: {
     ...base,
+    // The site's own sitemap is found but the site has no address: the one-action notice shows.
+    sitemap: { kind: 'found', origin: 'integration', files: ['sitemap-index.xml'], addresses: [] },
     sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
     codeFiles: [{ file: 'public/robots.txt', writable: true }],
     view: { kind: 'file', file: 'public/robots.txt', text: '', editing: 'plain', line: undefined },
@@ -124,7 +129,7 @@ function stand(state) {
     openFile: (file) => window.opened.push(['files', file]),
     openCode: (file, line) => window.opened.push(['code', file, line]),
     openSitemapSettings: () => window.opened.push(['sitemap']),
-    openWebAddress: undefined,
+    openWebAddress: () => window.opened.push(['site']),
     openRobotsSettings: undefined,
     watch: () => () => {},
   };
@@ -238,7 +243,8 @@ window.steps = (() => {
         Math.abs(middle(row.children[1]) - middle(row.querySelector('.robots-name-text'))),
         Math.abs(middle(row.querySelector('.robots-cell')) - middle(row.querySelector('.robots-name-text'))),
       ));
-      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-cell .robots-value-text')].map((label) => ({
+      // A label kept only for screen readers (a narrow panel's link-mark-only menu) is not a value on screen.
+      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-cell .robots-value-text')].filter((label) => getComputedStyle(label).clipPath === 'none').map((label) => ({
         text: label.textContent.trim(),
         cut: label.scrollWidth > label.clientWidth + 1,
       }));
@@ -254,8 +260,13 @@ window.steps = (() => {
           help: element.querySelector('.prop-tip-icon') !== null || element.querySelector('.tip-anchor[aria-describedby]') !== null,
         };
       });
-      const sections = [...root.querySelectorAll('.seo-section')].map((section) => ({ title: section.getAttribute('aria-label'), help: section.querySelector('.seo-section-head .prop-tip-icon') !== null }));
-      const lines = [...root.querySelectorAll('.robots-rule, .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
+      const sections = [...root.querySelectorAll('.seo-section')].map((section) => ({
+        title: section.getAttribute('aria-label'),
+        help: section.querySelector('.seo-section-head .prop-tip-icon') !== null,
+        helps: section.querySelectorAll('.seo-section-head .prop-tip-icon').length,
+        tip: section.querySelector('.seo-section-head .prop-tip-icon')?.getAttribute('aria-label') ?? '',
+      }));
+      const lines = [...root.querySelectorAll('.robots-rule:not(:has(.site-path-custom)), .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
       const crawlers = [...root.querySelectorAll('[data-robots-crawler]')].map((row) => {
         const tile = row.querySelector('.brand-logo');
         const image = tile?.querySelector('img');
@@ -268,7 +279,45 @@ window.steps = (() => {
           size: box === undefined ? undefined : [Math.round(box.width), Math.round(box.height)],
         };
       });
+      const whoHead = [...root.querySelectorAll('.seo-section')].find((section) => section.querySelector('.robots-visitors') !== null)?.querySelector('.seo-section-head h4');
+      const everyoneIcon = root.querySelector('[data-robots-row="everyone"]')?.children[1];
+      const presetsMenu = root.querySelector('.robots-presets-menu');
+      // The one-action notice: its button at a plain button's own height, centred, the card's padding around it.
+      const noticeOf = () => {
+        const card = root.querySelector('[data-robots-sitemap-no-site]');
+        const button = card?.querySelector('button');
+        if (card === null || card === undefined || button === null || button === undefined) { return undefined; }
+        const plain = document.createElement('button');
+        plain.textContent = button.textContent;
+        card.parentElement.append(plain);
+        const standard = plain.getBoundingClientRect().height;
+        plain.remove();
+        const outer = card.getBoundingClientRect();
+        const inner = button.getBoundingClientRect();
+        return { standard, height: inner.height, above: inner.top - outer.top, below: outer.bottom - inner.bottom };
+      };
+      // Pages and folders: the code line sits a clear step under its rule's controls; no tip on a control that shows its
+      // value; each rule's path is the picker.
+      const ruleBlocks = [...root.querySelectorAll('.robots-rule-block')].map((block) => {
+        const controls = block.querySelector('.robots-rule')?.getBoundingClientRect();
+        const meta = block.querySelector('.robots-rule-meta')?.getBoundingClientRect();
+        return {
+          gap: controls === undefined || meta === undefined ? undefined : meta.top - controls.bottom,
+          kindTips: block.querySelectorAll('.tip-anchor .robots-kind, .robots-kind[data-tooltip]').length,
+          picker: block.querySelector('[data-site-path-picker]')?.getAttribute('data-site-path-picker'),
+        };
+      });
       return {
+        ruleBlocks,
+        notice: noticeOf(),
+        align: {
+          headingLeft: whoHead?.getBoundingClientRect().left,
+          everyoneIconLeft: everyoneIcon?.getBoundingClientRect().left,
+          presetsRight: presetsMenu?.getBoundingClientRect().right,
+          presetsWidth: presetsMenu?.getBoundingClientRect().width,
+          cellRights: all.map((row) => row.querySelector('.robots-cell .dd-trigger, .robots-cell .robots-value')?.getBoundingClientRect().right),
+          cellWidths: all.map((row) => row.querySelector('.robots-cell .dd-trigger, .robots-cell .robots-value')?.getBoundingClientRect().width),
+        },
         file: document.querySelector('[data-file-chip]')?.getAttribute('data-file-chip'),
         summary: root.querySelector('[data-robots-summary] .robots-summary-text')?.textContent.trim(),
         summaryWarn: root.querySelector('.robots-summary-warn') !== null,
@@ -285,7 +334,7 @@ window.steps = (() => {
         settings,
         sections,
         lines: [...new Set(lines)],
-        names: [...root.querySelectorAll('.robots-name-text')].map((name) => ({ text: name.textContent, ellipsis: getComputedStyle(name).textOverflow === 'ellipsis' })),
+        names: [...root.querySelectorAll('.robots-name-text')].map((name) => ({ text: name.textContent, ellipsis: getComputedStyle(name).textOverflow === 'ellipsis', cut: name.scrollWidth > name.clientWidth + 1, need: name.scrollWidth - name.clientWidth })),
         kinds: [...root.querySelectorAll('.robots-row[data-robots-kind]')].map((row) => ({
           kind: row.getAttribute('data-robots-kind'),
           icon: row.querySelector('[data-robots-kind-icon] svg[data-central-icon]')?.getAttribute('data-central-icon'),
@@ -321,7 +370,17 @@ window.steps = (() => {
       document.querySelector('.robots-presets-menu').click();
       await window.until(() => document.querySelector('.dd-popup'));
       await settled();
-      return [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim());
+      const box = (element) => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, width: rect.width }; };
+      const descriptions = [...document.querySelectorAll('.dd-popup .dd-description')];
+      return {
+        options: [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim()),
+        // Its layout box, not its painted one: the open's scale-in transform would shrink the painted box by 1.5%.
+        menu: (() => { const menu = document.querySelector('.dd-popup'); return { left: menu.offsetLeft, right: menu.offsetLeft + menu.offsetWidth, width: menu.offsetWidth }; })(),
+        panel: box(document.getElementById('root')),
+        trigger: box(document.querySelector('.robots-presets-menu')),
+        descriptionLines: descriptions.map((each) => Math.round(each.getBoundingClientRect().height / parseFloat(getComputedStyle(each).lineHeight))),
+        descriptionsCut: descriptions.filter((each) => each.scrollHeight > each.clientHeight + 1).length,
+      };
     },
     async pickPreset(label) {
       const option = [...document.querySelectorAll('.dd-popup [role="option"]')].find((each) => each.textContent.includes(label));
@@ -583,12 +642,15 @@ const LISTED_ICONS = { CCBot: 'globe' };
 // The checks every drawn list holds, collapsed or open: one row height, one menu width on one right edge, every menu
 // on its row's line, one layout of slots, nothing filled but menus and brand tiles, icons and names on one centre
 // line, nothing running sideways, names that ellipsize, every setting explained.
-function checkList(expect, label, measured) {
+function checkList(expect, label, measured, narrow) {
   expect(`${label}: every row is one height`, measured.heights.length === 1, measured.heights);
   const rights = [...new Set(measured.cells.map((cell) => cell.right))];
   const widths = [...new Set(measured.cells.map((cell) => cell.width))];
   expect(`${label}: every menu ends on one right edge`, rights.length === 1, rights);
-  expect(`${label}: every menu is one width`, widths.length === 1, widths);
+  // In the narrow left panel a following row's menu is its link mark alone, so only the right edge is shared there.
+  if (!narrow) {
+    expect(`${label}: every menu is one width`, widths.length === 1, widths);
+  }
   expect(
     `${label}: every menu sits on its row's line, never wrapped below it`,
     measured.cells.every((cell) => cell.inside),
@@ -609,6 +671,11 @@ function checkList(expect, label, measured) {
     `${label}: every setting shows its help or is listed as self-explanatory`,
     measured.settings.length > 0 && measured.settings.every((setting) => setting.known && (setting.help || setting.self)),
     measured.settings.filter((setting) => !setting.known || !(setting.help || setting.self)),
+  );
+  expect(
+    `${label}: every section head shows one "?", never two side by side`,
+    measured.sections.every((section) => section.helps === 1),
+    measured.sections.map((section) => [section.title, section.helps]),
   );
   expect(`${label}: every section title carries a "?"`, measured.sections.length >= 3 && measured.sections.every((section) => section.help), measured.sections);
   expect(
@@ -636,14 +703,15 @@ function check(output) {
       continue;
     }
     const label = `${name} at ${width}px`;
-    checkList(expect, `${label}, open`, measured);
+    const narrow = width < NARROW_PX;
+    checkList(expect, `${label}, open`, measured, narrow);
     if (each.collapsed !== undefined) {
-      checkList(expect, `${label}, collapsed`, each.collapsed);
+      checkList(expect, `${label}, collapsed`, each.collapsed, narrow);
     }
     {
       expect(
         `${label}: no value is cut short`,
-        measured.values.length >= 4 && measured.values.every((value) => !value.cut),
+        measured.values.length >= (narrow ? 1 : 4) && measured.values.every((value) => !value.cut),
         measured.values.filter((value) => value.cut),
       );
     }
@@ -667,6 +735,16 @@ function check(output) {
       continue;
     }
     if (name === 'empty') {
+      const notice = measured.notice;
+      expect(
+        `${label}: the notice's button keeps a plain button's height, with 6px of the card above and below`,
+        notice !== undefined &&
+          Math.abs(notice.height - notice.standard) <= 0.5 &&
+          notice.above >= 6 - 0.5 &&
+          notice.below >= 6 - 0.5 &&
+          Math.abs(notice.above - notice.below) <= 0.5,
+        notice,
+      );
       expect(
         `${label}: an empty file is open to every kind`,
         !measured.summaryWarn && measured.summary.startsWith('Open to Search engines, AI training, and AI search.'),
@@ -679,11 +757,24 @@ function check(output) {
       continue;
     }
     expect(
+      `${label}: the "Who can visit" tip explains the presets beside it`,
+      measured.sections.some((section) => section.title === 'Who can visit' && section.tip.includes('Set many crawlers at once.')),
+      measured.sections,
+    );
+    expect(
       `${label}: the summary leads`,
       measured.summary?.startsWith('Partly open to Search engines, AI training, and AI search.') && !measured.summaryWarn,
       measured.summary,
     );
     expect(`${label}: no rule here hides the site from search engines`, measured.hidesSite === 0, measured.hidesSite);
+    expect(
+      `${label}: each rule's code line sits 6px or more under its controls, which carry no tip, its path in the picker`,
+      measured.ruleBlocks.length === (name === 'long' ? 3 : 2) &&
+        measured.ruleBlocks.every((block) => block.gap !== undefined && block.gap >= 6 - 0.5 && block.kindTips === 0) &&
+        measured.ruleBlocks[0]?.picker === 'custom' &&
+        measured.ruleBlocks.slice(1).every((block) => block.picker === 'choice'),
+      measured.ruleBlocks,
+    );
     expect(`${label}: editable, every group has its menu and chevron`, measured.menus >= 4 && measured.chevrons === 3, measured.menus);
     expect(
       `${label}: only GPTBot (and the long-named crawler the file blocks) has its own rule`,
@@ -700,9 +791,33 @@ function check(output) {
       measured.tips.length > 0 && measured.tips.every((tip) => tip.startsWith('Follows ')),
       measured.tips,
     );
+    // The top-level row's icon starts on the heading's left edge; every row's menu and Presets share one right edge
+    // and one width.
+    const align = measured.align;
+    expect(
+      `${label}: Everyone's icon starts on the heading's left edge`,
+      align.headingLeft !== undefined && align.everyoneIconLeft !== undefined && Math.abs(align.headingLeft - align.everyoneIconLeft) <= 0.5,
+      align,
+    );
+    expect(
+      `${label}: Presets and every row's menu end on one right edge, at one width`,
+      align.presetsRight !== undefined &&
+        align.cellRights.every((right) => right !== undefined && Math.abs(right - align.presetsRight) <= 0.5) &&
+        (narrow || align.cellWidths.every((cellWidth) => cellWidth !== undefined && Math.abs(cellWidth - align.presetsWidth) <= 0.5)),
+      align,
+    );
+    // Every group and listed crawler shows its whole name even at the right panel's least width. Two may ellipsize: a
+    // name no list knows (the long custom crawler) and "Google-Extended (Gemini)", whose parenthesis alone is wider
+    // than any menu cut could free; both keep their whole name in the row's tip.
+    const MAY_ELLIPSIZE = ['ExtremelyLongCustomResearchCrawlerNameBot', 'Google-Extended (Gemini)'];
+    expect(
+      `${label}: common names show whole`,
+      measured.names.filter((each) => !MAY_ELLIPSIZE.includes(each.text)).every((each) => !each.cut),
+      measured.names.filter((each) => each.cut).map((each) => each.text + ' +' + each.need),
+    );
     expect(
       `${label}: the link mark shows inside the menu, or gives way to the tip in a narrow panel`,
-      width >= 380 ? measured.linkMarks === measured.inheritCells : measured.linkMarks === 0,
+      width >= 380 || width < NARROW_PX ? measured.linkMarks === measured.inheritCells : measured.linkMarks === 0,
       measured.linkMarks,
     );
     const rows = new Map(measured.crawlers.map((row) => [row.agent, row]));
@@ -755,11 +870,30 @@ function check(output) {
     expect(`${label}: a linked row's menu offers "Same as Everyone" first`, each.menuInherit?.options[0]?.startsWith('Same as Everyone'), each.menuInherit);
     expect(
       `${label}: three presets`,
-      each.presets?.length === 3 &&
-        each.presets[0].startsWith('Open to everyone') &&
-        each.presets[1].startsWith('Block AI training') &&
-        each.presets[2].startsWith('Private'),
+      each.presets?.options.length === 3 &&
+        each.presets.options[0].startsWith('Open to everyone') &&
+        each.presets.options[1].startsWith('Block AI training') &&
+        each.presets.options[2].startsWith('Private'),
       each.presets,
+    );
+    // The presets menu's descriptions wrap inside a menu bounded by the panel; it never spills over the canvas.
+    const presets = each.presets;
+    expect(
+      `${label}: the presets menu stays inside the panel, hung from its trigger's right edge`,
+      presets !== undefined &&
+        presets.menu.right <= presets.panel.right + 0.5 &&
+        presets.menu.width <= presets.panel.width - 16 + 0.5 &&
+        // Hung from the trigger's right edge wherever the panel leaves the room; a narrower one keeps it inside.
+        (presets.panel.width < NARROW_PX || Math.abs(presets.menu.right - presets.trigger.right) <= 0.5),
+      presets,
+    );
+    expect(
+      `${label}: the presets' descriptions wrap to at most two lines, none cut`,
+      presets !== undefined &&
+        presets.descriptionLines.every((lines) => lines <= 2) &&
+        presets.descriptionLines.some((lines) => lines === 2) &&
+        presets.descriptionsCut === 0,
+      presets,
     );
     expect(
       `${label}: Private shutting search engines out is confirmed first, and nothing is written before`,

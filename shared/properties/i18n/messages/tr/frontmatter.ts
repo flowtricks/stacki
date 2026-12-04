@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Dosya içe aktarması ekle',
   'frontmatter.add.variable': 'Değişken ekle',
   'frontmatter.delete.confirm': 'Sil',
+  'frontmatter.collection.cms': '{collection} koleksiyonunu CMS’de aç',
+  'frontmatter.collection.source': '{collection} kaynak kodunu düzenle',
   'frontmatter.delete.line': 'Satır {line}',
   'frontmatter.delete.more': { one: 've 1 tane daha', other: 've {count} tane daha' },
   'frontmatter.delete.title': '{name} silinsin mi?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Metin',
   'frontmatter.notSource': 'Yalnızca src/ içindeki dosyalar içe aktarılabilir. src/ içinden birini seçin.',
   'frontmatter.omitted': { one: '1 tane daha kodda.', other: '{count} tane daha kodda.' },
-  'frontmatter.open.docs': 'Astro belgelerini aç',
   'frontmatter.open.file': 'Dosyayı aç',
   'frontmatter.open.instance': 'İlk örneği seç',
   'frontmatter.open.package': 'Paketler’de aç',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': 'Bu sayfada kullanılmıyor',
   'frontmatter.usage.instances': { one: '1 örnek', other: '{count} örnek' },
   'frontmatter.usage.times': { one: 'Bir kez kullanıldı', other: '{count} kez kullanıldı' },
-  'frontmatter.virtualTip': 'Astro’nun kendisi sağlar: değiştirilecek bir dosya yok. Neler sunduğunu belgeler anlatır.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': '移除圖片',
   'ui.htmlImage.replace': '取代圖片',
   'ui.htmlImage.type': '該檔案不是圖片。',
+  'ui.htmlImage.unplaced': '無法將圖片放入文字中。請點選要放置的位置，然後再試一次。',
   'ui.htmlLink.address': '連結網址',
   'ui.htmlLink.edit': '編輯連結',
   'ui.htmlLink.open': '開啟連結',

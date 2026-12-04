@@ -18,6 +18,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HelpCircleIcon } from './Icons';
 
 const DELAY = 120;
+
+/** Whether focus arrived from the keyboard: the browser's own `:focus-visible` judgement. */
+export function keyboardFocus(element: Element): boolean {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
 const MARGIN = 8; // keep the bubble this far from the window's edges
 
 // The "?" beside a label, showing a one- or two-sentence explanation of it: a prop's own documentation (the comment
@@ -96,10 +105,14 @@ function TipSurface({ text, pos: position, iconRef, tipRef, show, hide }: TipSur
         className="prop-tip-icon"
         onMouseEnter={show}
         onMouseLeave={hide}
-        // Reachable without a mouse: the icon takes focus and the same
-        // description shows.
+        // Reachable without a mouse: the icon takes focus and the same description shows, for keyboard focus only
+        // (`:focus-visible`), never for a press or a dialog putting focus here as it opens.
         tabIndex={0}
-        onFocus={show}
+        onFocus={(event) => {
+          if (keyboardFocus(event.currentTarget)) {
+            show();
+          }
+        }}
         onBlur={hide}
         role="note"
         aria-label={text}

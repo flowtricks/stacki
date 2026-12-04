@@ -203,7 +203,7 @@ export async function installDependencies({ send }: Pick<MainHost, 'send'>, dire
 
 // A new site is only started when its manager can install it, so a missing one fails before
 // any folder exists. On Windows a missing command fails without ENOENT, so any failure counts.
-async function requirePackageManager(manager: PackageManager): Promise<void> {
+export async function requirePackageManager(manager: PackageManager): Promise<void> {
   try {
     await run(manager, ['--version'], os.homedir());
   } catch {
@@ -216,7 +216,7 @@ async function requirePackageManager(manager: PackageManager): Promise<void> {
 
 // The install comes first, so the site's first commit includes the lockfile. The site gets
 // its history even when the install fails; the install error still reaches the wizard.
-async function finishNewSite(
+export async function finishNewSite(
   { send }: Pick<MainHost, 'send'>,
   directory: string,
   options: {

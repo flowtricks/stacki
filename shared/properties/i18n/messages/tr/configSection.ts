@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'Kapat',
-  'configSection.cluster.bodyLimits': 'İstek boyutu sınırları',
-  'configSection.cluster.browserTargets': 'Tarayıcı hedefleri',
-  'configSection.cluster.buildOutput': 'Derleme çıktısı',
-  'configSection.cluster.building': 'Derleme',
-  'configSection.cluster.codeBlocks': 'Kod blokları',
-  'configSection.cluster.dependencies': 'Bağımlılıklar',
-  'configSection.cluster.devServer': 'Geliştirme sunucusu',
-  'configSection.cluster.folders': 'Klasörler',
-  'configSection.cluster.layoutFit': 'Yerleşim ve sığdırma',
-  'configSection.cluster.plugins': 'Eklentiler',
-  'configSection.cluster.remoteImages': 'Uzak görseller',
   'configSection.done': 'Bitti',
   'configSection.inSection': '{section} içinde',
   'configSection.more': 'Diğer seçenekler',

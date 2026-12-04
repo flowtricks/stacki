@@ -44,9 +44,11 @@ export function SettingsRow({ label, help, cues, actions, control, controlKind, 
           )}
         </span>
         {cues !== undefined && <span className="settings-row-cues">{cues}</span>}
-        {actions !== undefined && <span className="settings-row-actions">{actions}</span>}
+        {actions !== undefined && kind !== 'switch' && <span className="settings-row-actions">{actions}</span>}
       </div>
       {control !== undefined && <div className="settings-row-control">{control}</div>}
+      {/* A switch row's actions follow the switch, so `{}` ends every row at the same right edge. */}
+      {actions !== undefined && kind === 'switch' && <span className="settings-row-actions">{actions}</span>}
       {below !== undefined && <div className="settings-row-below">{below}</div>}
     </div>
   );

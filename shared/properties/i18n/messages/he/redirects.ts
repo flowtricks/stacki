@@ -15,6 +15,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file} גדול מדי או שאינו טקסט רגיל, ולכן Stacki לא ישנה אותו.',
   'redirects.dialog.cancel': 'ביטול',
   'redirects.dialog.choosePage': 'בחירת עמוד',
+  'redirects.dialog.custom': 'מותאם אישית…',
+  'redirects.dialog.folderAll': 'התיקייה וכל מה שבתוכה',
   'redirects.dialog.close': 'סגירה',
   'redirects.dialog.editTitle': 'עריכת הפניה',
   'redirects.dialog.from': 'כתובת ישנה',

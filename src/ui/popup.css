@@ -55,3 +55,18 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+/* A modal is focused as a whole only for a moment (showModal) or when its content takes focus away from it; it never
+   draws a ring of its own. Its fields show focus as they always do. */
+.popup-dialog:focus,
+.popup-dialog:focus-visible,
+.popup-surface:focus-visible {
+  outline: none;
+}
+
+/* While a menu, dropdown or popover is open, a tip names only what is inside it: every other tip is hidden, so none
+   covers the open layer (menuLayer.ts). FittedTooltip marks the tips it places for the layer with data-layer-tip. */
+:root[data-layer-open] .rail-tooltip:not([data-layer-tip]),
+:root[data-layer-open] .popup-tooltip {
+  display: none !important;
+}

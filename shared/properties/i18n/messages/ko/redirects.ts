@@ -15,6 +15,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file}이(가) 너무 크거나 일반 텍스트가 아니어서 Stacki가 바꾸지 않습니다.',
   'redirects.dialog.cancel': '취소',
   'redirects.dialog.choosePage': '페이지 선택',
+  'redirects.dialog.custom': '사용자 지정…',
+  'redirects.dialog.folderAll': '폴더와 그 안의 모든 항목',
   'redirects.dialog.close': '닫기',
   'redirects.dialog.editTitle': '리디렉션 편집',
   'redirects.dialog.from': '이전 주소',

@@ -717,3 +717,63 @@ test('.env.development is not offered for .gitignore, and its Git state is no wa
   assert.ok(!document.getElementById('root').textContent.includes('committed to Git'), 'and the panel holds no warning paragraph');
   await unmount();
 });
+
+// astro.config's env.schema and "Check secrets on start" live here (settingHomes.ts): a variable the schema declares
+// shows what it is after its name, a declared variable the file lacks is a row with a way to add it, and the switch
+// writes through the host. Invalid and code-written schemas show no made-up words.
+test('env.schema tags each variable, flags declared ones the file lacks, and the startup check is one switch here', async () => {
+  reset(`API_KEY=${SECRET}\n`);
+  const writes = [];
+  let validate = { kind: 'unset' };
+  const envSchema = {
+    read: () =>
+      Promise.resolve({
+        schema: {
+          kind: 'fields',
+          fields: [
+            { kind: 'field', name: 'API_KEY', type: 'string', context: 'server', access: 'secret', optional: false },
+            { kind: 'field', name: 'PUBLIC_SITE', type: 'string', context: 'client', access: 'public', optional: true },
+            { kind: 'code', name: 'ODD' },
+          ],
+        },
+        validateSecrets: validate,
+        editable: true,
+        lock: undefined,
+      }),
+    setValidateSecrets: (on) => {
+      writes.push(on);
+      validate = { kind: 'value', value: on };
+      return Promise.resolve(true);
+    },
+    openSchema: undefined,
+    watch: () => () => undefined,
+  };
+  toastLog?.uninstall();
+  toastLog = installToastLog(panel.subscribeErrorToasts);
+  root = createRoot(document.getElementById('root'));
+  await act(async () =>
+    root.render(
+      React.createElement(
+        React.Fragment,
+        {},
+        React.createElement(panel.SecretsTab, { projectPath: '/project', envSchema }),
+        React.createElement(panel.ConfirmHost),
+      ),
+    ),
+  );
+  await settleAll();
+  const tag = document.querySelector('.secrets-row:not(.secrets-row-missing) .secrets-schema-tag');
+  assert.equal(tag?.textContent, 'Server · Secret · Text');
+  const missing = [...document.querySelectorAll('.secrets-row-missing')].map((row) => row.dataset.missing);
+  assert.deepEqual(missing, ['PUBLIC_SITE', 'ODD'], 'declared, not in .env');
+  assert.ok(document.querySelector('[data-missing=PUBLIC_SITE]').textContent.includes('Browser · Public · Text · Optional'));
+  assert.ok(document.querySelector('[data-missing=ODD]').textContent.includes('Set in code'), 'a field written as code says so');
+  await click(byLabel('Add PUBLIC_SITE to this file'));
+  assert.equal(document.querySelector('.secrets-draft input')?.value, 'PUBLIC_SITE', 'adding a missing one starts with its name');
+  const toggle = document.querySelector('[data-validate-secrets] .ui-switch');
+  assert.equal(toggle.getAttribute('aria-checked'), 'false');
+  await click(toggle);
+  assert.deepEqual(writes, [true]);
+  assert.equal(document.querySelector('[data-validate-secrets] .ui-switch').getAttribute('aria-checked'), 'true');
+  await unmount();
+});

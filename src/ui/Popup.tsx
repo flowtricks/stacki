@@ -6,6 +6,7 @@ import { usePopupDismiss, popupIsTop, DISMISSED_BY_ATTRIBUTE, POPUP_STANDING_ATT
 import './popup.css';
 import { PopupScopeContext, usePopupScope } from './popupScope';
 import { popupLayer } from './popupLayer';
+import { registerOpenLayer } from './menuLayer';
 
 export interface PopupActions {
   readonly close: () => void;
@@ -51,6 +52,7 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
   const dismissing = lifecycle.phase === 'opening' || lifecycle.phase === 'open';
   usePopupDismiss(surface, { ...props, active: dismissing, mode }, lifecycle);
   useStackAboveAnchor(surface, { active, anchor: props.anchor });
+  useOpenLayer(surface, { active: dismissing && props.dismissible !== false, mode, role: props.role });
   const container = useOpenedContainer(mode, { active });
   const content = typeof props.children === 'function' ? props.children(lifecycle) : props.children;
   if (!active || container === undefined) {
@@ -114,6 +116,24 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
   );
 });
 export default Popup;
+
+// An open popover is a layer no tooltip may cover (menuLayer.ts): a menu or listbox, whose items' tips go beside it, or
+// any other popover. A modal dialog is not one: it owns the window, and its own tips are drawn inside it. A tooltip is
+// never one, or it would hide itself; nor is a standing popover (dismissible={false}), a window beside the editor that
+// stays open while the person works elsewhere.
+function useOpenLayer(
+  surface: RefObject<HTMLDivElement>,
+  layer: { readonly active: boolean; readonly mode: 'modal' | 'popover'; readonly role: PopupProps['role'] },
+): void {
+  const { active, mode, role } = layer;
+  useLayoutEffect(() => {
+    const element = surface.current;
+    if (!active || mode !== 'popover' || role === 'tooltip' || element === null) {
+      return undefined;
+    }
+    return registerOpenLayer(element, role === 'menu' || role === 'listbox' ? 'menu' : 'popover');
+  }, [surface, active, mode, role]);
+}
 
 // A popover no press outside closes is a window beside the editor, and says so (popupDismiss.ts).
 function standingAttribute({
@@ -244,6 +264,7 @@ function usePopupFocus(
     const content = surface.current;
     if (mode === 'modal') {
       element?.showModal();
+      firstFocusOnControl(content ?? undefined);
     }
     return () => {
       const focused = document.activeElement;
@@ -258,6 +279,33 @@ function usePopupFocus(
       }
     };
   }, [active, anchor, dialog, mode, surface]);
+}
+
+/** What a modal's first focus must never land on: a help "?" or a button that is only an icon. */
+// A heading made focusable only for scripts (`tabindex="-1"`) counts too: showModal picks it, and its tip would open.
+const NEVER_FIRST_FOCUS = '.prop-tip-icon, .prop-expr-toggle, .settings-icon-action, [tabindex="-1"]';
+/** The real controls a modal's first focus goes to instead, in document order. */
+const FIRST_CONTROL =
+  'input:not([type=hidden]):not(:disabled), textarea:not(:disabled), [role="switch"]:not(:disabled), .dd-trigger:not(:disabled), button:not(:disabled):not(.prop-expr-toggle):not(.settings-icon-action)';
+
+/**
+ * `showModal` focuses the dialog's first focusable element, which in a settings dialog is often the "?" after the first
+ * label, so its tip would open with the dialog. Focus moves to the first real control instead (or the dialog itself).
+ */
+function firstFocusOnControl(content: HTMLElement | undefined): void {
+  const focused = document.activeElement;
+  if (content === undefined || !(focused instanceof HTMLElement) || !content.contains(focused)) {
+    return;
+  }
+  if (focused.closest(NEVER_FIRST_FOCUS) === null) {
+    return;
+  }
+  const first = [...content.querySelectorAll<HTMLElement>(FIRST_CONTROL)].find((each) => each.closest(NEVER_FIRST_FOCUS) === null);
+  if (first === undefined) {
+    focused.blur();
+  } else {
+    first.focus({ preventScroll: true });
+  }
 }
 
 function popupMotionStyle(): CSSProperties & { readonly '--popup-duration': string } {

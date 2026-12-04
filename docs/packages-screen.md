@@ -10,7 +10,7 @@ panels below standard: the panel now leads with what a designer does here.
 | Part | Shows | Behind it |
 |---|---|---|
 | Add package | The one blue button, full width | The Add a package window |
-| Keep things up to date | One fill, lines set apart by spacing: title with its "?"; a newer Astro with an inline Update; the status line with one button; the project's problems (Node.js, the package manager, packages that need a look); security as a muted last line with a small Check again | Nothing: no "…", no popover (owner, 2026-12-03) |
+| Update cards | An Astro card only when a newer Astro exists (logo, "Astro 7.4.14 is available", muted "You have 7.4.13", Update Astro: blue when it is the only action; a major one opens Review); a Packages card ("3 updates · 1 major" with Review, security as its muted second line with a refresh); one calm line "Everything is up to date · checked yesterday" when nothing needs doing; problems as compact rows of their own | Nothing: no "…", no popover (owner, 2026-12-04) |
 | Progress row | Only while a change runs: logo, "Updating 2 packages", "Step 2 of 4 · installing", a determinate bar, Details, Stop | Details opens the output window |
 | Filter | From 6 packages | |
 | Sections by purpose | Astro and integrations, Design and UI, Fonts, Tools, Other (last); each heading has a "?" | Open state kept per project in browser storage (a convenience) |

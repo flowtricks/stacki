@@ -349,6 +349,11 @@ export interface TreeNode {
   /** The module an imported image is read from (`../assets/hero.webp`): the picker draws its picture in the row's icon. */
   importSpec?: string;
   /**
+   * The address the dev server serves an image's picture at (`/@fs/Users/…/hero.webp`, `/src/assets/hero.webp`): the picker
+   * draws the picture from the project file it names.
+   */
+  imageAddress?: string;
+  /**
    * The part of its group a root is listed under: `imports` for the file's asset imports, `imported-files` for the data
    * and code modules it imports (dataParts.ts). A root with none is the file's own variable or function.
    */
@@ -370,8 +375,9 @@ export function fromSample(value: unknown, base: string, depth: number): TreeNod
     const isImage = isImageMetadata(value);
     return shownKeys(value).map((key) => {
       const node = sampleNode(childPath(base, key), key, record[key], depth + 1);
-      // The `src` of an image's metadata is the image's address: its row is an image url, not plain text.
-      return isImage && key === 'src' && node.kind === 'text' ? { ...node, kind: 'image url' } : node;
+      // The `src` of an image's metadata is the image's address: its row is an image url, not plain text,
+      // read by its file name (`hero-pet.webp`, not `/@fs/Users/…/hero-pet.webp`) and drawn as its picture.
+      return isImage && key === 'src' && node.kind === 'text' ? imageAddressNode(node, record[key]) : node;
     });
   }
   if (kind === 'list') {
@@ -393,6 +399,13 @@ export function sampleNode(path: string, key: string, value: unknown, depth: num
     return { path, key, kind: 'value', preview: '', children: undefined, code, ...previewNote(messageRef('editor.dataTree.setInCode')) };
   }
   const children = fromSample(value, path, depth);
+  if (isImageMetadata(value)) {
+    // Astro's imported image (`{ src, width, height, format }`) is an image: one row, its picture and file name, picked as the
+    // image itself, with its fields still open beneath it.
+    const address = toRecord(value)?.['src'];
+    const node: TreeNode = { path, key, kind: 'image', preview: typeof address === 'string' ? fileNameOf(address) : '', children };
+    return typeof address === 'string' ? { ...node, imageAddress: address } : node;
+  }
   const image = typeof value === 'string' && IMAGE_URL.test(value) ? value : undefined;
   const kind = sampleKind(value);
   const entryCount = kind === 'list' ? entryCountOf(children) : undefined;
@@ -539,4 +552,27 @@ function labelled(node: TreeNode, entry: unknown): TreeNode {
     }
   }
   return node;
+}
+
+// The file an address names, without the dev server's query (`?v=…`, `?origW=…`): what a person calls the picture.
+export function fileNameOf(address: string): string {
+  const bare = address.split(/[?#]/)[0] ?? address;
+  const name = bare.slice(bare.lastIndexOf('/') + 1);
+  return name === '' ? address : decodeURIComponentSafe(name);
+}
+
+function decodeURIComponentSafe(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+// An image's `src` row: the address kept for its picture, the file name as its value.
+function imageAddressNode(node: TreeNode, address: unknown): TreeNode {
+  if (typeof address !== 'string') {
+    return { ...node, kind: 'image url' };
+  }
+  return { ...node, kind: 'image url', preview: `"${fileNameOf(address)}"`, imageAddress: address };
 }

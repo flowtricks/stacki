@@ -81,6 +81,7 @@ export const messages = {
   'ui.htmlImage.remove': 'إزالة الصورة',
   'ui.htmlImage.replace': 'استبدال الصورة',
   'ui.htmlImage.type': 'هذا الملف ليس صورة.',
+  'ui.htmlImage.unplaced': 'تعذّر وضع الصورة في النص. انقر حيث تريدها ثم حاول مرة أخرى.',
   'ui.htmlLink.address': 'عنوان الرابط',
   'ui.htmlLink.edit': 'تعديل الرابط',
   'ui.htmlLink.open': 'فتح الرابط',

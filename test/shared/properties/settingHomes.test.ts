@@ -79,17 +79,22 @@ test('Config draws every option it is home to exactly once, and none another pan
   assert.ok(CONFIG_SCREEN_OPTIONS.includes('site'), 'the web address lives in Config');
 });
 
-test('the old Site screen’s basics lead "Site and URLs"', () => {
-  const site = CONFIG_SECTIONS.find((section) => section.group === 'site');
-  assert.ok(site !== undefined);
-  const leading = site.primary.flatMap((cluster) => cluster.options);
-  assert.deepEqual(leading.slice(0, 6), ['site', 'base', 'trailingSlash', 'i18n.locales', 'i18n.defaultLocale', 'i18n.routing.prefixDefaultLocale']);
-  const build = CONFIG_SECTIONS.find((section) => section.group === 'build');
-  assert.deepEqual(
-    build?.primary.slice(0, 3).flatMap((cluster) => cluster.options),
-    ['output', 'adapter', 'integrations'],
-    'hosting and add-ons lead Build',
-  );
+test('Config is small topics: each dialog one short list, every language setting in Languages', () => {
+  const options = (group: string): readonly string[] =>
+    (CONFIG_SECTIONS.find((section) => section.group === group)?.primary ?? []).flatMap((cluster) => cluster.options);
+  assert.deepEqual(options('site'), ['site', 'base', 'trailingSlash', 'build.format']);
+  assert.deepEqual(options('hosting'), ['output', 'adapter', 'integrations']);
+  assert.ok(options('i18n').includes('i18n.locales') && options('i18n').includes('i18n.defaultLocale'));
+  assert.ok(options('building').includes('compressHTML') && options('folders').includes('outDir'));
+  assert.ok(!CONFIG_SECTIONS.some((section) => ['env', 'build'].includes(String(section.group))), 'no Build or Environment section');
+  for (const section of CONFIG_SECTIONS) {
+    for (const cluster of [...section.primary, ...section.more]) {
+      assert.equal(cluster.options.length, 1, `${section.group}: one option per row, no drill-in group (${cluster.id})`);
+    }
+  }
+  assert.equal(homeOfAstroOption('env.schema'), 'secrets', 'the schema lives with the .env values');
+  assert.equal(homeOfAstroOption('env.validateSecrets'), 'secrets');
+  assert.ok(!CONFIG_SCREEN_OPTIONS.includes('env.schema') && !CONFIG_SCREEN_OPTIONS.includes('env.validateSecrets'));
 });
 
 test('a prerequisite write is never by the setting’s own home, and every one names a homed setting', () => {
@@ -108,10 +113,7 @@ test('every "More options" fold hides at least the minimum, unless a reason is w
   for (const reason of Object.values(SMALL_FOLD_REASONS)) {
     assert.ok(typeof reason === 'string' && reason.length > 20, 'a small fold’s reason is written out');
   }
-  assert.equal(
-    foldProblem({ group: 'site', primary: [], more: [{ id: 'compressHTML', label: undefined, options: ['compressHTML'], display: 'fold' }] }),
-    'too-few',
-  );
+  assert.equal(foldProblem({ group: 'site', primary: [], more: [{ id: 'compressHTML', options: ['compressHTML'] }] }), 'too-few');
 });
 
 test('every setting Config draws has a tip, or is marked as deliberately raw with a reason', () => {

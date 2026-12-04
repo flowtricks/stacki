@@ -22,6 +22,7 @@ import { ChipsControl } from './ConfigChips';
 import { ChoiceControl, SuggestedTextControl, SwitchControl, TextControl, type ControlProps } from './ConfigControls';
 import { MapControl } from './ConfigMap';
 import type { ConfigRowModel } from './configModel';
+import { LocaleChoiceControl, LocaleListControl } from './ConfigLocales';
 import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
 import { optionHelp, optionLabel } from './configText';
@@ -40,6 +41,8 @@ export interface ConfigRowProps {
   readonly found: boolean;
   /** The hosts of the rows that write their own changes (hosting mode, adapter, add-ons). */
   readonly own: ConfigOwnRows;
+  /** The site's languages as drafted, which the default language and the fallbacks choose among. */
+  readonly chosenLocales: readonly string[];
 }
 
 interface RowControl {
@@ -113,14 +116,20 @@ function editor(props: ConfigRowProps, { disabled }: { readonly disabled: boolea
     case 'number':
       return { control: <TextControl {...control} />, controlKind: 'field' };
     case 'text':
+      if (option.formats.value === 'locale') {
+        return { control: <LocaleChoiceControl {...control} chosen={props.chosenLocales} />, controlKind: 'field' };
+      }
       return {
         control: suggestions === undefined ? <TextControl {...control} /> : <SuggestedTextControl {...control} suggestions={suggestions} />,
         controlKind: 'field',
       };
     case 'chips':
+      if (option.formats.value === 'locale') {
+        return { control: <LocaleListControl {...control} />, controlKind: 'field' };
+      }
       return { control: <ChipsControl {...control} suggestions={suggestions} />, controlKind: 'field' };
     case 'map':
-      return { control: <MapControl {...control} />, controlKind: 'field' };
+      return { control: <MapControl {...control} chosen={props.chosenLocales} />, controlKind: 'field' };
     case 'prefetch':
       return { control: <PrefetchControl {...control} />, controlKind: 'field' };
     case 'code':

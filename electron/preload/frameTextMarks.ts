@@ -386,8 +386,26 @@ function blockedElements(entry: CanvasTextBlocked, accept: (element: Element) =>
       found.push(element);
     }
   }
+  if (found.length === 0) {
+    found.push(...elementsNamed(entry, accept));
+  }
   assert(found.length <= MATCHES_MAX, 'Blocked marks stay within their bound');
   return found;
+}
+
+// A text worked out from a prop (a heading split into words, a loop over them) has no one run of its own: the element its path
+// names is what shows it. The outermost element carrying the path in each copy; one nested in another is the same text.
+function elementsNamed(entry: CanvasTextBlocked, accept: (element: Element) => boolean): Element[] {
+  const named = elementsWithPath(entry.path).filter(
+    (element) =>
+      accept(element) &&
+      inCopy(entry.copy, element) &&
+      element.getBoundingClientRect().width > 0 &&
+      (entry.scope === undefined || insideScope(element, entry.scope)),
+  );
+  const outermost = named.filter((element) => !named.some((other) => other !== element && other.contains(element)));
+  assert(outermost.length <= named.length, 'elementsNamed: the outermost are among the named');
+  return outermost.slice(0, MATCHES_MAX);
 }
 
 // The selected instance's read-only prop text, in the selected copy of it.

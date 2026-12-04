@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'הוספת ייבוא קובץ',
   'frontmatter.add.variable': 'הוספת משתנה',
   'frontmatter.delete.confirm': 'מחיקה',
+  'frontmatter.collection.cms': 'פתיחת {collection} ב־CMS',
+  'frontmatter.collection.source': 'עריכת קוד המקור של {collection}',
   'frontmatter.delete.line': 'שורה {line}',
   'frontmatter.delete.more': { one: 'ועוד אחד', two: 'ועוד שניים', other: 'ועוד {count}' },
   'frontmatter.delete.title': 'למחוק את {name}?',
@@ -41,7 +43,6 @@ export const messages = {
   'frontmatter.kind.text': 'טקסט',
   'frontmatter.notSource': 'אפשר לייבא רק קבצים שנמצאים בתוך src/. בחרו קובץ מתוך src/.',
   'frontmatter.omitted': { one: 'עוד אחד נמצא בקוד.', two: 'עוד שניים נמצאים בקוד.', other: 'עוד {count} נמצאים בקוד.' },
-  'frontmatter.open.docs': 'פתיחת התיעוד של Astro',
   'frontmatter.open.file': 'פתיחת הקובץ',
   'frontmatter.open.instance': 'בחירת המופע הראשון',
   'frontmatter.open.package': 'פתיחה בחבילות',
@@ -91,5 +92,4 @@ export const messages = {
   'frontmatter.unused': 'לא בשימוש בעמוד הזה',
   'frontmatter.usage.instances': { one: 'מופע אחד', two: 'שני מופעים', other: '{count} מופעים' },
   'frontmatter.usage.times': { one: 'בשימוש פעם אחת', two: 'בשימוש פעמיים', other: 'בשימוש {count} פעמים' },
-  'frontmatter.virtualTip': 'מסופק על ידי Astro עצמו: אין קובץ להחלפה. התיעוד מסביר מה הוא מציע.',
 } as const satisfies CatalogOf<MessageKey>;

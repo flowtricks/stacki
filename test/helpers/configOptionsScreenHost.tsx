@@ -91,7 +91,11 @@ function configHost(name: string, state: unknown, options: { readonly look: bool
       previews.push(request);
       return Promise.resolve({ ok: true, value: configPlan });
     },
-    change: () => Promise.resolve({ ok: false, error: { code: 'changed' } }),
+    // A save succeeds unless the test sets `window.configChangeFails` (a write refused after review).
+    change: () =>
+      Promise.resolve(
+        Reflect.get(window, 'configChangeFails') === true ? { ok: false, error: { code: 'changed' } } : { ok: true, value: { state: parsed, undo: undefined } },
+      ),
     revert: () => Promise.resolve({ ok: false, error: { code: 'undo-gone' } }),
     readSource: () => Promise.resolve({ ok: true, value: { file: 'astro.config.mjs', text: configSource, revision: parsed.revision, writable: true } }),
     saveSource: () => Promise.resolve({ ok: false, error: { code: 'changed' } }),

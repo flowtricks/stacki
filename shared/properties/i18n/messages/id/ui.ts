@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'Hapus gambar',
   'ui.htmlImage.replace': 'Ganti gambar',
   'ui.htmlImage.type': 'File itu bukan gambar.',
+  'ui.htmlImage.unplaced': 'Gambar tidak dapat ditempatkan di teks. Klik tempat gambar akan diletakkan, lalu coba lagi.',
   'ui.htmlLink.address': 'Alamat tautan',
   'ui.htmlLink.edit': 'Sunting tautan',
   'ui.htmlLink.open': 'Buka tautan',

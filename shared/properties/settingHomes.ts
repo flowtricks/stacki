@@ -47,6 +47,9 @@ export const SETTING_HOMES = {
   'astro:fonts': 'fonts',
   'astro:experimental.fonts': 'fonts',
   'astro:redirects': 'redirects',
+  // The environment variables astro.config declares, and the startup check, live with the .env values.
+  'astro:env.schema': 'secrets',
+  'astro:env.validateSecrets': 'secrets',
   // The sitemap add-on's own options (filter, customPages, changefreq, priority); Config's Add-ons row shows them read-only.
   'astro:integrations.@astrojs/sitemap': 'sitemap',
   // Project files.
@@ -95,7 +98,7 @@ export const PANEL_EXPOSURES: Readonly<Record<Exclude<SettingPanel, 'config'>, r
   packages: ['file:package.json#dependencies', 'file:package.json#devDependencies'],
   sitemap: ['astro:integrations.@astrojs/sitemap', 'file:src/sitemap.settings.json', 'file:public/sitemap.xml'],
   robots: ['file:public/robots.txt', 'file:src/pages/robots.txt.ts'],
-  secrets: ['file:.env', 'file:.gitignore'],
+  secrets: ['file:.env', 'file:.gitignore', 'astro:env.schema', 'astro:env.validateSecrets'],
   mcp: ['file:.mcp.json'],
   instructions: ['file:.stacki/instructions.json'],
   agents: ['file:.claude/agents'],

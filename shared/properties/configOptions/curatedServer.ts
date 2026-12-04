@@ -87,11 +87,11 @@ export const CURATED_SERVER: readonly CuratedOption[] = [
   },
   {
     path: 'env.schema',
-    group: 'env',
+    group: 'more',
     label: 'site.facts.env',
     help: 'configServer.envSchemaHelp',
     readOnly: 'secrets',
     synonyms: ['secrets', 'api key'],
   },
-  { path: 'env.validateSecrets', group: 'env', label: 'configServer.validateSecrets', help: 'configServer.validateSecretsHelp' },
+  { path: 'env.validateSecrets', group: 'more', label: 'configServer.validateSecrets', help: 'configServer.validateSecretsHelp' },
 ];

@@ -1392,6 +1392,33 @@ thumbnails ask the site's folder first, then the folders its workspace installs 
 (`electron/lib/installFolders.ts`), never above the repository or workspace and never the home folder or above.
 Yarn Plug'n'Play has no command to run there; the preview says so.
 
+## Dependencies on open (`shared/ipc/dependencyInstall.ts`)
+
+Desktop only; Studio never installs. `deps:ensure` names the open project (`assertInProject`) and answers at once with
+its state: `ready`, `installing` (manager, and `missing` or `outdated`), `installed`, or `failed` (manager, `offline` |
+`manager-missing` | `failed`, and at most 400 characters of detail). Main checks each direct dependency's folder in a
+node_modules the project installs to, and with an npm lockfile its locked version
+(`electron/project/dependencies/dependencyCheck.ts`); when one is missing or older it installs with the project's
+manager and `installArguments`, one install per project, which the preview's start joins. `deps:retry` starts it again;
+`deps:output` answers at most 64,000 characters of its output and whether it runs. `deps:state` (main to renderer) carries
+`{ projectPath, state }` as it moves on. When packages change (an install of Stacki's, or one the restart watcher sees),
+and on every `watch:start`, the content config reader is stopped and `cms:changed` sent, so no reader keeps what it read
+before. The content config is bundled in a child process (`electron/content/workers/bundleConfig.mjs`), never in main:
+Node keeps a package.json it once missed for the life of the process.
+
+## Start from GitHub (`shared/ipc/githubStart.ts`)
+
+Desktop only. `github:startStatus` answers whether the GitHub CLI is signed in; `github:startRepositories` at most 100
+of the person's repositories (`fullName`, `isTemplate`, `isPrivate`). `github:startInspect` takes a parsed source (owner,
+name, optional branch; `parseGitHubSource` accepts owner/name, `#branch`, github.com addresses with `/tree/<branch>`
+and SSH) and answers a `Result`: the branch, the manager its packageManager field or lockfile names, and its formatter
+(`formatter` with a Stacki id, `other` dprint or deno, or `none`), read from the API's root listing and package.json
+only, never a download; or a problem (`not-found`, `private-needs-connection`, `offline`, `rate-limited`,
+`branch-missing`, `target-exists`, `failed`, with detail). `github:startCreate` takes the source, location, folder name,
+manager, formatter (`keep` leaves the repository's own) and `keepHistory`, clones the branch (`--depth 1` without
+history, then `.git` removed) into a new folder with the connection's token in git's environment only, and runs the
+new-site steps (formatter swap, defaults, install, first commit); a failed install still answers the project path.
+
 ## Folders from outside the app (`shared/ipc/folderOpen.ts`)
 
 A folder dropped on the window, dropped on the app's icon (macOS `open-file`, which a Dock drop sends only in a

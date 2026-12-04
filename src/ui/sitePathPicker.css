@@ -1,0 +1,25 @@
+/* A site path picker (SitePathPicker.tsx): the pages-and-folders menu, and beside it, in Custom, the caller's field. */
+.site-path-picker {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.dd-trigger.site-path-menu {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* In Custom, the menu shrinks to its own word ("Custom…") and the field takes the rest of the row. */
+.site-path-custom .dd-trigger.site-path-menu {
+  flex: 0 0 auto;
+  width: auto;
+}
+/* The label's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging trigger no width). */
+.site-path-custom .dd-trigger.site-path-menu .dd-label {
+  flex: 0 1 auto;
+}
+.site-path-picker > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}

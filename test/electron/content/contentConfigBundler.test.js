@@ -3,22 +3,29 @@
 // reader once required esbuild, so every Astro 7 project failed with "needs the project
 // dependencies installed" and the panel showed only an error. These checks hold the reader to
 // either bundler, and the first-open path (no config yet, then a first collection) to working.
-// Method: bundlerOf is checked against throwaway projects whose node_modules hold fake bundler
-// packages, for the order it tries them in and the negative space (none, a module with no build).
+// Method: findBundler (workers/bundleConfig.mjs, run in a child process per bundle) is checked against
+// throwaway projects whose node_modules hold fake bundler packages, for the order it tries them in and
+// the negative space (none, a module with no build).
 // The reader itself is then run for real against throwaway projects whose node_modules link the
 // real `astro` and `rolldown` from studio/node_modules, and no esbuild: a project with no config,
 // a valid config, one edited after a read, a malformed one, one that throws, and one with no
-// dependencies at all. Studio's dependencies are installed by every CI job; without them the
+// dependencies at all. The reload bug is held too: main never loads a project's bundler itself (Node
+// remembers a package.json it looked for and missed, for the life of the process), and a read made
+// mid-install is followed by a working read once the install completes, with no restart. Studio's dependencies are installed by every CI job; without them the
 // real-bundle checks skip and say why.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { bundlerOf, liveRunnerCount, readContentConfig, stopAllServices, stopAllServicesSettled } = require('#dist/electron/content/contentConfig.js');
+const { liveRunnerCount, readContentConfig, stopAllServices, stopAllServicesSettled } = require('#dist/electron/content/contentConfig.js');
 const { parseContentConfig } = require('#dist/electron/app/mainValidation.js');
 const { astroRemoteService } = require('#dist/electron/content/astroRemoteService.js');
 const { repoPath } = require('../../helpers/sources.js');
+const { pathToFileURL } = require('node:url');
+
+const WORKER = pathToFileURL(repoPath('electron/content/workers/bundleConfig.mjs')).href;
+const bundlerOf = async (directory) => (await import(WORKER)).findBundler(directory);
 
 const STUDIO_MODULES = repoPath('studio/node_modules');
 const REAL_BUNDLER = ['astro', 'rolldown'].every((name) => fs.existsSync(path.join(STUDIO_MODULES, name, 'package.json')));
@@ -81,32 +88,63 @@ function astro7Project(files) {
   return directory;
 }
 
-test('a project with no bundler installed has none', () => {
-  assert.equal(bundlerOf(project({})), undefined);
+test('a project with no bundler installed has none', async () => {
+  assert.equal(await bundlerOf(project({})), undefined);
 });
 
-test('a bundler package with no build function is not a bundler', () => {
+test('a bundler package with no build function is not a bundler', async () => {
   const directory = project(withPackages(fakePackage('rolldown', 'module.exports = { version: "1" };')));
-  assert.equal(bundlerOf(directory), undefined);
+  assert.equal(await bundlerOf(directory), undefined);
 });
 
-test('a project with only rolldown, as every Astro 7 project is, is bundled with rolldown', () => {
+test('a project with only rolldown, as every Astro 7 project is, is bundled with rolldown', async () => {
   const directory = project(withPackages(fakePackage('rolldown', 'exports.build = async () => ({ output: [] });')));
-  assert.equal(bundlerOf(directory)?.kind, 'rolldown');
+  assert.equal((await bundlerOf(directory))?.kind, 'rolldown');
 });
 
-test('a project with esbuild keeps esbuild, as every project before Astro 7 was read', () => {
+test('a project with esbuild keeps esbuild, as every project before Astro 7 was read', async () => {
   const directory = project(
     withPackages(
       fakePackage('rolldown', 'exports.build = async () => ({ output: [] });'),
       fakePackage('esbuild', 'exports.build = async () => ({ metafile: { inputs: {} } });'),
     ),
   );
-  assert.equal(bundlerOf(directory)?.kind, 'esbuild');
+  assert.equal((await bundlerOf(directory))?.kind, 'esbuild');
 });
 
-test('a bundler is resolved from a project by its full path', () => {
-  assert.throws(() => bundlerOf('relative/project'), /Assertion failed: A bundler is resolved from a project by its full path/);
+test('main never loads the project bundler itself: the bundle runs in a child process', async () => {
+  const directory = project({
+    'src/content.config.ts': CONFIG,
+    ...withPackages(fakePackage('rolldown', 'exports.build = async () => ({ output: [] });')),
+  });
+  await readContentConfig(directory, { force: true });
+  const loaded = Object.keys(require.cache).filter((file) => file.startsWith(path.join(directory, 'node_modules')));
+  assert.deepEqual(loaded, [], 'no module of the project is in main’s require cache');
+});
+
+test('a read made mid-install, then the install finishing, reads the config with no restart', realOnly, async () => {
+  const directory = project({ 'src/content.config.ts': CONFIG, 'src/content/posts/hello.md': '---\ntitle: Hello\n---\n' });
+  const modules = path.join(directory, 'node_modules');
+  fs.mkdirSync(modules, { recursive: true });
+  fs.symlinkSync(path.join(STUDIO_MODULES, 'astro'), path.join(modules, 'astro'), 'dir');
+  // Half an install: rolldown's folder is there, its package.json is not yet.
+  fs.mkdirSync(path.join(modules, 'rolldown'));
+  const during = await readContentConfig(directory, { force: true });
+  assert.equal(during.error, 'Reading the content config needs the project dependencies installed.');
+  fs.rmdirSync(path.join(modules, 'rolldown'));
+  fs.symlinkSync(path.join(STUDIO_MODULES, 'rolldown'), path.join(modules, 'rolldown'), 'dir');
+  const after = await readContentConfig(directory);
+  assert.equal(after.error, undefined, JSON.stringify(after));
+  assert.deepEqual(
+    after.collections.map((collection) => collection.name),
+    ['posts'],
+  );
+});
+
+test('a project with no node_modules is not given one by a read', async () => {
+  const directory = project({ 'src/content.config.ts': CONFIG });
+  await readContentConfig(directory, { force: true });
+  assert.equal(fs.existsSync(path.join(directory, 'node_modules')), false);
 });
 
 test('a project with no content config reads as missing, not as a failure', realOnly, async () => {

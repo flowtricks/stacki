@@ -12,6 +12,7 @@ import { assert } from '../../../../../shared/core/assert';
 import { err } from '../../../../../shared/core/result';
 import type { RemoteDocument, RemoteDocumentList, RemoteDocumentSummary, RemoteResult } from '../../../../../shared/properties/cmsRemote';
 import type { RemoteSchemaField, RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
+import { nameFieldOf } from '../../../../../shared/properties/entryTitle';
 import { isAstroContent } from '../../../../../shared/properties/astroContent';
 import { remoteTemplate, writeRemoteDocument } from '../../../../ipc/remoteSource';
 import { useTranslate, useTranslateDescribed } from '../../../../lib/i18n/useTranslate';
@@ -130,6 +131,8 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `rows.requestAll` is stable for a connection
   }, [valuesWanted, ids]);
   const tableRows = useMemo(() => remoteRows(list), [list]);
+  // A collection with its own name field (`name`, `title`, ...) shows it as the title column, not beside a Name column.
+  const titleColumn = useMemo(() => remoteTitleColumn(fields), [fields]);
   const access = tableAccessOf(list.source, { projectPath, collection: selection.collection }, translate);
   const editable = access.kind === 'edit';
   const schemaOf = (key: string) => fields.find((field) => field.name === key);
@@ -183,9 +186,13 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
     viewKey: `remote:${connectionId}:${selection.collection}`,
     rows: tableRows,
     columns,
-    titleColumn: undefined,
+    titleColumn,
     cell: (row, column) => {
       const document = stored(row);
+      if (document === undefined && column.key === titleColumn) {
+        // The list already names every entry, so the title column reads at once, before the entry itself is read.
+        return { edit: 'locked', text: tableRows[row]?.title, pasteable: false, loading: false };
+      }
       const field = fieldAt(row, column.key);
       if (document === undefined || field === undefined) {
         return { edit: 'locked', text: undefined, pasteable: false, loading: document === undefined };
@@ -329,6 +336,25 @@ function remoteRows(list: RemoteDocumentList): readonly TableRow[] {
   const rows = list.documents.map((document, index) => ({ key: document.id, index, title: document.title }));
   assert(new Set(rows.map((row) => row.key)).size === rows.length, 'remoteRows: every item is listed once');
   return rows;
+}
+
+/** The plain text field the entries are named by (entryTitle.ts), shown as the title column; undefined without one. */
+export function remoteTitleColumn(fields: readonly RemoteSchemaField[]): string | undefined {
+  const text = fields.filter((field) => isPlainText(field.type)).map((field) => field.name);
+  const named = nameFieldOf(text);
+  assert(named === undefined || fields.some((field) => field.name === named), 'remoteTitleColumn: the title column is a field');
+  return named;
+}
+
+// One line of words a person writes: not a choice (its value is an id), not a picture's path, not formatted text.
+function isPlainText(type: RemoteSchemaField['type']): boolean {
+  if (type.kind !== 'string') {
+    return false;
+  }
+  if (type.asset !== undefined || type.format !== undefined) {
+    return false;
+  }
+  return type.options.length === 0;
 }
 
 function columnOf(field: RemoteSchemaField, title: string, options: TableColumn['options']): TableColumn {

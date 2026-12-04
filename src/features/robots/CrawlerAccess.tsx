@@ -69,6 +69,9 @@ const PRESET_WORDS: Readonly<Record<RobotsPreset, { readonly label: MessageKey; 
 
 const EVERYONE_KEY = 'everyone';
 
+/** What the presets do, said inside the section heading's tip (ROBOTS_HELP.presets says why it has no "?" of its own). */
+const PRESETS_HELP: MessageKey = 'seo.robots.presetsHelp';
+
 export interface CrawlerAccessProps {
   readonly outline: RobotsOutline;
   /** Values are shown as words, not menus: a file code makes, or a person who may not change it. */
@@ -442,12 +445,14 @@ function isKind(value: string | undefined): value is CrawlerKind {
   return value === 'search' || value === 'ai-training' || value === 'ai-search';
 }
 
-/** The presets: one menu in the section's head that sets many crawlers at once; the editor confirms what needs it. */
+/**
+ * The presets: one menu in the section's head that sets many crawlers at once; the editor confirms what needs it.
+ * It carries no "?" of its own: the heading's one tip explains it, so the head never shows two "?" side by side.
+ */
 function Presets({ outline, onChoose }: { readonly outline: RobotsOutline; readonly onChoose: CrawlerAccessProps['onChoose'] }) {
   const translate = useTranslate();
   return (
     <span className="robots-presets" data-robots-setting="presets">
-      <HelpTip text={translate(ROBOTS_HELP.presets.key)} />
       <Dropdown<RobotsPreset | 'none'>
         ariaLabel={translate('seo.robots.presets')}
         className="robots-presets-menu"
@@ -543,7 +548,8 @@ export function CrawlerAccess({ outline, readOnly, onChoose }: CrawlerAccessProp
   return (
     <SeoSection
       title={translate('seo.robots.who')}
-      help={translate(ROBOTS_HELP.who.key)}
+      // One "?" for the whole head: what a crawler is, then (where the presets show) what they do.
+      help={readOnly ? translate(ROBOTS_HELP.who.key) : `${translate(ROBOTS_HELP.who.key)} ${translate(PRESETS_HELP)}`}
       action={readOnly ? undefined : <Presets outline={outline} onChoose={onChoose} />}
     >
       <div ref={tree} className="robots-visitors" role="tree" aria-label={translate('seo.robots.who')} onKeyDown={onKeyDown}>

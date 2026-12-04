@@ -1,4 +1,4 @@
-/* Settings as calm, plain lists (SettingsRow). Rows are plain text, set apart by spacing and a hover fill. Never a
+/* Settings as calm, plain lists (SettingsRow). Rows are plain text, set apart by spacing; a row never changes its background (only a field shows focus). Never a
    card, a border or a divider. One layout at every width, the Props panel's: the label (and its "?") over a
    full-width control; a switch sits beside its label on one line. All sides are logical (inline-start/end), so the
    lists mirror in right-to-left languages. */
@@ -22,10 +22,6 @@
   min-width: 0;
   padding: 6px 8px;
   border-radius: 6px;
-}
-.settings-row:hover,
-.settings-row:focus-within {
-  background: var(--bg-hover);
 }
 /* The head wraps: in a narrow panel the cues and actions move to their own line rather than squeeze the label. */
 .settings-row-head {
@@ -82,6 +78,14 @@
 .settings-row[data-control='switch'] .settings-row-control {
   grid-row: 1;
   grid-column: 2;
+}
+.settings-row[data-control='switch'] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.settings-row[data-control='switch'] > .settings-row-actions {
+  grid-row: 1;
+  grid-column: 3;
+  margin-inline-start: 0;
 }
 /* The "?" right after the label (src/ui/PropTip.tsx): the label and its tip stay together on one line. */
 .settings-row input::placeholder {

@@ -105,7 +105,10 @@ export async function componentTextProps(file: string, versions: readonly string
         continue;
       }
       for (const site of await sites(component)) {
-        found.set(`${node.name}\n${site.prop}`, site.kind);
+        // A value worked out from the prop is not the prop's own words.
+        if (site.derived === undefined) {
+          found.set(`${node.name}\n${site.prop}`, site.kind);
+        }
       }
     }
   }

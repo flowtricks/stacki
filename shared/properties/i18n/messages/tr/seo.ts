@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'İzin ver',
   'seo.robots.rule.block': 'Engelle',
   'seo.robots.rule.folder': 'Klasör',
+  'seo.robots.rule.folderAll': 'Klasör ve içindeki her şey',
+  'seo.robots.rule.custom': 'Özel…',
+  'seo.robots.rule.blockHelp': 'Tarayıcıları bu sayfadan veya klasörden uzak tut',
+  'seo.robots.rule.allowHelp': 'Engellenen bir klasördeki bu sayfaya tarayıcıların girmesine izin ver',
   'seo.robots.rule.kind': 'Engelle veya izin ver',
   'seo.robots.rule.path': 'Yol',
   'seo.robots.rule.search': 'Sayfa ara',
   'seo.robots.rules': 'Sayfalar ve klasörler',
   'seo.robots.rules.empty': 'Henüz tek sayfalar için kural yok.',
-  'seo.robots.rulesHelp': 'Yolları engelleyin veya izin verin. En özel kural geçerli olur.',
+  'seo.robots.rulesHelp': 'Tarayıcıların okuyamayacağı sayfaları veya engellenen bir klasörde okuyabileceği sayfaları seçin.',
   'seo.robots.search': 'Arama motorları',
   'seo.robots.searchHelp': 'Bunları engellemek sitenizi arama sonuçlarından düşürebilir.',
   'seo.robots.sitemap': 'Site haritası bağlantısı',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'İsteğe bağlı, ama arama motorlarının tüm sayfalarınızı bulmasına yardım eder.',
   'seo.robots.add.button': { one: 'Kural ekle', other: '{count} kural ekle' },
-  'seo.robots.add.kindHelp': 'Önce İzin ver veya Engelle seçin; siz ekleyene kadar hiçbir şey yazılmaz.',
   'seo.robots.add.redundantAllow':
     '{names} için her şeye zaten izin verilmiş; bu yüzden İzin ver kuralı yalnızca daha uzun bir Engelle kuralının kapattığı bölümde işe yarar.',
   'seo.robots.add.redundantBlock':
@@ -223,8 +226,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'robots.txt içindeki adı {agent}.',
   'seo.robots.otherHelp': 'Bu dosyanın adını andığı ve yukarıdaki listelerde olmayan tarayıcılar.',
   'seo.robots.blockOtherHelp': 'Bir tarayıcıdan her sayfadan uzak durmasını istemek için robots.txt içinde kullandığı adı yazın.',
-  'seo.robots.ruleKindHelp':
-    'Engelle (Disallow) tarayıcılardan eşleşen sayfaları okumamasını ister; İzin ver ise engellenmiş bir bölümün içindeki bir kısmı açar. Arama sonuçlarında zaten olan sayfalar bir anda değil, zamanla düşer.',
   'seo.robots.rule.hidesSite': 'Bu, arama motorları için her sayfayı engeller, bu yüzden sitenizin tamamı arama sonuçlarından düşebilir.',
   'seo.robots.rule.addFor': '{names} için kural ekle',
   'seo.robots.preview': 'robots.txt önizlemesi',

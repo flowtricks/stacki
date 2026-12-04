@@ -151,7 +151,7 @@ async function openDataHome(app: AppView, projectPath: string, home: OpenableDat
 }
 
 // The CMS panel with nothing else open in its main view, as choosing a row in it leaves it.
-function showCms(app: AppView): void {
+export function showCms(app: AppView): void {
   app.setCmsRel(undefined);
   app.setContentName(undefined);
   app.setCmsRemote(undefined);

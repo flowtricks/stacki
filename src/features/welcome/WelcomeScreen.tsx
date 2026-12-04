@@ -10,6 +10,7 @@ import WelcomeShaderBackground from './WelcomeShaderBackground';
 import { railScrollbarFor, watchRailEdges } from './recentRail';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { NewProjectWizard, StarterWizard } from './WelcomeWizards';
+import GitHubStartDialog from './GitHubStartDialog';
 import AstroCopyDialog, { announceAstroCopy, type AstroCopySource } from './AstroCopyDialog';
 import { FolderDropHost, notWebsiteMessageKey, useFolderChoiceRoute } from './FolderDropHost';
 
@@ -25,10 +26,11 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
   const [newProjectParent, setNewProjectParent] = useState<string | undefined>(undefined);
   const [starterDirectory, setStarterDirectory] = useState<string | undefined>(undefined);
   const [copySource, setCopySource] = useState<AstroCopySource | undefined>(undefined);
+  const [githubParent, setGitHubParent] = useState<string | undefined>(undefined);
   const recent = useRecentProjects(showToast);
   // A folder dropped on the window or on the app's icon: what "Open from folder" does with the same folder.
   const routeFolder = useFolderChoiceRoute({ open: onOpen, offerCopy: setCopySource, showToast });
-  const actions = useWelcomeActions(onOpen, routeFolder, setError, setNewProjectParent, setStarterDirectory, setCopySource);
+  const actions = useWelcomeActions(onOpen, routeFolder, setError, setNewProjectParent, setStarterDirectory, setCopySource, setGitHubParent);
 
   return (
     <div className="welcome">
@@ -39,6 +41,7 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
         openExisting={() => void actions.openExisting()}
         startFromLumos={() => void actions.startFromLumos()}
         createNew={() => void actions.createNew()}
+        startFromGitHub={() => void actions.startFromGitHub()}
         cloneRepository={() => setCloning(true)}
       />
       <RecentRail projects={recent.projects} refreshing={recent.refreshing} open={onOpen} remove={(projectPath) => void recent.remove(projectPath)} />
@@ -78,6 +81,17 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
           }}
         />
       )}
+      {githubParent && (
+        <GitHubStartDialog
+          parentPath={githubParent}
+          onClose={() => setGitHubParent(undefined)}
+          onDone={(directory) => {
+            setGitHubParent(undefined);
+            showToast(translate('welcome.siteCreated'), 'success');
+            onOpen(directory);
+          }}
+        />
+      )}
       {newProjectParent && (
         <NewProjectWizard
           parentPath={newProjectParent}
@@ -100,6 +114,7 @@ function useWelcomeActions(
   setNewProjectParent: React.Dispatch<React.SetStateAction<string | undefined>>,
   setStarterDirectory: React.Dispatch<React.SetStateAction<string | undefined>>,
   setCopySource: React.Dispatch<React.SetStateAction<AstroCopySource | undefined>>,
+  setGitHubParent: React.Dispatch<React.SetStateAction<string | undefined>>,
 ) {
   const translate = useTranslate();
   // An Astro project opens; websites inside the folder are offered to choose from; a plain website folder is
@@ -152,7 +167,17 @@ function useWelcomeActions(
       setStarterDirectory(result.value.parentPath);
     }
   };
-  return { openExisting, createNew, startFromLumos };
+  // Like the other start flows, where the site goes comes first; the dialog can change it.
+  const startFromGitHub = async (): Promise<void> => {
+    setError(undefined);
+    const result = await chooseStarterParent();
+    if (!result.ok) {
+      setError(result.error);
+    } else if (!result.value.canceled) {
+      setGitHubParent(result.value.parentPath);
+    }
+  };
+  return { openExisting, createNew, startFromLumos, startFromGitHub };
 }
 
 function useRecentProjects(showToast: WelcomeScreenProps['showToast']) {
@@ -236,6 +261,7 @@ function WelcomeHero({
   openExisting,
   startFromLumos,
   createNew,
+  startFromGitHub,
   cloneRepository,
 }: {
   readonly hasRecents: boolean;
@@ -243,6 +269,7 @@ function WelcomeHero({
   readonly openExisting: () => void;
   readonly startFromLumos: () => void;
   readonly createNew: () => void;
+  readonly startFromGitHub: () => void;
   readonly cloneRepository: () => void;
 }) {
   const translate = useTranslate();
@@ -255,21 +282,20 @@ function WelcomeHero({
             className={hasRecents ? 'primary' : ''}
             label={translate('welcome.hero.openFolder')}
             icon={<FolderIcon size={12} />}
-            menuLabel={translate('welcome.hero.openGitHub')}
-            menuIcon={<GitHubIcon size={15} />}
             menuTitle={translate('welcome.hero.moreOpen')}
+            items={[{ label: translate('welcome.hero.openGitHub'), icon: <GitHubIcon size={15} />, onSelect: cloneRepository }]}
             onClick={openExisting}
-            onMenuSelect={cloneRepository}
           />
           <WelcomeSplitButton
             className={hasRecents ? '' : 'primary'}
             label={translate('welcome.hero.startLumos')}
             icon={<LumosIcon size={15} />}
-            menuLabel={translate('welcome.hero.startAstro')}
-            menuIcon={<AstroIcon size={15} />}
             menuTitle={translate('welcome.hero.moreStart')}
+            items={[
+              { label: translate('welcome.hero.startAstro'), icon: <AstroIcon size={15} />, onSelect: createNew },
+              { label: translate('welcome.hero.startGitHub'), icon: <GitHubIcon size={15} />, onSelect: startFromGitHub },
+            ]}
             onClick={startFromLumos}
-            onMenuSelect={createNew}
           />
         </div>
       </div>

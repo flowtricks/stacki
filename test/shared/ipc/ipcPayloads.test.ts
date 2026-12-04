@@ -32,6 +32,8 @@ const noPayload = new Set([
   'apps:hostVersion',
   'recents:list',
   'git:repositories',
+  'github:startStatus',
+  'github:startRepositories',
   'project:openSiteDialog',
   'project:takeOpenedFolders',
   'deepLink:take',
@@ -158,6 +160,16 @@ const fields = {
 
 const aiChat = { projectPath: '/site', chat: `c${'a'.repeat(24)}` };
 const metadataSamples: Readonly<Record<string, unknown>> = {
+  // Start from GitHub (shared/ipc/githubStart.ts; its bad shapes are in test/electron/project/githubStart.test.js).
+  'github:startInspect': { source: { owner: 'agency', name: 'template', branch: undefined } },
+  'github:startCreate': {
+    source: { owner: 'agency', name: 'template', branch: 'main' },
+    parentPath: '/sites',
+    name: 'client-site',
+    packageManager: 'pnpm',
+    formatter: 'keep',
+    keepHistory: false,
+  },
   // The AI chat panel's channels (shared/ipc/aiChat.ts; their bad shapes are in aiChatContract.test.ts).
   'ai:agents': { projectPath: '/site' },
   'ai:installAgent': { projectPath: '/site', agent: 'claude' },

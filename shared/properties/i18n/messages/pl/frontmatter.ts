@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Dodaj import pliku',
   'frontmatter.add.variable': 'Dodaj zmienną',
   'frontmatter.delete.confirm': 'Usuń',
+  'frontmatter.collection.cms': 'Otwórz {collection} w CMS',
+  'frontmatter.collection.source': 'Edytuj kod źródłowy {collection}',
   'frontmatter.delete.line': 'Wiersz {line}',
   'frontmatter.delete.more': { one: 'i 1 więcej', few: 'i {count} więcej', many: 'i {count} więcej', other: 'i {count} więcej' },
   'frontmatter.delete.title': 'Usunąć {name}?',
@@ -57,7 +59,6 @@ export const messages = {
     many: '{count} kolejnych jest w kodzie.',
     other: '{count} kolejnych jest w kodzie.',
   },
-  'frontmatter.open.docs': 'Otwórz dokumentację Astro',
   'frontmatter.open.file': 'Otwórz plik',
   'frontmatter.open.instance': 'Zaznacz pierwszą instancję',
   'frontmatter.open.package': 'Otwórz w Pakietach',
@@ -108,5 +109,4 @@ export const messages = {
   'frontmatter.unused': 'Nieużywane na tej stronie',
   'frontmatter.usage.instances': { one: '1 instancja', few: '{count} instancje', many: '{count} instancji', other: '{count} instancji' },
   'frontmatter.usage.times': { one: 'Użyte raz', few: 'Użyte {count} razy', many: 'Użyte {count} razy', other: 'Użyte {count} razy' },
-  'frontmatter.virtualTip': 'Dostarczane przez samo Astro: nie ma pliku do zmiany. Dokumentacja mówi, co oferuje.',
 } as const satisfies CatalogOf<MessageKey>;

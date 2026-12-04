@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Erlauben',
   'seo.robots.rule.block': 'Blockieren',
   'seo.robots.rule.folder': 'Ordner',
+  'seo.robots.rule.folderAll': 'Ordner und alles darin',
+  'seo.robots.rule.custom': 'Benutzerdefiniert…',
+  'seo.robots.rule.blockHelp': 'Crawler von dieser Seite oder diesem Ordner fernhalten',
+  'seo.robots.rule.allowHelp': 'Crawlern diese Seite in einem blockierten Ordner erlauben',
   'seo.robots.rule.kind': 'Blockieren oder erlauben',
   'seo.robots.rule.path': 'Pfad',
   'seo.robots.rule.search': 'Seiten suchen',
   'seo.robots.rules': 'Seiten und Ordner',
   'seo.robots.rules.empty': 'Noch keine Regeln für einzelne Seiten.',
-  'seo.robots.rulesHelp': 'Pfade blockieren oder erlauben. Die genaueste Regel gewinnt.',
+  'seo.robots.rulesHelp': 'Wähle Seiten, die Crawler nicht lesen dürfen, oder Seiten, die sie in einem blockierten Ordner lesen dürfen.',
   'seo.robots.search': 'Suchmaschinen',
   'seo.robots.searchHelp': 'Wenn du diese blockierst, kann deine Website aus den Suchergebnissen verschwinden.',
   'seo.robots.sitemap': 'Sitemap-Link',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Optional, hilft Suchmaschinen aber, alle deine Seiten zu finden.',
   'seo.robots.add.button': { one: 'Regel hinzufügen', other: '{count} Regeln hinzufügen' },
-  'seo.robots.add.kindHelp': 'Wähle zuerst Erlauben oder Blockieren; erst beim Hinzufügen wird etwas geschrieben.',
   'seo.robots.add.redundantAllow':
     'Für {names} ist bereits alles erlaubt, daher zählt eine Erlauben-Regel nur innerhalb eines Teils, den eine längere Blockieren-Regel sperrt.',
   'seo.robots.add.redundantBlock':
@@ -224,8 +227,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Sein Name in der robots.txt ist {agent}.',
   'seo.robots.otherHelp': 'Crawler, die diese Datei nennt und die nicht in den Listen oben stehen.',
   'seo.robots.blockOtherHelp': 'Gib den Namen ein, den ein Crawler in der robots.txt verwendet, um ihn zu bitten, allen Seiten fernzubleiben.',
-  'seo.robots.ruleKindHelp':
-    'Blockieren (Disallow) bittet Crawler, passende Seiten nicht zu lesen; Erlauben öffnet einen Teil innerhalb eines blockierten Bereichs. Seiten, die schon in den Suchergebnissen stehen, verschwinden mit der Zeit, nicht sofort.',
   'seo.robots.rule.hidesSite': 'Das blockiert jede Seite für Suchmaschinen, deine ganze Website kann deshalb aus den Suchergebnissen verschwinden.',
   'seo.robots.rule.addFor': 'Regeln für {names} hinzufügen',
   'seo.robots.preview': 'robots.txt Vorschau',

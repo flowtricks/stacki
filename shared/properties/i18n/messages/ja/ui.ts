@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': '画像を削除',
   'ui.htmlImage.replace': '画像を置き換える',
   'ui.htmlImage.type': 'このファイルは画像ではありません。',
+  'ui.htmlImage.unplaced': '画像をテキストに配置できませんでした。配置したい場所をクリックして、もう一度お試しください。',
   'ui.htmlLink.address': 'リンク先',
   'ui.htmlLink.edit': 'リンクを編集',
   'ui.htmlLink.open': 'リンクを開く',

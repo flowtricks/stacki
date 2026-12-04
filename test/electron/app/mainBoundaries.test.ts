@@ -175,7 +175,8 @@ test('the complete channel inventory matches real main and terminal registration
   // revert, readSource and saveSource); its Hosting and Add-ons rows' six stay, drawn by Config. Formatting a file with
   // the project's own Prettier adds one (code:format; shared/ipc/codeIntel.ts), and the project's formatter two
   // (format:info and :addAstroSupport; electron/handlers/formattingHandlers.ts), 415 in all.
-  assert.equal(harness.handlers.size, 415); // Design mode (experimental): docs/design-mode/REMOVE.md
+  // The Fonts screen's fonts that installed packages bring add one (fonts:packageFonts), 416 in all.
+  assert.equal(harness.handlers.size, 416); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
   // One-way `send` listeners bypass the invoke registrar, so each must name

@@ -11,7 +11,7 @@
 // (shared/properties/settingHomes.ts): it took in the old Site screen, whose basics lead "Site and URLs" and whose
 // Hosting and add-ons rows sit in "Build and output"; options another panel owns (fonts, redirects) are not rows
 // here, but "Find a setting" finds them and opens that panel.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ConfigGroupId } from '../../../shared/properties/configOptions/configGroups';
 import { configSection } from '../../../shared/properties/configOptions/configSections';
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
@@ -100,6 +100,15 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
     return group === undefined ? undefined : { group, focus: undefined };
   });
   const [draft, setDraft] = useState<ConfigDraft>(EMPTY_DRAFT);
+  // The code a dialog asked to open once its edits are saved (leaveForCode); dropped when the review ends otherwise.
+  const [codeAfterSave, setCodeAfterSave] = useState<(() => void) | undefined>(undefined);
+  const reviewKind = screen.review.kind;
+  useEffect(() => {
+    // A plan refused (its reason is a toast) or a review that ended without saving: nothing opens later.
+    if (reviewKind === 'none' && codeAfterSave !== undefined) {
+      setCodeAfterSave(undefined);
+    }
+  }, [reviewKind, codeAfterSave]);
   const openSetting = useOpenSetting();
   if (screen.load.kind === 'loading') {
     return <SeoSkeleton />;
@@ -154,6 +163,23 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
     } else {
       reportErrorToast(translate('configSection.tooMany'));
     }
+  };
+  // Opening code from the dialog never drops its edits: with none, the dialog closes and the code opens; with some,
+  // they go through Done's own review and one undo step, and the code opens once they are saved. A refused or
+  // cancelled review keeps the dialog open (the reason is a toast) and opens nothing.
+  const leaveForCode = (openCode: () => void): void => {
+    if (draft.size === 0) {
+      closeSection();
+      // After the dialog hands focus back, so the code window keeps it.
+      window.setTimeout(openCode, 0);
+      return;
+    }
+    if (!draftFits(draft)) {
+      reportErrorToast(translate('configSection.tooMany'));
+      return;
+    }
+    setCodeAfterSave(() => openCode);
+    screen.propose(draftChanges(draft));
   };
   return (
     // A new revision traces the rows set in code again (src/ui/settingTrace).
@@ -234,17 +260,26 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
             own={own}
             onDone={done}
             onClose={closeSection}
+            leaveForCode={leaveForCode}
           />
         )}
         <ConfigReviewDialog
           review={screen.review}
-          onCancel={screen.cancel}
+          onCancel={() => {
+            setCodeAfterSave(undefined);
+            screen.cancel();
+          }}
           onSave={async () => {
             const written = await screen.save();
             if (written) {
-              // Saved: the dialog's draft is now the config, so the dialog is done.
+              // Saved: the dialog's draft is now the config, so the dialog is done, and code asked for opens now.
               closeSection();
               notify(translate('config.saved'));
+              const openCode = codeAfterSave;
+              setCodeAfterSave(undefined);
+              if (openCode !== undefined) {
+                window.setTimeout(openCode, 0);
+              }
             }
             return written;
           }}

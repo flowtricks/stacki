@@ -46,6 +46,7 @@ import {
 import { hasContentConfig } from '../content/contentConfig';
 import { DATA_ENDPOINT, PATHS_ENDPOINT, VALUE_ENDPOINT, renderMarkerConfig } from '../preview/markerConfig';
 import { PROGRESS_CLEARED, installDependencies } from './projectHandlers';
+import { dependencyInstalls } from '../project/dependencies/dependencyInstalls';
 import type { MainHost } from './mainHost';
 import { readProjectFolders } from '../lib/projectFolders';
 import { configOf } from '../../shared/properties/projectFolders';
@@ -808,13 +809,24 @@ export class DevServers {
       );
     }
 
+    // The install on open (project/dependencies): the preview's start is where main first sees the project, so the
+    // check runs here too, and a server started while node_modules is brought up to date would load half of it, so
+    // the preview waits for the install to end.
+    const installs = dependencyInstalls();
+    installs?.ensure(projectPath);
+    await installs?.settled(projectPath);
+    assertActive();
     const found = resolveAstroBin(projectPath);
     if (found !== undefined) {
       return found;
     }
-    // Dependencies missing or incomplete — install with the right PM first. In a workspace this installs the whole
-    // workspace, and astro may land at its root.
-    await installDependencies(this.host, projectPath);
+    // Dependencies missing or incomplete — install with the right PM first, joining the install on open when it runs.
+    // In a workspace this installs the whole workspace, and astro may land at its root.
+    if (installs === undefined) {
+      await installDependencies(this.host, projectPath);
+    } else {
+      await installs.install(projectPath);
+    }
     assertActive();
     this.host.send('progress', PROGRESS_CLEARED);
     // Asked again, not remembered: which file it is depends on what the install made.

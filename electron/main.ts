@@ -32,7 +32,8 @@ import { readSource } from './lib/mainLimits';
 import { isAtomicTemporary } from './documents/atomicWrite';
 import { createNodeDocumentActors } from './documents/documentActors';
 import { documentHost, installDocumentHost } from './documents/documentWrites';
-import { isPathDescendant, sameFilesystemPath } from './lib/platform';
+import { sameFilesystemPath } from './lib/platform';
+import { isInsideProject, projectRootsOf, type ContainmentSystem, type ProjectRoots } from './project/projectContainment';
 import type { BrowserWindow as Window, MessageBoxOptions, OpenDialogOptions } from 'electron';
 import { toRecord } from '../shared/core/record';
 import { parseOptionalString, parseRecents, parseSettings } from './app/mainValidation';
@@ -60,7 +61,7 @@ import {
 import * as path from 'path';
 import * as fs from 'fs';
 import { pathToFileURL } from 'url';
-import { stopAllServices } from './content/contentConfig';
+import { stopAllServices, stopService } from './content/contentConfig';
 import * as thumbs from './project/thumbs';
 import { HEIGHT_PX_MIN, WIDTH_PX_MIN, openingBounds } from './app/windowBounds';
 import { fitWindowState, type FittedWindowState } from './app/windowState';
@@ -125,6 +126,9 @@ import { allowLoopbackFraming } from './app/previewFraming';
 import { registerPageTemplateHandlers } from './handlers/pageTemplateHandlers';
 import { registerPreviewHandlers } from './handlers/previewHandlers';
 import { registerProjectHandlers } from './handlers/projectHandlers';
+import { dependencyAwareSend, registerDependencyHandlers } from './handlers/dependencyHandlers';
+import { registerGitHubStartHandlers } from './handlers/githubStartHandlers';
+import { dependencyInstalls } from './project/dependencies/dependencyInstalls';
 import { registerProjectScanHandlers } from './handlers/projectScanHandlers';
 import { registerStyleSourceHandlers } from './handlers/styleSourceHandlers';
 import { registerAppPageFilesHandlers } from './handlers/appPageFilesHandlers';
@@ -277,17 +281,36 @@ function relaunchApp() {
 const ASSET_SCHEME = 'stacki-asset';
 let openProjectRoot: string | undefined = undefined; // set when a project's watcher starts
 
+// The project's root as opened and as it really is on disk (project/projectContainment.ts): a project opened through
+// a symbolic link (macOS's /var is /private/var) is inside both spellings, so a handler that resolved links first
+// still finds its files inside. Set with openProjectRoot, cleared with it.
+let openProjectRoots: ProjectRoots | undefined = undefined;
+const CONTAINMENT: ContainmentSystem = { realpath: (target) => fs.realpathSync(target) };
+
 // The project the app has open: the asset protocol, the style panel and the
-// terminal touch files only inside it.
+// terminal touch files only inside it. The root keeps the spelling it was opened
+// by (what the person sees, and what a reload reopens); its real path is resolved
+// once, here.
 function noteProjectRoot(projectPath: string): void {
-  openProjectRoot = path.resolve(projectPath);
+  openProjectRoots = projectRootsOf(projectPath, CONTAINMENT);
+  openProjectRoot = openProjectRoots.opened;
+}
+
+function forgetProjectRoot(): void {
+  openProjectRoot = undefined;
+  openProjectRoots = undefined;
+}
+
+// Inside the open project, by its opened or its real root.
+function inOpenProject(filePath: string): boolean {
+  return openProjectRoots !== undefined && isInsideProject(openProjectRoots, filePath, CONTAINMENT);
 }
 
 // Same containment rule the asset protocol uses: the style panel writes only
 // inside the project that is currently open.
 function assertInProject(filePath: string) {
   const abs = path.resolve(String(filePath || ''));
-  if (!openProjectRoot || !isPathDescendant(openProjectRoot, abs)) {
+  if (!inOpenProject(abs)) {
     throw new Error('Refusing to touch a file outside the open project.');
   }
   return abs;
@@ -334,7 +357,7 @@ function registerAssetProtocol() {
     abs = path.resolve(abs);
     // Preview iframes run the user's own site; keep the scheme from being a
     // general-purpose file reader by serving only the open project's files.
-    if (!openProjectRoot || !isPathDescendant(openProjectRoot, abs)) {
+    if (!inOpenProject(abs)) {
       return new Response(undefined, { status: 403 });
     }
     return serveFile(abs, request);
@@ -525,7 +548,7 @@ function createWindow() {
     bootStore?.flush();
   });
   mainWindow.on('closed', () => {
-    openProjectRoot = undefined;
+    forgetProjectRoot();
     folderQueue.hold();
     deepLinks.hold();
     stopWatchingProject();
@@ -930,7 +953,7 @@ ipcMain.handle('project:close', async (_event, next) => {
   stopWatchingProject();
   // Nothing is open, so nothing is in reach: the asset protocol and the
   // terminals both scope themselves to this.
-  openProjectRoot = undefined;
+  forgetProjectRoot();
   // The window starts over. Done here rather than in the renderer because it
   // is the same act as the teardown above — the renderer holds a page, an undo
   // stack and forty pieces of state that belong to the project just closed, and
@@ -1428,8 +1451,11 @@ ipcMain.handle('watch:start', async (_event, projectPath) => {
     // Without it the panel still lists on open and on focus; the editor keeps working.
     console.warn(`Instructions watcher unavailable: ${String(error)}`);
   }
-  // Without it the preview is not restarted after a config or package change; Restart preview still is.
-  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send });
+  // Without it the preview is not restarted after a config or package change; Restart preview still is. A package
+  // change also re-reads the content config (an install run in Stacki's terminal is picked up with no reload).
+  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send: dependencyAwareSend(send, projectPath) });
+  // An open (View › Reload Stacki included) reads the packages as they are now, never what a reader held before.
+  stopService(projectPath);
   noteUsageActivity();
   return { ok: true as const };
 });
@@ -1500,6 +1526,7 @@ registerStyleMoveHandlers(
 );
 registerContentHandlers(host, {
   restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl),
+  dependenciesInstalling: (projectPath) => dependencyInstalls()?.output(projectPath).running === true,
   sheetFetch: safeFetch,
   devUrlOf: (projectPath) => {
     const server = devServers.current();
@@ -1528,6 +1555,8 @@ registerPageTemplateHandlers(
 );
 registerPreviewHandlers(host);
 registerProjectHandlers(host);
+registerDependencyHandlers(host);
+registerGitHubStartHandlers(host);
 registerProjectMetadataHandlers(host);
 registerInstructionHandlers(host);
 registerAgentHandlers(host);

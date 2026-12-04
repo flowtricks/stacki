@@ -3673,6 +3673,42 @@ body > .embed-editor_provenance {
 .dp-item-nav .dp-step:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
+/* The words naming the item a pager shows ("Dogs"): its own row is not drawn, so it is said beside the number. */
+.dp-item-label {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 10.5px;
+}
+/* Only matching, at the end of the search row: small words and the app's switch. */
+.dp-only-matching {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+.dp-only-matching-label {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+/* Nothing the field takes: one muted line, its way back to everything at its end. */
+.dp-empty-fit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dp-empty-action {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  color: var(--text);
+  font-size: 10.5px;
+}
 .dp-item-count {
   font-size: 10px;
   color: var(--text-faint);
@@ -4748,15 +4784,18 @@ body > .embed-editor_provenance {
    panel gives a page's route, and the check stays at the end of the row. An
    icon takes its own column at the left, centred across both lines; a row
    without one leaves that column empty (zero wide), so labels still line up.
-   Every child is placed, so none can wrap onto a third line. The height is
-   STACKED_OPTION_HEIGHT in Dropdown.tsx. */
+   Every child is placed. The menu keeps a bounded width (Dropdown.tsx
+   `stackedMenuSpan`), so a long description wraps onto a second line, never a
+   third: 40px tall for one line, up to STACKED_OPTION_HEIGHT for two. */
 .dd-stacked .dd-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto 22px;
   grid-template-rows: auto auto;
   align-content: center;
   gap: 0;
-  height: 40px;
+  min-height: 40px;
+  height: auto;
+  padding-block: 4px;
 }
 .dd-stacked .dd-icon {
   grid-area: 1 / 1 / 3 / 2;
@@ -4780,6 +4819,7 @@ body > .embed-editor_provenance {
   align-self: center;
 }
 .dd-stacked .dd-description {
+  display: -webkit-box;
   grid-area: 2 / 2;
   overflow: hidden;
   margin-top: 3px;
@@ -4787,7 +4827,9 @@ body > .embed-editor_provenance {
   font-size: 10px;
   line-height: 1.3;
   opacity: 0.55;
-  text-overflow: ellipsis;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .dd-stacked .dd-option.highlight .dd-description {
   opacity: 0.8;

@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Permitir',
   'seo.robots.rule.block': 'Bloquear',
   'seo.robots.rule.folder': 'Pasta',
+  'seo.robots.rule.folderAll': 'A pasta e tudo dentro dela',
+  'seo.robots.rule.custom': 'Personalizado…',
+  'seo.robots.rule.blockHelp': 'Mantém os rastreadores fora desta página ou pasta',
+  'seo.robots.rule.allowHelp': 'Deixa os rastreadores entrarem nesta página dentro de uma pasta bloqueada',
   'seo.robots.rule.kind': 'Bloquear ou permitir',
   'seo.robots.rule.path': 'Caminho',
   'seo.robots.rule.search': 'Buscar páginas',
   'seo.robots.rules': 'Páginas e pastas',
   'seo.robots.rules.empty': 'Ainda não há regras para páginas específicas.',
-  'seo.robots.rulesHelp': 'Bloqueie ou permita caminhos. A regra mais específica vence.',
+  'seo.robots.rulesHelp': 'Escolha as páginas que os rastreadores não podem ler, ou as que podem ler dentro de uma pasta bloqueada.',
   'seo.robots.search': 'Buscadores',
   'seo.robots.searchHelp': 'Bloqueá-los pode tirar seu site dos resultados de busca.',
   'seo.robots.sitemap': 'Link do sitemap',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Opcional, mas ajuda os buscadores a encontrar todas as suas páginas.',
   'seo.robots.add.button': { one: 'Adicionar regra', other: 'Adicionar {count} regras' },
-  'seo.robots.add.kindHelp': 'Escolha primeiro Permitir ou Bloquear; nada é escrito até você adicionar.',
   'seo.robots.add.redundantAllow':
     'Tudo já está permitido para {names}, então uma regra Permitir só importa dentro de uma parte que uma regra Bloquear mais longa fecha.',
   'seo.robots.add.redundantBlock':
@@ -224,8 +227,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'O nome dele no robots.txt é {agent}.',
   'seo.robots.otherHelp': 'Rastreadores que este arquivo cita e que não estão nas listas acima.',
   'seo.robots.blockOtherHelp': 'Digite o nome que um rastreador usa no robots.txt para pedir que ele fique fora de todas as páginas.',
-  'seo.robots.ruleKindHelp':
-    'Bloquear (Disallow) pede aos rastreadores que não leiam as páginas correspondentes; Permitir abre uma parte dentro de uma bloqueada. Páginas que já estão nos resultados de busca somem com o tempo, não de uma vez.',
   'seo.robots.rule.hidesSite': 'Isto bloqueia todas as páginas para os buscadores, então seu site inteiro pode sumir dos resultados de busca.',
   'seo.robots.rule.addFor': 'Adicionar regras para {names}',
   'seo.robots.preview': 'Pré-visualizar robots.txt',

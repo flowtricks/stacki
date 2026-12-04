@@ -8,6 +8,7 @@ import { writeLinuxInstaller } from '../release/linuxInstaller';
 const root = repositoryRoot();
 // An explicit inventory bounds the copy and excludes signing material.
 const files = [
+  'electron/content/workers/bundleConfig.mjs',
   'electron/content/workers/introspect.mjs',
   'electron/content/workers/schemaTools.mjs',
   'electron/content/workers/stubAstroContent.mjs',

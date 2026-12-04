@@ -38,6 +38,9 @@ import MarkdownField from '../../ui/MarkdownField';
 import RawCodeView from '../../ui/RawCodeView';
 import { RichFieldFrame } from './RichFieldFrame';
 import { PortableTextCodeView } from './PortableTextCodeView';
+import { StructuredCodeView } from './StructuredCodeView';
+import { structuredFormatOf } from './structuredCode';
+import { useCodeAccess } from '../../ui/CodeAccess';
 import Dropdown from '../../ui/Dropdown';
 import { hasOptionImage, OPTION_IMAGE_MENU, OptionImage } from './projectImages';
 import { ReferenceIcon, referenceTitle, useReferenceOptions } from './RemoteReferenceInput';
@@ -71,6 +74,9 @@ export function RemoteField(props: {
   const [htmlCode, setHtmlCode] = useState(false);
   const html = scalar === undefined ? undefined : htmlTextOf(scalar, value, { codeOpen: htmlCode });
   const { icon: Icon } = fieldTypeOf(field.type);
+  // A list or a group offers its value as code where code is offered at all (never to a content-only role).
+  const structured = useCodeAccess() && (field.type.kind === 'array' || field.type.kind === 'object');
+  const [structuredOpen, setStructuredOpen] = useState(false);
   const leave = (event: FocusEvent<HTMLDivElement>) => {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
       setLeft(true);
@@ -126,6 +132,26 @@ export function RemoteField(props: {
             value={scalar.read(value)}
             onChange={(next) => props.onChange(scalar.write(next))}
           />
+        ) : structured ? (
+          // A list or a group: its `{}` shows the value alone as code, in the entry's own format.
+          <CmsFieldFrame
+            name={name}
+            help={help}
+            icon={<Icon size={12} />}
+            set={!isEmptyValue(value)}
+            plain={{
+              on: structuredOpen,
+              onToggle: () => setStructuredOpen(!structuredOpen),
+              offTitle: translate('cmsRemote.code.show'),
+              useTitle: translate('cmsRemote.code.useFields'),
+            }}
+          >
+            {structuredOpen ? (
+              <StructuredCodeView field={field} value={value} format={structuredFormatOf(props.context.file)} onChange={props.onChange} />
+            ) : (
+              <RemoteValueEditor type={field.type} label={name} value={value} context={props.context} onChange={props.onChange} />
+            )}
+          </CmsFieldFrame>
         ) : (
           <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
             <RemoteValueEditor type={field.type} label={name} value={value} context={props.context} onChange={props.onChange} />

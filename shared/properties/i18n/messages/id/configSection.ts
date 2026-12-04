@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'Tutup',
-  'configSection.cluster.bodyLimits': 'Batas ukuran permintaan',
-  'configSection.cluster.browserTargets': 'Target browser',
-  'configSection.cluster.buildOutput': 'Output build',
-  'configSection.cluster.building': 'Build',
-  'configSection.cluster.codeBlocks': 'Blok kode',
-  'configSection.cluster.dependencies': 'Dependensi',
-  'configSection.cluster.devServer': 'Dev server', // same
-  'configSection.cluster.folders': 'Folder',
-  'configSection.cluster.layoutFit': 'Tata letak dan penyesuaian',
-  'configSection.cluster.plugins': 'Plugin',
-  'configSection.cluster.remoteImages': 'Gambar jarak jauh',
   'configSection.done': 'Selesai',
   'configSection.inSection': 'Di {section}',
   'configSection.more': 'Opsi lainnya',

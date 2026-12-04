@@ -1,7 +1,5 @@
-// Curated words and shapes for the "Images" and "Markdown and MDX" groups, and the site's languages. The site's languages, its
-// default language and whether addresses show it lead "Site and URLs" (they were the old Site screen's basics), and
-// the rest of `i18n` (routing, fallbacks, domains) is under that section's "More options": every language setting
-// has one home, so there is no separate "Languages" section to tell apart from "Site languages". They keep the language rules: a default language among the languages,
+// Curated words and shapes for the "Images", "Markdown and MDX" and "Languages" groups. Every language setting is in
+// "Languages", its own short dialog: the site's languages, its default, routing, fallbacks and domains. They keep the language rules: a default language among the languages,
 // and `i18n` taken out whole when both go (electron/project/siteSettings/siteSettingsPlan.ts plans them).
 import type { CuratedOption } from './curatedOption';
 
@@ -131,7 +129,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   { path: 'markdown.rehypePlugins', group: 'markdown', label: 'configContent.rehypePlugins', help: 'configContent.rehypePluginsHelp' },
   {
     path: 'i18n.locales',
-    group: 'site',
+    group: 'i18n',
     label: 'site.field.i18nLocales',
     help: 'site.field.i18nLocalesHelp',
     siteField: 'i18nLocales',
@@ -142,7 +140,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.defaultLocale',
-    group: 'site',
+    group: 'i18n',
     label: 'site.field.i18nDefaultLocale',
     help: 'site.field.i18nDefaultLocaleHelp',
     siteField: 'i18nDefaultLocale',
@@ -152,7 +150,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.routing.prefixDefaultLocale',
-    group: 'site',
+    group: 'i18n',
     label: 'site.field.i18nPrefixDefault',
     help: 'site.field.i18nPrefixDefaultHelp',
     siteField: 'i18nPrefixDefault',
@@ -161,7 +159,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.routing.redirectToDefaultLocale',
-    group: 'site',
+    group: 'i18n',
     label: 'configContent.redirectToDefault',
     help: 'configContent.redirectToDefaultHelp',
     type: { kind: 'boolean' },
@@ -169,7 +167,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.routing.fallbackType',
-    group: 'site',
+    group: 'i18n',
     label: 'configContent.fallbackType',
     help: 'configContent.fallbackTypeHelp',
     type: { kind: 'choice', choices: ['redirect', 'rewrite'] },
@@ -178,7 +176,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.fallback',
-    group: 'site',
+    group: 'i18n',
     label: 'configContent.fallback',
     help: 'configContent.fallbackHelp',
     keyFormat: 'locale',
@@ -187,7 +185,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
   },
   {
     path: 'i18n.domains',
-    group: 'site',
+    group: 'i18n',
     label: 'configContent.domains',
     help: 'configContent.domainsHelp',
     keyFormat: 'locale',

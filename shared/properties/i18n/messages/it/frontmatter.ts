@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Aggiungi importazione di file',
   'frontmatter.add.variable': 'Aggiungi variabile',
   'frontmatter.delete.confirm': 'Elimina',
+  'frontmatter.collection.cms': 'Apri {collection} nel CMS',
+  'frontmatter.collection.source': 'Modifica il codice sorgente di {collection}',
   'frontmatter.delete.line': 'Riga {line}',
   'frontmatter.delete.more': { one: 'e altro 1', other: 'e altri {count}' },
   'frontmatter.delete.title': 'Eliminare {name}?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Testo',
   'frontmatter.notSource': 'Si possono importare solo file dentro src/. Scegline uno da src/.',
   'frontmatter.omitted': { one: 'Un altro è nel codice.', other: 'Altri {count} sono nel codice.' },
-  'frontmatter.open.docs': 'Apri la documentazione di Astro',
   'frontmatter.open.file': 'Apri file',
   'frontmatter.open.instance': 'Seleziona la prima istanza',
   'frontmatter.open.package': 'Apri in Pacchetti',
@@ -88,5 +89,4 @@ export const messages = {
   'frontmatter.unused': 'Non usato in questa pagina',
   'frontmatter.usage.instances': { one: '1 istanza', other: '{count} istanze' },
   'frontmatter.usage.times': { one: 'Usato una volta', other: 'Usato {count} volte' },
-  'frontmatter.virtualTip': 'Fornito da Astro stesso: non c’è alcun file da cambiare. La documentazione indica cosa offre.',
 } as const satisfies CatalogOf<MessageKey>;

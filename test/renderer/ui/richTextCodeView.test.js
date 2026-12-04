@@ -25,6 +25,7 @@ buildSync({
       export { default as MarkdownField } from './src/ui/MarkdownField';
       export { CodeAccess } from './src/ui/CodeAccess';
       export { default as PropField } from './src/features/props/PropField';
+      export { codeEdges } from './src/ui/RawCodeView';
       export { EditorView } from '@codemirror/view';`,
     resolveDir: ROOT,
     loader: 'ts',
@@ -117,7 +118,8 @@ async function checkCodeView({ writes }, saved, edit) {
   const [view] = editors();
   assert.ok(view !== undefined, 'the {} shows a code editor');
   assert.ok(container().querySelector('.html-field') === null, 'in place of the rich text editor');
-  assert.equal(view.state.doc.toString(), saved.replaceAll('\r\n', '\n'), 'the code is the content as saved');
+  // The line breaks around the content are kept but not shown (RawCodeView.tsx).
+  assert.equal(view.state.doc.toString(), modules.codeEdges(saved).core.replaceAll('\r\n', '\n'), 'the code is the content as saved');
   await click(codeButtons()[0]);
   assert.ok(container().querySelector('.html-field') !== null, 'and the {} goes back to the editor');
   assert.deepEqual(writes, [], 'viewing the code writes nothing');
@@ -224,7 +226,7 @@ for (const place of [
   });
 }
 
-const remoteContext = { projectPath: '/project', connectionId: 'site', assets: new Map(), addAsset() {}, folder: '', depth: 0 };
+const remoteContext = { projectPath: '/project', connectionId: 'site', assets: new Map(), addAsset() {}, folder: '', file: undefined, depth: 0 };
 const remoteField = (type) => (value, onChange) =>
   React.createElement(modules.RemoteField, {
     field: { name: 'body', title: 'Body', description: '', required: false, rules: [], type },
@@ -247,7 +249,7 @@ test('a connected CMS Markdown field offers {} with the Markdown as saved', asyn
   await withField({ value: markdown, draw: remoteField({ kind: 'text', options: [], format: 'markdown' }) }, async ({ writes }) => {
     assert.equal(codeButtons().length, 1);
     await click(codeButtons()[0]);
-    assert.equal(editors()[0].state.doc.toString(), markdown);
+    assert.equal(editors()[0].state.doc.toString(), markdown.trimEnd(), 'the Markdown as saved, its closing newline kept but not shown');
     await click(codeButtons()[0]);
     assert.deepEqual(writes, []);
   });
@@ -257,10 +259,11 @@ test('a rich text item of a connected CMS list offers {} with its stored blocks'
   const blocks = [{ _type: 'block', _key: 'a', style: 'normal', markDefs: [], children: [{ _type: 'span', _key: 'b', text: 'Hello', marks: [] }] }];
   await withField({ value: [blocks], draw: remoteField({ kind: 'array', of: [{ kind: 'richText' }] }) }, async ({ writes }) => {
     await click(container().querySelector('.remote-cms-list-row.is-opens'));
-    assert.equal(codeButtons().length, 1, 'the opened item has its own {}');
-    await click(codeButtons()[0]);
+    // The list's own `{}` (the whole list as code, structuredCodeField.test.js) comes first; the opened item's follows.
+    assert.equal(codeButtons().length, 2, 'the list has its {}, and the opened item its own');
+    await click(codeButtons()[1]);
     assert.deepEqual(JSON.parse(editors()[0].state.doc.toString()), blocks);
-    await click(codeButtons()[0]);
+    await click(codeButtons()[1]);
     assert.deepEqual(writes, []);
   });
 });

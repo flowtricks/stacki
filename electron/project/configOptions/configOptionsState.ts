@@ -9,6 +9,7 @@ import type { ConfigOptionsState, OptionView, PluginList } from '../../../shared
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { effectiveProperty, type ConfigTree } from '../astroConfig/configAst';
 import { innermost, settingAt, sourceAt } from '../astroConfig/configPaths';
+import { envSchemaOf, validateSecretsOf } from '../siteSettings/envSchemaState';
 import { adapterOf, blockOf, envNamesOf, integrationsOf, readOnlyText, siteRevision, type SiteConfig } from '../siteSettings/siteSettingsState';
 
 /** Code as shown: cut at the bound with an ellipsis, so a huge expression never floods a reply. */
@@ -94,6 +95,8 @@ export function describeConfig(config: SiteConfig): ConfigOptionsState {
     adapter: adapterOf(config.tree),
     plugins: pluginsOf(config.tree),
     envNames: envNamesOf(config.tree),
+    envSchema: envSchemaOf(config.tree),
+    validateSecrets: validateSecretsOf(config.tree),
   };
   assert(state.block !== undefined || state.configFile !== undefined, 'A screen that may write has a config to write');
   assert(state.options.length <= CONFIG_OPTIONS.length, 'The views are bounded by the catalog');

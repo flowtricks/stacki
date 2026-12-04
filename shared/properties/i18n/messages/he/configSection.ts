@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'סגירה',
-  'configSection.cluster.bodyLimits': 'מגבלות גודל בקשות',
-  'configSection.cluster.browserTargets': 'דפדפני יעד',
-  'configSection.cluster.buildOutput': 'פלט בנייה',
-  'configSection.cluster.building': 'בנייה',
-  'configSection.cluster.codeBlocks': 'בלוקי קוד',
-  'configSection.cluster.dependencies': 'תלויות',
-  'configSection.cluster.devServer': 'שרת פיתוח',
-  'configSection.cluster.folders': 'תיקיות',
-  'configSection.cluster.layoutFit': 'פריסה והתאמה',
-  'configSection.cluster.plugins': 'תוספים',
-  'configSection.cluster.remoteImages': 'תמונות מרוחקות',
   'configSection.done': 'סיום',
   'configSection.inSection': 'ב-{section}',
   'configSection.more': 'אפשרויות נוספות',

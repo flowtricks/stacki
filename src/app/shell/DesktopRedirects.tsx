@@ -42,8 +42,8 @@ export function DesktopRedirects({
         record: (step) => recordRef.current(step),
         openFile: canOpen ? (file) => openRef.current?.(file) : undefined,
         undo: canUndo ? async () => undoRef.current?.() : undefined,
-        // Astro's `build.redirects` lives with the other build options in Config.
-        openAstroOptions: config ? () => requestConfigGroup('build') : undefined,
+        // Astro's `build.redirects` lives in Config's Building.
+        openAstroOptions: config ? () => requestConfigGroup('building') : undefined,
       }),
     [projectPath, code, canOpen, canUndo, config],
   );

@@ -187,16 +187,24 @@ export function SitemapPages({ items, base, choose, hide, edit, details, facts =
   return (
     <section className="sitemap-pages" aria-label={translate('seo.sitemap.pages')} data-sitemap-pages-section>
       <div className="sitemap-tabs-row">
-        <SegmentedTabs<PageTab>
-          tabs={tabs.map((each) => ({ value: each, label: translate(TAB_WORDS[each].label), badge: String(counts[each]) }))}
-          value={tab}
-          label={translate('seo.sitemap.filter')}
-          className={{ track: 'sitemap-tabs', tab: 'sitemap-tab' }}
-          onPick={(next) => {
-            setPicked(next);
-            setShownMax(ROWS_STEP);
-          }}
-        />
+        {/* One kind of page alone needs no switch: a quiet heading, without the count the header already gives. Two
+            or more get the app's segmented control, one track and the chosen segment's fill. */}
+        {tabs.length > 1 ? (
+          <SegmentedTabs<PageTab>
+            tabs={tabs.map((each) => ({ value: each, label: translate(TAB_WORDS[each].label), badge: String(counts[each]) }))}
+            value={tab}
+            label={translate('seo.sitemap.filter')}
+            className={{ track: 'sitemap-tabs', tab: 'sitemap-tab' }}
+            onPick={(next) => {
+              setPicked(next);
+              setShownMax(ROWS_STEP);
+            }}
+          />
+        ) : (
+          <span className="sitemap-pages-heading" data-sitemap-pages-heading>
+            {translate('seo.sitemap.pages')}
+          </span>
+        )}
         <SitemapHelp text={translate(TAB_WORDS[tab].help)} topic={`tab-${tab}`} />
       </div>
       {items.length >= SEARCH_PAGES_MIN && (
