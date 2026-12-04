@@ -1,6 +1,8 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { TreeDragRow, TreeDropGap, TreeDragHandle } from '../../ui/TreeDragDrop';
-import React, { useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createNavigatorSelectionStore, NavigatorSelectionContext } from './navigatorSelection';
+import { assert } from '../../../shared/core/assert';
 import type { NavigatorNode, DropLocation, DropTarget } from './structureModel';
 import { allowDragEffect, clearDrag, setDrag } from '../../editor/dragState';
 import { hidesChildRows, noteText } from '../../editor/treeSelection';
@@ -85,7 +87,28 @@ interface NodeListProps extends StructureTreeContext {
   readonly depth: number;
 }
 
-export function NodeList({ nodes, parentId, depth, ...context }: NodeListProps) {
+export function NodeList(props: NodeListProps) {
+  // The tree's root list holds the selection store its rows read (navigatorSelection.ts); nested lists share it.
+  const store = useContext(NavigatorSelectionContext);
+  if (store === undefined) {
+    return <SelectionRoot {...props} />;
+  }
+  return <Rows {...props} />;
+}
+
+function SelectionRoot(props: NodeListProps) {
+  const { selectedId, selectedPseudo } = props;
+  const [store] = useState(() => createNavigatorSelectionStore({ selectedId, selectedPseudo }));
+  // Published before paint: the rows whose answer changed redraw in the same frame as the panel.
+  useLayoutEffect(() => store.set({ selectedId, selectedPseudo }), [store, selectedId, selectedPseudo]);
+  return (
+    <NavigatorSelectionContext.Provider value={store}>
+      <Rows {...props} />
+    </NavigatorSelectionContext.Provider>
+  );
+}
+
+function Rows({ nodes, parentId, depth, ...context }: NodeListProps) {
   const { noteFor, folded } = foldedNotes(nodes);
   return (
     <>
@@ -193,12 +216,18 @@ export function scrollRowIntoScroller(row: HTMLElement | undefined): void {
 // act on the current page, and what the render-time ones answer from is in the data (collapsedFrom and the rest).
 const MemoTreeNode = React.memo(TreeNode, sameRow);
 
+// The selection is read by each row from the panel's store (navigatorSelection.ts), so it is no reason to redraw them all.
+const SELECTION_KEYS: ReadonlySet<string> = new Set(['selectedId', 'selectedPseudo']);
+
 function sameRow(previous: TreeNodeProps, next: TreeNodeProps): boolean {
   const keys = Object.keys(next);
   if (Object.keys(previous).length !== keys.length) {
     return false;
   }
   for (const key of keys) {
+    if (SELECTION_KEYS.has(key)) {
+      continue;
+    }
     const before: unknown = Reflect.get(previous, key);
     const after: unknown = Reflect.get(next, key);
     if (before === after) {
@@ -214,12 +243,29 @@ function sameRow(previous: TreeNodeProps, next: TreeNodeProps): boolean {
   return true;
 }
 
+type RowSelection = 'row' | 'before' | 'after' | 'code' | 'none';
+
+// What of this row is selected: the row, one of its pseudo-element rows, its Code row, or nothing. A row redraws when
+// this answer changes, whatever else is selected meanwhile.
+function useRowSelection(nodeId: string): RowSelection {
+  const store = useContext(NavigatorSelectionContext);
+  assert(store !== undefined, 'A Navigator row is drawn inside its panel’s selection store');
+  return useSyncExternalStore(store.subscribe, () => {
+    const { selectedId, selectedPseudo } = store.get();
+    if (selectedId === nodeId) {
+      return selectedPseudo ?? 'row';
+    }
+    return selectedId === templateCodeRowId(nodeId) ? 'code' : 'none';
+  });
+}
+
 function TreeNode(props: TreeNodeProps) {
   const translate = useTranslate();
   const { node, depth } = props;
   const context = treeContextFromRow(props);
   const rowRef = useRef<HTMLDivElement>(null);
-  const selected = props.selectedId === node.id;
+  const selection = useRowSelection(node.id);
+  const selected = selection === 'row' || selection === 'before' || selection === 'after';
   useEffect(() => {
     if (selected) {
       scrollRowIntoScroller(rowRef.current ?? undefined);
@@ -241,13 +287,13 @@ function TreeNode(props: TreeNodeProps) {
         nodeId={node.id}
         pseudo={pseudo}
         depth={depth + 1}
-        selected={selected && props.selectedPseudo === pseudo}
+        selected={selection === pseudo}
         onHover={(id, kind) => props.onHoverPseudo?.(id, kind)}
         onLeave={() => props.onHoverNode?.(undefined)}
         onSelect={props.onSelectPseudo ?? ((id) => props.onSelect(id))}
       />
     ) : undefined;
-  const rowSelected = selected && props.selectedPseudo === undefined;
+  const rowSelected = selection === 'row';
   return (
     <>
       <TreeRow {...props} {...view} selected={rowSelected} rowRef={rowRef} />
@@ -264,7 +310,7 @@ function TreeNode(props: TreeNodeProps) {
               code={code}
               depth={depth + 1}
               indent={navigatorIndent(depth + 1)}
-              selected={props.selectedId === templateCodeRowId(node.id)}
+              selected={selection === 'code'}
               onSelect={props.onSelect}
               onOpenCode={props.onOpenCode}
             />

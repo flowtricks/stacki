@@ -2538,6 +2538,7 @@
     "src/features/structure/navigatorDrop.ts",
     "src/features/structure/navigatorLive.ts",
     "src/features/structure/navigatorSearch.ts",
+    "src/features/structure/navigatorSelection.ts",
     "src/features/structure/structureModel.ts",
     "src/features/structure/templateCodeRow.css",
     "src/features/style/AlignControl.tsx",

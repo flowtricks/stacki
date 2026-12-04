@@ -1,6 +1,6 @@
 // Goal: a page edit redraws only the Navigator rows whose node changed (the edited node and its ancestors), never
 // the rest of a large page; a change to what every row draws from (the selection, a fold) still reaches the rows it
-// affects; and a row that did not redraw still acts on the current page when pressed.
+// affects, and only there; and a row that did not redraw still acts on the current page when pressed.
 // Method: the real StructurePanel bundled with esbuild and mounted in jsdom over a page of many sections, with the
 // row's status badge (NodeStatus.tsx, drawn once per row render) replaced by a stub that counts renders by node id.
 // An edit is a new tree built the way a gesture builds one (the edited node and its ancestors new, the rest shared).
@@ -123,7 +123,11 @@ test('an edit redraws the edited row and its ancestors, not the page', async () 
   assert.equal(selections.at(-1)?.id, 's150', 'the press selects the row');
   assert.equal(selections.at(-1)?.model, removed, 'through the handler of the latest render');
 
-  // The selection is what every row draws from: it still reaches them.
+  // A selection reaches the rows it changes, and only those: each row reads it for itself (navigatorSelection.ts).
   const selected = await rendersDuring(() => show(removed, 's150'));
-  assert.ok(selected.includes('s150'), 'the newly selected row redraws');
+  assert.deepEqual([...new Set(selected)], ['s150'], 'the newly selected row redraws, alone');
+  assert.ok(container.querySelector('.structure-node.selected[data-node-id="s150"]'), 'and shows as selected');
+  const moved = await rendersDuring(() => show(removed, 's151'));
+  assert.deepEqual([...new Set(moved)].sort(), ['s150', 's151'], 'moving the selection redraws the two rows it moved between');
+  assert.equal(container.querySelector('.structure-node.selected[data-node-id="s150"]') === null, true, 'the old row is no longer selected');
 });
