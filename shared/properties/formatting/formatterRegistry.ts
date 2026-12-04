@@ -59,6 +59,12 @@ export interface FormatterEntry {
   readonly packages: readonly string[];
   readonly defaults: Required<CodeStyle>;
   readonly scaffold: FormatterScaffold;
+  /** Package name prefixes that are this formatter's plugins (`prettier-plugin-…`): removed with it when a new site swaps it out. */
+  readonly pluginPrefixes: readonly string[];
+  /** Its ignore files, removed with it when a new site swaps it out. */
+  readonly ignoreFiles: readonly string[];
+  /** Its VS Code extension: the `editor.defaultFormatter` id and the extension a project recommends. */
+  readonly editor: { readonly formatterId: string; readonly recommendation: string };
 }
 
 const SCRIPT_EXTENSIONS = ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'] as const;
@@ -109,6 +115,9 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
       devDependencies: { prettier: '^3.10.2', 'prettier-plugin-astro': '^1.1.2' },
       configFile: { name: '.prettierrc', text: PRETTIER_CONFIG_TEXT },
     },
+    pluginPrefixes: ['prettier-plugin-', '@prettier/plugin-'],
+    ignoreFiles: ['.prettierignore'],
+    editor: { formatterId: 'esbenp.prettier-vscode', recommendation: 'esbenp.prettier-vscode' },
   },
   biome: {
     id: 'biome',
@@ -128,6 +137,9 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
       devDependencies: { '@biomejs/biome': '^2.6.10' },
       configFile: { name: 'biome.json', text: BIOME_CONFIG_TEXT },
     },
+    pluginPrefixes: [],
+    ignoreFiles: [],
+    editor: { formatterId: 'biomejs.biome', recommendation: 'biomejs.biome' },
   },
   'vite-plus': {
     id: 'vite-plus',
@@ -149,6 +161,10 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
     defaults: { useTabs: false, tabWidth: 2, printWidth: 100 },
     // Formatting only: the bundler, dev server and test runner stay Astro's, so no vite.config is written.
     scaffold: { devDependencies: { 'vite-plus': '^1.9.0' }, configFile: undefined },
+    pluginPrefixes: [],
+    ignoreFiles: [],
+    // viteplus.dev/guide/ide-integration: the extension pack, whose Oxc extension formats.
+    editor: { formatterId: 'oxc.oxc-vscode', recommendation: 'VoidZero.vite-plus-extension-pack' },
   },
 };
 
