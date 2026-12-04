@@ -2784,6 +2784,7 @@
     "src/features/style/model/newStyleTarget.ts",
     "src/features/style/model/numberStep.ts",
     "src/features/style/model/optimisticProp.ts",
+    "src/features/style/model/panelActivity.ts",
     "src/features/style/model/panelBox.ts",
     "src/features/style/model/panelVariableList.ts",
     "src/features/style/model/projectResources.ts",

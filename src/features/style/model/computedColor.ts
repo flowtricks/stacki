@@ -16,6 +16,7 @@ import { useStableStyleValue } from './useStableStyleValue';
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
 import { getHost, onHostChange } from './host';
+import { whileAwake } from './panelActivity';
 import { createQueryCache } from './queryCache';
 import { textStyleContext } from './styleQuery';
 import { declaredValues, literalColorOf, parseComputedColor, rootColorQuery, type RootColorQuery } from './rootColors';
@@ -138,7 +139,7 @@ export function useResolvedColor(value: string): string {
       if (!pageDependent) {
         return () => undefined;
       }
-      const offCache = store.subscribe(listener);
+      const offCache = store.subscribe(whileAwake(listener));
       const offHost = onHostChange(listener);
       return () => {
         offCache();

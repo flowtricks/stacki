@@ -18,6 +18,7 @@ import { CASCADE_PROPERTIES_MAX, parseCascadeProperty, type CascadeProperty } fr
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
 import { assert } from '../../../../shared/core/assert';
 import { findNode, getHost, onHostChange } from './host';
+import { whileAwake } from './panelActivity';
 import { createQueryCache } from './queryCache';
 import { textStyleContext } from './styleQuery';
 
@@ -264,7 +265,7 @@ function useComputedAnswer(prop: string): Answer {
       if (!prop) {
         return () => undefined;
       }
-      const offCache = cache.subscribe(listener);
+      const offCache = cache.subscribe(whileAwake(listener));
       // The selection moves, or the page re-renders under it: ask for the element
       // that's selected now.
       const off = onHostChange(listener);
@@ -362,7 +363,7 @@ export function useCascadeTruth(props: readonly string[]): ReadonlyMap<string, C
 }
 
 function subscribeAnswers(listener: () => void): () => void {
-  const offCache = cache.subscribe(listener);
+  const offCache = cache.subscribe(whileAwake(listener));
   const off = onHostChange(listener);
   return () => {
     offCache();

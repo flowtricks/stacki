@@ -16,6 +16,7 @@ import { RemoteCmsView } from '../../features/cms/RemoteCmsView';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
 import { memoPanel } from '../../lib/memoPanel';
+import { useStylePanelShown } from '../../features/style/useStylePanelShown';
 import { pageComponentFiles } from '../model/componentReference';
 import { COMPONENT_SOURCES_MAX } from '../../features/style/model/componentSourceCache';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -578,6 +579,8 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
   const visible = RIGHT_TABS.filter((tab) => canPanel(role, tab.id));
   const fallback = visible.some((tab) => tab.id === app.rightTab) ? undefined : visible[0]?.id;
   const { setRightTab } = app;
+  // The Style panel kept behind the Settings tab sleeps: its own subscriptions wait until it is shown.
+  useStylePanelShown({ shown: app.rightTab === 'style' });
   // A component canvas frame's instance: its props are that frame's preview values (canvasFrameSettings.tsx).
   const componentCanvas = useComponentCanvas();
   const canvasInstance = useCanvasInstanceSettings(app, componentCanvas);

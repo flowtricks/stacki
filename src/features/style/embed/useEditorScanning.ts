@@ -28,6 +28,7 @@ import {
 import { elementSelectionKey } from '../model/webflowElement';
 import { assert } from '../../../../shared/core/assert';
 import { onCanvasRendered } from '../../../editor/canvasQuery';
+import { stylePanelAwake, whileAwake } from '../model/panelActivity';
 import type { ElementSnapshot } from '../model/styleTypes';
 import { EMPTY_RULE_MODEL, computePlaceholders } from './EditorBasics';
 import { readScanSnapshot, scanSnapshotKey, type ScanSnapshot } from './scanSnapshotCache';
@@ -768,7 +769,7 @@ export function useChangeSubscriptions(
         ask();
       }
     });
-    const offRender = onCanvasRendered(ask);
+    const offRender = onCanvasRendered(whileAwake(ask));
     return () => {
       offHost();
       offRender();
@@ -784,6 +785,10 @@ export function useChangeSubscriptions(
       return;
     }
     const id = window.setInterval(() => {
+      // A hidden panel is not polled: it catches up when it is shown (panelActivity.ts).
+      if (!stylePanelAwake()) {
+        return;
+      }
       void syncFromDesigner(); // classes / attributes / native styles
       void backgroundRefresh(); // embed-code edits (self-throttled)
     }, DESIGNER_SYNC_INTERVAL_MS);
