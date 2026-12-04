@@ -36,7 +36,7 @@ export function memoPanel<Props extends object>(Panel: ComponentType<Props>, nam
     return <Panel {...props} />;
   }, sameGiven);
   function MemoPanelOuter(given: Props): ReactNode {
-    const trampolines = useRef<Trampolines>(new Map());
+    const trampolines = useRef<Trampolines>({ byPlace: new Map(), copies: new WeakMap() });
     // Each trampoline learns this render's function during render: a child's effect in this commit may call a handler,
     // and must reach this render's.
     return <Inner props={withTrampolines(given, trampolines.current)} given={given} />;
@@ -112,8 +112,13 @@ function isPlainData(value: unknown): value is object {
 
 // ─────────────────────────── Trampolines ───────────────────────────
 
-/** One trampoline per place a function was given at, by its path ("bindContext.ensureQuery"). */
-type Trampolines = Map<string, Trampoline>;
+interface Trampolines {
+  /** One trampoline per place a function was given at, by its path ("bindContext.ensureQuery"). */
+  readonly byPlace: Map<string, Trampoline>;
+  /** The copy made of each object or array given, so an object given again is passed on as the same copy: a panel
+   * that subscribes to a live value in an effect keyed by it would otherwise subscribe again on every render. */
+  readonly copies: WeakMap<object, unknown>;
+}
 
 interface Trampoline {
   readonly call: (...args: readonly unknown[]) => unknown;
@@ -164,6 +169,27 @@ function trampolined(value: unknown, place: string, depth: number, trampolines: 
   if (!holdsFunction(value, depth)) {
     return value;
   }
+  const container = containerOf(value);
+  assert(container !== undefined, 'memoPanel: only objects and arrays hold functions to trampoline');
+  // The same object holds the same functions, whose trampolines already call them: its copy stands.
+  const known = trampolines.copies.get(container);
+  if (known !== undefined) {
+    return known;
+  }
+  const copy = copyWithTrampolines(container, place, depth, trampolines);
+  trampolines.copies.set(container, copy);
+  return copy;
+}
+
+function containerOf(value: unknown): object | undefined {
+  if (Array.isArray(value)) {
+    const list: readonly unknown[] = value;
+    return list;
+  }
+  return isPlainData(value) ? value : undefined;
+}
+
+function copyWithTrampolines(value: object, place: string, depth: number, trampolines: Trampolines): unknown {
   if (Array.isArray(value)) {
     return value.map((entry: unknown, index) => trampolined(entry, `${place}.${index}`, depth + 1, trampolines));
   }
@@ -177,7 +203,7 @@ function trampolined(value: unknown, place: string, depth: number, trampolines: 
 
 function trampolineAt(place: string, given: unknown, trampolines: Trampolines): Trampoline['call'] {
   assert(typeof given === 'function', 'memoPanel: a trampoline stands for a function');
-  const known = trampolines.get(place);
+  const known = trampolines.byPlace.get(place);
   if (known !== undefined) {
     known.latest = given;
     return known.call;
@@ -191,7 +217,7 @@ function trampolineAt(place: string, given: unknown, trampolines: Trampolines): 
       return answer;
     },
   };
-  assert(trampolines.size < MEMO_PANEL_LIMITS.entriesMax, 'memoPanel: a panel is given a bounded number of functions');
-  trampolines.set(place, trampoline);
+  assert(trampolines.byPlace.size < MEMO_PANEL_LIMITS.entriesMax, 'memoPanel: a panel is given a bounded number of functions');
+  trampolines.byPlace.set(place, trampoline);
   return trampoline.call;
 }

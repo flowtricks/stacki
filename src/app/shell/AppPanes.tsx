@@ -16,6 +16,8 @@ import { RemoteCmsView } from '../../features/cms/RemoteCmsView';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
 import { memoPanel } from '../../lib/memoPanel';
+import { useSameValue } from '../../lib/sameValue';
+import { sameShownTree } from '../../editor/shownTree';
 import { useStylePanelShown } from '../../features/style/useStylePanelShown';
 import { pageComponentFiles } from '../model/componentReference';
 import { COMPONENT_SOURCES_MAX } from '../../features/style/model/componentSourceCache';
@@ -589,10 +591,12 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
   const scanComponent =
     canvasComponent === undefined ? undefined : app.scan.components.find((entry) => entry.path.replaceAll('\\', '/').endsWith('/' + canvasComponent));
   const canvasListProps = useListProps(app.project.path, scanComponent?.path);
+  // The save's reply parses to the same selected node with new offsets, which the fields do not read: they keep theirs.
+  const shownNode = useSameValue(app.selectedNode, sameShownTree);
   const settingsApp: ShellView =
     canvasInstance?.kind === 'instance' && app.selectedNode?.id !== canvasInstance.node.id && scanComponent !== undefined
       ? { ...app, selectedNode: canvasInstance.node, selectedComponent: scanComponent, selectedSchema: schemaFor(scanComponent), listProps: canvasListProps }
-      : app;
+      : { ...app, selectedNode: shownNode };
   useEffect(() => {
     if (fallback !== undefined) {
       setRightTab(fallback);
@@ -699,21 +703,24 @@ export function StyleTab({ app }: { readonly app: ShellView }) {
   // Each component the page uses, read as it loads (StylePanel): the first instance
   // picked is then drawn in its settled chip colours rather than blue, then green.
   const renderedClassesKnown = useRenderedClassesKnown(selectedId, { reported: app.classesForRef.current === selectedId });
+  // The save's reply parses to the same tree with new offsets, which the Style panel does not read: it keeps its tree.
+  const shownModel = useSameValue(app.model, sameShownTree);
+  const shownNode = useSameValue(app.selectedNode, sameShownTree);
   const pageComponentPaths = useMemo(
     () =>
       pageComponentFiles(
-        app.model?.nodes ?? [],
-        { project: app.project.path, file: pageFile, imports: app.model?.imports ?? [], components: app.insertables },
+        shownModel?.nodes ?? [],
+        { project: app.project.path, file: pageFile, imports: shownModel?.imports ?? [], components: app.insertables },
         COMPONENT_SOURCES_MAX,
       ),
-    [app.model, app.project.path, pageFile, app.insertables],
+    [shownModel, app.project.path, pageFile, app.insertables],
   );
   return (
     <MemoStylePanel
       project={app.project}
       lengthUnit={app.scan.lengthUnit}
-      model={app.model}
-      node={app.selectedNode}
+      model={shownModel}
+      node={shownNode}
       device={app.device}
       onWriteStyleNode={({ nodeId, filePath }, css, immediate) => {
         // Editing a component: a <style> block of the PAGE is not in

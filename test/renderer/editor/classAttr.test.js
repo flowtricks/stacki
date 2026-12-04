@@ -155,7 +155,7 @@ const { class: className } = Astro.props;
   const app = readAppSource();
   check(
     'the style panel is the one given onAddClass',
-    /<StylePanel[\s\S]{0,2000}?onAddClass=/.test(app),
+    /<(?:Memo)?StylePanel[\s\S]{0,2000}?onAddClass=/.test(app),
     'onAddClass is on some other panel, so typing a class reaches nothing',
   );
   check('the app adds classes through this rule, at the caret’s placement', /withClass\(node\.props, clean, placement\)/.test(app));

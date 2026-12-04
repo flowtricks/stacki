@@ -7,7 +7,8 @@
 // representative edit (a style write, a text edit, a class added, a duplicate, a reorder, a delete, a prop in the
 // Settings tab) runs through the panel callback a person's gesture reaches, then its save, and the file is read back
 // so the edit is known to have happened; the renders of each panel during it are compared with the panels that show
-// the page. A panel showing the page renders at most twice: once for the gesture's model and once for the reply's.
+// the page. A panel showing the page renders once per edit: for the gesture's model. The save's reply parses to the
+// same tree (src/editor/shownTree.ts), which the panels keep.
 // The hidden inspector tab renders not at all, and catches up once when it is shown again.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,10 +19,12 @@ const { gesture, mountApp, nodeAt, select, tick } = require('../../helpers/appGe
 
 const PAGE = ['<main>', '  <h1 class="title">Heading</h1>', '  <p>Alpha</p>', '  <p>Bravo</p>', '  <p>Charlie</p>', '</main>', ''].join('\n');
 
-// The panels that show the page, and how often each may render per edit: the gesture's model, then the reply's. The
-// canvas (PreviewPane) also follows the editor's other state (the save's progress, the overlays), once more.
-const STYLE_TAB = { StructurePanel: 2, StylePanel: 2, PreviewPane: 3 };
-const SETTINGS_TAB = { StructurePanel: 2, PropsPanel: 2, PreviewPane: 3 };
+// The panels that show the page, and how often each may render per edit: once, for the gesture's model. The canvas
+// (PreviewPane) also follows the editor's other state (the save's progress, the overlays) and is not memoised.
+const STYLE_TAB = { StructurePanel: 1, StylePanel: 1, PreviewPane: 3 };
+const SETTINGS_TAB = { StructurePanel: 1, PropsPanel: 1, PreviewPane: 3 };
+// A text edit's field shows the element's content as the file holds it, which is known once the file is written.
+const SETTINGS_TAB_TEXT = { ...SETTINGS_TAB, PropsPanel: 2 };
 
 // Past the Style panel's wait for the canvas's class report (AppPanes.tsx RENDERED_CLASSES_WAIT_MS), which the
 // canvas never sends in jsdom: a new selection's chips settle before an edit is measured, not during it.
@@ -128,7 +131,7 @@ test('a page edit re-renders only the panels that show it', async (context) => {
   assertOnly(prop, SETTINGS_TAB, 'a prop edit in Settings');
   const text = await rendersDuring(app, () => __panels.PropsPanel.onSetContent('Alpha two'));
   assert.match(read(), /title="Hint">Alpha two<\/p>/, 'the text is written');
-  assertOnly(text, SETTINGS_TAB, 'a text edit');
+  assertOnly(text, SETTINGS_TAB_TEXT, 'a text edit');
   assert.equal(prop.rendered['StylePanel'], undefined, 'the hidden Style tab does not render');
   assert.equal(await showTab(app, 'style'), 1, 'the Style panel catches up once when shown');
 });

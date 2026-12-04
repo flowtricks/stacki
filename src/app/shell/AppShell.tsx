@@ -69,6 +69,8 @@ import { openExternalURL, restoreProjectVersion } from '../../ipc/appBridge';
 import { PhonePreviewButton } from '../../features/preview/phone/PhonePreviewMenu';
 import type { ComponentProps, ReactNode } from 'react';
 import { memoPanel } from '../../lib/memoPanel';
+import { useSameValue } from '../../lib/sameValue';
+import { sameShownTree } from '../../editor/shownTree';
 import { assert } from '../../../shared/core/assert';
 import { parseExplorerPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { FileChangePanelPortal } from '../../features/files/FileChangePanel';
@@ -846,8 +848,12 @@ type NavigatorPageState = NonNullable<ComponentProps<typeof StructurePanel>['pag
 // the projection keeps its identity across those changes.
 function useNavigatorPageState(pageState: ShellView['pageState']): NavigatorPageState | undefined {
   const editable = pageState?.editable;
-  const model = pageState?.editable === true ? pageState.model : undefined;
-  const source = pageState?.source;
+  // The save's reply parses to the same tree with new offsets, which the Navigator does not read: it keeps its tree.
+  const model = useSameValue(pageState?.editable === true ? pageState.model : undefined, sameShownTree);
+  // An editable page's text is shown only when it stops parsing (StructurePanel's parse-error view), so while the tree is
+  // there the text it was parsed from is held too: each edit's new text is not news to the Navigator.
+  // A text is held only once there is one: the first text a page brings is always taken.
+  const source = useSameValue(pageState?.source, (held) => heldWhileTree(held, model));
   const reason = pageState?.editable === false ? pageState.reason : undefined;
   const bail = pageState?.editable === false ? pageState.bail : undefined;
   return useMemo((): NavigatorPageState | undefined => {
@@ -860,6 +866,26 @@ function useNavigatorPageState(pageState: ShellView['pageState']): NavigatorPage
     }
     return { editable: false, source, ...(reason === undefined ? {} : { reason }), ...(bail === undefined ? {} : { bail }) };
   }, [editable, model, source, reason, bail]);
+}
+
+// Whether the Navigator keeps the text it holds: while it shows a tree, and only once it holds a text at all.
+function heldWhileTree(held: string | undefined, model: object | undefined): boolean {
+  if (held === undefined) {
+    return false;
+  }
+  return model !== undefined;
+}
+
+function sameIds(held: ReadonlySet<string>, next: ReadonlySet<string>): boolean {
+  if (held.size !== next.size) {
+    return false;
+  }
+  for (const id of next) {
+    if (!held.has(id)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function NavigatorTab({ app }: { readonly app: ShellView }) {
@@ -885,7 +911,11 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
   // On the component canvas's page the tree is its boxes, as divs, and in each frame its closed instance
   // (canvasFrameSettings.tsx). The page is generated, so nothing on it can be changed from here.
   const canvasView = canvasNavigatorView(app, componentCanvas);
-  const { before, after } = app.stateIds;
+  // The row states are rebuilt with each page and each canvas report; the same states keep their sets.
+  const hidden = useSameValue(app.stateIds.hidden, sameIds);
+  const inert = useSameValue(app.stateIds.inert, sameIds);
+  const before = useSameValue(app.stateIds.before, sameIds);
+  const after = useSameValue(app.stateIds.after, sameIds);
   const pagePseudoIds = useMemo(() => ({ before, after }), [before, after]);
   const pseudoNodeIds = canvasView === undefined ? pagePseudoIds : withoutBoxes(app.stateIds, canvasView.boxIds);
   const pageState = useNavigatorPageState(app.pageState);
@@ -903,8 +933,8 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
         currentLayoutName={app.currentLayoutName}
         selectedId={app.selectedId}
         emptyNodeIds={app.emptyNodeIds ?? NO_IDS}
-        hiddenNodeIds={app.stateIds.hidden}
-        inertNodeIds={app.stateIds.inert}
+        hiddenNodeIds={hidden}
+        inertNodeIds={inert}
         pseudoNodeIds={pseudoNodeIds}
         selectedPseudo={selectedPseudo(app.selectedId, app.pseudoPick)}
         onSelectPseudo={selectPseudo}
