@@ -287,9 +287,12 @@ app.whenReady().then(async () => { try {
   await type(P + ' .config-search input', '');
   // No Config dialog has a row that drills in (a chevron that opens a sub-panel, a nested group or a fold of one).
   const drillIns = {};
+  const openTips = {};
   for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
     await click(P + ' .config-index-row[data-section=' + group + ']');
     await dialogOpen(group);
+    // Opened after keyboard use (the Tab above), no tip shows with the dialog: first focus is a real control.
+    openTips[group] = await js('document.querySelectorAll(".prop-tip, .rail-tooltip").length');
     drillIns[group] = await js('[...document.querySelectorAll("' + D + ' .config-section-body [aria-expanded], ' + D + ' .config-section-body .config-disclosure")].filter((e) => !e.matches(".config-more-head, .dd-trigger")).length');
     await closeDialog();
   }
@@ -366,7 +369,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, locales }));
+  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -553,6 +556,11 @@ app.whenReady().then(async () => { try {
         'no Config dialog has a row that drills in',
         Object.values(seen.drillIns).every((count) => count === 0) && Object.keys(seen.drillIns).length === 13,
         JSON.stringify(seen.drillIns),
+      );
+      check(
+        'no dialog opens with a tip showing, even after keyboard use',
+        Object.values(seen.openTips).every((count) => count === 0),
+        JSON.stringify(seen.openTips),
       );
       const locales = seen.locales;
       check(

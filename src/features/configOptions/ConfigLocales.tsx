@@ -50,8 +50,9 @@ export function LocaleListControl({ option, view, disabled, propose }: ControlPr
   return (
     <div className="config-chips config-locales" role="list" aria-label={label} data-locales="">
       {items.map((code) => (
-        <span key={code} className="config-chip config-locale-tag" role="listitem" data-locale={code} title={localeLabel(localeNames(code))}>
-          <span className="config-locale-name">{localeNames(code).english}</span>
+        <span key={code} className="config-chip config-locale-tag" role="listitem" data-locale={code} data-tooltip={localeLabel(localeNames(code))}>
+          {/* A code the platform cannot name is shown once, as the code. */}
+          {localeNames(code).english !== code && <span className="config-locale-name">{localeNames(code).english}</span>}
           <span className="config-locale-code">{code}</span>
           {!disabled && (
             <button
