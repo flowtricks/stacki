@@ -115,6 +115,8 @@ export interface TextMarkBox extends Box {
   readonly scope?: string;
   /** Who wrote the element the words are outlined on (shared/properties/outlineOwnership.ts): the page, through a slot, or the component. */
   readonly owner: Ownership;
+  /** The prop of `scope` the words print, when they are prop text: a pick shows that prop's field in Settings. */
+  readonly prop?: string;
 }
 
 /** Why the canvas patcher reloaded (electron/previewClient/morphClient.ts): past one of its
@@ -516,7 +518,17 @@ function parseTextMarkBox(input: unknown): TextMarkBox {
     kind,
     ...(value['scope'] === undefined ? {} : { scope: pathText(value['scope']) }),
     owner,
+    ...(value['prop'] === undefined ? {} : { prop: propName(value['prop']) }),
   };
+}
+
+// A prop's name as the frame read it off a catalog key: an identifier, bounded.
+const PROP_NAME = /^[A-Za-z_$][\w$-]{0,127}$/;
+function propName(input: unknown): string {
+  if (typeof input !== 'string' || !PROP_NAME.test(input)) {
+    throw new Error('Text mark: expected a prop name');
+  }
+  return input;
 }
 
 function parseSpacing(input: unknown): Spacing {

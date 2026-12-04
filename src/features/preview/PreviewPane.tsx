@@ -108,6 +108,7 @@ interface PreviewPaneProps {
   readonly extraTrackPaths?: readonly string[] | undefined;
   /** A drag on the canvas, or one crossing into it (src/app/state/appCanvasDrag.ts decides the drop). */
   readonly onCanvasDrag?: PreviewRuntimeProps['onCanvasDrag'];
+  readonly onPickProp?: PreviewRuntimeProps['onPickProp'];
   /** Draws over the canvas, above the outlines, from the same measurements (Stacki Apps' overlays). */
   readonly overlayLayer?: ((frame: { readonly rects: RectMap; readonly scale: number }) => React.ReactNode) | undefined;
 }

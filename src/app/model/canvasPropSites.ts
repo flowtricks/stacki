@@ -165,8 +165,17 @@ async function readSites(
     sites.every((site) => props.has(site.prop)),
     'Every site shows one of the props',
   );
-  return sites.slice(0, SITES_MAX);
+  // A worked-out value is outlined only when it is text worked out from text (`heading.split(" ")`, `formatHeading(heading)`).
+  // A loop over a list prop (`buttons.map(…)` in a ButtonWrapper) or anything an object prop drives is no text of the prop's:
+  // its container gets no dashed outline, which says "type here" (docs/canvas-bound-text.md).
+  const textProps = new Set((component.schema ?? []).filter((field) => TEXT_PROP_TYPES.includes(field.type)).map((field) => field.name));
+  const shown = sites.filter((site) => site.derived === undefined || textProps.has(site.prop));
+  assert(shown.length <= sites.length, 'Only sites are dropped, never added');
+  return shown.slice(0, SITES_MAX);
 }
+
+// The prop types whose value is text: what a derived site may be worked out from.
+const TEXT_PROP_TYPES: readonly string[] = ['string', 'enum', 'number'];
 
 // Template names back to props: a destructured local reads its key, and a
 // prop's own name reads it only when the destructure does not rename it (then

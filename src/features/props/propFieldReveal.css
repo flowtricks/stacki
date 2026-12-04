@@ -1,0 +1,14 @@
+/* The prop field a canvas pick named (propFieldReveal.ts): a tinted fill that fades, never a border. */
+.props-field.prop-field-revealed {
+  border-radius: 6px;
+  animation: prop-field-reveal 1.2s ease-out;
+}
+
+@keyframes prop-field-reveal {
+  from {
+    background: color-mix(in srgb, var(--green) 22%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}

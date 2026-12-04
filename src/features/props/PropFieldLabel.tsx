@@ -129,7 +129,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   // no expression to write, so no `{}` either: one that did nothing was worse than none.
   const codeAllowed = useCodeAccess();
   return (
-    <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation}>
+    <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation} data-prop-name={field.name}>
       {pill}
       {state.spreadView?.mark !== undefined && <SpreadMark mark={state.spreadView.mark} />}
       {/* The prop's own documentation — the comment above it in the

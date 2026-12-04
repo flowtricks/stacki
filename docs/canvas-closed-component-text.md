@@ -44,11 +44,18 @@ file's path (`File.astro|0.1`). A closed component has no way to produce a blue 
   pick is the first copy). The frame marks, hovers and picks in that copy alone (`copyNodesOf`).
 - **Words a prop or the slot reaches hover before their instance is selected.** Prop text and slot text inside an unselected
   instance (a section's heading printed from its `heading` prop) draw their own hover outline and tag, and the instance around
-  them takes the faint `field` look with no tag of its own, so one label is drawn. One click picks exactly those words (the hover
+  them keeps its own hover look (the 1px green outline and the faded green fill, so the context stays visible) with no tag of its
+  own, so one label is drawn. One click picks exactly those words (the hover
   is what a click picks), with the instance selected as their owner in the same step; a double click edits them. Words no prop or
   slot reaches stay the instance's own hover, and a click there selects the instance. A component that is only its words (a
   Heading's `<h2><slot /></h2>`) keeps the component's hover. This is how the canvas behaved before 1.4.17, when the hover report
   for an unselected instance's words was dropped (9a8b3da15) and the click alone still picked them.
+- **A prop printed as HTML is picked whole.** A title prop holding `<br>`s and an `<em>` (`set:html={title}`) is one catalog
+  target per text node (`#0`, `#1`, ...); the selected instance marks its element once. A click on any of its words (the italic
+  one included) picks the element and keeps it picked when the selection of the instance arrives (`keptPick` in
+  `frameTextMarks.ts`). The pick carries the prop's name (`prop` on `avb:text-marks`), and the app switches to Settings and
+  tints that prop's field (`src/features/props/propFieldReveal.ts`), which edits the words with their line breaks and italics
+  (`test/renderer/preview/canvasHtmlPropPick.test.js`).
 - **A copy with no box keeps its number.** In a loop whose copies a script hides with `display: none` (a campus filter), the frame
   reports a hidden box for each such copy (`rectsForPath` in `frameMeasure.ts`), as it does for a `visibility: hidden` copy, so the
   copy a click or hover names (counted by marker run) is the copy whose box is drawn. Dropping it drew the selected instance's
@@ -73,7 +80,7 @@ page path of their owner (`scope`); the overlay (`PreviewOverlays.tsx`) asks `ow
 | State | When | Text | Owner | Classes / tokens |
 |---|---|---|---|---|
 | `none` | none of the instance's words hovered or picked | none | its ordinary outline | — |
-| `field` | pointer on the words, none of the owner's words picked | hover outline + tag | faint thick outline, **no name tag**, no fill | `text-owner` |
+| `field` | pointer on the words, none of the owner's words picked | hover outline + tag | its own hover (1px green outline, faded green fill), **no name tag** | `text-owner` |
 | `selected` | the owner is the selection, pointer on its words, none picked | text hover | its selected outline and **its tag, unchanged**; no fill, no second outline | none (plain `sel`) |
 | `resting` | some of the owner's words picked, whatever the pointer is on (the same words, another text of the owner) | solid green outline + tag | faint thick outline **and a light name tag** | `text-owner owner-tag` |
 | `body-hover` | words picked, pointer on the owner's own body | solid green outline + tag | solid green outline (1px, opaque); the **same light name tag as `resting`** | `parent tinted` (`--green`, 1px; the tag is the selected parent's, `#7ddc94`) |
