@@ -6886,7 +6886,7 @@ body > .embed-editor_provenance {
   outline-width: 2px;
 }
 /* One state machine for a closed component around its own words (src/features/preview/textOwnerState.ts, docs/canvas-closed-component-text.md):
-   - field (pointer on the words): a faint thick outline and no name tag;
+   - field (pointer on the words): the component's own hover outline and faded fill, and no name tag (below);
    - resting (words picked): the same faint thick outline with a light name tag;
    - body-hover (words picked, pointer on the component's body): the plain solid green hover (`.sel.parent.tinted`, below).
    The faintness is in the outline's colour, never in the element's opacity, so the tag stays solid. No fill in any of them. */
@@ -6907,9 +6907,16 @@ body > .embed-editor_provenance {
 .node-outline.sel.parent.text-owner {
   outline-color: color-mix(in srgb, var(--green) 22%, transparent);
 }
-.node-outline.hover.component.text-owner,
 .node-outline.sel.tinted.text-owner {
   background: none;
+}
+/* The pointer on words inside an unselected component: the component keeps its own hover look (the 1px green outline and
+   the faded green fill), so the context the words sit in stays visible; only its tag gives way to the words' one label. */
+.node-outline.hover.component.text-owner {
+  outline-width: 1px;
+  outline-offset: -1px;
+  outline-color: var(--green);
+  background: rgba(48, 193, 88, 0.14);
 }
 /* Text editing reuses the selection outline; no second field border covers the page.
    Plain text steps back while it is typed into: the tag would cover the line

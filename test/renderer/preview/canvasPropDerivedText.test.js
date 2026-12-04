@@ -143,3 +143,67 @@ test('an expression reading two props, or a quoted word that looks like one, sho
     assert.deepEqual(await headingOf(shape), [], shape);
   }
 });
+
+// A hero shaped as Fernlow's SectionHero: a text title printed as HTML, a text prop, and a list prop `buttons` looped over in
+// a wrapper, each Button labelled from an item field. Only text worked out from a text prop is outlined: the wrapper the list
+// prop drives is no text of the prop's, and an item's label (`button.label`) has no field a click could open, so neither is.
+test('a loop over a list prop outlines nothing; the text props beside it still are', async () => {
+  const HERO = '/site/src/components/sections/Hero.astro';
+  FILES[HERO] = [
+    '---',
+    'import Button from "@/components/Button.astro";',
+    'import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";',
+    'const { title, text, buttons = [] } = Astro.props;',
+    '---',
+    '<section class="section-hero">',
+    '  <h1 class="section-hero_title" set:html={title} />',
+    '  <p class="section-hero_text">{text}</p>',
+    '  <ButtonWrapper>',
+    '    {buttons.map((button) => <Button href={button.href}>{button.label}</Button>)}',
+    '  </ButtonWrapper>',
+    '  <ul class="section-hero_list">{buttons.filter((button) => button.href).map((button) => <li>{button.label}</li>)}</ul>',
+    '</section>',
+  ].join('\n');
+  FILES['/site/src/components/Button.astro'] = '---\nconst { href } = Astro.props;\n---\n<a href={href}><slot /></a>';
+  FILES['/site/src/components/wrapper/ButtonWrapper.astro'] = '<div class="button-wrapper"><slot /></div>';
+  COMPONENTS.push(
+    {
+      name: 'Hero',
+      path: HERO,
+      schema: [field('title'), field('text'), { name: 'buttons', type: 'code', optional: true }],
+    },
+    { name: 'Button', path: `${ROOT}/src/components/Button.astro`, schema: [field('href')] },
+    { name: 'ButtonWrapper', path: `${ROOT}/src/components/wrapper/ButtonWrapper.astro`, schema: [] },
+  );
+  const source = [
+    '---',
+    'import Hero from "@/components/sections/Hero.astro";',
+    '---',
+    '<Hero title="Good care,<br>close to<br><em>home.</em>" text="Three clinics." buttons={[{ label: "Book a visit", href: "/book" }]} />',
+  ].join('\n');
+  const page = parsed(source);
+  const tree = createTreeIndex(page.nodes);
+  const found = await canvasPropEdits(
+    { file: 'src/pages/index.astro', source, nodes: page.nodes, pathFor: (id) => tree.path(id) },
+    {
+      projectPath: ROOT,
+      file: PAGE,
+      nodes: page.nodes,
+      imports: page.imports,
+      components: COMPONENTS,
+      label: 'Component text',
+      relative: (file) => file.slice(ROOT.length + 1),
+      read: async (file) => (FILES[file] === undefined ? undefined : parsed(FILES[file])),
+      setProp: () => {},
+    },
+  );
+  const props = new Set(found.map((entry) => /(?:^|:)prop:[^:]+:([^:]+):/.exec(entry.target.key)?.[1]));
+  assert.ok(props.has('title'), 'the HTML title is outlined');
+  assert.ok(props.has('text'), 'the text prop is outlined');
+  assert.equal(props.has('buttons'), false, `no outline on the wrapper or the list the buttons prop drives: ${[...props]}`);
+  assert.equal(
+    found.some((entry) => /Book a visit/.test(entry.target.value)),
+    false,
+    'an item label with no field a click opens is not outlined',
+  );
+});

@@ -210,3 +210,12 @@ text; the chip appears with the message that opens the editor) and
 `test/renderer/preview/canvasEditingTagChromium.test.js` (in Chromium, with the real overlays and styles: no
 frame while typing shows the name tag, no frame shows the tag and the chip together, the tag is back in the
 first frame after; for an element, a component instance's text and a text mark).
+
+## Only text is dashed
+
+The dashed outline on a selected instance says "the words here are a prop you can type in". It is drawn on elements whose
+text or HTML a prop prints, directly or worked out from a text prop (`set:html={formatHeading(heading)}`, `heading.split(" ")
+.map(…)`). An element a list or object prop drives (`buttons.map(…)` inside a ButtonWrapper, a component handed an object) is
+not text of that prop and gets no dashed outline; neither do the labels of a loop's items (`button.label`), which no click on
+the canvas can open a field for (`readSites` in `src/app/model/canvasPropSites.ts`; `canvasPropDerivedText.test.js`).
+

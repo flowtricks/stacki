@@ -1,3 +1,4 @@
+import { revealPropField } from '../../features/props/propFieldReveal';
 import { projectRelativePath } from '../../lib/projectPath';
 import { frontmatterManagerHost } from './frontmatterManagerHost';
 import type { PropPlacements } from '../../editor/editGestures';
@@ -178,6 +179,7 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
         onEditImage={image.open}
         onCloseImage={image.close}
         onCanvasDrag={onCanvasDrag}
+        onPickProp={(pick) => showPickedProp(app, pick.prop)}
       />
       {context.menu}
       {image.popup}
@@ -625,6 +627,12 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
       </KeptTabPanel>
     </ResizablePanel>
   );
+}
+
+// Words printed from a prop were picked on the canvas: Settings shows that prop's field, which edits them.
+function showPickedProp(app: ShellView, prop: string): void {
+  app.setRightTab('settings');
+  revealPropField(prop);
 }
 
 export function RightTabs({ app }: { readonly app: ShellView }) {

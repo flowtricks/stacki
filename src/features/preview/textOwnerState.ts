@@ -5,7 +5,7 @@
 //
 //   state       when                                                   owner outline
 //   none        no words of this instance hovered or picked            its ordinary outline
-//   field       the pointer is on its words, none picked, owner unselected  faint thick outline, no name tag
+//   field       the pointer is on its words, none picked, owner unselected  its own hover (outline and fill), no name tag
 //   selected    the same, the owner being the selection                its selected outline and tag, unchanged, no fill
 //   resting     some of its words are picked, whatever the pointer is on  faint thick outline and a light name tag
 //   body-hover  its words are picked, the pointer is on its own body   the plain solid green hover and its tag
