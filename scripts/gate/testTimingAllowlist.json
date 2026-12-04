@@ -673,14 +673,6 @@
       "expires": "2027-05-18"
     },
     {
-      "file": "test/electron/previewServer/componentHoverPreview.test.js",
-      "rule": "fixed-pause",
-      "count": 1,
-      "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
-      "added": "2026-11-19",
-      "expires": "2027-05-18"
-    },
-    {
       "file": "test/electron/previewServer/slotMarkers.test.js",
       "rule": "fixed-pause",
       "count": 3,
@@ -929,6 +921,14 @@
       "expires": "2027-05-18"
     },
     {
+      "file": "test/integration/editLatency.js",
+      "rule": "fixed-pause",
+      "count": 19,
+      "reason": "A manual benchmark, not a gate suite (testDiscovery.ts NOT_SUITES): its pauses are the idle spans it measures edits after.",
+      "added": "2026-12-04",
+      "expires": "2027-06-02"
+    },
+    {
       "file": "test/integration/frontmatterManagerFlow.js",
       "rule": "fixed-pause",
       "count": 11,
@@ -951,6 +951,14 @@
       "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
+    },
+    {
+      "file": "test/integration/paletteSnapshotFlow.js",
+      "rule": "fixed-pause",
+      "count": 9,
+      "reason": "A manual integration or benchmark script, not a gate suite (testDiscovery.ts NOT_SUITES).",
+      "added": "2026-12-04",
+      "expires": "2027-06-02"
     },
     {
       "file": "test/integration/renderCost.bench.js",
