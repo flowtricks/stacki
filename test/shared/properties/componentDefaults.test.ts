@@ -1,5 +1,8 @@
-// Goal: project recipes resolve identically in both hosts without ambiguous references.
-// Method: exercise parsing, explicit emptiness, nested overrides, hostile paths and expansion caps.
+// Goal: project recipes resolve identically in both hosts without ambiguous references, and a recipe of any size
+// resolves (AGENTS.md rule 11): no node, child, level or file-size cap.
+// Method: exercise parsing, explicit emptiness, nested overrides and hostile paths; then large recipes well past the old
+// caps (256 nodes, 32 children, 12 levels, 256 KiB), a diamond that would expand exponentially without memoisation,
+// and cycles, which are reported by name. Timings are generous bounds that only catch exponential or quadratic work.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -7,7 +10,8 @@ import {
   parseDefaultsSource,
   resolveComponentRecipe,
   relinkDefaults,
-  DEFAULT_LIMITS,
+  resolveComponentRecipeTree,
+  defaultsIssues,
   type RecipeChild,
 } from '#dist/shared/properties/componentDefaults.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
@@ -62,15 +66,13 @@ test('malformed recipes and unsafe paths are rejected at the boundary', () => {
     { version: 1, components: { [heading]: { text: '', children: [] } } },
     { version: 1, components: { [heading]: { props: { level: Infinity } } } },
     { version: 1, components: { [heading]: { props: { value: {} } } } },
-    {
-      version: 1,
-      components: { [heading]: { text: 'x'.repeat(DEFAULT_LIMITS.textCharsMax + 1) } },
-    },
   ]) {
     assert.throws(() => parseComponentDefaults(value));
   }
   assert.equal(parseDefaultsSource('{broken').ok, false);
-  assert.equal(parseDefaultsSource('x'.repeat(DEFAULT_LIMITS.sourceCharsMax + 1)).ok, false);
+  // Default text of any length is the user's own: 64 KiB (four times the old cap) parses whole.
+  const long = 'x'.repeat(65_536);
+  assert.equal(parseComponentDefaults({ version: 1, components: { [heading]: { text: long } } }).components[heading]?.text, long);
 });
 
 test('missing files, slots and cycles produce actionable failures', () => {
@@ -86,25 +88,38 @@ test('missing files, slots and cycles produce actionable failures', () => {
   assert.equal(resolveComponentRecipe(wrapper, config, noSlot).ok, false);
 });
 
-test('stored and expanded trees are bounded independently', () => {
-  let child: RecipeChild = { component: wrapper };
-  for (let depth = 0; depth <= DEFAULT_LIMITS.depthMax; depth += 1) {
-    child = { component: wrapper, children: [child] };
+test('a recipe far past the old caps parses and resolves, and fast', () => {
+  // 40 levels, 200 children on the deepest wrapper, over 2,000 nodes, and a file over 2 MB.
+  let child: RecipeChild = {
+    component: wrapper,
+    children: Array.from({ length: 200 }, (_, index) => ({ component: heading, text: `Item ${index} ${'x'.repeat(10_000)}` })),
+  };
+  for (let depth = 0; depth < 40; depth += 1) {
+    child = { component: wrapper, children: [child, ...Array.from({ length: 60 }, () => ({ element: 'p', text: 'Words' }))] };
   }
-  assert.throws(() => parseComponentDefaults({ version: 1, components: { [wrapper]: { children: [child] } } }));
-  assert.throws(() =>
-    parseComponentDefaults({
-      version: 1,
-      components: {
-        [wrapper]: {
-          children: Array.from({ length: DEFAULT_LIMITS.childrenMax + 1 }, () => ({
-            component: heading,
-          })),
-        },
-      },
-    }),
-  );
-  const branching = Array.from({ length: 9 }, (_, index) => ({
+  const source = JSON.stringify({ version: 1, components: { [wrapper]: { children: [child] } } });
+  assert.ok(source.length > 2_000_000, 'the file is past 2 MB');
+  const started = performance.now();
+  const parsed = parseDefaultsSource(source);
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) {
+    return;
+  }
+  const resolved = resolveComponentRecipeTree(wrapper, parsed.value, catalog);
+  const elapsedMs = performance.now() - started;
+  assert.equal(resolved.ok, true);
+  if (resolved.ok) {
+    assert.ok(resolved.value.nodes > 2_000, `the tree holds ${resolved.value.nodes} nodes`);
+    assert.ok(resolved.value.depth > 40, 'every level is kept');
+  }
+  assert.ok(elapsedMs < 5_000, `a large recipe resolved in ${elapsedMs.toFixed(0)} ms`);
+});
+
+test('a recipe that inserts the next twice, thirty levels down, resolves once per recipe', () => {
+  // Expanded, this is 2^30 components: more elements than one file can hold. Each recipe resolves once, so the answer
+  // comes at once, and it is a clear refusal of the expansion, never a hang.
+  const levels = 30;
+  const branching = Array.from({ length: levels }, (_, index) => ({
     file: `src/components/Branch${index}.astro`,
     name: `Branch${index}`,
     props: [],
@@ -116,22 +131,48 @@ test('stored and expanded trees are bounded independently', () => {
     components: Object.fromEntries(
       branching.map((component, index) => [
         component.file,
-        {
-          children:
-            index === branching.length - 1
-              ? []
-              : Array.from({ length: 2 }, () => ({
-                  component: `src/components/Branch${index + 1}.astro`,
-                })),
-        },
+        { children: index === levels - 1 ? [] : Array.from({ length: 2 }, () => ({ component: `src/components/Branch${index + 1}.astro` })) },
       ]),
     ),
   });
-  const result = resolveComponentRecipe('src/components/Branch0.astro', recipes, branching);
-  assert.equal(result.ok, false);
-  if (!result.ok) {
-    assert.equal(result.error.code, 'recipe-limit');
+  const started = performance.now();
+  const deep = resolveComponentRecipeTree('src/components/Branch0.astro', recipes, branching);
+  assert.equal(deep.ok, false);
+  if (!deep.ok) {
+    assert.equal(deep.error.code, 'recipe-too-large');
   }
+  // Twelve levels down it expands to 4,095 components: it resolves, counted exactly.
+  const shallow = resolveComponentRecipeTree(`src/components/Branch${levels - 12}.astro`, recipes, branching);
+  assert.equal(shallow.ok, true);
+  if (shallow.ok) {
+    assert.equal(shallow.value.nodes, 2 ** 12 - 1);
+    assert.equal(shallow.value.depth, 12);
+  }
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 2_000, `the diamond resolved in ${elapsedMs.toFixed(0)} ms`);
+});
+
+test('a cycle is reported with the components on it, not capped', () => {
+  const card = 'src/components/Card.astro';
+  const cycleCatalog = [...catalog, { file: card, name: 'Card', props: [], slots: ['default'], slotText: false }];
+  const selfCycle = parseComponentDefaults({ version: 1, components: { [wrapper]: { children: [{ component: wrapper }] } } });
+  const self = resolveComponentRecipe(wrapper, selfCycle, cycleCatalog);
+  assert.equal(self.ok, false);
+  if (!self.ok) {
+    assert.equal(self.error.code, 'recipe-cycle');
+    assert.match(self.error.message, /Wrapper\.astro → src\/components\/Wrapper\.astro/);
+  }
+  const twoCycle = parseComponentDefaults({
+    version: 1,
+    components: { [wrapper]: { children: [{ component: card }] }, [card]: { children: [{ component: wrapper }] } },
+  });
+  const two = resolveComponentRecipe(wrapper, twoCycle, cycleCatalog);
+  assert.equal(two.ok, false);
+  if (!two.ok) {
+    assert.equal(two.error.code, 'recipe-cycle');
+    assert.match(two.error.message, /Card\.astro/);
+  }
+  assert.equal(defaultsIssues(twoCycle, cycleCatalog).length, 2, 'check-project names the cycle for each owner on it');
 });
 
 test('relink updates the owner and nested references without overwriting another preset', () => {

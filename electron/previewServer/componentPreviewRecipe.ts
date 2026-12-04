@@ -13,9 +13,9 @@ import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
 import {
   COMPONENT_DEFAULTS_FILE,
-  DEFAULT_LIMITS,
   parseDefaultsSource,
-  resolveComponentRecipe,
+  RECIPE_WALK_LIMITS,
+  resolveComponentRecipeTree,
   type ComponentDefaults,
   type DefaultComponent,
   type DefaultValue,
@@ -29,6 +29,7 @@ import { parseAttrs } from '../parse/astroAttrs';
 import { scanTag } from '../parse/astroTag';
 import { literalProps, type PreviewImport } from './componentPreviewContext';
 import { defaultAttributes, isFragmentTag, withoutMissingAssets } from '../../shared/properties/componentDefaultValues';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 
 export const RECIPE_LIMITS = {
   /**
@@ -90,7 +91,9 @@ export function readPreviewDefaults(projectDirectory: string): ComponentDefaults
   const file = previewDefaultsPath(projectDirectory);
   let source: string;
   try {
-    if (fs.statSync(file).size > DEFAULT_LIMITS.sourceCharsMax) {
+    // Any recipe file the platform can hold as one string is read (AGENTS.md rule 11): its UTF-8 byte length is never
+    // smaller than its UTF-16 unit count, so a file within the string ceiling always decodes.
+    if (fs.statSync(file).size > PLATFORM_LIMITS.stringUnitsMax) {
       return undefined;
     }
     source = fs.readFileSync(file, 'utf8');
@@ -110,20 +113,21 @@ export function componentPreviewRecipe(projectDirectory: string, relative: strin
     return undefined;
   }
   const catalog = recipeCatalog(projectDirectory, config, relative);
-  const resolved = resolveComponentRecipe(relative, config, catalog);
+  const resolved = resolveComponentRecipeTree(relative, config, catalog);
   if (!resolved.ok) {
     return undefined;
   }
   // A default whose file is gone is left out: an import of it would fail the whole preview module.
-  const present = withoutMissingAssets(resolved.value, (file) => fs.existsSync(path.join(projectDirectory, file))).node;
+  const present = withoutMissingAssets(resolved.value.recipe, (file) => fs.existsSync(path.join(projectDirectory, file))).node;
   const { recipe, code } = withStandIns(present);
-  // The resolver caps one insertion's expansion at nodesMax nodes, so that bounds the walks here.
-  const node = previewRecipeNode(recipe, DEFAULT_LIMITS.nodesMax);
+  // The resolver measured the tree the recipe expands to; the walks here visit no more than the nodes beneath its root.
+  const nodesBeneath = resolved.value.nodes - 1;
+  const node = previewRecipeNode(recipe, nodesBeneath);
   if (node === undefined || !('component' in node)) {
     return undefined;
   }
-  const files = [relative, ...recipeFiles(recipe, DEFAULT_LIMITS.nodesMax).filter((file) => file !== relative)];
-  assert(files.length <= DEFAULT_LIMITS.nodesMax + 1, 'Preview recipe: rendered components are bounded by the recipe node limit');
+  const files = [relative, ...recipeFiles(recipe, nodesBeneath).filter((file) => file !== relative)];
+  assert(files.length <= resolved.value.nodes, 'Preview recipe: each rendered component is a node of the recipe');
   return { recipe, node, files, ...(code.values.length === 0 ? {} : { code }) };
 }
 
@@ -147,7 +151,7 @@ function withStandIns(root: ResolvedRecipe): { readonly recipe: ResolvedRecipe; 
   };
   // `assets` and `literals` are emptied, their values now being props.
   const stand = <N extends Exclude<ResolvedNode, { readonly literal: string }>>(node: N, depth: number): N => {
-    assert(depth <= DEFAULT_LIMITS.depthMax, 'Preview recipe: node depth is bounded');
+    assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'Preview recipe: the walk follows the resolved nesting');
     const held = defaultAttributes(
       { ...(node.assets === undefined ? {} : { assets: node.assets }), ...(node.literals === undefined ? {} : { literals: node.literals }) },
       binding,
@@ -283,6 +287,9 @@ export function recipeFiles(recipe: ResolvedRecipe, nodesGiven: number): readonl
   assert(Number.isSafeInteger(nodesGiven), 'Preview recipe: the node bound is an integer');
   assert(nodesGiven >= 0, 'Preview recipe: the node bound is not negative');
   const files = new Set<string>();
+  // A resolved recipe shares a component's own children wherever it is inserted; a shared list names the same files
+  // each time, so it is walked once.
+  const walked = new Set<readonly ResolvedNode[]>();
   const pending: ResolvedNode[] = recipe.content.kind === 'children' ? [...recipe.content.children] : [];
   for (let index = 0; index < pending.length; index++) {
     assert(index < nodesGiven, 'Preview recipe: the walk visits no more nodes than it was given');
@@ -295,7 +302,10 @@ export function recipeFiles(recipe: ResolvedRecipe, nodesGiven: number): readonl
       files.add(node.component);
     }
     if (node.content.kind === 'children') {
-      pending.push(...node.content.children);
+      if (!walked.has(node.content.children)) {
+        walked.add(node.content.children);
+        pending.push(...node.content.children);
+      }
     }
   }
   return [...files];
@@ -306,13 +316,15 @@ export function recipeFiles(recipe: ResolvedRecipe, nodesGiven: number): readonl
 // reports the recipe as unresolved, which leaves the preview on its own inputs.
 function recipeCatalog(projectDirectory: string, config: ComponentDefaults, owner: string): readonly DefaultComponent[] {
   const files = new Set<string>([owner]);
+  let children = 0;
   for (const [file, recipe] of Object.entries(config.components)) {
     files.add(file);
     for (const child of recipe.children ?? []) {
-      addChildFiles(child, files, 0);
+      children += addChildFiles(child, files, 0);
     }
   }
-  assert(files.size <= DEFAULT_LIMITS.storedNodesMax + 1, 'Preview recipe: the catalog is bounded by the stored node limit');
+  // Every file is the owner, a recipe's key or a stored child that names it: the catalog follows the stored recipes.
+  assert(files.size <= Object.keys(config.components).length + children + 1, 'Preview recipe: each catalog file is named by the recipes');
   const catalog: DefaultComponent[] = [];
   for (const file of files) {
     const entry = catalogEntry(projectDirectory, file);
@@ -323,18 +335,20 @@ function recipeCatalog(projectDirectory: string, config: ComponentDefaults, owne
   return catalog;
 }
 
-function addChildFiles(child: RecipeChild, files: Set<string>, depth: number): void {
-  // The parser already refused deeper recipes; this states the bound the recursion relies on.
-  assert(depth <= DEFAULT_LIMITS.depthMax, 'Preview recipe: child depth is bounded');
+// The stored children visited, `child` included: the recursion follows the stored nesting, the input's own depth.
+function addChildFiles(child: RecipeChild, files: Set<string>, depth: number): number {
+  assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'Preview recipe: the walk follows the stored nesting');
   if ('literal' in child) {
-    return;
+    return 1;
   }
   if ('component' in child) {
     files.add(child.component);
   }
+  let visited = 1;
   for (const nested of child.children ?? []) {
-    addChildFiles(nested, files, depth + 1);
+    visited += addChildFiles(nested, files, depth + 1);
   }
+  return visited;
 }
 
 function catalogEntry(projectDirectory: string, file: string): DefaultComponent | undefined {

@@ -5,7 +5,7 @@ import { parsePublishSource } from '../properties/publishConfig';
 import { parseDestinationsSource } from './publishDestinations';
 // Only these reviewed project files are exposed through the metadata transport.
 import { object, optional, record, text, boolean } from '../core/boundary';
-import { parseComponentDefaults, DEFAULT_LIMITS } from './componentDefaults';
+import { parseComponentDefaults } from './componentDefaults';
 import type { Result } from '../core/result';
 import { parseStyleKeepList } from './styleKeepList';
 import { PROJECT_FOLDERS_FILE, parseProjectFolders } from './projectFolders';
@@ -66,11 +66,9 @@ export function metadataKind(input: unknown): MetadataKind {
   throw new Error('Unknown project metadata file');
 }
 export function metadataSource(input: unknown): string {
-  const source = text(input);
-  if (source.length > DEFAULT_LIMITS.sourceCharsMax) {
-    throw new Error('Project metadata exceeds 256 KiB');
-  }
-  return source;
+  // A metadata file is the user's own project data: any length one string holds is read (AGENTS.md rule 11), and
+  // text() already stops at that platform ceiling.
+  return text(input);
 }
 export const parseMetadataFile = object({ source: optional(metadataSource) });
 export const parseMetadataWrite = object({

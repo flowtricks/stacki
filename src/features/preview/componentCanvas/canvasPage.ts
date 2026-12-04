@@ -7,12 +7,13 @@
 // page itself is never edited (src/app/state/appHistory.ts refuses it), only rewritten whole when frames or preview
 // values change. Nothing here is written to the component or its instances.
 import { assert } from '../../../../shared/core/assert';
+import { LIMITS } from '../../../../shared/core/limits';
 import { encodeText } from '../../../../shared/page/htmlText';
 import { PREVIEW_UNMARKED_ATTRIBUTE } from '../../../../shared/page/previewToken';
 import { starterDefaults } from '../../../../shared/properties/componentStarterDefaults';
 import {
   componentFile,
-  DEFAULT_LIMITS,
+  RECIPE_WALK_LIMITS,
   resolveComponentRecipe,
   type ComponentDefaults,
   type ComponentRecipe,
@@ -114,15 +115,9 @@ export function canvasPageSource(input: CanvasPageInput): string {
   const surface = input.surface === 'transparent' ? undefined : input.surface;
   const context = input.context ?? EMPTY_CANVAS_CONTEXT;
   const parts = { world, arranged, surface, imports };
-  const source = pageText(input, parts, context);
-  if (source.length <= DEFAULT_LIMITS.sourceCharsMax) {
-    return source;
-  }
-  // The page's inline styles and SVG definitions are what may not fit: the canvas draws without them rather than not at
-  // all. Its stylesheets, scripts and properties are addresses and short values.
-  const bare = pageText(input, parts, { ...context, inlineStyles: [], definitions: [] });
-  assert(bare.length <= DEFAULT_LIMITS.sourceCharsMax, 'A canvas page fits the canvas source bound');
-  return bare;
+  // The page is written whole, its inline styles and SVG definitions included, however large the project's are: they
+  // are the user's own content (AGENTS.md rule 11).
+  return pageText(input, parts, context);
 }
 
 interface PageParts {
@@ -215,19 +210,26 @@ function boxesOf(nodes: readonly CanvasTreeNode[]): { readonly instances: readon
   const boxes: CanvasBox[] = [];
   // Depth first, in the page's own order, so the instances come in the order their frames are drawn however deep the
   // boxes around them are.
-  const pending: { readonly node: CanvasTreeNode; readonly path: string }[] = nodes.map((node, index) => ({ node, path: String(index) }));
-  for (let visited = 0; visited < DEFAULT_LIMITS.nodesMax * CANVAS_LIMITS.framesMax; visited++) {
-    const next = pending.shift();
-    if (next === undefined) {
-      break;
-    }
+  // A stack, its top last: children go on in reverse, so the first child is taken next. Each node is pushed once, so the
+  // walk takes at most as many steps as the page has nodes.
+  const pending: { readonly node: CanvasTreeNode; readonly path: string }[] = nodes.map((node, index) => ({ node, path: String(index) })).reverse();
+  let visited = 0;
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    visited += 1;
+    assert(visited <= LIMITS.treeNodesMax, 'A canvas page walk visits each node once');
     const element = next.node.kind === 'element' ? next.node.name : undefined;
     const instance = element === CANVAS_FRAME_TAG ? frameInstance(next.node, next.path) : undefined;
     if (element === CANVAS_GROUP_TAG) {
       boxes.push({ kind: 'group', key: keyAttribute(next.node, 'data-group'), path: next.path, label: labelAttribute(next.node) });
     }
     if (instance === undefined) {
-      pending.unshift(...(next.node.children ?? []).map((child, index) => ({ node: child, path: `${next.path}.${String(index)}` })));
+      const parentPath = next.path;
+      const children = (next.node.children ?? []).map((child, index) => ({ node: child, path: `${parentPath}.${String(index)}` }));
+      for (let index = children.length - 1; index >= 0; index--) {
+        const child = children[index];
+        assert(child !== undefined, 'A child index is in bounds');
+        pending.push(child);
+      }
     } else {
       boxes.push({ kind: 'frame', key: instance.key, path: next.path, label: labelAttribute(next.node) });
       found.push(instance);
@@ -279,9 +281,7 @@ function rootClassList(classes: readonly string[]): string {
 
 /** What an inserted instance is given (the component defaults), which a frame shows unless it sets its own. */
 export function frameDefaults(snapshot: DefaultsSnapshot, component: string, fallbackText: string): ComponentRecipe {
-  const recipe = baseRecipe({ snapshot, component, fallbackText });
-  assert(Object.keys(recipe.props ?? {}).length <= DEFAULT_LIMITS.propsMax, 'Default props are bounded');
-  return recipe;
+  return baseRecipe({ snapshot, component, fallbackText });
 }
 
 // The recipe every frame starts from: the project's own, else the starter one, and text for a default slot that would
@@ -338,7 +338,7 @@ function escapedLiteral(text: string): string {
 }
 
 function renderNode(node: ResolvedNode, imports: ImportTable, depth: number): string {
-  assert(depth <= DEFAULT_LIMITS.depthMax, 'A canvas instance has bounded depth');
+  assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'A canvas instance follows the resolved nesting');
   if ('literal' in node) {
     return node.verbatim ?? encodeText(node.literal);
   }
@@ -451,7 +451,6 @@ class ImportTable {
   builtin(tag: string, from: string): string {
     const key = `import { ${tag} as canvas${tag} } from ${JSON.stringify(from)};`;
     this.builtins.set(key, `canvas${tag}`);
-    assert(this.builtins.size <= DEFAULT_LIMITS.nodesMax, 'A canvas page imports a bounded number of built-ins');
     return `canvas${tag}`;
   }
   constructor(private readonly snapshot: DefaultsSnapshot) {}
@@ -464,7 +463,7 @@ class ImportTable {
     }
     const name = 'canvasAsset' + String(this.assets.size);
     this.assets.set(file, name);
-    assert(this.assets.size <= DEFAULT_LIMITS.storedNodesMax, 'A canvas page imports a bounded number of files');
+    assert(this.assets.get(file) === name, 'An asset is imported under the name just given');
     return name;
   }
 
@@ -486,7 +485,7 @@ class ImportTable {
     const name = taken.has(own) ? own + String(this.names.size) : own;
     assert(!taken.has(name), 'Each component the canvas imports has its own binding');
     this.names.set(file, name);
-    assert(this.names.size <= DEFAULT_LIMITS.nodesMax, 'A canvas page imports a bounded number of components');
+    assert(this.names.get(file) === name, 'A component is imported under the name just given');
     return name;
   }
 

@@ -3,7 +3,7 @@ import type { ComponentImport } from './imports';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import {
   resolveComponentRecipe,
-  DEFAULT_LIMITS,
+  RECIPE_WALK_LIMITS,
   type ComponentDefaults,
   type DefaultComponent,
   type ResolvedNode,
@@ -69,7 +69,7 @@ export function defaultInstance(
     throw new Error(result.error.message);
   }
   const build = (recipe: ResolvedNode, depth: number): ParserNode => {
-    assert(depth <= DEFAULT_LIMITS.depthMax, 'Default instance depth is bounded');
+    assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'A default instance follows the resolved nesting');
     if ('literal' in recipe) {
       if (recipe.verbatim === undefined) {
         return { kind: 'text', value: recipe.literal };
