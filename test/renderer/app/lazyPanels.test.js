@@ -19,6 +19,7 @@ const { toIntent } = require('#dist/shared/engine/intent.js');
 const { planIntent } = require('#dist/shared/engine/planner.js');
 const { applySplices, inverseEdits } = require('#dist/shared/engine/splice.js');
 const { repoPath, stubPanels, stubSources } = require('../../helpers/sources.js');
+const { keptTabPassThrough } = require('../../helpers/appGestures.js');
 
 // A visual edit request as main's handler applies it, on the fake's disk: the
 // real translation and planner, against the bytes it names (step 9 — every
@@ -341,6 +342,8 @@ async function buildApp() {
         }),
       }),
       stubPanels('lazy-panel-bodies', (name) => (REAL_PREVIEW.has(name) ? undefined : { contents: panelStub(name), loader: 'tsx' })),
+      // The hidden inspector tab's captured props are read, as the gesture harness does.
+      keptTabPassThrough(),
     ],
   });
   return bundle;

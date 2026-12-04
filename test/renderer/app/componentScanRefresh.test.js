@@ -26,6 +26,7 @@ const { toIntent } = require('#dist/shared/engine/intent.js');
 const { planIntent } = require('#dist/shared/engine/planner.js');
 const { applySplices, inverseEdits } = require('#dist/shared/engine/splice.js');
 const { repoPath, stubPanels } = require('../../helpers/sources.js');
+const { keptTabPassThrough } = require('../../helpers/appGestures.js');
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -64,6 +65,8 @@ test('backing out of an edited component rescans before its instance is shown', 
           `globalThis.__panels[${JSON.stringify(name)}] = props; return null; }`;
         return { contents, loader: 'jsx' };
       }),
+      // The hidden inspector tab's captured props are read, as the gesture harness does.
+      keptTabPassThrough(),
     ],
   });
   const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/', pretendToBeVisual: true });

@@ -13,7 +13,7 @@ import { useStableStyleValue } from './useStableStyleValue';
 // element (see the `compute` half of avb:query) and hands back the computed
 // colour, which is what the swatch paints.
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
 import { getHost, onHostChange } from './host';
 import { createQueryCache } from './queryCache';
@@ -129,28 +129,38 @@ export function subscribeRootColors(listener: () => void): () => void {
  */
 export function useResolvedColor(value: string): string {
   const raw = String(value ?? '').trim();
-  const [, bump] = useState(0);
   const host = getHost();
   const scope = useContext(SwatchScopeContext);
   const store: RootColorQuery | typeof cache = scope.on === 'root' ? rootCache : cache;
-  store.setScope(scope.on === 'root' ? rootScope() : [host.projectPath, host.openFilePath, host.nodes, host.selectedId, host.device, host.historyTick]);
-  const path = scope.on === 'root' ? ROOT_PATH : pathOfSelection();
   const pageDependent = needsPage(raw);
-  const enabled = pageDependent && hasCanvas();
-  const cached = enabled ? store.read(path, raw) : undefined;
-
-  useEffect(() => {
-    if (!pageDependent) {
-      return undefined;
-    }
-    const sync = () => bump((count) => count + 1);
-    const offCache = store.subscribe(sync);
-    const offHost = onHostChange(sync);
-    return () => {
-      offCache();
-      offHost();
-    };
-  }, [pageDependent, store]);
+  const subscribe = useCallback(
+    (listener: () => void): (() => void) => {
+      if (!pageDependent) {
+        return () => undefined;
+      }
+      const offCache = store.subscribe(listener);
+      const offHost = onHostChange(listener);
+      return () => {
+        offCache();
+        offHost();
+      };
+    },
+    [pageDependent, store],
+  );
+  // A swatch renders when its own answer changes, not on every change to the host or the cache: a
+  // page edit changes both several times, and every swatch in the panel drew again on each
+  // (docs/perf/edit-latency.md, "Panel redraws").
+  const read = (): { readonly path: string; readonly cached: ReturnType<typeof store.read> | undefined } => {
+    const now = getHost();
+    store.setScope(scope.on === 'root' ? rootScope() : [now.projectPath, now.openFilePath, now.nodes, now.selectedId, now.device, now.historyTick]);
+    const path = scope.on === 'root' ? ROOT_PATH : pathOfSelection();
+    return { path, cached: pageDependent && hasCanvas() ? store.read(path, raw) : undefined };
+  };
+  useSyncExternalStore(subscribe, () => {
+    const { path, cached } = read();
+    return `${path}\u0000${cached?.kind ?? 'none'}\u0000${cached?.kind === 'settled' ? (cached.answer ?? '') : ''}`;
+  });
+  const { path, cached } = read();
 
   useEffect(() => {
     if (cached?.kind === 'pending') {
