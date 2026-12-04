@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': '{file}의 이미지',
   'props.chipKind.link': '링크',
   'props.chipKind.list': '목록',
+  'props.chipKind.markup': '마크업',
   'props.chipKind.listOf': { other: '항목 {count}개의 목록' },
   'props.chipKind.number': '숫자',
   'props.chipKind.object': '객체',

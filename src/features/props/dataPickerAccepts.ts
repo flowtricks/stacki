@@ -101,10 +101,10 @@ export function acceptsReasonKey(accepts: BindingAccepts): MessageKey {
   }
 }
 
-// The media words that name a picture. `src`, `icon`, `video` and `audio` take
-// text or an image instead: a `src` may be a video's address or an imported
-// picture, and an icon is as often a name as a picture.
-const IMAGE_WORDS: ReadonlySet<string> = new Set(['image', 'poster', 'logo', 'avatar', 'thumb', 'thumbnail', 'photo', 'banner', 'cover']);
+// The media words that name a picture: an `<img>`'s or an `<Image>`'s `src` among
+// them. `icon`, `video` and `audio` take text or an image instead: an icon is as
+// often a name as a picture, and a video's address is text to an image field.
+const IMAGE_WORDS: ReadonlySet<string> = new Set(['src', 'image', 'poster', 'logo', 'avatar', 'thumb', 'thumbnail', 'photo', 'banner', 'cover']);
 
 function acceptsOfType(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly doc?: string | undefined }): BindingAccepts | undefined {
   const image = IMAGE_WORDS.has(mediaWord(field.name));
@@ -252,11 +252,11 @@ export function valueKindsOf(node: AcceptNode): ReadonlySet<BindingAccepts> | 'u
   switch (node.kind) {
     case 'text':
     case 'string':
+    case 'style':
+      return textKindsOf(node);
     case 'enum':
-    case 'style': {
-      const chip = chipValueOfNode(node).kind;
-      return chip === 'image' || chip === 'link' ? TEXT_IMAGE : TEXT;
-    }
+      // A choice's words are never an image.
+      return TEXT;
     case 'image url':
       return TEXT_IMAGE;
     case 'image':
@@ -270,13 +270,32 @@ export function valueKindsOf(node: AcceptNode): ReadonlySet<BindingAccepts> | 'u
       return LIST;
     case 'object':
     case 'attrs':
+    case 'rest props':
+      // Rest props are the attributes an instance passes on: an object, never a value of its own.
       return OBJECT;
     case 'date':
     case 'function':
     case 'slot':
       return NONE;
     default:
-      // `value`, `imported`, `empty`, `code`, `rest props`, `loop item`, a missing field's words: nothing certain.
+      // `value`, `imported`, `empty`, `code`, `loop item`, a missing field's words: nothing certain.
       return 'unknown';
   }
+}
+
+// Text is an image as well when its value names one (a file with an image's
+// extension, a web address) or when its value is not known: an image field takes
+// such a string, and hiding one that would have worked is worse than offering it.
+// Text whose known value is words (a label, a page's path, an alt text) is text only.
+function textKindsOf(node: AcceptNode): ReadonlySet<BindingAccepts> {
+  const chip = chipValueOfNode(node).kind;
+  if (chip === 'image') {
+    return TEXT_IMAGE;
+  }
+  if (chip === 'link') {
+    return TEXT_IMAGE;
+  }
+  const preview = node.preview ?? '';
+  assert(preview.length <= LIMITS.attrCharsMax, 'textKindsOf: a preview is bounded');
+  return preview === '' ? TEXT_IMAGE : TEXT;
 }

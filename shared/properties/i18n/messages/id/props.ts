@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'Gambar dari {file}',
   'props.chipKind.link': 'Tautan',
   'props.chipKind.list': 'Daftar',
+  'props.chipKind.markup': 'Markup', // same
   'props.chipKind.listOf': { other: 'Daftar berisi {count} item' },
   'props.chipKind.number': 'Angka',
   'props.chipKind.object': 'Objek',

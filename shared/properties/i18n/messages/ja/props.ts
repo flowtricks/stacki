@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': '{file} の画像',
   'props.chipKind.link': 'リンク',
   'props.chipKind.list': 'リスト',
+  'props.chipKind.markup': 'マークアップ',
   'props.chipKind.listOf': { other: '{count} 個の項目のリスト' },
   'props.chipKind.number': '数値',
   'props.chipKind.object': 'オブジェクト',

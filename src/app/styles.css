@@ -3865,6 +3865,14 @@ body > .embed-editor_provenance {
   font-size: 10.5px;
   text-align: end;
 }
+/* Markup in the value column: its start, highlighted as code, cut with an ellipsis like any value. */
+.dp-val.dp-markup .code-inline {
+  display: inline;
+  padding: 0;
+  background: transparent;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
 .dp-val.kind {
   color: var(--text-faint);
   font-style: italic;

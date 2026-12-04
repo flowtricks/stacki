@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': '{file} dosyasından görsel',
   'props.chipKind.link': 'Bağlantı',
   'props.chipKind.list': 'Liste',
+  'props.chipKind.markup': 'İşaretleme',
   'props.chipKind.listOf': { one: '{count} öğelik liste', other: '{count} öğelik liste' },
   'props.chipKind.number': 'Sayı',
   'props.chipKind.object': 'Nesne',

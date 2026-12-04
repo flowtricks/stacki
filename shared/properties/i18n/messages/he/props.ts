@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'תמונה מ-{file}',
   'props.chipKind.link': 'קישור',
   'props.chipKind.list': 'רשימה',
+  'props.chipKind.markup': 'סימון',
   'props.chipKind.listOf': { one: 'רשימה עם פריט אחד', two: 'רשימה עם שני פריטים', other: 'רשימה עם {count} פריטים' },
   'props.chipKind.number': 'מספר',
   'props.chipKind.object': 'אובייקט',
