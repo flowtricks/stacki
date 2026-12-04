@@ -35,8 +35,6 @@ export const INCOMING_METADATA = {
   // Restart: the component preview route's globs are written from these folders once,
   // at container start (server/integration.ts astro:config:setup).
   folders: { file: '.stacki/folders.json', sync: 'restart' },
-  // The formatter choice and Format on save, read when an editor formats (docs/formatting.md).
-  formatting: { file: '.stacki/formatting.json', sync: 'live' },
   // Column guide preferences, read by the canvas on load.
   guide: { file: '.stacki/guide.json', sync: 'live' },
   // AI instructions, read when the instructions panel loads (instructionsBridge.ts).

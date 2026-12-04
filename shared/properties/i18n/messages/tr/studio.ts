@@ -69,8 +69,6 @@ export const messages = {
   'studio.components.createInSource': 'Bileşen şablonlarını proje kaynağında oluşturun.',
   'studio.dataFile.tooLarge': 'Bu dosya Studio’dan kaydedilemeyecek kadar büyük (en fazla {size} MB)',
   'studio.draft.queueFull': 'Taslak kaydetme kuyruğu dolu. Yazmaya ara verip yeniden deneyin.',
-  'studio.format.action': 'Biçimlendir',
-  'studio.format.unavailable': 'Biçimlendirme Stacki uygulamasında, projenin kendi biçimlendiricisiyle çalışır.',
   'studio.gateway.unavailable': 'Studio henüz kullanılamıyor. Dağıtım kurulumu hâlâ sürüyor.',
   'studio.header.backToPage': 'Sayfaya dön',
   'studio.header.goToSelection': '{name} kişisinin seçimine git',

@@ -70,8 +70,6 @@ export const messages = {
   'studio.components.createInSource': 'Crea i template dei componenti nel sorgente del progetto.',
   'studio.dataFile.tooLarge': 'Questo file è troppo grande per essere salvato da Studio (massimo {size} MB)',
   'studio.draft.queueFull': 'La coda di salvataggio delle bozze è piena. Smetti di digitare e riprova.',
-  'studio.format.action': 'Formatta',
-  'studio.format.unavailable': 'La formattazione viene eseguita nell’app Stacki, con il formattatore del progetto.',
   'studio.gateway.unavailable': 'Lo studio non è ancora disponibile. La configurazione della distribuzione è ancora in corso.',
   'studio.header.backToPage': 'Torna alla pagina',
   'studio.header.goToSelection': 'Vai alla selezione di {name}',

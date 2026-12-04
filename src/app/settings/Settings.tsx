@@ -36,7 +36,6 @@ import { LanguageSetting } from './LanguageSetting';
 import { DictationSetting } from './DictationSetting';
 import { useVoiceEnvironment } from '../../features/ai/voice/voiceEnvironment';
 import { RailOrderSetting } from './RailOrderSetting';
-import { FormattingSettings } from './FormattingSettings';
 import { SettingsEmpty, SettingsRow, SettingsSaveRow, SettingsSection, useSaveIndicator } from './SettingsLayout';
 
 interface Props {
@@ -250,7 +249,7 @@ function SettingsPanel(props: Props & { readonly tab: SettingsTab; readonly onCl
   const icon = <SettingsTabIcon tab={props.tab} size={20} />;
   switch (props.tab) {
     case 'editor':
-      return <Preferences projectPath={props.projectPath} />;
+      return <Preferences />;
     case 'dictation':
       return <DictationSetting projectPath={props.projectPath} />;
     case 'folders':
@@ -375,14 +374,13 @@ function usePreferences() {
       setBusy(false);
     }
   };
-  return { value, busy, error, change, saving: indicator.state, track: indicator.track };
+  return { value, busy, error, change, saving: indicator.state };
 }
 
-// Editor settings save each switch as it flips: each is safe to apply alone. The project's formatter rows sit with the
-// code preferences and share their save indicator (docs/formatting.md).
-function Preferences(props: { readonly projectPath: string | undefined }) {
+// Editor settings save each switch as it flips: each is safe to apply alone.
+function Preferences() {
   const translate = useTranslate();
-  const { value, busy, error, change, saving, track } = usePreferences();
+  const { value, busy, error, change, saving } = usePreferences();
   return (
     <section className="app-preferences" aria-label={translate('settings.editor.preferences')}>
       <SettingsSaveRow saving={saving} />
@@ -411,7 +409,6 @@ function Preferences(props: { readonly projectPath: string | undefined }) {
           disabled={!value || busy}
           onToggle={() => void change({ setting: 'codeChips', enabled: !value?.codeChips })}
         />
-        <FormattingSettings projectPath={props.projectPath} track={track} />
       </SettingsSection>
       <SettingsSection title={translate('settings.editor.section.ai')}>
         <PreferenceToggle
