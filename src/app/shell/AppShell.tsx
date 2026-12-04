@@ -117,6 +117,7 @@ import { SettingsButton } from './WelcomeView';
 import { SettingsBackScope } from '../SettingsBackScope';
 import { PageLoadLine } from '../../features/preview/PageLoadLine';
 import { useCodeChips } from '../../features/style/codeChips/CodeChips';
+import { RenderProbe } from '../../lib/renderTrace';
 import { DesignModeHost } from '../designMode/DesignModeHost'; // Design mode (experimental): docs/design-mode/REMOVE.md
 
 // The editor around an open project.
@@ -176,7 +177,9 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 {translate('shell.saving.properties')}
               </div>
             )}
-            <TitleBar app={app} />
+            <RenderProbe name="TitleBar">
+              <TitleBar app={app} />
+            </RenderProbe>
             <DefaultsCanvasBar canvas={app.defaultsCanvas} />
             <div className="main">
               <LeftRail
@@ -195,14 +198,22 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 }}
                 aiButton={aiButton}
               />
-              {leftTab && filling === undefined && <LeftPanel app={app} tab={leftTab} />}
+              {leftTab && filling === undefined && (
+                <RenderProbe name={`LeftPanel:${leftTab}`}>
+                  <LeftPanel app={app} tab={leftTab} />
+                </RenderProbe>
+              )}
               <div className="center">
                 {/* Each pane is its own boundary, so one that throws names itself and the rest of the window keeps working. */}
                 <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
-                  <CanvasPane app={app} />
+                  <RenderProbe name="CanvasPane">
+                    <CanvasPane app={app} />
+                  </RenderProbe>
                 </PanelBoundary>
                 <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
-                  <CanvasCovers app={app} />
+                  <RenderProbe name="CanvasCovers">
+                    <CanvasCovers app={app} />
+                  </RenderProbe>
                   {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
                   <AssetsCover app={app} filling={filling} />
                   {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
@@ -230,14 +241,18 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 // returns the panel as it was, on the same tab and scroll.
                 <div style={{ display: cmsCovering(app) ? 'none' : 'contents' }}>
                   <PanelBoundary name="The right panel" label={translate('recovery.pane.rightPanel')} resetKey={app.selectedId}>
-                    <RightPanel app={app} />
+                    <RenderProbe name="RightPanel">
+                      <RightPanel app={app} />
+                    </RenderProbe>
                   </PanelBoundary>
                 </div>
               )}
             </div>
             {/* Reads the project's files ahead and keeps them current, so the Files panel opens on its tree. */}
             {canRailTab(role, 'files') && <FilesKeeper key={projectPath} projectPath={projectPath} gitSignal={app.gitInfo} />}
-            <AppOverlays app={app} />
+            <RenderProbe name="Overlays">
+              <AppOverlays app={app} />
+            </RenderProbe>
             <AuditsHost app={app} />
             <AiHost app={app} />
             <PinsHost app={app} />

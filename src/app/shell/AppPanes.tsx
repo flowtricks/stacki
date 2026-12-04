@@ -90,6 +90,7 @@ import { CanvasSectionHeading } from '../../features/preview/componentCanvas/Can
 import type { PropsPanelProps } from '../../features/props/propsPanelTypes';
 import { installCssFieldChips } from '../../ui/cssFieldChips';
 import { snippetTarget, useFieldFormat } from '../../ui/codeFormat/fieldFormat';
+import { RenderProbe } from '../../lib/renderTrace';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips.
 installCssFieldChips(useCodeChips);
@@ -601,7 +602,9 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
       <RightTabs app={app} />
       <KeptTabPanel shown={app.rightTab === 'style'}>
         <PanelBoundary name="The Style panel" label={translate('shell.rightTabs.stylePanel')} resetKey={app.selectedId}>
-          <StyleTab app={app} />
+          <RenderProbe name="StylePanel">
+            <StyleTab app={app} />
+          </RenderProbe>
         </PanelBoundary>
       </KeptTabPanel>
       <KeptTabPanel shown={app.rightTab === 'settings'}>
@@ -618,7 +621,9 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
         <PropPreviewContext.Provider value={propPreview}>
           <PropFieldExtrasContext.Provider value={canvasInstance === undefined ? undefined : canvasInstance.extras}>
             <PanelBoundary name="The Settings panel" label={translate('shell.rightTabs.settingsPanel')} resetKey={app.selectedId}>
-              <PropsPanel {...settingsOf(settingsApp, translate, canvasInstance)} />
+              <RenderProbe name="SettingsPanel">
+                <PropsPanel {...settingsOf(settingsApp, translate, canvasInstance)} />
+              </RenderProbe>
             </PanelBoundary>
           </PropFieldExtrasContext.Provider>
         </PropPreviewContext.Provider>
