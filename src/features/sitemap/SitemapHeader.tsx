@@ -125,14 +125,33 @@ export function BuildAction({
       >
         {icon && <RefreshIcon size={12} />}
         <span className="sitemap-build-words">{busy ? translate('seo.generated.buildingShort') : words}</span>
+        {/* Busy: a thin bar moving along the button's foot, its fill still blue (never greyed, never dimmed). */}
+        {busy && <span className="sitemap-build-progress" aria-hidden="true" />}
       </button>
     </TipAnchor>
   );
 }
 
+/**
+ * While a rebuild runs: one compact status line under the facts, with a thin bar that moves (the build reports no
+ * steps, so the bar says it is working, not how far). The pages under it stay as they were.
+ */
+function BuildProgress() {
+  const translate = useTranslate();
+  return (
+    <div className="sitemap-progress" role="status" data-sitemap-progress>
+      <span className="sitemap-progress-text">{translate('seo.generated.building')}</span>
+      <span className="sitemap-progress-track" aria-hidden="true">
+        <span className="sitemap-progress-bar" />
+      </span>
+    </div>
+  );
+}
+
 function FactsLine({ facts }: { readonly facts: SitemapFacts }) {
   const translate = useTranslate();
-  const freshness = facts.freshness;
+  // While a rebuild runs, the sitemap still shown is the last one: it reads as out of date until the new one lands.
+  const freshness = facts.rebuild === 'busy' && facts.freshness !== undefined ? 'stale' : facts.freshness;
   return (
     <div className="sitemap-facts" data-sitemap-facts>
       {freshness !== undefined && (
@@ -189,6 +208,7 @@ export function SitemapHeader({ source, code, menu, facts }: SitemapHeaderProps)
         <HeaderMenu entries={menu} />
       </div>
       {facts !== undefined && <FactsLine facts={facts} />}
+      {facts?.rebuild === 'busy' && <BuildProgress />}
     </div>
   );
 }

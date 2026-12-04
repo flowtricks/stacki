@@ -3,7 +3,8 @@
 // heading, one sentence, and the one way forward:
 //
 //   - build: a blue "Build sitemap" (Desktop);
-//   - building: the same card with skeleton rows where the pages will land and the button busy, never a spinner;
+//   - building: the same card, its one line and the blue button busy with its own thin moving bar (never a spinner,
+//     never a stack of skeleton bars: owner rule, test/renderer/ui/noSkeletonInEmptyState.test.js);
 //   - start-preview: a sitemap the site's own code serves, shown once the preview runs;
 //   - desktop: hosted Studio cannot build; a '?' says building is in Stacki Desktop;
 //   - nothing: neither a build nor the preview can show it here.
@@ -12,14 +13,10 @@
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { EmptyState } from '../../ui/EmptyState';
-import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { SitemapHelp } from './SitemapHelp';
 import { BuildAction, FailureMark } from './SitemapHeader';
 import { SitemapIcon } from './SitemapStart';
 import type { SitemapNext } from './sitemapStatus';
-
-/** Rows of the skeleton drawn while the first build runs: about one panel's worth, never the real count. */
-const BUILDING_ROWS = 4;
 
 const WORDS: Readonly<Record<SitemapNext, { readonly title: MessageKey; readonly body: MessageKey }>> = {
   build: { title: 'sitemapPanel.empty.title', body: 'sitemapPanel.empty.build' },
@@ -44,14 +41,7 @@ export function SitemapEmpty(props: {
           icon={<SitemapIcon size={18} />}
           title={translate('sitemapPanel.empty.buildingTitle')}
           description={translate('sitemapPanel.empty.building')}
-          action={
-            <div className="sitemap-empty-building">
-              <div className="sitemap-empty-skeleton" aria-hidden="true" data-seo-skeleton-rows>
-                <SkeletonRows count={BUILDING_ROWS} row={(width) => <Skeleton width={`${width}%`} height="10px" />} />
-              </div>
-              <BuildAction words={translate('sitemapPanel.build.first')} busy onBuild={undefined} icon={false} />
-            </div>
-          }
+          action={<BuildAction words={translate('sitemapPanel.build.first')} busy onBuild={undefined} icon={false} />}
         />
       </div>
     );

@@ -1,6 +1,6 @@
 // Goal: the redesigned Sitemap panel, drawn by real Chromium, is calm and honest at the right panel's widths (322px,
 // its minimum, 340px and 380px). It shows a page list, a count or a file only from a real sitemap: with no build it
-// is one empty card with a blue "Build sitemap"; while the first build runs the card holds skeleton rows and a busy
+// is one empty card with a blue "Build sitemap"; while the first build runs the card keeps its words and a busy
 // button; once built the header says "Up to date" with a blue Rebuild, "Out of date" once the project changes, and a
 // failed build is one toast with its words in a warning mark's tip. Hosted Studio, which cannot build, says building
 // is in Desktop. The list is a flat tree on the panel's background (tabs with counts, a search by name or path that
@@ -35,6 +35,7 @@ const LINE_HEIGHT_PX_MAX = 30;
 const SCENES = [
   'no-build',
   'building',
+  'rebuilding',
   'built',
   'stale',
   'build-failed',
@@ -128,6 +129,8 @@ const staticState = {
 const SETUPS = {
   'no-build': { state: integrationState, reply: reply({}) },
   building: { state: integrationState, reply: reply({}) },
+  // A sitemap built earlier, rebuilt: the last one stays while the build runs.
+  rebuilding: { state: integrationState, reply: reply({ lastBuild: result('last-build', BUILT_PATHS, { madeAtMs: Date.now() - 4 * 3600 * 1000 }) }) },
   built: { state: integrationState, reply: reply({}) },
   stale: { state: integrationState, reply: reply({}) },
   'build-failed': { state: integrationState, reply: reply({}), failBuild: true },
@@ -277,6 +280,12 @@ window.steps = (() => {
         await steady();
         return {};
       }
+      if (scene === 'rebuilding') {
+        await window.until(() => document.querySelector('[data-seo-build="build"]'));
+        build()?.click();
+        await window.until(() => document.querySelector('[data-seo-build="building"]'));
+        return { rebuilding: true };
+      }
       if (scene === 'earlier-long') {
         for (const twisty of [...document.querySelectorAll('[data-sitemap-pages] .sitemap-twisty-button[aria-expanded="false"]')]) { twisty.click(); }
         await window.until(() => document.querySelector('[data-sitemap-path="/locations/east-austin"]'));
@@ -393,7 +402,12 @@ window.steps = (() => {
         failed: ed.querySelector('[data-sitemap-failed]') !== null,
         failedTip: ed.querySelector('[data-sitemap-failed]')?.closest('[aria-describedby]') !== null,
         helps: [...ed.querySelectorAll('[data-sitemap-help]')].map((help) => help.getAttribute('data-sitemap-help')),
-        skeleton: ed.querySelector('[data-seo-skeleton-rows]') !== null,
+        skeleton: ed.querySelector('[data-seo-skeleton-rows], .ui-empty-state .ui-skeleton') !== null,
+        progress: ed.querySelector('[data-sitemap-progress]') !== null,
+        progressBar: ed.querySelector('[data-seo-build="building"] .sitemap-build-progress') !== null,
+        buildOpacity: (() => { const button = ed.querySelector('[data-seo-build]'); return button === null ? undefined : Number(getComputedStyle(button).opacity); })(),
+        pagesHeading: ed.querySelector('[data-sitemap-pages-heading]')?.textContent.trim(),
+        tabTracks: ed.querySelectorAll('.sitemap-pages .ui-tabs').length,
         borders: ours.filter(ownBorder).map((element) => element.className).slice(0, 6),
         selects: ed.querySelectorAll('select').length,
         titles: [...ed.querySelectorAll('[title]')].filter((element) => element.getAttribute('title') !== '' && !element.classList.contains('prop-expr-toggle')).map((element) => element.outerHTML.slice(0, 80)),
@@ -477,6 +491,7 @@ function check(output) {
     output.cases.length === SCENES.length * WIDTHS_PX.length && output.cases.every((each) => each.drawn === true),
     output.cases.length,
   );
+  const singleTabScenes = new Set();
   for (const { scene, width, measured, acted } of output.cases) {
     if (measured === undefined) {
       continue;
@@ -504,14 +519,32 @@ function check(output) {
         measured,
       );
     }
+    // One kind of page alone: a plain muted heading, no segmented control with a single segment in it.
+    if (measured.rows > 0 && measured.tabs.length <= 1) {
+      expect(`${at}: one kind of page is a heading, not a one-segment control`, measured.tabTracks === 0 && measured.pagesHeading === 'Pages', measured);
+      singleTabScenes.add(scene);
+    }
     switch (scene) {
       case 'no-build':
         expect(`${at}: one card with a blue Build sitemap`, measured.empty === 'build' && measured.build === 'Build sitemap', measured);
         break;
       case 'building':
         expect(
-          `${at}: the card holds skeleton rows and a busy button`,
-          measured.empty === 'building' && measured.skeleton && measured.buildState === 'building',
+          `${at}: the card holds its words and a busy blue button with its moving bar, never skeleton bars`,
+          measured.empty === 'building' && !measured.skeleton && measured.buildState === 'building' && measured.progressBar && measured.buildOpacity === 1,
+          measured,
+        );
+        break;
+      case 'rebuilding':
+        expect(
+          `${at}: a rebuild keeps the last pages, marked out of date, with a status line and a blue busy Rebuild`,
+          measured.rows > 0 &&
+            measured.chip === 'stale' &&
+            measured.progress &&
+            measured.progressBar &&
+            measured.buildState === 'building' &&
+            measured.buildOpacity === 1 &&
+            !measured.skeleton,
           measured,
         );
         break;
@@ -522,7 +555,11 @@ function check(output) {
           measured,
         );
         expect(`${at}: the source chip names the integration`, measured.source === '@astrojs/sitemap', measured.source);
-        expect(`${at}: tabs with counts`, JSON.stringify(measured.tabs) === JSON.stringify(['Listed11', 'Missing1']), measured.tabs);
+        expect(
+          `${at}: two kinds of page, one segmented control with counts`,
+          JSON.stringify(measured.tabs) === JSON.stringify(['Listed11', 'Missing1']) && measured.tabTracks === 1 && measured.pagesHeading === undefined,
+          measured.tabs,
+        );
         break;
       case 'stale':
         expect(
@@ -613,6 +650,7 @@ function check(output) {
         failures.push(`unknown scene ${scene}`);
     }
   }
+  expect('some scene shows a single kind of page, as a heading', singleTabScenes.size > 0, [...singleTabScenes]);
   return failures;
 }
 
