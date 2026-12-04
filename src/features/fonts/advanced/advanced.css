@@ -281,3 +281,40 @@
     min-width: 44px;
   }
 }
+
+/* What the font lacks: a muted line when it could not be checked, and a row per written value it does not support. */
+.fonts-support-unknown {
+  color: var(--text-faint);
+}
+.fonts-unsupported {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fonts-unsupported-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+}
+.fonts-unsupported-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #e6a03c;
+  border-radius: 50%;
+  outline: none;
+}
+.fonts-unsupported-mark:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.fonts-unsupported-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

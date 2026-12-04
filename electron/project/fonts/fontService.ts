@@ -11,6 +11,7 @@ import type { Digest } from '../../../shared/core/brand';
 import { err, ok } from '../../../shared/core/result';
 import type { FontCatalog, OnlinePreviewRequest } from '../../../shared/properties/fonts/fontCatalog';
 import type { CatalogRequest, PackageFonts } from '../../../shared/properties/fonts/fontProviderRequests';
+import type { FontCapabilities, FontCapabilitiesRequest } from '../../../shared/properties/fonts/fontCapabilities';
 import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../../shared/properties/fonts/fontChanges';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type {
@@ -31,6 +32,7 @@ import type { FontJournal } from './fontJournal';
 import { planMigration } from './fontMigrate';
 import type { OnlineFonts } from './fontOnline';
 import { packageFontsOf } from './fontPackages';
+import { capabilitiesOf } from './fontCapabilities';
 import type { FontReader } from './fontReader';
 import { recoverUnfinished } from './fontRecovery';
 import { fileSampleOf, SampleQueue, sampleOf, type CachedFace } from './fontSamples';
@@ -216,6 +218,18 @@ export class FontService {
       return err({ code: 'not-found' });
     }
     return ok(await sampleOf({ root, reader: this.host.reader, online: this.host.online, memo: this.memo }, family, request));
+  }
+
+  /** What a configured font supports, so the card offers only that (fontCapabilities.ts). */
+  async capabilities(root: string, request: FontCapabilitiesRequest, caller: FontCaller): Promise<FontsResult<FontCapabilities>> {
+    if (!caller.fonts) {
+      return err({ code: 'needs-permission' });
+    }
+    const family = this.describe(root).families.find((each) => each.kind === 'family' && each.cssVariable === request.cssVariable);
+    if (family === undefined || family.kind !== 'family') {
+      return err({ code: 'not-found' });
+    }
+    return ok(await capabilitiesOf({ root, reader: this.host.reader, online: this.host.online, memo: this.memo }, family, request));
   }
 
   private plan(root: string, request: FontSetupRequest, caller: FontCaller): FontsResult<SetupPlan> {

@@ -24,4 +24,8 @@ export const messages = {
   'fontProviders.package.package': 'الحزمة',
   'fontProviders.package.packageHelp': 'حزم الخطوط التي يذكرها مشروعك في package.json. عند بناء الموقع، يقرأ Astro ملفات الخط من الحزمة.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'قد لا يكون مدعومًا',
+  'fontProviders.support.missing': '{name} غير موجود في هذا الخط، لذا لا تأثير له.',
+  'fontProviders.support.remove': 'إزالة {name}',
+  'fontProviders.support.unknown': 'تعذّر التحقق مما يدعمه هذا الخط.',
 } as const satisfies CatalogOf<MessageKey>;

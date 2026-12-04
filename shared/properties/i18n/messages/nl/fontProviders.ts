@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'Lettertypepakketten die je project in package.json noemt. Wanneer de site wordt gebouwd, leest Astro de bestanden van het lettertype uit het pakket.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Mogelijk niet ondersteund',
+  'fontProviders.support.missing': '{name} zit niet in dit lettertype, dus het heeft geen effect.',
+  'fontProviders.support.remove': '{name} weghalen',
+  'fontProviders.support.unknown': 'Kon niet controleren wat dit lettertype ondersteunt.',
 } as const satisfies CatalogOf<MessageKey>;

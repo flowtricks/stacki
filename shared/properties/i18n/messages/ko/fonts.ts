@@ -135,7 +135,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': '숫자',
   'fonts.advanced.unicodePreset.vietnamese': '베트남어',
   'fonts.advanced.unicodePresets': '자주 쓰는 범위',
-  'fonts.advanced.unicodePresetsNone': '자주 쓰는 범위 없음',
   'fonts.advanced.unicodeRange': '유니코드 범위',
   'fonts.advanced.unicodeRangeHelp': '이 글꼴을 사용하는 문자입니다. 브라우저는 이 문자 중 하나를 표시하는 페이지에서만 내려받습니다.',
   'fonts.advanced.value': '{tag} 값',

@@ -134,7 +134,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'מספרים',
   'fonts.advanced.unicodePreset.vietnamese': 'וייטנאמית',
   'fonts.advanced.unicodePresets': 'טווחים נפוצים',
-  'fonts.advanced.unicodePresetsNone': 'אין טווח נפוץ',
   'fonts.advanced.unicodeRange': 'טווח Unicode',
   'fonts.advanced.unicodeRangeHelp': 'התווים שהגופן הזה משמש עבורם. הדפדפן מוריד אותו רק עבור עמודים שמציגים אחד מהם.',
   'fonts.advanced.value': 'הערך של {tag}',

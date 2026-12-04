@@ -94,6 +94,7 @@ export function registerFontHandlers(host: Host, services: FontServices): void {
     root(input.projectPath);
     return service.onlinePreview(input.request, DESKTOP_CALLER);
   });
+  host.ipcMain.handle('fonts:capabilities', (_event, input) => service.capabilities(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:sample', (_event, input) => service.sample(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:fileSample', (_event, input) => service.fileSample(root(input.projectPath), input.request, DESKTOP_CALLER));
 }

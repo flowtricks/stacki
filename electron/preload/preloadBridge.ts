@@ -363,6 +363,7 @@ function pageBridge() {
     fontPackages: invoke('fonts:packageFonts'),
     previewOnlineFont: invoke('fonts:onlinePreview'),
     fontSample: invoke('fonts:sample'),
+    fontCapabilities: invoke('fonts:capabilities'),
     fontFileSample: invoke('fonts:fileSample'),
     readRedirects: invoke('redirects:read'),
     previewRedirects: invoke('redirects:preview'),

@@ -1,4 +1,5 @@
-// What a font file says about itself: its family, weight, style, variable ranges and license text, read from
+// What a font file says about itself: its family, weight, style, variable axes (with their defaults), license
+// text, the OpenType features it contains (GSUB and GPOS feature lists) and the characters it maps (cmap), read from
 // its own tables. Hand-rolled (AGENTS.md §17): the four formats share one table layout, which WOFF and WOFF2
 // wrap in compression that Node already has (zlib, Brotli). Every file is treated as hostile: each offset is
 // checked against the bytes before it is read, tables and records are counted against FONT_LIMITS, and the
@@ -7,6 +8,7 @@ import * as zlib from 'node:zlib';
 import { assert } from '../../../shared/core/assert';
 import { sniffFontFormat, type FontFormat } from '../../../shared/properties/fonts/fontFormat';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
+import { CAPABILITY_LIMITS, mergedSpans, type CharacterSpan } from '../../../shared/properties/fonts/fontCapabilities';
 import type { FontAxis, FontStyle } from '../../../shared/properties/fonts/fontsContract';
 
 export interface FontMetadata {
@@ -15,7 +17,13 @@ export interface FontMetadata {
   readonly weight: number | undefined;
   readonly style: FontStyle;
   readonly axes: readonly FontAxis[];
+  /** Each axis's default value, by tag, from the same fvar records. */
+  readonly axisDefaults: readonly { readonly tag: string; readonly value: number }[];
   readonly license: string | undefined;
+  /** Feature tags of its GSUB and GPOS tables, sorted, each once. */
+  readonly features: readonly string[];
+  /** The characters its character map covers, as merged runs; empty when it has no map Stacki reads. */
+  readonly characters: readonly CharacterSpan[];
 }
 
 export type MetadataRead = { readonly kind: 'font'; readonly metadata: FontMetadata } | { readonly kind: 'collection' | 'not-font' | 'damaged' };
@@ -241,7 +249,7 @@ function namesOf(table: Uint8Array | undefined): ReadonlyMap<number, string> {
   return new Map([...names].map(([id, name]) => [id, name.text]));
 }
 
-function axesOf(table: Uint8Array | undefined): readonly FontAxis[] {
+function axisRecords(table: Uint8Array | undefined): readonly { readonly tag: string; readonly min: number; readonly value: number; readonly max: number }[] {
   if (table === undefined) {
     return [];
   }
@@ -254,8 +262,85 @@ function axesOf(table: Uint8Array | undefined): readonly FontAxis[] {
   }
   return Array.from({ length: count }, (_, index) => {
     const entry = offset + index * size;
-    return { tag: reader.tag(entry), min: reader.fixed(entry + 4), max: reader.fixed(entry + 12) };
+    return { tag: reader.tag(entry), min: reader.fixed(entry + 4), value: reader.fixed(entry + 8), max: reader.fixed(entry + 12) };
   });
+}
+
+/** The feature tags of a GSUB or GPOS table's FeatureList: header, then the list at its offset (OpenType 1.9). */
+function featureTagsOf(table: Uint8Array | undefined): readonly string[] {
+  if (table === undefined) {
+    return [];
+  }
+  const reader = new Reader(table);
+  const list = reader.u16(6);
+  const count = reader.u16(list);
+  if (count > CAPABILITY_LIMITS.featuresMax * 4) {
+    throw new Damaged('An unusual feature list');
+  }
+  const tags = new Set<string>();
+  for (let index = 0; index < count; index += 1) {
+    const tag = reader.tag(list + 2 + index * 6);
+    if (/^[A-Za-z0-9 ]{4}$/.test(tag)) {
+      tags.add(tag);
+    }
+  }
+  return [...tags].slice(0, CAPABILITY_LIMITS.featuresMax);
+}
+
+/** The character runs of one cmap subtable: format 12 groups, or format 4 segments (the end marker left out). */
+function subtableSpans(reader: Reader, at: number): readonly CharacterSpan[] {
+  const format = reader.u16(at);
+  const spans: CharacterSpan[] = [];
+  if (format === 12) {
+    const groups = reader.u32(at + 12);
+    if (groups > CAPABILITY_LIMITS.spansMax * 8) {
+      throw new Damaged('An unusual character map');
+    }
+    for (let index = 0; index < groups; index += 1) {
+      const first = reader.u32(at + 16 + index * 12);
+      const last = reader.u32(at + 20 + index * 12);
+      if (first <= last && last <= CAPABILITY_LIMITS.codePointMax) {
+        spans.push({ first, last });
+      }
+    }
+    return spans;
+  }
+  if (format === 4) {
+    const segments = Math.floor(reader.u16(at + 6) / 2);
+    for (let index = 0; index < segments; index += 1) {
+      const last = reader.u16(at + 14 + index * 2);
+      const first = reader.u16(at + 16 + segments * 2 + index * 2);
+      if (first <= last && !(first === 0xffff && last === 0xffff)) {
+        spans.push({ first, last });
+      }
+    }
+  }
+  return spans;
+}
+
+/** The characters a font maps: the Unicode subtable that reaches furthest (full repertoire first, then BMP). */
+function charactersOf(table: Uint8Array | undefined): readonly CharacterSpan[] {
+  if (table === undefined) {
+    return [];
+  }
+  const reader = new Reader(table);
+  const count = reader.u16(2);
+  if (count > 64) {
+    throw new Damaged('An unusual character map');
+  }
+  const records = Array.from({ length: count }, (_, index) => ({
+    platform: reader.u16(4 + index * 8),
+    encoding: reader.u16(6 + index * 8),
+    offset: reader.u32(8 + index * 8),
+  }));
+  const rank = (record: { readonly platform: number; readonly encoding: number }): number => {
+    if ((record.platform === 3 && record.encoding === 10) || (record.platform === 0 && (record.encoding === 4 || record.encoding === 6))) {
+      return 2;
+    }
+    return (record.platform === 3 && record.encoding === 1) || record.platform === 0 ? 1 : 0;
+  };
+  const best = [...records].filter((record) => rank(record) > 0).sort((first, second) => rank(second) - rank(first))[0];
+  return best === undefined ? [] : mergedSpans(subtableSpans(reader, best.offset));
 }
 
 function bounded(value: string | undefined, max: number): string | undefined {
@@ -276,13 +361,17 @@ function metadataOf(format: FontFormat, tables: Tables): FontMetadata {
   const macStyle = new Reader(head).u16(44);
   const italic = selection === undefined ? (macStyle & 0x2) !== 0 : (selection & 0x201) !== 0;
   const license = [names.get(13), names.get(14)].filter((each) => each !== undefined).join(' ');
+  const axes = axisRecords(tables.get('fvar'));
   return {
     format,
     family: bounded(names.get(16) ?? names.get(1), FONT_LIMITS.nameCharsMax),
     weight: weight !== undefined && weight >= 1 && weight <= 1000 ? weight : undefined,
     style: italic ? 'italic' : 'normal',
-    axes: axesOf(tables.get('fvar')),
+    axes: axes.map(({ tag, min, max }) => ({ tag, min, max })),
+    axisDefaults: axes.map(({ tag, value }) => ({ tag, value })),
     license: bounded(license, FONT_LIMITS.licenseCharsMax),
+    features: [...new Set([...featureTagsOf(tables.get('GSUB')), ...featureTagsOf(tables.get('GPOS'))])].sort().slice(0, CAPABILITY_LIMITS.featuresMax),
+    characters: charactersOf(tables.get('cmap')),
   };
 }
 

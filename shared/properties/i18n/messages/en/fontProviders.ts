@@ -27,6 +27,10 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'Font packages your project lists in package.json. When the site is built, Astro reads the font’s files from the package.',
   'fontProviders.provider.googleicons': 'Google Icons',
+  'fontProviders.support.mayNot': 'May not be supported',
+  'fontProviders.support.missing': '{name} isn’t in this font, so it has no effect.',
+  'fontProviders.support.remove': 'Remove {name}',
+  'fontProviders.support.unknown': 'Couldn’t check what this font supports.',
 } as const satisfies CatalogOf<`fontProviders.${string}`>;
 
 export type MessageKey = keyof typeof messages;

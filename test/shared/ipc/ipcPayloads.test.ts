@@ -300,6 +300,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'fonts:recover': { projectPath: '/site', request: { action: 'undo' } },
   'fonts:catalog': { projectPath: '/site' },
   'fonts:packageFonts': { projectPath: '/site' },
+  'fonts:capabilities': { projectPath: '/site', request: { cssVariable: '--font-inter', online: ['fontsource'] } },
   'fonts:onlinePreview': { projectPath: '/site', request: { id: 'inter', subset: 'latin', weight: 400, style: 'normal' } },
   'fonts:sample': { projectPath: '/site', request: { cssVariable: '--font-inter', online: false } },
   'fonts:fileSample': { projectPath: '/site', request: { file: 'src/assets/fonts/inter-regular.woff2' } },

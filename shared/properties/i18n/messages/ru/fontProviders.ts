@@ -24,4 +24,8 @@ export const messages = {
   'fontProviders.package.package': 'Пакет',
   'fontProviders.package.packageHelp': 'Пакеты шрифтов, указанные в package.json вашего проекта. При сборке сайта Astro берёт файлы шрифта из пакета.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Может не поддерживаться',
+  'fontProviders.support.missing': '{name} нет в этом шрифте, поэтому настройка ни на что не влияет.',
+  'fontProviders.support.remove': 'Убрать {name}',
+  'fontProviders.support.unknown': 'Не удалось проверить, что поддерживает этот шрифт.',
 } as const satisfies CatalogOf<MessageKey>;

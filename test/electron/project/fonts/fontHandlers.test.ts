@@ -77,6 +77,7 @@ test('the channels describe, check, set up and undo the open project through the
   const root = project();
   const app = desktop(root);
   assert.deepEqual(app.channels.sort(), [
+    'fonts:capabilities',
     'fonts:catalog',
     'fonts:change',
     'fonts:choose',

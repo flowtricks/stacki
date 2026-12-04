@@ -135,7 +135,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'संख्याएँ',
   'fonts.advanced.unicodePreset.vietnamese': 'वियतनामी',
   'fonts.advanced.unicodePresets': 'आम रेंज',
-  'fonts.advanced.unicodePresetsNone': 'कोई आम रेंज नहीं',
   'fonts.advanced.unicodeRange': 'Unicode रेंज',
   'fonts.advanced.unicodeRangeHelp':
     'वे अक्षर जिनके लिए यह फ़ॉन्ट इस्तेमाल होता है। ब्राउज़र इसे सिर्फ़ उन पेजों के लिए डाउनलोड करता है जो इनमें से कोई अक्षर दिखाते हैं।',

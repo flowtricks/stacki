@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'Projenin package.json dosyasında listelenen yazı tipi paketleri. Site derlendiğinde Astro yazı tipinin dosyalarını paketten okur.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Desteklenmiyor olabilir',
+  'fontProviders.support.missing': '{name} bu yazı tipinde yok, bu yüzden etkisi olmaz.',
+  'fontProviders.support.remove': '{name} öğesini çıkar',
+  'fontProviders.support.unknown': 'Bu yazı tipinin neyi desteklediği kontrol edilemedi.',
 } as const satisfies CatalogOf<MessageKey>;

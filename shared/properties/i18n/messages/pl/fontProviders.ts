@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'Pakiety czcionek wymienione przez twój projekt w package.json. Podczas budowania strony Astro odczytuje pliki czcionki z pakietu.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Może nie być obsługiwane',
+  'fontProviders.support.missing': '{name} nie ma w tej czcionce, więc nie ma żadnego efektu.',
+  'fontProviders.support.remove': 'Usuń {name}',
+  'fontProviders.support.unknown': 'Nie udało się sprawdzić, co obsługuje ta czcionka.',
 } as const satisfies CatalogOf<MessageKey>;

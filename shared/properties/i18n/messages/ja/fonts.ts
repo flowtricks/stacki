@@ -138,7 +138,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': '数字',
   'fonts.advanced.unicodePreset.vietnamese': 'ベトナム語',
   'fonts.advanced.unicodePresets': 'よく使う範囲',
-  'fonts.advanced.unicodePresetsNone': 'よく使う範囲なし',
   'fonts.advanced.unicodeRange': 'Unicode 範囲',
   'fonts.advanced.unicodeRangeHelp': 'このフォントを使う文字です。ブラウザーは、これらの文字を表示するページでのみダウンロードします。',
   'fonts.advanced.value': '{tag} の値',

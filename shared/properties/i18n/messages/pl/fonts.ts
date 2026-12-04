@@ -137,7 +137,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Liczby',
   'fonts.advanced.unicodePreset.vietnamese': 'Wietnamski',
   'fonts.advanced.unicodePresets': 'Popularne zakresy',
-  'fonts.advanced.unicodePresetsNone': 'Brak popularnego zakresu',
   'fonts.advanced.unicodeRange': 'Zakres Unicode',
   'fonts.advanced.unicodeRangeHelp': 'Znaki, dla których używana jest ta czcionka. Przeglądarka pobiera ją tylko dla stron, które pokazują któryś z nich.',
   'fonts.advanced.value': 'Wartość {tag}',

@@ -24,4 +24,8 @@ export const messages = {
   'fontProviders.package.package': 'חבילה',
   'fontProviders.package.packageHelp': 'חבילות גופנים שהפרויקט שלכם מפרט ב-package.json. כשהאתר נבנה, Astro קורא את קובצי הגופן מהחבילה.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'ייתכן שאין תמיכה',
+  'fontProviders.support.missing': '{name} לא קיים בגופן הזה, ולכן אין לו השפעה.',
+  'fontProviders.support.remove': 'הסרת {name}',
+  'fontProviders.support.unknown': 'לא ניתן היה לבדוק במה הגופן הזה תומך.',
 } as const satisfies CatalogOf<MessageKey>;

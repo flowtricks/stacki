@@ -3,6 +3,7 @@
 // too, from their role; the host's own checks are what hold.
 import type { FontCatalog, OnlinePreviewRequest } from '../../shared/properties/fonts/fontCatalog';
 import type { CatalogRequest, PackageFonts } from '../../shared/properties/fonts/fontProviderRequests';
+import type { FontCapabilities, FontCapabilitiesRequest } from '../../shared/properties/fonts/fontCapabilities';
 import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../shared/properties/fonts/fontChanges';
 import type {
   FontInspection,
@@ -49,6 +50,8 @@ export interface FontsHost {
   readonly packageFonts: () => Promise<FontsResult<PackageFonts>>;
   /** One face of a catalog family, as checked bytes. */
   readonly onlinePreview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
+  /** What a configured font supports (its character sets, axes, features, characters), for the card's fields. */
+  readonly capabilities: (request: FontCapabilitiesRequest) => Promise<FontsResult<FontCapabilities>>;
   /** A configured font's own files, to draw it in itself. */
   readonly sample: (request: FontSampleRequest) => Promise<FontsResult<FontSample>>;
   /** A font file in the project that is not set up yet, read by the separate reading process, to draw it in itself. */

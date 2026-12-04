@@ -141,7 +141,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'الأرقام',
   'fonts.advanced.unicodePreset.vietnamese': 'الفيتنامية',
   'fonts.advanced.unicodePresets': 'نطاقات شائعة',
-  'fonts.advanced.unicodePresetsNone': 'لا نطاق شائع',
   'fonts.advanced.unicodeRange': 'نطاق Unicode',
   'fonts.advanced.unicodeRangeHelp': 'الأحرف التي يُستخدم هذا الخط لها. لا ينزّله المتصفح إلا للصفحات التي تعرض أحدها.',
   'fonts.advanced.value': 'قيمة {tag}',

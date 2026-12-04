@@ -138,7 +138,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Zahlen',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnamesisch',
   'fonts.advanced.unicodePresets': 'Häufige Bereiche',
-  'fonts.advanced.unicodePresetsNone': 'Kein gängiger Bereich',
   'fonts.advanced.unicodeRange': 'Unicode-Bereich',
   'fonts.advanced.unicodeRangeHelp': 'Die Zeichen, für die diese Schrift verwendet wird. Der Browser lädt sie nur für Seiten, die eines davon zeigen.',
   'fonts.advanced.value': 'Wert von {tag}',
