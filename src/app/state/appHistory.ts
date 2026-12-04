@@ -41,6 +41,7 @@ import { revertedSteps, reloadChangedPage } from '../model/appKeys';
 import { useCoreState } from './appLifecycle';
 import { useLifecycle, useSelectPage, useProjectMenu, useGoToUrl, useReload, useOpenComponent, useCommitPreview, useGitInfo } from './appNavigation';
 import { codeRootsKept } from '../../editor/codeRoots';
+import { editTrace } from '../../lib/editTrace';
 
 // Opening files, pages and components.
 export function useNavigation(coreState: ReturnType<typeof useCoreState>, lifecycle: ReturnType<typeof useLifecycle>) {
@@ -507,6 +508,7 @@ export function useScheduleSave(
         // Nothing is pending once this runs: the next request starts a timer
         // of its own rather than keeping one that has already fired.
         saveTimer.current = undefined;
+        editTrace.mark('save timer');
         autosave().catch((error: unknown) => {
           if (pageStateRef.current.pageState?.save.tag !== 'failed') {
             showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error', { key: TOAST_KEYS.pageSave });
@@ -633,6 +635,7 @@ export function useCommitEdit(
         showToast(translate('structure.code.returnedFixed'), 'error');
         return false;
       }
+      editTrace.mark('commit planned');
       const record = pushEditHistory(gesture.coalesceKey, step.files);
       const queued = editDrafts.addGesture(path, gesture, record);
       assert(queued === 'queued', 'A gesture inside the bound is queued');
@@ -641,6 +644,7 @@ export function useCommitEdit(
       // The canvas shows what the edit does to nodes it already has (attributes, words, a tag, an element
       // that is updating) in this frame; an added or removed node is shown by the action that made it.
       showModelChangeOnCanvas(state.model, predicted, { structure: 'leave' }, (id) => canvasPathForRef.current(id));
+      editTrace.mark('commit shown');
       return true;
     },
     [scheduleSave, pushEditHistory, propertySave.saving, editDrafts, typedCodeUnparsed, showToast, canvasPathForRef, pageStateRef, setPageState, translate],

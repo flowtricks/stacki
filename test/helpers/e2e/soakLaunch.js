@@ -218,7 +218,11 @@ async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'a
     renderer = await startRendererServer(rendererRoot, directory, { preTransformRequests: true });
     const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
     delete env.ELECTRON_RUN_AS_NODE;
-    env.VITE_DEV_SERVER_URL = renderer.url;
+    // `rendererSite: 'own'` serves the app page as `localhost`, another site than the canvas's 127.0.0.1, so
+    // Chromium gives the canvas a process of its own, as it does in the packaged app (a file:// page). On one
+    // site the two share a main thread, and the app's renders hold back the canvas's work: a timing made that
+    // way is not the app's (editLatency.js).
+    env.VITE_DEV_SERVER_URL = options.rendererSite === 'own' ? renderer.url.replace('//127.0.0.1:', '//localhost:') : renderer.url;
     env.STACKI_SOAK_PROJECT = project;
     env.STACKI_SOAK_USER_DATA = userData;
     env.STACKI_SOAK_SCENARIO = scenarioModule;
