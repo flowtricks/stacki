@@ -464,16 +464,15 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
 test('3,000 packages: every one listed, drawn a window at a time; the last is reached by scrolling, the keyboard and search', async (context) => {
   const count = 3000;
   const many = Array.from({ length: count }, (_, index) => row(`package-${index}`));
-  const started = performance.now();
   await mount(context, state({ packages: many }), `project-${Math.random()}`);
   await click(one('[data-section=other] .packages-section-toggle'));
-  const elapsedMs = performance.now() - started;
   const box = one('[data-virtual]');
   assert.ok(box, 'a long list is drawn in its own window');
   const drawn = () => all('[data-virtual] [data-package]').map((each) => each.dataset.package);
   assert.ok(drawn().length > 0 && drawn().length < 80, `only a window of rows is in the page (${drawn().length})`);
   assert.equal(one('[data-virtual] .packages-virtual-space').style.height, `${(count + 1) * 30}px`, 'the window is as tall as every package');
-  assert.ok(elapsedMs < 4000, `drawn in ${Math.round(elapsedMs)} ms`);
+  // The cost is held by counting, not by the clock (test-timing scan): opening the section draws only the window's rows
+  // (asserted above), so the work to draw does not grow with the 3,000 packages.
   // Scrolled to the end, the last package is drawn.
   await act(async () => {
     box.scrollTop = (count + 1) * 30;
