@@ -1,7 +1,9 @@
 // The dependency install on open (shared/ipc/dependencyInstall.ts): `deps:ensure`, `deps:retry` and `deps:output`.
 // The service itself is electron/project/dependencies/dependencyInstalls.ts; what a change to the packages means for
 // the rest of main (the content config reader, the CMS panel) is here, so the service stays free of Electron.
+import * as path from 'node:path';
 import { stopService } from '../content/contentConfig';
+import { sameFilesystemPath } from '../lib/platform';
 import { ensureToolPath } from '../lib/nodeTools';
 import { trackInstall } from '../preview/installActivity';
 import { runCreateCommand } from '../project/starter';
@@ -9,7 +11,7 @@ import { setDependencyInstallHost, type DependencyInstalls } from '../project/de
 import type { DevProjectChange } from '../../shared/ipc/devServerControl';
 import type { MainHost } from './mainHost';
 
-export function registerDependencyHandlers({ ipcMain, send, assertInProject }: Pick<MainHost, 'ipcMain' | 'send' | 'assertInProject'>): DependencyInstalls {
+export function registerDependencyHandlers({ ipcMain, send, openProject }: Pick<MainHost, 'ipcMain' | 'send' | 'openProject'>): DependencyInstalls {
   const installs = setDependencyInstallHost({
     notify: (notice) => send('deps:state', notice),
     run: (manager, argumentsList, directory, onLog, options) => {
@@ -19,10 +21,18 @@ export function registerDependencyHandlers({ ipcMain, send, assertInProject }: P
     },
     changed: (projectPath) => dependenciesChanged(send, projectPath),
   });
-  // The project is the open one: these never install into a folder the window has not opened.
-  ipcMain.handle('deps:ensure', (_event, { projectPath }) => installs.ensure(assertInProject(projectPath)));
-  ipcMain.handle('deps:retry', (_event, { projectPath }) => installs.retry(assertInProject(projectPath)));
-  ipcMain.handle('deps:output', (_event, { projectPath }) => installs.output(assertInProject(projectPath)));
+  // The project is the open one itself: these never install into a folder the window has not opened.
+  const openRoot = (projectPath: string): string => {
+    const root = openProject();
+    const candidate = path.resolve(projectPath);
+    if (root === undefined || !sameFilesystemPath(root, candidate)) {
+      throw new Error('Refusing to install outside the open project.');
+    }
+    return candidate;
+  };
+  ipcMain.handle('deps:ensure', (_event, { projectPath }) => installs.ensure(openRoot(projectPath)));
+  ipcMain.handle('deps:retry', (_event, { projectPath }) => installs.retry(openRoot(projectPath)));
+  ipcMain.handle('deps:output', (_event, { projectPath }) => installs.output(openRoot(projectPath)));
   return installs;
 }
 

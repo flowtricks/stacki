@@ -18,6 +18,7 @@ import { createCoalescedRun } from '../../lib/coalescedRun';
 import { onWindowReturn } from '../../lib/windowReturn';
 import { cleanError } from '../../lib/cleanError';
 import { toEditorPageState, carriedParse, type OpenFile } from '../../editor/pageState';
+import { checkProjectDependencies } from '../../features/dependencies/dependencyBridge';
 import { addRecentProject, pendingProject, previewProjectCommit, resolveProjectImport, stopProjectCommitPreview, watchProject } from '../../ipc/appBridge';
 import { chooseSiteFolder } from '../../features/welcome/welcomeBridge';
 import { receiveOpenedFolder } from '../../features/welcome/FolderDropHost';
@@ -108,6 +109,9 @@ export function useSelectPage(lifecycle: ReturnType<typeof useLifecycle>, coreSt
           if (!started) {
             showToast(translate('shell.navigation.watchFailedHint'), 'error');
           }
+          // Once main knows the open project: its packages are checked, and installed when missing or out of date.
+          // Every open asks, View › Reload Stacki included (features/dependencies).
+          void checkProjectDependencies(projectPath).catch((error: unknown) => showToast(cleanError(error), 'error'));
         })
         .catch((error: unknown) => {
           showToast(translate('shell.navigation.watchFailed', { message: cleanError(error) }), 'error');

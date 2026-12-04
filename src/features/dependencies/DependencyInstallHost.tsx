@@ -4,13 +4,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { DependencyInstallState } from '../../../shared/ipc/dependencyInstall';
 import { packageManagerLabel } from '../../../shared/properties/packageManager';
-import { cleanError } from '../../lib/cleanError';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { LogBlock } from '../../ui/LogBlock';
 import Popup from '../../ui/Popup';
-import { dismissErrorToast, reportActionToast, reportErrorToast } from '../../ui/errorNotices';
+import { dismissErrorToast, reportActionToast } from '../../ui/errorNotices';
 import './dependencies.css';
-import { ensureDependencies, readDependencyOutput, retryDependencies, subscribeDependencyState } from './dependencyBridge';
+import { readDependencyOutput, retryDependencies, subscribeDependencyState } from './dependencyBridge';
 
 const OUTPUT_POLL_MS = 1000;
 const OUTPUT_CHARS_SHOWN = 16_000;
@@ -68,19 +67,6 @@ export function DependencyInstallHost({ projectPath }: { readonly projectPath: s
         show(notice.state, projectPath);
       }
     });
-    // Every open asks, View › Reload Stacki included: main checks node_modules as it is now.
-    ensureDependencies(projectPath).then(
-      (state) => {
-        if (active) {
-          show(state, projectPath);
-        }
-      },
-      (error: unknown) => {
-        if (active) {
-          reportErrorToast(cleanError(error));
-        }
-      },
-    );
     return () => {
       active = false;
       stop();

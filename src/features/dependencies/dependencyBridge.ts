@@ -24,6 +24,37 @@ export function readDependencyOutput(projectPath: string): Promise<{ readonly lo
   return window.avb.dependencyOutput(payload).then(parseDependencyOutput);
 }
 
-export function subscribeDependencyState(receive: (notice: DependencyStateNotice) => void): () => void {
-  return window.avb.onDependencyState((input) => receive(parseDependencyStateNotice(input)));
+type Listener = (notice: DependencyStateNotice) => void;
+const listeners = new Set<Listener>();
+// The latest state, from a check or main, given to a listener that subscribes after it arrived (the host mounts on its own time).
+let lastChecked: DependencyStateNotice | undefined;
+
+/**
+ * Asks main to check the open project's packages, installing them when needed, and tells the listeners the answer.
+ * Called once the project's watch has started (appNavigation.ts loadProject): main only acts on the open project.
+ */
+export async function checkProjectDependencies(projectPath: string): Promise<void> {
+  const notice = { projectPath, state: await ensureDependencies(projectPath) };
+  lastChecked = notice;
+  for (const listener of listeners) {
+    listener(notice);
+  }
+}
+
+/** Main's notices as the install moves on, and the answers to checkProjectDependencies. */
+export function subscribeDependencyState(receive: Listener): () => void {
+  listeners.add(receive);
+  if (lastChecked !== undefined) {
+    receive(lastChecked);
+  }
+  const stop = window.avb.onDependencyState((input) => {
+    const notice = parseDependencyStateNotice(input);
+    // The latest word on the project, so a late subscriber is never shown an install that has ended.
+    lastChecked = notice;
+    receive(notice);
+  });
+  return () => {
+    listeners.delete(receive);
+    stop();
+  };
 }
