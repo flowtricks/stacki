@@ -42,6 +42,8 @@ window.avb = {
     { rel: 'src/assets/hero.jpg', name: 'hero.jpg', parent: 'src/assets', root: 'src', isDir: false, abs: '/p/src/assets/hero.jpg', size: 1 },
   ] }),
   onAssetsChanged: () => () => {},
+  // The field asks for the project's installed Astro (useAstroVersion.ts); the stand-in project has none installed.
+  readAssetText: async () => { throw new Error('no node_modules in the stand-in project'); },
 };
 window.toasts = [];
 subscribeErrorToasts((notice) => { window.toasts.push(notice.message); }, () => {});
