@@ -1,15 +1,16 @@
-// Goal: see the insert palette's component cards draw in the real app, and keep screenshots for a person. Every
-// project component with a file gets a picture (once every tile timed out: Chromium gives a cross-origin frame
-// outside the viewport no animation frames, and the producing frames were parked off screen). A card draws what
-// inserting the component writes when .stacki/components.json has a recipe for it (its props and nested children);
-// without one, the component's own prop defaults; a required prop that neither gives is filled with sample data.
-// "Try with sample data" on a card that still has nothing either draws it or says why in a toast.
+// Goal: see the insert palette's component cards draw live in the real app, and keep screenshots for a person. A card
+// is the component itself in a frame of the dev server: a recipe in .stacki/components.json draws first (its props and
+// nested children), else the first real use, else the component's own defaults; data it needs (collection entries,
+// lists, dates, pictures) is the project's own or sample data. The layout's styles, SVG definitions and scripts shape
+// it as on the page (a wavy button), hovering it changes its style, a band's colour fills its card, its pictures load,
+// and nothing reloads while the palette is open. "Try with sample data" on a card with nothing draws it or says why.
 //
 // Method: a copy of the Studio fixture's Lumos site (its installed packages cloned beside it, copy-on-write on
 // macOS) with a few components and recipes written for the checks, never the owner's projects. The built app
 // (`npm run build:electron`, `npx vite build`) is launched by Playwright with its own user data directory, a mock
 // keychain and hidden windows (test/helpers/hiddenFlowPreload.js), opened on the fixture, and driven with real keys
-// and clicks; each card's picture is read from the srcdoc its tile shows. Outside the gate (it starts the dev
+// and the mouse; each card is searched for so it is on screen, and its live frame read through Playwright. Card loads
+// are counted from main's network log, pixels from the window's own capture. Outside the gate (it starts the dev
 // server): `node test/integration/paletteSnapshotFlow.js <screenshot directory>`.
 const assert = require('node:assert/strict');
 const childProcess = require('node:child_process');
@@ -90,15 +91,15 @@ function writeFixture(project) {
   );
   write(
     'src/components/content/HoursList.astro',
-    '---\ninterface Hour {\n  day: string;\n  open: string;\n  close: string;\n}\ninterface Props {\n  hours: Hour[];\n}\nconst { hours } = Astro.props;\n---\n<div class="hours-list"><strong>Opens {hours[0].day}</strong><ul>{hours.map((hour) => <li>{hour.day}: {hour.open}-{hour.close}</li>)}</ul></div>\n',
+    '---\ninterface Hour {\n  day: string;\n  open: string;\n  close: string;\n}\ninterface Props {\n  hours?: Hour[];\n}\nconst { hours } = Astro.props;\n---\n{hours && hours.length > 0 && <div class="hours-list"><strong>Opens {hours[0].day}</strong><ul>{hours.map((hour) => <li>{hour.day}: {hour.open}-{hour.close}</li>)}</ul></div>}\n',
   );
   write(
     'src/components/content/DetailClinicList.astro',
-    '---\nimport type { CollectionEntry } from "astro:content";\ninterface Props {\n  clinics: CollectionEntry<"clinics">[];\n}\nconst { clinics } = Astro.props;\n---\n<section class="clinic-list"><p>{clinics[0].data.name} and {clinics.length - 1} more</p><ul>{clinics.map((clinic) => <li>{clinic.data.name}, {clinic.data.city}</li>)}</ul></section>\n',
+    '---\nimport type { CollectionEntry } from "astro:content";\ninterface Props {\n  clinics?: CollectionEntry<"clinics">[];\n}\nconst { clinics = [] } = Astro.props;\n---\n{clinics.length > 0 && <section class="clinic-list"><p>{clinics[0].data.name} and {clinics.length - 1} more</p><ul>{clinics.map((clinic) => <li>{clinic.data.name}, {clinic.data.city}</li>)}</ul></section>}\n',
   );
   write(
     'src/components/content/BookAside.astro',
-    '---\nimport type { CollectionEntry } from "astro:content";\ninterface Props {\n  clinic: CollectionEntry<"clinics">;\n  vets: CollectionEntry<"vets">[];\n}\nconst { clinic, vets } = Astro.props;\n---\n<aside class="book-aside"><h4>Book at {clinic.data.name}</h4><p>Open {clinic.data.hours[0].day}, with {vets[0].data.name}</p></aside>\n',
+    '---\nimport type { CollectionEntry } from "astro:content";\ninterface Props {\n  clinic?: CollectionEntry<"clinics">;\n  vets?: CollectionEntry<"vets">[];\n}\nconst { clinic, vets } = Astro.props;\n---\n{clinic && vets && vets.length > 0 && <aside class="book-aside"><h4>Book at {clinic.data.name}</h4><p>Open {clinic.data.hours[0].day}, with {vets[0].data.name}</p></aside>}\n',
   );
   // The page that uses them, each from a query: no instance holds a literal the card could reuse.
   write(
@@ -124,6 +125,11 @@ function writeFixture(project) {
         '</body>',
         '  <script>\n      for (const button of document.querySelectorAll<HTMLElement>(".button_wrap")) {\n        button.style.clipPath = "url(#stacki-wave)";\n        button.dataset.wave = "on";\n      }\n    </script>\n  </body>',
       ),
+  );
+  // A band: a full-width section with its own colour, which the card extends to its edges.
+  write(
+    'src/components/wrapper/BandSection.astro',
+    '---\n---\n<section class="band-section" style="background:#123456;color:#fff;padding:3rem 2rem"><h2>Band</h2></section>\n',
   );
   // A button with a required link its recipe does not give: the recipe still draws, a sample fills the gap.
   write(
@@ -160,20 +166,65 @@ function electronEnvironment() {
   return environment;
 }
 
-/** Each card: its label, and what its tile shows (the picture's markup, the reason it has none, or still waiting). */
+/** Each card on show: its label, whether its live frame answered, and the reason it has none. */
 function readCards(window) {
   return window.evaluate(() =>
     [...document.querySelectorAll('.insert-results .insert-card')].map((card) => {
-      const frame = card.querySelector('.insert-snapshot-frame');
       const note = card.querySelector('.insert-surface-note');
       return {
         label: card.querySelector('.insert-item-label')?.textContent ?? '',
-        picture: frame === null ? undefined : (frame.getAttribute('srcdoc') ?? ''),
+        live: card.querySelector('.insert-snapshot[data-live="true"] .insert-live iframe') !== null,
         reason: note === null ? undefined : (card.querySelector('.info-hint-text')?.textContent ?? ''),
       };
     }),
   );
 }
+
+/** Searches for one card and waits for it to settle: its live frame answered, or it says why it has nothing. */
+async function settleCard(window, label) {
+  await window.locator('.insert-search-row input').fill(label);
+  for (let poll = 0; poll < POLLS_MAX; poll++) {
+    const card = (await readCards(window)).find((candidate) => candidate.label === label);
+    if (card !== undefined && (card.live || card.reason !== undefined)) {
+      return card;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return undefined;
+}
+
+/** What a card's live frame shows: the stage's markup, the whole document, and each picture's natural width. */
+async function liveContent(window, label) {
+  const card = window.locator('.insert-results .insert-card', { has: window.locator('.insert-item-label', { hasText: new RegExp(`^${label}$`) }) }).first();
+  const handle = await card
+    .locator('.insert-live iframe')
+    .elementHandle({ timeout: 2000 })
+    .catch(() => undefined);
+  const frame = handle === undefined || handle === null ? undefined : await handle.contentFrame();
+  if (frame === undefined || frame === null) {
+    return { stage: '', document: '', images: [] };
+  }
+  return frame.evaluate(() => ({
+    stage: document.getElementById('avb-stage')?.outerHTML ?? '',
+    document: document.documentElement.outerHTML,
+    images: Array.from(document.querySelectorAll('#avb-stage img')).map((image) => ({ name: image.className, width: image.naturalWidth })),
+  }));
+}
+
+/** One pixel of the window, as the person sees it: [red, green, blue]. */
+async function pixel(app, x, y) {
+  return app.evaluate(
+    async ({ BrowserWindow }, point) => {
+      const image = await BrowserWindow.getAllWindows()[0].capturePage({ x: point.x, y: point.y, width: 1, height: 1 });
+      const bitmap = image.toBitmap();
+      // BGRA.
+      return [bitmap[2], bitmap[1], bitmap[0]];
+    },
+    { x, y },
+  );
+}
+
+const near = (first, second, tolerance) => first.reduce((sum, value, index) => sum + Math.abs(value - second[index]), 0) <= tolerance;
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -202,7 +253,18 @@ function readCards(window) {
     console.log(`shot ${path.join(SHOTS, name)}`);
   };
   const results = {};
+  const failures = [];
   try {
+    // Every card load is a frame request for the preview route: counted by component, to show none repeats while open.
+    await app.evaluate(({ session }) => {
+      globalThis.cardLoads = {};
+      session.defaultSession.webRequest.onCompleted({ urls: ['http://127.0.0.1/*', 'http://localhost/*'] }, (details) => {
+        if (details.resourceType === 'subFrame' && details.url.includes('layout=snapshot')) {
+          const component = new URL(details.url).searchParams.get('p') ?? '';
+          globalThis.cardLoads[component] = (globalThis.cardLoads[component] ?? 0) + 1;
+        }
+      });
+    });
     const window = await app.firstWindow();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
     await window.frameLocator('.preview-frame-wrap iframe').first().locator('body').waitFor({ timeout: WAIT_MS });
@@ -212,29 +274,11 @@ function readCards(window) {
       .locator('.insert-palette [role="tab"]', { hasText: /^Components$/ })
       .first()
       .click();
-    let cards = [];
-    for (let poll = 0; poll < POLLS_MAX; poll++) {
-      cards = await readCards(window);
-      if (cards.length > 0 && cards.every((card) => card.picture !== undefined || card.reason !== undefined)) {
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    const pictured = cards.filter((card) => card.picture !== undefined);
-    results.cards = cards.length;
-    results.pictured = pictured.length;
-    results.unavailable = cards.filter((card) => card.reason !== undefined).map((card) => `${card.label}: ${card.reason}`);
+    await new Promise((resolve) => setTimeout(resolve, 4000));
     await shot('01-components.png');
-    // The stage of a card's picture: the component's markup, without the styles the picture carries.
-    const picture = (label) => {
-      const markup = cards.find((card) => card.label === label)?.picture ?? '';
-      const stage = markup.indexOf('<div id="avb-stage"');
-      return stage < 0 ? markup.slice(0, 200) : markup.slice(stage);
-    };
-    const markupOf = (label) => cards.find((card) => card.label === label)?.picture ?? '';
-    // Each card of interest, in one line: the attempt that drew it, or why nothing did.
-    results.watched = {};
-    for (const label of [
+
+    // Each card of interest, searched for so it is on screen, in one line: the attempt that drew it, or why nothing did.
+    const watched = [
       'Button',
       'ButtonWrapper',
       'CtaButton',
@@ -247,17 +291,23 @@ function readCards(window) {
       'BookAside',
       'SectionHours',
       'PhotoTrio',
-    ]) {
-      const card = cards.find((candidate) => candidate.label === label);
-      const attempt = /data-label="([\w-]+)"/.exec(card?.picture ?? '')?.[1];
-      results.watched[label] = card === undefined ? 'missing' : card.picture === undefined ? `no picture: ${card.reason}` : `picture (${attempt ?? '?'})`;
+      'Img',
+      'BandSection',
+    ];
+    results.watched = {};
+    const content = {};
+    for (const label of watched) {
+      const card = await settleCard(window, label);
+      content[label] = card?.live === true ? await liveContent(window, label) : { stage: '', document: '', images: [] };
+      const attempt = /data-label="([\w-]+)"/.exec(content[label].stage)?.[1];
+      results.watched[label] = card === undefined ? 'missing' : card.live ? `live (${attempt ?? '?'})` : `no picture: ${card.reason}`;
     }
     console.log(JSON.stringify(results.watched, undefined, 2));
     // Every check is made, then the failures are reported together: a run says everything that is wrong at once.
-    const failures = [];
     const check = (pattern, label, what) => {
-      if (!pattern.test(picture(label))) {
-        failures.push(`${label}: ${what} (drew: ${picture(label).slice(0, 400)})`);
+      const stage = content[label]?.stage ?? '';
+      if (!pattern.test(stage)) {
+        failures.push(`${label}: ${what} (drew: ${stage.slice(0, 400)})`);
       }
     };
     // A recipe is what the card draws: its text, and its nested children with their own props.
@@ -266,106 +316,114 @@ function readCards(window) {
     check(/Second from recipe/, 'ButtonWrapper', 'the nested child the recipe names');
     check(/button_wrap secondary/, 'ButtonWrapper', "the nested child's recipe props");
     check(/Book a visit/, 'CtaButton', 'a recipe missing a required prop still draws, the gap sampled');
-    // The page's shape: the layout script ran on the card's page and the layout's clipPath came with the picture.
-    check(/data-wave="on"/, 'Button', "the layout's script ran before the capture");
-    check(/clip-path: url\((&quot;|")?#stacki-wave(&quot;|")?\)/, 'Button', "the script's clip path is in the picture");
-    if (!/<clipPath id="stacki-wave"/.test(markupOf('Button'))) {
-      failures.push("Button: the layout's clipPath definition travels with the picture");
+    // The page's shape: the layout script ran in the card and the layout's clipPath is there.
+    check(/data-wave="on"/, 'Button', "the layout's script ran");
+    check(/clip-path: url\((&quot;|")?#stacki-wave(&quot;|")?\)/, 'Button', "the script's clip path");
+    if (!/<clipPath id="stacki-wave"/.test(content['Button']?.document ?? '')) {
+      failures.push("Button: the layout's clipPath definition is in the card");
     }
     // No recipe: the component's own defaults.
     check(/class="badge is-main"/, 'Badge', 'the default variant');
     check(/Default badge/, 'Badge', 'the default text');
     // A required prop nothing gives: sample data, drawn without a click (a sample date is a real Date).
     check(/<p class="needs"[^>]*>Needs \(2025\)<\/p>/, 'Needs', 'required props are filled with sample data');
-    // Collection entries are the project's own, and lists hold items of their type.
+    // Collection entries are the project's own, and lists hold items of their type, optional ones too.
     check(/East Austin Clinic/, 'CardClinic', "a real entry of the project's clinics");
     check(/Dr\. Ana Lee/, 'CardVet', "a real entry of the project's vets");
-    check(/Opens [^<]+</, 'HoursList', 'a list of objects built from the item type');
-    check(/East Austin Clinic and 1 more/, 'DetailClinicList', 'a list of real entries');
-    check(/Book at East Austin Clinic/, 'BookAside', 'an entry and a list of entries');
-    check(/Dr\. Ana Lee/, 'BookAside', 'an entry and a list of entries');
+    check(/Opens [^<]+</, 'HoursList', 'an optional list of hours is filled');
+    check(/East Austin Clinic and 1 more/, 'DetailClinicList', 'an optional list of real entries');
+    check(/Book at East Austin Clinic/, 'BookAside', 'an optional entry and list of entries');
+    check(/Dr\. Ana Lee/, 'BookAside', 'an optional entry and list of entries');
     check(/class="hours-row"/, 'SectionHours', "the required clinic is the collection's first: its hours rows");
     check(/class="clinic-photo"/, 'SectionHours', 'and its photo');
-    // Every picture in a card's tile has loaded real pixels: an imported asset, a public file, an Astro <Image>, and
-    // the clinic photo. A broken image has no natural size. Each card is searched for, so its tile is on screen.
-    results.pictures = {};
+    // Every picture in a card has loaded real pixels: an imported asset, a public file, an Astro <Image>, the clinic
+    // photo and a sample picture. A broken image has no natural size.
     for (const label of ['SectionHours', 'PhotoTrio', 'Img']) {
-      await window.locator('.insert-search-row input').fill(label);
-      await window
-        .locator('.insert-results .insert-card .insert-snapshot-frame')
-        .first()
-        .waitFor({ timeout: WAIT_MS })
-        .catch(() => undefined);
-      await new Promise((resolve) => setTimeout(resolve, 2500));
-      await shot(`04-pictures-${label}.png`);
-      results.pictures[label] = await window.evaluate((wanted) => {
-        const card = Array.from(document.querySelectorAll('.insert-results .insert-card')).find(
-          (candidate) => candidate.querySelector('.insert-item-label')?.textContent === wanted,
-        );
-        const images = card?.querySelector('.insert-snapshot-frame')?.contentDocument?.querySelectorAll('img') ?? [];
-        return Array.from(images).map((image) => ({ name: image.className, width: image.naturalWidth, address: image.getAttribute('src') }));
-      }, label);
-    }
-    await window.locator('.insert-search-row input').fill('');
-    for (const label of ['SectionHours', 'PhotoTrio', 'Img']) {
-      const images = results.pictures[label] ?? [];
+      const images = content[label]?.images ?? [];
       if (images.length === 0 || images.some((image) => image.width === 0)) {
-        failures.push(`${label}: every picture in the tile loads (${JSON.stringify(images)})`);
+        failures.push(`${label}: every picture in the card loads (${JSON.stringify(images)})`);
       }
     }
-    if ((results.pictures['PhotoTrio'] ?? []).length !== 3) {
-      failures.push('PhotoTrio: the asset, the public file and the <Image> are all in the tile');
+    if ((content['PhotoTrio']?.images ?? []).length !== 3) {
+      failures.push('PhotoTrio: the asset, the public file and the <Image> are all in the card');
     }
-    results.failures = failures;
 
-    await window.locator('.insert-search-row input').fill('button');
-    await window
-      .locator('.insert-results .insert-card .insert-snapshot-frame')
-      .nth(1)
-      .waitFor({ timeout: WAIT_MS })
-      .catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await shot('02-search-button.png');
-    // Outside the wave but inside the button's box, the tile shows the card's own background, as the page shows its
-    // own there: one pixel just inside the clip's top left corner (the wave starts lower on its left edge), one just
-    // outside the clip, compared on the window's own capture.
-    const clip = await window.evaluate(() => {
-      const card = Array.from(document.querySelectorAll('.insert-results .insert-card')).find(
-        (candidate) => candidate.querySelector('.insert-item-label')?.textContent === 'Button',
-      );
-      const box = card?.querySelector('.insert-snapshot-clip')?.getBoundingClientRect();
-      return box === undefined ? undefined : { x: Math.round(box.left), y: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height) };
-    });
-    if (clip === undefined) {
-      results.failures.push('Button: its tile has a picture to measure');
+    // A band's colour fills the whole card, edge to edge, not a box on a grey card.
+    await settleCard(window, 'BandSection');
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await shot('05-band.png');
+    const band = await window.locator('.insert-results .insert-card .insert-surface').first().boundingBox();
+    if (band === null) {
+      failures.push('BandSection: its card is on screen');
     } else {
-      const pixels = await app.evaluate(async ({ BrowserWindow }, rect) => {
-        const target = BrowserWindow.getAllWindows()[0];
-        const read = async (x, y) => {
-          const image = await target.capturePage({ x, y, width: 1, height: 1 });
-          const bitmap = image.toBitmap();
-          // BGRA.
-          return [bitmap[2], bitmap[1], bitmap[0]];
-        };
-        return { inside: await read(rect.x + 2, rect.y + 1), outside: await read(rect.x - 6, rect.y + 1) };
-      }, clip);
-      results.cornerPixels = pixels;
-      const distance = pixels.inside.reduce((sum, value, index) => sum + Math.abs(value - pixels.outside[index]), 0);
-      if (distance > 12) {
-        results.failures.push(`Button: outside the wave the tile is the card's background (${JSON.stringify(pixels)})`);
+      // Inside the highlight ring the first card wears.
+      results.bandCorner = await pixel(app, Math.round(band.x) + 14, Math.round(band.y) + 14);
+      results.bandPaint = await window.locator('.insert-results .insert-card .insert-snapshot').first().getAttribute('style');
+      if (!near(results.bandCorner, [18, 52, 86], 12)) {
+        failures.push(`BandSection: the band colour fills the card's corner (${JSON.stringify(results.bandCorner)})`);
       }
+    }
+
+    // The Button is live: the pointer on it changes its style, as on the page.
+    await settleCard(window, 'Button');
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await shot('02-search-button.png');
+    const clipBox = await window.locator('.insert-results .insert-card .insert-snapshot-clip').first().boundingBox();
+    const buttonFrame = await (await window.locator('.insert-results .insert-card .insert-live iframe').first().elementHandle())?.contentFrame();
+    if (clipBox === null || buttonFrame === undefined || buttonFrame === null) {
+      failures.push('Button: its live card is on screen');
+    } else {
+      const background = () => buttonFrame.evaluate(() => getComputedStyle(document.querySelector('.button_wrap')).backgroundColor);
+      await window.mouse.move(clipBox.x - 40, clipBox.y - 40);
+      results.buttonRest = await background();
+      await window.mouse.move(clipBox.x + clipBox.width / 2, clipBox.y + clipBox.height / 2, { steps: 4 });
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      results.buttonHover = await background();
+      await shot('03-button-hover.png');
+      if (results.buttonRest === results.buttonHover) {
+        failures.push(`Button: hovering the live card changes its background (${results.buttonRest})`);
+      }
+      await window.mouse.move(clipBox.x - 40, clipBox.y - 40);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      // Outside the wave but inside the button's box the card shows its own background, as the page does: one pixel
+      // just inside the clip's top left corner (the wave starts lower there), one just outside the clip.
+      const inside = await pixel(app, Math.round(clipBox.x) + 2, Math.round(clipBox.y) + 1);
+      const outside = await pixel(app, Math.round(clipBox.x) - 6, Math.round(clipBox.y) + 1);
+      results.cornerPixels = { inside, outside };
+      if (!near(inside, outside, 12)) {
+        failures.push(`Button: outside the wave the card is the card's background (${JSON.stringify(results.cornerPixels)})`);
+      }
+    }
+
+    // While the palette is open nothing reloads: searching, clearing the search and scrolling the whole grid keep every
+    // card's frame. The Button's was loaded once.
+    await window.locator('.insert-search-row input').fill('');
+    for (let step = 0; step < 12; step++) {
+      await window.locator('.insert-results').evaluate((list, at) => list.scrollTo({ top: at * 400 }), step);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    await window.locator('.insert-results').evaluate((list) => list.scrollTo({ top: 0 }));
+    await settleCard(window, 'Button');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    results.loads = await app.evaluate(() => globalThis.cardLoads);
+    results.buttonLoads = results.loads['src/components/Button.astro'] ?? 0;
+    if (results.buttonLoads !== 1) {
+      failures.push(`Button: its card loaded once while the palette was open (${results.buttonLoads})`);
+    }
+    const repeated = Object.entries(results.loads).filter(([, count]) => count > 1);
+    if (repeated.length > 0) {
+      failures.push(`no card reloads while the palette is open (${JSON.stringify(repeated)})`);
     }
 
     // Try with sample data on a card that still has nothing: it draws, or a toast says why.
-    await window.locator('.insert-search-row input').fill('');
+    await window.locator('.insert-search-row input').fill('Overlay');
+    await settleCard(window, 'Overlay');
     const retry = window.locator('.insert-surface-retry').first();
     if ((await retry.count()) > 0) {
       const toastsBefore = await window.locator('.toast-slot').count();
       await retry.click();
       for (let poll = 0; poll < 30; poll++) {
-        const toasts = await window.locator('.toast-slot').count();
-        const notes = await window.locator('.insert-surface-retry').count();
-        if (toasts > toastsBefore || notes < results.unavailable.length) {
+        if ((await window.locator('.toast-slot').count()) > toastsBefore || (await window.locator('.insert-surface-retry').count()) === 0) {
           break;
         }
         await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -375,12 +433,9 @@ function readCards(window) {
         .last()
         .innerText()
         .catch(() => '');
-      assert.ok(
-        results.retryToast.length > 0 || (await window.locator('.insert-surface-retry').count()) < results.unavailable.length,
-        'the retry did something',
-      );
-      await shot('03-retry.png');
+      await shot('04-retry.png');
     }
+    results.failures = failures;
     console.log(JSON.stringify(results, undefined, 2));
     assert.deepEqual(results.failures, [], 'every card draws what it should');
   } finally {

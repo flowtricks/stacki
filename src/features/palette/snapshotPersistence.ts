@@ -1,5 +1,11 @@
 import { evictionOrder, PREVIEW_CACHE_BUDGETS, type CacheEntryInfo } from '../../../shared/properties/previewLru';
-import { PREVIEW_ATTEMPT_LABELS, type PreviewAttemptLabel, type SnapshotBox } from '../../../shared/properties/previewSnapshot';
+import {
+  parseSnapshotPaint,
+  PREVIEW_ATTEMPT_LABELS,
+  type PreviewAttemptLabel,
+  type SnapshotBox,
+  type SnapshotPaint,
+} from '../../../shared/properties/previewSnapshot';
 
 // Where finished snapshots are kept between sessions: the browser profile's IndexedDB, which lives in the
 // app's own data folder (Desktop's userData, Studio's browser profile), never in the project. Bounded by a
@@ -12,6 +18,7 @@ export interface HeldSnapshot {
   readonly html: string;
   readonly box: SnapshotBox;
   readonly attempt: PreviewAttemptLabel;
+  readonly paint: SnapshotPaint;
   readonly bytes: number;
 }
 
@@ -94,7 +101,9 @@ function parseHeld(value: unknown): HeldSnapshot | undefined {
   }
   // A stored snapshot is parsed like a fresh one: whatever an older build left behind is dropped if it does not fit.
   const label = PREVIEW_ATTEMPT_LABELS.find((known) => known === attempt);
-  return label === undefined ? undefined : { key, html, box: { left, top, width, height }, attempt: label, bytes };
+  // A snapshot kept before cards were painted has no paint: it shows as it did then.
+  const paint = parseSnapshotPaint(readField(value, 'paint'));
+  return label === undefined ? undefined : { key, html, box: { left, top, width, height }, attempt: label, paint, bytes };
 }
 
 /** IndexedDB-backed persistence, or none when the host has no IndexedDB. */

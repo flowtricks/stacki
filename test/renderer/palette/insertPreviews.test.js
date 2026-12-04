@@ -166,7 +166,8 @@ async function setup(options = {}) {
   };
   const type = (value) => act(() => Simulate.change(input(), { target: { value } }));
   const cards = () => [...container.querySelectorAll('.insert-card')];
-  const frames = () => [...container.querySelectorAll('iframe')];
+  // Frames other than the cards' own (their live frame and their still picture): a large view, a popup.
+  const frames = () => [...container.querySelectorAll('iframe')].filter((frame) => frame.closest('.insert-snapshot') === null);
   const pills = () => [...container.querySelectorAll('.insert-pill')];
   /** Make every card visible and `width` wide. */
   const reveal = async (width = 360) => {
@@ -182,13 +183,17 @@ async function setup(options = {}) {
     });
   };
   const finish = async () => {
-    // Answer every picture still being made, so no render timer outlives the test.
+    // Answer every frame still loading, in a card or parked, so no render timer outlives the test; each is answered
+    // once (one that already answered ignores it), and a frame a finished one makes room for is answered next round.
     for (let round = 0; round < 200; round++) {
-      const left = [...document.querySelectorAll('body > div[aria-hidden="true"] iframe')];
+      const left = [...document.querySelectorAll('.insert-live iframe, body > div[aria-hidden="true"] iframe')].filter(
+        (frame) => frame.dataset.ended !== 'yes',
+      );
       if (left.length === 0) {
         break;
       }
       for (const frame of left) {
+        frame.dataset.ended = 'yes';
         const data = { type: 'avb:component-preview', status: 'empty', reason: 'done' };
         await act(() => window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame.contentWindow, data })));
       }
@@ -527,7 +532,8 @@ test('Escape closes the palette, and Tab walks the tabs', async () => {
 });
 
 /** The frames the store renders pictures in: hidden, off screen, never inside the grid. */
-const producers = () => [...document.querySelectorAll('body > div[aria-hidden="true"] iframe')];
+// Every frame loading or showing a card: a card on screen holds its live frame in its slot.
+const producers = () => [...document.querySelectorAll('.insert-live iframe, body > div[aria-hidden="true"] iframe')];
 const tileMessage = (key = 'a'.repeat(28), html = '<p>Hero</p>') => ({
   type: 'avb:component-preview-snapshot',
   key,
@@ -542,7 +548,7 @@ test('no observers: every card is still asked for, shows a skeleton and not word
   try {
     assert.equal(view.frames().length, 0);
     assert.equal(view.cards().length, 7);
-    assert.equal(producers().length, 3, 'a few pictures are made at once whatever is on screen');
+    assert.equal(producers().length, 0, 'nothing is on screen, so nothing loads: a card loads when it is seen');
     const first = view.cards()[0];
     assert.ok(first.querySelector('.insert-skeleton'), 'the tile waits as a skeleton');
     assert.equal(first.querySelector('.insert-surface-note') ?? undefined, undefined, 'a tile that is only waiting never says there is no preview');
@@ -587,9 +593,11 @@ test('a component without a file has no preview either', async () => {
   }
 });
 
-test('each card is rendered once through the preview route as a snapshot, three at a time, in a hidden frame', async () => {
+test('each card on screen loads its live frame in its own card, three at a time, and keeps it', async () => {
   const view = await setup({ components: mixed() });
   try {
+    assert.equal(producers().length, 0, 'nothing loads before a card is seen');
+    await view.reveal();
     const frames = producers();
     assert.equal(frames.length, 3);
     const url = new URL(frames[0].getAttribute('src'));
@@ -600,17 +608,15 @@ test('each card is rendered once through the preview route as a snapshot, three 
     assert.equal(url.searchParams.has('known'), false, 'nothing is held yet, so nothing to check');
     assert.equal(frames[0].getAttribute('sandbox'), 'allow-scripts allow-same-origin');
     assert.equal(frames[0].getAttribute('tabindex'), '-1');
-    // Inside the viewport: Chromium gives a cross-origin frame outside it no animation frames, and the page never settled.
-    const holder = frames[0].parentElement.style;
-    assert.equal(holder.position, 'fixed');
-    assert.equal(holder.left, '0px');
-    assert.equal(holder.top, '0px');
-    assert.equal(holder.opacity, '0', 'unseen');
-    assert.equal(holder.pointerEvents, 'none', 'untouchable');
-    assert.equal(view.frames().length, 0, 'no frame sits in the grid');
+    // In the card: it is the card's picture, live, so a hover style or a script on the component works as on the page.
+    assert.ok(frames[0].closest('.insert-card') === view.cards()[0], "the first card's frame is in the first card");
+    assert.ok(frames[0].closest('.insert-live'), 'in the live slot');
     await send(view, frames[0], tileMessage());
-    assert.equal(producers().filter((frame) => frame.getAttribute('src').includes('c=Hero')).length, 0, 'an answered frame is removed');
-    assert.equal(producers().length, 3, 'its place goes to the next card');
+    assert.equal(producers().filter((frame) => frame.getAttribute('src').includes('c=Hero')).length, 1, 'an answered frame stays: the card is live');
+    assert.equal(view.cards()[0].querySelector('.insert-snapshot').getAttribute('data-live'), 'true');
+    assert.equal(producers().length, 4, 'its place in the three loading goes to the next card');
+    await view.reveal();
+    assert.equal(producers().filter((frame) => frame.getAttribute('src').includes('c=Hero')).length, 1, 'seen again, it is not loaded again');
   } finally {
     await view.finish();
   }
@@ -621,28 +627,36 @@ test('the visible card is rendered before the ones above and below it', async ()
   const view = await setup({ components });
   try {
     await view.act(() => view.observers.show(view.cards()[9], true));
-    await send(view, producers()[0], tileMessage());
-    assert.ok(
-      producers().some((frame) => frame.getAttribute('src').includes('c=S09')),
-      'the card on screen takes the next place, not the next in the list',
+    assert.deepEqual(
+      producers().map((frame) => new URL(frame.getAttribute('src')).searchParams.get('c')),
+      ['S09'],
+      'the card on screen loads, and only it: the ones above and below wait to be seen',
     );
   } finally {
     await view.finish();
   }
 });
 
-test('a snapshot becomes the card picture; another window cannot paint one', async () => {
+test('an answer makes the card live; another window cannot; a card without its frame shows the still picture', async () => {
   const view = await setup({ components: mixed() });
   try {
     await view.reveal();
     const [first] = producers();
+    const stage = () => view.cards()[0].querySelector('.insert-snapshot');
     await send(view, { contentWindow: view.dom.window }, tileMessage());
-    assert.equal(view.cards()[0].querySelector('.insert-snapshot') ?? undefined, undefined, 'a message from another window changes nothing');
+    assert.equal(stage().getAttribute('data-live'), 'false', 'a message from another window changes nothing');
     await send(view, first, tileMessage('a'.repeat(28), '<base href="__AVB_ORIGIN__/"><p>Hero</p>'));
+    assert.equal(stage().getAttribute('data-live'), 'true');
+    assert.ok(stage().querySelector('.insert-live iframe') === first, 'the card shows the frame that answered: the component, live');
+    assert.equal(first.getAttribute('sandbox'), 'allow-scripts allow-same-origin', 'its scripts run, as on the page');
+    assert.equal(stage().querySelector('iframe.insert-snapshot-frame') ?? undefined, undefined, 'no still picture under a live one');
+    // The frame gone (the parking place dropped it): the still picture shows until a new frame answers.
+    first.remove();
+    await view.remount();
     await view.reveal();
     const picture = view.cards()[0].querySelector('iframe.insert-snapshot-frame');
-    assert.ok(picture, 'the card has its picture');
-    assert.equal(picture.getAttribute('sandbox'), 'allow-same-origin', 'a picture runs no script');
+    assert.ok(picture, 'the card has its still picture');
+    assert.equal(picture.getAttribute('sandbox'), 'allow-same-origin', 'a still picture runs no script');
     assert.equal(picture.getAttribute('aria-hidden'), 'true');
     assert.ok(picture.getAttribute('srcdoc').includes('http://localhost:4321/'), "the dev server's own address replaces the token");
     assert.ok(!picture.getAttribute('srcdoc').includes('__AVB_ORIGIN__'));
@@ -651,21 +665,20 @@ test('a snapshot becomes the card picture; another window cannot paint one', asy
   }
 });
 
-test('a card with a picture is never remounted, blanked or put back to a skeleton by scrolling', async () => {
+test('a live card is never remounted, blanked or put back to a skeleton by scrolling', async () => {
   const view = await setup({ components: mixed() });
   try {
     await view.reveal();
-    await send(view, producers()[0], tileMessage());
-    await view.reveal();
-    const picture = view.cards()[0].querySelector('iframe.insert-snapshot-frame');
-    await view.act(() => picture.dispatchEvent(new view.dom.window.Event('load')));
-    assert.equal(view.cards()[0].querySelector('.insert-skeleton') ?? undefined, undefined);
+    const [first] = producers();
+    await send(view, first, tileMessage());
+    const loads = producers().length;
     for (const visible of [false, true, false, true]) {
       await view.act(() => view.observers.show(view.cards()[0], visible));
-      assert.equal(view.cards()[0].querySelector('iframe.insert-snapshot-frame'), picture, 'the same frame, never replaced');
+      assert.ok(view.cards()[0].querySelector('.insert-live iframe') === first, 'the same frame, never replaced');
       assert.equal(view.cards()[0].querySelector('.insert-skeleton') ?? undefined, undefined, 'never a skeleton again');
       assert.equal(view.cards()[0].querySelector('.insert-surface-note') ?? undefined, undefined);
     }
+    assert.equal(producers().length, loads, 'scrolling loads nothing again');
   } finally {
     await view.finish();
   }
@@ -676,7 +689,10 @@ test('a skeleton has the tile size, and the picture takes its place inside the s
   try {
     const surface = view.cards()[1].querySelector('.insert-surface');
     const skeleton = surface.querySelector('.insert-skeleton');
-    assert.equal(skeleton.parentElement, surface, 'the skeleton fills the surface, whose 16:10 box does not depend on its content');
+    assert.ok(
+      skeleton.parentElement.parentElement === surface && skeleton.parentElement.classList.contains('insert-snapshot'),
+      'the skeleton fills the stage, which fills the surface, whose 16:10 box does not depend on its content',
+    );
     const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
     assert.match(css, /\.insert-surface-card \{[^}]*aspect-ratio: 16 \/ 10/);
     assert.match(css, /\.insert-skeleton \{[^}]*position: absolute;[^}]*inset: 0/);
@@ -686,16 +702,18 @@ test('a skeleton has the tile size, and the picture takes its place inside the s
   }
 });
 
-test('reopening the palette finds the pictures waiting: no skeleton, a check behind them', async () => {
+test('reopening the palette finds each card live: its frame was kept, and nothing loads again', async () => {
   const view = await setup({ components: mixed() });
   try {
     await view.reveal();
-    await send(view, producers()[0], tileMessage());
-    await view.reveal();
+    const [first] = producers();
+    await send(view, first, tileMessage());
     await view.remount();
     await view.reveal();
-    assert.ok(view.cards()[0].querySelector('iframe.insert-snapshot-frame'), 'the picture is there on the first paint');
+    assert.ok(view.cards()[0].querySelector('.insert-live iframe') === first, 'the same frame, kept while the palette was closed');
+    assert.equal(view.cards()[0].querySelector('.insert-snapshot').getAttribute('data-live'), 'true');
     assert.equal(view.cards()[0].querySelector('.insert-skeleton') ?? undefined, undefined);
+    assert.equal(producers().filter((frame) => frame.getAttribute('src').includes('c=Hero')).length, 1, 'the card is not loaded again');
   } finally {
     await view.finish();
   }
@@ -704,6 +722,7 @@ test('reopening the palette finds the pictures waiting: no skeleton, a check beh
 test('an empty report says why on hover, and Try with sample data renders the tile again without inserting it', async () => {
   const view = await setup({ components: mixed() });
   try {
+    await view.reveal();
     const [first] = producers();
     await send(view, first, { type: 'avb:component-preview', status: 'empty', reason: 'Preview needs data for: items, band. Open an instance on a page.' });
     const note = view.cards()[0].querySelector('.insert-surface-note');
@@ -739,6 +758,7 @@ test('a thrown error is named on hover, and a page that loads and never answers 
   const { mock } = require('node:test');
   const view = await setup({ components: mixed() });
   try {
+    await view.reveal();
     const [first, second] = producers();
     await send(view, first, { type: 'avb:component-preview', status: 'empty', reason: "Threw: Cannot read properties of undefined (reading 'x')" });
     assert.match(
@@ -759,17 +779,20 @@ test('a thrown error is named on hover, and a page that loads and never answers 
   }
 });
 
-test('never more than three pictures are made at once, however many cards there are', async () => {
+test('never more than three cards load at once, however many are on screen', async () => {
   const components = Array.from({ length: 40 }, (_, at) => section(`S${String(at).padStart(2, '0')}`));
   const view = await setup({ components });
   try {
     assert.equal(view.cards().length, 42, "the forty sections and Astro's two components");
-    assert.equal(producers().length, 3);
+    await view.reveal();
+    // A frame that answered is the card's, live; the rest are loading.
+    const loading = () => producers().filter((frame) => frame.closest('.insert-snapshot')?.getAttribute('data-live') !== 'true');
+    assert.equal(loading().length, 3);
     for (let round = 0; round < 6; round++) {
-      await send(view, producers()[0], tileMessage());
-      assert.ok(producers().length <= 3);
+      await send(view, loading()[0], tileMessage());
+      assert.ok(loading().length <= 3);
     }
-    assert.equal(view.frames().length, 6 > 0 ? view.frames().length : 0);
+    assert.equal(producers().length - loading().length, 6, 'the six that answered stay live');
   } finally {
     await view.finish();
   }
