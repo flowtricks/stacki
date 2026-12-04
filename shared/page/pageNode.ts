@@ -85,6 +85,14 @@ interface ParseContext {
   nodes: number;
 }
 
+// The context one tree is read in: the subtrees parsePageNode has already read,
+// children before parents, so a parent takes its children from here instead of
+// recursing into them.
+interface ReadContext {
+  readonly counter: ParseContext;
+  readonly parsed: ReadonlyMap<object, PageNode>;
+}
+
 function fail(where: string, what: string): never {
   throw new Error(`PageNode.${where}: ${what}`);
 }
@@ -110,7 +118,10 @@ function asNodeId(value: unknown, where: string): NodeId {
   if (typeof value !== 'string') {
     fail(where, 'expected id string');
   }
-  return toNodeId(asString(value, where, LIMITS.tagNameCharsMax));
+  // An id is the node's path (`n0.3.1`), so it grows with the tree's depth and
+  // width: no name-sized bound holds it, only the string ceiling. toNodeId
+  // checks its shape.
+  return toNodeId(asString(value, where, LIMITS.ipcFieldCharsMax));
 }
 
 function parseAttr(input: unknown, where: string): Attr {
@@ -146,11 +157,16 @@ function parseProps(input: unknown, where: string): Readonly<Record<string, Attr
   return Object.fromEntries(entries);
 }
 
-function parseChildren(input: unknown, where: string, depth: number, context: ParseContext): PageNodeList {
+function parseChildren(input: unknown, where: string, depth: number, context: ReadContext): PageNodeList {
   if (!Array.isArray(input)) {
     fail(where, 'expected children array');
   }
-  const nodes = input.map((child, index) => parsePageNode(child, `${where}[${index}]`, depth + 1, context));
+  const nodes = input.map((child: unknown, index) => {
+    // parsePageNode read every child object before its parent; anything else
+    // (a number, a string) is read here, where it fails as no node.
+    const read = typeof child === 'object' && child !== null ? context.parsed.get(child) : undefined;
+    return read ?? parsePageNodeOne(child, `${where}[${index}]`, depth + 1, context);
+  });
   const trailingBlanks = parseMarkdownBlanks(Reflect.get(input, 'mdTrailingBlanks'), `${where}.mdTrailingBlanks`);
   return trailingBlanks === undefined ? nodes : Object.assign(nodes, { mdTrailingBlanks: trailingBlanks });
 }
@@ -242,7 +258,7 @@ function tagExtras(record: Record<string, unknown>, where: string): Pick<PairedN
 // A self-closing tag has no children list. JSON cannot say `undefined`, so a
 // stored `null` (the sentinel before AGENTS.md §6) and a missing key both mean
 // self-closing.
-function parsePairedChildren(input: unknown, where: string, depth: number, context: ParseContext): PageNodeList | undefined {
+function parsePairedChildren(input: unknown, where: string, depth: number, context: ReadContext): PageNodeList | undefined {
   if (input === undefined) {
     return undefined;
   }
@@ -252,7 +268,7 @@ function parsePairedChildren(input: unknown, where: string, depth: number, conte
   return parseChildren(input, where, depth, context);
 }
 
-function parsePaired(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): PairedNode {
+function parsePaired(record: Record<string, unknown>, where: string, depth: number, context: ReadContext): PairedNode {
   const kind = record['kind'];
   if (kind !== 'component' && kind !== 'element') {
     fail(where, `parsePaired called for kind ${JSON.stringify(kind)}`);
@@ -271,7 +287,7 @@ function parsePaired(record: Record<string, unknown>, where: string, depth: numb
   return out as unknown as PairedNode;
 }
 
-function parseByKind(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): PageNode {
+function parseByKind(record: Record<string, unknown>, where: string, depth: number, context: ReadContext): PageNode {
   const kind = record['kind'];
   switch (kind) {
     case 'component':
@@ -350,7 +366,7 @@ function parseRaw(record: Record<string, unknown>, where: string): RawNode {
 // renderer's contract graph, which is bounded (viteModules).
 export const LOOP_FRAGMENTS = ['<>', 'Fragment'] as const satisfies readonly LoopFragment[];
 
-function parseMap(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): MapNode {
+function parseMap(record: Record<string, unknown>, where: string, depth: number, context: ReadContext): MapNode {
   // Paired with parsePageNode, which dispatched on the kind and bounded the depth.
   assert(record['kind'] === 'map', 'parseMap: dispatched on its kind');
   assert(depth <= LIMITS.treeDepthMax, 'parseMap: depth was bounded by the caller');
@@ -394,7 +410,7 @@ function parseMap(record: Record<string, unknown>, where: string, depth: number,
   return out as unknown as MapNode;
 }
 
-function parseFunction(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): FunctionNode {
+function parseFunction(record: Record<string, unknown>, where: string, depth: number, context: ReadContext): FunctionNode {
   // Paired with parsePageNode, which dispatched on the kind and bounded the depth.
   assert(record['kind'] === 'function', 'parseFunction: dispatched on its kind');
   assert(depth <= LIMITS.treeDepthMax, 'parseFunction: depth was bounded by the caller');
@@ -404,7 +420,7 @@ function parseFunction(record: Record<string, unknown>, where: string, depth: nu
   return { kind: 'function', id: asNodeId(record['id'], `${where}.id`), parts, children, ...source };
 }
 
-function parseCond(record: Record<string, unknown>, where: string, depth: number, context: ParseContext): CondNode {
+function parseCond(record: Record<string, unknown>, where: string, depth: number, context: ReadContext): CondNode {
   // Paired with parsePageNode, which dispatched on the kind and bounded the depth.
   assert(record['kind'] === 'cond', 'parseCond: dispatched on its kind');
   assert(depth <= LIMITS.treeDepthMax, 'parseCond: depth was bounded by the caller');
@@ -428,13 +444,77 @@ function parseCond(record: Record<string, unknown>, where: string, depth: number
 }
 
 /** Parse one node subtree. Throws on any violation — boundary code decides
- * whether to let that propagate or convert it to a Result. */
+ * whether to let that propagate or convert it to a Result.
+ *
+ * The tree is read with a stack, not by recursion: a page as deep as a browser
+ * renders (LIMITS.treeDepthMax) took more than 600 KB of call stack to read
+ * recursively, most of the 1 MB a thread has. The first pass lists every node
+ * object, parents first, and bounds the depth; the second reads them in reverse,
+ * so each node's children are read before it. */
 export function parsePageNode(input: unknown, where = 'node', depth = 0, context: ParseContext = { nodes: 0 }): PageNode {
+  const order = pageNodeOrder(input, where, depth);
+  const parsed = new Map<object, PageNode>();
+  const read: ReadContext = { counter: context, parsed };
+  for (let index = order.length - 1; index >= 0; index--) {
+    const entry = order[index];
+    assert(entry !== undefined, 'parsePageNode: the order index is in bounds');
+    parsed.set(entry.record, parsePageNodeOne(entry.record, entry.where, entry.depth, read));
+  }
+  const root = typeof input === 'object' && input !== null ? parsed.get(input) : undefined;
+  // A root that is no object was never listed, and fails here as no node.
+  return root ?? parsePageNodeOne(input, where, depth, read);
+}
+
+// The node kinds whose `children` are nodes. Only these are walked, so a stray
+// `children` on a text node stays ignored, as the node parsers ignore it.
+const PARENT_KINDS: ReadonlySet<unknown> = new Set(['component', 'element', 'map', 'function', 'cond', 'branch', 'chunk-group']);
+
+interface PageNodeEntry {
+  readonly record: object;
+  readonly where: string;
+  readonly depth: number;
+}
+
+// Every node object under `input`, each before its children, with where it is
+// and how deep. The depth bound is checked here, so a cycle stops at it.
+function pageNodeOrder(input: unknown, where: string, depth: number): readonly PageNodeEntry[] {
+  const order: PageNodeEntry[] = [];
+  const pending: PageNodeEntry[] = [];
+  if (typeof input === 'object' && input !== null && !Array.isArray(input)) {
+    pending.push({ record: input, where, depth });
+  }
+  while (pending.length > 0) {
+    const entry = pending.pop();
+    assert(entry !== undefined, 'pageNodeOrder: the stack is non-empty inside the loop');
+    if (entry.depth > LIMITS.treeDepthMax) {
+      fail(entry.where, `exceeds depth ${LIMITS.treeDepthMax}`);
+    }
+    if (order.length >= LIMITS.treeNodesMax) {
+      fail(entry.where, `exceeds ${LIMITS.treeNodesMax} nodes`);
+    }
+    order.push(entry);
+    const kind: unknown = Reflect.get(entry.record, 'kind');
+    const children: unknown = Reflect.get(entry.record, 'children');
+    if (PARENT_KINDS.has(kind) && Array.isArray(children)) {
+      for (let index = children.length - 1; index >= 0; index--) {
+        const child: unknown = children[index];
+        if (typeof child === 'object' && child !== null && !Array.isArray(child)) {
+          pending.push({ record: child, where: `${entry.where}.children[${index}]`, depth: entry.depth + 1 });
+        }
+      }
+    }
+  }
+  assert(order.length <= LIMITS.treeNodesMax, 'pageNodeOrder: the order holds at most the node bound');
+  return order;
+}
+
+// One node, its children already read (parsePageNode).
+function parsePageNodeOne(input: unknown, where: string, depth: number, context: ReadContext): PageNode {
   if (depth > LIMITS.treeDepthMax) {
     fail(where, `exceeds depth ${LIMITS.treeDepthMax}`);
   }
-  context.nodes += 1;
-  if (context.nodes > LIMITS.treeNodesMax) {
+  context.counter.nodes += 1;
+  if (context.counter.nodes > LIMITS.treeNodesMax) {
     fail(where, `exceeds ${LIMITS.treeNodesMax} nodes`);
   }
   const record = asRecord(input, where);
