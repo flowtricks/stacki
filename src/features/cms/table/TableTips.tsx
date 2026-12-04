@@ -98,8 +98,11 @@ export function tipText(element: HTMLElement): string | undefined {
   if (!isCut(element)) {
     return undefined;
   }
-  const words = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-  assert(words.length <= (element.textContent ?? '').length, 'tipText: the tip never adds words');
+  // A formatted cell's preview names its plain words (an image's alt, no line-break mark); other text is its own.
+  const rich = element.querySelector<HTMLElement>('.rich-preview[aria-label]');
+  const source = rich === null ? (element.textContent ?? '') : (rich.getAttribute('aria-label') ?? '');
+  const words = source.replace(/\s+/g, ' ').trim();
+  assert(words.length <= source.length, 'tipText: the tip never adds words');
   return words === '' ? undefined : words;
 }
 

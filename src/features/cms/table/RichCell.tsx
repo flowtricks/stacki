@@ -2,7 +2,8 @@
 // as it reads, the way the prop panel's list rows draw it: italic as italic, a
 // link in the link colour, a line break as a small mark, a component as a chip.
 // The shared RichPreview does the drawing from its allowlist, so nothing in a
-// value reaches the DOM as markup; its plain words are the cell's tooltip.
+// value reaches the DOM as markup. The table's own tips (TableTips.tsx) show its
+// plain words when the cell is cut short, so the preview shows no tip of its own.
 //
 // A value without markup keeps the plain line (PreviewText) it always had, so
 // a column of words looks exactly as it did. Only the start of a long value is
@@ -22,7 +23,7 @@ export function RichCellText(props: { readonly source: string }) {
   assert(source.length > 0, 'RichCellText: a value with markup has characters');
   return (
     <span className="cms-table-text cms-table-rich">
-      <RichPreview source={source} />
+      <RichPreview source={source} tip="host" />
     </span>
   );
 }
