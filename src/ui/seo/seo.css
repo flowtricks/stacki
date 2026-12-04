@@ -138,6 +138,28 @@
 .seo-button {
   flex: 0 0 auto;
 }
+/* A notice with one action (robots.txt's "Sitemap found, but your site has no address yet  [Set address]", Fonts'
+   "… is not loaded on any page  [Load it]"): one filled card, its words taking the room and wrapping when they must,
+   its button at its own compact height, centred on the words with the card's padding all round, never stretched to
+   the card's height. */
+.seo-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+.seo-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.seo-notice > button,
+.seo-notice > .tip-anchor > button {
+  flex: 0 0 auto;
+  align-self: center;
+}
 .seo-add {
   display: flex;
   gap: 4px;

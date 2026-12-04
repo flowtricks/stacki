@@ -79,6 +79,8 @@ const SCENES = {
   },
   empty: {
     ...base,
+    // The site's own sitemap is found but the site has no address: the one-action notice shows.
+    sitemap: { kind: 'found', origin: 'integration', files: ['sitemap-index.xml'], addresses: [] },
     sources: [{ kind: 'public-file', file: 'public/robots.txt', name: '' }],
     codeFiles: [{ file: 'public/robots.txt', writable: true }],
     view: { kind: 'file', file: 'public/robots.txt', text: '', editing: 'plain', line: undefined },
@@ -124,7 +126,7 @@ function stand(state) {
     openFile: (file) => window.opened.push(['files', file]),
     openCode: (file, line) => window.opened.push(['code', file, line]),
     openSitemapSettings: () => window.opened.push(['sitemap']),
-    openWebAddress: undefined,
+    openWebAddress: () => window.opened.push(['site']),
     openRobotsSettings: undefined,
     watch: () => () => {},
   };
@@ -276,7 +278,22 @@ window.steps = (() => {
       const whoHead = [...root.querySelectorAll('.seo-section')].find((section) => section.querySelector('.robots-visitors') !== null)?.querySelector('.seo-section-head h4');
       const everyoneIcon = root.querySelector('[data-robots-row="everyone"]')?.children[1];
       const presetsMenu = root.querySelector('.robots-presets-menu');
+      // The one-action notice: its button at a plain button's own height, centred, the card's padding around it.
+      const noticeOf = () => {
+        const card = root.querySelector('[data-robots-sitemap-no-site]');
+        const button = card?.querySelector('button');
+        if (card === null || card === undefined || button === null || button === undefined) { return undefined; }
+        const plain = document.createElement('button');
+        plain.textContent = button.textContent;
+        card.parentElement.append(plain);
+        const standard = plain.getBoundingClientRect().height;
+        plain.remove();
+        const outer = card.getBoundingClientRect();
+        const inner = button.getBoundingClientRect();
+        return { standard, height: inner.height, above: inner.top - outer.top, below: outer.bottom - inner.bottom };
+      };
       return {
+        notice: noticeOf(),
         align: {
           headingLeft: whoHead?.getBoundingClientRect().left,
           everyoneIconLeft: everyoneIcon?.getBoundingClientRect().left,
@@ -698,6 +715,16 @@ function check(output) {
       continue;
     }
     if (name === 'empty') {
+      const notice = measured.notice;
+      expect(
+        `${label}: the notice's button keeps a plain button's height, with 6px of the card above and below`,
+        notice !== undefined &&
+          Math.abs(notice.height - notice.standard) <= 0.5 &&
+          notice.above >= 6 - 0.5 &&
+          notice.below >= 6 - 0.5 &&
+          Math.abs(notice.above - notice.below) <= 0.5,
+        notice,
+      );
       expect(
         `${label}: an empty file is open to every kind`,
         !measured.summaryWarn && measured.summary.startsWith('Open to Search engines, AI training, and AI search.'),

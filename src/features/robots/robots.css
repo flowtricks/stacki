@@ -320,11 +320,9 @@
   background: color-mix(in srgb, var(--orange) 16%, transparent);
   color: var(--text);
 }
+/* A suggestion or notice in the Sitemap section: the shared one-action notice card (src/ui/seo/seo.css .seo-notice). */
 .robots-suggested {
   justify-content: space-between;
-  padding-inline: 6px;
-  border-radius: var(--radius);
-  background: var(--bg-input);
 }
 .robots-text-button {
   display: inline-flex;
