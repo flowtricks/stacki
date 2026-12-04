@@ -31,6 +31,9 @@ export interface InsertPreviewSource {
   readonly projectKey: string | undefined;
 }
 
+/** The height a card's frame is laid out at, as the producer's own frames are (FRAME_CONTAINER_STYLE): 800 px. */
+const LIVE_VIEWPORT_HEIGHT = 800;
+
 /** The tiles whose live component has been shown once this session: they appear without the fade a first one gets. */
 const shownTiles = new Set<string>();
 
@@ -125,13 +128,8 @@ function TileStage({
     return () => setLiveSlot(projectKey, id, undefined);
   }, [projectKey, id]);
   useLiveGestures(slot, onGesture);
-  const live = ready && projectKey !== undefined && hasAnsweredFrame(projectKey, id);
-  useEffect(() => {
-    if (live) {
-      shownTiles.add(id);
-    }
-  }, [live, id]);
-  const still = !live && held !== undefined && (devURL === undefined || store?.fellBack(id) === true);
+  const answered = ready && projectKey !== undefined && hasAnsweredFrame(projectKey, id);
+  const still = !answered && held !== undefined && (devURL === undefined || store?.fellBack(id) === true);
   // The live frame keeps the place its first answer gave it: what a hover or a later settle changes never moves it.
   const placement = still || held === undefined ? held : (store?.placement(id) ?? held);
   const box = placement?.box;
@@ -141,15 +139,25 @@ function TileStage({
   const scheme = placement?.paint.scheme ?? 'normal';
   const placed =
     fit === undefined || box === undefined
-      ? { width: 1200, height: 800, transform: 'none', colorScheme: scheme }
+      ? { width: 1200, height: LIVE_VIEWPORT_HEIGHT, transform: 'none', colorScheme: scheme }
       : {
           width: 1200,
-          height: box.top + box.height,
+          // The frame's viewport keeps the height the page was measured in: shrinking it to the component's box when
+          // the frame answered re-laid out every viewport-sized rule (100svh, vh type) and the card snapped from large to
+          // small as it faded in. Only a component reaching below it makes it taller.
+          height: Math.max(LIVE_VIEWPORT_HEIGHT, Math.ceil(box.top + box.height)),
           transform: `translate(${-box.left * fit.scale}px, ${-box.top * fit.scale}px) scale(${fit.scale})`,
           // A frame whose document says another color-scheme than the frame element is painted opaque by the
           // browser: a dark site's button drew over a black box. The frame takes the page's scheme.
           colorScheme: scheme,
         };
+  // Shown only once it is fitted: a frame with no tile size yet would draw at full size and then snap down.
+  const live = answered && fit !== undefined;
+  useEffect(() => {
+    if (live) {
+      shownTiles.add(id);
+    }
+  }, [live, id]);
   const clip =
     fit === undefined || box === undefined
       ? { left: 0, top: 0, width: '100%', height: '100%' }

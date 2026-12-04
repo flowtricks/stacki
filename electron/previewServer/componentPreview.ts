@@ -37,6 +37,7 @@ import {
   instancePreviewRecipe,
   previewDefaultsPath,
   readPreviewDefaults,
+  starterPreviewDefaults,
   RECIPE_LIMITS,
   type PreviewRecipe,
   type PreviewRecipeNode,
@@ -192,6 +193,15 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
     index ??= readPreviewProjectIndex(root);
     return index;
   };
+  // The starter recipes over the project's components, read again with the index (after any component edit).
+  let starters: { readonly index: PreviewProjectIndex; readonly config: ReturnType<typeof starterPreviewDefaults> } | undefined;
+  const starterRecipes = (): ReturnType<typeof starterPreviewDefaults> => {
+    const current = projectIndex();
+    if (starters === undefined || starters.index !== current) {
+      starters = { index: current, config: starterPreviewDefaults(root, projectComponentFiles(current)) };
+    }
+    return starters.config;
+  };
   // What the key of every snapshot depends on besides the component: the project's styles and page context.
   // Read once, and again after any style or component file changes.
   let stylesText: string | undefined;
@@ -267,8 +277,9 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
       const name = path.basename(file, '.astro');
       // Saving a recipe changes what the preview should show, even before the file exists.
       addWatchFile(this, previewDefaultsPath(root));
-      const config = readPreviewDefaults(root);
-      const recipe = config === undefined ? undefined : componentPreviewRecipe(root, relative, config);
+      // The recipes an insert writes: the project's saved ones, else the starters every new project gets.
+      const config = readPreviewDefaults(root) ?? starterRecipes();
+      const recipe = componentPreviewRecipe(root, relative, config);
       let authored: AuthoredPreview | undefined;
       // The page the card takes its layout's styles and scripts from: the first that uses the component.
       const found = componentPreviewSample(projectIndex(), relative);
@@ -294,6 +305,11 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
       return previewModuleSource({ ...data, context, watch }, recipe?.code);
     },
   };
+}
+
+/** The project's components a starter recipe may name: every .astro file under src outside its pages. */
+function projectComponentFiles(index: PreviewProjectIndex): readonly string[] {
+  return index.others.map((file) => file.relative);
 }
 
 /**

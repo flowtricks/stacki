@@ -938,3 +938,26 @@ test('the highlight ring is drawn inside the card, so the scrolling grid cannot 
   assert.match(ring, /pointer-events: none/, 'the ring never takes the pointer from the live preview');
   assert.doesNotMatch(css, /\.insert-item\.insert-card\.highlight \.insert-surface \{[^}]*box-shadow: 0 0 0/, 'no outer ring to be clipped');
 });
+
+// Scrolling a card into view must never show it large and then snap it down: it stays its background until its frame
+// has answered and the card knows its own size, and the frame's viewport keeps the height its page was laid out in.
+test('a card is shown only once fitted, and its frame keeps the viewport height it was measured in', async () => {
+  const view = await setup({ components: mixed() });
+  try {
+    await view.act(() => view.observers.show(view.cards()[0], true));
+    const [first] = producers();
+    const stage = () => view.cards()[0].querySelector('.insert-snapshot');
+    const slotHeight = () => stage().querySelector('.insert-live').style.height;
+    const before = slotHeight();
+    await send(view, first, tileMessage());
+    assert.equal(stage().getAttribute('data-live'), 'false', 'answered but not yet sized: not shown at full size');
+    assert.ok(stage().querySelector('.insert-pending'), 'it waits as its background');
+    await view.act(() => view.observers.size(stage(), 360));
+    assert.equal(stage().getAttribute('data-live'), 'true', 'sized and answered: shown, fitted');
+    assert.notEqual(stage().querySelector('.insert-live').style.transform, 'none');
+    assert.equal(slotHeight(), before, "the frame's viewport did not shrink to the component when it answered");
+    assert.equal(before, '800px');
+  } finally {
+    await view.finish();
+  }
+});

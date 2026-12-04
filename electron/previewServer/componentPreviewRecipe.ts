@@ -30,6 +30,7 @@ import { scanTag } from '../parse/astroTag';
 import { literalProps, type PreviewImport } from './componentPreviewContext';
 import { defaultAttributes, isFragmentTag, withoutMissingAssets } from '../../shared/properties/componentDefaultValues';
 import { PLATFORM_LIMITS } from '../../shared/core/limits';
+import { starterDefaults } from '../../shared/properties/componentStarterDefaults';
 
 export const RECIPE_LIMITS = {
   /**
@@ -103,6 +104,23 @@ export function readPreviewDefaults(projectDirectory: string): ComponentDefaults
   }
   const parsed = parseDefaultsSource(source);
   return parsed.ok ? parsed.value : undefined;
+}
+
+/**
+ * The recipes an insert uses when the project has saved none: the starter recipes over the project's components
+ * (`files`, project-relative), as Desktop's and Studio's defaults hosts give them. A card draws what an insert writes,
+ * so it starts from the same recipes; a component the starters do not name keeps the preview's own inputs.
+ */
+export function starterPreviewDefaults(projectDirectory: string, files: readonly string[]): ComponentDefaults {
+  assert(path.isAbsolute(projectDirectory), 'Starter preview defaults: the project directory is absolute');
+  const catalog: DefaultComponent[] = [];
+  for (const file of new Set(files)) {
+    const entry = catalogEntry(projectDirectory, file);
+    if (entry !== undefined) {
+      catalog.push(entry);
+    }
+  }
+  return starterDefaults(catalog);
 }
 
 /** The recipe `relative` (a project-relative component path) is previewed with, when the project gives it one. */
