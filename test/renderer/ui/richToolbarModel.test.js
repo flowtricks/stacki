@@ -66,7 +66,7 @@ test('a row that fits everything shows no More button; one pixel less reserves i
 });
 
 test('a row with no room keeps nothing and the menu holds everything, grouped in order', () => {
-  const tools = richToolsFor({ image: true, history: true });
+  const tools = richToolsFor({ image: true, history: true, features: new Set(['codeBlock', 'html']) }); // A Markdown body: every tool there is.
   assert.equal(fitCount({ toolCount: tools.length, toolPx: TOOL_PX, gapPx: GAP_PX, roomPx: 0 }), 0);
   assert.equal(fitCount({ toolCount: tools.length, toolPx: TOOL_PX, gapPx: GAP_PX, roomPx: -40 }), 0);
   const split = splitTools(tools, 0);

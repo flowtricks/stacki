@@ -35,6 +35,7 @@ import HtmlField from '../../ui/HtmlField';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { LIMITS } from '../../../shared/core/limits';
 import MarkdownField from '../../ui/MarkdownField';
+import { useBodyCapabilities } from './useBodyCapabilities';
 import RawCodeView from '../../ui/RawCodeView';
 import { RichFieldFrame } from './RichFieldFrame';
 import { PortableTextCodeView } from './PortableTextCodeView';
@@ -224,6 +225,8 @@ export function RemoteRichField(props: {
   const writeText = (next: string) => props.onChange(next === '' ? undefined : next);
   // Images live beside an entry that is a file of this project, whose folder their paths start from.
   const folder = context.folder === '' ? undefined : context.folder;
+  // The entry's own file says what its body can hold: an `.mdx` body takes components, an `.md` one does not.
+  const capabilities = useBodyCapabilities(context.projectPath, context.file);
   return (
     <RichFieldFrame
       name={name}
@@ -240,6 +243,7 @@ export function RemoteRichField(props: {
           label={name}
           extensions="gfm"
           project={folder === undefined ? undefined : { path: context.projectPath, folder }}
+          capabilities={capabilities}
           onChange={writeText}
         />
       ) : (
