@@ -27,6 +27,7 @@ import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
 import { optionHelp, optionLabel } from './configText';
 import { CodeBraceButton } from '../../ui/CodeBraceButton';
+import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
 
 export interface ConfigRowProps {
   readonly row: ConfigRowModel;
@@ -43,6 +44,8 @@ export interface ConfigRowProps {
   readonly own: ConfigOwnRows;
   /** The site's languages as drafted, which the default language and the fallbacks choose among. */
   readonly chosenLocales: readonly string[];
+  /** A quiet helper line under the control (what another setting makes of this one); undefined for none. */
+  readonly note?: string | undefined;
 }
 
 interface RowControl {
@@ -141,15 +144,28 @@ function editor(props: ConfigRowProps, { disabled }: { readonly disabled: boolea
   }
 }
 
+/** Why a value typed for an option written in another file is refused, by the option's own rule; undefined when fine. */
+function fieldProblem(translate: Translator, option: ConfigRowModel['option'], text: string): string | undefined {
+  const value: unknown = option.type.kind === 'number' ? Number(text.trim()) : text.trim();
+  try {
+    parseOptionValue(option, value);
+    return undefined;
+  } catch {
+    return translate('config.invalid', { option: optionLabel(translate, option) });
+  }
+}
+
 // The value of a row the screen only shows, in the control's place: the code as written, or "Not set".
 function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() => void) | undefined): ReactNode {
   const { view, option } = row;
   if (view.state === 'unset') {
     return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
   }
-  // Written as code: one read-only field with the code as written and `{}` at its end, and where the value comes from
-  // as the field's helper line (`SITE_URL · astro.config.mjs:4`, src/ui/settingTrace).
+  // Written as code. A plain value in another file (`site: SITE_URL`, `export const SITE_URL = 'https://…'`) is the
+  // row's own field, editing that value where it is written, with "From SITE_URL in src/consts.ts" under it; a value
+  // only code decides stays read-only with `{}` (src/ui/settingTrace).
   if (view.state === 'code' && option.readOnly === undefined) {
+    const label = optionLabel(translate, option);
     return (
       <SettingCodeValue
         path={option.path}
@@ -158,6 +174,7 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
         openLabel={translate('config.openCode')}
         openCode={openCode}
         hops="line"
+        field={option.control === 'code' ? undefined : { label, check: (text) => fieldProblem(translate, option, text) }}
       />
     );
   }
@@ -266,7 +283,13 @@ function OptionRow(props: ConfigRowProps) {
     : shownOnly
       ? { control: shownValue(translate, props.row, props.openCode), controlKind: 'field' }
       : editor(props, { disabled: !props.editable || !supported });
-  const listed = codeOn || !shownOnly ? undefined : readOnlyBelow(translate, props.row, props.state);
+  const listed = codeOn ? undefined : !shownOnly ? (
+    props.note === undefined ? undefined : (
+      <SettingsValue>{props.note}</SettingsValue>
+    )
+  ) : (
+    readOnlyBelow(translate, props.row, props.state)
+  );
   return (
     <SettingsRow
       attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) }}

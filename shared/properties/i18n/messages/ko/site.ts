@@ -16,9 +16,12 @@ export const messages = {
   'site.block.configUnreadableHelp': 'astro.config가 너무 크거나 오류가 있어 Stacki가 바꾸지 않습니다. 먼저 코드로 고치세요.',
   'site.cancel': '취소',
   'site.changedCue': 'Astro 기본값에서 변경됨',
-  'site.choice.buildFormat.directory': '폴더 (about/index.html)',
-  'site.choice.buildFormat.file': '파일 (about.html)',
-  'site.choice.buildFormat.preserve': 'src/pages에 지은 이름 그대로',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': '페이지마다 자체 폴더',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': '주소가 .html로 끝남',
+  'site.choice.buildFormat.preserve': '내 파일 이름대로',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': '제한됨',
   'site.choice.imageLayout.fixed': '고정 크기',
   'site.choice.imageLayout.fullWidth': '전체 너비',
@@ -45,8 +48,8 @@ export const messages = {
   'site.field.base': '기본 경로',
   'site.field.baseHelp':
     '사이트가 example.com/docs처럼 도메인 안의 폴더에 있을 때만 사용하세요. 모든 페이지와 파일이 그 아래로 옮겨지므로 /부터 쓴 링크가 깨질 수 있습니다.',
-  'site.field.buildFormat': '페이지 파일',
-  'site.field.buildFormatHelp': '사이트를 빌드할 때 페이지를 저장하는 방식입니다. 폴더는 /로 끝나는 주소, 파일은 about.html 같은 주소가 됩니다.',
+  'site.field.buildFormat': '페이지 주소',
+  'site.field.buildFormatHelp': '사이트를 게시한 뒤 페이지 주소가 어떻게 끝나는지입니다.',
   'site.field.checkOrigin': '폼이 어디서 왔는지 확인',
   'site.field.checkOriginHelp': '요청 시 생성되는 페이지에서 다른 웹사이트가 보낸 폼 전송을 거부합니다. 호스트가 달리 요구하지 않는 한 켜 두세요.',
   'site.field.devToolbar': '미리보기의 Astro 도구 모음',

@@ -43,9 +43,19 @@ export function ChoiceControl({ option, view, disabled, propose }: ControlProps)
   // names the default in words ("Astro decides", "Not set") and stands for "nothing written".
   const fallback = choices.find((choice) => choice === option.fallback);
   const shown = written ?? fallback;
+  // Choices with a second line read as the result they give, with Astro's default marked.
+  const descriptions = option.curated?.choiceDescriptions;
   const options = [
     ...(fallback === undefined ? [{ value: UNSET, label: fallbackText(translate, option) }] : []),
-    ...choices.map((choice) => ({ value: JSON.stringify(choice), label: choiceText(translate, option, { choice }) })),
+    ...choices.map((choice) => {
+      const description = descriptions?.[String(choice)];
+      return {
+        value: JSON.stringify(choice),
+        label: choiceText(translate, option, { choice }),
+        ...(description === undefined ? {} : { description: translate(description) }),
+        ...(descriptions !== undefined && choice === fallback ? { hint: translate('config.choice.default') } : {}),
+      };
+    }),
   ];
   const value = shown === undefined ? UNSET : JSON.stringify(shown);
   return (
@@ -54,6 +64,7 @@ export function ChoiceControl({ option, view, disabled, propose }: ControlProps)
       className="settings-dropdown"
       value={value}
       options={options}
+      optionLayout={descriptions === undefined ? 'line' : 'stacked'}
       disabled={disabled}
       onChange={(next) => {
         if (next !== value) {

@@ -18,9 +18,12 @@ export const messages = {
     'Votre astro.config est trop volumineux ou contient une erreur, donc Stacki ne le modifiera pas. Corrigez-le d’abord en code.',
   'site.cancel': 'Annuler',
   'site.changedCue': 'Modifié par rapport à la valeur par défaut d’Astro',
-  'site.choice.buildFormat.directory': 'Dossiers (about/index.html)',
-  'site.choice.buildFormat.file': 'Fichiers (about.html)',
-  'site.choice.buildFormat.preserve': 'Comme nommées dans src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Chaque page a son propre dossier',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Les adresses finissent par .html',
+  'site.choice.buildFormat.preserve': 'Comme mes noms de fichiers',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Contrainte',
   'site.choice.imageLayout.fixed': 'Taille fixe',
   'site.choice.imageLayout.fullWidth': 'Pleine largeur',
@@ -47,9 +50,8 @@ export const messages = {
   'site.field.base': 'Chemin de base',
   'site.field.baseHelp':
     'À utiliser seulement si le site vit dans un dossier de son domaine, comme example.com/docs. Chaque page et chaque fichier passe en dessous, donc les liens écrits depuis / risquent de casser.',
-  'site.field.buildFormat': 'Fichiers de page',
-  'site.field.buildFormatHelp':
-    'Comment les pages sont enregistrées à la création du site. Les dossiers donnent des adresses finissant par / ; les fichiers donnent des adresses comme about.html.',
+  'site.field.buildFormat': 'Adresses des pages',
+  'site.field.buildFormatHelp': 'Comment se terminent les adresses de vos pages une fois le site publié.',
   'site.field.checkOrigin': 'Vérifier d’où viennent les formulaires',
   'site.field.checkOriginHelp':
     'Refuse les envois de formulaire venant d’autres sites sur les pages créées à la demande. Laissez activé sauf si votre hébergeur demande autre chose.',

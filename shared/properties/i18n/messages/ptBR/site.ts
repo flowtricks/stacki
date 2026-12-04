@@ -17,9 +17,12 @@ export const messages = {
   'site.block.configUnreadableHelp': 'O seu astro.config é grande demais ou tem um erro, então o Stacki não vai alterá-lo. Corrija-o primeiro como código.',
   'site.cancel': 'Cancelar',
   'site.changedCue': 'Alterado em relação ao padrão do Astro',
-  'site.choice.buildFormat.directory': 'Pastas (about/index.html)',
-  'site.choice.buildFormat.file': 'Arquivos (about.html)',
-  'site.choice.buildFormat.preserve': 'Como nomeado em src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Cada página ganha sua própria pasta',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Os endereços terminam em .html',
+  'site.choice.buildFormat.preserve': 'Igual aos nomes dos meus arquivos',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Contido',
   'site.choice.imageLayout.fixed': 'Tamanho fixo',
   'site.choice.imageLayout.fullWidth': 'Largura total',
@@ -46,9 +49,8 @@ export const messages = {
   'site.field.base': 'Caminho base',
   'site.field.baseHelp':
     'Use apenas se o site ficar em uma pasta do domínio, como example.com/docs. Todas as páginas e arquivos passam a ficar dentro dela, então links escritos a partir de / podem quebrar.',
-  'site.field.buildFormat': 'Arquivos de página',
-  'site.field.buildFormatHelp':
-    'Como as páginas são salvas quando o site é gerado. Pastas dão endereços terminados em /; arquivos dão endereços como about.html.',
+  'site.field.buildFormat': 'Endereços das páginas',
+  'site.field.buildFormatHelp': 'Como os endereços das suas páginas terminam depois que o site é publicado.',
   'site.field.checkOrigin': 'Verificar de onde vêm os formulários',
   'site.field.checkOriginHelp':
     'Recusa envios de formulário de outros sites em páginas geradas sob demanda. Deixe ligado, a menos que sua hospedagem precise de outro jeito.',

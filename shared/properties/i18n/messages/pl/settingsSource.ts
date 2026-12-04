@@ -37,6 +37,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Tej zmiany nie można już cofnąć.',
   'settingsSource.trace.error.unreadable': 'Stacki nie może odczytać pliku.',
   'settingsSource.trace.from': 'Skąd to pochodzi',
+  'settingsSource.trace.fromLine': 'Z {name} w {file}',
   'settingsSource.trace.numberInvalid': 'Wpisz liczbę 0 lub większą.',
   'settingsSource.trace.reason.call': 'Funkcja oblicza to podczas budowania witryny, więc Stacki nie może pokazać wartości.',
   'settingsSource.trace.reason.computed': 'Kod to oblicza, więc Stacki nie może pokazać wartości bez jego uruchomienia.',

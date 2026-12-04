@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': '이 변경은 더 이상 실행 취소할 수 없습니다.',
   'settingsSource.trace.error.unreadable': 'Stacki가 파일을 읽을 수 없습니다.',
   'settingsSource.trace.from': '값의 출처',
+  'settingsSource.trace.fromLine': '{file}의 {name}에서',
   'settingsSource.trace.numberInvalid': '0 이상의 숫자를 입력해 주세요.',
   'settingsSource.trace.reason.call': '사이트를 빌드할 때 함수가 값을 계산하므로 Stacki가 값을 표시할 수 없습니다.',
   'settingsSource.trace.reason.computed': '코드가 값을 계산하므로 실행하지 않고는 Stacki가 값을 표시할 수 없습니다.',

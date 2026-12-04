@@ -17,9 +17,12 @@ export const messages = {
   'site.block.configUnreadableHelp': 'Je astro.config is te groot of bevat een fout, dus Stacki wijzigt het niet. Los het eerst op als code.',
   'site.cancel': 'Annuleren',
   'site.changedCue': 'Gewijzigd ten opzichte van de standaard van Astro',
-  'site.choice.buildFormat.directory': 'Mappen (about/index.html)',
-  'site.choice.buildFormat.file': 'Bestanden (about.html)',
-  'site.choice.buildFormat.preserve': 'Zoals genoemd in src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Elke pagina krijgt een eigen map',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Adressen eindigen op .html',
+  'site.choice.buildFormat.preserve': 'Zoals mijn bestandsnamen',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Begrensd',
   'site.choice.imageLayout.fixed': 'Vaste grootte',
   'site.choice.imageLayout.fullWidth': 'Volledige breedte',
@@ -46,9 +49,8 @@ export const messages = {
   'site.field.base': 'Basispad',
   'site.field.baseHelp':
     'Gebruik dit alleen als de site in een map van zijn domein staat, zoals example.com/docs. Elke pagina en elk bestand verhuist daaronder, dus links die vanaf / zijn geschreven, kunnen breken.',
-  'site.field.buildFormat': 'Paginabestanden',
-  'site.field.buildFormatHelp':
-    'Hoe pagina’s worden opgeslagen als de site wordt gebouwd. Mappen geven adressen die op / eindigen; bestanden geven adressen zoals about.html.',
+  'site.field.buildFormat': 'Paginaadressen',
+  'site.field.buildFormatHelp': 'Hoe je paginaadressen eindigen zodra de site gepubliceerd is.',
   'site.field.checkOrigin': 'Controleren waar formulieren vandaan komen',
   'site.field.checkOriginHelp':
     'Weigert formulieren van andere websites op pagina’s die op aanvraag worden gemaakt. Laat dit aan, tenzij je host iets anders nodig heeft.',

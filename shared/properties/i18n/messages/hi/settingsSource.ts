@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'इस बदलाव को अब पूर्ववत नहीं किया जा सकता।',
   'settingsSource.trace.error.unreadable': 'Stacki फ़ाइल नहीं पढ़ सकता।',
   'settingsSource.trace.from': 'यह कहाँ से आता है',
+  'settingsSource.trace.fromLine': '{file} में {name} से',
   'settingsSource.trace.numberInvalid': '0 या उससे बड़ी संख्या लिखें।',
   'settingsSource.trace.reason.call': 'साइट बनते समय एक फ़ंक्शन इसे निकालता है, इसलिए Stacki मान नहीं दिखा सकता।',
   'settingsSource.trace.reason.computed': 'कोड इसे निकालता है, इसलिए Stacki उसे चलाए बिना मान नहीं दिखा सकता।',

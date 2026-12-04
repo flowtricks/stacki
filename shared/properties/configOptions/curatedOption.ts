@@ -37,6 +37,11 @@ export interface CuratedOption {
   readonly readOnly?: ReadOnlyReason;
   /** Words for some choices, by `String(choice)`; other choices show as written. */
   readonly choiceLabels?: Readonly<Record<string, MessageKey>>;
+  /**
+   * A muted second line under some choices, by `String(choice)`, saying what a choice does where its label alone is
+   * not enough ("Each page gets its own folder" under "/about/"). With any, the menu also marks Astro's default.
+   */
+  readonly choiceDescriptions?: Readonly<Record<string, MessageKey>>;
   /** Astro's default when its schema writes none (Markdown's GitHub style is on unless turned off). */
   readonly fallback?: ConfigLiteral;
   /** Words for a default that is not one value (`vite.build.cssTarget` follows `vite.build.target`). */

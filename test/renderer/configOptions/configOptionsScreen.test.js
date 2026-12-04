@@ -328,27 +328,38 @@ app.whenReady().then(async () => { try {
   // Languages: pick by native name, remove a tag, a custom code checked as a language tag.
   await click(P + ' .config-index-row[data-section=i18n]');
   await dialogOpen('i18n');
-  const pickLocale = async (query) => {
-    await click(D + ' .config-locale-add');
-    await until('document.querySelector(".dd-popup .dd-search") && true');
-    await type('.dd-popup .dd-search', query);
-    return steady('[...document.querySelectorAll(".dd-popup .dd-option:not(.dd-create)")].map((o) => o.querySelector(".dd-hint") && o.querySelector(".dd-hint").textContent).filter(Boolean)');
-  };
-  const byNative = await pickLocale('français');
-  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "fr").click()');
-  const byCode = await pickLocale('pt-br');
-  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "pt-BR").click()');
+  // One open menu: three languages checked, one unchecked, the search keeping its text between them; the tags
+  // follow once the menu closes.
+  await click(D + ' .config-locale-add');
+  await until('document.querySelector(".dd-popup .dd-search") && true');
+  const rowOf = (code) => '[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "' + code + '")';
+  const toggleRow = (code) => js('(() => { const row = ' + rowOf(code) + '; row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); row.click(); return true; })()');
+  await type('.dd-popup .dd-search', 'français');
+  const byNative = await steady('[...document.querySelectorAll(".dd-popup .dd-option .dd-hint")].map((h) => h.textContent)');
+  await toggleRow('fr');
+  await type('.dd-popup .dd-search', 'pt-br');
+  const byCode = await steady('[...document.querySelectorAll(".dd-popup .dd-option .dd-hint")].map((h) => h.textContent)');
+  await toggleRow('pt-BR');
+  await type('.dd-popup .dd-search', 'amharic');
+  await toggleRow('am');
+  await type('.dd-popup .dd-search', '');
+  const whileOpen = await js('({ open: !!document.querySelector(".dd-popup"), checked: [...document.querySelectorAll(".dd-popup .dd-option.selected .dd-hint")].map((h) => h.textContent), placeholderRow: [...document.querySelectorAll(".dd-popup .dd-option")].some((o) => o.textContent.includes("Add a language")) })');
+  await toggleRow('fr');
+  await js('document.querySelector(".dd-popup .dd-search").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+  await until('!document.querySelector(".dd-popup")');
   const tags = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
-  await js('document.querySelector("' + D + ' .config-locale-tag[data-locale=fr] .config-chip-remove").click()');
+  await js('document.querySelector("' + D + ' .config-locale-tag[data-locale=am] .config-chip-remove").click()');
   const afterRemove = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
-  await pickLocale('');
-  await js('document.querySelector(".dd-popup .dd-create").click()');
-  await until('document.querySelector(".dd-create-edit input") && true');
-  await type('.dd-create-edit input', 'english');
-  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
-  const customError = await until('(() => { const e = document.querySelector(".dd-create-error"); return e && e.textContent; })()');
-  await type('.dd-create-edit input', 'gsw');
-  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  // A code the list lacks: "Custom code…" at the end of the menu opens a field under the tags.
+  await click(D + ' .config-locale-add');
+  await until('document.querySelector(".dd-popup .dd-multi-action") && true');
+  await js('document.querySelector(".dd-popup .dd-multi-action").click(); true');
+  await until('document.querySelector("' + D + ' .config-locale-custom") && true');
+  await type(D + ' .config-locale-custom', 'english');
+  await js('document.querySelector("' + D + ' .config-locale-custom").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  const customError = await until('(() => { const e = document.querySelector("' + D + ' .config-locale-custom"); return e && e.getAttribute("aria-invalid") === "true" && e.dataset.tooltip; })()');
+  await type(D + ' .config-locale-custom', 'gsw');
+  await js('document.querySelector("' + D + ' .config-locale-custom").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
   const withCustom = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
   const defaultOffered = await (async () => {
     await click(D + ' [data-option="i18n.defaultLocale"] .dd-trigger');
@@ -358,7 +369,7 @@ app.whenReady().then(async () => { try {
     return offered;
   })();
   await shot('config-languages', D);
-  const locales = { byNative, byCode, tags, afterRemove, customError, withCustom, defaultOffered, pending: await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()') };
+  const locales = { byNative, byCode, whileOpen, tags, afterRemove, customError, withCustom, defaultOffered, pending: await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()') };
   await closeDialog();
   // The panel at the owner's three widths (280px the smallest): nothing scrolls sideways and no index summary wraps.
   // With CONFIG_SHOTS set, each width is kept, with every section's dialog, a search and a dropdown (the app has one,
@@ -612,12 +623,16 @@ app.whenReady().then(async () => { try {
         JSON.stringify(locales),
       );
       check(
-        'picked languages are tags in code order; a tag is removed',
-        JSON.stringify(locales.tags) === JSON.stringify(['fr', 'pt-BR']) && JSON.stringify(locales.afterRemove) === JSON.stringify(['pt-BR']),
+        'one open menu: checks stay, the menu stays open, no placeholder row; tags follow on close in code order',
+        locales.whileOpen.open &&
+          JSON.stringify(locales.whileOpen.checked) === JSON.stringify(['am', 'fr', 'pt-BR']) &&
+          !locales.whileOpen.placeholderRow &&
+          JSON.stringify(locales.tags) === JSON.stringify(['am', 'pt-BR']) &&
+          JSON.stringify(locales.afterRemove) === JSON.stringify(['pt-BR']),
         JSON.stringify(locales),
       );
       check(
-        'a custom code is checked: a word is refused with a reason, a valid code is kept',
+        'a custom code is checked: a word is refused with its reason as the tip, a valid code is kept',
         typeof locales.customError === 'string' && locales.customError.length > 0 && locales.withCustom.includes('gsw'),
         JSON.stringify(locales),
       );

@@ -15,9 +15,12 @@ export const messages = {
   'site.block.configUnreadableHelp': '你的 astro.config 过大或有错误，因此 Stacki 不会修改它。请先以代码方式修复。',
   'site.cancel': '取消',
   'site.changedCue': '已从 Astro 默认值更改',
-  'site.choice.buildFormat.directory': '文件夹（about/index.html）',
-  'site.choice.buildFormat.file': '文件（about.html）',
-  'site.choice.buildFormat.preserve': '与 src/pages 中的名称一致',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': '每个页面都有自己的文件夹',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': '地址以 .html 结尾',
+  'site.choice.buildFormat.preserve': '与我的文件名一致',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': '受限',
   'site.choice.imageLayout.fixed': '固定尺寸',
   'site.choice.imageLayout.fullWidth': '全宽',
@@ -43,8 +46,8 @@ export const messages = {
   'site.facts.someByCodeHelp': '附加组件列表有一部分由代码生成，因此实际内容可能比显示的更多。',
   'site.field.base': '基础路径',
   'site.field.baseHelp': '仅当网站位于域名下的某个文件夹中时才使用，例如 example.com/docs。所有页面和文件都会移到该路径下，因此以 / 开头的链接可能会失效。',
-  'site.field.buildFormat': '页面文件',
-  'site.field.buildFormatHelp': '构建网站时页面的保存方式。文件夹生成以 / 结尾的地址；文件生成类似 about.html 的地址。',
+  'site.field.buildFormat': '页面地址',
+  'site.field.buildFormatHelp': '网站发布后，页面地址以什么结尾。',
   'site.field.checkOrigin': '检查表单来源',
   'site.field.checkOriginHelp': '在按请求生成的页面上，拒绝来自其他网站的表单提交。除非你的托管服务另有要求，否则请保持开启。',
   'site.field.devToolbar': '预览中的 Astro 工具栏',

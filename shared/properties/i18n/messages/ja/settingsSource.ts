@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'この変更はもう元に戻せません。',
   'settingsSource.trace.error.unreadable': 'Stacki はファイルを読み込めません。',
   'settingsSource.trace.from': '取得元',
+  'settingsSource.trace.fromLine': '{file} の {name} から',
   'settingsSource.trace.numberInvalid': '0 以上の数値を入力してください。',
   'settingsSource.trace.reason.call': 'サイトのビルド時に関数がこの値を求めるため、Stacki は値を表示できません。',
   'settingsSource.trace.reason.computed': 'コードがこの値を求めるため、実行しないと Stacki は値を表示できません。',

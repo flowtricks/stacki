@@ -17,9 +17,12 @@ export const messages = {
   'site.block.configUnreadableHelp': 'आपका astro.config बहुत बड़ा है या उसमें कोई गड़बड़ी है, इसलिए Stacki उसे नहीं बदलेगा। पहले उसे कोड में ठीक करें।',
   'site.cancel': 'रद्द करें',
   'site.changedCue': 'Astro के डिफ़ॉल्ट से बदला गया',
-  'site.choice.buildFormat.directory': 'फ़ोल्डर (about/index.html)',
-  'site.choice.buildFormat.file': 'फ़ाइलें (about.html)',
-  'site.choice.buildFormat.preserve': 'जैसा src/pages में नाम है',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'हर पेज का अपना फ़ोल्डर',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'पते .html पर खत्म होते हैं',
+  'site.choice.buildFormat.preserve': 'मेरी फ़ाइलों के नाम जैसा',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'सीमित',
   'site.choice.imageLayout.fixed': 'तय साइज़',
   'site.choice.imageLayout.fullWidth': 'पूरी चौड़ाई',
@@ -46,8 +49,8 @@ export const messages = {
   'site.field.base': 'बेस पाथ',
   'site.field.baseHelp':
     'इसे सिर्फ़ तब इस्तेमाल करें जब साइट अपने डोमेन के किसी फ़ोल्डर में हो, जैसे example.com/docs। हर पेज और फ़ाइल उसके नीचे चली जाती है, इसलिए / से लिखे लिंक टूट सकते हैं।',
-  'site.field.buildFormat': 'पेज फ़ाइलें',
-  'site.field.buildFormatHelp': 'साइट बनते समय पेज कैसे सेव होते हैं। फ़ोल्डर से / पर खत्म होने वाले पते बनते हैं; फ़ाइलों से about.html जैसे पते बनते हैं।',
+  'site.field.buildFormat': 'पेज के पते',
+  'site.field.buildFormatHelp': 'साइट पब्लिश होने के बाद आपके पेज के पते कैसे खत्म होते हैं।',
   'site.field.checkOrigin': 'फ़ॉर्म कहाँ से आए, यह जाँचें',
   'site.field.checkOriginHelp':
     'माँगने पर बनने वाले पेजों पर दूसरी वेबसाइटों से आए फ़ॉर्म सबमिशन ठुकरा देता है। इसे चालू रखें, जब तक आपके होस्ट को कुछ और न चाहिए।',

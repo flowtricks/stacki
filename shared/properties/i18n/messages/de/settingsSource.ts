@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Diese Änderung kann nicht mehr rückgängig gemacht werden.',
   'settingsSource.trace.error.unreadable': 'Stacki kann die Datei nicht lesen.',
   'settingsSource.trace.from': 'Woher das kommt',
+  'settingsSource.trace.fromLine': 'Aus {name} in {file}',
   'settingsSource.trace.numberInvalid': 'Gib eine Zahl ab 0 ein.',
   'settingsSource.trace.reason.call': 'Eine Funktion berechnet das beim Erstellen der Website, deshalb kann Stacki den Wert nicht anzeigen.',
   'settingsSource.trace.reason.computed': 'Code berechnet das, deshalb kann Stacki den Wert nicht anzeigen, ohne ihn auszuführen.',

@@ -16,9 +16,12 @@ export const messages = {
   'site.block.configUnreadableHelp': 'astro.config Anda terlalu besar atau berisi kesalahan, jadi Stacki tidak akan mengubahnya. Perbaiki dulu sebagai kode.',
   'site.cancel': 'Batal',
   'site.changedCue': 'Diubah dari bawaan Astro',
-  'site.choice.buildFormat.directory': 'Folder (about/index.html)',
-  'site.choice.buildFormat.file': 'File (about.html)',
-  'site.choice.buildFormat.preserve': 'Sesuai nama di src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Setiap halaman punya foldernya sendiri',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Alamat berakhir dengan .html',
+  'site.choice.buildFormat.preserve': 'Sesuai nama file saya',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Terbatas',
   'site.choice.imageLayout.fixed': 'Ukuran tetap',
   'site.choice.imageLayout.fullWidth': 'Lebar penuh',
@@ -45,9 +48,8 @@ export const messages = {
   'site.field.base': 'Jalur dasar',
   'site.field.baseHelp':
     'Pakai ini hanya jika situs berada di folder dalam domainnya, seperti example.com/docs. Setiap halaman dan file pindah ke bawahnya, jadi tautan yang ditulis dari / bisa rusak.',
-  'site.field.buildFormat': 'File halaman',
-  'site.field.buildFormatHelp':
-    'Cara halaman disimpan saat situs dibangun. Folder menghasilkan alamat yang berakhir dengan /; file menghasilkan alamat seperti about.html.',
+  'site.field.buildFormat': 'Alamat halaman',
+  'site.field.buildFormatHelp': 'Bagaimana alamat halaman Anda berakhir setelah situs diterbitkan.',
   'site.field.checkOrigin': 'Periksa asal formulir',
   'site.field.checkOriginHelp':
     'Menolak kiriman formulir dari situs lain pada halaman yang dibuat saat diminta. Biarkan aktif kecuali host Anda memerlukan yang lain.',

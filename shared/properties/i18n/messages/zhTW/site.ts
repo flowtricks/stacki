@@ -15,9 +15,12 @@ export const messages = {
   'site.block.configUnreadableHelp': '你的 astro.config 過大或有錯誤，因此 Stacki 不會修改它。請先以程式碼方式修正。',
   'site.cancel': '取消',
   'site.changedCue': '已從 Astro 預設值變更',
-  'site.choice.buildFormat.directory': '資料夾（about/index.html）',
-  'site.choice.buildFormat.file': '檔案（about.html）',
-  'site.choice.buildFormat.preserve': '與 src/pages 中的名稱一致',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': '每個頁面都有自己的資料夾',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': '位址以 .html 結尾',
+  'site.choice.buildFormat.preserve': '與我的檔案名稱一致',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': '受限',
   'site.choice.imageLayout.fixed': '固定尺寸',
   'site.choice.imageLayout.fullWidth': '全寬',
@@ -43,8 +46,8 @@ export const messages = {
   'site.facts.someByCodeHelp': '附加元件清單有一部分由程式碼產生，因此實際內容可能比顯示的更多。',
   'site.field.base': '基礎路徑',
   'site.field.baseHelp': '只有在網站位於網域下的某個資料夾時才使用，例如 example.com/docs。所有頁面和檔案都會移到該路徑下，因此以 / 開頭的連結可能會失效。',
-  'site.field.buildFormat': '頁面檔案',
-  'site.field.buildFormatHelp': '建置網站時頁面的儲存方式。資料夾會產生以 / 結尾的位址；檔案會產生類似 about.html 的位址。',
+  'site.field.buildFormat': '頁面位址',
+  'site.field.buildFormatHelp': '網站發布後，頁面位址以什麼結尾。',
   'site.field.checkOrigin': '檢查表單來源',
   'site.field.checkOriginHelp': '在依請求產生的頁面上，拒絕來自其他網站的表單提交。除非你的代管服務另有需求，否則請保持開啟。',
   'site.field.devToolbar': '預覽中的 Astro 工具列',
