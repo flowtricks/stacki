@@ -17,6 +17,7 @@ import {
   FILE_EXPLORER_LIMITS,
   type ExplorerEntry,
 } from '#dist/shared/ipc/fileExplorer.js';
+import { PLATFORM_LIMITS } from '#dist/shared/core/limits.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
 
 test('explorer paths: good spellings pass, climbing or odd ones throw', () => {
@@ -71,11 +72,15 @@ test('payloads: the inventory parses each channel and refuses malformed requests
 });
 
 test('replies: listings, contents, errors and finds parse, and bad ones throw', () => {
-  const listing = parseExplorerListing({ path: 'src', entries: [{ name: 'a', kind: 'file' }], totalCount: 3 });
-  assert.equal(listing.totalCount, 3);
-  assert.throws(() => parseExplorerListing({ path: 'src', entries: [{ name: 'a', kind: 'file' }], totalCount: 0 }), /total/);
-  assert.throws(() => parseExplorerListing({ path: 'src', entries: [{ name: 'a/b', kind: 'file' }], totalCount: 1 }));
-  assert.throws(() => parseExplorerListing({ path: 'src', entries: [{ name: 'a', kind: 'pipe' }], totalCount: 1 }));
+  const listing = parseExplorerListing({ path: 'src', entries: [{ name: 'a', kind: 'file' }] });
+  assert.deepEqual(listing, { path: 'src', entries: [{ name: 'a', kind: 'file' }] });
+  assert.throws(() => parseExplorerListing({ path: 'src', entries: [{ name: 'a/b', kind: 'file' }] }));
+  assert.throws(() => parseExplorerListing({ path: 'src', entries: [{ name: 'a', kind: 'pipe' }] }));
+  assert.throws(() => parseExplorerListing({ path: 'src', entries: 'a' }), /array/);
+  // A folder of any size crosses whole: the only bound is the platform's array ceiling (AGENTS.md rule 11).
+  assert.equal(FILE_EXPLORER_LIMITS.listEntriesMax, PLATFORM_LIMITS.arrayLengthMax);
+  const huge = Array.from({ length: 60_000 }, (_, index) => ({ name: `f${index}`, kind: 'file' }));
+  assert.equal(parseExplorerListing({ path: 'src', entries: huge }).entries.length, 60_000);
   assert.deepEqual(parseExplorerContent({ kind: 'binary', sizeBytes: 4 }), { kind: 'binary', sizeBytes: 4 });
   assert.throws(() => parseExplorerContent({ kind: 'text', text: '﻿a', checksum: 'f'.repeat(64), byteOrderMark: true, sizeBytes: 4 }));
   assert.throws(() => parseExplorerContent({ kind: 'media', media: 'pdf', sizeBytes: 4 }));

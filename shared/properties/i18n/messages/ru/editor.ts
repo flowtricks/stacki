@@ -191,12 +191,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Вставлено. Также перенесено: {list}. Некоторые значения пусты: см. «Что изменилось».',
   'editor.paste.change.filled': '{name} не удалось перенести, поэтому начальное значение — {value}.',
   'editor.paste.change.import': 'Импортировано {name} из {path}.',
-  'editor.paste.change.more': {
-    one: '…и ещё {count} изменение.',
-    few: '…и ещё {count} изменения.',
-    many: '…и ещё {count} изменений.',
-    other: '…и ещё {count} изменения.',
-  },
   'editor.paste.change.propDefault': '{name} задано как {value} — значение в компоненте, когда ничего другого не передано.',
   'editor.paste.change.propPlaceholder': '{name} пришло из настроек компонента, поэтому начальное значение — {value}. Задайте его в панели «Код».',
   'editor.paste.change.renamed': '{from} переименовано в {to}, потому что в этом файле уже есть {from}.',

@@ -17,7 +17,7 @@ import { withRequiredChoices, type FirstEntries } from './requiredChoices';
 export { INSTANCE_HEADING, INSTANCE_PARAGRAPH } from '../../../shared/properties/componentStarterDefaults';
 import { starterDefaults } from '../../../shared/properties/componentStarterDefaults';
 import {
-  DEFAULT_LIMITS,
+  RECIPE_WALK_LIMITS,
   resolveComponentRecipe,
   type ComponentDefaults,
   type DefaultComponent,
@@ -25,7 +25,6 @@ import {
 } from '../../../shared/properties/componentDefaults';
 import { assetBindingName, defaultAttributes, isFragmentTag, withoutMissingAssets } from '../../../shared/properties/componentDefaultValues';
 import { missingAssetFiles } from '../../features/componentDefaults/defaultsHost';
-const INSTANCE_COMPONENTS_MAX = DEFAULT_LIMITS.nodesMax;
 
 export interface ComponentInstance {
   readonly node: EditorNode;
@@ -111,13 +110,15 @@ export function componentInstance(
   if (!result.ok) {
     throw new Error(result.error.message);
   }
+  // One lookup per resolved component, however many the recipe inserts.
+  const definitionsByFile = new Map(definitions.map((entry) => [fileOf(entry), entry] as const));
   const gone = new Set(settings?.missingAssets);
   const pruned = withoutMissingAssets(result.value, (file) => !gone.has(file));
   const components = new Map<string, ScanComponent>();
   const assets = new Set<string>();
   const builtins = new Map<string, Builtin>();
   const build = (recipe: ResolvedNode, depth: number, assetName: (file: string) => string): EditorNode => {
-    assert(depth <= DEFAULT_LIMITS.depthMax, 'Component instance preset exceeds its depth limit');
+    assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'A component instance follows the resolved nesting');
     if ('literal' in recipe) {
       if (recipe.verbatim === undefined) {
         return { id: newId(), kind: 'text', value: recipe.literal };
@@ -137,7 +138,7 @@ export function componentInstance(
     let asComponent = 'component' in recipe;
     let shorthand = false;
     if ('component' in recipe) {
-      const definition = definitions.find((entry) => fileOf(entry) === recipe.component);
+      const definition = definitionsByFile.get(recipe.component);
       assert(definition !== undefined, 'Resolved recipe has a scanned component');
       components.set(definition.path, definition);
       name = settings ? definition.path : definition.name;
@@ -185,7 +186,6 @@ export function componentInstancePlacement(
   firstEntries: FirstEntries = new Map(),
 ): { readonly node: EditorNode; readonly imports: readonly ImportDecl[]; readonly extraFrontmatter: string } {
   assert(resolved.length === instance.components.length + instance.assets.length, 'Every instance dependency is resolved');
-  assert(resolved.length <= INSTANCE_COMPONENTS_MAX, 'Instance imports exceed the preset limit');
   const imports = [...model.imports];
   const taken = namesInScope(model.extraFrontmatter ?? '', imports);
   const names = new Map<string, string>();
@@ -246,7 +246,6 @@ function componentInstanceName(base: string, taken: ReadonlySet<string>): string
 
 function componentInstanceRename(node: EditorNode, names: ReadonlyMap<string, string>, depth: number): EditorNode {
   assert(depth <= LIMITS.treeDepthMax, 'Instance rename exceeds the page tree depth');
-  assert(depth <= DEFAULT_LIMITS.depthMax, 'Instance rename exceeds the preset depth');
   if (node.kind !== 'component' && node.kind !== 'element') {
     return node;
   }

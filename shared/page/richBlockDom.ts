@@ -10,8 +10,13 @@
 import { assert } from '../core/assert';
 import { withStableImages } from './paste/pendingImages';
 
-/** Walks and collections here are bounded. */
-const RICH_DOM_LIMITS = { depthMax: 64, nodesMax: 20_000, historyMax: 200 } as const;
+/**
+ * How many changes of the top level blocks the editor's own history keeps to take back. This is the one fixed bound in
+ * this file, and it is not a cap on content: each entry holds two copies of the whole editor's markup, so an unbounded
+ * queue would grow memory with every image placed. The oldest change is dropped, never the content. Every walk of the
+ * content below is bounded by the content itself (AGENTS.md rule 11).
+ */
+const RICH_HISTORY_ENTRIES_MAX = 200;
 
 /** Elements that are blocks of their own: none of them may sit inside a paragraph, a heading or a code block. */
 const BLOCK_TAGS: ReadonlySet<string> = new Set([
@@ -95,10 +100,10 @@ export function createRichHistory(host: HTMLElement): RichHistory {
       change();
       done.push({ before, after: take() });
       undone.length = 0;
-      if (done.length > RICH_DOM_LIMITS.historyMax) {
+      if (done.length > RICH_HISTORY_ENTRIES_MAX) {
         done.shift();
       }
-      assert(done.length <= RICH_DOM_LIMITS.historyMax, 'The history of placed blocks is bounded');
+      assert(done.length <= RICH_HISTORY_ENTRIES_MAX, 'The history of placed blocks is bounded');
     },
     undo: () => {
       const entry = done.at(-1);
@@ -296,16 +301,76 @@ export function richCaret(host: HTMLElement): Range {
  * keeps open after an image, or after Enter).
  */
 export function withoutTrailingEmptyBlocks(html: string): string {
-  let result = html;
-  for (let step = 0; step < RICH_DOM_LIMITS.nodesMax; step++) {
-    const next = result.replace(/\s*<(p|h[1-6]|blockquote|pre)(?:\s[^<>]*)?>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>\s*$/, '');
-    if (next === result) {
+  // One pass backwards from the end, so the work is the length of the empty tail, not the content times the number of
+  // empty blocks: each step moves `end` back by at least one character, so `html.length` steps bound it.
+  let cut = html.length;
+  let end = html.length;
+  for (let step = 0; step <= html.length; step++) {
+    const start = emptyBlockStart(html, trimmedEnd(html, end));
+    if (start === undefined) {
       break;
     }
-    result = next;
+    assert(start < end, 'Each empty block found moves the end back');
+    end = start;
+    cut = trimmedEnd(html, start);
   }
+  const result = html.slice(0, cut);
   assert(result.length <= html.length, 'Trimming never adds content');
   return result;
+}
+
+const EMPTY_BLOCK_CLOSE = /^<\/(p|h[1-6]|blockquote|pre)>$/;
+const EMPTY_BLOCK_BREAK = /^<br\s*\/?>$/;
+const WHITESPACE = /\s/;
+
+// The index after the last character before `end` that is not whitespace.
+function trimmedEnd(html: string, end: number): number {
+  assert(end <= html.length, 'The end is inside the content');
+  let at = end;
+  while (at > 0 && WHITESPACE.test(html.charAt(at - 1))) {
+    at -= 1;
+  }
+  assert(at <= end, 'Trimming moves the end back');
+  return at;
+}
+
+// Where the empty paragraph, heading, quote or code block that ends at `end` opens; undefined when the content does
+// not end with one. Empty: nothing but whitespace, non-breaking spaces and line breaks inside.
+function emptyBlockStart(html: string, end: number): number | undefined {
+  if (html.charAt(end - 1) !== '>') {
+    return undefined;
+  }
+  const closeAt = html.lastIndexOf('<', end - 1);
+  const close = EMPTY_BLOCK_CLOSE.exec(html.slice(closeAt, end));
+  if (closeAt < 0 || close === null) {
+    return undefined;
+  }
+  let at = closeAt;
+  // Each step moves `at` back by at least one character.
+  for (let step = 0; at > 0 && step < closeAt; step++) {
+    if (WHITESPACE.test(html.charAt(at - 1))) {
+      at -= 1;
+    } else if (html.endsWith('&nbsp;', at)) {
+      at -= '&nbsp;'.length;
+    } else if (html.charAt(at - 1) === '>') {
+      const tagAt = html.lastIndexOf('<', at - 1);
+      if (tagAt < 0 || !EMPTY_BLOCK_BREAK.test(html.slice(tagAt, at))) {
+        break;
+      }
+      at = tagAt;
+    } else {
+      break;
+    }
+  }
+  const openAt = html.lastIndexOf('<', at - 1);
+  const tag = close[1];
+  assert(tag !== undefined, 'A closing tag names its block');
+  const open = new RegExp(`^<${tag}(?:\\s[^<>]*)?>$`);
+  if (openAt < 0 || html.charAt(at - 1) !== '>' || !open.test(html.slice(openAt, at))) {
+    return undefined;
+  }
+  assert(openAt < end, 'The block opens before it closes');
+  return openAt;
 }
 
 /** On the empty paragraph made to go on typing after an image, a video or a rule: while still empty it is not saved. */
@@ -374,8 +439,9 @@ function topPosition(host: HTMLElement, container: Node, offset: number): { read
   if (container === host) {
     return { top: undefined, index: Math.min(offset, children.length) };
   }
+  // Up the ancestors to the host's child: the DOM is a tree, so the walk is bounded by the container's own depth.
   let node: Node = container;
-  for (let depth = 0; node.parentNode !== host && node.parentNode !== null && depth < RICH_DOM_LIMITS.depthMax; depth++) {
+  while (node.parentNode !== host && node.parentNode !== null) {
     node = node.parentNode;
   }
   const index = children.findIndex((child) => child === node);
@@ -393,14 +459,13 @@ function halfOf(document: Document, start: readonly [Node, number], end: readonl
   if (part === undefined || isBlank(part)) {
     return undefined;
   }
+  // Each level goes one element deeper into the copy, so its own element count bounds the descent.
+  const elementsCount = part.getElementsByTagName('*').length + 1;
   let edge: Element | undefined = part;
-  for (let depth = 0; edge !== undefined && depth < RICH_DOM_LIMITS.depthMax; depth++) {
+  for (let depth = 0; edge !== undefined && depth < elementsCount; depth++) {
     let child: ChildNode | undefined = (side === 'head' ? edge.lastChild : edge.firstChild) ?? undefined;
-    for (
-      let step = 0;
-      child !== undefined && isBlank(child) && !(child instanceof Element && child.tagName === 'BR') && step < RICH_DOM_LIMITS.nodesMax;
-      step++
-    ) {
+    const childrenCount = edge.childNodes.length;
+    for (let step = 0; child !== undefined && isBlank(child) && !(child instanceof Element && child.tagName === 'BR') && step < childrenCount; step++) {
       child.remove();
       child = (side === 'head' ? edge.lastChild : edge.firstChild) ?? undefined;
     }
@@ -528,7 +593,8 @@ function plainSpaces(block: Element): void {
   }
   const walker = block.ownerDocument.createTreeWalker(block, 4);
   const texts: Text[] = [];
-  for (let node = walker.nextNode(); node && texts.length < RICH_DOM_LIMITS.nodesMax; node = walker.nextNode()) {
+  // The walker yields each text node of the block once, then null: the block's own text nodes bound the walk.
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node instanceof Text) {
       texts.push(node);
     }
@@ -569,7 +635,6 @@ export function tidyRichContent(root: Element): void {
     }
   }
   const wrappers = Array.from(root.querySelectorAll('*')).filter((element) => PHRASING_BLOCKS.has(element.tagName));
-  assert(wrappers.length <= RICH_DOM_LIMITS.nodesMax, 'Rich text holds a bounded number of blocks');
   for (const wrapper of wrappers.reverse()) {
     if (Array.from(wrapper.children).some((child) => BLOCK_TAGS.has(child.tagName))) {
       unnest(wrapper);

@@ -213,8 +213,10 @@ test('package fonts replies are parsed with their bounds', () => {
     { packages: [{ name: 'x-font', installed: 'yes', families: [] }] },
     { packages: [{ name: 'x-font', installed: true, families: [{ family: 'X', weights: [450], styles: [] }] }] },
     { packages: [{ name: 'x-font', installed: true, families: [{ family: 'X', weights: [], styles: ['oblique'] }] }] },
-    { packages: Array.from({ length: 61 }, () => ({ name: 'x-font', installed: false, families: [] })) },
   ]) {
     assert.throws(() => parsePackageFonts(bad), Error, JSON.stringify(bad).slice(0, 80));
   }
+  // Every font package a project installs is listed (AGENTS.md rule 11): past the old 60.
+  const many = { packages: Array.from({ length: 500 }, () => ({ name: 'x-font', installed: false, families: [] })) };
+  assert.equal(parsePackageFonts(many).packages.length, 500);
 });

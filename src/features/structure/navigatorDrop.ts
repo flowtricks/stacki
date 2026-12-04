@@ -33,7 +33,8 @@ export function parseNavigatorDrop(read: (type: string) => string): NavigatorDro
   }
   const id = read('avb/node');
   if (id !== '') {
-    return id.length <= LIMITS.tagNameCharsMax ? { kind: 'node', id } : undefined;
+    // A node id is its path, as long as the tree is deep: only the string ceiling bounds it.
+    return id.length <= LIMITS.ipcFieldCharsMax ? { kind: 'node', id } : undefined;
   }
   return undefined;
 }

@@ -17,7 +17,6 @@
 // before and after text, written together and undone together
 // (componentProperties.ts). Untouched bytes are copied, never re-printed.
 import path from 'node:path';
-import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
@@ -26,7 +25,8 @@ import type { PropertyRemovalPreview, PropertyRemovalReview, PropertyRemovalUsag
 import { sameFilesystemPath } from '../lib/platform';
 import { readPropertyConsumers } from './propertyConsumers';
 import { removePropertyDeclarations } from './propertyDefinitions';
-import { astroOffset, lineAt, parseAstroTemplate } from './propertyReads';
+import { parseCountedTemplate, queueTemplateChildren, type TemplateAttribute, type TemplateNode } from './templateWalk';
+import { lineAt, parseTemplate } from './propertyReads';
 import { literalSpreadObject } from './propertyRename';
 import { applySourceEdits, propertyKey, type SourceEdit } from './propertySyntax';
 
@@ -116,18 +116,17 @@ function unchanged(source: string): InstanceRemoval {
 
 // Every instance of the component in one file, without the attribute that passes `name`.
 function removeInstanceValues(source: string, names: ReadonlySet<string>, name: string): Result<InstanceRemoval> {
-  const root = parseAstroTemplate(source);
-  if (!root.ok) {
-    return root;
+  const template = parseCountedTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const edits: SourceEdit[] = [];
   const spreads: number[] = [];
   let count = 0;
-  const pending: Node[] = [root.value];
+  const pending: TemplateNode[] = [template.value.root];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Astro removal node budget');
     const node = pending[index];
-    assert(node !== undefined, 'Queued Astro node exists');
+    assert(node !== undefined, 'Queued template node exists');
     if (node.type === 'component' && names.has(node.name)) {
       for (const attribute of node.attributes) {
         const removed = removeAttributeValue(source, attribute, name);
@@ -142,7 +141,7 @@ function removeInstanceValues(source: string, names: ReadonlySet<string>, name: 
             count += 1;
             break;
           case 'review':
-            spreads.push(lineAt(source, astroOffset(source, attribute)));
+            spreads.push(lineAt(source, attribute.start));
             break;
           default: {
             const exhaustive: never = removed.value;
@@ -155,7 +154,7 @@ function removeInstanceValues(source: string, names: ReadonlySet<string>, name: 
       if (node.type === 'element' && ['script', 'style'].includes(node.name)) {
         continue;
       }
-      pending.push(...node.children);
+      queueTemplateChildren(pending, node.children, template.value.nodeCount, (child) => child);
     }
   }
   if (edits.length === 0) {
@@ -163,7 +162,7 @@ function removeInstanceValues(source: string, names: ReadonlySet<string>, name: 
   }
   const output = applySourceEdits(source, edits);
   // The post-edit check: what is written must parse as the file did.
-  const parsed = parseAstroTemplate(output);
+  const parsed = parseTemplate(output);
   if (!parsed.ok) {
     return positionError();
   }
@@ -173,8 +172,8 @@ function removeInstanceValues(source: string, names: ReadonlySet<string>, name: 
 
 type AttributeRemoval = { readonly kind: 'none' } | { readonly kind: 'removed'; readonly edits: readonly SourceEdit[] } | { readonly kind: 'review' };
 
-function removeAttributeValue(source: string, attribute: AttributeNode, name: string): Result<AttributeRemoval> {
-  const start = astroOffset(source, attribute);
+function removeAttributeValue(source: string, attribute: TemplateAttribute, name: string): Result<AttributeRemoval> {
+  const start = attribute.start;
   if (attribute.kind === 'spread') {
     return removeSpreadKey(source, attribute, name, start);
   }
@@ -189,7 +188,7 @@ function removeAttributeValue(source: string, attribute: AttributeNode, name: st
 }
 
 // A literal spread loses the key, or, when the key is all it holds, the whole spread.
-function removeSpreadKey(source: string, attribute: AttributeNode, name: string, start: number): Result<AttributeRemoval> {
+function removeSpreadKey(source: string, attribute: TemplateAttribute, name: string, start: number): Result<AttributeRemoval> {
   const object = literalSpreadObject(attribute.name, SPREAD_PREFIX);
   if (object === undefined) {
     // An object Stacki cannot see into may carry the key, or may not: the line is listed, the object left as it is.
@@ -228,7 +227,7 @@ interface Range {
 }
 
 // Where an attribute's text begins and ends, checked against the text: a parser offset the text does not bear out refuses the plan.
-function attributeRange(source: string, attribute: AttributeNode, start: number): Range | undefined {
+function attributeRange(source: string, attribute: TemplateAttribute, start: number): Range | undefined {
   if (attribute.kind === 'shorthand') {
     return braced(source, start, attribute.name.length);
   }

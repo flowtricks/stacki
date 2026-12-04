@@ -103,7 +103,6 @@ export const messages = {
   'redirects.made.file': '保存在 {file}',
   'redirects.made.netlifyHelp': '你的网站发布到 Netlify，它会读取此文件并返回真正的重定向。',
   'redirects.menu': '更多重定向操作',
-  'redirects.more': { other: '另外 {count} 个' },
   'redirects.moved': '重定向已移动',
   'redirects.noMatch': '没有匹配的重定向',
   'redirects.offer.action': '添加重定向',

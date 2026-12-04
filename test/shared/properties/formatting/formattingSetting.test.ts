@@ -30,7 +30,8 @@ test('each bad shape is refused with its code', () => {
     // Format on save is the person's app preference, never the project's.
     ['{ "version": 1, "formatOnSave": true }', 'unknown-key'],
     ['{ "version": 1, "tabWidth": 4 }', 'unknown-key'],
-    [`{ "version": 1, "x": "${'y'.repeat(5000)}" }`, 'too-large'],
+    // A file of any size is read (AGENTS.md rule 11): a long one is refused for what it says, not its size.
+    [`{ "version": 1, "x": "${'y'.repeat(5000)}" }`, 'unknown-key'],
   ];
   for (const [source, code] of cases) {
     const parsed = parseFormattingSource(source);

@@ -10,24 +10,30 @@
 // boundary parsers for both. docs/props-variant-rules.md describes the model.
 import { assert } from '../core/assert';
 import { boolean, count, list, object, text } from '../core/boundary';
-import { LIMITS } from '../core/limits';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { toRecord } from '../core/record';
 
+/**
+ * A component's options, groups, props and their text are user content (AGENTS.md rule 11): a component may offer
+ * any number of options of any length, combine any number of unions, and rule any number of props. So each of those
+ * bounds is the platform's own ceiling (PLATFORM_LIMITS), never a size chosen for the panel. Only `editDepthMax` is
+ * structural: it counts how often one edit re-applies itself, which the code fixes, not the component.
+ */
 export const VARIANT_LIMITS = {
-  /** Options one controller may have: a union of more is a generated type, not a designer's list. */
-  optionsMax: 64,
+  /** Options one controller may have. */
+  optionsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Discriminated unions one component's props may combine, and the props that could key a new one. */
-  groupsMax: 32,
-  /** An option's characters: a word or two, written as a string literal. */
-  valueCharsMax: 128,
-  /** Props one group may rule: the props a component may have (VARIANT_LIMITS.propsMax). */
-  propsMax: LIMITS.propSchemaFieldsMax,
+  groupsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** An option's characters, written as a string literal. */
+  valueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Props one group may rule: the props a component may have. */
+  propsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** A prop's name, and a type or default as code (PROPERTY_LIMITS.nameCharsMax, textCharsMax). */
-  nameCharsMax: 128,
-  codeCharsMax: 32768,
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  codeCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Times one edit applies itself again: a shape rewritten first (an interface to a type, a shared member split), then a switch's own steps. */
   editDepthMax: 4,
-} as const;
+} as const satisfies Record<string, number>;
 
 /** What an option says about a prop: it may be passed, must be passed, or may not be passed. */
 export const VARIANT_RULE_STATES = ['optional', 'required', 'forbidden'] as const;

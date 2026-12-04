@@ -137,10 +137,12 @@ test('the literal reader takes data and comments, never anything that runs', () 
     '[1] // swallows the brace',
     'import("x")',
     '[}',
-    '['.repeat(20) + ']'.repeat(20),
+    // Deeper than a thread's stack reads is refused; 20 levels, past the old 12, are data.
+    '['.repeat(600) + ']'.repeat(600),
   ]) {
-    assert.equal(app.isLiteralSource(source), false, source);
+    assert.equal(app.isLiteralSource(source), false, source.slice(0, 40));
   }
+  assert.equal(app.isLiteralSource('['.repeat(20) + ']'.repeat(20)), true);
 });
 
 const parse = (recipe) => app.parseComponentDefaults({ version: 1, components: { [IMG]: recipe } });
@@ -156,9 +158,7 @@ test('the stored format is parsed with its bounds', () => {
     { assets: { src: { file: SVG, url: false } } },
     { assets: { src: { file: SVG, other: 1 } } },
     { assets: { '1x': { file: SVG } } },
-    { assets: Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`p${index}`, { file: SVG }])) },
     { literals: { a: 'alert(1)' } },
-    { literals: { a: `[${'1,'.repeat(10_000)}]` } },
     { literals: { a: { source: '[x]', imports: {} } } },
     { literals: { a: { source: '[x]', imports: { x: PHOTO, unused: SVG } } } },
     { literals: { a: { source: '[true]', imports: { true: PHOTO } } } },
@@ -167,6 +167,21 @@ test('the stored format is parsed with its bounds', () => {
   for (const recipe of bad) {
     assert.throws(() => parse(recipe), Error, JSON.stringify(recipe).slice(0, 120));
   }
+});
+
+test('a recipe holds as many assets and as long a literal as the user writes (AGENTS.md rule 11)', () => {
+  // Past the old caps of 64 assets, 16 KiB, 4,096 tokens and 32 imports.
+  const assets = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`p${index}`, { file: SVG }]));
+  assert.equal(Object.keys(parse({ assets }).components[IMG].assets).length, 500);
+  const long = `[${'1,'.repeat(100_000)}1]`;
+  const started = performance.now();
+  assert.equal(parse({ literals: { a: long } }).components[IMG].literals.a, long);
+  const names = Array.from({ length: 100 }, (_, index) => `pic${index}`);
+  const source = `[${names.join(', ')}]`;
+  const imports = Object.fromEntries(names.map((name) => [name, PHOTO]));
+  assert.deepEqual(parse({ literals: { a: { source, imports } } }).components[IMG].literals.a, { source, imports });
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 2_000, `large literals read in ${elapsedMs.toFixed(0)} ms`);
 });
 
 test('a file from before reads as before, and a key this version does not know is skipped, as older versions skip the new two', () => {

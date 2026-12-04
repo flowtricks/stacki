@@ -132,6 +132,7 @@
     "electron/parse/astroSyntax.ts",
     "electron/parse/astroTag.ts",
     "electron/parse/astroTemplate.ts",
+    "electron/parse/astroTemplateTree.ts",
     "electron/parse/markdownBlocks.ts",
     "electron/parse/markdownLines.ts",
     "electron/parse/markdownParser.ts",
@@ -319,11 +320,13 @@
     "electron/properties/selectorSheets.ts",
     "electron/properties/selectorUsage.ts",
     "electron/properties/selectorUsageFiles.ts",
+    "electron/properties/templateWalk.ts",
     "electron/properties/variantDefaults.ts",
     "electron/properties/variantInstances.ts",
     "electron/properties/variantRuleEdits.ts",
     "electron/properties/variantRuleModel.ts",
     "electron/properties/variantRulePlan.ts",
+    "scripts/eslintPlugin/noFixedUserContentCap.mts",
     "scripts/eslintPlugin/noNativeSelect.mts",
     "scripts/eslintPlugin/noNativeTitle.mts",
     "shared/core/assert.ts",
@@ -3316,7 +3319,8 @@
     "src/features/props/ShapeValueField.tsx",
     "src/features/props/literalValue.ts",
     "src/features/props/shapeTemplates.ts",
-    "src/features/props/shapeValueField.css"
+    "src/features/props/shapeValueField.css",
+    "test/helpers/userContentCapAllowlist.json"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

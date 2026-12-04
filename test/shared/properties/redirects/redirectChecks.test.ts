@@ -2,7 +2,8 @@
 // rules), a chain that should point straight at its end, the same old address twice (the host's own winner kept),
 // an old address that hides a real page, a new address with no page, an ending slash that will not match the
 // site's trailingSlash, and capital letters. Valid lists report nothing. Method: a matrix of small lists, each
-// with the exact problems expected, plus a long chain that must stop at the bound.
+// with the exact problems expected; then lists far past the old caps (2,000 rules, 500 problems, 64 chain steps),
+// which are checked whole in time that grows with the list (AGENTS.md rule 11).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkRedirects, comparable } from '#dist/shared/properties/redirects/redirectChecks.js';
@@ -152,4 +153,9 @@ test('an address a pattern page makes is a page, not "no page there"', () => {
   assert.deepEqual(codes([['/old-post', '/posts/hello']]), []);
   assert.deepEqual(codes([['/old-post', '/posts/hello/extra']]), ['0:no-page'], 'one [slug] part, not two');
   assert.deepEqual(codes([['/old-post', '/posts/hello']], { ...IGNORE, routes: [] }), ['0:no-page']);
+});
+
+test('every problem of a long list is reported, none cut off', () => {
+  const rules = Array.from({ length: 5_000 }, (_, index) => [`/Old${index}`, '/about'] as const);
+  assert.equal(codes(rules).length, 5_000, 'one case problem per rule, past the old 500');
 });

@@ -122,7 +122,6 @@ export const messages = {
   'redirects.made.file': 'محفوظة في {file}',
   'redirects.made.netlifyHelp': 'يُنشر موقعك على Netlify، الذي يقرأ هذا الملف ويردّ بإعادة توجيه حقيقية.',
   'redirects.menu': 'مزيد من إجراءات إعادة التوجيه',
-  'redirects.more': { zero: 'لا مزيد', one: 'واحدة أخرى', two: 'اثنتان أخريان', few: '{count} أخرى', many: '{count} أخرى', other: '{count} أخرى' },
   'redirects.moved': 'نُقلت إعادة التوجيه',
   'redirects.noMatch': 'لا توجد إعادة توجيه مطابقة',
   'redirects.offer.action': 'إضافة إعادة توجيه',

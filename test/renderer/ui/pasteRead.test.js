@@ -112,7 +112,7 @@ test('Word: pictures come from the RTF, never from the files the HTML names', ()
   assert.equal(written({ html: fixture('word.html'), text: 'x', rtf: short }, HTML).pending.length, 0);
 });
 
-test('the RTF scan is bounded and takes nothing from what is not RTF', () => {
+test('the RTF scan takes nothing from what is not RTF, and reads any nesting', () => {
   assert.deepEqual(wordPictures('not rtf {\\pict\\pngblip 89}'), []);
   assert.deepEqual(wordPictures(`{\\rtf1 ${'{'.repeat(10_000)}`), []);
   assert.deepEqual(wordPictures('{\\rtf1 {\\pict\\wmetafile8 0100}{\\pict\\pngblip abc}}'), [undefined, undefined]);
@@ -202,14 +202,14 @@ test('where only a line goes, every word is kept as lines', () => {
   assert.ok(!/<(?:p|ul|table|h\d|img)\b/.test(html), html);
 });
 
-test('deep and very wide pastes are read within bounds and keep their words', () => {
+test('deep and very wide pastes keep their words, and every image is set aside', () => {
   const deep = `${'<div>'.repeat(400)}<blockquote>${'<ul><li>'.repeat(120)}needle${'</li></ul>'.repeat(120)}</blockquote>${'</div>'.repeat(400)}`;
   const result = written({ html: deep, text: 'needle' }, HTML);
   assert.ok(result.html.includes('needle'));
   const many = '<p><img src="https://x.test/a.png"></p>'.repeat(40);
   const images = written({ html: many, text: 'x' }, HTML);
-  assert.equal(images.pending.length, 30);
-  assert.equal(images.dropped, 10);
+  assert.equal(images.pending.length, 40);
+  assert.equal(images.dropped, 0);
 });
 
 test('every image set aside has one placeholder, a table caption’s too', () => {
@@ -226,7 +226,7 @@ test('a merged cell at a row’s end keeps the columns it covers', () => {
   assert.ok(written({ html, text: 'x' }, MARKDOWN).html.includes('<thead><tr><th>title</th><th></th><th></th></tr></thead>'));
 });
 
-test('a Markdown table keeps every cell, however its cells are merged, and stays within its grid bound', () => {
+test('a Markdown table keeps every cell, however its cells are merged; one mostly padding is written as lines', () => {
   const numbered = (html) => [...html.matchAll(/w\d+x/g)].map((match) => match[0]);
   const wide = `<table>${Array.from({ length: 150 }, (_, row) => `<tr><td colspan="100">w${2 * row}x</td><td>w${2 * row + 1}x</td></tr>`).join('')}</table>`;
   const merged = written({ html: wide, text: 'x' }, MARKDOWN).html;

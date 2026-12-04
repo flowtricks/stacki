@@ -110,7 +110,6 @@ export const messages = {
   'redirects.made.file': 'Opgeslagen in {file}',
   'redirects.made.netlifyHelp': 'Je site wordt gepubliceerd op Netlify, dat dit bestand leest en met echte omleidingen antwoordt.',
   'redirects.menu': 'Meer omleidingsacties',
-  'redirects.more': { one: '{count} meer', other: '{count} meer' },
   'redirects.moved': 'Omleiding verplaatst',
   'redirects.noMatch': 'Geen omleidingen gevonden',
   'redirects.offer.action': 'Omleiding toevoegen',

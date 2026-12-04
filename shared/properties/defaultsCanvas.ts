@@ -1,5 +1,5 @@
 import { object, text } from '../core/boundary';
-import { DEFAULT_LIMITS, type DefaultsSnapshot } from './componentDefaults';
+import type { DefaultsSnapshot } from './componentDefaults';
 
 export const CANVAS_DIRECTORY = '.stacki/canvas/';
 export function isDefaultsCanvas(file: string): boolean {
@@ -16,11 +16,9 @@ export function defaultsCanvasFile(input: unknown): string {
   return file;
 }
 export function defaultsCanvasSource(input: unknown): string {
-  const source = text(input);
-  if (source.length > DEFAULT_LIMITS.sourceCharsMax) {
-    throw new Error('Component defaults canvas exceeds 256 KiB');
-  }
-  return source;
+  // The canvas holds the user's recipe as a page, so it is as long as the recipe makes it (AGENTS.md rule 11); text()
+  // already stops at the platform's string ceiling.
+  return text(input);
 }
 export const parseCanvasCreate = object({ file: defaultsCanvasFile, source: defaultsCanvasSource });
 export const parseCanvasFile = object({ file: defaultsCanvasFile });

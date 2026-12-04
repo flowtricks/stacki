@@ -252,7 +252,6 @@ test('the boundary parser accepts the Button model and refuses each broken shape
     ['an attachable prop the group rules', [{ ...variant, attachable: ['label'] }]],
     ['an unknown reason', [{ ...variant, editing: { kind: 'readonly', reason: 'other' } }]],
     ['a quoted option', [{ ...variant, options: [{ ...variant.options[0], value: 'ma"in' }] }]],
-    ['too many groups', Array.from({ length: 33 }, () => variant)],
   ];
   for (const [title, input] of broken) {
     assert.throws(() => parseVariantGroups(JSON.parse(JSON.stringify(input))), Error, title);
@@ -271,7 +270,8 @@ test('option values: trimmed words, never quotes, backslashes or control charact
   assert.equal(variantOptionValue('a`b'), undefined);
   assert.equal(variantOptionValue('a\\b'), undefined);
   assert.equal(variantOptionValue('a\nb'), undefined);
-  assert.equal(variantOptionValue('x'.repeat(129)), undefined);
+  // Rule 11: an option of any length is a value; 129 characters was once refused.
+  assert.equal(variantOptionValue('x'.repeat(10_000)), 'x'.repeat(10_000));
   assert.equal(variantOptionValue('x'.repeat(128)), 'x'.repeat(128));
 });
 
@@ -297,7 +297,7 @@ test('the edit parser accepts each edit and refuses its broken forms', () => {
     { kind: 'addOption', controller: 'variant', value: 'gh"ost' },
     { kind: 'renameOption', controller: 'variant', from: 'main', to: 'main' },
     { kind: 'moveOption', controller: 'variant', value: 'link', index: -1 },
-    { kind: 'moveOption', controller: 'variant', value: 'link', index: 64 },
+    { kind: 'moveOption', controller: 'variant', value: 'link', index: 1.5 },
     { kind: 'addProp', controller: 'variant', prop: 'icon', type: '  ' },
     { kind: 'attachProp', controller: 'variant', prop: 'render', options: [] },
     { kind: 'attachProp', controller: 'variant', prop: 'render', options: ['link', 'link'] },

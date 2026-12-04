@@ -111,7 +111,6 @@ export const messages = {
   'redirects.made.file': '{file} に保存',
   'redirects.made.netlifyHelp': 'このサイトは Netlify に公開されます。Netlify はこのファイルを読み取り、本物のリダイレクトで応答します。',
   'redirects.menu': 'その他のリダイレクト操作',
-  'redirects.more': { other: '他 {count} 件' },
   'redirects.moved': 'リダイレクトを移動しました',
   'redirects.noMatch': '一致するリダイレクトはありません',
   'redirects.offer.action': 'リダイレクトを追加',

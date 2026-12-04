@@ -11,12 +11,13 @@
 // differ only on characters assigned since (the package removes them as unassigned; the browser's newer tables keep
 // the letters among them), which a heading is unlikely to hold and which would cost an 8 KB copied table to match.
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 
 export const HEADING_SLUG_LIMITS = {
-  /** The most headings a document's ids are worked out for; later ones are given none. */
-  headingsMax: 2_000,
-  /** The longest custom id read from `{#id}`. */
-  customIdCharsMax: 200,
+  /** Headings a document's ids are worked out for: every one (AGENTS.md rule 11). */
+  headingsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A custom id read from `{#id}`: any length. */
+  customIdCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 const REMOVED = /[^\p{L}\p{M}\p{Nd}\p{Nl}\p{Pc} -]/gu;

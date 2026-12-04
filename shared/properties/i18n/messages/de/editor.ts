@@ -194,7 +194,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Eingefügt. Ebenfalls übernommen: {list}. Einige Werte sind anfangs leer: siehe Was sich geändert hat.',
   'editor.paste.change.filled': '{name} konnte nicht mitkommen und beginnt daher als {value}.',
   'editor.paste.change.import': '{name} aus {path} importiert.',
-  'editor.paste.change.more': { one: '…und {count} weitere Änderung.', other: '…und {count} weitere Änderungen.' },
   'editor.paste.change.propDefault': '{name} ist auf {value} gesetzt, den Wert, den es in der Komponente hat, wenn nichts anderes übergeben wird.',
   'editor.paste.change.propPlaceholder': '{name} kam aus den Einstellungen der Komponente und beginnt daher als {value}. Lege es im Code-Bereich fest.',
   'editor.paste.change.renamed': '{from} in {to} umbenannt, weil diese Datei schon ein {from} hat.',

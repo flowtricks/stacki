@@ -219,11 +219,13 @@ test('the image settings attribute is parsed at the boundary, refusing every oth
     '{"name":"x","props":[["width","{a{b}}"]]}',
     '{"name":"x","props":[["on click","\\"a\\""]]}',
     '{"name":"x","props":[["width"]]}',
-    `{"name":"x","props":${JSON.stringify(Array.from({ length: 33 }, () => ['a', '']))}}`,
   ];
   for (const text of bad) {
     assert.equal(md.parseAstroImageData(text), undefined, text);
   }
+  // An image with any number of settings is read (AGENTS.md rule 11): past the old 32.
+  const many = md.parseAstroImageData(`{"name":"x","props":${JSON.stringify(Array.from({ length: 100 }, () => ['a', '']))}}`);
+  assert.equal(many?.props.length, 100);
   assert.throws(() => md.astroImageData(undefined, [{ name: 'src', value: '{x}' }]), /Assertion failed: astroImageData: src and alt are the image itself/);
 });
 

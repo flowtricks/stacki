@@ -114,9 +114,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': '从 {from} 重命名或移动',
   'workspace.files.git.tooMany': '更改的文件超过 {limit} 个，因此“文件”不显示 Git 标记。请将生成的文件夹添加到 .gitignore。',
   'workspace.files.git.untracked': '未跟踪：Git 尚未跟踪的新文件',
-  'workspace.files.more': {
-    other: '还有 {count} 个项目未显示',
-  },
   'workspace.files.name': '名称',
   'workspace.files.nameProblem.control': '名称不能包含控制字符',
   'workspace.files.nameProblem.empty': '请输入名称',

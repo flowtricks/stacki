@@ -110,7 +110,6 @@ export const messages = {
   'redirects.made.file': '{file} में सेव है',
   'redirects.made.netlifyHelp': 'आपकी साइट Netlify पर पब्लिश होती है, जो यह फ़ाइल पढ़कर असली रीडायरेक्ट से जवाब देता है।',
   'redirects.menu': 'रीडायरेक्ट के और विकल्प',
-  'redirects.more': { one: '{count} और', other: '{count} और' },
   'redirects.moved': 'रीडायरेक्ट खिसकाया गया',
   'redirects.noMatch': 'कोई रीडायरेक्ट मेल नहीं खाता',
   'redirects.offer.action': 'रीडायरेक्ट जोड़ें',

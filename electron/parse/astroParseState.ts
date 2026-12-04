@@ -87,9 +87,16 @@ export function resetParseBail(): void {
 }
 
 export type TemplateTagResult =
-  | { readonly kind: 'tag'; readonly node: ParserNode; readonly end: number }
-  | { readonly kind: 'bail'; readonly what: string }
-  | { readonly kind: 'child-bail' };
+  { readonly kind: 'tag'; readonly node: ParserNode; readonly end: number } | { readonly kind: 'bail'; readonly what: string } | PairedTagOpen;
+
+/** A paired tag read up to its inner text: where it closes and the text between.
+ * The template parser reads that text in a frame of its own, then closes the tag. */
+export interface PairedTagOpen {
+  readonly kind: 'open';
+  readonly open: TemplateTagOpen;
+  readonly closeIndex: number;
+  readonly inner: string;
+}
 
 export function parseTemplateAt(node: ParserNode, base: number | undefined, from: number, to: number): ParserNode {
   if (base === undefined) {

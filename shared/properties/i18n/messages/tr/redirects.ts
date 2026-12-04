@@ -110,7 +110,6 @@ export const messages = {
   'redirects.made.file': '{file} içine kaydedildi',
   'redirects.made.netlifyHelp': 'Siteniz Netlify’da yayınlanıyor; Netlify bu dosyayı okur ve gerçek yönlendirmelerle yanıt verir.',
   'redirects.menu': 'Diğer yönlendirme işlemleri',
-  'redirects.more': { one: '{count} tane daha', other: '{count} tane daha' },
   'redirects.moved': 'Yönlendirme taşındı',
   'redirects.noMatch': 'Eşleşen yönlendirme yok',
   'redirects.offer.action': 'Yönlendirme ekle',

@@ -243,7 +243,10 @@ test('the boundary parser accepts a planned move and refuses malformed ones', ()
     { ...move, parent: [0], from: [0] },
     { ...move, anchor: { path: [1], placement: 'inside' } },
     { ...move, anchor: { path: [], placement: 'before' } },
-    { ...move, from: Array.from({ length: 65 }, () => 0) },
+    // A node path has a step per level, the root's included: one more is past the deepest node.
+    { ...move, from: Array.from({ length: LIMITS.treeDepthMax + 2 }, () => 0) },
+    { ...move, anchor: { path: Array.from({ length: LIMITS.treeDepthMax + 2 }, () => 0), placement: 'before' } },
+    { ...move, parent: Array.from({ length: LIMITS.treeDepthMax + 1 }, () => 0) },
   ];
   for (const input of bad) {
     assert.equal(parseCanvasMove(input), undefined, JSON.stringify(input));

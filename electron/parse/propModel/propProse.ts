@@ -16,9 +16,6 @@ export interface StatedDefault {
   readonly when?: DefaultRule;
 }
 
-// A member is documented by a handful of comment lines; past this many the rest are not read.
-const DOCUMENTATION_COMMENTS_MAX = 64;
-
 /**
  * The doc of the member that starts at `position`: the comments right above it,
  * as one line of text. A blank line ends a comment's reach, so a note about the
@@ -27,9 +24,10 @@ const DOCUMENTATION_COMMENTS_MAX = 64;
  */
 export function commentDocumentation(text: string, position: number, ranges: readonly ts.CommentRange[]): string {
   assert(position >= 0, 'commentDocumentation: the member starts inside the text');
-  assert(ranges.length <= DOCUMENTATION_COMMENTS_MAX * 4, 'commentDocumentation: comments are bounded');
+  // Each comment takes at least two characters, so however many a member has, they fit in the text; all are read.
+  assert(ranges.length <= Math.floor(text.length / 2), 'commentDocumentation: the comments lie in the text');
   let pieces: string[] = [];
-  for (let index = 0; index < ranges.length && index < DOCUMENTATION_COMMENTS_MAX; index++) {
+  for (let index = 0; index < ranges.length; index++) {
     const range = ranges[index];
     assert(range !== undefined, 'commentDocumentation: a comment range exists');
     const before = index === 0 ? '' : text.slice(ranges[index - 1]?.end ?? range.pos, range.pos);

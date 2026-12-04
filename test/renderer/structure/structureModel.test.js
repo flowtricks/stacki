@@ -71,7 +71,7 @@ test('Navigator traversals accept any width and reject excessive depth and cycle
   assert.equal(model.findNavigatorNode(wide, 'missing'), undefined);
 
   let deep = element('leaf');
-  for (let depth = 0; depth < 66; depth += 1) {
+  for (let depth = 0; depth < LIMITS.treeDepthMax + 2; depth += 1) {
     deep = element(`depth-${depth}`, [deep]);
   }
   assert.throws(() => model.navigatorAncestors([deep], 'missing'), /depth limit/);

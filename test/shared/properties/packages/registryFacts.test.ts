@@ -45,13 +45,13 @@ test('"Update all" requests are parsed with their bounds', () => {
         { name: 'zod', version: '4.0.0' },
       ],
     },
-    { kind: 'update-many', updates: Array.from({ length: PACKAGES_LIMITS.updateNamesMax + 1 }, (_, index) => ({ name: `p${index}`, version: '1.0.0' })) },
   ];
   for (const input of bad) {
     assert.throws(() => parsePackageChange(input), Error, JSON.stringify(input).slice(0, 80));
   }
-  const many = Array.from({ length: PACKAGES_LIMITS.updateNamesMax }, (_, index) => ({ name: `p${index}`, version: '1.0.0' }));
-  assert.equal(changeNames(parsePackageChange({ kind: 'update-many', updates: many })).length, PACKAGES_LIMITS.updateNamesMax, 'every direct package fits');
+  // Every direct package fits (AGENTS.md rule 11): far past the old 400.
+  const many = Array.from({ length: 5_000 }, (_, index) => ({ name: `p${index}`, version: '1.0.0' }));
+  assert.equal(changeNames(parsePackageChange({ kind: 'update-many', updates: many })).length, 5_000, 'every direct package fits');
 });
 
 test('a run says how many packages it changes, within range', () => {
@@ -60,7 +60,7 @@ test('a run says how many packages it changes, within range', () => {
     log: '',
   });
   assert.equal(parseJobStatus(job(3)).job?.count, 3);
-  for (const count of [0, -1, 1.5, PACKAGES_LIMITS.updateNamesMax + 1, '2']) {
+  for (const count of [0, -1, 1.5, '2']) {
     assert.throws(() => parseJobStatus(job(count)));
   }
 });

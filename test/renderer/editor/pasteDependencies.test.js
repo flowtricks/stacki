@@ -300,10 +300,10 @@ test('names and placeholders', () => {
   assert.equal(modules.placeholderFor('items', 'otheritems.map(x)'), "''", 'Only the name itself counts');
 });
 
-test('the What changed list says each thing in plain words, bounded', () => {
+test('the What changed list says every change in plain words, however many there are', () => {
   const translate = (key, params) => `${key}:${JSON.stringify(params ?? {})}`;
-  const many = Array.from({ length: 60 }, (_, index) => ({ kind: 'style', selector: `.c${index}` }));
+  const many = Array.from({ length: 5_000 }, (_, index) => ({ kind: 'style', selector: `.c${index}` }));
   const lines = modules.pasteChangeLines(many, translate);
-  assert.equal(lines.length, 41);
-  assert.match(lines[40], /editor\.paste\.change\.more:\{"count":20\}/);
+  assert.equal(lines.length, 5_000);
+  assert.match(lines[4_999], /editor\.paste\.change\.style:\{"selector":"\.c4999"\}/);
 });

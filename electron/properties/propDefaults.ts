@@ -18,12 +18,9 @@ import { capture } from '../lib/mainHelpers';
 import { resolveImportPath } from './importPaths';
 import ts from 'typescript';
 import { literalPartValue, typeScope } from '../parse/propModel/propTypes';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { syntaxNodes } from '../parse/astroSyntax';
 import { withComputedDefaults } from './computedDefaults';
 import { assert } from '../../shared/core/assert';
-
-// Declarations followed from one imported file, the imported ones and those they use.
-const IMPORTED_DECLARATIONS_MAX = 64;
 
 // The declaration text for every type this file imports, so `type Props =
 // SeoProps` can be read when SeoProps lives in types.ts. One file deep and
@@ -83,8 +80,11 @@ function importedDeclarations(file: ts.SourceFile, names: readonly { readonly or
     }
   }
   const pending = names.map((name) => ({ ...name }));
+  const queued = new Set(pending.map((entry) => entry.original));
   const out: string[] = [];
-  for (let index = 0; index < pending.length && index < IMPORTED_DECLARATIONS_MAX; index++) {
+  // A declaration is queued once, by name, so the walk ends within the names asked for and the file's own declarations.
+  const queuedMax = names.length + declarations.size;
+  for (let index = 0; index < pending.length; index++) {
     const name = pending[index];
     const declaration = name === undefined ? undefined : declarations.get(name.original);
     if (name === undefined || declaration === undefined) {
@@ -94,10 +94,12 @@ function importedDeclarations(file: ts.SourceFile, names: readonly { readonly or
     const nameStart = declaration.name.getStart(file) - declaration.getStart(file);
     out.push(name.local === name.original ? text : text.slice(0, nameStart) + name.local + text.slice(nameStart + name.original.length));
     for (const used of usedTypeNames(declaration)) {
-      if (declarations.has(used) && !pending.some((entry) => entry.original === used)) {
+      if (declarations.has(used) && !queued.has(used)) {
+        queued.add(used);
         pending.push({ original: used, local: used });
       }
     }
+    assert(pending.length <= queuedMax, 'importedDeclarations: each declaration is queued once');
   }
   return out;
 }
@@ -106,20 +108,13 @@ function importedDeclarations(file: ts.SourceFile, names: readonly { readonly or
 // each once.
 function usedTypeNames(declaration: ts.Node): ReadonlySet<string> {
   const used = new Set<string>();
-  const pending: ts.Node[] = [declaration];
-  for (let index = 0; index < pending.length && index < PROPERTY_LIMITS.nodesMax; index++) {
-    const node = pending[index];
-    if (node === undefined) {
-      continue;
-    }
+  // The walk visits the declaration's own nodes, however many it has.
+  for (const node of syntaxNodes(declaration)) {
     if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
       used.add(node.typeName.text);
     } else if (ts.isExpressionWithTypeArguments(node) && ts.isIdentifier(node.expression)) {
       used.add(node.expression.text);
     }
-    node.forEachChild((child) => {
-      pending.push(child);
-    });
   }
   return used;
 }

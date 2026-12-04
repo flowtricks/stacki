@@ -150,5 +150,6 @@ test('the names main checks fit the bound and leave out the manifest', () => {
   assert.ok(names.length <= FORMATTER_FACT_LIMITS.rootNamesMax);
   assert.ok(names.includes('.editorconfig'));
   assert.ok(!names.includes('package.json'));
-  assert.throws(() => detectFormatter(facts({ rootNames: new Array(FORMATTER_FACT_LIMITS.rootNamesMax + 1).fill('x') })), /root listing is bounded/);
+  // Main lists only the fact files that exist, so a longer listing is a programmer error.
+  assert.throws(() => detectFormatter(facts({ rootNames: new Array(names.length + 1).fill('x') })), /root listing names only fact files/);
 });

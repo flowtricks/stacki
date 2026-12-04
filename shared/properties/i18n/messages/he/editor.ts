@@ -188,7 +188,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'הודבק. הובאו גם: {list}. חלק מהערכים מתחילים ריקים: ראו מה השתנה.',
   'editor.paste.change.filled': '{name} לא יכול היה להגיע, ולכן הוא מתחיל כ־{value}.',
   'editor.paste.change.import': '{name} יובא מ־{path}.',
-  'editor.paste.change.more': { one: '…ועוד שינוי {count}.', two: '…ועוד {count} שינויים.', other: '…ועוד {count} שינויים.' },
   'editor.paste.change.propDefault': '{name} הוגדר ל־{value}, הערך שיש לו ברכיב כשלא ניתן דבר אחר.',
   'editor.paste.change.propPlaceholder': '{name} הגיע מהגדרות הרכיב, ולכן הוא מתחיל כ־{value}. אפשר להגדיר אותו בלוח Code.',
   'editor.paste.change.renamed': 'שם {from} שונה ל־{to}, כי בקובץ הזה כבר יש {from}.',

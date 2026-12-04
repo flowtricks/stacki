@@ -797,7 +797,7 @@ function paste(editor: PastingEditor, data: DataTransfer, pasting: FieldPaste, t
     const live = pasting.session(element);
     void bringPastedImages({
       pasting,
-      prepare: () => preparePastedImages(pending, clipboard.files),
+      prepare: (from) => preparePastedImages(pending, clipboard.files, from),
       dropped: outcome.dropped,
       elements: placed,
       settle: settlePendingImage,

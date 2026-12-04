@@ -4017,7 +4017,7 @@ reply but the last three is `{ ok, value } | { ok, error }` with an `ExplorerErr
 collision, and for `filesystem` the system's error code; never a path or file contents).
 
 - **Paths.** An `ExplorerPath` is project-relative with `/`, no empty, `.` or `..` segment, no backslash or control
-  character, at most 4,096 units and 128 segments; `''` is the root. Main accepts a request only for the project it has
+  character, at most 4,096 units (the filesystem path limit) and 2,048 segments; `''` is the root. Main accepts a request only for the project it has
   open, resolves every path with `realpathSync.native` and refuses one whose real location is outside the project
   (`outside`). An entry acted on as itself (rename, move, copy source, trash) is never followed: a link is renamed,
   moved or trashed as a link, and its parent's real location must be inside the project.
@@ -4026,8 +4026,8 @@ collision, and for `filesystem` the system's error code; never a path or file co
   and staging) are read-only from the panel: no write, create, rename, move, copy into, or trash, whatever the case of
   the spelling, and also when a link resolves into them (`protected`). Find does not walk the inside of `.git` or
   `node_modules` (generated and large), but matches their own names.
-- **Bounds.** A listing returns at most 5,000 entries, folders first in natural order, with the folder's `totalCount`;
-  text opens up to 8 MiB; a batch names at most 1,000 items; a copy is walked first and refused past 20,000 entries or
+- **Bounds.** A listing returns every entry the folder holds, folders first in natural order, however many there are
+  (the tree draws only the rows in view); text opens up to the platform's string ceiling; a batch names at most 1,000 items; a copy is walked first and refused past 20,000 entries or
   2 GiB; at most 512 folders are watched (the expanded ones and the open file's); a find visits at most 100,000 entries
   and returns 200 matches, saying when it stopped early.
 - **Reading and saving.** A file opens as text only when it is strict UTF-8 with no NUL in its first 8 KiB; anything else

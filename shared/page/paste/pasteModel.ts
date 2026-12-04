@@ -3,33 +3,29 @@
 // editor is built from nothing: no tag, attribute, class or style of the source can come along, only what a node here
 // can say. That is the allowlist.
 
+/**
+ * The fixed bounds of a paste. None of them caps what was copied (AGENTS.md rule 11): a paste of any size is read and
+ * written whole, and every walk over it is bounded by its own size (its characters, its nodes). Each bound here is one
+ * the outside world sets, with its reason.
+ */
 export const PASTE_LIMITS = {
-  /** The longest HTML read, a document's data: images included. Longer pastes come in as plain text. */
-  htmlCharsMax: 64_000_000,
-  /** The longest plain text read. */
-  textCharsMax: 4_000_000,
-  /** Elements and text nodes read from one paste. */
-  nodesMax: 100_000,
-  /** How deep the source may nest before the rest of a branch is read as its words. */
-  depthMax: 48,
-  /** How deep the tree a paste is read into goes: the source's bound, and the lists Word's lines are gathered into. */
-  treeDepthMax: 64,
-  /** How deep lists and quotes nest in what is written. */
-  nestingMax: 8,
-  /** Cells in one table, merged cells counted once for each place they cover. */
-  tableCellsMax: 5_000,
-  /** Places in a Markdown table's grid, rows times columns; a table needing more is written as lines. */
-  tableGridMax: 20_000,
-  /** The most rows or columns one merged cell covers. */
-  spanMax: 100,
-  /** Images one paste brings in; the rest are reported as not brought in. */
-  imagesMax: 30,
-  /** The longest alt text kept. */
-  altCharsMax: 1_000,
-  /** The longest address kept (a link, or an image's address). */
-  addressCharsMax: 4_096,
-  /** The longest RTF searched for a Word document's pictures. */
-  rtfCharsMax: 100_000_000,
+  /**
+   * How deep the source is read as structure. Chromium's HTML parser, which DOMParser uses, nests no element deeper than
+   * 512 (Blink's kMaximumHTMLParserDOMTreeDepth): it places anything deeper beside its parent. So in the app this is
+   * never reached; a parser without that bound (a test's JSDOM) has deeper content read as its words, every one kept.
+   * The reader and the writer recurse once a level, so this is also what bounds their stacks.
+   */
+  sourceDepthMax: 512,
+  /** Word's list levels, `mso-list: l0 level1` to `level9`: its format has no tenth. */
+  wordListLevelsMax: 9,
+  /** How deep the paste tree goes: the source's depth, and Word's list levels gathered inside one of its lines. */
+  treeDepthMax: 512 + 9,
+  /** HTML's own bound on a merged cell's columns: a browser reads a larger `colspan` as 1000. */
+  columnSpanMax: 1_000,
+  /** HTML's own bound on a merged cell's rows: a browser reads a larger `rowspan` as 65534. */
+  rowSpanMax: 65_534,
+  /** The longest address Chromium opens (url::kMaxURLChars, 2 MiB): a longer link or image address leads nowhere. */
+  addressCharsMax: 2 * 1024 * 1024,
 } as const satisfies Record<string, number>;
 
 /** The marks text may carry, in the order they nest when written: the first is outermost. */

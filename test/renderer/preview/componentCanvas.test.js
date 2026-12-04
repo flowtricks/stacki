@@ -712,13 +712,12 @@ test('the page the canvas was opened from gives its <html>, <body>, styles, shee
   const parsed = parsePage(source);
   assert.equal(parsed.editable, true, 'the editor still reads the page');
   assert.equal(page.canvasTreeOf(parsed.model.nodes).instances.length, layout.frames.length);
-  // A context too large for the page's bound costs its inline styles and definitions, never the canvas.
-  const huge = { ...context, inlineStyles: ['a{}'.padEnd(250_000, ' ')] };
-  const bounded = pageOf(layout, { context: huge });
-  assert.ok(bounded.length <= 256 * 1024, 'the page stays within its bound');
-  assert.match(bounded, /"inlineStyles":\[\],"sheets":\[\{/, 'the inline styles are dropped, the sheets kept');
-  assert.match(bounded, /"definitions":\[\]/);
-  assert.match(bounded, /"data-theme":"brand"/);
+  // A context of any size is written whole: the page's inline styles are the user's own (AGENTS.md rule 11).
+  const huge = { ...context, inlineStyles: ['a{}'.padEnd(2_000_000, ' ')] };
+  const whole = pageOf(layout, { context: huge });
+  assert.ok(whole.length > 2_000_000, 'the page keeps every inline style');
+  assert.doesNotMatch(whole, /"inlineStyles":\[\]/, 'nothing is dropped');
+  assert.match(whole, /"data-theme":"brand"/);
   // No context: an empty one, so the page reads as the layout alone.
   assert.match(
     pageOf(layout),

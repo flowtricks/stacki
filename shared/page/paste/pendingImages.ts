@@ -4,7 +4,7 @@
 // that could not be, is left out of what is written.
 /// <reference lib="dom" />
 import { assert } from '../../core/assert';
-import { PASTE_LIMITS, type PasteImage } from './pasteModel';
+import type { PasteImage } from './pasteModel';
 
 /** Names the placeholder; kept on the element for as long as the editor lives, never written. */
 export const PASTE_ATTRIBUTE = 'data-avb-paste';
@@ -65,7 +65,6 @@ export function withStableImages(html: string): string {
  */
 export function withoutPendingImages(root: Element): void {
   const images = Array.from(root.querySelectorAll(`img[${PASTE_ATTRIBUTE}]`));
-  assert(images.length <= PASTE_LIMITS.nodesMax, 'Paste: placeholders are bounded');
   for (const image of images) {
     if (image.getAttribute(PASTE_STATE_ATTRIBUTE) === 'done') {
       image.removeAttribute(PASTE_ATTRIBUTE);
@@ -74,7 +73,8 @@ export function withoutPendingImages(root: Element): void {
     }
     let parent: Element | undefined = image.parentElement ?? undefined;
     image.remove();
-    for (let depth = 0; parent !== undefined && parent !== root && depth < PASTE_LIMITS.depthMax; depth += 1) {
+    // Up the ancestors to the root: the content is a tree, so the walk is bounded by the image's own depth.
+    while (parent !== undefined && parent !== root) {
       const holds = parent.textContent?.trim() !== '' || parent.querySelector('img, video, hr, table') !== null;
       if (holds || !/^(?:P|A|LI|UL|OL|FIGURE|STRONG|EM|SPAN)$/.test(parent.tagName)) {
         break;

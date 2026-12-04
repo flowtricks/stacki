@@ -118,12 +118,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'Zmieniono nazwę lub przeniesiono z {from}',
   'workspace.files.git.tooMany': 'Zmieniło się ponad {limit} plików, więc panel Pliki nie pokazuje oznaczeń Git. Dodaj generowane foldery do .gitignore.',
   'workspace.files.git.untracked': 'Nieśledzony: nowy plik, którego Git jeszcze nie śledzi',
-  'workspace.files.more': {
-    one: 'Nie pokazano jeszcze {count} elementu',
-    few: 'Nie pokazano jeszcze {count} elementów',
-    many: 'Nie pokazano jeszcze {count} elementów',
-    other: 'Nie pokazano jeszcze {count} elementu',
-  },
   'workspace.files.name': 'Nazwa',
   'workspace.files.nameProblem.control': 'Nazwa nie może zawierać znaków sterujących',
   'workspace.files.nameProblem.empty': 'Wpisz nazwę',

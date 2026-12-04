@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const esbuild = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { LIMITS } = require('#dist/shared/core/limits.js');
 
 // The DOM answers "none" with null. The fakes below that stand in for DOM APIs
 // return the platform's own value, read from JSON because our code never writes one.
@@ -101,7 +102,7 @@ try {
   assert.throws(() => propsForExtraction(cycle, ['title']), /Tree traversal exceeds depth limit/);
   const { evaluate } = load('src/features/variables/fluid.ts');
   assert.equal(evaluate('(2rem + 16px) * 2', 0), 6);
-  assert.equal(evaluate('('.repeat(66) + '1' + ')'.repeat(66), 0), undefined);
+  assert.equal(evaluate('('.repeat(LIMITS.treeDepthMax + 2) + '1' + ')'.repeat(LIMITS.treeDepthMax + 2), 0), undefined);
   // No size limit: an expression past the old cap is evaluated, not refused (a number that long overflows to Infinity).
   assert.doesNotThrow(() => evaluate('1'.repeat(1_000_001), 0));
 

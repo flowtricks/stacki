@@ -1,7 +1,7 @@
 // TypeScript owns syntax; source-range edits retain code outside the edited declaration.
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { refusal } from '../../shared/properties/propertyErrors';
 import { err, ok, type Result } from '../../shared/core/result';
 import { isAstroProps, syntaxNodes } from '../parse/astroSyntax';
@@ -21,7 +21,7 @@ export interface PropertySyntax {
 }
 
 export function readPropertySyntax(source: string): PropertySyntax {
-  assert(source.length <= PROPERTY_LIMITS.sourceCharsMax, 'Component source is bounded');
+  assert(source.length <= PLATFORM_LIMITS.stringUnitsMax, 'A component source is one string');
   const found = frontmatterOf(source);
   const frontmatter = found?.code ?? '';
   const start = found?.codeStart ?? 0;
@@ -37,26 +37,34 @@ export function readPropertySyntax(source: string): PropertySyntax {
 
 export function replaceFrontmatter(document: PropertySyntax, frontmatter: string): string {
   assert(document.end <= document.source.length, 'Frontmatter ends inside source');
-  assert(frontmatter.length <= PROPERTY_LIMITS.sourceCharsMax, 'New frontmatter is bounded');
+  assert(frontmatter.length <= PLATFORM_LIMITS.stringUnitsMax, 'New frontmatter is one string');
   if (document.start === 0) {
     return `---\n${frontmatter}\n---\n${document.source}`;
   }
   return document.source.slice(0, document.start) + frontmatter + document.source.slice(document.end);
 }
 
+/**
+ * `source` with every edit applied. Edits are given in the source's own
+ * offsets and never overlap; any number of them is applied in one pass, the
+ * text between them copied once, so a rename across a large page stays linear
+ * in the page instead of copying it once per edit.
+ */
 export function applySourceEdits(source: string, edits: readonly SourceEdit[]): string {
-  assert(edits.length <= PROPERTY_LIMITS.nodesMax, 'Source edits are bounded');
-  // The owning edit pass mutates only its local output; callers retain their original source.
-  let output = source;
+  // From the end back: an insertion at the start of a replaced range lands before it, edits at one offset in reverse order.
+  const ordered = [...edits].sort((first, second) => second.start - first.start);
+  const pieces: string[] = [];
   let boundary = source.length;
-  for (const edit of [...edits].sort((first, second) => second.start - first.start)) {
+  for (const edit of ordered) {
     assert(edit.start >= 0, 'Source edit starts inside source');
     assert(edit.end >= edit.start, 'Source edit has a positive range');
     assert(edit.end <= boundary, 'Source edits never overlap');
-    output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
+    pieces.push(source.slice(edit.end, boundary), edit.text);
     boundary = edit.start;
   }
-  return output;
+  pieces.push(source.slice(0, boundary));
+  assert(pieces.length === 2 * edits.length + 1, 'applySourceEdits: every edit and every gap is written once');
+  return pieces.reverse().join('');
 }
 
 export function syntaxError(source: string): string | undefined {

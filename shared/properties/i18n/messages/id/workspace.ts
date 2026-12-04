@@ -115,9 +115,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': 'Diganti nama atau dipindahkan dari {from}',
   'workspace.files.git.tooMany': 'Lebih dari {limit} file berubah, jadi File tidak menampilkan tanda Git. Tambahkan folder hasil generate ke .gitignore.',
   'workspace.files.git.untracked': 'Belum dilacak: file baru yang belum dilacak Git',
-  'workspace.files.more': {
-    other: '{count} item lagi tidak ditampilkan',
-  },
   'workspace.files.name': 'Nama',
   'workspace.files.nameProblem.control': 'Nama tidak boleh berisi karakter kontrol',
   'workspace.files.nameProblem.empty': 'Ketik nama',

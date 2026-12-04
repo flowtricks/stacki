@@ -2,10 +2,10 @@
 // answer, worked out without running a server. Both ways of writing a pattern are read: a host's (`/news/*` with
 // `:splat`, `/posts/:slug`) and Astro's (`/posts/[slug]`, `/docs/[...path]`). A captured part is put into the new
 // address where it names it. Matching follows the host's order: `_redirects` uses the first rule that matches;
-// Astro's config prefers an exact address over a pattern, then the last entry. Bounded: an address is split into at
-// most `segmentsMax` parts (a path no host serves is longer) and a visit is bounded by the list: past its length it
-// has looped.
+// Astro's config prefers an exact address over a pattern, then the last entry. An address of any number of parts is
+// matched (AGENTS.md rule 11), in time that grows with it; a visit is bounded by the list: past its length it has looped.
 import { assert } from '../../core/assert';
+import { PLATFORM_LIMITS } from '../../core/limits';
 
 /** One part of a pattern: written as is, one part of the address, or the rest of it. */
 type PatternPart =
@@ -44,7 +44,8 @@ export interface TraceContext {
   readonly winner: 'first' | 'last';
 }
 
-const SEGMENTS_MAX = 64;
+// Parts of one address: as many as an array holds.
+const SEGMENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** An address as compared: without its query, hash or a closing slash (`/` stays `/`). */
 export function comparable(address: string): string {

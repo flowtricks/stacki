@@ -71,7 +71,8 @@ export function siteImpact(config: SiteConfig, plannedText: string, changes: rea
   let filesMore = 0;
   const siteChanged = before.site !== undefined && before.site !== after.site;
   const baseChanged = before.base !== after.base;
-  const candidates = [...model.pageFiles, ...model.publicFiles].slice(0, SITE_SETTINGS_LIMITS.filesScannedMax);
+  // Every page and public file is read: a project of any size (AGENTS.md rule 11).
+  const candidates = [...model.pageFiles, ...model.publicFiles];
   if (siteChanged || baseChanged) {
     const oldHost = before.site?.replace(/\/+$/, '');
     for (const file of candidates) {

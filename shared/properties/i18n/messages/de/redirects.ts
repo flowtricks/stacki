@@ -113,7 +113,6 @@ export const messages = {
   'redirects.made.file': 'Gespeichert in {file}',
   'redirects.made.netlifyHelp': 'Deine Website wird bei Netlify veröffentlicht, das diese Datei liest und mit echten Weiterleitungen antwortet.',
   'redirects.menu': 'Weitere Aktionen für Weiterleitungen',
-  'redirects.more': { one: '{count} weitere', other: '{count} weitere' },
   'redirects.moved': 'Weiterleitung verschoben',
   'redirects.noMatch': 'Keine passenden Weiterleitungen',
   'redirects.offer.action': 'Weiterleitung hinzufügen',
