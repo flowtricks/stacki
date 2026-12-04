@@ -110,9 +110,12 @@ function writeFixture(project) {
   const layoutFile = path.join(project, 'src/layouts/BaseLayout.astro');
   const layout = fs.readFileSync(layoutFile, 'utf8');
   assert.ok(layout.includes('<body>') && layout.includes('</body>'), 'the fixture layout has a body to add to');
+  assert.ok(layout.includes('theme = "inherit"'), 'the fixture layout takes a theme');
+  // Every page is dark, as the vet site's are: the page's root then says `color-scheme: dark`.
   fs.writeFileSync(
     layoutFile,
     layout
+      .replace('theme = "inherit"', 'theme = "dark"')
       .replace(
         '<body>',
         '<body>\n    <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><clipPath id="stacki-wave" clipPathUnits="objectBoundingBox"><path d="M0,0.2 Q0.25,0 0.5,0.2 T1,0.2 L1,0.8 Q0.75,1 0.5,0.8 T0,0.8 Z" /></clipPath></defs></svg>',
@@ -323,6 +326,35 @@ function readCards(window) {
       .catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await shot('02-search-button.png');
+    // Outside the wave but inside the button's box, the tile shows the card's own background, as the page shows its
+    // own there: one pixel just inside the clip's top left corner (the wave starts lower on its left edge), one just
+    // outside the clip, compared on the window's own capture.
+    const clip = await window.evaluate(() => {
+      const card = Array.from(document.querySelectorAll('.insert-results .insert-card')).find(
+        (candidate) => candidate.querySelector('.insert-item-label')?.textContent === 'Button',
+      );
+      const box = card?.querySelector('.insert-snapshot-clip')?.getBoundingClientRect();
+      return box === undefined ? undefined : { x: Math.round(box.left), y: Math.round(box.top), width: Math.round(box.width), height: Math.round(box.height) };
+    });
+    if (clip === undefined) {
+      results.failures.push('Button: its tile has a picture to measure');
+    } else {
+      const pixels = await app.evaluate(async ({ BrowserWindow }, rect) => {
+        const target = BrowserWindow.getAllWindows()[0];
+        const read = async (x, y) => {
+          const image = await target.capturePage({ x, y, width: 1, height: 1 });
+          const bitmap = image.toBitmap();
+          // BGRA.
+          return [bitmap[2], bitmap[1], bitmap[0]];
+        };
+        return { inside: await read(rect.x + 2, rect.y + 1), outside: await read(rect.x - 6, rect.y + 1) };
+      }, clip);
+      results.cornerPixels = pixels;
+      const distance = pixels.inside.reduce((sum, value, index) => sum + Math.abs(value - pixels.outside[index]), 0);
+      if (distance > 12) {
+        results.failures.push(`Button: outside the wave the tile is the card's background (${JSON.stringify(pixels)})`);
+      }
+    }
 
     // Try with sample data on a card that still has nothing: it draws, or a toast says why.
     await window.locator('.insert-search-row input').fill('');

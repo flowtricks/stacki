@@ -74,6 +74,10 @@ function SnapshotPicture({
   const ref = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
   const [loaded, setLoaded] = useState(shownTiles.has(id));
+  // The frame's own color-scheme, matched to the picture's root once it loads. A frame whose document says another
+  // scheme than the frame element (a dark site's `color-scheme: dark`) is painted opaque by the browser, which drew a
+  // black box around a shaped button where the page shows its own background.
+  const [scheme, setScheme] = useState<string>('normal');
   const origin = devURL === undefined ? '' : new URL(devURL).origin;
   const fit = size === undefined ? undefined : fitSnapshot(held.box, size);
   return (
@@ -93,8 +97,10 @@ function SnapshotPicture({
               width: 1200,
               height: held.box.top + held.box.height,
               transform: `translate(${-held.box.left * fit.scale}px, ${-held.box.top * fit.scale}px) scale(${fit.scale})`,
+              colorScheme: scheme,
             }}
-            onLoad={() => {
+            onLoad={(event) => {
+              setScheme(pictureScheme(event.currentTarget));
               shownTiles.add(id);
               setLoaded(true);
             }}
@@ -104,6 +110,17 @@ function SnapshotPicture({
       {!loaded && <PreviewSkeleton />}
     </div>
   );
+}
+
+/** The color-scheme the picture's root uses, read from its frame (same origin, no scripts); `normal` when unread. */
+export function pictureScheme(frame: HTMLIFrameElement): string {
+  const root = frame.contentDocument?.documentElement;
+  const view = frame.contentWindow;
+  if (root === undefined || view === null) {
+    return 'normal';
+  }
+  const scheme = view.getComputedStyle(root).getPropertyValue('color-scheme').trim();
+  return scheme.length > 0 ? scheme : 'normal';
 }
 
 function useElementSize(ref: RefObject<HTMLElement>): { readonly width: number; readonly height: number } | undefined {
