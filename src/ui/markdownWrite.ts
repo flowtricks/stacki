@@ -13,6 +13,9 @@ import { assert } from '../../shared/core/assert';
 import {
   HTML_BLOCK_CLASS,
   KEPT_CLASS,
+  MDX_COMPONENT_CLASS,
+  MDX_EXPRESSION_CLASS,
+  expressionEnd,
   TASK_CLASS,
   TASK_DONE_CLASS,
   imageKey,
@@ -61,7 +64,7 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
       continue;
     }
     // Two blocks that stood together keep the lines between them; anything else is one blank line.
-    const together = placed !== undefined && original !== undefined && (previous === undefined ? original === 0 : original === previous + 1);
+    const together = placed !== undefined && original !== undefined && (previous === undefined ? original === 0 && written === 0 : original === previous + 1);
     // A kept block ends on its own `\r`; the line break after it is only the `\n`.
     const ending = markdown.endsWith('\r');
     const gap =
@@ -318,7 +321,7 @@ function headingMarkdown(element: Element, writer: Writer): string {
 // character inside the code, so the code can never close it early.
 function codeMarkdown(element: Element, style: MarkdownStyle): string {
   const text = codeText(element).replace(/\n$/, '');
-  if (element.classList.contains(KEPT_CLASS) || element.classList.contains(HTML_BLOCK_CLASS)) {
+  if (element.classList.contains(KEPT_CLASS) || element.classList.contains(HTML_BLOCK_CLASS) || element.classList.contains(MDX_COMPONENT_CLASS)) {
     return text;
   }
   const code = element.querySelector('code');
@@ -569,17 +572,17 @@ function collapse(text: string): string {
 }
 
 // Text as Markdown reads it literally: every character that would format is escaped.
-function escapeText(text: string): string {
-  return (
-    text
-      // A backslash that ends the text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
-      .replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\')
-      .replace(/[*`[\]]/g, '\\$&')
-      .replace(/~(?=~)/g, '\\~')
-      .replace(/<(?=[A-Za-z/!?])/g, '\\<')
-      .replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
-      .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_')
-  );
+function escapeText(text: string, options: { readonly mdx: boolean } = { mdx: false }): string {
+  const escaped = text
+    // A backslash that ends the text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
+    .replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\')
+    .replace(/[*`[\]]/g, '\\$&')
+    .replace(/~(?=~)/g, '\\~')
+    .replace(/<(?=[A-Za-z/!?])/g, '\\<')
+    .replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
+    .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_');
+  // MDX reads `{` as an expression and any `<` as a tag: typed text keeps both as text.
+  return options.mdx ? escaped.replace(/(?<!\\)</g, '\\<').replace(/\{/g, '\\{') : escaped;
 }
 
 const RAW_TAGS = new Set('u sub sup mark small kbd'.split(' '));
@@ -603,7 +606,7 @@ interface InlinePlace {
 function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
   const { style } = writer;
   if (isText(node)) {
-    return escapeText(collapse(node.data));
+    return escapeText(collapse(node.data), style);
   }
   if (!isElement(node)) {
     return '';
@@ -633,12 +636,23 @@ function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
       return imageMarkdown(node, writer);
     case 'br':
       return '\n';
+    case 'span':
+      return node.classList.contains(MDX_EXPRESSION_CLASS) ? expressionMarkdown(node.textContent ?? '', style) : inner();
     default:
       if (RAW_TAGS.has(node.localName)) {
         return `<${node.localName}>${inner()}</${node.localName}>`;
       }
       return BLOCK_TAGS.has(node.localName) ? `${inner()}\n` : inner();
   }
+}
+
+// An MDX expression chip is its own source, as long as it is still one whole expression: braces that no longer pair
+// (the person deleted one) would break the build, so that text is written as text.
+function expressionMarkdown(text: string, style: MarkdownStyle): string {
+  if (text.startsWith('{') && expressionEnd(text, 0) === text.length) {
+    return text;
+  }
+  return escapeText(collapse(text), style);
 }
 
 // Marks hug their text: spaces inside the element are written outside the markers.

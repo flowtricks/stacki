@@ -5,6 +5,7 @@ import {
   clearFormat as centralClearFormat,
   code as centralCode,
   codeBrackets as centralCodeBrackets,
+  componentAdd as centralComponentAdd,
   copy as centralCopy,
   terminal as centralTerminal,
   divider as centralDivider,
@@ -64,6 +65,9 @@ export const CodeBlockIcon = centralIcon(centralTerminal);
 
 /** A raw HTML block: Central's `</>`, the closing-tag bracket HTML is written in. */
 export const HtmlBlockIcon = centralIcon(centralCodeBrackets);
+
+/** Inserts a project component into an MDX body: Central's component with a plus. */
+export const ComponentToolIcon = centralIcon(centralComponentAdd);
 
 /** Copies a link to a heading. */
 export const CopyLinkIcon = centralIcon(centralCopy);

@@ -140,6 +140,10 @@ export const messages = {
   'ui.richHeading.copyLink': 'Salin tautan ke judul ini',
   'ui.richHtml.edit': 'Edit HTML', // same
   'ui.richHtml.preview': 'Pratinjau HTML',
+  'ui.richMdx.component': 'Komponen {name}',
+  'ui.richMdx.editSource': 'Edit sebagai kode',
+  'ui.richMdx.insert': 'Sisipkan komponen',
+  'ui.richMdx.unset': 'Belum diatur',
   'ui.reorder.dropped': '{name} diletakkan di posisi {position} dari {count}.',
   'ui.reorder.grip': 'Ubah urutan {name}',
   'ui.reorder.hint': 'Seret untuk mengubah urutan, atau tekan Spasi lalu gunakan tombol panah',

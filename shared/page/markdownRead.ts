@@ -45,12 +45,28 @@ export const KEPT_CLASS = 'stacki-markdown-kept';
  */
 export const HTML_BLOCK_CLASS = 'stacki-markdown-html';
 
-export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'kept';
+export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'component' | 'kept';
 
 /** What the reader understands beyond CommonMark: `gfm` adds tables and task list items. */
 export interface MarkdownReadOptions {
   readonly extensions: 'commonmark' | 'gfm';
+  /**
+   * An MDX body: a block that is one component (`<Card title="x" />`) is a component block, and `{expression}` in
+   * text is an expression chip. Both are written back as their own text. Plain Markdown reads both as it always did.
+   */
+  readonly mdx?: boolean;
 }
+
+/** The class of an MDX component block: its own source, edited through the component's props. */
+export const MDX_COMPONENT_CLASS = 'stacki-mdx-component';
+
+/** The class of an MDX expression in text, `{frontmatter.title}`: its own source, braces included. */
+export const MDX_EXPRESSION_CLASS = 'stacki-mdx-expression';
+
+export const MDX_READ_LIMITS = {
+  /** How deep braces nest inside one expression before the text is read as plain. */
+  braceDepthMax: 64,
+} as const;
 
 /** The class of a task list item, and of a ticked one beside it. */
 export const TASK_CLASS = 'task';
@@ -101,6 +117,8 @@ export interface MarkdownStyle {
   readonly autolinks: ReadonlySet<string>;
   /** An image's shown address and title (`imageKey`) → how the document writes the images that have them. */
   readonly images: ReadonlyMap<string, readonly MarkdownImage[]>;
+  /** The body is MDX: text the editor writes escapes `{` and `<`, which MDX would read as code. */
+  readonly mdx: boolean;
 }
 
 /** An image as the body writes it, so one the person did not change is written back byte for byte. */
@@ -135,10 +153,10 @@ export function markdownHTML(document: MarkdownDocument): string {
 
 /** The body read into blocks. Total: Markdown it cannot model is kept, never refused. */
 export function parseMarkdown(markdown: string, options: MarkdownReadOptions = { extensions: 'commonmark' }): MarkdownDocument {
-  const style = newStyleBuilder();
+  const style = newStyleBuilder({ mdx: options.mdx === true });
   const lines = splitLines(markdown);
   const references = linkDefinitions(lines.map((line) => line.text));
-  const context: RenderContext = { style, references, depth: 0, gfm: options.extensions === 'gfm' };
+  const context: RenderContext = { style, references, depth: 0, gfm: options.extensions === 'gfm', mdx: options.mdx === true };
   const scanned = scanBlocks(lines.map((line) => line.text));
   const blocks: MarkdownPlacedBlock[] = [];
   let previousEnd = 0;
@@ -561,6 +579,7 @@ interface StyleBuilder {
   readonly references: Map<string, string>;
   readonly autolinks: Set<string>;
   readonly images: Map<string, MarkdownImage[]>;
+  readonly mdx: boolean;
 }
 
 interface Definition {
@@ -575,10 +594,13 @@ interface RenderContext {
   readonly depth: number;
   /** Tables and task list items are shown, not kept. */
   readonly gfm: boolean;
+  /** Components are blocks and braces are expressions (MarkdownReadOptions `mdx`). */
+  readonly mdx: boolean;
 }
 
-function newStyleBuilder(): StyleBuilder {
+function newStyleBuilder(options: { readonly mdx: boolean }): StyleBuilder {
   return {
+    mdx: options.mdx,
     bullet: undefined,
     delimiter: undefined,
     fence: undefined,
@@ -613,6 +635,7 @@ function finishStyle(style: StyleBuilder): MarkdownStyle {
     references: style.references,
     autolinks: style.autolinks,
     images: style.images,
+    mdx: style.mdx,
   };
 }
 
@@ -647,6 +670,21 @@ export function htmlBlockHTML(source: string): string {
   return `<pre class="${HTML_BLOCK_CLASS}">${escapeHTML(source)}</pre>`;
 }
 
+// One MDX component and nothing else: `<Card … />`, or `<Card …>` … `</Card>` closing the block. A block that holds
+// two components, or text after one, stays kept, so editing one's props can never touch another's.
+function isComponentBlock(source: string): boolean {
+  const name = /^ {0,3}<([A-Z][\w.]*)(?=[\s/>])/.exec(source)?.[1];
+  if (name === undefined) {
+    return false;
+  }
+  const trimmed = source.trimEnd();
+  if (trimmed.endsWith(`</${name}>`)) {
+    return true;
+  }
+  // Self-closing: the first `/>` outside a string or an expression ends the source.
+  return trimmed.endsWith('/>') && !trimmed.slice(0, -2).includes('\n<');
+}
+
 // A raw HTML block, not a component: a comment, or an element whose name is lower case.
 function isRawHTMLBlock(line: string): boolean {
   if (HTML_COMMENT.test(line)) {
@@ -660,6 +698,9 @@ function topBlock(scan: Scan, lines: readonly Line[], source: string, context: R
   const texts = lines.slice(scan.first, scan.end).map((line) => line.text);
   if (scan.kind === 'html' && isRawHTMLBlock(texts[0] ?? '')) {
     return { kind: 'html', source, html: htmlBlockHTML(source), items: [] };
+  }
+  if (scan.kind === 'html' && context.mdx && isComponentBlock(source)) {
+    return { kind: 'component', source, html: `<pre class="${MDX_COMPONENT_CLASS}">${escapeHTML(source)}</pre>`, items: [] };
   }
   if (scan.kind === 'list') {
     const items = listItems(texts, 0);
@@ -1046,6 +1087,8 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
       return emphasisStep(text, index, context, depth);
     case '<':
       return angleStep(text, index, context);
+    case '{':
+      return context.mdx ? expressionStep(text, index) : { html: '{', next: index + 1 };
     case '&': {
       const entity = ENTITY.exec(text.slice(index, index + 40))?.[0];
       return entity === undefined ? { html: '&amp;', next: index + 1 } : { html: entity, next: index + entity.length };
@@ -1059,9 +1102,51 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
   }
 }
 
+// An MDX expression: `{` to its matching `}`, strings and template literals skipped so a brace in one does not count.
+// An unclosed one is text, which MDX itself would refuse; the editor shows it as written.
+function expressionStep(text: string, index: number): Step {
+  const end = expressionEnd(text, index);
+  if (end === undefined) {
+    return { html: '{', next: index + 1 };
+  }
+  return { html: `<span class="${MDX_EXPRESSION_CLASS}">${escapeHTML(text.slice(index, end))}</span>`, next: end };
+}
+
+/** Where the expression opening at `index` ends (after its `}`); undefined when it never closes. */
+export function expressionEnd(text: string, index: number): number | undefined {
+  assert(text[index] === '{', 'An expression opens on a brace');
+  let depth = 0;
+  let quote: string | undefined;
+  for (let at = index; at < text.length; at++) {
+    const character = text[at] ?? '';
+    if (quote !== undefined) {
+      if (character === '\\') {
+        at += 1;
+      } else if (character === quote) {
+        quote = undefined;
+      }
+      continue;
+    }
+    if (character === '"' || character === "'" || character === '`') {
+      quote = character;
+    } else if (character === '{') {
+      depth += 1;
+      if (depth > MDX_READ_LIMITS.braceDepthMax) {
+        return undefined;
+      }
+    } else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return at + 1;
+      }
+    }
+  }
+  return undefined;
+}
+
 function plainStep(text: string, index: number): Step {
   let end = index + 1;
-  while (end < text.length && !'\\`![*_~<&\n '.includes(text[end] ?? '')) {
+  while (end < text.length && !'\\`![*_~<&\n {'.includes(text[end] ?? '')) {
     end += 1;
   }
   return { html: escapeHTML(text.slice(index, end)), next: end };

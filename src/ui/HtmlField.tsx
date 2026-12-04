@@ -104,6 +104,8 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
   const state = useHtmlEditor({ value, projection, media: blocks === 'insert', resolve: pasting.resolve, onReset: pasting.reset, onChange });
   const { editor, bubble, setBubble } = state;
   const image = useHtmlImages(editor, images);
+  // The toolbar button the component menu opens from while it is open: the Component tool, or More when it is there.
+  const [inserting, setInserting] = useState<HTMLElement>();
   return (
     <div className={blocks === 'insert' ? 'html-field html-field-blocks' : 'html-field'}>
       <HtmlToolbar
@@ -112,9 +114,24 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
         onAction={state.run}
         onImage={images === undefined || projection.restricted ? undefined : image.insert}
         features={body?.capabilities.features}
+        onComponent={() => {
+          const toolbar = editor.host.current?.closest('.html-field')?.querySelector('.html-toolbar');
+          const anchor = toolbar?.querySelector<HTMLElement>('[data-tool="component"]') ?? toolbar?.querySelector<HTMLElement>('.html-tool-more') ?? undefined;
+          setInserting(anchor);
+        }}
       />
       <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting, body }} onAction={state.run} onPress={image.press} />
-      {body !== undefined && <RichBodyTools host={editor.host} body={body} editable={!projection.restricted} onEdit={editor.emit} />}
+      {body !== undefined && (
+        <RichBodyTools
+          host={editor.host}
+          body={body}
+          editable={!projection.restricted}
+          inserting={inserting}
+          onInsertClose={() => setInserting(undefined)}
+          onEdit={editor.emit}
+          onRestore={editor.restore}
+        />
+      )}
       {image.bubble && (
         <HtmlImageBubble
           bubble={image.bubble}

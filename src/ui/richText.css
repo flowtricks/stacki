@@ -608,3 +608,64 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* An MDX component block, while the caret is elsewhere: its name and a field per prop, in the props panel's look, drawn
+   over its source (MdxComponentCard.tsx). One fill, the field's own tint on the panel, so it is never a card in a card. */
+.html-content pre.stacki-mdx-component {
+  padding-top: 10px;
+}
+.rich-mdx-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-radius: 6px;
+  background: linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)), linear-gradient(var(--bg-input), var(--bg-input)), var(--bg-panel);
+  font-size: 12px;
+}
+.rich-mdx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rich-mdx-card-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.rich-mdx-card-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.rich-mdx-card-code:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.rich-mdx-card .props-field {
+  margin: 0;
+}
+.rich-mdx-card-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rich-mdx-card-unset {
+  color: var(--text-faint);
+}
+/* An MDX expression in text: its code, coloured, on a quiet chip. */
+.html-content .stacki-mdx-expression {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 0.9em/1.4 var(--mono);
+}

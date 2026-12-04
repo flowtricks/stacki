@@ -9,7 +9,7 @@
 // Where the API is missing (a test's DOM), nothing is painted and the text shows plain, as code did before.
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { HTML_BLOCK_CLASS, KEPT_CLASS } from '../../shared/page/markdownRead';
+import { HTML_BLOCK_CLASS, KEPT_CLASS, MDX_COMPONENT_CLASS, MDX_EXPRESSION_CLASS } from '../../shared/page/markdownRead';
 import { astroCodeLinesNow } from './astroHighlight';
 import { codeTokenLines, languageNamed, type CodeLanguage, type CodeLine, type CodeTokenStyle } from './codeHighlight';
 import { blockLanguage, languageIdOf } from './richCodeLanguages';
@@ -21,13 +21,19 @@ export const CODE_PAINT_LIMITS = {
   looksMax: 64,
 } as const;
 
-/** The blocks that are code: code blocks and HTML blocks, never a block kept as its source. */
-export const PAINTED_BLOCKS = `pre:not(.${KEPT_CLASS})`;
+/** The text that is code: code, HTML and component blocks, and MDX expressions; never a block kept as its source. */
+export const PAINTED_BLOCKS = `pre:not(.${KEPT_CLASS}), .${MDX_EXPRESSION_CLASS}`;
 
-/** The language a block is coloured as: HTML for an HTML block, else the one its fence names, if the app knows it. */
+/**
+ * The language a block is coloured as: HTML for an HTML block, JSX (the TSX grammar) for a component block and an
+ * expression, else the one a code block's fence names, if the app knows it.
+ */
 export function paintLanguage(block: Element): CodeLanguage | undefined {
   if (block.classList.contains(HTML_BLOCK_CLASS)) {
     return 'html';
+  }
+  if (block.classList.contains(MDX_COMPONENT_CLASS) || block.classList.contains(MDX_EXPRESSION_CLASS)) {
+    return 'typescript';
   }
   const name = blockLanguage(block);
   return name === '' ? undefined : (languageNamed(name) ?? languageNamed(languageIdOf(name)));

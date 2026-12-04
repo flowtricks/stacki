@@ -32,6 +32,8 @@ interface Props {
   readonly onImage?: (() => void) | undefined;
   /** What a Markdown body can hold (richTextFormat.ts), which decides its block tools; absent for an HTML field. */
   readonly features?: ReadonlySet<RichFeature> | undefined;
+  /** Opens the menu that inserts a project component; absent where the body holds none. */
+  readonly onComponent?: (() => void) | undefined;
 }
 
 // Labels are keys, translated where the toolbar draws them: a module-level constant cannot call a hook.
@@ -63,6 +65,8 @@ export function HtmlToolbar(props: Props) {
     const action = RICH_TOOL_SPECS[tool].action;
     if (action === 'image') {
       onImage?.();
+    } else if (action === 'component') {
+      props.onComponent?.();
     } else {
       onAction(action);
     }

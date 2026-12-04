@@ -1,28 +1,40 @@
 // What a Markdown body's rich text editor draws over its text, never in it: each code block's language picker, each
-// HTML block's preview while the caret is elsewhere, and a heading's id with a copy-link button while it is hovered.
-// The body is a contentEditable whose HTML is the document (markdownWrite.ts), so all of this lives in a layer beside
-// it, laid over the text box and clipped to it, and placed again whenever the text moves (typing, scrolling, resizing).
-// Syntax colours are painted on the text itself without changing it (richCodePaint.ts).
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+// HTML block's preview and each MDX component block's props card while the caret is elsewhere, the menu that inserts
+// a component, and a heading's id with a copy-link button while it is hovered. The body is a contentEditable whose
+// HTML is the document (markdownWrite.ts), so all of this lives in a layer beside it, laid over the text box and
+// clipped to it, and placed again whenever the text moves (typing, scrolling, resizing). Syntax colours are painted on
+// the text itself without changing it (richCodePaint.ts), and a covered block is sized to its cover by a stylesheet
+// of the body's own (richBlockSizes.ts).
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { assert } from '../../shared/core/assert';
-import { HTML_BLOCK_CLASS, KEPT_CLASS } from '../../shared/page/markdownRead';
+import { HTML_BLOCK_CLASS, KEPT_CLASS, MDX_COMPONENT_CLASS } from '../../shared/page/markdownRead';
+import type { ScanComponent } from '../../shared/properties/projectScan';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import Dropdown from './Dropdown';
 import { reportActionToast } from './errorNotices';
 import { customHeading, headingIds, HEADING_SLUG_LIMITS, type HeadingId } from './headingSlug';
+import Menu, { type MenuEntry } from './Menu';
+import { MdxComponentCard } from './MdxComponentCard';
+import { insertableComponents, MdxComponentsContext } from './mdxComponents';
+import { importLine, importsName } from './mdxComponentSource';
+import { sizeCoveredBlocks, unsizeCoveredBlocks } from './richBlockSizes';
 import { blockLanguage, codeLanguageChoices, languageIdOf, PLAIN_LANGUAGE, setBlockLanguage } from './richCodeLanguages';
 import { blockText, paintCodeBlocks, unpaintCodeBlocks } from './richCodePaint';
+import { insertBlock } from './richTextCommands';
 import type { RichCapabilities } from './richTextFormat';
+import { RichHtmlPreview } from './RichHtmlPreview';
 import { CopyLinkIcon } from './richTextIcons';
 
 export const RICH_BODY_LIMITS = {
-  /** The most code and HTML blocks given a picker or a preview; later ones show their text only. */
+  /** The most code, HTML and component blocks given a picker, a preview or a card; later ones show their text only. */
   blocksMax: 100,
 } as const;
 
-/** What a Markdown body adds to the rich text editor: what its format holds, and the page it is, for links. */
+/** What a Markdown body adds to the rich text editor: what its format holds, where it is, and the page it is. */
 export interface RichBody {
   readonly capabilities: RichCapabilities;
+  /** The entry's folder in the project (`src/content/blog`): an inserted component is imported relative to it. */
+  readonly folder?: string | undefined;
   /** The address of the page the entry renders, when known: a heading's copied link is then this address and `#id`. */
   readonly pageURL?: string | undefined;
 }
@@ -34,29 +46,61 @@ interface Box {
   readonly height: number;
 }
 
+/** A block drawn over while the caret is elsewhere: an HTML block by its preview, a component block by its card. */
+interface Cover {
+  readonly kind: 'html' | 'component';
+  readonly block: HTMLElement;
+  /** The block's place among the body's children, which its size rule selects it by. */
+  readonly index: number;
+  readonly box: Box;
+  readonly source: string;
+}
+
 interface Layout {
   /** The text box, in the field's coordinates: the layer's own box. */
   readonly frame: Box;
   readonly code: readonly { readonly block: HTMLElement; readonly box: Box; readonly language: string }[];
-  readonly previews: readonly { readonly block: HTMLElement; readonly box: Box; readonly html: string }[];
+  readonly covers: readonly Cover[];
 }
 
-const NO_LAYOUT: Layout = { frame: { top: 0, left: 0, width: 0, height: 0 }, code: [], previews: [] };
+const NO_LAYOUT: Layout = { frame: { top: 0, left: 0, width: 0, height: 0 }, code: [], covers: [] };
 
 export function RichBodyTools(props: {
   readonly host: MutableRefObject<HTMLDivElement | undefined>;
   readonly body: RichBody;
   /** Whether the text can be edited; a locked field shows previews and ids but no picker. */
   readonly editable: boolean;
-  /** The text changed here (a language was chosen): the field writes it. */
+  /** The toolbar's Component button while its menu is open; undefined when it is closed. */
+  readonly inserting: HTMLElement | undefined;
+  readonly onInsertClose: () => void;
+  /** The text changed here (a language chosen, a prop set, a component inserted): the field writes it. */
   readonly onEdit: () => void;
+  /** Puts back the selection the text had before a tool took focus; the text element, when there is one. */
+  readonly onRestore: () => HTMLElement | undefined;
 }) {
   const { host, body, editable, onEdit } = props;
+  const translate = useTranslate();
+  const components = useContext(MdxComponentsContext);
   const [layout, setLayout] = useState<Layout>(NO_LAYOUT);
+  const [heights, setHeights] = useState<ReadonlyMap<number, number>>(new Map());
   const [heading, setHeading] = useState<{ readonly element: HTMLElement; readonly box: Box; readonly id: HeadingId }>();
   const customIds = body.capabilities.features.has('customHeadingId');
   useLayoutTracking(host, setLayout);
   useHeadingHover(host, { customIds }, setHeading);
+  useCoverSizes(host, layout.covers, heights);
+  const heightOf = useCallback(
+    (index: number) => (heightPx: number) =>
+      setHeights((known) => {
+        if (known.get(index) === heightPx) {
+          return known;
+        }
+        const next = new Map(known);
+        next.set(index, heightPx);
+        return next;
+      }),
+    [],
+  );
+  const byName = useMemo(() => new Map(components.map((component) => [component.name, component])), [components]);
   return (
     <div className="rich-body-layer" style={boxStyle(layout.frame)}>
       {editable &&
@@ -65,16 +109,95 @@ export function RichBodyTools(props: {
           // by the field, and the attribute it sets places the picker again (useLayoutTracking's observer).
           <CodeLanguagePicker key={index} block={entry.block} box={entry.box} language={entry.language} onChange={onEdit} />
         ))}
-      {layout.previews.map((entry, index) => (
-        <HtmlPreview key={index} block={entry.block} box={entry.box} html={entry.html} />
-      ))}
+      {layout.covers.map((cover) =>
+        cover.kind === 'html' ? (
+          <RichHtmlPreview
+            key={`html-${String(cover.index)}`}
+            html={cover.source}
+            style={coverStyle(cover.box)}
+            onEdit={() => editBlock(cover.block)}
+            onHeight={heightOf(cover.index)}
+          />
+        ) : (
+          <MdxComponentCard
+            key={`component-${String(cover.index)}`}
+            source={cover.source}
+            component={byName.get(/^ {0,3}<([A-Z][\w.]*)/.exec(cover.source)?.[1] ?? '')}
+            style={{ top: cover.box.top, left: cover.box.left, width: cover.box.width }}
+            editable={editable}
+            onWrite={(source) => {
+              // The body's own block takes the new source; the card only describes it.
+              const block = cover.block;
+              if (block.isConnected) {
+                block.textContent = source;
+                onEdit();
+              }
+            }}
+            onEditSource={() => editBlock(cover.block)}
+            onHeight={heightOf(cover.index)}
+          />
+        ),
+      )}
       {heading !== undefined && <HeadingLink box={heading.box} id={heading.id} pageURL={body.pageURL} onLeave={() => setHeading(undefined)} />}
+      <Menu
+        open={props.inserting !== undefined}
+        anchor={props.inserting}
+        label={translate('ui.richMdx.insert')}
+        entries={insertEntries(insertableComponents(components), (component) => {
+          const element = props.onRestore();
+          if (element !== undefined) {
+            insertComponent(element, component, body.folder ?? '');
+            onEdit();
+          }
+        })}
+        placement="below-end"
+        widthPxMin={200}
+        onClose={props.onInsertClose}
+      />
     </div>
   );
 }
 
 function boxStyle(box: Box): CSSProperties {
   return { top: box.top, left: box.left, width: box.width, height: box.height };
+}
+
+// A cover's box is its block's: the block is sized to the cover, so the two agree once the cover is measured.
+function coverStyle(box: Box): CSSProperties {
+  return boxStyle(box);
+}
+
+function insertEntries(components: readonly ScanComponent[], onChoose: (component: ScanComponent) => void): readonly MenuEntry[] {
+  return components.map((component) => ({ kind: 'item', id: component.path, label: component.name, onSelect: () => onChoose(component) }));
+}
+
+/**
+ * Places `<Name />` as a block beside the caret and imports it at the top of the body, unless the body already does.
+ * The import joins the body's first block when that block is its import lines, or becomes the first block of its own.
+ */
+export function insertComponent(host: HTMLElement, component: Pick<ScanComponent, 'name' | 'file'>, folder: string): void {
+  assert(component.file !== undefined, 'An inserted component is a file of the project');
+  const document = host.ownerDocument;
+  const block = document.createElement('pre');
+  block.className = MDX_COMPONENT_CLASS;
+  block.textContent = `<${component.name} />`;
+  insertBlock(host, block);
+  const first = host.firstElementChild;
+  const esm =
+    first instanceof HTMLElement && first.classList.contains(KEPT_CLASS) && /^\s*(?:import|export)\s/.test(first.textContent ?? '') ? first : undefined;
+  if (esm !== undefined && importsName(blockText(esm), component.name)) {
+    return;
+  }
+  const line = importLine(component.name, component.file, folder);
+  if (esm === undefined) {
+    const imports = document.createElement('pre');
+    imports.className = KEPT_CLASS;
+    imports.textContent = line;
+    host.prepend(imports);
+  } else {
+    esm.textContent = `${blockText(esm).replace(/\n+$/, '')}\n${line}`;
+  }
+  assert(host.firstElementChild?.textContent?.includes(line) === true, 'The body imports what it inserted');
 }
 
 // ---------------------------------------------------------------------------
@@ -116,6 +239,39 @@ function useLayoutTracking(host: MutableRefObject<HTMLDivElement | undefined>, s
   }, [host, setLayout]);
 }
 
+// Each covered block takes its cover's measured height; a block the caret is in, or that is no longer covered, takes
+// its own again. The rules change only when a cover or a height does.
+function useCoverSizes(host: MutableRefObject<HTMLDivElement | undefined>, covers: readonly Cover[], heights: ReadonlyMap<number, number>): void {
+  const sized = useMemo(() => {
+    const next = new Map<number, number>();
+    for (const cover of covers) {
+      const height = heights.get(cover.index);
+      if (height !== undefined) {
+        next.set(cover.index, height);
+      }
+    }
+    return next;
+  }, [covers, heights]);
+  // The key says when the rules change; the map itself is new on every layout, so it is read through a ref.
+  const key = [...sized].map(([index, height]) => `${String(index)}:${String(height)}`).join(',');
+  const latest = useRef(sized);
+  latest.current = sized;
+  useEffect(() => {
+    const element = host.current;
+    if (element !== undefined) {
+      sizeCoveredBlocks(element, latest.current);
+    }
+  }, [host, key]);
+  useEffect(() => {
+    const element = host.current;
+    return () => {
+      if (element !== undefined) {
+        unsizeCoveredBlocks(element);
+      }
+    };
+  }, [host]);
+}
+
 function measure(host: HTMLElement): Layout {
   const field = host.closest('.html-field') ?? host;
   const fieldBox = field.getBoundingClientRect();
@@ -126,18 +282,20 @@ function measure(host: HTMLElement): Layout {
     return { top: box.top - hostBox.top, left: box.left - hostBox.left, width: box.width, height: box.height };
   };
   const caret = caretBlock(host);
+  const children = [...host.children];
   const code: { block: HTMLElement; box: Box; language: string }[] = [];
-  const previews: { block: HTMLElement; box: Box; html: string }[] = [];
+  const covers: Cover[] = [];
   const blocks = [...host.querySelectorAll<HTMLElement>(`pre:not(.${KEPT_CLASS})`)].slice(0, RICH_BODY_LIMITS.blocksMax);
   for (const block of blocks) {
-    if (!block.classList.contains(HTML_BLOCK_CLASS)) {
+    const kind = block.classList.contains(HTML_BLOCK_CLASS) ? 'html' : block.classList.contains(MDX_COMPONENT_CLASS) ? 'component' : 'code';
+    if (kind === 'code') {
       code.push({ block, box: within(block), language: blockLanguage(block) });
     } else if (block !== caret) {
-      previews.push({ block, box: within(block), html: blockText(block) });
+      covers.push({ kind, block, index: children.indexOf(block), box: within(block), source: blockText(block) });
     }
   }
-  assert(code.length + previews.length <= blocks.length, 'Each block has at most one tool');
-  return { frame, code, previews };
+  assert(code.length + covers.length <= blocks.length, 'Each block has at most one tool');
+  return { frame, code, covers };
 }
 
 // The top-level block the caret is in, if any.
@@ -170,7 +328,8 @@ function CodeLanguagePicker(props: { readonly block: HTMLElement; readonly box: 
         options={options}
         searchable
         searchPlaceholder={translate('ui.richCode.search')}
-        menuWidthMin={220}
+        menuWidthMin={260}
+        menuAlign="end"
         livePreview={false}
         onChange={(language) => {
           if (props.block.isConnected && setBlockLanguage(props.block, language)) {
@@ -182,39 +341,7 @@ function CodeLanguagePicker(props: { readonly block: HTMLElement; readonly box: 
   );
 }
 
-// ---------------------------------------------------------------------------
-// HTML blocks: the preview over the code while the caret is elsewhere.
-// ---------------------------------------------------------------------------
-
-// The preview is the block's HTML in a sandboxed frame: no script runs, nothing it styles reaches the app, and the
-// app's styles do not reach it. A press on it puts the caret in the code, which takes the preview away.
-function HtmlPreview(props: { readonly block: HTMLElement; readonly box: Box; readonly html: string }) {
-  const translate = useTranslate();
-  const document = useMemo(() => previewDocument(props.html), [props.html]);
-  return (
-    <button
-      type="button"
-      className="rich-html-preview"
-      style={boxStyle(props.box)}
-      aria-label={translate('ui.richHtml.edit')}
-      data-tooltip={translate('ui.richHtml.edit')}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        editBlock(props.block);
-      }}
-    >
-      <iframe title={translate('ui.richHtml.preview')} sandbox="" srcDoc={document} tabIndex={-1} />
-    </button>
-  );
-}
-
-/** The frame's document: the block's HTML on the editor's own text colour and face, with nothing else. */
-export function previewDocument(html: string): string {
-  const style =
-    'html{color-scheme:dark}body{margin:0;padding:10px 14px;font:14px/1.5 system-ui,sans-serif;color:#e6e6e6;overflow-wrap:anywhere}img{max-width:100%}';
-  return `<!doctype html><meta charset="utf-8"><style>${style}</style>${html}`;
-}
-
+// Puts the caret at the end of a covered block's source, which takes its cover away.
 function editBlock(block: HTMLElement): void {
   const host = block.closest<HTMLElement>('[contenteditable="true"]');
   host?.focus();
