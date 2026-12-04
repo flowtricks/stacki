@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Sisipkan kolom di kiri',
   'ui.gfmTable.deleteColumn': 'Hapus kolom',
   'ui.gfmTable.deleteRow': 'Hapus baris',
+  'ui.gfmTable.dragColumn': 'Seret untuk memindahkan kolom',
+  'ui.gfmTable.dragRow': 'Seret untuk memindahkan baris',
   'ui.gfmTable.pick': 'Sisipkan tabel {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'Sisipkan baris di atas',
   'ui.gfmTable.rowBelow': 'Sisipkan baris di bawah',

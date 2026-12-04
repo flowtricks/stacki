@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'הוספת עמודה משמאל',
   'ui.gfmTable.deleteColumn': 'מחיקת עמודה',
   'ui.gfmTable.deleteRow': 'מחיקת שורה',
+  'ui.gfmTable.dragColumn': 'גרור כדי להזיז את העמודה',
+  'ui.gfmTable.dragRow': 'גרור כדי להזיז את השורה',
   'ui.gfmTable.pick': 'הוספת טבלה של {rows} על {columns}',
   'ui.gfmTable.rowAbove': 'הוספת שורה מעל',
   'ui.gfmTable.rowBelow': 'הוספת שורה מתחת',

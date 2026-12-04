@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Spalte links einfügen',
   'ui.gfmTable.deleteColumn': 'Spalte löschen',
   'ui.gfmTable.deleteRow': 'Zeile löschen',
+  'ui.gfmTable.dragColumn': 'Ziehen, um die Spalte zu verschieben',
+  'ui.gfmTable.dragRow': 'Ziehen, um die Zeile zu verschieben',
   'ui.gfmTable.pick': 'Tabelle mit {rows} × {columns} einfügen',
   'ui.gfmTable.rowAbove': 'Zeile oberhalb einfügen',
   'ui.gfmTable.rowBelow': 'Zeile unterhalb einfügen',

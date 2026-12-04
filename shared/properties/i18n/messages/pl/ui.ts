@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Wstaw kolumnę po lewej',
   'ui.gfmTable.deleteColumn': 'Usuń kolumnę',
   'ui.gfmTable.deleteRow': 'Usuń wiersz',
+  'ui.gfmTable.dragColumn': 'Przeciągnij, aby przenieść kolumnę',
+  'ui.gfmTable.dragRow': 'Przeciągnij, aby przenieść wiersz',
   'ui.gfmTable.pick': 'Wstaw tabelę {rows} na {columns}',
   'ui.gfmTable.rowAbove': 'Wstaw wiersz powyżej',
   'ui.gfmTable.rowBelow': 'Wstaw wiersz poniżej',

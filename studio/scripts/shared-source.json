@@ -3295,6 +3295,7 @@
     "src/ui/HtmlImagePopover.tsx",
     "src/ui/richImageEdits.ts",
     "src/ui/GfmTableTools.tsx",
+    "src/ui/GfmTableGrips.tsx",
     "src/ui/gfmTables.ts",
     "src/ui/richGfm.ts",
     "src/ui/useAstroVersion.ts",

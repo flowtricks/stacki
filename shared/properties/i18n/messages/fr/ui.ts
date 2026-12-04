@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Insérer une colonne à gauche',
   'ui.gfmTable.deleteColumn': 'Supprimer la colonne',
   'ui.gfmTable.deleteRow': 'Supprimer la ligne',
+  'ui.gfmTable.dragColumn': 'Faites glisser pour déplacer la colonne',
+  'ui.gfmTable.dragRow': 'Faites glisser pour déplacer la ligne',
   'ui.gfmTable.pick': 'Insérer un tableau de {rows} sur {columns}',
   'ui.gfmTable.rowAbove': 'Insérer une ligne au-dessus',
   'ui.gfmTable.rowBelow': 'Insérer une ligne en dessous',

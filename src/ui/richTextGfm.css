@@ -45,21 +45,22 @@
   font-size: 12px;
   font-weight: 600;
 }
-.html-image-row {
+/* Field scoped: a CMS entry's own label rules would stack the label over its control. */
+.html-field .html-image-popover .html-image-row {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 28px;
 }
-.html-image-label {
+.html-field .html-image-popover .html-image-label {
   overflow: hidden;
   color: var(--text-dim);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.html-image-input {
+.html-field .html-image-popover .html-image-input {
   width: 100%;
   min-width: 0;
   height: 28px;
@@ -69,16 +70,12 @@
   background: var(--bg-input);
   font-size: 12px;
 }
-.html-image-switch {
+.html-field .html-image-popover .html-image-switch {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+/* The Optimized image settings are rows of the popover itself, like Alt, Link and Caption: no box of their own. */
 .html-image-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  display: contents;
 }
 .html-image-pair {
   display: flex;
@@ -178,4 +175,39 @@
   color: var(--text-dim);
   font-size: 12px;
   text-align: center;
+}
+
+/* A table's drag grips: at the start of the caret's row and above its column. A fill shows them, never a border. */
+.gfm-table-grip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-dim);
+  cursor: grab;
+  touch-action: none;
+}
+.gfm-table-grip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+.gfm-table-grip.is-row svg {
+  transform: rotate(90deg);
+}
+/* Where a dragged row or column lands: the app's insertion line (DropLine.tsx), across the table or down it. */
+.gfm-table-drop {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.gfm-table-drop.is-column .drop-indicator {
+  inset: 0 auto 0 50%;
+  width: 2px;
+  height: auto;
+  transform: translateX(-50%);
 }

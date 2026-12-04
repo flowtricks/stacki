@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': '왼쪽에 열 삽입',
   'ui.gfmTable.deleteColumn': '열 삭제',
   'ui.gfmTable.deleteRow': '행 삭제',
+  'ui.gfmTable.dragColumn': '드래그하여 열 이동',
+  'ui.gfmTable.dragRow': '드래그하여 행 이동',
   'ui.gfmTable.pick': '{rows} × {columns} 표 삽입',
   'ui.gfmTable.rowAbove': '위에 행 삽입',
   'ui.gfmTable.rowBelow': '아래에 행 삽입',

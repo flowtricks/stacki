@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'बाईं ओर कॉलम जोड़ें',
   'ui.gfmTable.deleteColumn': 'कॉलम हटाएँ',
   'ui.gfmTable.deleteRow': 'पंक्ति हटाएँ',
+  'ui.gfmTable.dragColumn': 'कॉलम खिसकाने के लिए ड्रैग करें',
+  'ui.gfmTable.dragRow': 'पंक्ति खिसकाने के लिए ड्रैग करें',
   'ui.gfmTable.pick': '{rows} × {columns} की तालिका जोड़ें',
   'ui.gfmTable.rowAbove': 'ऊपर पंक्ति जोड़ें',
   'ui.gfmTable.rowBelow': 'नीचे पंक्ति जोड़ें',

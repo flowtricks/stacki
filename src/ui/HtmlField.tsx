@@ -17,6 +17,7 @@ import { HtmlImagePopover } from './HtmlImagePopover';
 import { imageFacts } from './richImageEdits';
 import { GfmTableMenu, GfmTablePicker, insertGfmTable, performGfmTableAction } from './GfmTableTools';
 import { isGfmTable } from './gfmTables';
+import { GfmTableGrips } from './GfmTableGrips';
 import { insertFootnote, taskBoxAt, toggleTask, toggleTaskList } from './richGfm';
 import { restoredImagesHTML, showImage, shownImagesHTML } from './richTextImages';
 import { RICH_HISTORY_EVENT } from '../editor/canvasTextFocus';
@@ -165,6 +166,7 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
           facts={imageFacts(image.bubble.element)}
           scope={{ markdown: markdown !== undefined, mdx: markdown?.mdx === true, astroVersion: markdown?.astroVersion }}
           place={image.bubble.place}
+          ring={image.bubble.ring}
           onChange={(change) => image.bubble && image.change(image.bubble, change)}
           onReplace={() => image.bubble && image.replace(image.bubble)}
           onRemove={() => image.bubble && image.remove(image.bubble)}
@@ -206,6 +208,9 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
             }
           }}
         />
+      )}
+      {state.table && gfm && editor.host.current !== undefined && isGfmTable(state.table.cell.closest('table') ?? document.createElement('table')) && (
+        <GfmTableGrips host={editor.host.current} cell={state.table.cell} onMoved={editor.emit} />
       )}
       {state.table && !projection.restricted && !gfm && (
         <HtmlTableMenu

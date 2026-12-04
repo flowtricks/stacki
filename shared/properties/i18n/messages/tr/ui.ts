@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Sola sütun ekle',
   'ui.gfmTable.deleteColumn': 'Sütunu sil',
   'ui.gfmTable.deleteRow': 'Satırı sil',
+  'ui.gfmTable.dragColumn': 'Sütunu taşımak için sürükleyin',
+  'ui.gfmTable.dragRow': 'Satırı taşımak için sürükleyin',
   'ui.gfmTable.pick': '{rows} × {columns} tablo ekle',
   'ui.gfmTable.rowAbove': 'Üste satır ekle',
   'ui.gfmTable.rowBelow': 'Alta satır ekle',

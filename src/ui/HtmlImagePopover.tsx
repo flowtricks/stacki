@@ -2,7 +2,7 @@
 // is Astro's optimized `<Image />` with the settings the project's Astro supports (astroImageSettings.ts). Replace and
 // Remove sit in its header. Every field writes as it is typed; the image itself only wears the editor's selection ring
 // (HtmlImages.tsx), never a fill over the picture.
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import type { AstroImageProp } from '../../shared/page/markdownAstro';
 import type { MessageKey } from '../lib/i18n/localeContext';
 import { useTranslate } from '../lib/i18n/useTranslate';
@@ -63,6 +63,8 @@ export function HtmlImagePopover(props: {
   readonly facts: ImageFacts;
   readonly scope: ImagePopoverScope;
   readonly place: { readonly top: number; readonly left: number };
+  /** The image's box in the field, which the popover sits under, or above when there is no room under it. */
+  readonly ring: { readonly top: number; readonly height: number };
   readonly onChange: (change: ImagePopoverChange) => void;
   readonly onReplace: () => void;
   readonly onRemove: () => void;
@@ -70,6 +72,8 @@ export function HtmlImagePopover(props: {
 }) {
   const translate = useTranslate();
   const { facts, scope } = props;
+  const [form, setForm] = useState<HTMLFormElement>();
+  const top = usePopoverTop(form, props.place.top, props.ring, [facts.astro !== undefined, scope.astroVersion]);
   const astro = facts.astro;
   const escape = (event: React.KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -81,7 +85,8 @@ export function HtmlImagePopover(props: {
   return (
     <form
       className="html-image-popover"
-      style={{ top: props.place.top, left: props.place.left }}
+      ref={(element) => setForm(element ?? undefined)}
+      style={{ top, left: props.place.left }}
       aria-label={translate('ui.htmlImage.settings')}
       onKeyDown={escape}
       onSubmit={(event) => {
@@ -158,6 +163,37 @@ export function HtmlImagePopover(props: {
       {scope.mdx && astro !== undefined && <AstroSettings props={astro} version={scope.astroVersion} onChange={(next) => props.onChange({ astro: next })} />}
     </form>
   );
+}
+
+// Where the popover's top goes, in the field's own coordinates: under the image while it fits inside the field and
+// the window, else above the image, else as low as it can sit and still be whole. Measured after each draw, since the
+// Optimized image settings change its height.
+const GAP_PX = 8;
+function usePopoverTop(
+  element: HTMLFormElement | undefined,
+  below: number,
+  ring: { readonly top: number; readonly height: number },
+  changes: readonly unknown[],
+): number {
+  const [top, setTop] = useState(below);
+  useLayoutEffect(() => {
+    const field = element?.offsetParent;
+    if (element === undefined || !(field instanceof HTMLElement)) {
+      return;
+    }
+    const height = element.offsetHeight;
+    const fieldBox = field.getBoundingClientRect();
+    // The room is the field's own height, cut where the window ends.
+    const room = Math.min(field.clientHeight, window.innerHeight - fieldBox.top) - GAP_PX;
+    const above = ring.top - height - GAP_PX;
+    let next = below;
+    if (below + height > room) {
+      next = above >= Math.max(GAP_PX, -fieldBox.top + GAP_PX) ? above : Math.max(GAP_PX, room - height);
+    }
+    setTop(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `changes` lists what changes the popover's height
+  }, [element, below, ring.top, ring.height, ...changes]);
+  return top;
 }
 
 // The `<Image />` settings this Astro supports, two to a row where they pair (width and height).

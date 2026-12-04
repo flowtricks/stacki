@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'إدراج عمود إلى اليسار',
   'ui.gfmTable.deleteColumn': 'حذف العمود',
   'ui.gfmTable.deleteRow': 'حذف الصف',
+  'ui.gfmTable.dragColumn': 'اسحب لنقل العمود',
+  'ui.gfmTable.dragRow': 'اسحب لنقل الصف',
   'ui.gfmTable.pick': 'إدراج جدول {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'إدراج صف أعلاه',
   'ui.gfmTable.rowBelow': 'إدراج صف أسفله',

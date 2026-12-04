@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': '左に列を挿入',
   'ui.gfmTable.deleteColumn': '列を削除',
   'ui.gfmTable.deleteRow': '行を削除',
+  'ui.gfmTable.dragColumn': 'ドラッグして列を移動',
+  'ui.gfmTable.dragRow': 'ドラッグして行を移動',
   'ui.gfmTable.pick': '{rows} × {columns} の表を挿入',
   'ui.gfmTable.rowAbove': '上に行を挿入',
   'ui.gfmTable.rowBelow': '下に行を挿入',

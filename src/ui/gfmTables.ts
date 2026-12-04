@@ -143,6 +143,33 @@ const ALIGN_OF = { alignLeft: 'left', alignCenter: 'center', alignRight: 'right'
   TableAlign
 >;
 
+/**
+ * The table with one row or column moved from `from` into the gap `gap` (0 before the first, `count` after the last),
+ * as a drag drops it; undefined when that gap leaves it where it was. A row moved to the top becomes the header.
+ */
+export function movedGfmTable(table: HTMLTableElement, axis: 'row' | 'column', from: number, gap: number): HTMLTableElement | undefined {
+  assert(isGfmTable(table), 'movedGfmTable: a GFM table');
+  const grid = gridOf(table);
+  const count = axis === 'row' ? grid.rows.length : grid.aligns.length;
+  assert(from >= 0, 'movedGfmTable: the moved line is in the table');
+  assert(from < count, 'movedGfmTable: the moved line is in the table');
+  assert(gap >= 0, 'movedGfmTable: the gap is in the table');
+  assert(gap <= count, 'movedGfmTable: the gap is in the table');
+  if (gap === from || gap === from + 1) {
+    return undefined;
+  }
+  const to = gap > from ? gap - 1 : gap;
+  const move = <T>(items: readonly T[]): readonly T[] => {
+    // An alignment may be undefined itself, so the moved entry is taken by position, not by its value.
+    assert(from < items.length, 'movedGfmTable: the moved line exists');
+    const moved = items.slice(from, from + 1);
+    const rest = items.filter((_, index) => index !== from);
+    return [...rest.slice(0, to), ...moved, ...rest.slice(to)];
+  };
+  const moved = axis === 'row' ? { rows: move(grid.rows), aligns: grid.aligns } : { rows: grid.rows.map(move), aligns: move(grid.aligns) };
+  return builtTable(table.ownerDocument, moved);
+}
+
 /** The column's alignment, read from the header cell as the writer reads it. */
 export function columnAlign(table: HTMLTableElement, column: number): TableAlign {
   return alignOf(table.rows[0]?.cells[column]);

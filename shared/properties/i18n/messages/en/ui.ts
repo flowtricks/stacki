@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Insert column left',
   'ui.gfmTable.deleteColumn': 'Delete column',
   'ui.gfmTable.deleteRow': 'Delete row',
+  'ui.gfmTable.dragColumn': 'Drag to move the column',
+  'ui.gfmTable.dragRow': 'Drag to move the row',
   'ui.gfmTable.pick': 'Insert a table of {rows} by {columns}',
   'ui.gfmTable.rowAbove': 'Insert row above',
   'ui.gfmTable.rowBelow': 'Insert row below',

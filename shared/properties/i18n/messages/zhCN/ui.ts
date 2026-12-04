@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': '在左侧插入列',
   'ui.gfmTable.deleteColumn': '删除列',
   'ui.gfmTable.deleteRow': '删除行',
+  'ui.gfmTable.dragColumn': '拖动以移动列',
+  'ui.gfmTable.dragRow': '拖动以移动行',
   'ui.gfmTable.pick': '插入 {rows} × {columns} 表格',
   'ui.gfmTable.rowAbove': '在上方插入行',
   'ui.gfmTable.rowBelow': '在下方插入行',

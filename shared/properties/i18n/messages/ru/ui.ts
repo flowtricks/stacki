@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Вставить столбец слева',
   'ui.gfmTable.deleteColumn': 'Удалить столбец',
   'ui.gfmTable.deleteRow': 'Удалить строку',
+  'ui.gfmTable.dragColumn': 'Перетащите, чтобы переместить столбец',
+  'ui.gfmTable.dragRow': 'Перетащите, чтобы переместить строку',
   'ui.gfmTable.pick': 'Вставить таблицу {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'Вставить строку выше',
   'ui.gfmTable.rowBelow': 'Вставить строку ниже',

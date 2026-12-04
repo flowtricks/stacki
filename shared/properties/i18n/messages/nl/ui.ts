@@ -57,6 +57,8 @@ export const messages = {
   'ui.gfmTable.columnBefore': 'Kolom links invoegen',
   'ui.gfmTable.deleteColumn': 'Kolom verwijderen',
   'ui.gfmTable.deleteRow': 'Rij verwijderen',
+  'ui.gfmTable.dragColumn': 'Sleep om de kolom te verplaatsen',
+  'ui.gfmTable.dragRow': 'Sleep om de rij te verplaatsen',
   'ui.gfmTable.pick': 'Tabel van {rows} bij {columns} invoegen',
   'ui.gfmTable.rowAbove': 'Rij boven invoegen',
   'ui.gfmTable.rowBelow': 'Rij onder invoegen',

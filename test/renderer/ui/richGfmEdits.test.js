@@ -173,3 +173,24 @@ test('the <Image /> settings offered follow the installed Astro', () => {
   assert.deepEqual(md.withSetting([{ name: 'width', value: '{1}' }], 'width', '-4'), []);
   assert.equal(md.settingValue([{ name: 'layout', value: '"constrained"' }], 'layout'), 'constrained');
 });
+
+test('a dragged row or column lands in the gap it is dropped in', () => {
+  const body = '| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n';
+  const drop = (axis, from, gap) => (host) => {
+    const table = host.querySelector('table');
+    const moved = md.movedGfmTable(table, axis, from, gap);
+    assert.notEqual(moved, undefined);
+    table.replaceWith(moved);
+  };
+  assert.equal(rewrite(body, GFM, drop('row', 2, 1)), '| A   | B   |\n| --- | --- |\n| 3   | 4   |\n| 1   | 2   |\n');
+  // A row dropped above the header becomes the header.
+  assert.equal(rewrite(body, GFM, drop('row', 1, 0)), '| 1   | 2   |\n| --- | --- |\n| A   | B   |\n| 3   | 4   |\n');
+  assert.equal(rewrite(body, GFM, drop('column', 0, 2)), '| B   | A   |\n| --- | --- |\n| 2   | 1   |\n| 4   | 3   |\n');
+  const host = document.createElement('div');
+  host.innerHTML = md.markdownHTML(md.parseMarkdown(body, GFM));
+  const table = host.querySelector('table');
+  assert.equal(md.movedGfmTable(table, 'row', 1, 1), undefined, 'dropped where it was');
+  assert.equal(md.movedGfmTable(table, 'row', 1, 2), undefined, 'dropped just after itself');
+  assert.throws(() => md.movedGfmTable(table, 'column', 0, 3), /Assertion failed: movedGfmTable: the gap is in the table/);
+  assert.throws(() => md.movedGfmTable(table, 'row', 5, 0), /Assertion failed: movedGfmTable: the moved line is in the table/);
+});
