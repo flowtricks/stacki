@@ -14,6 +14,7 @@ import { BindHandle, FieldDataPicker } from './propBindings';
 import { acceptsOfField } from './dataPickerAccepts';
 import PropTip from '../../ui/PropTip';
 import { CODE_BRACE_BOX_CLASS, CodeBraceButton } from '../../ui/CodeBraceButton';
+import { useCodeAccess } from '../../ui/CodeAccess';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
 import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
@@ -124,6 +125,9 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   const pill = <PropFieldPill state={state} />;
   const menu = <PropFieldMenu state={state} />;
   const marks = usePropFieldMarks(state, translate);
+  // Where code is off (a CMS entry's fields: Astro reads collection data as plain values, never expressions), there is
+  // no expression to write, so no `{}` either: one that did nothing was worse than none.
+  const codeAllowed = useCodeAccess();
   return (
     <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation}>
       {pill}
@@ -150,7 +154,7 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
           existed the only way in was to pick data, which is a value rather than
           the code somebody had in mind. */}
       <PropFieldActions extra={<PropFieldExtraAction name={field.name} />} hasExtra={hasExtra}>
-        {bindable && (
+        {bindable && codeAllowed && (
           <CodeBraceButton
             label={translate('props.field.writeExpression')}
             tip={showExpr ? (normalBlockedText ?? controlLabel(field, translate)) : translate('props.field.writeExpression')}

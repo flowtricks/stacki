@@ -122,11 +122,11 @@ export function FontProblems({ state, canFix, act }: { readonly state: FontsStat
           return (
             <div
               key={`${problem.code}:${problem.subject}:${problem.file ?? ''}:${problem.line ?? index}`}
-              className="fonts-finding"
+              className="seo-notice fonts-finding"
               data-problem={problem.code}
             >
               <WarningTriangleIcon size={13} />
-              <TipAnchor text={`${text.help}${where}`} className="fonts-finding-label">
+              <TipAnchor text={`${text.help}${where}`} className="fonts-finding-label seo-notice-text">
                 {text.label}
               </TipAnchor>
               {fix !== undefined && (

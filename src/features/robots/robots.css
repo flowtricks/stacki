@@ -18,6 +18,9 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  /* The rows' own 4px padding (their hover fill's breathing room) sits outside the content edge, so Everyone's icon
+     starts on the heading's left edge and every menu ends on the Presets menu's right edge. */
+  margin-inline: -4px;
 }
 .robots-row {
   display: flex;
@@ -56,6 +59,11 @@
   height: 14px;
   color: var(--text-dim);
   transition: transform 160ms ease;
+}
+/* Everyone, the root, opens nothing: it gives up the chevron slot so its icon starts on the heading's edge. Every
+   other level keeps the slot, and its indent counts from there. */
+.robots-row[data-robots-level='1'] .robots-chevron {
+  display: none;
 }
 .robots-chevron-open {
   transform: rotate(90deg);
@@ -196,8 +204,9 @@
 .robots-presets .prop-tip-icon {
   margin-inline-start: 0;
 }
+/* The rows' menu width, so Presets and every row's menu share one width and one right edge. */
 .robots-editor .dd-trigger.robots-presets-menu {
-  width: auto;
+  width: var(--robots-menu-width);
   min-width: 0;
   padding-block: 3px;
   font-size: 11.5px;
@@ -231,10 +240,12 @@
   color: var(--orange);
 }
 /* A path rule's words, its exact line and how many pages it matches, under the rule. */
+/* A rule: its controls, then its code line and match count with a clear step of space under the controls. Rules sit
+   further apart than a rule's own lines, and groups further apart again, so each step of the list reads apart. */
 .robots-rule-block {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 .robots-rule-meta {
   display: flex;
@@ -311,11 +322,9 @@
   background: color-mix(in srgb, var(--orange) 16%, transparent);
   color: var(--text);
 }
+/* A suggestion or notice in the Sitemap section: the shared one-action notice card (src/ui/seo/seo.css .seo-notice). */
 .robots-suggested {
   justify-content: space-between;
-  padding-inline: 6px;
-  border-radius: var(--radius);
-  background: var(--bg-input);
 }
 .robots-text-button {
   display: inline-flex;
@@ -339,11 +348,11 @@
 .robots-rule-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   min-width: 0;
 }
 .robots-rule-group + .robots-rule-group {
-  margin-block-start: 6px;
+  margin-block-start: 12px;
 }
 .robots-rule-head {
   display: flex;
@@ -363,7 +372,6 @@
   white-space: nowrap;
 }
 .robots-head-tip,
-.robots-kind-tip,
 .robots-warn-tip,
 .robots-rule-code-tip {
   display: contents;
@@ -400,6 +408,34 @@
 .robots-editor .dd-trigger.robots-kind {
   flex: 0 0 78px;
   width: 78px;
+  min-width: 0;
+}
+/* A rule's path: the pages-and-folders menu, and beside it the field for a Custom pattern. */
+.robots-path-picker {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.robots-editor .dd-trigger.robots-path-menu {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+/* In Custom, the menu shrinks to its own word ("Custom…") and the field takes the rest of the row. */
+.robots-path-custom .dd-trigger.robots-path-menu {
+  flex: 0 0 auto;
+  width: auto;
+  font-family: inherit;
+}
+/* The label's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging trigger no width). */
+.robots-path-custom .dd-trigger.robots-path-menu .dd-label {
+  flex: 0 1 auto;
+}
+.robots-path-picker input.seo-commit {
+  flex: 1 1 auto;
   min-width: 0;
 }
 .robots-rule input.seo-commit {
@@ -449,13 +485,18 @@
 .robots-preview-body .code-block {
   margin: 0;
 }
-/* A narrow panel keeps every row on one line: the menus give up the link mark (its meaning stays in the tip) and
-   narrow, and names ellipsize. Nothing wraps to a second line. */
+/* A narrow panel keeps every row on one line and gives the names the room: the menus give up the link mark (its
+   meaning stays in the tip) and shrink to just fit "Partly blocked" and the chevron, and each level indents less. At
+   the right panel's least width (322px) the groups and the listed crawlers show whole; only a long custom name
+   ellipsizes (robotsEditorChromium.test.js measures both). Nothing wraps to a second line. */
 @container robots-editor (max-width: 340px) {
   .robots-editor > * {
-    --robots-menu-width: 120px;
-    --robots-indent-step: 8px;
-    --robots-row-gap: 4px;
+    --robots-menu-width: 110px;
+    --robots-indent-step: 4px;
+    --robots-row-gap: 3px;
+  }
+  .robots-editor .dd-trigger.robots-access {
+    padding-inline: 5px;
   }
   .robots-editor .dd-trigger.robots-access-inherit .dd-icon,
   .robots-cell .robots-link-mark {
@@ -466,6 +507,34 @@
 @media (pointer: coarse) {
   .robots-editor {
     --robots-row-height: 44px;
+  }
+  /* A rule's path: the pages-and-folders menu, and beside it the field for a Custom pattern. */
+  .robots-path-picker {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .robots-editor .dd-trigger.robots-path-menu {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  /* In Custom, the menu shrinks to its own word ("Custom…") and the field takes the rest of the row. */
+  .robots-path-custom .dd-trigger.robots-path-menu {
+    flex: 0 0 auto;
+    width: auto;
+    font-family: inherit;
+  }
+  /* The label's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging trigger no width). */
+  .robots-path-custom .dd-trigger.robots-path-menu .dd-label {
+    flex: 0 1 auto;
+  }
+  .robots-path-picker input.seo-commit {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .robots-rule input.seo-commit {
     font-size: 16px;

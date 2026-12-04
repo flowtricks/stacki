@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Разрешить',
   'seo.robots.rule.block': 'Заблокировать',
   'seo.robots.rule.folder': 'Папка',
+  'seo.robots.rule.folderAll': 'Папка и всё её содержимое',
+  'seo.robots.rule.custom': 'Другое…',
+  'seo.robots.rule.blockHelp': 'Не пускать роботов на эту страницу или в эту папку',
+  'seo.robots.rule.allowHelp': 'Пускать роботов на эту страницу внутри заблокированной папки',
   'seo.robots.rule.kind': 'Блокировать или разрешить',
   'seo.robots.rule.path': 'Путь',
   'seo.robots.rule.search': 'Поиск страниц',
   'seo.robots.rules': 'Страницы и папки',
   'seo.robots.rules.empty': 'Правил для отдельных страниц пока нет.',
-  'seo.robots.rulesHelp': 'Блокируйте или разрешайте пути. Побеждает самое точное правило.',
+  'seo.robots.rulesHelp': 'Выберите страницы, которые роботам нельзя читать, или страницы, которые можно читать внутри заблокированной папки.',
   'seo.robots.search': 'Поисковики',
   'seo.robots.searchHelp': 'Их блокировка может убрать сайт из результатов поиска.',
   'seo.robots.sitemap': 'Ссылка на карту сайта',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Необязательно, но помогает поисковым системам найти все ваши страницы.',
   'seo.robots.add.button': { one: 'Добавить правило', few: 'Добавить {count} правила', many: 'Добавить {count} правил', other: 'Добавить {count} правила' },
-  'seo.robots.add.kindHelp': 'Сначала выберите «Разрешить» или «Заблокировать»: пока вы не добавите, ничего не записывается.',
   'seo.robots.add.redundantAllow':
     'Для {names} уже всё разрешено, поэтому правило «Разрешить» важно только внутри части, которую закрывает более длинное правило «Заблокировать».',
   'seo.robots.add.redundantBlock':
@@ -233,8 +236,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Его имя в robots.txt: {agent}.',
   'seo.robots.otherHelp': 'Роботы, которые названы в этом файле, но не входят в списки выше.',
   'seo.robots.blockOtherHelp': 'Введите имя, которое робот использует в robots.txt, чтобы попросить его не заходить ни на одну страницу.',
-  'seo.robots.ruleKindHelp':
-    'Заблокировать (Disallow) просит роботов не читать подходящие страницы; Разрешить открывает часть внутри заблокированной. Страницы, которые уже есть в результатах поиска, пропадают со временем, а не сразу.',
   'seo.robots.rule.hidesSite': 'Это блокирует все страницы для поисковых систем, поэтому весь сайт может пропасть из результатов поиска.',
   'seo.robots.rule.addFor': 'Добавить правила для: {names}',
   'seo.robots.preview': 'Предпросмотр robots.txt',

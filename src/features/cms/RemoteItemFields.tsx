@@ -214,9 +214,10 @@ export function useEditContext(projectPath: string, connectionId: string, docume
       assets: new Map([...(loaded ?? []), ...uploaded].map((asset) => [asset.id, asset])),
       addAsset: (asset: RemoteAsset) => setUploaded((known) => [...known, asset]),
       folder,
+      file: document?.file,
       depth: 0,
     }),
-    [projectPath, connectionId, loaded, uploaded, folder],
+    [projectPath, connectionId, loaded, uploaded, folder, document?.file],
   );
 }
 

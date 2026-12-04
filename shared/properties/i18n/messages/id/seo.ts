@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Izinkan',
   'seo.robots.rule.block': 'Blokir',
   'seo.robots.rule.folder': 'Folder', // same
+  'seo.robots.rule.folderAll': 'Folder dan semua isinya',
+  'seo.robots.rule.custom': 'Kustom…',
+  'seo.robots.rule.blockHelp': 'Jauhkan perayap dari halaman atau folder ini',
+  'seo.robots.rule.allowHelp': 'Izinkan perayap masuk ke halaman ini di dalam folder yang diblokir',
   'seo.robots.rule.kind': 'Blokir atau izinkan',
   'seo.robots.rule.path': 'Jalur',
   'seo.robots.rule.search': 'Cari halaman',
   'seo.robots.rules': 'Halaman dan folder',
   'seo.robots.rules.empty': 'Belum ada aturan untuk halaman tertentu.',
-  'seo.robots.rulesHelp': 'Blokir atau izinkan jalur. Aturan paling spesifik yang menang.',
+  'seo.robots.rulesHelp': 'Pilih halaman yang tidak boleh dibaca perayap, atau halaman yang boleh dibaca di dalam folder yang diblokir.',
   'seo.robots.search': 'Mesin pencari',
   'seo.robots.searchHelp': 'Memblokirnya dapat menghapus situs Anda dari hasil pencarian.',
   'seo.robots.sitemap': 'Tautan sitemap',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Opsional, tetapi membantu mesin pencari menemukan semua halaman Anda.',
   'seo.robots.add.button': { other: 'Tambah {count} aturan' },
-  'seo.robots.add.kindHelp': 'Pilih Izinkan atau Blokir dulu; tidak ada yang ditulis sampai Anda menambahkan.',
   'seo.robots.add.redundantAllow':
     'Semuanya sudah diizinkan untuk {names}, jadi aturan Izinkan hanya berarti di bagian yang ditutup aturan Blokir yang lebih panjang.',
   'seo.robots.add.redundantBlock':
@@ -224,8 +227,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Namanya di robots.txt adalah {agent}.',
   'seo.robots.otherHelp': 'Perayap yang disebut file ini dan tidak ada di daftar di atas.',
   'seo.robots.blockOtherHelp': 'Ketik nama yang dipakai perayap di robots.txt untuk memintanya menjauh dari semua halaman.',
-  'seo.robots.ruleKindHelp':
-    'Blokir (Disallow) meminta perayap tidak membaca halaman yang cocok; Izinkan membuka sebagian di dalam bagian yang diblokir. Halaman yang sudah ada di hasil pencarian hilang seiring waktu, tidak sekaligus.',
   'seo.robots.rule.hidesSite': 'Ini memblokir setiap halaman untuk mesin pencari, sehingga seluruh situs Anda bisa hilang dari hasil pencarian.',
   'seo.robots.rule.addFor': 'Tambah aturan untuk {names}',
   'seo.robots.preview': 'Pratinjau robots.txt',

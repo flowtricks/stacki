@@ -176,7 +176,7 @@ app.whenReady().then(async () => {
     const chip = cell.querySelector('.rich-preview-chip');
     const richStyle = getComputedStyle(rich);
     return {
-      tags: cell.textContent.includes('<'), title: (preview.dataset.tooltip || ''),
+      tags: cell.textContent.includes('<'), title: (preview.getAttribute('aria-label') || ''), ownTips: cell.querySelectorAll('[data-tooltip], [title]').length,
       italic: getComputedStyle(em).fontStyle, bold: Number(getComputedStyle(strong).fontWeight),
       codeFont: getComputedStyle(code).fontFamily, codeBorder: getComputedStyle(code).borderTopWidth, codeFill: getComputedStyle(code).backgroundColor,
       linkColor: getComputedStyle(link).color, textColor: getComputedStyle(cell).color, chip: chip && chip.textContent,
@@ -294,6 +294,7 @@ const median = (values) => {
     const lookDetail = JSON.stringify(look);
     check('no tag text shows in a formatted cell', look.tags === false, lookDetail);
     check('the tooltip is the plain words', look.title.startsWith('Row 1 is proper, bold, linked and coded') && !look.title.includes('<'), lookDetail);
+    check('a formatted cell has no tip of its own beside the table tip', look.ownTips === 0, lookDetail);
     check('italic reads italic, bold reads bold', look.italic === 'italic' && look.bold >= 600, lookDetail);
     check('code is mono on a fill, never a border', /mono|Menlo|Mono|monospace/i.test(look.codeFont) && look.codeBorder === '0px', lookDetail);
     check('a link takes the link colour', look.linkColor !== look.textColor, lookDetail);

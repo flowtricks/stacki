@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'अनुमति दें',
   'seo.robots.rule.block': 'अवरुद्ध करें',
   'seo.robots.rule.folder': 'फ़ोल्डर',
+  'seo.robots.rule.folderAll': 'फ़ोल्डर और उसके अंदर सब कुछ',
+  'seo.robots.rule.custom': 'कस्टम…',
+  'seo.robots.rule.blockHelp': 'क्रॉलर को इस पेज या फ़ोल्डर से दूर रखें',
+  'seo.robots.rule.allowHelp': 'अवरुद्ध फ़ोल्डर के अंदर इस पेज पर क्रॉलर को आने दें',
   'seo.robots.rule.kind': 'अवरुद्ध करें या अनुमति दें',
   'seo.robots.rule.path': 'पाथ',
   'seo.robots.rule.search': 'पेज खोजें',
   'seo.robots.rules': 'पेज और फ़ोल्डर',
   'seo.robots.rules.empty': 'अभी किसी एक पेज के लिए नियम नहीं हैं।',
-  'seo.robots.rulesHelp': 'पाथ अवरुद्ध करें या अनुमति दें। सबसे विशिष्ट नियम लागू होता है।',
+  'seo.robots.rulesHelp': 'वे पेज चुनें जिन्हें क्रॉलर नहीं पढ़ सकते, या अवरुद्ध फ़ोल्डर के अंदर वे पेज जिन्हें वे पढ़ सकते हैं।',
   'seo.robots.search': 'सर्च इंजन',
   'seo.robots.searchHelp': 'इन्हें अवरुद्ध करने से आपकी साइट खोज परिणामों से हट सकती है।',
   'seo.robots.sitemap': 'साइटमैप लिंक',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'वैकल्पिक, लेकिन इससे सर्च इंजन को आपके सभी पेज ढूँढने में मदद मिलती है।',
   'seo.robots.add.button': { one: 'नियम जोड़ें', other: '{count} नियम जोड़ें' },
-  'seo.robots.add.kindHelp': 'पहले अनुमति दें या अवरुद्ध करें चुनें; जोड़ने तक कुछ नहीं लिखा जाता।',
   'seo.robots.add.redundantAllow':
     '{names} के लिए सब कुछ पहले से अनुमत है, इसलिए अनुमति नियम केवल उस हिस्से में मायने रखता है जिसे लंबा अवरुद्ध नियम बंद करता है।',
   'seo.robots.add.redundantBlock':
@@ -223,8 +226,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'robots.txt में इसका नाम {agent} है।',
   'seo.robots.otherHelp': 'ऐसे क्रॉलर जिन्हें यह फ़ाइल नाम से बताती है और जो ऊपर की सूचियों में नहीं हैं।',
   'seo.robots.blockOtherHelp': 'क्रॉलर को हर पेज से दूर रहने को कहने के लिए, robots.txt में उसका इस्तेमाल किया गया नाम लिखें।',
-  'seo.robots.ruleKindHelp':
-    'अवरुद्ध करें (Disallow) क्रॉलर से मेल खाते पेज न पढ़ने को कहता है; अनुमति दें अवरुद्ध हिस्से के भीतर एक भाग खोलता है। खोज परिणामों में पहले से मौजूद पेज समय के साथ हटते हैं, एकदम से नहीं।',
   'seo.robots.rule.hidesSite': 'यह सर्च इंजन के लिए हर पेज अवरुद्ध करता है, इसलिए आपकी पूरी साइट खोज परिणामों से हट सकती है।',
   'seo.robots.rule.addFor': '{names} के लिए नियम जोड़ें',
   'seo.robots.preview': 'robots.txt का पूर्वावलोकन',

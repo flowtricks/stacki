@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Autoriser',
   'seo.robots.rule.block': 'Bloquer',
   'seo.robots.rule.folder': 'Dossier',
+  'seo.robots.rule.folderAll': 'Le dossier et tout son contenu',
+  'seo.robots.rule.custom': 'Personnalisé…',
+  'seo.robots.rule.blockHelp': 'Empêcher les robots d’accéder à cette page ou à ce dossier',
+  'seo.robots.rule.allowHelp': 'Laisser les robots accéder à cette page dans un dossier bloqué',
   'seo.robots.rule.kind': 'Bloquer ou autoriser',
   'seo.robots.rule.path': 'Chemin',
   'seo.robots.rule.search': 'Rechercher des pages',
   'seo.robots.rules': 'Pages et dossiers',
   'seo.robots.rules.empty': 'Aucune règle pour des pages précises pour l’instant.',
-  'seo.robots.rulesHelp': 'Bloquez ou autorisez des chemins. La règle la plus précise l’emporte.',
+  'seo.robots.rulesHelp': 'Choisissez les pages que les robots ne peuvent pas lire, ou celles qu’ils peuvent lire dans un dossier bloqué.',
   'seo.robots.search': 'Moteurs de recherche',
   'seo.robots.searchHelp': 'Les bloquer peut retirer votre site des résultats de recherche.',
   'seo.robots.sitemap': 'Lien du sitemap',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Facultatif, mais cela aide les moteurs de recherche à trouver toutes vos pages.',
   'seo.robots.add.button': { one: 'Ajouter une règle', other: 'Ajouter {count} règles' },
-  'seo.robots.add.kindHelp': 'Choisissez d’abord Autoriser ou Bloquer ; rien n’est écrit tant que vous n’ajoutez pas.',
   'seo.robots.add.redundantAllow':
     'Tout est déjà autorisé pour {names} : une règle Autoriser ne compte qu’à l’intérieur d’une partie qu’une règle Bloquer plus longue ferme.',
   'seo.robots.add.redundantBlock':
@@ -224,8 +227,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Son nom dans robots.txt est {agent}.',
   'seo.robots.otherHelp': 'Des robots que ce fichier nomme et qui ne figurent pas dans les listes ci-dessus.',
   'seo.robots.blockOtherHelp': 'Saisissez le nom qu’un robot utilise dans robots.txt pour lui demander de rester hors de toutes les pages.',
-  'seo.robots.ruleKindHelp':
-    'Bloquer (Disallow) demande aux robots de ne pas lire les pages correspondantes ; Autoriser rouvre une partie à l’intérieur d’une zone bloquée. Les pages déjà dans les résultats de recherche en disparaissent avec le temps, pas d’un coup.',
   'seo.robots.rule.hidesSite':
     'Cela bloque toutes les pages pour les moteurs de recherche, votre site entier peut donc disparaître des résultats de recherche.',
   'seo.robots.rule.addFor': 'Ajouter des règles pour {names}',

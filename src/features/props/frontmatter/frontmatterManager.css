@@ -134,13 +134,15 @@
   white-space: nowrap;
 }
 
-/* A picture tile: the shared thumbnail fills it; the skeleton stands in until it is ready. */
+/* A picture tile: the shared thumbnail fills it; the skeleton stands in until it is ready. 20px, centred in the 24px
+   leading slot (the icon column Components and Variables rows use), so a 28px row keeps 4px above and below it and
+   the picture never touches the row's edges. */
 .fm-thumb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 20px;
+  block-size: 20px;
   border-radius: 4px;
   overflow: hidden;
   background: var(--bg-input);
@@ -152,7 +154,7 @@
 .fm-thumb .asset-thumb img {
   inline-size: 100%;
   block-size: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .fm-chip {

@@ -145,18 +145,71 @@
 .sitemap-editor .sitemap-build:hover:not(.is-busy) {
   filter: brightness(1.08);
 }
+/* Busy: the blue stays at full strength; a thin lighter bar moves along the button's foot instead of the fill
+   pulsing or greying. */
 .sitemap-editor .sitemap-build.is-busy {
+  position: relative;
+  overflow: hidden;
   cursor: progress;
-  animation: sitemap-busy 1.4s ease-in-out infinite;
 }
-@keyframes sitemap-busy {
-  50% {
-    opacity: 0.72;
+.sitemap-build-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+}
+.sitemap-build-progress::after,
+.sitemap-progress-bar {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 40%;
+  border-radius: 2px;
+  animation: sitemap-progress 1.2s ease-in-out infinite;
+}
+.sitemap-build-progress::after {
+  background: rgb(255 255 255 / 0.7);
+}
+@keyframes sitemap-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
   }
 }
+/* The rebuild's status line: muted words over a thin track, under the facts. */
+.sitemap-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.sitemap-progress-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sitemap-progress-track {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg-input);
+}
+.sitemap-progress-bar {
+  background: var(--accent);
+}
 @media (prefers-reduced-motion: reduce) {
-  .sitemap-editor .sitemap-build.is-busy {
+  .sitemap-build-progress::after,
+  .sitemap-progress-bar {
+    width: 100%;
     animation: none;
+    opacity: 0.6;
   }
 }
 
@@ -170,19 +223,6 @@
 .sitemap-empty-desktop {
   color: var(--text-dim);
   font-size: 12px;
-}
-.sitemap-empty-building {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
-.sitemap-empty-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(220px, 100%);
 }
 
 /* The pages: tabs with counts and their '?', the search, then the tree. */
@@ -200,6 +240,13 @@
 }
 .sitemap-tabs {
   min-width: 0;
+}
+/* The pages' heading when there is only one kind to show: muted, the size of the section titles beside it. */
+.sitemap-pages-heading {
+  padding-inline-start: 2px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
 }
 .sitemap-tabs .sitemap-tab {
   flex: 0 1 auto;

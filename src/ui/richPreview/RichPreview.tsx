@@ -10,7 +10,10 @@
 // the value can add an attribute, a handler or a navigation. The element is
 // inline, so the container that holds it clips and ellipsizes the line as it
 // does plain words. The full words are its tooltip, as plain text, and a
-// copy from it is plain text too.
+// copy from it is plain text too. A host with its own tips (the CMS table,
+// which tips only a cell it cut short) passes `tip: 'host'`: the preview then
+// shows none of its own, so a cell never shows two, and the host reads the
+// plain words from the preview's label.
 
 import { useMemo, type ClipboardEvent, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
@@ -28,15 +31,17 @@ export interface RichPreviewProps {
   /** The value as written: markup words such as `every pet gets a <em>proper</em> hello`. */
   readonly source: string;
   readonly className?: string | undefined;
+  /** Who shows the plain words as a tip: the preview itself (the app's tooltip), or the host around it. */
+  readonly tip?: 'self' | 'host' | undefined;
 }
 
-/** One line of rich text, drawn from an allowlist; the plain words are its tooltip. */
-export default function RichPreview({ source, className }: RichPreviewProps) {
+/** One line of rich text, drawn from an allowlist; the plain words are its tooltip, or its host's. */
+export default function RichPreview({ source, className, tip = 'self' }: RichPreviewProps) {
   const model = useMemo(() => richPreviewOf(source), [source]);
   return (
     <span
       className={className === undefined ? 'rich-preview' : `rich-preview ${className}`}
-      data-tooltip={model.plain}
+      data-tooltip={tip === 'self' ? model.plain : undefined}
       aria-label={model.plain}
       onCopy={copyPlain}
     >

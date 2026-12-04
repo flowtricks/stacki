@@ -1,14 +1,14 @@
 // A CMS field drawn as a component prop field, so the two read and work alike:
 // the same label (blue once set), the same help `?`, the same text box, number
-// stepper, True/False switch and dropdown, and the same `{}` beside a dropdown
-// to type a value it does not list. Text, numbers, switches and choices go
+// stepper, True/False switch and dropdown. Text, numbers, switches and choices go
 // through the props panel's own PropField; everything else (images, lists,
 // references, rich text, groups) keeps its own control under the same label
 // row (CmsFieldFrame).
 //
-// CMS values are plain data, never code, so code access is off: there is no
-// data-binding handle, and `{}` opens a plain text box rather than the
-// expression editor.
+// CMS values are plain data, never code (Astro does not evaluate expressions in
+// collection data), so code access is off: there is no data-binding handle and
+// no `{}` beside a plain field's name. A colour keeps its `{}`, which opens a
+// plain box for a value the picker cannot show.
 //
 // A prop field holds what fits in a source attribute (LIMITS.attrCharsMax). A
 // CMS text can be far longer (a sermon transcript), so text past that limit

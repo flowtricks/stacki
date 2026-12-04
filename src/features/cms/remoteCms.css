@@ -1485,3 +1485,19 @@
 .cms-collection-kind {
   display: inline-flex;
 }
+
+/* A list or group as code (StructuredCodeView.tsx): the editor, and when its code was refused the warning mark,
+   whose tip says why, at the editor's top right corner. */
+.cms-structured-code {
+  position: relative;
+  min-width: 0;
+}
+.cms-structured-refusal {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+.cms-structured-mark {
+  display: inline-flex;
+  color: var(--orange);
+}

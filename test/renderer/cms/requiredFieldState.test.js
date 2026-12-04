@@ -66,7 +66,15 @@ const { RemoteField, RemotePendingItem, RequiredRevealContext, subscribeErrorToa
 
 const REQUIRED_WORDS = 'Required: this field needs a value';
 const ASTRO_CONTENT = { kind: 'astro', id: '00000000-0000-4000-8000-00000a57c0de', label: 'Content' };
-const CONTEXT = { projectPath: '/project', connectionId: ASTRO_CONTENT.id, assets: new Map(), addAsset: () => undefined, folder: undefined, depth: 0 };
+const CONTEXT = {
+  projectPath: '/project',
+  connectionId: ASTRO_CONTENT.id,
+  assets: new Map(),
+  addAsset: () => undefined,
+  folder: undefined,
+  file: undefined,
+  depth: 0,
+};
 
 const toasts = [];
 subscribeErrorToasts(

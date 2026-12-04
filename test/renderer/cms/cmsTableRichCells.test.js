@@ -29,6 +29,7 @@ fs.writeFileSync(
     `export { RichCellText, richCellSource } from ${JSON.stringify(repoPath('src/features/cms/table/RichCell.tsx'))};`,
     `export { LocalPreview } from ${JSON.stringify(repoPath('src/features/cms/table/local/LocalPreview.tsx'))};`,
     `export { RemotePreview } from ${JSON.stringify(repoPath('src/features/cms/table/remote/RemotePreview.tsx'))};`,
+    `export { tipTarget, tipText } from ${JSON.stringify(repoPath('src/features/cms/table/TableTips.tsx'))};`,
   ].join('\n'),
 );
 const output = `${directory}/bundle.cjs`;
@@ -85,11 +86,17 @@ test('a long-text cell draws its markup: em, strong, a break mark, a link, code 
   assert.equal(cell.querySelector('.rich-preview-chip')?.textContent, 'Greeting');
   assert.ok(cell.querySelector('.cms-table-text.cms-table-rich'), 'the preview sits in the cell’s clipping line');
   assert.ok(!cell.textContent.includes('<'), 'no tag text shows');
-  assert.equal(
-    cell.querySelector('.rich-preview')?.getAttribute('data-tooltip'),
-    'Every pet gets a proper hello\nsee our site, run npm i',
-    'the tooltip is plain',
-  );
+  // One tip per cell: the table's own (TableTips.tsx), shown when the cell is cut short, never a second from the
+  // preview. jsdom has no layout, so the cut is stubbed as the browser would measure it.
+  assert.ok(cell.querySelector('[data-tooltip]') === null, 'the preview shows no tip of its own in a table cell');
+  assert.ok(cell.querySelector('[title]') === null, 'no native title');
+  const line = cell.querySelector('.cms-table-rich');
+  Object.defineProperty(line, 'scrollWidth', { value: 400, configurable: true });
+  Object.defineProperty(line, 'clientWidth', { value: 120, configurable: true });
+  assert.equal(cells.tipTarget(cell.querySelector('em')), line, 'a pointer anywhere in a cut cell asks the cell for its tip');
+  assert.equal(cells.tipText(line), 'Every pet gets a proper hello see our site, run npm i', 'the table tip is the plain words');
+  Object.defineProperty(line, 'scrollWidth', { value: 120, configurable: true });
+  assert.equal(cells.tipTarget(cell.querySelector('em')), undefined, 'a cell drawn whole shows no tip');
 });
 
 test('a text cell and an empty-typed cell with markup draw it too; a plain value keeps its plain line', () => {

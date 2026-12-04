@@ -137,8 +137,8 @@ export function RobotsSitemaps(props: RobotsSitemapsProps) {
         ),
       )}
       {!props.readOnly && offer.kind === 'add' && (
-        <div className="seo-row robots-suggested" data-robots-sitemap-suggested>
-          <CodeInline text={`Sitemap: ${offer.url}`} language="robots" className="robots-rule-code" />
+        <div className="seo-notice robots-suggested" data-robots-sitemap-suggested>
+          <CodeInline text={`Sitemap: ${offer.url}`} language="robots" className="robots-rule-code seo-notice-text" />
           <button type="button" className="robots-text-button" onClick={() => props.onEdit({ op: 'add-sitemap', url: offer.url })}>
             <PlusIcon size={12} />
             {translate('seo.robots.sitemap.add')}
@@ -146,9 +146,9 @@ export function RobotsSitemaps(props: RobotsSitemapsProps) {
         </div>
       )}
       {!props.readOnly && offer.kind === 'no-site' && (
-        <div className="seo-row robots-suggested" data-robots-sitemap-no-site>
+        <div className="seo-notice robots-suggested" data-robots-sitemap-no-site>
           <TipAnchor text={translate('seo.robots.sitemap.noSiteHelp')} className="robots-name-tip">
-            <span className="seo-muted" tabIndex={0}>
+            <span className="seo-muted seo-notice-text" tabIndex={0}>
               {translate('seo.robots.sitemap.noSite')}
             </span>
           </TipAnchor>
