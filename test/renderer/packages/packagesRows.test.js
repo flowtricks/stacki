@@ -737,7 +737,7 @@ test('the registry notice is asked once per person; a second project is allowed 
   assert.ok(one('.packages-add-dialog'));
 });
 
-test('turning the security check on from the detail shows its result there afterwards', async (context) => {
+test('Turn on asks once for both checks, allows both and runs them, so the card goes straight to results', async (context) => {
   localStorage.clear();
   let current = state();
   await mount(context, current, undefined, {
@@ -747,19 +747,21 @@ test('turning the security check on from the detail shows its result there after
       return Promise.resolve({ ok: true, value: current });
     },
     check: () => {
-      current = state({}, { ...current.online, securityCheckedAt: Date.now() });
+      current = state({}, { ...current.online, securityCheckedAt: Date.now(), updatesCheckedAt: Date.now() });
       return Promise.resolve({ ok: true, value: current });
     },
   });
   await click(card('setup').querySelector('[data-action=turn-on]'));
   await settle();
-  const notice = one('[data-consent=security]');
+  const notice = one('[data-consent="security updates"]');
   assert.ok(notice);
   await click([...notice.closest('dialog, .modal').querySelectorAll('button')].find((button) => button.textContent === 'Allow'));
   await settle();
   await settle();
-  assert.ok(current.online.securityCheckedAt !== undefined, 'Turn on ran the first check at once');
-  assert.equal(card('setup')?.dataset.setup, 'updates', 'security is on and checked; updates are what is left to set up');
+  assert.equal(current.online.security, 'allowed');
+  assert.equal(current.online.updates, 'allowed', 'Turn on allows the update check too');
+  assert.ok(current.online.securityCheckedAt !== undefined, 'and runs both at once');
+  assert.equal(card('setup'), undefined, 'the card goes straight to results: no second Check now');
 });
 
 // An opened package: its files with icons and short names, its parts, its facts, as the owner's screenshots asked.

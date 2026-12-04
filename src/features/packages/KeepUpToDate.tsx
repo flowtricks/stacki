@@ -117,7 +117,7 @@ function securityLine(
 
 /**
  * What to set up before anything can be said, when the update check has not run: the security check while it is off
- * ("Security check is off", Turn on, which allows it and runs the first check at once), else the update check ("Not
+ * ("Security check is off", Turn on, which allows the security and update checks together and runs both at once), else the update check ("Not
  * checked yet", Check now). Undefined once updates were checked: the Packages card says what was found.
  */
 export function setupOf(checks: HealthChecks): 'security' | 'updates' | undefined {
@@ -194,6 +194,8 @@ function Refresh({ label, disabled, onClick }: { readonly label: string; readonl
 export interface KeepActions extends HealthActions {
   /** Runs every check the person allowed again; undefined when none is allowed yet. */
   readonly checkAll: (() => void) | undefined;
+  /** Turns on the security and update checks together and runs both (the setup card's one action). */
+  readonly turnOnAll: () => Promise<void>;
 }
 
 export function KeepUpToDate({
@@ -303,7 +305,7 @@ export function KeepUpToDate({
         </div>
       )}
       {setup !== undefined ? (
-        <SetupCard setup={setup} pending={checking} disabled={offline} onRun={setup === 'security' ? () => void actions.turnOnSecurity() : check} />
+        <SetupCard setup={setup} pending={checking} disabled={offline} onRun={setup === 'security' ? () => void actions.turnOnAll() : check} />
       ) : (
         <div className="packages-card" data-card="packages" data-tone={packagesTone}>
           <span className="packages-card-icon" aria-hidden="true">
