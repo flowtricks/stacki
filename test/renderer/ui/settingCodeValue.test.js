@@ -393,3 +393,36 @@ test('a value only code decides stays read-only with its {}, even where a field 
   assert.ok(button('Open as code'), '{} to edit the code');
   await unmount();
 });
+
+// Config's set label resets a value from a constant where it is written: the row is told how to write the constant
+// once the trace finds one, the write goes through the same review and undo step as typing, and a value only code
+// decides tells it there is nothing to write (so the label offers "Open as code" instead).
+test('a writable constant hands the row its writer; writing goes through the review', async () => {
+  const { host, calls, release } = stubHost(OWNER_TRACE);
+  const writers = [];
+  await mount(host, { hops: 'line', field: { label: 'Web address', check: URL_CHECK }, onWriter: (write) => writers.push(write) });
+  release();
+  await settle();
+  const write = writers.at(-1);
+  assert.equal(typeof write, 'function', 'a writer once the constant is found');
+  await act(async () => write('https://default.example'));
+  await settle();
+  assert.deepEqual(calls.previewed.at(-1), { site: SITE, value: 'https://default.example' });
+  await act(async () => document.querySelector('.setting-trace-review .modal-footer button.primary').click());
+  await settle();
+  assert.deepEqual(calls.changed.at(-1), { site: SITE, value: 'https://default.example' });
+  assert.equal(calls.recorded.length, 1, 'one undo step');
+  await unmount();
+});
+
+test('a value only code decides gives the row no writer', async () => {
+  const trace = { ...OWNER_TRACE, value: { kind: 'unresolved', reason: 'call' } };
+  const { host, release } = stubHost(trace);
+  const writers = [];
+  await mount(host, { hops: 'line', onWriter: (write) => writers.push(write) });
+  release();
+  await settle();
+  assert.ok(writers.length > 0);
+  assert.equal(writers.at(-1), undefined);
+  await unmount();
+});

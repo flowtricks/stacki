@@ -4,7 +4,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
   'configContent.breakpoints': 'Image widths',
-  'configContent.breakpointsHelp': 'The widths Astro makes of each responsive image. Written as code.',
+  'configContent.breakpointsHelp': 'The widths, in pixels, Astro makes of each responsive image. Type a width and press Enter.',
   'configContent.codeTheme': 'Code block theme',
   'configContent.codeThemeHelp': 'The color theme for code in Markdown, like github-dark or nord.',
   'configContent.codeWrap': 'Wrap long code lines',

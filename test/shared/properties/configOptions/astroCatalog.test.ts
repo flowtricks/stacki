@@ -110,7 +110,7 @@ test('the curated counts are stated, so a change to the catalog is a visible cha
   // their home is the Secrets screen).
   const more = CONFIG_OPTIONS.filter((option) => option.group === 'more' && option.curated === undefined).length;
   const editable = CONFIG_OPTIONS.filter((option) => option.control !== 'code').length;
-  assert.deepEqual({ all: CONFIG_OPTIONS.length, curated, more, editable }, { all: 104, curated: 86, more: 18, editable: 75 });
+  assert.deepEqual({ all: CONFIG_OPTIONS.length, curated, more, editable }, { all: 104, curated: 86, more: 18, editable: 76 });
 });
 
 test('versions gate options newer than the project’s Astro', () => {
@@ -223,5 +223,25 @@ test('image address patterns take Astro’s fields only, in order, each checked'
   ];
   for (const [what, value] of refused) {
     assert.throws(() => parseOptionValue(option, value), Error, what);
+  }
+});
+
+// Image widths are whole pixel widths, each once, within the stated bound; a text or a fraction is refused.
+test('image widths take positive whole numbers only', () => {
+  const option = configOption('image.breakpoints');
+  assert.ok(option !== undefined);
+  assert.equal(option.control, 'chips');
+  assert.deepEqual(parseOptionValue(option, [640, 1280, 1920]), [640, 1280, 1920]);
+  for (const bad of [
+    [0],
+    [-640],
+    [640.5],
+    ['640'],
+    [640, 640],
+    [8193],
+    'x',
+    Array.from({ length: CONFIG_OPTIONS_LIMITS.listItemsMax + 1 }, (_, index) => index + 1),
+  ]) {
+    assert.throws(() => parseOptionValue(option, bad), Error, JSON.stringify(bad));
   }
 });

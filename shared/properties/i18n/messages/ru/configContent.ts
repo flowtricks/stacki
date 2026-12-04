@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Ширины изображений',
-  'configContent.breakpointsHelp': 'Ширины, в которых Astro создаёт каждое адаптивное изображение. Записывается кодом.',
+  'configContent.breakpointsHelp': 'Ширины в пикселях, в которых Astro создаёт каждое адаптивное изображение. Введите ширину и нажмите Enter.',
   'configContent.codeTheme': 'Тема блоков кода',
   'configContent.codeThemeHelp': 'Цветовая тема для кода в Markdown, например github-dark или nord.',
   'configContent.codeWrap': 'Переносить длинные строки кода',

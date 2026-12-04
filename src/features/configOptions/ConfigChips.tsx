@@ -21,9 +21,18 @@ function itemsOf(value: ConfigLiteral | undefined): readonly string[] {
     return [value];
   }
   if (Array.isArray(value)) {
-    return value.flatMap((item: ConfigLiteral) => (typeof item === 'string' ? [item] : []));
+    // A list of numbers (image widths) is shown as their digits; `listValue` turns them back.
+    return value.flatMap((item: ConfigLiteral) => (typeof item === 'string' ? [item] : typeof item === 'number' ? [String(item)] : []));
   }
   return [];
+}
+
+/** The chips as the option writes them: numbers for a list of numbers (only whole digits count as one), else the texts. */
+function listValue(option: ControlProps['option'], items: readonly string[]): readonly ConfigLiteral[] {
+  if (option.type.kind !== 'numberList') {
+    return items;
+  }
+  return items.map((item) => (/^\d{1,9}$/.test(item) ? Number(item) : item));
 }
 
 function moved(items: readonly string[], index: number, by: -1 | 1): readonly string[] {
@@ -52,12 +61,12 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
     } else if (option.type.kind === 'textOrList' && next.length === 1 && next[0] !== undefined) {
       propose([{ id: option.id, value: next[0] }]);
     } else {
-      propose([{ id: option.id, value: [...next] }]);
+      propose([{ id: option.id, value: [...listValue(option, next)] }]);
     }
   };
-  const siteValid = (next: readonly string[]): boolean => {
+  const wholeValid = (next: readonly string[]): boolean => {
     try {
-      parseOptionValue(option, next);
+      parseOptionValue(option, listValue(option, next));
       return true;
     } catch {
       return false;
@@ -77,8 +86,10 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
       return;
     }
     // An option Site settings also shows is held to that screen's own rule (the field's parser, through the option's
-    // value check), checked here so a refused entry never becomes a chip.
-    const value = option.siteField === undefined ? valid(trimmed) : siteValid([...items, trimmed]) ? trimmed : undefined;
+    // value check), and a list of numbers to its bounds (a positive whole width), checked here so a refused entry
+    // never becomes a chip.
+    const whole = option.siteField !== undefined || option.type.kind === 'numberList';
+    const value = whole ? (wholeValid([...items, trimmed]) ? trimmed : undefined) : valid(trimmed);
     if (value === undefined || items.length >= CONFIG_OPTIONS_LIMITS.listItemsMax) {
       setProblem(translate('config.chip.invalid', { value: trimmed, option: label }));
       return;
@@ -127,6 +138,7 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
           <input
             type="text"
             className="config-chip-input"
+            inputMode={option.type.kind === 'numberList' ? 'numeric' : undefined}
             value={draft}
             aria-label={translate('config.chip.addLabel', { option: label })}
             aria-invalid={problem === undefined ? undefined : true}

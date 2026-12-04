@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Lebar gambar',
-  'configContent.breakpointsHelp': 'Lebar yang dibuat Astro untuk setiap gambar responsif. Ditulis sebagai kode.',
+  'configContent.breakpointsHelp': 'Lebar, dalam piksel, yang dibuat Astro untuk setiap gambar responsif. Ketik lebar lalu tekan Enter.',
   'configContent.codeTheme': 'Tema blok kode',
   'configContent.codeThemeHelp': 'Tema warna untuk kode di Markdown, seperti github-dark atau nord.',
   'configContent.codeWrap': 'Bungkus baris kode panjang',

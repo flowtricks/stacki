@@ -167,6 +167,7 @@ test('each control type writes and reads back: switch, choice, text, number, lis
     { id: 'server.port', value: 4400, text: /server: \{ port: 4400 \}/ },
     { id: 'prefetch', value: { prefetchAll: true, defaultStrategy: 'viewport' }, text: /prefetch: \{ prefetchAll: true, defaultStrategy: 'viewport' \}/ },
     { id: 'experimental.incrementalBuild', value: true, text: /experimental: \{ incrementalBuild: true \}/ },
+    { id: 'image.breakpoints', value: [640, 1280], text: /breakpoints: \[640, 1280\]/ },
     {
       id: 'image.remotePatterns',
       value: [{ protocol: 'https', hostname: '**.example.com', pathname: '/images/**' }, { hostname: 'cdn.example.com' }],

@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '圖片寬度',
-  'configContent.breakpointsHelp': 'Astro 為每張響應式圖片產生的寬度。以程式碼撰寫。',
+  'configContent.breakpointsHelp': 'Astro 為每張響應式圖片產生的寬度（以像素為單位）。輸入寬度後按 Enter 鍵。',
   'configContent.codeTheme': '程式碼區塊主題',
   'configContent.codeThemeHelp': 'Markdown 中程式碼的配色主題，例如 github-dark 或 nord。',
   'configContent.codeWrap': '自動換行長程式碼行',

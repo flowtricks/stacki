@@ -63,6 +63,9 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
     group: 'images',
     label: 'configContent.breakpoints',
     help: 'configContent.breakpointsHelp',
+    // Widths in pixels: whole and positive, up to 8192, room above the largest of Astro's own default widths (6016).
+    type: { kind: 'numberList', min: 1, max: 8192 },
+    example: '640, 1280, 1920',
     synonyms: ['srcset', 'widths'],
   },
   {

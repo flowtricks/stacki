@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'عروض الصور',
-  'configContent.breakpointsHelp': 'العروض التي ينشئها Astro لكل صورة متجاوبة. تُكتب كشيفرة.',
+  'configContent.breakpointsHelp': 'العروض، بالبكسل، التي ينشئها Astro لكل صورة متجاوبة. اكتب عرضًا واضغط Enter.',
   'configContent.codeTheme': 'سمة كتل الشيفرة',
   'configContent.codeThemeHelp': 'سمة الألوان للشيفرة في Markdown، مثل github-dark أو nord.',
   'configContent.codeWrap': 'التفاف أسطر الشيفرة الطويلة',

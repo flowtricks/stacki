@@ -17,6 +17,8 @@ export type OptionType =
   | { readonly kind: 'number'; readonly min?: number; readonly max?: number; readonly integer?: true }
   /** A list of short texts. */
   | { readonly kind: 'list' }
+  /** A list of whole numbers within `min`..`max`, each once (`image.breakpoints`: image widths in pixels). */
+  | { readonly kind: 'numberList'; readonly min: number; readonly max: number }
   /** One text, or a list of them (`vite.build.cssTarget`): one item is written as text. */
   | { readonly kind: 'textOrList' }
   /** Text keys to text values (`vite.resolve.alias`, `i18n.fallback`). */
@@ -104,6 +106,20 @@ function mapValue(input: unknown, keyFormat: TextFormat, valueFormat: TextFormat
   return Object.fromEntries(parsed);
 }
 
+function numberList(input: unknown, type: Extract<OptionType, { readonly kind: 'numberList' }>): readonly number[] {
+  if (!isListOf(input)) {
+    throw new Error('Expected a list');
+  }
+  if (input.length > CONFIG_OPTIONS_LIMITS.listItemsMax) {
+    throw new Error('A list is too long');
+  }
+  const values = input.map((item) => numberValue({ kind: 'number', min: type.min, max: type.max, integer: true }, item));
+  if (new Set(values).size !== values.length) {
+    throw new Error('A list names each item once');
+  }
+  return values;
+}
+
 /**
  * A list of objects holding only `fields`, each a text of its field's format, each object with at least one field and
  * each object once. The order of an object's keys follows `fields`, so what is written reads the same every time.
@@ -164,6 +180,8 @@ export function parseTypedValue(type: OptionType, formats: OptionFormats, input:
       return numberValue(type, input);
     case 'list':
       return textList(input, formats.value);
+    case 'numberList':
+      return numberList(input, type);
     case 'textOrList':
       return typeof input === 'string' ? parseTextValue(formats.value, input) : textList(input, formats.value);
     case 'map':
@@ -192,6 +210,8 @@ export function typeShape(type: OptionType): string {
       return 'number';
     case 'list':
       return 'string[]';
+    case 'numberList':
+      return 'number[]';
     case 'textOrList':
       return 'string | string[]';
     case 'map':

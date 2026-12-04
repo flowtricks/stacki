@@ -56,6 +56,7 @@ function controlOf(type: OptionType, curated: CuratedOption | undefined): Contro
     case 'number':
       return 'number';
     case 'list':
+    case 'numberList':
     case 'textOrList':
       return 'chips';
     case 'map':

@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'इमेज की चौड़ाई',
-  'configContent.breakpointsHelp': 'वे चौड़ाइयाँ जिनमें Astro हर रिस्पॉन्सिव इमेज बनाता है। कोड के रूप में लिखा जाता है।',
+  'configContent.breakpointsHelp': 'वे चौड़ाइयाँ, पिक्सेल में, जिनमें Astro हर रिस्पॉन्सिव इमेज बनाता है। कोई चौड़ाई लिखें और Enter दबाएँ।',
   'configContent.codeTheme': 'कोड ब्लॉक थीम',
   'configContent.codeThemeHelp': 'Markdown में कोड का रंग-थीम, जैसे github-dark या nord।',
   'configContent.codeWrap': 'लंबी कोड लाइनें लपेटें',

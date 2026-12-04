@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Görsel genişlikleri',
-  'configContent.breakpointsHelp': 'Astro’nun her duyarlı görselin hangi genişliklerde ürettiği. Kod olarak yazılır.',
+  'configContent.breakpointsHelp': 'Astro’nun her duyarlı görseli piksel cinsinden hangi genişliklerde ürettiği. Bir genişlik yazıp Enter’a basın.',
   'configContent.codeTheme': 'Kod bloğu teması',
   'configContent.codeThemeHelp': 'Markdown içindeki kod için renk teması, github-dark veya nord gibi.',
   'configContent.codeWrap': 'Uzun kod satırlarını kaydır',

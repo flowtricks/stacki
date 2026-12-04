@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Afbeeldingsbreedtes',
-  'configContent.breakpointsHelp': 'De breedtes waarin Astro elke responsieve afbeelding maakt. Als code geschreven.',
+  'configContent.breakpointsHelp': 'De breedtes, in pixels, waarin Astro elke responsieve afbeelding maakt. Typ een breedte en druk op Enter.',
   'configContent.codeTheme': 'Thema voor codeblokken',
   'configContent.codeThemeHelp': 'Het kleurthema voor code in Markdown, zoals github-dark of nord.',
   'configContent.codeWrap': 'Lange coderegels laten omslaan',
