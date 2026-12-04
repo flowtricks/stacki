@@ -4,7 +4,7 @@
 // 32,000,000 (RELEASE_BYTES_MAX), and the content-only count in parseRelease (31.3 MB) passed
 // because JSON escaping adds about 3%, so `astro-studio update` and Desktop setup both failed.
 // Method: build the release in memory from the assembled tree, exactly as `release:bundle` does,
-// and hold its serialized bytes a megabyte, and its file count fifty files, under the fixed
+// and hold its serialized bytes under RELEASE_SERIALIZED_BYTES_TARGET, and its file count fifty files, under the fixed
 // limits installed clients enforce (32,000,000 bytes, 3,000 files); then check that stripping
 // vendored comments keeps directives, keeps the code identical, and refuses what it must not touch.
 import { test } from 'node:test';
@@ -16,7 +16,7 @@ import { LEGACY_CLIENTS, parseRelease, RELEASE_BYTES_MAX, RELEASE_FILES_MAX } fr
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
 
-test('the release file stays a megabyte under what installed clients accept', async () => {
+test('the release file stays under its target, below what installed clients accept', async () => {
   const release = await buildRelease(studio);
   const text = serializeRelease(release);
   const bytes = Buffer.byteLength(text, 'utf8');

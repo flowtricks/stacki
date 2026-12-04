@@ -12,9 +12,11 @@ import { record } from '../src/shared/validation';
 // Every Desktop and Studio up to 1.4.23 reads at most 32,000,000 bytes of release JSON
 // (LEGACY_CLIENTS), and that bound is fixed in their code: a larger file can never reach them.
 // Clients from 1.4.24 accept RELEASE_BYTES_MAX, but until LEGACY_CLIENTS.untilDay the release
-// stays a full megabyte under the old bound, so growth is caught by the test gate one release
-// early instead of by users whose update fails (1.4.18 shipped 32,255,496 bytes).
-export const RELEASE_SERIALIZED_BYTES_TARGET = 31_000_000;
+// stays under the old bound with room to spare, so growth is caught by the test gate before it
+// reaches users whose update fails (1.4.18 shipped 32,255,496 bytes). The room was a full megabyte
+// until 1.4.25 (31,691,276 bytes); on 2026-12-04 the owner approved a target up to the old bound,
+// and 200,000 bytes of room are kept.
+export const RELEASE_SERIALIZED_BYTES_TARGET = 31_800_000;
 assertBundle(RELEASE_SERIALIZED_BYTES_TARGET < LEGACY_CLIENTS.releaseBytesMax, 'The release target sits under the limit old clients enforce');
 assertBundle(LEGACY_CLIENTS.releaseBytesMax <= RELEASE_BYTES_MAX, 'A client never accepts less than the clients before it');
 
