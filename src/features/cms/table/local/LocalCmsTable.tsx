@@ -102,7 +102,7 @@ function useLocalAdapter(
     viewKey: `local:${props.rel}`,
     rows,
     columns,
-    titleColumn: columns.find((column) => TITLE_KEYS.includes(column.key))?.key,
+    titleColumn: localTitleColumn(columns),
     cell: (row, column) => localCell(columnType(column, columns), localValue(items[row], column.key)),
     renderPreview: (row, column) => <LocalPreview type={typeAt(row, column)} value={localValue(items[row], column.key)} context={preview} />,
     valueOf: (row, column) => localCellValue(localValue(items[row], column.key)),
@@ -177,6 +177,13 @@ function localRows(items: readonly unknown[], translate: Translator): readonly T
     'localRows: rows are in the file order',
   );
   return rows;
+}
+
+/** The field a data collection names its items by, shown as the title column in place of Name; undefined without one. */
+export function localTitleColumn(columns: readonly Pick<TableColumn, 'key'>[]): string | undefined {
+  const title = TITLE_KEYS.find((key) => columns.some((column) => column.key === key));
+  assert(title === undefined || columns.some((column) => column.key === title), 'localTitleColumn: the title column is a field');
+  return title;
 }
 
 export function localColumns(items: readonly unknown[], declared: DeclaredTypes, translate: Translator): readonly LocalColumn[] {

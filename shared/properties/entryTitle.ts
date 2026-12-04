@@ -65,6 +65,18 @@ export function titleFieldsOf(schema: unknown): TitleFields {
   return { order, skipped };
 }
 
+/**
+ * The field a collection's entries are named by (step 1's keys, in order), among the plain text fields it declares,
+ * or undefined when it has none and its entries are named some other way. The CMS table shows that field as its title
+ * column in place of a separate Name column, so the name never shows twice.
+ */
+export function nameFieldOf(textFields: readonly string[]): string | undefined {
+  assert(textFields.length <= ENTRY_TITLE_FIELDS_MAX * 10, 'nameFieldOf: the fields are a bounded list');
+  const field = [...NAME_KEYS, ...ASTRO_NAME_KEYS].find((key) => textFields.includes(key));
+  assert(field === undefined || textFields.includes(field), 'nameFieldOf: the name field is one of the fields');
+  return field;
+}
+
 /** The name an entry shows by: a name field, its first short text field, its id, or "untitled". */
 export function entryTitleOf(data: unknown, context: { readonly id: string; readonly fields: TitleFields }): string {
   const title = entryNameOf(data, context.fields) ?? (context.id.trim() || UNTITLED);
