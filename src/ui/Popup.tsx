@@ -6,6 +6,7 @@ import { usePopupDismiss, popupIsTop, DISMISSED_BY_ATTRIBUTE, POPUP_STANDING_ATT
 import './popup.css';
 import { PopupScopeContext, usePopupScope } from './popupScope';
 import { popupLayer } from './popupLayer';
+import { registerOpenLayer } from './menuLayer';
 
 export interface PopupActions {
   readonly close: () => void;
@@ -51,6 +52,7 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
   const dismissing = lifecycle.phase === 'opening' || lifecycle.phase === 'open';
   usePopupDismiss(surface, { ...props, active: dismissing, mode }, lifecycle);
   useStackAboveAnchor(surface, { active, anchor: props.anchor });
+  useOpenLayer(surface, { active: dismissing && props.dismissible !== false, mode, role: props.role });
   const container = useOpenedContainer(mode, { active });
   const content = typeof props.children === 'function' ? props.children(lifecycle) : props.children;
   if (!active || container === undefined) {
@@ -114,6 +116,24 @@ const Popup = forwardRef<HTMLDivElement, PopupProps>(function Popup(props, forwa
   );
 });
 export default Popup;
+
+// An open popover is a layer no tooltip may cover (menuLayer.ts): a menu or listbox, whose items' tips go beside it, or
+// any other popover. A modal dialog is not one: it owns the window, and its own tips are drawn inside it. A tooltip is
+// never one, or it would hide itself; nor is a standing popover (dismissible={false}), a window beside the editor that
+// stays open while the person works elsewhere.
+function useOpenLayer(
+  surface: RefObject<HTMLDivElement>,
+  layer: { readonly active: boolean; readonly mode: 'modal' | 'popover'; readonly role: PopupProps['role'] },
+): void {
+  const { active, mode, role } = layer;
+  useLayoutEffect(() => {
+    const element = surface.current;
+    if (!active || mode !== 'popover' || role === 'tooltip' || element === null) {
+      return undefined;
+    }
+    return registerOpenLayer(element, role === 'menu' || role === 'listbox' ? 'menu' : 'popover');
+  }, [surface, active, mode, role]);
+}
 
 // A popover no press outside closes is a window beside the editor, and says so (popupDismiss.ts).
 function standingAttribute({

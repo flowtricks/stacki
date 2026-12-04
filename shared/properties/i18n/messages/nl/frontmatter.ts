@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Bestandsimport toevoegen',
   'frontmatter.add.variable': 'Variabele toevoegen',
   'frontmatter.delete.confirm': 'Verwijderen',
+  'frontmatter.collection.cms': '{collection} openen in CMS',
+  'frontmatter.collection.source': 'Broncode van {collection} bewerken',
   'frontmatter.delete.line': 'Regel {line}',
   'frontmatter.delete.more': { one: 'en nog 1', other: 'en nog {count}' },
   'frontmatter.delete.title': '{name} verwijderen?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Tekst',
   'frontmatter.notSource': 'Alleen bestanden in src/ kunnen worden geïmporteerd. Kies er een uit src/.',
   'frontmatter.omitted': { one: 'Nog 1 staat in de code.', other: 'Nog {count} staan in de code.' },
-  'frontmatter.open.docs': 'Astro-documentatie openen',
   'frontmatter.open.file': 'Bestand openen',
   'frontmatter.open.instance': 'Eerste instantie selecteren',
   'frontmatter.open.package': 'Openen in Pakketten',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': 'Niet gebruikt op deze pagina',
   'frontmatter.usage.instances': { one: '1 instantie', other: '{count} instanties' },
   'frontmatter.usage.times': { one: 'Eén keer gebruikt', other: '{count} keer gebruikt' },
-  'frontmatter.virtualTip': 'Geleverd door Astro zelf: er is geen bestand om te wisselen. De documentatie vertelt wat het biedt.',
 } as const satisfies CatalogOf<MessageKey>;

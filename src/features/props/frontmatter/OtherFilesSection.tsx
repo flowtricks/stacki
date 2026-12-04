@@ -1,7 +1,7 @@
 // The Other files section: every import that is neither an asset nor a component. Code, data, content and style
 // files of the project wear the Files panel's icon for their type; packages wear the Packages box and open the
-// Packages screen; Astro's own modules (`astro:content`) wear Astro's mark and open its docs, since there is no file
-// to switch. Rows are grouped by kind with small labels. A switch is offered only among files of the same family,
+// Packages screen; Astro's own modules (`astro:content`) wear Astro's mark and, having no file to open or switch,
+// offer the page's own code and the content collections it queries through them (astroModuleActions.tsx). Rows are grouped by kind with small labels. A switch is offered only among files of the same family,
 // after checking that the new module exports every name the page imports from it.
 import { useEffect, useState } from 'react';
 import type { FrontmatterInventory, ImportGroup, ManagedImport } from '../../../../shared/engine/frontmatterManager/managerTypes';
@@ -14,6 +14,8 @@ import type { CodeReveal } from '../../../lib/codeReveal';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
 import { FileTypeIcon } from '../../../ui/ElementIcons';
 import { FileIcon, AstroIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
+import type { MenuItem } from '../../../ui/MoreMenu';
+import { astroModuleItems, editImportCode } from './astroModuleActions';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { box as centralBox } from '../../../ui/central/centralGeometry';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -32,7 +34,6 @@ const PackageIcon = centralIcon(centralBox);
 const FILES_OPEN_ROWS_MAX = 12;
 /** Rows drawn before "Show N more". */
 const FILE_ROWS_SHOWN_MAX = 100;
-const ASTRO_DOCS_URL = 'https://docs.astro.build/en/reference/modules/';
 /** Modules whose declarations can be read: script files, not JSON, CSS or Markdown. */
 const SCRIPT_MODULE = /\.(m|c)?[jt]sx?$/i;
 
@@ -96,6 +97,10 @@ export default function OtherFilesSection(props: {
         const key = `${entry.order}:${entry.spec}`;
         const local = entry.group !== 'package' && entry.group !== 'astro';
         const open = openAction(host, entry);
+        const astro = entry.group === 'astro';
+        // One name, of any kind, can be renamed: a named import is renamed through an alias (`getEntry as loadEntry`).
+        const renamable = editable && only !== undefined;
+        const moduleItems: readonly MenuItem[] = astro ? astroModuleItems(host, { inventory, entry, translate }) : [];
         return (
           <div key={key} className="fm-group-row">
             {label !== undefined && (
@@ -113,18 +118,16 @@ export default function OtherFilesSection(props: {
               tip={rowTip(entry, translate)}
               reorder={reorder}
               onMove={(step) => moveImportRow(acting, rows, { source: index, target: step < 0 ? index - 1 : index + 2 })}
-              onOpen={open?.run}
+              onOpen={astro ? editImportCode(host, inventory, entry) : open?.run}
               onDelete={editable ? () => void deleteImport(acting, entry) : undefined}
-              onRename={
-                editable && only !== undefined && only.kind !== 'named' ? (to) => applyOperation(acting, { kind: 'rename', from: only.local, to }) : undefined
-              }
+              onRename={renamable ? (to) => applyOperation(acting, { kind: 'rename', from: only.local, to }) : undefined}
+              renameValue={only?.local}
               renaming={renaming === key}
               onRenameDone={() => setRenaming(undefined)}
               actions={[
                 open !== undefined && { label: translate(open.label), icon: <ExternalIcon size={13} />, onSelect: open.run },
-                editable &&
-                  only !== undefined &&
-                  only.kind !== 'named' && { label: translate('frontmatter.rename'), icon: <PencilIcon size={13} />, onSelect: () => setRenaming(key) },
+                ...moduleItems,
+                renamable && { label: translate('frontmatter.rename'), icon: <PencilIcon size={13} />, onSelect: () => setRenaming(key) },
                 editable &&
                   local &&
                   host.findFiles !== undefined && {
@@ -193,9 +196,6 @@ function rowTip(entry: ManagedImport, translate: ReturnType<typeof useTranslate>
   if (entry.group === 'package') {
     return translate('frontmatter.packageTip', { name: packageNameOf(entry.spec) });
   }
-  if (entry.group === 'astro') {
-    return translate('frontmatter.virtualTip');
-  }
   if (entry.group === 'style') {
     return translate('frontmatter.styleOrderTip');
   }
@@ -222,16 +222,15 @@ export function FileLeading({ entry }: { readonly entry: ManagedImport }) {
   }
 }
 
-// The row's own action: a project file opens in the Files panel, a package in the Packages screen, an Astro module
-// in Astro's docs.
+// The row's own action: a project file opens in the Files panel, a package in the Packages screen. An Astro module has
+// neither: its row edits the page's own code (astroModuleActions.tsx).
 export function openAction(host: FrontmatterManagerHost, entry: ManagedImport): { readonly label: MessageKey; readonly run: () => void } | undefined {
   if (entry.group === 'package') {
     const open = host.openPackages;
     return open === undefined ? undefined : { label: 'frontmatter.open.package', run: () => open(packageNameOf(entry.spec)) };
   }
   if (entry.group === 'astro') {
-    const open = host.openExternal;
-    return open === undefined ? undefined : { label: 'frontmatter.open.docs', run: () => open(ASTRO_DOCS_URL) };
+    return undefined;
   }
   const { resolve, openFile } = host;
   if (resolve === undefined || openFile === undefined) {

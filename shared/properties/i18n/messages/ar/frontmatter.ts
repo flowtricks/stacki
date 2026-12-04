@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'إضافة استيراد ملف',
   'frontmatter.add.variable': 'إضافة متغيّر',
   'frontmatter.delete.confirm': 'حذف',
+  'frontmatter.collection.cms': 'فتح {collection} في CMS',
+  'frontmatter.collection.source': 'تحرير الشيفرة المصدرية لـ {collection}',
   'frontmatter.delete.line': 'السطر {line}',
   'frontmatter.delete.more': { zero: 'ولا شيء آخر', one: 'وواحد آخر', two: 'واثنان آخران', few: 'و{count} أخرى', many: 'و{count} آخر', other: 'و{count} آخر' },
   'frontmatter.delete.title': 'حذف {name}؟',
@@ -65,7 +67,6 @@ export const messages = {
     many: '{count} آخر في الشيفرة.',
     other: '{count} آخر في الشيفرة.',
   },
-  'frontmatter.open.docs': 'فتح توثيق Astro',
   'frontmatter.open.file': 'فتح الملف',
   'frontmatter.open.instance': 'تحديد النسخة الأولى',
   'frontmatter.open.package': 'فتح في الحزم',
@@ -129,5 +130,4 @@ export const messages = {
     many: 'استُخدم {count} مرة',
     other: 'استُخدم {count} مرة',
   },
-  'frontmatter.virtualTip': 'يوفّره Astro نفسه: لا يوجد ملف لتبديله. يوضح التوثيق ما يقدّمه.',
 } as const satisfies CatalogOf<MessageKey>;

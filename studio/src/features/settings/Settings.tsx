@@ -42,6 +42,8 @@ interface Props {
   readonly component: Component | undefined;
   readonly project: Project;
   readonly openCode?: () => void;
+  /** Opens the Collections panel on a content collection (and an entry): the Frontmatter manager's query rows. */
+  readonly openCollection?: ((collection: string, entry: string | undefined) => void) | undefined;
   /** Where a bound value is kept and how to open it in Studio's panels (studioDataHomes.ts); absent in Client mode. */
   readonly dataHomes?: DataHomeHost | undefined;
   readonly error: (error: unknown) => void;
@@ -88,6 +90,7 @@ export function Settings(props: Props) {
     enabled: !client && current?.kind === 'frontmatter',
     change,
     openCode: props.openCode,
+    openCollection: props.openCollection,
   });
   const notice = document.selectionNotice;
   if (notice) {

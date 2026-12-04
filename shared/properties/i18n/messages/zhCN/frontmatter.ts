@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': '添加文件导入',
   'frontmatter.add.variable': '添加变量',
   'frontmatter.delete.confirm': '删除',
+  'frontmatter.collection.cms': '在 CMS 中打开 {collection}',
+  'frontmatter.collection.source': '编辑 {collection} 的源代码',
   'frontmatter.delete.line': '第 {line} 行',
   'frontmatter.delete.more': { other: '以及另外 {count} 项' },
   'frontmatter.delete.title': '删除 {name}？',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': '文本',
   'frontmatter.notSource': '只能导入 src/ 内的文件。请从 src/ 中选择。',
   'frontmatter.omitted': { other: '另有 {count} 项在代码中。' },
-  'frontmatter.open.docs': '打开 Astro 文档',
   'frontmatter.open.file': '打开文件',
   'frontmatter.open.instance': '选择第一个实例',
   'frontmatter.open.package': '在软件包中打开',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': '此页面未使用',
   'frontmatter.usage.instances': { other: '{count} 个实例' },
   'frontmatter.usage.times': { other: '使用了 {count} 次' },
-  'frontmatter.virtualTip': '由 Astro 本身提供：没有可切换的文件。文档会说明它提供什么。',
 } as const satisfies CatalogOf<MessageKey>;

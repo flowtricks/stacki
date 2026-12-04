@@ -3,13 +3,14 @@
 // the import resolver main uses, the Files panel for a file and its search, the Packages screen for a package.
 import { parseExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { resolveAssetImport } from '../../ipc/assetBridge';
-import { openExternalURL } from '../../ipc/appBridge';
 import { findFiles, readFile } from '../../features/files/filesBridge';
 import { revealInFiles } from '../../features/files/fileEditorControl';
 import type { FrontmatterManagerHost } from '../../features/props/frontmatter/managerHost';
 import { requestSettingsSection } from '../../lib/settingsSections';
 import type { ShellView } from '../App';
 import { selectFromPanel } from './panelSelection';
+import { showCms } from '../state/desktopDataHomes';
+import { ASTRO_CONTENT_SOURCE } from '../../../shared/properties/astroContent';
 
 /** Files a search for a picker lists at most. */
 const FOUND_FILES_MAX = 500;
@@ -40,8 +41,12 @@ export function frontmatterManagerHost(app: ShellView): FrontmatterManagerHost |
       requestSettingsSection('packages');
       app.setLeftTab('projectSettings');
     },
-    openExternal: (url) => void openExternalURL(url),
     selectNode: (nodeId) => selectFromPanel(app, nodeId),
+    openCollection: (collection, entry) => {
+      // The entry's id stands in for its title until the CMS panel reads the entry itself.
+      showCms(app);
+      app.setCmsRemote({ connection: ASTRO_CONTENT_SOURCE, collection, item: entry === undefined ? undefined : { id: entry, title: entry } });
+    },
     openCode: (at) => {
       if (at === undefined) {
         app.openCodeWindow();

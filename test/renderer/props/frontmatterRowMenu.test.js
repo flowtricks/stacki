@@ -103,7 +103,6 @@ function hostOf(written, opened) {
     thumbnailPath: undefined,
     openFile: (file) => opened.push(file),
     openPackages: undefined,
-    openExternal: undefined,
     selectNode: () => undefined,
     openCode: undefined,
   };

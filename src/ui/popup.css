@@ -63,3 +63,10 @@
 .popup-surface:focus-visible {
   outline: none;
 }
+
+/* While a menu, dropdown or popover is open, a tip names only what is inside it: every other tip is hidden, so none
+   covers the open layer (menuLayer.ts). FittedTooltip marks the tips it places for the layer with data-layer-tip. */
+:root[data-layer-open] .rail-tooltip:not([data-layer-tip]),
+:root[data-layer-open] .popup-tooltip {
+  display: none !important;
+}

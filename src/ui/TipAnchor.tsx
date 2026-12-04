@@ -58,7 +58,7 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
       {text !== undefined &&
         tip.value !== undefined &&
         createPortal(
-          <FittedTooltip className="settings-info-tip" role="tooltip" hidden anchor={tip.value}>
+          <FittedTooltip className="settings-info-tip" role="tooltip" hidden anchor={tip.value} control={wrapper.current ?? undefined}>
             {text}
           </FittedTooltip>,
           tooltipHost(wrapper.current ?? undefined),

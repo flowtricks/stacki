@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Tambah impor file',
   'frontmatter.add.variable': 'Tambah variabel',
   'frontmatter.delete.confirm': 'Hapus',
+  'frontmatter.collection.cms': 'Buka {collection} di CMS',
+  'frontmatter.collection.source': 'Edit kode sumber {collection}',
   'frontmatter.delete.line': 'Baris {line}',
   'frontmatter.delete.more': { other: 'dan {count} lainnya' },
   'frontmatter.delete.title': 'Hapus {name}?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Teks',
   'frontmatter.notSource': 'Hanya file di dalam src/ yang dapat diimpor. Pilih salah satu dari src/.',
   'frontmatter.omitted': { other: '{count} lainnya ada di kode.' },
-  'frontmatter.open.docs': 'Buka dokumentasi Astro',
   'frontmatter.open.file': 'Buka file',
   'frontmatter.open.instance': 'Pilih instans pertama',
   'frontmatter.open.package': 'Buka di Paket',
@@ -88,5 +89,4 @@ export const messages = {
   'frontmatter.unused': 'Tidak digunakan di halaman ini',
   'frontmatter.usage.instances': { other: '{count} instans' },
   'frontmatter.usage.times': { other: 'Digunakan {count} kali' },
-  'frontmatter.virtualTip': 'Disediakan oleh Astro sendiri: tidak ada file untuk diganti. Dokumentasi menjelaskan apa yang ditawarkannya.',
 } as const satisfies CatalogOf<MessageKey>;
