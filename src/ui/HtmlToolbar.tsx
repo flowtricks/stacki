@@ -16,6 +16,7 @@ import { MoreIcon } from './Icons';
 import Menu, { useMenuTrigger, type MenuEntry } from './Menu';
 import type { FormatState, RichTextAction } from './richTextCommands';
 import type { Block } from './richTextModel';
+import type { RichFeature } from './richTextFormat';
 import { richToolsFor, splitTools, type RichTool } from './richToolbarModel';
 import { MOD, RICH_TOOL_SPECS, richToolLabel } from './richToolbarTools';
 import { useToolbarFit } from './useToolbarFit';
@@ -29,6 +30,8 @@ interface Props {
   readonly onAction: (action: RichTextAction) => void;
   /** Inserts a project image; absent where the field holds no images. */
   readonly onImage?: (() => void) | undefined;
+  /** What a Markdown body can hold (richTextFormat.ts), which decides its block tools; absent for an HTML field. */
+  readonly features?: ReadonlySet<RichFeature> | undefined;
 }
 
 // Labels are keys, translated where the toolbar draws them: a module-level constant cannot call a hook.
@@ -53,7 +56,7 @@ export function HtmlToolbar(props: Props) {
   const { format, onAction, onImage } = props;
   const translate = useTranslate();
   const touch = useCoarsePointer();
-  const tools = richToolsFor({ image: onImage !== undefined, history: touch });
+  const tools = richToolsFor({ image: onImage !== undefined, history: touch, features: props.features });
   const fit = useToolbarFit(tools.length);
   const split = splitTools(tools, fit.count ?? tools.length);
   const press = (tool: RichTool): void => {

@@ -12,6 +12,8 @@ import type { RichImages } from './HtmlImages';
 import { imageEntryOf, imageResolver } from './richTextImages';
 import { markdownHTML, parseMarkdown, type MarkdownReadOptions } from './markdownBlocks';
 import { markdownFromHTML } from './markdownWrite';
+import type { RichBody } from './RichBodyTools';
+import { MARKDOWN_CAPABILITIES, type RichCapabilities } from './richTextFormat';
 
 interface Props {
   readonly value: string;
@@ -23,6 +25,8 @@ interface Props {
    * that folder. Absent for Markdown that is no project file, which holds no new images.
    */
   readonly project?: { readonly path: string; readonly folder: string } | undefined;
+  /** What the body's format holds (richTextFormat.ts); plain Markdown when absent. */
+  readonly capabilities?: RichCapabilities | undefined;
   readonly onChange: (value: string) => void;
 }
 
@@ -44,7 +48,14 @@ function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Pr
   return <MarkdownEditor {...props} images={images} />;
 }
 
-function MarkdownEditor({ value, label, extensions = 'commonmark', images, onChange }: Props & { readonly images: RichImages | undefined }) {
+function MarkdownEditor({
+  value,
+  label,
+  extensions = 'commonmark',
+  images,
+  capabilities = MARKDOWN_CAPABILITIES,
+  onChange,
+}: Props & { readonly images: RichImages | undefined }) {
   const parsed = useMemo(() => parseMarkdown(value, { extensions }), [value, extensions]);
   // The Markdown this field last wrote and the HTML it came from: while the value is
   // still that Markdown, the editor keeps its own HTML, so writing never moves the caret.
@@ -52,12 +63,14 @@ function MarkdownEditor({ value, label, extensions = 'commonmark', images, onCha
   const own = emitted.current?.markdown === value ? emitted.current.html : undefined;
   const html = own ?? markdownHTML(parsed);
   assert(value === '' || html !== '' || parsed.blocks.length === 0, 'A body with blocks shows them');
+  const body = useMemo<RichBody>(() => ({ capabilities }), [capabilities]);
   return (
     <HtmlField
       value={html}
       label={label}
       images={images}
       pasteAs="markdown"
+      body={body}
       onChange={(next) => {
         const markdown = markdownFromHTML(next, parsed, document);
         emitted.current = { markdown, html: next };

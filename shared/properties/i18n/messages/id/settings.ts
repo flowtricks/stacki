@@ -441,7 +441,7 @@ export const messages = {
   'settings.secrets.error.denied': 'Tidak dapat membaca {file}. Periksa izinnya.',
   'settings.secrets.schema.addMissing': 'Tambahkan {name} ke file ini',
   'settings.secrets.schema.boolean': 'Aktif atau nonaktif',
-  'settings.secrets.schema.client': 'Browser',
+  'settings.secrets.schema.client': 'Browser', // same
   'settings.secrets.schema.code': 'Diatur di kode',
   'settings.secrets.schema.enum': 'Salah satu dari daftar',
   'settings.secrets.schema.inCode': 'astro.config mendeklarasikan variabel ini di kode.',
@@ -449,8 +449,8 @@ export const messages = {
   'settings.secrets.schema.number': 'Angka',
   'settings.secrets.schema.optional': 'Opsional',
   'settings.secrets.schema.public': 'Publik',
-  'settings.secrets.schema.secret': 'Secret',
-  'settings.secrets.schema.server': 'Server',
+  'settings.secrets.schema.secret': 'Secret', // same
+  'settings.secrets.schema.server': 'Server', // same
   'settings.secrets.schema.string': 'Teks',
   'settings.secrets.schema.tagHelp':
     'Apa yang dikatakan env.schema di astro.config tentang variabel ini: di mana digunakan, apakah publik atau secret, dan tipenya.',

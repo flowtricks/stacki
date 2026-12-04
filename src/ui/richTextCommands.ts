@@ -4,6 +4,7 @@
 // through toolbar actions, shortcuts and Markdown conversions alike.
 import { assert } from '../../shared/core/assert';
 import { insertRichBlocks, richCaret, richElement, richHistoryOf } from '../../shared/page/richBlockDom';
+import { HTML_BLOCK_CLASS } from '../../shared/page/markdownRead';
 import { BLOCKS, escapeHTML, type Block, type BlockShortcut, type InlineShortcut } from './richTextModel';
 
 /** The inline marks the toolbar toggles. */
@@ -24,6 +25,8 @@ export type RichTextAction =
   | { readonly kind: 'block'; readonly block: Block }
   | { readonly kind: 'list'; readonly list: 'ul' | 'ol' }
   | { readonly kind: 'rule' }
+  /** A raw HTML block of a Markdown body, edited as HTML code (markdownRead.ts `HTML_BLOCK_CLASS`). */
+  | { readonly kind: 'htmlBlock' }
   | { readonly kind: 'clear' }
   | { readonly kind: 'link' }
   | { readonly kind: 'history'; readonly step: 'undo' | 'redo' };
@@ -97,6 +100,9 @@ export function performAction(host: HTMLElement, action: Exclude<RichTextAction,
       return;
     case 'rule':
       insertRule(host);
+      return;
+    case 'htmlBlock':
+      insertHTMLBlock(host);
       return;
     case 'clear':
       clearFormatting();
@@ -198,6 +204,27 @@ export function toggleList(list: 'ul' | 'ol'): void {
 /** A horizontal rule, a block of its own, with a paragraph after it to keep typing in. */
 export function insertRule(host: HTMLElement): void {
   insertBlock(host, richElement(host.ownerDocument, 'hr'));
+}
+
+/** The text a new HTML block starts with: one element, the caret between its tags. */
+export const HTML_BLOCK_START = { text: '<div></div>', caret: 5 } as const;
+
+/**
+ * A raw HTML block beside the caret's block, holding an empty `<div>` with the caret inside it, ready to type. It is
+ * one line with no blank one: a blank line would end a Markdown HTML block, and what followed would be a paragraph.
+ */
+export function insertHTMLBlock(host: HTMLElement): void {
+  const block = host.ownerDocument.createElement('pre');
+  block.className = HTML_BLOCK_CLASS;
+  block.textContent = HTML_BLOCK_START.text;
+  insertBlock(host, block);
+  const text = block.firstChild;
+  assert(text instanceof Text, 'A new HTML block holds its text');
+  assert(text.data.length >= HTML_BLOCK_START.caret, 'The caret lands inside the text');
+  const caret = host.ownerDocument.createRange();
+  caret.setStart(text, HTML_BLOCK_START.caret);
+  caret.collapse(true);
+  selectRange(caret);
 }
 
 /** Places a block (a rule, an image, a video) beside the caret's block, never inside it. */

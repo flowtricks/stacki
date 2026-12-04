@@ -21,7 +21,7 @@ export interface InlineKeyPress {
 export type InlineKeyAction = 'break' | 'ignore' | 'browser' | InlineTool;
 
 /** What a tool does: one of the full editor's own actions, so a mark is made the same way in both. */
-export function toolAction(tool: InlineTool): Exclude<RichTextAction, { readonly kind: 'block' | 'list' | 'rule' | 'history' }> {
+export function toolAction(tool: InlineTool): Exclude<RichTextAction, { readonly kind: 'block' | 'list' | 'rule' | 'htmlBlock' | 'history' }> {
   switch (tool) {
     case 'link':
       return { kind: 'link' };
@@ -67,6 +67,7 @@ export function inlineKeyAction(press: InlineKeyPress): InlineKeyAction {
     case 'block':
     case 'list':
     case 'rule':
+    case 'htmlBlock':
       return 'ignore';
     default: {
       const exhaustive: never = action;

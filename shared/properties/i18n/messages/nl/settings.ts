@@ -446,7 +446,7 @@ export const messages = {
   'settings.secrets.error.denied': '{file} kan niet worden gelezen. Controleer de rechten.',
   'settings.secrets.schema.addMissing': '{name} aan dit bestand toevoegen',
   'settings.secrets.schema.boolean': 'Aan of uit',
-  'settings.secrets.schema.client': 'Browser',
+  'settings.secrets.schema.client': 'Browser', // same
   'settings.secrets.schema.code': 'Ingesteld in code',
   'settings.secrets.schema.enum': 'Een uit een lijst',
   'settings.secrets.schema.inCode': 'astro.config declareert deze variabelen in code.',
@@ -454,8 +454,8 @@ export const messages = {
   'settings.secrets.schema.number': 'Getal',
   'settings.secrets.schema.optional': 'Optioneel',
   'settings.secrets.schema.public': 'Openbaar',
-  'settings.secrets.schema.secret': 'Secret',
-  'settings.secrets.schema.server': 'Server',
+  'settings.secrets.schema.secret': 'Secret', // same
+  'settings.secrets.schema.server': 'Server', // same
   'settings.secrets.schema.string': 'Tekst',
   'settings.secrets.schema.tagHelp':
     'Wat env.schema in astro.config over deze variabele zegt: waar hij wordt gebruikt, of hij openbaar of secret is, en zijn type.',

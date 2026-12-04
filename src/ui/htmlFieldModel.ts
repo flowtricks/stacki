@@ -18,6 +18,8 @@ const ELEMENT_ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>> = {
   ul: new Set(['start', 'type']),
   li: new Set(['value']),
   a: new Set(['target', 'rel']),
+  // A Markdown code block's own fence and info string (markdownRead.ts), so an edited block is fenced as it was.
+  pre: new Set(['data-fence', 'data-info']),
 };
 
 export function containsHTML(value: string): boolean {

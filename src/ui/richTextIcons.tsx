@@ -4,6 +4,9 @@ import {
   bulletList as centralBulletList,
   clearFormat as centralClearFormat,
   code as centralCode,
+  codeBrackets as centralCodeBrackets,
+  copy as centralCopy,
+  terminal as centralTerminal,
   divider as centralDivider,
   image as centralImage,
   italic as centralItalic,
@@ -55,3 +58,12 @@ export const ImageToolIcon = centralIcon(centralImage);
 export const UndoIcon = centralIcon(centralUndo);
 
 export const RedoIcon = centralIcon(centralRedo);
+
+/** A fenced code block of a Markdown body: Central's terminal, a window of code, beside Inline code's `<>`. */
+export const CodeBlockIcon = centralIcon(centralTerminal);
+
+/** A raw HTML block: Central's `</>`, the closing-tag bracket HTML is written in. */
+export const HtmlBlockIcon = centralIcon(centralCodeBrackets);
+
+/** Copies a link to a heading. */
+export const CopyLinkIcon = centralIcon(centralCopy);

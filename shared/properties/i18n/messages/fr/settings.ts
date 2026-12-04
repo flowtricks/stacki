@@ -458,8 +458,8 @@ export const messages = {
   'settings.secrets.schema.missing': 'Attendue par astro.config, absente de {file}',
   'settings.secrets.schema.number': 'Nombre',
   'settings.secrets.schema.optional': 'Facultatif',
-  'settings.secrets.schema.public': 'Public',
-  'settings.secrets.schema.secret': 'Secret',
+  'settings.secrets.schema.public': 'Public', // same
+  'settings.secrets.schema.secret': 'Secret', // same
   'settings.secrets.schema.server': 'Serveur',
   'settings.secrets.schema.string': 'Texte',
   'settings.secrets.schema.tagHelp':

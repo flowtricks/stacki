@@ -57,7 +57,10 @@ import './richText.css';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { useFieldPaste, pasteSurface, bringPastedImages, type PasteAs, type FieldPaste } from './htmlFieldPaste';
 import { HtmlTableMenu, performTableAction, tableCaretIn, type TableCaret } from './HtmlTableMenu';
-import type { Translator } from '../lib/i18n/localeContext';
+import type { MessageKey, Translator } from '../lib/i18n/localeContext';
+import { reportActionToast } from './errorNotices';
+import { RichBodyTools, type RichBody } from './RichBodyTools';
+import { refusedConstruct, type RefusedConstruct } from './richTextFormat';
 import TipAnchor from './TipAnchor';
 
 interface Props {
@@ -72,6 +75,11 @@ interface Props {
   readonly images?: RichImages | undefined;
   /** What a paste may bring in, for text that is not kept as HTML: Markdown, or a CMS's own rich text blocks. */
   readonly pasteAs?: PasteAs | undefined;
+  /**
+   * A Markdown body (MarkdownField.tsx): what its format holds, which decides its block tools and refuses a paste it
+   * cannot hold, and the code-block pickers, HTML previews and heading links drawn over it (RichBodyTools.tsx).
+   */
+  readonly body?: RichBody | undefined;
   readonly onChange: (value: string) => void;
 }
 
@@ -88,7 +96,7 @@ interface Editor {
 
 type PastingEditor = Editor & { readonly emitLatest: () => void };
 
-export default function HtmlField({ value, label, blocks, images, pasteAs, onChange }: Props) {
+export default function HtmlField({ value, label, blocks, images, pasteAs, body, onChange }: Props) {
   const translate = useTranslate();
   const fieldLabel = label ?? translate('ui.htmlField.label');
   const projection = editableHTML(value, document, { media: blocks === 'insert' });
@@ -103,8 +111,10 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, onCha
         locked={projection.restricted}
         onAction={state.run}
         onImage={images === undefined || projection.restricted ? undefined : image.insert}
+        features={body?.capabilities.features}
       />
-      <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting }} onAction={state.run} onPress={image.press} />
+      <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting, body }} onAction={state.run} onPress={image.press} />
+      {body !== undefined && <RichBodyTools host={editor.host} body={body} editable={!projection.restricted} onEdit={editor.emit} />}
       {image.bubble && (
         <HtmlImageBubble
           bubble={image.bubble}
@@ -252,7 +262,7 @@ function useHtmlEditor(options: {
   return { editor: { ...editor, emitLatest }, format, bubble, setBubble, counts, run, closeBubble, plus, table };
 }
 
-interface BodyProps extends Pick<Props, 'blocks'> {
+interface BodyProps extends Pick<Props, 'blocks' | 'body'> {
   readonly label: string;
   readonly projection: ReturnType<typeof editableHTML>;
   readonly editor: PastingEditor;
@@ -329,7 +339,9 @@ function HtmlBody(props: BodyProps) {
         }}
         onPaste={(event) => {
           event.preventDefault();
-          paste(editor, event.clipboardData, props.pasting, translate);
+          if (!refusedPaste(editor, event.clipboardData, props.body, translate)) {
+            paste(editor, event.clipboardData, props.pasting, translate);
+          }
         }}
         onDrop={(event) => event.preventDefault()}
       />
@@ -628,6 +640,30 @@ function typedShortcut(editor: Editor, event: Event): void {
 
 // A paste: a link over selected text links it; HTML, Markdown and images come in cleaned (richPaste.ts); code takes the
 // words alone, as a ⇧⌘V paste does. The words are written at once, the images once they are in the project.
+// A paste into a Markdown body that brings a construct its format cannot hold (a component into a `.md`, a comment
+// into an `.mdx`) is refused whole, with a toast that says why: a part of it would be dropped or break the build.
+// Inside a code block everything is text, so nothing there is refused.
+function refusedPaste(editor: Editor, data: DataTransfer, body: RichBody | undefined, translate: Translator): boolean {
+  const element = editor.host.current;
+  if (body === undefined || element === undefined || inCode(element)) {
+    return false;
+  }
+  const refused = refusedConstruct(clipboardContent(data).text, body.capabilities);
+  if (refused === undefined) {
+    return false;
+  }
+  reportActionToast(translate(REFUSAL_MESSAGES[refused]), 'warning', []);
+  return true;
+}
+
+const REFUSAL_MESSAGES: { readonly [construct in RefusedConstruct]: MessageKey } = {
+  html: 'ui.richFormat.refusedHtml',
+  htmlComment: 'ui.richFormat.refusedComment',
+  esm: 'ui.richFormat.refusedEsm',
+  component: 'ui.richFormat.refusedComponent',
+  expression: 'ui.richFormat.refusedExpression',
+};
+
 function paste(editor: PastingEditor, data: DataTransfer, pasting: FieldPaste, translate: Translator): void {
   const element = editor.host.current;
   const { plainPaste } = editor;

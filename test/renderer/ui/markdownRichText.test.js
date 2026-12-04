@@ -206,11 +206,13 @@ test('blocks added, removed and moved leave the others byte-identical', () => {
   assert.match(write(editor), /\* one\n\* two\n\* three\n/);
 });
 
-test('MDX imports, components and HTML blocks are kept as their own blocks', () => {
+test('MDX imports and components are kept as their own blocks; an HTML block is an HTML block', () => {
   const body = 'import Card from "../Card.astro";\n\nBefore.\n\n<Card title="Hi" />\n\n<div class="note">\nHTML\n</div>\n\nAfter.\n';
   const editor = open(body);
   const kept = [...editor.host.querySelectorAll('.stacki-markdown-kept')].map((block) => block.textContent);
-  assert.deepEqual(kept, ['import Card from "../Card.astro";', '<Card title="Hi" />', '<div class="note">\nHTML\n</div>']);
+  assert.deepEqual(kept, ['import Card from "../Card.astro";', '<Card title="Hi" />']);
+  const html = [...editor.host.querySelectorAll('.stacki-markdown-html')].map((block) => block.textContent);
+  assert.deepEqual(html, ['<div class="note">\nHTML\n</div>']);
   assert.equal(editor.projection.restricted, false);
   editor.host.querySelectorAll('p')[1].textContent = 'After, edited.';
   assert.equal(write(editor), body.replace('After.', 'After, edited.'));
@@ -265,6 +267,9 @@ function softBreaksAsSpaces(html) {
       node.data = node.data.replace(/\s*\n\s*/g, ' ');
     }
   }
+  // An indented block is printed fenced, so it reads back carrying the fence it was printed with; the fence is how a
+  // block is written, not what the editor shows.
+  template.content.querySelectorAll('pre[data-fence]').forEach((pre) => pre.removeAttribute('data-fence'));
   return template.innerHTML;
 }
 

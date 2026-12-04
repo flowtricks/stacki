@@ -442,7 +442,7 @@ export const messages = {
   'settings.secrets.schema.number': 'מספר',
   'settings.secrets.schema.optional': 'אופציונלי',
   'settings.secrets.schema.public': 'ציבורי',
-  'settings.secrets.schema.secret': 'Secret',
+  'settings.secrets.schema.secret': 'Secret', // same
   'settings.secrets.schema.server': 'שרת',
   'settings.secrets.schema.string': 'טקסט',
   'settings.secrets.schema.tagHelp': 'מה ש־env.schema של astro.config אומר על המשתנה הזה: איפה הוא בשימוש, אם הוא ציבורי או secret, ומה הסוג שלו.',

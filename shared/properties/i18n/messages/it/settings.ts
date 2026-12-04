@@ -447,7 +447,7 @@ export const messages = {
   'settings.secrets.error.denied': 'Impossibile leggere {file}. Controlla i suoi permessi.',
   'settings.secrets.schema.addMissing': 'Aggiungi {name} a questo file',
   'settings.secrets.schema.boolean': 'Attivo o disattivo',
-  'settings.secrets.schema.client': 'Browser',
+  'settings.secrets.schema.client': 'Browser', // same
   'settings.secrets.schema.code': 'Impostato nel codice',
   'settings.secrets.schema.enum': 'Uno da un elenco',
   'settings.secrets.schema.inCode': 'astro.config dichiara queste variabili nel codice.',
@@ -456,7 +456,7 @@ export const messages = {
   'settings.secrets.schema.optional': 'Facoltativo',
   'settings.secrets.schema.public': 'Pubblico',
   'settings.secrets.schema.secret': 'Segreto',
-  'settings.secrets.schema.server': 'Server',
+  'settings.secrets.schema.server': 'Server', // same
   'settings.secrets.schema.string': 'Testo',
   'settings.secrets.schema.tagHelp': 'Cosa dice l’env.schema di astro.config su questa variabile: dove si usa, se è pubblica o segreta, e il suo tipo.',
   'settings.secrets.unavailable': 'Riavvia Stacki per usare i segreti.',
