@@ -39,6 +39,7 @@ export const CHIP_KIND_ICONS: Readonly<Record<ChipKind, ChipIconComponent>> = {
   image: ElementImageIcon,
   component: ElementComponentIcon,
   text: ValueTextIcon, // Quotation marks: what a string is written between.
+  markup: CodeIcon, // The code tag: HTML or SVG written into the page with set:html, not words.
   link: ElementLinkIcon,
   number: FieldNumberIcon,
   boolean: FieldSwitchIcon,

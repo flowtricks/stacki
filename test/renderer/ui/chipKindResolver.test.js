@@ -57,7 +57,7 @@ test('imports: the file type decides, a query suffix makes text, a type import s
     [{ name: 'shot', path: './shot.jpeg' }, 'image'],
     [{ name: 'thumb', path: './thumb.jpg?w=400' }, 'image'],
     [{ name: 'logoUrl', path: './logo.svg?url' }, 'text'],
-    [{ name: 'logoRaw', path: './logo.svg?raw' }, 'text'],
+    [{ name: 'logoRaw', path: './logo.svg?raw' }, 'markup'], // An SVG's own text is markup, for set:html.
     [{ name: 'logoData', path: './logo.png?inline' }, 'text'],
     [{ name: 'HeroHome', path: '@/components/HeroHome.astro' }, 'component'],
     [{ name: 'Counter', path: './Counter.tsx' }, 'component'],

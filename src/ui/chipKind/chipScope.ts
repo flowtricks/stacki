@@ -21,6 +21,10 @@ import { CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes
 
 const IMAGE_EXTENSION = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i;
 const COMPONENT_EXTENSION = /\.(?:astro|tsx|jsx|svelte|vue)$/i;
+// Files whose text is markup: an SVG drawing or a piece of HTML.
+const MARKUP_FILE = /\.(?:svg|html?)$/i;
+// Text that starts with a tag (`<svg viewBox…`, `<p>`) is markup rather than words.
+const MARKUP_TEXT = /^\s*<(?:[A-Za-z][\w:-]*|!--)/;
 // A query that turns any file into its text or its address: `?raw`, `?url`, `?inline`.
 const TEXT_QUERY = /^(?:raw|url|inline)$/i;
 // Astro's own image components, the only capitalized imports whose kind is certain without a file type.
@@ -38,7 +42,7 @@ export function kindOfImport(imp: ImportLike): ChipValue | undefined {
   const query = queryAt < 0 ? '' : spec.slice(queryAt + 1);
   const named = imp.named === true;
   if (query.split('&').some((part) => TEXT_QUERY.test(part))) {
-    return { kind: 'text' };
+    return rawTextKind(file, query);
   }
   if (IMAGE_EXTENSION.test(file)) {
     // Only the default export of an image file is the image itself.
@@ -102,6 +106,7 @@ function kindOfImportedValue(value: ImportedValue): ChipValue {
 // The words the data tree and a prop's schema use for a kind, as the chip's kinds.
 const TREE_KINDS: ReadonlyMap<string, ChipKind> = new Map<string, ChipKind>([
   ['text', 'text'],
+  ['markup', 'markup'],
   ['string', 'text'],
   ['enum', 'text'],
   ['number', 'number'],
@@ -151,6 +156,16 @@ function isEntry(node: ChipNodeShape): boolean {
   return false;
 }
 
+// An SVG or an HTML file read `?raw` is markup, written into the page with set:html; any other text query is text.
+function rawTextKind(file: string, query: string): ChipValue {
+  if (MARKUP_FILE.test(file)) {
+    if (/(?:^|&)raw(?:&|$)/i.test(query)) {
+      return { kind: 'markup' };
+    }
+  }
+  return { kind: 'text' };
+}
+
 /** What a data tree node holds, as a chip's value: its kind, its count, an entry by its shape. */
 export function chipValueOfNode(node: ChipNodeShape): ChipValue {
   if (isEntry(node)) {
@@ -175,6 +190,12 @@ function textValueOfNode(node: ChipNodeShape): ChipValue {
     return { kind: 'image' };
   }
   const preview = node.preview ?? '';
+  // A clipped preview keeps its start: markup is known by its first tag.
+  if (MARKUP_TEXT.test(preview.slice(1))) {
+    if (preview.startsWith('"')) {
+      return { kind: 'markup' };
+    }
+  }
   if (preview.length >= 2 && preview.startsWith('"') && preview.endsWith('"')) {
     const words = preview.slice(1, -1);
     // A path to an image file is an image; a clipped preview (ending in an ellipsis) lost its extension and stays text.

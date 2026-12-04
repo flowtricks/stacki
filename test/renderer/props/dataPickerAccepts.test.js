@@ -36,6 +36,7 @@ const LEAVES = {
   object: leaf('settings', 'object'),
   date: leaf('published', 'date'),
   function: leaf('slotContent', 'function'),
+  restProps: leaf('rest', 'rest props'),
 };
 
 // Which leaves each kind of field takes; every leaf not named is blocked.
@@ -44,8 +45,9 @@ const TAKEN = {
   number: ['number'],
   boolean: ['boolean'],
   list: ['list', 'collection'],
-  object: ['object'],
-  image: ['imagePath', 'webAddress', 'imageUrl', 'image'],
+  object: ['object', 'restProps'],
+  // A string with no known value may be an image's address, so an image field offers it.
+  image: ['string', 'imagePath', 'webAddress', 'imageUrl', 'image'],
   media: ['text', 'string', 'enum', 'imagePath', 'webAddress', 'imageUrl', 'image'],
 };
 
@@ -66,7 +68,7 @@ for (const accepts of BINDING_ACCEPTS) {
 }
 
 test('a row whose kind the tree cannot say is never dimmed, whatever the field takes', () => {
-  const unknowns = ['value', 'imported', 'empty', 'code', 'rest props', 'loop item', 'not in this entry'].map((kind) => leaf(kind, kind));
+  const unknowns = ['value', 'imported', 'empty', 'code', 'loop item', 'not in this entry'].map((kind) => leaf(kind, kind));
   for (const accepts of BINDING_ACCEPTS) {
     const fits = rowFitsOf(unknowns, accepts);
     for (const node of unknowns) {
@@ -128,7 +130,7 @@ test('a prop field says what it takes from its declared type and name', () => {
   const cases = [
     [field('string', 'title'), 'text'],
     [field('string', 'heroImage'), 'image'],
-    [field('string', 'src'), 'media'],
+    [field('string', 'src'), 'image'],
     [field('string', 'icon'), 'media'],
     [field('string', 'video'), 'media'],
     [field('string', 'src', { doc: '@format image' }), 'image'],
@@ -203,4 +205,33 @@ test('the value the field holds now is never dimmed, whatever its kind', () => {
   assert.equal(nested.get(total), 'pick', 'a current number in a text field');
   assert.equal(nested.get(stats), 'reach', 'and the way down to it stays open');
   assert.equal(rowFitsOf([inline1, stats], 'text', undefined).get(inline1), 'blocked', 'without it, the import is dimmed for text');
+});
+
+test('an Image src with SectionHero’s props: images and image addresses are taken, words are dimmed', () => {
+  const accepts = acceptsOfField({ type: 'string', name: 'src' });
+  assert.equal(accepts, 'image');
+  const image = leaf('image', 'image', { importSpec: '@/assets/hero-pet.webp' });
+  const words = {
+    label: leaf('buttons[0].label', 'text', { preview: '"Book a visit"' }),
+    href: leaf('buttons[0].href', 'text', { preview: '"/book"' }),
+    emphasis: leaf('buttons[0].emphasis', 'enum', { preview: '"primary"' }),
+    imageAlt: leaf('imageAlt', 'text', { preview: '"A beagle and a tabby cat"' }),
+    variant: leaf('variant', 'enum', { preview: '"featured"' }),
+    color: leaf('color', 'text', { preview: '"dark"' }),
+    class: leaf('class', 'text', { preview: '"hero"' }),
+    rest: leaf('rest', 'rest props'),
+  };
+  const heroPath = leaf('hero', 'text', { preview: '"/hero.webp"' });
+  const remote = leaf('remote', 'text', { preview: '"https://cdn.test/a.jpg"' });
+  const unknownWords = leaf('caption', 'string');
+  const fits = rowFitsOf([image, ...Object.values(words), heroPath, remote, unknownWords], accepts);
+  assert.equal(fits.get(image), 'pick');
+  for (const [name, node] of Object.entries(words)) {
+    assert.equal(fits.get(node), 'blocked', `${name} is dimmed`);
+  }
+  assert.equal(fits.get(heroPath), 'pick', 'a path to an image file');
+  assert.equal(fits.get(remote), 'pick', 'an image on the web');
+  assert.equal(fits.get(unknownWords), 'pick', 'a string whose value is not known');
+  assert.equal(rowFitsOf([words.label], accepts, 'buttons[0].label').get(words.label), 'pick', 'the current value is never dimmed');
+  assert.equal(acceptsReasonKey(accepts), 'props.dataPicker.accepts.image');
 });

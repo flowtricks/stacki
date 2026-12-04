@@ -3258,6 +3258,7 @@
     "src/ui/PanelSection.tsx",
     "src/ui/panelSection.css",
     "src/editor/renameProblems.ts",
+    "src/editor/writtenValue.ts",
     "src/ui/codeFormat/astroSupport.tsx",
     "src/ui/codeFormat/codeTabWidth.ts",
     "src/ui/codeFormat/fieldFormat.ts",

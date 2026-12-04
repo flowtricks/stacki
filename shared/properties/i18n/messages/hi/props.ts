@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': '{file} से छवि',
   'props.chipKind.link': 'लिंक',
   'props.chipKind.list': 'सूची',
+  'props.chipKind.markup': 'मार्कअप',
   'props.chipKind.listOf': { one: '{count} आइटम की सूची', other: '{count} आइटम की सूची' },
   'props.chipKind.number': 'संख्या',
   'props.chipKind.object': 'ऑब्जेक्ट',

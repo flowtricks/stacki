@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': '来自 {file} 的图片',
   'props.chipKind.link': '链接',
   'props.chipKind.list': '列表',
+  'props.chipKind.markup': '标记',
   'props.chipKind.listOf': { other: '包含 {count} 项的列表' },
   'props.chipKind.number': '数字',
   'props.chipKind.object': '对象',

@@ -177,6 +177,12 @@ export const clip = (text: unknown, max: number): string => (String(text).length
 // it rather than showing a wall of JSON; that's what expanding it is for.
 export function samplePreview(sample: unknown): string {
   const kind = sampleKind(sample);
+  if (kind === IMAGE_MARKER) {
+    return imageMarkerOf(sample)?.file ?? '';
+  }
+  if (kind === CODE_MARKER) {
+    return '';
+  }
   if (kind === 'date') {
     const value = toRecord(sample)?.['value'];
     return value ? String(value).slice(0, 10) : 'date';
@@ -321,6 +327,11 @@ export interface TreeNode {
    * It wins over a kind guessed from the value; a type icon can read it.
    */
   declaredType?: string;
+  /**
+   * The code a value is written as when it cannot be known without running it
+   * (`{formatPrice(price)}`): the row says "set in code" and its tooltip shows this.
+   */
+  code?: string;
   /** A muted word in the value column where there is no value to show: "not set". */
   note?: string;
   /** `note` as a reference the picker translates. */
@@ -365,13 +376,22 @@ export function fromSample(value: unknown, base: string, depth: number): TreeNod
   }
   if (kind === 'list') {
     return (toArray(value) ?? [])
-      .map((entry, i) => (marker(entry) === 'more' ? undefined : sampleNode(`${base}[${i}]`, String(i), entry, depth + 1)))
+      .map((entry, i) => (marker(entry) === 'more' ? undefined : labelled(sampleNode(`${base}[${i}]`, String(i), entry, depth + 1), entry)))
       .filter((node): node is TreeNode => node !== undefined);
   }
   return undefined;
 }
 
 export function sampleNode(path: string, key: string, value: unknown, depth: number): TreeNode {
+  const picture = imageMarkerOf(value);
+  if (picture !== undefined) {
+    // An imported image an instance passes: its file names it, and the picker draws its picture.
+    return { path, key, kind: 'image', preview: picture.file, children: undefined, importSpec: picture.spec };
+  }
+  const code = codeMarkerOf(value);
+  if (code !== undefined) {
+    return { path, key, kind: 'value', preview: '', children: undefined, code, ...previewNote(messageRef('editor.dataTree.setInCode')) };
+  }
   const children = fromSample(value, path, depth);
   const image = typeof value === 'string' && IMAGE_URL.test(value) ? value : undefined;
   const kind = sampleKind(value);
@@ -439,4 +459,84 @@ export function literalNode(path: string, key: string, valueText: unknown, depth
     preview: kind === 'text' || kind === 'number' || kind === 'boolean' ? clip(trimmed, 42) : '',
     children: children && children.length ? children : undefined,
   };
+}
+
+/**
+ * The markers an instance's resolved props carry where a value is not plain
+ * data (instanceProps.ts): an imported image, by its module and file name, and
+ * a value only the code can work out, by the code it is written as.
+ */
+export const IMAGE_MARKER = 'image';
+export const CODE_MARKER = 'code';
+
+/** An imported image as a sampled value: `{ __stacki: 'image', spec, file }`. */
+export function imageMarker(spec: string): Readonly<Record<string, string>> {
+  const file = spec.split('?')[0]?.split('/').pop() ?? spec;
+  return { __stacki: IMAGE_MARKER, spec, file };
+}
+
+/** A value written as code that cannot be read without running it: `{ __stacki: 'code', text }`. */
+export function codeMarker(text: string): Readonly<Record<string, string>> {
+  return { __stacki: CODE_MARKER, text: clip(text, CODE_TEXT_CHARS_MAX) };
+}
+
+// A tooltip holds the code on one line; a longer expression is clipped.
+const CODE_TEXT_CHARS_MAX = 200;
+
+function imageMarkerOf(value: unknown): { readonly spec: string; readonly file: string } | undefined {
+  if (marker(value) !== IMAGE_MARKER) {
+    return undefined;
+  }
+  const record = toRecord(value);
+  const spec = record?.['spec'];
+  const file = record?.['file'];
+  if (typeof spec === 'string') {
+    if (typeof file === 'string') {
+      return { spec, file };
+    }
+  }
+  return undefined;
+}
+
+function codeMarkerOf(value: unknown): string | undefined {
+  if (marker(value) !== CODE_MARKER) {
+    return undefined;
+  }
+  const text = toRecord(value)?.['text'];
+  return typeof text === 'string' ? text : undefined;
+}
+
+function previewNote(ref: TypedMessageRef): { readonly note: string; readonly noteRef: TypedMessageRef } {
+  return { note: englishText(ref), noteRef: ref };
+}
+
+// The fields that name an item of a written-out list, in the order one is looked for.
+const LABEL_KEYS = ['label', 'title', 'name', 'heading', 'text'] as const;
+
+/**
+ * An item of a list of plain objects (`buttons[0]`) read by what names it, "Book a
+ * visit", rather than by how many fields it has: a list of buttons is a list of
+ * their labels to the person looking for one. A content entry keeps its count.
+ */
+function labelled(node: TreeNode, entry: unknown): TreeNode {
+  const record = toRecord(entry);
+  if (record === undefined) {
+    return node;
+  }
+  if (sampleKind(entry) !== 'object') {
+    return node;
+  }
+  if (isEntry(record)) {
+    return node;
+  }
+  for (const key of LABEL_KEYS) {
+    const value = record[key];
+    if (typeof value === 'string') {
+      if (value !== '') {
+        // The count's worded preview gives way to the label.
+        return { ...node, preview: clip(`"${value}"`, 42), previewRef: undefined };
+      }
+    }
+  }
+  return node;
 }

@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'Imagen de {file}',
   'props.chipKind.link': 'Enlace',
   'props.chipKind.list': 'Lista',
+  'props.chipKind.markup': 'Marcado',
   'props.chipKind.listOf': { one: 'Lista de {count} elemento', other: 'Lista de {count} elementos' },
   'props.chipKind.number': 'Número',
   'props.chipKind.object': 'Objeto',

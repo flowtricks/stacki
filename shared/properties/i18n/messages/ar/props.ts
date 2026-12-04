@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'صورة من {file}',
   'props.chipKind.link': 'رابط',
   'props.chipKind.list': 'قائمة',
+  'props.chipKind.markup': 'ترميز',
   'props.chipKind.listOf': {
     zero: 'قائمة فارغة',
     one: 'قائمة بعنصر واحد',
