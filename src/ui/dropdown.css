@@ -19,8 +19,11 @@
 .dd-trigger:hover {
   background: rgba(255, 255, 255, 0.08);
 }
+/* Keyboard focus only (:focus-visible): a dialog putting focus on its first control, or a press, draws no ring. */
 .dd-trigger:focus {
   outline: none;
+}
+.dd-trigger:focus-visible {
   border-color: var(--accent);
 }
 /* A refused, empty field takes the error fill (never an outline); why is a toast. */

@@ -46,33 +46,29 @@ export interface ConfigSectionDialogProps {
   readonly onDone: () => void;
   /** Closes without sending the draft (Escape, the close button). */
   readonly onClose: () => void;
+  /**
+   * Leaves the dialog for the code window: the screen applies the dialog's edits first (as Done does), closes it and
+   * then runs `open`; when the edits cannot be applied it keeps the dialog open and says why.
+   */
+  readonly leaveForCode: (open: () => void) => void;
 }
 
-/**
- * Closes the dialog, then runs `open` once it is gone: the dialog hands focus back as it closes, so the code window
- * opened after it keeps focus and shows its marked lines on top.
- */
-function closeThen(close: () => void, open: () => void): void {
-  close();
-  window.setTimeout(open, 0);
-}
-
-/** The settings trace with every open closing the dialog first; reading the trace is unchanged. */
-function closingTraceHost(host: SettingTraceHost | undefined, close: () => void): SettingTraceHost | undefined {
+/** The settings trace with every open leaving the dialog first (its edits applied); reading the trace is unchanged. */
+function closingTraceHost(host: SettingTraceHost | undefined, leave: (open: () => void) => void): SettingTraceHost | undefined {
   if (host === undefined) {
     return undefined;
   }
-  return { ...host, open: (file, at) => closeThen(close, () => host.open(file, at)) };
+  return { ...host, open: (file, at) => leave(() => host.open(file, at)) };
 }
 
-/** The own rows' hosts with an add-on's "open at its lines" closing the dialog first. */
-function closingOwnRows(own: ConfigOwnRows, close: () => void): ConfigOwnRows {
+/** The own rows' hosts with an add-on's "open at its lines" leaving the dialog first. */
+function closingOwnRows(own: ConfigOwnRows, leave: (open: () => void) => void): ConfigOwnRows {
   const integrations = own.integrations;
   const openFile = integrations?.openFile;
   if (integrations === undefined || openFile === undefined) {
     return own;
   }
-  return { ...own, integrations: { ...integrations, openFile: (file, at) => closeThen(close, () => openFile(file, at)) } };
+  return { ...own, integrations: { ...integrations, openFile: (file, at) => leave(() => openFile(file, at)) } };
 }
 
 /** The site's languages as drafted (`i18n.locales`), for the pickers that choose among them. */
@@ -100,11 +96,12 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
   const [moreOpen, setMoreOpen] = useState(() => moreAtFirst(section, props.focus) || section.primary.length === 0);
   const body = useRef<HTMLDivElement>(null);
   // Every way to code from inside the dialog (a row's `{}`, a value's source line, an add-on's lines, the footer's
-  // "Open as code") closes the dialog first, so the code window opens on top with its line marked and keeps focus.
+  // "Open as code") applies the dialog's edits and closes it first, so the code window opens on top with its line
+  // marked, keeps focus, and shows the edits; nothing drafted is lost.
   const traceHost = useContext(SettingTraceContext);
-  const closingTrace = useMemo(() => closingTraceHost(traceHost, props.onClose), [traceHost, props.onClose]);
-  const openCodeThen = props.openCode === undefined ? undefined : (ids: readonly string[]): void => closeThen(props.onClose, () => props.openCode?.(ids));
-  const own = useMemo(() => closingOwnRows(props.own, props.onClose), [props.own, props.onClose]);
+  const closingTrace = useMemo(() => closingTraceHost(traceHost, props.leaveForCode), [traceHost, props.leaveForCode]);
+  const openCodeThen = props.openCode === undefined ? undefined : (ids: readonly string[]): void => props.leaveForCode(() => props.openCode?.(ids));
+  const own = useMemo(() => closingOwnRows(props.own, props.leaveForCode), [props.own, props.leaveForCode]);
   const all = sectionRows(rows, section);
   const resets = props.editable ? sectionResets(all) : [];
   const rowsOf = (cluster: ConfigClusterSpec): readonly ConfigRowModel[] => cluster.options.flatMap((id) => rows.get(id) ?? []);

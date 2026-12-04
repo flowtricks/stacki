@@ -154,6 +154,12 @@ app.whenReady().then(async () => { try {
   const focusInside = await js('!!document.activeElement && !!document.activeElement.closest("' + D + '")');
   await shot('config-linked-dialog', D);
   await closeDialog();
+  // A dialog's first control takes focus quietly: a dropdown focused as the dialog opens draws no ring.
+  await click(P + ' .config-index-row[data-section=building]');
+  await dialogOpen('building');
+  await motionSettled();
+  const quietFirst = await js('(() => { const a = document.activeElement; const s = getComputedStyle(a); const other = getComputedStyle(document.querySelectorAll("' + D + ' .dd-trigger")[1]); return { trigger: a.classList.contains("dd-trigger"), border: s.borderColor, rest: other.borderColor, outline: s.outlineStyle }; })()');
+  await closeDialog();
   // The index.
   const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
   await shot('config-index', P);
@@ -197,10 +203,33 @@ app.whenReady().then(async () => { try {
   const dialogBorders = await js(BORDERS);
   // No ring on the dialog itself, no box around a value set in code.
   const surface = await js('(() => { const dialog = document.querySelector("dialog.popup-dialog"); const box = document.querySelector("' + D + '"); return { dialog: getComputedStyle(dialog).outlineStyle, surface: getComputedStyle(box).outlineStyle, header: [...document.querySelectorAll("' + D + ' .config-section-head .prop-expr-toggle")].length }; })()');
-  // Open as code: the dialog closes first, then astro.config opens at the section's first written line.
-  await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent.includes("Open as code")).click()');
+  // Open as code with edits drafted: they are applied first through Done's review. A cancelled or refused review keeps
+  // the dialog and its edits and opens nothing; a saved one closes the dialog, then opens astro.config at its line.
+  const openFromFooter = () => js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent.includes("Open as code")).click()');
+  const openedBefore = await js('window.configOpened.length');
+  await openFromFooter();
+  await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
+  await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
+  await until('!document.querySelector(".config-review-dialog")');
+  const afterCancel = await js('({ dialog: !!document.querySelector("' + D + '"), opened: window.configOpened.length, pending: (document.querySelector("' + D + ' .config-foot-pending") || {}).textContent || "" })');
+  await js('window.configChangeFails = true; true');
+  await openFromFooter();
+  await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
+  await motionSettled();
+  await js('document.querySelector(".config-review-dialog .modal-footer button.primary").click()');
+  // The refused save hands the review back, ready again.
+  await until('(() => { const b = document.querySelector(".config-review-dialog .modal-footer button.primary"); return b && !b.disabled; })()');
+  const afterRefusal = await js('({ dialog: !!document.querySelector("' + D + '"), opened: window.configOpened.length, review: !!document.querySelector(".config-review-dialog") })');
+  await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
+  await until('!document.querySelector(".config-review-dialog")');
+  await js('window.configChangeFails = false; true');
+  await openFromFooter();
+  await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
+  await motionSettled();
+  await js('document.querySelector(".config-review-dialog .modal-footer button.primary").click()');
+  const closedFirst = await until('!document.querySelector("' + D + '") && !document.querySelector(".config-review-dialog")');
   const openedAt = await seek('window.configOpened.slice()', (list) => list.some((entry) => entry.startsWith('file:astro.config.mjs@')));
-  const closedFirst = await until('!document.querySelector("' + D + '")');
+  const keptEdits = { openedBefore, afterCancel, afterRefusal };
   // Closing dropped the draft.
   await click(P + ' .config-index-row[data-section=images]');
   await dialogOpen('images');
@@ -369,7 +398,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, locales }));
+  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -561,6 +590,20 @@ app.whenReady().then(async () => { try {
         'no dialog opens with a tip showing, even after keyboard use',
         Object.values(seen.openTips).every((count) => count === 0),
         JSON.stringify(seen.openTips),
+      );
+      check(
+        'a dropdown focused as a dialog opens draws no ring',
+        seen.quietFirst.trigger && seen.quietFirst.border === seen.quietFirst.rest && seen.quietFirst.outline === 'none',
+        JSON.stringify(seen.quietFirst),
+      );
+      check(
+        'opening code never drops edits: a cancelled or refused apply keeps the dialog and opens nothing',
+        seen.keptEdits.afterCancel.dialog &&
+          seen.keptEdits.afterCancel.opened === seen.keptEdits.openedBefore &&
+          seen.keptEdits.afterCancel.pending.startsWith('2') &&
+          seen.keptEdits.afterRefusal.dialog &&
+          seen.keptEdits.afterRefusal.opened === seen.keptEdits.openedBefore,
+        JSON.stringify(seen.keptEdits),
       );
       const locales = seen.locales;
       check(
