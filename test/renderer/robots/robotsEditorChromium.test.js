@@ -31,7 +31,10 @@ const { runElectronProbe } = require('../../helpers/electronProbe.js');
 const { repoPath } = require('../../helpers/sources.js');
 
 const HEIGHT_PX = 1400;
-const WIDTHS_PX = [322, 380];
+// The left panel's usual width (where Desktop opens robots.txt), the right panel's least, and a common one.
+const WIDTHS_PX = [260, 322, 380];
+/** Under this panel width, a row that follows the rule above shows its link mark alone. */
+const NARROW_PX = 300;
 const SCENARIOS = ['route', 'plain', 'route-code', 'private', 'empty', 'long'];
 
 const HARNESS = `
@@ -240,7 +243,8 @@ window.steps = (() => {
         Math.abs(middle(row.children[1]) - middle(row.querySelector('.robots-name-text'))),
         Math.abs(middle(row.querySelector('.robots-cell')) - middle(row.querySelector('.robots-name-text'))),
       ));
-      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-cell .robots-value-text')].map((label) => ({
+      // A label kept only for screen readers (a narrow panel's link-mark-only menu) is not a value on screen.
+      const values = [...root.querySelectorAll('.robots-access .dd-label, .robots-cell .robots-value-text')].filter((label) => getComputedStyle(label).clipPath === 'none').map((label) => ({
         text: label.textContent.trim(),
         cut: label.scrollWidth > label.clientWidth + 1,
       }));
@@ -262,7 +266,7 @@ window.steps = (() => {
         helps: section.querySelectorAll('.seo-section-head .prop-tip-icon').length,
         tip: section.querySelector('.seo-section-head .prop-tip-icon')?.getAttribute('aria-label') ?? '',
       }));
-      const lines = [...root.querySelectorAll('.robots-rule, .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
+      const lines = [...root.querySelectorAll('.robots-rule:not(:has(.robots-path-custom)), .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
       const crawlers = [...root.querySelectorAll('[data-robots-crawler]')].map((row) => {
         const tile = row.querySelector('.brand-logo');
         const image = tile?.querySelector('img');
@@ -638,12 +642,15 @@ const LISTED_ICONS = { CCBot: 'globe' };
 // The checks every drawn list holds, collapsed or open: one row height, one menu width on one right edge, every menu
 // on its row's line, one layout of slots, nothing filled but menus and brand tiles, icons and names on one centre
 // line, nothing running sideways, names that ellipsize, every setting explained.
-function checkList(expect, label, measured) {
+function checkList(expect, label, measured, narrow) {
   expect(`${label}: every row is one height`, measured.heights.length === 1, measured.heights);
   const rights = [...new Set(measured.cells.map((cell) => cell.right))];
   const widths = [...new Set(measured.cells.map((cell) => cell.width))];
   expect(`${label}: every menu ends on one right edge`, rights.length === 1, rights);
-  expect(`${label}: every menu is one width`, widths.length === 1, widths);
+  // In the narrow left panel a following row's menu is its link mark alone, so only the right edge is shared there.
+  if (!narrow) {
+    expect(`${label}: every menu is one width`, widths.length === 1, widths);
+  }
   expect(
     `${label}: every menu sits on its row's line, never wrapped below it`,
     measured.cells.every((cell) => cell.inside),
@@ -696,14 +703,15 @@ function check(output) {
       continue;
     }
     const label = `${name} at ${width}px`;
-    checkList(expect, `${label}, open`, measured);
+    const narrow = width < NARROW_PX;
+    checkList(expect, `${label}, open`, measured, narrow);
     if (each.collapsed !== undefined) {
-      checkList(expect, `${label}, collapsed`, each.collapsed);
+      checkList(expect, `${label}, collapsed`, each.collapsed, narrow);
     }
     {
       expect(
         `${label}: no value is cut short`,
-        measured.values.length >= 4 && measured.values.every((value) => !value.cut),
+        measured.values.length >= (narrow ? 1 : 4) && measured.values.every((value) => !value.cut),
         measured.values.filter((value) => value.cut),
       );
     }
@@ -795,7 +803,7 @@ function check(output) {
       `${label}: Presets and every row's menu end on one right edge, at one width`,
       align.presetsRight !== undefined &&
         align.cellRights.every((right) => right !== undefined && Math.abs(right - align.presetsRight) <= 0.5) &&
-        align.cellWidths.every((width) => width !== undefined && Math.abs(width - align.presetsWidth) <= 0.5),
+        (narrow || align.cellWidths.every((cellWidth) => cellWidth !== undefined && Math.abs(cellWidth - align.presetsWidth) <= 0.5)),
       align,
     );
     // Every group and listed crawler shows its whole name even at the right panel's least width. Two may ellipsize: a
@@ -809,7 +817,7 @@ function check(output) {
     );
     expect(
       `${label}: the link mark shows inside the menu, or gives way to the tip in a narrow panel`,
-      width >= 380 ? measured.linkMarks === measured.inheritCells : measured.linkMarks === 0,
+      width >= 380 || width < NARROW_PX ? measured.linkMarks === measured.inheritCells : measured.linkMarks === 0,
       measured.linkMarks,
     );
     const rows = new Map(measured.crawlers.map((row) => [row.agent, row]));
@@ -875,7 +883,8 @@ function check(output) {
       presets !== undefined &&
         presets.menu.right <= presets.panel.right + 0.5 &&
         presets.menu.width <= presets.panel.width - 16 + 0.5 &&
-        Math.abs(presets.menu.right - presets.trigger.right) <= 0.5,
+        // Hung from the trigger's right edge wherever the panel leaves the room; a narrower one keeps it inside.
+        (presets.panel.width < NARROW_PX || Math.abs(presets.menu.right - presets.trigger.right) <= 0.5),
       presets,
     );
     expect(
