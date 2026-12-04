@@ -8,7 +8,7 @@
 // (schemaFieldsOf), as both panels get it; each type kind is pinned from type to field to written
 // source, a round trip per kind: an entry (written through withEntryQuery and the shared frontmatter
 // printer, then parsed by TypeScript for syntax and read back by entriesInScope), a Date (written
-// `new Date("…")` and read back), and a type no control fills (code input labelled "Expects").
+// `new Date("…")` and read back), and a type no control fills (the code input, its type in the ? tip).
 // The negative space beside each: an unresolvable type, a malformed answer from the host, an id
 // that cannot be written as a string, an expression the picker does not own. Then the real
 // PropField is drawn in jsdom over a stubbed host, the dropdown opened, an entry chosen, and the
@@ -270,11 +270,12 @@ test('a chosen clinic shows its title; a bound expression it does not own stays 
   await act(async () => bound.root.unmount());
 });
 
-test('a type no control fills is the code input, labelled with what it expects', async () => {
+test('a type no control fills is the code input; what it expects is the ? tip, never a line under the field', async () => {
   const { container, root } = await draw(by.doctor, undefined);
-  const note = container.querySelector('.typed-value-note');
-  assert.ok(note, 'the Expects line');
-  assert.match(note.textContent, /Expects:\s*Doctor/);
+  assert.equal(container.querySelector('.typed-value-note') ?? undefined, undefined, 'no line under the field');
+  const tip = container.querySelector('.prop-tip-icon');
+  assert.ok(tip, 'the ? tip');
+  assert.match(tip.getAttribute('aria-label'), /Expects: Doctor/);
   assert.equal(container.querySelector('.props-code-row') ?? undefined, undefined, 'editable, not the read-only row');
   await act(async () => root.unmount());
 });

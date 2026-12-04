@@ -185,12 +185,17 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
     </label>
   );
 }
-// Structured data says its declared type in the '?' tip, never under the field (ShapeValueField.tsx).
+// Structured data and a type no control fills say their declared type in the '?' tip, never under the field.
 function withTypeTip(tip: string, field: PropState['field'], translate: ReturnType<typeof useTranslate>): string {
-  if (field.valueType?.kind !== 'shape' || field.typeText === undefined) {
+  if (field.typeText === undefined) {
     return tip;
   }
-  const line = translate('props.shape.typeTip', { type: field.typeText });
+  // Structured data, and a type no control fills (TypedValueControls.tsx ExpectedTypeField), say their type here.
+  const unresolved = field.type === 'other' && field.codeKind === undefined && field.valueType === undefined;
+  if (field.valueType?.kind !== 'shape' && !unresolved) {
+    return tip;
+  }
+  const line = unresolved ? `${translate('props.typed.expects')} ${field.typeText}` : translate('props.shape.typeTip', { type: field.typeText });
   return tip === '' ? line : `${tip}\n\n${line}`;
 }
 

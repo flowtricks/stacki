@@ -24,6 +24,7 @@ import { DropGap } from '../../ui/DropLine';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon, DragIcon, PlusIcon } from '../../ui/Icons';
 import useListReorder from '../../ui/useListReorder';
+import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
 import { dataPickerPosition } from './dataPickerPosition';
 import { FIELD_UNFOCUSED } from './fieldFocus';
 import {
@@ -198,7 +199,9 @@ function UnionEditor(props: EditorProps & { readonly shape: Extract<ValueShape, 
   );
 }
 
-// Fields the designer names: a row each of its name and its value, reordered by dragging.
+// Fields the designer names: one flat row each (grip, name, the value inline when it is one line, its
+// kind, ×), reordered by dragging with the Navigator's line. A value that is a group or a list opens
+// beneath its row, indented as the Navigator indents a child: never a box in a box.
 function RecordEditor(props: EditorProps & { readonly valueShape: ValueShape | undefined }) {
   const translate = useTranslate();
   const fields = props.value?.kind === 'record' ? props.value.fields : [];
@@ -209,13 +212,15 @@ function RecordEditor(props: EditorProps & { readonly valueShape: ValueShape | u
       {fields.map((field, index) => {
         const named = field.key === '' ? translate('props.shape.fieldName') : field.key;
         const edge = reorder.dropEdge(index);
+        const change = (value: LiteralValue | undefined): void =>
+          set(fields.map((entry, at) => (at === index ? { ...entry, value: value ?? blankOf(props.valueShape) } : entry)));
+        const editor = <ShapeEditor shape={props.valueShape} value={field.value} name={named} templates={[]} depth={props.depth + 1} onChange={change} />;
+        const inline = isInline(props.valueShape, field.value);
         return (
           <div key={index} {...reorder.rowProps(index)} className={`shape-row ${reorder.dragIndex === index ? 'is-dragging' : ''}`}>
             {edge !== undefined && <DropGap edge={edge} />}
-            <div className="shape-row-head">
-              <span className="shape-grip" data-drag-through aria-label={translate('props.shape.drag', { name: named })}>
-                <DragIcon size={12} />
-              </span>
+            <div className="shape-line">
+              <Grip name={named} />
               <input
                 className="shape-key"
                 value={field.key}
@@ -224,23 +229,11 @@ function RecordEditor(props: EditorProps & { readonly valueShape: ValueShape | u
                 spellCheck={false}
                 onChange={(event) => set(fields.map((entry, at) => (at === index ? { ...entry, key: event.target.value } : entry)))}
               />
-              {props.valueShape === undefined && (
-                <KindPicker
-                  value={field.value}
-                  name={named}
-                  onChange={(value) => set(fields.map((entry, at) => (at === index ? { ...entry, value } : entry)))}
-                />
-              )}
+              {inline && <span className="shape-inline">{editor}</span>}
+              {props.valueShape === undefined && <KindPicker value={field.value} name={named} onChange={change} />}
               <RemoveButton name={named} onRemove={() => set(fields.filter((_, at) => at !== index))} />
             </div>
-            <ShapeEditor
-              shape={props.valueShape}
-              value={field.value}
-              name={named}
-              templates={[]}
-              depth={props.depth + 1}
-              onChange={(value) => set(fields.map((entry, at) => (at === index ? { ...entry, value: value ?? blankOf(props.valueShape) } : entry)))}
-            />
+            {!inline && <div className="shape-children">{editor}</div>}
           </div>
         );
       })}
@@ -249,7 +242,8 @@ function RecordEditor(props: EditorProps & { readonly valueShape: ValueShape | u
   );
 }
 
-// Fields the type names: each labelled, with its own editor; an optional one is written once it is given.
+// Fields the type names: each a flat row of its name and, when it is one line, its value; an optional one is
+// written once it is given.
 function GroupEditor(props: EditorProps & { readonly fields: readonly ShapeField[] }) {
   const given = props.value?.kind === 'record' ? props.value.fields : [];
   const set = (name: string, value: LiteralValue | undefined): void => {
@@ -262,22 +256,25 @@ function GroupEditor(props: EditorProps & { readonly fields: readonly ShapeField
   };
   return (
     <div className="shape-rows">
-      {props.fields.map((field) => (
-        <div key={field.name} className="shape-row">
-          <span className="shape-field-name">
-            {field.name}
-            {field.optional ? '' : ' *'}
-          </span>
-          <ShapeEditor
-            shape={field.shape}
-            value={given.find((entry) => entry.key === field.name)?.value}
-            name={field.name}
-            templates={[]}
-            depth={props.depth + 1}
-            onChange={(value) => set(field.name, value)}
-          />
-        </div>
-      ))}
+      {props.fields.map((field) => {
+        const value = given.find((entry) => entry.key === field.name)?.value;
+        const editor = (
+          <ShapeEditor shape={field.shape} value={value} name={field.name} templates={[]} depth={props.depth + 1} onChange={(next) => set(field.name, next)} />
+        );
+        const inline = isInline(field.shape, value);
+        return (
+          <div key={field.name} className="shape-row">
+            <div className="shape-line">
+              <span className="shape-field-name">
+                {field.name}
+                {field.optional ? '' : ' *'}
+              </span>
+              {inline && <span className="shape-inline">{editor}</span>}
+            </div>
+            {!inline && <div className="shape-children">{editor}</div>}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -287,7 +284,8 @@ function rank(known: readonly string[], key: string): number {
   return at < 0 ? known.length : at;
 }
 
-// Items, each collapsible and called by its first words, reordered by dragging.
+// Items, each a flat row: a word or a number inline, a group or a list called by its first words and
+// opened beneath its row, indented. Reordered by dragging.
 function ListEditor(props: EditorProps & { readonly itemShape: ValueShape | undefined }) {
   const translate = useTranslate();
   const items = props.value?.kind === 'list' ? props.value.items : [];
@@ -315,43 +313,69 @@ function ListEditor(props: EditorProps & { readonly itemShape: ValueShape | unde
         const named = itemLabel(item) ?? translate('props.shape.item', { index: index + 1 });
         const open = !collapsed.has(index);
         const edge = reorder.dropEdge(index);
+        const change = (value: LiteralValue | undefined): void => set(items.map((entry, at) => (at === index ? (value ?? blankOf(props.itemShape)) : entry)));
+        const editor = <ShapeEditor shape={props.itemShape} value={item} name={named} templates={[]} depth={props.depth + 1} onChange={change} />;
+        const inline = isInline(props.itemShape, item);
         return (
           <div key={index} {...reorder.rowProps(index)} className={`shape-row shape-item ${reorder.dragIndex === index ? 'is-dragging' : ''}`}>
             {edge !== undefined && <DropGap edge={edge} />}
-            <div className="shape-row-head">
-              <span className="shape-grip" data-drag-through aria-label={translate('props.shape.drag', { name: named })}>
-                <DragIcon size={12} />
-              </span>
-              <button
-                type="button"
-                className="shape-toggle"
-                aria-expanded={open}
-                aria-label={translate(open ? 'props.shape.collapse' : 'props.shape.expand', { name: named })}
-                onClick={() => toggle(index)}
-              >
-                {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
-                <span className="shape-item-label">{named}</span>
-              </button>
-              {props.itemShape === undefined && (
-                <KindPicker value={item} name={named} onChange={(value) => set(items.map((entry, at) => (at === index ? value : entry)))} />
+            <div className="shape-line">
+              <Grip name={named} />
+              {inline ? (
+                <span className="shape-inline">{editor}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="shape-toggle"
+                  aria-expanded={open}
+                  aria-label={translate(open ? 'props.shape.collapse' : 'props.shape.expand', { name: named })}
+                  onClick={() => toggle(index)}
+                >
+                  {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
+                  <span className="shape-item-label">{named}</span>
+                </button>
               )}
+              {props.itemShape === undefined && <KindPicker value={item} name={named} onChange={change} />}
               <RemoveButton name={named} onRemove={() => set(items.filter((_, at) => at !== index))} />
             </div>
-            {open && (
-              <ShapeEditor
-                shape={props.itemShape}
-                value={item}
-                name={named}
-                templates={[]}
-                depth={props.depth + 1}
-                onChange={(value) => set(items.map((entry, at) => (at === index ? (value ?? blankOf(props.itemShape)) : entry)))}
-              />
-            )}
+            {!inline && open && <div className="shape-children">{editor}</div>}
           </div>
         );
       })}
       <AddButton label={translate('props.shape.addItem')} onAdd={() => set([...items, blankOf(props.itemShape)])} />
     </div>
+  );
+}
+
+// Whether a value sits on its row's line: one line of words, a number, on/off or an option does; a group,
+// a list or a choice of shapes opens beneath the row.
+function isInline(shape: ValueShape | undefined, value: LiteralValue | undefined): boolean {
+  const resolved = shape ?? anyShape(anyKindOf(value ?? text('')));
+  switch (resolved.kind) {
+    case 'text':
+    case 'number':
+    case 'switch':
+    case 'choice':
+    case 'code':
+      return true;
+    case 'record':
+    case 'group':
+    case 'list':
+    case 'union':
+      return false;
+    default: {
+      const exhaustive: never = resolved;
+      return exhaustive;
+    }
+  }
+}
+
+function Grip(props: { readonly name: string }) {
+  const translate = useTranslate();
+  return (
+    <span className="shape-grip" data-drag-through aria-label={translate('props.shape.drag', { name: props.name })}>
+      <DragIcon size={12} />
+    </span>
   );
 }
 
@@ -382,15 +406,22 @@ function anyShape(kind: AnyKind): ValueShape {
   }
 }
 
+// A value's kind as a small icon dropdown (Text, Number, On/Off, List, Group): the icon says the kind, the
+// tooltip and the menu say it in words.
 function KindPicker(props: { readonly value: LiteralValue; readonly name: string; readonly onChange: (value: LiteralValue) => void }) {
   const translate = useTranslate();
   const current = anyKindOf(props.value);
-  const options = ANY_KINDS.map((kind): DropdownOption<AnyKind> => ({ value: kind, label: translate(anyWord(kind)) }));
+  const options = ANY_KINDS.map((kind): DropdownOption<AnyKind> => {
+    const Icon = CHIP_KIND_ICONS[anyIcon(kind)];
+    const label = translate(anyWord(kind));
+    return { value: kind, label, title: label, icon: <Icon size={12} /> };
+  });
   return (
     <span className="shape-kind">
       <Dropdown
         value={current}
         options={options}
+        menuWidthMin={140}
         ariaLabel={translate('props.shape.kindOf', { name: props.name })}
         onChange={(kind) => {
           if (kind !== current) {
@@ -400,6 +431,25 @@ function KindPicker(props: { readonly value: LiteralValue; readonly name: string
       />
     </span>
   );
+}
+
+function anyIcon(kind: AnyKind): 'text' | 'number' | 'boolean' | 'list' | 'object' {
+  switch (kind) {
+    case 'text':
+      return 'text';
+    case 'number':
+      return 'number';
+    case 'switch':
+      return 'boolean';
+    case 'list':
+      return 'list';
+    case 'record':
+      return 'object';
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
 }
 
 function TextInput(props: { readonly value: string; readonly name: string; readonly onChange: (value: string) => void }) {
