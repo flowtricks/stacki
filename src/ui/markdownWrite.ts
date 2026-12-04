@@ -28,6 +28,9 @@ import {
   KEPT_CLASS,
   MDX_COMPONENT_CLASS,
   MDX_EXPRESSION_CLASS,
+  MDX_IMPORTS_CLASS,
+  MDX_INLINE_COMPONENT_CLASS,
+  inlineComponentEnd,
   expressionEnd,
   TASK_CLASS,
   TASK_DONE_CLASS,
@@ -417,7 +420,12 @@ function headingMarkdown(element: Element, writer: Writer): string {
 // character inside the code, so the code can never close it early.
 function codeMarkdown(element: Element, style: MarkdownStyle): string {
   const text = codeText(element).replace(/\n$/, '');
-  if (element.classList.contains(KEPT_CLASS) || element.classList.contains(HTML_BLOCK_CLASS) || element.classList.contains(MDX_COMPONENT_CLASS)) {
+  if (
+    element.classList.contains(KEPT_CLASS) ||
+    element.classList.contains(HTML_BLOCK_CLASS) ||
+    element.classList.contains(MDX_COMPONENT_CLASS) ||
+    element.classList.contains(MDX_IMPORTS_CLASS)
+  ) {
     return text;
   }
   const code = element.querySelector('code');
@@ -752,7 +760,10 @@ function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
     case 'br':
       return '\n';
     case 'span':
-      return node.classList.contains(MDX_EXPRESSION_CLASS) ? expressionMarkdown(node.textContent ?? '', style) : inner();
+      if (node.classList.contains(MDX_EXPRESSION_CLASS)) {
+        return expressionMarkdown(node.textContent ?? '', style);
+      }
+      return node.classList.contains(MDX_INLINE_COMPONENT_CLASS) ? inlineComponentMarkdown(node.textContent ?? '', style) : inner();
     default:
       if (RAW_TAGS.has(node.localName)) {
         return `<${node.localName}>${inner()}</${node.localName}>`;
@@ -765,6 +776,15 @@ function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
 // (the person deleted one) would break the build, so that text is written as text.
 function expressionMarkdown(text: string, style: MarkdownStyle): string {
   if (text.startsWith('{') && expressionEnd(text, 0) === text.length) {
+    return text;
+  }
+  return escapeText(collapse(text), style);
+}
+
+// An inline component chip is its own source while it is still one whole self-closing component; anything else the
+// person typed into it is text.
+function inlineComponentMarkdown(text: string, style: MarkdownStyle): string {
+  if (inlineComponentEnd(text, 0) === text.length) {
     return text;
   }
   return escapeText(collapse(text), style);

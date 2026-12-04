@@ -23,21 +23,25 @@ interface Sheet {
 const sheets = new WeakMap<HTMLElement, Sheet>();
 let named = 0;
 
-/** The rules for `heights` (a block's place among the body's children → its cover's height), as text. */
-export function blockSizeRules(name: string, heights: ReadonlyMap<number, number>): string {
+/**
+ * The rules for the covered blocks (a block's place among the body's children → its cover's height, undefined until
+ * the cover is measured), as text. A covered block is hidden at once, so its code never shows through a cover that
+ * lets the field's tint through; it takes its cover's height once that is known.
+ */
+export function blockSizeRules(name: string, covered: ReadonlyMap<number, number | undefined>): string {
   assert(/^[\w-]+$/.test(name), 'A body is named by a plain word');
   const rules: string[] = [];
-  for (const [index, heightPx] of [...heights].slice(0, BLOCK_SIZE_LIMITS.blocksMax)) {
+  for (const [index, heightPx] of [...covered].slice(0, BLOCK_SIZE_LIMITS.blocksMax)) {
     assert(Number.isSafeInteger(index), 'A block is placed by a whole index');
     assert(index >= 0, 'A block index is not negative');
-    const height = Math.min(Math.max(0, Math.ceil(heightPx)), BLOCK_SIZE_LIMITS.heightPxMax);
-    rules.push(`[data-rich-body="${name}"] > :nth-child(${String(index + 1)}) { height: ${String(height)}px; overflow: hidden; box-sizing: border-box; }`);
+    const height = heightPx === undefined ? '' : ` height: ${String(Math.min(Math.max(0, Math.ceil(heightPx)), BLOCK_SIZE_LIMITS.heightPxMax))}px;`;
+    rules.push(`[data-rich-body="${name}"] > :nth-child(${String(index + 1)}) { visibility: hidden;${height} overflow: hidden; box-sizing: border-box; }`);
   }
   return rules.join('\n');
 }
 
 /** Sizes the covered blocks of `host` to `heights`, replacing what it sized before. */
-export function sizeCoveredBlocks(host: HTMLElement, heights: ReadonlyMap<number, number>): void {
+export function sizeCoveredBlocks(host: HTMLElement, heights: ReadonlyMap<number, number | undefined>): void {
   const view = host.ownerDocument.defaultView;
   if (view === null || typeof view.CSSStyleSheet !== 'function' || !('replaceSync' in view.CSSStyleSheet.prototype)) {
     return;

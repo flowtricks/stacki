@@ -29,7 +29,8 @@ buildSync({
       export * from './src/ui/mdxComponentSource';
       export { blockSizeRules, BLOCK_SIZE_LIMITS } from './src/ui/richBlockSizes';
       export { searchMatches } from './src/ui/dropdownSearch';
-      export * from './src/ui/mdxPropEditors';`,
+      export * from './src/ui/mdxPropEditors';
+      export { componentPickerRows } from './src/ui/mdxComponents';`,
     resolveDir: ROOT,
     loader: 'tsx',
   },
@@ -62,9 +63,13 @@ test('an MDX body reads components as blocks and braces as expressions, and an u
   const components = [...editor.host.querySelectorAll('pre.stacki-mdx-component')].map((block) => block.textContent);
   assert.deepEqual(components, ['<Card title="Two" size={3} {...rest}>\n  Inside text.\n</Card>', '<Note />']);
   const expressions = [...editor.host.querySelectorAll('.stacki-mdx-expression')].map((chip) => chip.textContent);
-  // The paragraph that holds an inline component is kept as written, so its expression is in its source, not a chip.
-  assert.deepEqual(expressions, ['{frontmatter.title}']);
-  assert.equal(editor.host.querySelectorAll('pre.stacki-markdown-kept').length, 2, 'the import and the paragraph with an inline component stay kept');
+  assert.deepEqual(expressions, ['{frontmatter.title}', '{props.name}']);
+  const inline = [...editor.host.querySelectorAll('.stacki-mdx-inline')].map((chip) => chip.textContent);
+  assert.deepEqual(inline, ['<Card title="One" featured />']);
+  const imports = [...editor.host.querySelectorAll('pre.stacki-mdx-imports')].map((block) => block.textContent);
+  assert.deepEqual(imports, ['import Card from "../../components/Card.astro";']);
+  assert.equal(mdx.importCount(imports[0]), 1);
+  assert.equal(editor.host.querySelectorAll('pre.stacki-markdown-kept').length, 0, 'nothing is left kept as written');
   assert.equal(write(editor), BODY);
 });
 
@@ -164,7 +169,7 @@ test('an inserted component block and its import write back as MDX', () => {
   block.textContent = '<Card />';
   editor.host.append(block);
   const imports = document.createElement('pre');
-  imports.className = 'stacki-markdown-kept';
+  imports.className = 'stacki-mdx-imports';
   imports.textContent = mdx.importLine('Card', 'src/components/Card.astro', 'src/content/blog');
   editor.host.prepend(imports);
   assert.equal(write(editor), "import Card from '../../components/Card.astro';\n\nIntro.\n\n<Card />\n");
@@ -178,8 +183,10 @@ test('a covered block is sized by its place, and a runaway height is capped', ()
       [5, 999999],
     ]),
   );
-  assert.match(rules, /\[data-rich-body="b1"\] > :nth-child\(3\) \{ height: 42px;/);
-  assert.match(rules, new RegExp(`:nth-child\\(6\\) \\{ height: ${String(mdx.BLOCK_SIZE_LIMITS.heightPxMax)}px;`));
+  assert.match(rules, /\[data-rich-body="b1"\] > :nth-child\(3\) \{ visibility: hidden; height: 42px;/);
+  assert.match(rules, new RegExp(`:nth-child\\(6\\) \\{ visibility: hidden; height: ${String(mdx.BLOCK_SIZE_LIMITS.heightPxMax)}px;`));
+  assert.doesNotMatch(mdx.blockSizeRules('b1', new Map([[0, undefined]])), /height/, 'a cover not yet measured only hides its block');
+  assert.match(mdx.blockSizeRules('b1', new Map([[0, undefined]])), /:nth-child\(1\) \{ visibility: hidden;/);
   assert.throws(() => mdx.blockSizeRules('bad name', new Map()), /plain word/);
   assert.throws(() => mdx.blockSizeRules('b1', new Map([[-1, 10]])), /not negative/);
 });
@@ -209,4 +216,62 @@ test('a search ranks an exact name or alias first, then a prefix, then the rest,
     ['angular-ts', 'typespec', 'typescript'],
   );
   assert.throws(() => mdx.searchMatches(options, ''), /a search has text/);
+});
+
+test('an inline component chip is written back byte for byte, edited props and all, and broken text is text', () => {
+  const editor = open('See <Badge label="new" size={2} /> here.\n');
+  const chip = editor.host.querySelector('.stacki-mdx-inline');
+  assert.equal(chip.textContent, '<Badge label="new" size={2} />');
+  assert.equal(write(editor), 'See <Badge label="new" size={2} /> here.\n');
+  chip.textContent = mdx.writeMdxProp(chip.textContent, 'label', { kind: 'string', value: 'hot' });
+  editor.host.querySelector('p').append(' More.');
+  assert.equal(write(editor), 'See <Badge label="hot" size={2} /> here. More.\n');
+  chip.textContent = '<Badge label="hot"';
+  assert.equal(write(editor), 'See \\<Badge label="hot" here. More.\n');
+});
+
+test('a component with children, or Astro’s image, in a paragraph is not a chip', () => {
+  for (const body of ['A <Badge>new</Badge> b.\n', 'A <Image src={hero} alt="" /> b.\n']) {
+    const editor = open(body);
+    assert.equal(editor.host.querySelectorAll('.stacki-mdx-inline').length, 0, body);
+    assert.equal(write(editor), body);
+  }
+});
+
+test('an imports block is written as typed, and one with an export stays kept', () => {
+  const editor = open('import A from "./A.astro";\nimport B from "./B.astro";\n\nText.\n');
+  const block = editor.host.querySelector('pre.stacki-mdx-imports');
+  assert.equal(mdx.importCount(block.textContent), 2);
+  block.textContent = 'import A from "./A.astro";';
+  assert.equal(write(editor), 'import A from "./A.astro";\n\nText.\n');
+  const exported = open('import A from "./A.astro";\nexport const x = 1;\n\nText.\n');
+  assert.equal(exported.host.querySelectorAll('pre.stacki-mdx-imports').length, 0);
+  assert.equal(exported.host.querySelectorAll('pre.stacki-markdown-kept').length, 1);
+});
+
+test('the Component menu groups by folder, keeps layouts and packages out, and ranks a name that starts with the query', () => {
+  const component = (name, folder, extra = {}) => ({ name, folder, path: `/p/${folder}/${name}.astro`, file: `${folder}/${name}.astro`, ...extra });
+  const components = [
+    component('Card', 'src/components'),
+    component('Button', 'src/components/ui'),
+    component('Badge', 'src/components/ui'),
+    component('Base', 'src/layouts', { isLayout: true }),
+    { name: 'Icon', folder: 'node_modules', path: '/p/node_modules/Icon.astro' },
+    component('IconButton', 'src/components/ui'),
+    component('lower', 'src/components'),
+  ];
+  const all = mdx.componentPickerRows(components, '');
+  assert.deepEqual(
+    all.map((row) => `${row.folder}/${row.component.name}`),
+    ['src/components/Card', 'src/components/ui/Badge', 'src/components/ui/Button', 'src/components/ui/IconButton'],
+  );
+  assert.deepEqual(
+    mdx.componentPickerRows(components, 'button').map((row) => row.component.name),
+    ['Button', 'IconButton'],
+  );
+  assert.deepEqual(
+    mdx.componentPickerRows(components, 'ui').map((row) => row.component.name),
+    ['Badge', 'Button', 'IconButton'],
+    'a folder name finds its components',
+  );
 });

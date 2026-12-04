@@ -190,6 +190,11 @@ export const messages = {
   'ui.richHtml.edit': 'Modifier le HTML',
   'ui.richHtml.preview': 'Aperçu HTML',
   'ui.richMdx.component': 'Composant {name}',
+  'ui.richMdx.componentBlock': 'Composant',
+  'ui.richMdx.importLines': 'Imports', // same
+  'ui.richMdx.imports': { one: '{count} import', other: '{count} imports' },
+  'ui.richMdx.importsEdit': 'Modifier les imports en tant que code',
+  'ui.richMdx.search': 'Rechercher des composants',
   'ui.richMdx.editSource': 'Modifier en tant que code',
   'ui.richMdx.insert': 'Insérer un composant',
   'ui.richMdx.unset': 'Non défini',

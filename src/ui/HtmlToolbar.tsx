@@ -10,11 +10,11 @@
 import { useCallback, useEffect, type ReactNode, type RefCallback } from 'react';
 import { useCoarsePointer } from './coarsePointer';
 import { useTranslate } from '../lib/i18n/useTranslate';
-import type { MessageKey } from '../lib/i18n/localeContext';
+import type { MessageKey, Translator } from '../lib/i18n/localeContext';
 import Dropdown from './Dropdown';
 import { MoreIcon } from './Icons';
 import Menu, { useMenuTrigger, type MenuEntry } from './Menu';
-import type { FormatState, RichTextAction } from './richTextCommands';
+import type { FormatState, RawBlock, RichTextAction } from './richTextCommands';
 import type { Block } from './richTextModel';
 import type { RichFeature } from './richTextFormat';
 import { richToolsFor, splitTools, type RichTool } from './richToolbarModel';
@@ -86,14 +86,21 @@ export function HtmlToolbar(props: Props) {
   return (
     <div className="html-toolbar" role="toolbar" aria-label={translate('ui.htmlToolbar.ariaLabel')}>
       <fieldset ref={fit.row} className="html-toolbar-controls" disabled={props.locked}>
-        <Dropdown
+        <Dropdown<Block | 'raw'>
           className="html-block-style"
           ariaLabel={translate('ui.htmlToolbar.textStyle')}
-          value={format.block}
+          // In a block that is its own source (a component, raw HTML, imports) the style names it and cannot change it:
+          // turning a component into a heading would turn its code into text.
+          value={format.raw === undefined ? format.block : 'raw'}
+          disabled={format.raw !== undefined}
           // Choosing is a click: hovering a style must not restyle the text.
           livePreview={false}
-          options={blockOptions}
-          onChange={(block) => onAction({ kind: 'block', block })}
+          options={format.raw === undefined ? blockOptions : [...blockOptions, { value: 'raw' as const, label: rawLabel(format.raw, translate), hint: '' }]}
+          onChange={(block) => {
+            if (block !== 'raw') {
+              onAction({ kind: 'block', block });
+            }
+          }}
         />
         {split.inline.map((tool) => {
           const spec = RICH_TOOL_SPECS[tool];
@@ -114,6 +121,22 @@ export function HtmlToolbar(props: Props) {
       </fieldset>
     </div>
   );
+}
+
+// What the text style reads in a block that is its own source: the component's name, or what kind of block it is.
+function rawLabel(raw: RawBlock, translate: Translator): string {
+  switch (raw.kind) {
+    case 'component':
+      return raw.name === '' ? translate('ui.richMdx.componentBlock') : raw.name;
+    case 'html':
+      return translate('ui.htmlToolbar.htmlBlock');
+    case 'imports':
+      return translate('ui.richMdx.importLines');
+    default: {
+      const exhaustive: never = raw;
+      return exhaustive;
+    }
+  }
 }
 
 // The `⋯` at the end of the row and its menu of the tools the row has no room for, grouped, each with its icon, its

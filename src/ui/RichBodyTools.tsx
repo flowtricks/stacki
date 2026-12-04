@@ -7,15 +7,17 @@
 // of the body's own (richBlockSizes.ts).
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { assert } from '../../shared/core/assert';
-import { HTML_BLOCK_CLASS, KEPT_CLASS, MDX_COMPONENT_CLASS } from '../../shared/page/markdownRead';
+import { HTML_BLOCK_CLASS, importCount, KEPT_CLASS, MDX_COMPONENT_CLASS, MDX_IMPORTS_CLASS, MDX_INLINE_COMPONENT_CLASS } from '../../shared/page/markdownRead';
 import type { ScanComponent } from '../../shared/properties/projectScan';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import Dropdown from './Dropdown';
 import { reportActionToast } from './errorNotices';
 import { customHeading, headingIds, HEADING_SLUG_LIMITS, type HeadingId } from './headingSlug';
-import Menu, { type MenuEntry } from './Menu';
+import { ChevronRightIcon } from './Icons';
 import { MdxComponentCard } from './MdxComponentCard';
-import { insertableComponents, MdxComponentsContext } from './mdxComponents';
+import { MdxComponentsContext } from './mdxComponents';
+import { MdxComponentPicker } from './MdxComponentPicker';
+import Popup from './Popup';
 import { importLine, importsName } from './mdxComponentSource';
 import { sizeCoveredBlocks, unsizeCoveredBlocks } from './richBlockSizes';
 import { blockLanguage, codeLanguageChoices, languageIdOf, PLAIN_LANGUAGE, setBlockLanguage } from './richCodeLanguages';
@@ -48,7 +50,7 @@ interface Box {
 
 /** A block drawn over while the caret is elsewhere: an HTML block by its preview, a component block by its card. */
 interface Cover {
-  readonly kind: 'html' | 'component';
+  readonly kind: 'html' | 'component' | 'imports';
   readonly block: HTMLElement;
   /** The block's place among the body's children, which its size rule selects it by. */
   readonly index: number;
@@ -79,27 +81,36 @@ export function RichBodyTools(props: {
   readonly onRestore: () => HTMLElement | undefined;
 }) {
   const { host, body, editable, onEdit } = props;
-  const translate = useTranslate();
   const components = useContext(MdxComponentsContext);
   const [layout, setLayout] = useState<Layout>(NO_LAYOUT);
   const [heights, setHeights] = useState<ReadonlyMap<number, number>>(new Map());
   const [heading, setHeading] = useState<{ readonly element: HTMLElement; readonly box: Box; readonly id: HeadingId }>();
   const customIds = body.capabilities.features.has('customHeadingId');
+  const [chip, setChip] = useState<HTMLElement>();
+  useChipPress(host, setChip);
   useLayoutTracking(host, setLayout);
   useHeadingHover(host, { customIds }, setHeading);
   useCoverSizes(host, layout.covers, heights);
-  const heightOf = useCallback(
-    (index: number) => (heightPx: number) =>
-      setHeights((known) => {
-        if (known.get(index) === heightPx) {
-          return known;
+  // One callback per block place, kept between renders, so a cover's measuring effect runs when it resizes, not on
+  // every render of the layer.
+  const reporters = useRef(new Map<number, (heightPx: number) => void>());
+  const heightOf = useCallback((index: number) => {
+    const known = reporters.current.get(index);
+    if (known !== undefined) {
+      return known;
+    }
+    const report = (heightPx: number): void =>
+      setHeights((heights) => {
+        if (heights.get(index) === heightPx) {
+          return heights;
         }
-        const next = new Map(known);
+        const next = new Map(heights);
         next.set(index, heightPx);
         return next;
-      }),
-    [],
-  );
+      });
+    reporters.current.set(index, report);
+    return report;
+  }, []);
   const byName = useMemo(() => new Map(components.map((component) => [component.name, component])), [components]);
   return (
     <div className="rich-body-layer" style={boxStyle(layout.frame)}>
@@ -109,50 +120,37 @@ export function RichBodyTools(props: {
           // by the field, and the attribute it sets places the picker again (useLayoutTracking's observer).
           <CodeLanguagePicker key={index} block={entry.block} box={entry.box} language={entry.language} onChange={onEdit} />
         ))}
-      {layout.covers.map((cover) =>
-        cover.kind === 'html' ? (
-          <RichHtmlPreview
-            key={`html-${String(cover.index)}`}
-            html={cover.source}
-            style={coverStyle(cover.box)}
-            onEdit={() => editBlock(cover.block)}
-            onHeight={heightOf(cover.index)}
-          />
-        ) : (
-          <MdxComponentCard
-            key={`component-${String(cover.index)}`}
-            source={cover.source}
-            component={byName.get(/^ {0,3}<([A-Z][\w.]*)/.exec(cover.source)?.[1] ?? '')}
-            style={{ top: cover.box.top, left: cover.box.left, width: cover.box.width }}
-            editable={editable}
-            onWrite={(source) => {
-              // The body's own block takes the new source; the card only describes it.
-              const block = cover.block;
-              if (block.isConnected) {
-                block.textContent = source;
-                onEdit();
-              }
-            }}
-            onEditSource={() => editBlock(cover.block)}
-            onHeight={heightOf(cover.index)}
-          />
-        ),
+      {layout.covers.map((cover) => (
+        <CoverView
+          key={`${cover.kind}-${String(cover.index)}`}
+          cover={cover}
+          editable={editable}
+          byName={byName}
+          onEdit={onEdit}
+          onHeight={heightOf(cover.index)}
+        />
+      ))}
+      {chip !== undefined && (
+        <InlineComponentPopover
+          chip={chip}
+          component={byName.get(componentName(chip.textContent ?? ''))}
+          editable={editable}
+          onEdit={onEdit}
+          onClose={() => setChip(undefined)}
+        />
       )}
       {heading !== undefined && <HeadingLink box={heading.box} id={heading.id} pageURL={body.pageURL} onLeave={() => setHeading(undefined)} />}
-      <Menu
-        open={props.inserting !== undefined}
+      <MdxComponentPicker
         anchor={props.inserting}
-        label={translate('ui.richMdx.insert')}
-        entries={insertEntries(insertableComponents(components), (component) => {
+        components={components}
+        onClose={props.onInsertClose}
+        onChoose={(component) => {
           const element = props.onRestore();
           if (element !== undefined) {
             insertComponent(element, component, body.folder ?? '');
             onEdit();
           }
-        })}
-        placement="below-end"
-        widthPxMin={200}
-        onClose={props.onInsertClose}
+        }}
       />
     </div>
   );
@@ -167,8 +165,148 @@ function coverStyle(box: Box): CSSProperties {
   return boxStyle(box);
 }
 
-function insertEntries(components: readonly ScanComponent[], onChoose: (component: ScanComponent) => void): readonly MenuEntry[] {
-  return components.map((component) => ({ kind: 'item', id: component.path, label: component.name, onSelect: () => onChoose(component) }));
+/** The component a block's or chip's source opens with, `Card` for `<Card title="x" />`; '' for none. */
+export function componentName(source: string): string {
+  return /^ {0,3}<([A-Z][\w.]*)/.exec(source)?.[1] ?? '';
+}
+
+// One covered block's cover: an HTML block's preview, a component block's props, or the body's imports as one row.
+function CoverView(props: {
+  readonly cover: Cover;
+  readonly editable: boolean;
+  readonly byName: ReadonlyMap<string, ScanComponent>;
+  readonly onEdit: () => void;
+  readonly onHeight: (heightPx: number) => void;
+}) {
+  const { cover } = props;
+  switch (cover.kind) {
+    case 'html':
+      return <RichHtmlPreview html={cover.source} style={coverStyle(cover.box)} onEdit={() => editBlock(cover.block)} onHeight={props.onHeight} />;
+    case 'imports':
+      return <ImportsRow source={cover.source} box={cover.box} onEdit={() => editBlock(cover.block)} onHeight={props.onHeight} />;
+    case 'component':
+      return (
+        <MdxComponentCard
+          source={cover.source}
+          component={props.byName.get(componentName(cover.source))}
+          style={{ top: cover.box.top, left: cover.box.left, width: cover.box.width }}
+          editable={props.editable}
+          onWrite={(source) => {
+            // The body's own block takes the new source; the card only describes it.
+            const block = cover.block;
+            if (block.isConnected) {
+              block.textContent = source;
+              props.onEdit();
+            }
+          }}
+          onEditSource={() => editBlock(cover.block)}
+          onHeight={props.onHeight}
+        />
+      );
+    default: {
+      const exhaustive: never = cover.kind;
+      return exhaustive;
+    }
+  }
+}
+
+// The body's import lines as one quiet row: imports are written for the person when a component is inserted, so they
+// are not shown as code unless asked for. A press opens them as code, in place.
+function ImportsRow(props: { readonly source: string; readonly box: Box; readonly onEdit: () => void; readonly onHeight: (heightPx: number) => void }) {
+  const translate = useTranslate();
+  const row = useRef<HTMLButtonElement>(null);
+  const { onHeight } = props;
+  useEffect(() => {
+    if (row.current !== null) {
+      onHeight(row.current.offsetHeight);
+    }
+  }, [onHeight]);
+  const label = translate('ui.richMdx.imports', { count: importCount(props.source) });
+  return (
+    <button
+      ref={row}
+      type="button"
+      className="rich-mdx-imports"
+      style={{ top: props.box.top, left: props.box.left, width: props.box.width }}
+      data-tooltip={translate('ui.richMdx.importsEdit')}
+      aria-label={`${label}. ${translate('ui.richMdx.importsEdit')}`}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        props.onEdit();
+      }}
+    >
+      <ChevronRightIcon size={12} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+// A press on an inline component chip opens its props; a press anywhere else in the text closes them.
+function useChipPress(host: MutableRefObject<HTMLDivElement | undefined>, setChip: (chip: HTMLElement | undefined) => void): void {
+  useEffect(() => {
+    const element = host.current;
+    if (element === undefined) {
+      return undefined;
+    }
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target instanceof Element ? (event.target.closest<HTMLElement>(`.${MDX_INLINE_COMPONENT_CLASS}`) ?? undefined) : undefined;
+      setChip(target !== undefined && element.contains(target) ? target : undefined);
+    };
+    element.addEventListener('click', onClick);
+    return () => element.removeEventListener('click', onClick);
+  }, [host, setChip]);
+}
+
+// An inline component's props, in a popover under its chip: the same fields as a component block's card. Each change
+// rewrites the chip's own text, which is the component's source.
+function InlineComponentPopover(props: {
+  readonly chip: HTMLElement;
+  readonly component: ScanComponent | undefined;
+  readonly editable: boolean;
+  readonly onEdit: () => void;
+  readonly onClose: () => void;
+}) {
+  const [source, setSource] = useState(props.chip.textContent ?? '');
+  const box = props.chip.getBoundingClientRect();
+  return (
+    <Popup
+      mode="popover"
+      open
+      anchor={props.chip}
+      onClose={props.onClose}
+      className="rich-mdx-popover"
+      role="dialog"
+      style={{ position: 'fixed', top: box.bottom + 6, left: Math.max(8, Math.min(box.left, window.innerWidth - 328)), width: 320 }}
+    >
+      <MdxComponentCard
+        source={source}
+        component={props.component}
+        style={{}}
+        editable={props.editable}
+        onWrite={(next) => {
+          const chip = props.chip;
+          if (chip.isConnected) {
+            chip.textContent = next;
+            setSource(next);
+            props.onEdit();
+          }
+        }}
+        onEditSource={() => {
+          props.onClose();
+          editBlock(props.chip);
+        }}
+        onHeight={() => undefined}
+      />
+    </Popup>
+  );
+}
+
+// The body's import lines: a block of them, or one kept as written that starts with them (an export beside them).
+function isImportsBlock(block: HTMLElement): boolean {
+  if (block.classList.contains(MDX_IMPORTS_CLASS)) {
+    return true;
+  }
+  return block.classList.contains(KEPT_CLASS) && /^\s*(?:import|export)\s/.test(block.textContent ?? '');
 }
 
 /**
@@ -183,15 +321,14 @@ export function insertComponent(host: HTMLElement, component: Pick<ScanComponent
   block.textContent = `<${component.name} />`;
   insertBlock(host, block);
   const first = host.firstElementChild;
-  const esm =
-    first instanceof HTMLElement && first.classList.contains(KEPT_CLASS) && /^\s*(?:import|export)\s/.test(first.textContent ?? '') ? first : undefined;
+  const esm = first instanceof HTMLElement && isImportsBlock(first) ? first : undefined;
   if (esm !== undefined && importsName(blockText(esm), component.name)) {
     return;
   }
   const line = importLine(component.name, component.file, folder);
   if (esm === undefined) {
     const imports = document.createElement('pre');
-    imports.className = KEPT_CLASS;
+    imports.className = MDX_IMPORTS_CLASS;
     imports.textContent = line;
     host.prepend(imports);
   } else {
@@ -242,18 +379,9 @@ function useLayoutTracking(host: MutableRefObject<HTMLDivElement | undefined>, s
 // Each covered block takes its cover's measured height; a block the caret is in, or that is no longer covered, takes
 // its own again. The rules change only when a cover or a height does.
 function useCoverSizes(host: MutableRefObject<HTMLDivElement | undefined>, covers: readonly Cover[], heights: ReadonlyMap<number, number>): void {
-  const sized = useMemo(() => {
-    const next = new Map<number, number>();
-    for (const cover of covers) {
-      const height = heights.get(cover.index);
-      if (height !== undefined) {
-        next.set(cover.index, height);
-      }
-    }
-    return next;
-  }, [covers, heights]);
+  const sized = useMemo(() => new Map(covers.map((cover) => [cover.index, heights.get(cover.index)] as const)), [covers, heights]);
   // The key says when the rules change; the map itself is new on every layout, so it is read through a ref.
-  const key = [...sized].map(([index, height]) => `${String(index)}:${String(height)}`).join(',');
+  const key = [...sized].map(([index, height]) => `${String(index)}:${String(height ?? '')}`).join(',');
   const latest = useRef(sized);
   latest.current = sized;
   useEffect(() => {
@@ -287,7 +415,7 @@ function measure(host: HTMLElement): Layout {
   const covers: Cover[] = [];
   const blocks = [...host.querySelectorAll<HTMLElement>(`pre:not(.${KEPT_CLASS})`)].slice(0, RICH_BODY_LIMITS.blocksMax);
   for (const block of blocks) {
-    const kind = block.classList.contains(HTML_BLOCK_CLASS) ? 'html' : block.classList.contains(MDX_COMPONENT_CLASS) ? 'component' : 'code';
+    const kind = blockKind(block);
     if (kind === 'code') {
       code.push({ block, box: within(block), language: blockLanguage(block) });
     } else if (block !== caret) {
@@ -296,6 +424,17 @@ function measure(host: HTMLElement): Layout {
   }
   assert(code.length + covers.length <= blocks.length, 'Each block has at most one tool');
   return { frame, code, covers };
+}
+
+// What a block of the body is drawn as: a code block with its picker, or a block a cover stands in for.
+function blockKind(block: Element): 'code' | Cover['kind'] {
+  if (block.classList.contains(HTML_BLOCK_CLASS)) {
+    return 'html';
+  }
+  if (block.classList.contains(MDX_COMPONENT_CLASS)) {
+    return 'component';
+  }
+  return block.classList.contains(MDX_IMPORTS_CLASS) ? 'imports' : 'code';
 }
 
 // The top-level block the caret is in, if any.

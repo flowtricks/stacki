@@ -2952,6 +2952,7 @@
     "src/ui/HtmlToolbar.tsx",
     "src/ui/coarsePointer.ts",
     "src/ui/richToolbarModel.ts",
+    "src/ui/MdxComponentPicker.tsx",
     "src/ui/dropdownSearch.ts",
     "src/ui/RichHtmlPreview.tsx",
     "src/ui/richBlockSizes.ts",

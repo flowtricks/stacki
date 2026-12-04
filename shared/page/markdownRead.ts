@@ -62,7 +62,8 @@ export const KEPT_CLASS = 'stacki-markdown-kept';
  */
 export const HTML_BLOCK_CLASS = 'stacki-markdown-html';
 
-export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'component' | 'kept';
+export type MarkdownBlockKind =
+  'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'component' | 'imports' | 'kept';
 
 /** What the reader understands beyond CommonMark: `gfm` adds tables, task list items, footnotes and bare links. */
 export interface MarkdownReadOptions {
@@ -77,6 +78,12 @@ export interface MarkdownReadOptions {
 
 /** The class of an MDX component block: its own source, edited through the component's props. */
 export const MDX_COMPONENT_CLASS = 'stacki-mdx-component';
+
+/** The class of an MDX body's import lines: managed for the person, shown as one quiet row, edited as code. */
+export const MDX_IMPORTS_CLASS = 'stacki-mdx-imports';
+
+/** The class of a component inside a paragraph, `<Badge label="new" />`: its own source, edited through its props. */
+export const MDX_INLINE_COMPONENT_CLASS = 'stacki-mdx-inline';
 
 /** The class of an MDX expression in text, `{frontmatter.title}`: its own source, braces included. */
 export const MDX_EXPRESSION_CLASS = 'stacki-mdx-expression';
@@ -752,6 +759,16 @@ export function htmlBlockHTML(source: string): string {
   return `<pre class="${HTML_BLOCK_CLASS}">${escapeHTML(source)}</pre>`;
 }
 
+// Import lines and nothing else: an export, which is code the person wrote, keeps the block as written.
+function isImportBlock(source: string): boolean {
+  return /^import\s/.test(source) && !/^\s*export\s/m.test(source);
+}
+
+/** How many import statements an imports block holds, for its row ("2 imports"). */
+export function importCount(source: string): number {
+  return (source.match(/^\s*import\s/gm) ?? []).length;
+}
+
 // One MDX component and nothing else: `<Card … />`, or `<Card …>` … `</Card>` closing the block. A block that holds
 // two components, or text after one, stays kept, so editing one's props can never touch another's.
 function isComponentBlock(source: string): boolean {
@@ -784,6 +801,9 @@ function topBlock(scan: Scan, lines: readonly Line[], source: string, context: R
   const texts = lines.slice(scan.first, scan.end).map((line) => line.text);
   if (scan.kind === 'html' && isRawHTMLBlock(texts[0] ?? '')) {
     return { kind: 'html', source, html: htmlBlockHTML(source), items: [] };
+  }
+  if (scan.kind === 'esm' && context.mdx && isImportBlock(source)) {
+    return { kind: 'imports', source, html: `<pre class="${MDX_IMPORTS_CLASS}">${escapeHTML(source)}</pre>`, items: [] };
   }
   if (scan.kind === 'list') {
     const items = listItems(texts, 0);
@@ -1279,6 +1299,42 @@ function expressionStep(text: string, index: number): Step {
   return { html: `<span class="${MDX_EXPRESSION_CLASS}">${escapeHTML(text.slice(index, end))}</span>`, next: end };
 }
 
+/**
+ * Where a self-closing component in text ends (after its `/>`): `<Badge label="new" />`. Strings and `{…}` values are
+ * skipped whole. Undefined for anything else: an element, Astro's image components (an image's own), or a component
+ * with children, whose paragraph stays kept as written.
+ */
+export function inlineComponentEnd(text: string, index: number): number | undefined {
+  const name = /^<([A-Z][\w.]*)(?=[\s/>])/.exec(text.slice(index, index + 200))?.[1];
+  if (name === undefined || name === 'Image' || name === 'Picture') {
+    return undefined;
+  }
+  let at = index + 1 + name.length;
+  while (at < text.length) {
+    const character = text[at] ?? '';
+    if (character === '"' || character === "'") {
+      const close = text.indexOf(character, at + 1);
+      if (close < 0) {
+        return undefined;
+      }
+      at = close + 1;
+    } else if (character === '{') {
+      const end = expressionEnd(text, at);
+      if (end === undefined) {
+        return undefined;
+      }
+      at = end;
+    } else if (character === '/' && text[at + 1] === '>') {
+      return at + 2;
+    } else if (character === '>' || character === '<') {
+      return undefined;
+    } else {
+      at += 1;
+    }
+  }
+  return undefined;
+}
+
 /** Where the expression opening at `index` ends (after its `}`); undefined when it never closes. */
 export function expressionEnd(text: string, index: number): number | undefined {
   assert(text[index] === '{', 'An expression opens on a brace');
@@ -1538,6 +1594,12 @@ function angleStep(text: string, index: number, context: RenderContext): Step | 
     }
     context.style.autolinks.add(href);
     return { html: `<a href="${escapeHTML(href)}">${escapeHTML(address)}</a>`, next: index + autolink[0].length };
+  }
+  if (context.mdx) {
+    const end = inlineComponentEnd(text, index);
+    if (end !== undefined) {
+      return { html: `<span class="${MDX_INLINE_COMPONENT_CLASS}">${escapeHTML(text.slice(index, end))}</span>`, next: end };
+    }
   }
   const tag = INLINE_TAG.exec(rest);
   if (tag !== null) {

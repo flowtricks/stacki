@@ -4,7 +4,7 @@
 // through toolbar actions, shortcuts and Markdown conversions alike.
 import { assert } from '../../shared/core/assert';
 import { insertRichBlocks, richCaret, richElement, richHistoryOf } from '../../shared/page/richBlockDom';
-import { HTML_BLOCK_CLASS } from '../../shared/page/markdownRead';
+import { HTML_BLOCK_CLASS, MDX_COMPONENT_CLASS, MDX_IMPORTS_CLASS } from '../../shared/page/markdownRead';
 import { BLOCKS, escapeHTML, type Block, type BlockShortcut, type InlineShortcut } from './richTextModel';
 
 /** The inline marks the toolbar toggles. */
@@ -17,6 +17,23 @@ export interface FormatState {
   readonly block: Block;
   readonly list: 'ul' | 'ol' | undefined;
   readonly link: HTMLAnchorElement | undefined;
+  /** A block the text style cannot change (a component, raw HTML, imports), which the toolbar names instead. */
+  readonly raw: RawBlock | undefined;
+}
+
+/** A block of a Markdown body that is its own source, not text in a style. */
+export type RawBlock = { readonly kind: 'component'; readonly name: string } | { readonly kind: 'html' } | { readonly kind: 'imports' };
+
+// The raw block an element is in, if any.
+function rawBlockOf(element: Element | undefined, host: HTMLElement): RawBlock | undefined {
+  const block = inside(element, host, `pre.${MDX_COMPONENT_CLASS}, pre.${HTML_BLOCK_CLASS}, pre.${MDX_IMPORTS_CLASS}`);
+  if (block === undefined) {
+    return undefined;
+  }
+  if (block.classList.contains(MDX_COMPONENT_CLASS)) {
+    return { kind: 'component', name: /^\s*<([A-Z][\w.]*)/.exec(block.textContent ?? '')?.[1] ?? '' };
+  }
+  return block.classList.contains(HTML_BLOCK_CLASS) ? { kind: 'html' } : { kind: 'imports' };
 }
 
 /** Everything the toolbar and the keyboard can ask the editor to do. */
@@ -125,6 +142,7 @@ export const EMPTY_FORMAT: FormatState = {
   block: 'p',
   list: undefined,
   link: undefined,
+  raw: undefined,
 };
 
 // The browser's names for the marks it toggles itself.
@@ -175,6 +193,7 @@ export function readFormat(host: HTMLElement): FormatState {
     block: blockOf(blockTag?.localName),
     list: list?.localName === 'ol' ? 'ol' : list === undefined ? undefined : 'ul',
     link: link instanceof HTMLAnchorElement ? link : undefined,
+    raw: rawBlockOf(element, host),
   };
 }
 
