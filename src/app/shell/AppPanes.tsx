@@ -1,4 +1,4 @@
-import { revealPropField } from '../../features/props/propFieldReveal';
+import { endPropFieldReveal, revealPropField } from '../../features/props/propFieldReveal';
 import { projectRelativePath } from '../../lib/projectPath';
 import { frontmatterManagerHost } from './frontmatterManagerHost';
 import type { PropPlacements } from '../../editor/editGestures';
@@ -179,7 +179,7 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
         onEditImage={image.open}
         onCloseImage={image.close}
         onCanvasDrag={onCanvasDrag}
-        onPickProp={(pick) => showPickedProp(app, pick.prop)}
+        onPickProp={(pick) => (pick === undefined ? endPropFieldReveal() : showPickedProp(app, pick.prop))}
       />
       {context.menu}
       {image.popup}

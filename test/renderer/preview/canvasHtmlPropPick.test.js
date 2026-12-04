@@ -137,13 +137,13 @@ test("the app's parser keeps the picked prop's name and refuses a malformed one"
   }
 });
 
-test('Settings shows the picked prop: the shown field is found by its label and tinted', () => {
-  const { revealPropField, shownField } = loadRenderer('src/features/props/propFieldReveal.ts');
+test('Settings shows the picked prop: its input box takes the blue focus ring, which clears, and focus stays put', () => {
+  const { revealPropField, shownField, endPropFieldReveal, RINGED_CLASS, REVEAL_RING_MS } = loadRenderer('src/features/props/propFieldReveal.ts');
   const panel = document.getElementById('panel');
   panel.innerHTML = [
-    '<div class="props-field" id="hidden-title"><label data-prop-name="title">title</label></div>',
-    '<div class="props-field" id="text"><label data-prop-name="text">text</label></div>',
-    '<div class="props-field" id="title"><label data-prop-name="title">title</label></div>',
+    '<div class="props-field" id="hidden-title"><label data-prop-name="title">title</label><div class="rich-content" contenteditable="true"></div></div>',
+    '<div class="props-field" id="text"><label data-prop-name="text">text</label><input id="text-input"></div>',
+    '<div class="props-field" id="title"><label data-prop-name="title">title</label><div class="rich-content" id="title-box" contenteditable="true"></div></div>',
   ].join('');
   // The kept, hidden copy of a panel has no boxes; the one on screen does.
   const shown = new Set(['text', 'title']);
@@ -155,12 +155,43 @@ test('Settings shows the picked prop: the shown field is found by its label and 
   };
   assert.equal(shownField(document, 'title')?.id, 'title');
   assert.equal(shownField(document, 'missing'), undefined);
-  revealPropField('title');
-  const field = document.getElementById('title');
-  assert.ok(field.classList.contains('prop-field-revealed'), 'the field is tinted');
-  assert.ok(field.hasAttribute('data-scrolled'), 'and scrolled into view');
-  assert.equal(document.getElementById('hidden-title').classList.contains('prop-field-revealed'), false, 'the hidden copy is not');
+  // Timers run when the test says: the ring's time is not waited out.
+  const timers = [];
+  const realSetTimeout = window.setTimeout;
+  const realClearTimeout = window.clearTimeout;
+  window.setTimeout = (run, ms) => timers.push({ run, ms });
+  window.clearTimeout = () => {};
+  const focused = document.activeElement;
+  try {
+    revealPropField('title');
+    const box = document.getElementById('title-box');
+    assert.ok(box.classList.contains(RINGED_CLASS), 'the rich field is ringed whole');
+    assert.ok(document.getElementById('title').hasAttribute('data-scrolled'), 'and scrolled into view');
+    assert.equal(document.activeElement, focused, 'focus never moves: Delete still acts on the canvas');
+    assert.equal(document.querySelectorAll(`.${RINGED_CLASS}`).length, 1, 'the hidden copy is not ringed');
+    assert.equal(timers[0]?.ms, REVEAL_RING_MS, 'the ring stays for its time');
+    timers.shift().run();
+    assert.ok(box.classList.contains('is-fading'), 'then fades');
+    timers.shift().run();
+    assert.equal(box.classList.contains(RINGED_CLASS), false, 'then clears');
+    // A click anywhere clears it at once.
+    revealPropField('title');
+    assert.ok(box.classList.contains(RINGED_CLASS));
+    window.dispatchEvent(new window.MouseEvent('pointerdown'));
+    assert.equal(box.classList.contains(RINGED_CLASS), false, 'a click clears it');
+    // So does a pick dropped on the canvas.
+    revealPropField('text');
+    assert.ok(document.getElementById('text-input').classList.contains(RINGED_CLASS), 'a plain field rings its input');
+    endPropFieldReveal();
+    assert.equal(document.querySelectorAll(`.${RINGED_CLASS}`).length, 0, 'ending the reveal clears it');
+  } finally {
+    window.setTimeout = realSetTimeout;
+    window.clearTimeout = realClearTimeout;
+  }
   assert.throws(() => revealPropField(''), /a prop has a name/);
+  const css = fs.readFileSync(path.join(ROOT, 'src/features/props/propFieldReveal.css'), 'utf8');
+  assert.match(css, /\.prop-field-ringed \{\s*outline: 1px solid var\(--accent\);/, 'the blue focus ring');
+  assert.doesNotMatch(css, /--green|rgba\(48, 193, 88/, 'no green tint');
 });
 
 test('the section keeps its faded hover fill while words inside it are hovered', () => {

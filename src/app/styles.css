@@ -6907,8 +6907,10 @@ body > .embed-editor_provenance {
 .node-outline.sel.parent.text-owner {
   outline-color: color-mix(in srgb, var(--green) 22%, transparent);
 }
-.node-outline.sel.tinted.text-owner {
-  background: none;
+/* The pointer anywhere inside a component whose words are hovered or picked (textOwnerState.ts `context-fill`): the
+   component keeps its faded green fill, whatever inside it the pointer is on, so the words read against their context. */
+.node-outline.component.context-fill {
+  background: rgba(48, 193, 88, 0.14);
 }
 /* The pointer on words inside an unselected component: the component keeps its own hover look (the 1px green outline and
    the faded green fill), so the context the words sit in stays visible; only its tag gives way to the words' one label. */
