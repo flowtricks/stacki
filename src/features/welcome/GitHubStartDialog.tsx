@@ -10,6 +10,7 @@ import { packageManagerLabel, type PackageManager } from '../../../shared/proper
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import Dropdown from '../../ui/Dropdown';
+import InfoHint from '../../ui/InfoHint';
 import { FolderIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import { FormatterLogo, PackageManagerLogo } from '../../ui/brandLogos/toolLogos';
@@ -165,7 +166,6 @@ export default function GitHubStartDialog(props: {
               {translate('welcome.github.keepHistory')}
             </label>
             {source !== undefined && !running && <div className="starter-note">{translate('welcome.github.note', { repository: githubFullName(source) })}</div>}
-            {github.connected === false && <div className="starter-note">{translate('welcome.github.notConnected')}</div>}
             {(running || log.text) && <CreateLog log={log.text} running={running} elementRef={log.elementRef} />}
           </div>
           <div className="modal-footer">
@@ -266,7 +266,11 @@ function RepositoryField(props: {
   }));
   return (
     <div className="starter-field">
-      <span>{translate('welcome.github.repository')}</span>
+      <span>
+        {translate('welcome.github.repository')}
+        {/* Not connected: how to reach a private repository is a tip beside the label, not a line under the form. */}
+        {props.connected === false && <InfoHint text={translate('welcome.github.notConnected')} />}
+      </span>
       <input
         autoFocus
         aria-label={translate('welcome.github.repository')}

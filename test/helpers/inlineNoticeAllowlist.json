@@ -544,6 +544,41 @@
       "file": "src/features/redirects/OtherRedirects.tsx",
       "pattern": "<span className=\"redirects-problem\" tabIndex={0} data-control=\"row-problem\"",
       "reason": "A warning icon (role img) in a fixed slot of a row another file holds, named by aria-label with its reason in a tip; no text is drawn."
+    },
+    {
+      "file": "src/features/welcome/GitHubStartDialog.tsx",
+      "pattern": "<div className=\"starter-note\">{translate('welcome.github.note'",
+      "reason": "The GitHub start dialog's description of what Create will do with the chosen repository, as the other start dialogs describe their command; never a refusal or a notice appended under a field."
+    },
+    {
+      "file": "src/features/robots/RobotsSitemaps.tsx",
+      "pattern": "data-robots-sitemap-suggested>",
+      "reason": "The Sitemap line Stacki can add, shown in place in the Sitemaps list as a row with its own Add button: the list's content, not a notice under it."
+    },
+    {
+      "file": "src/features/robots/RobotsSitemaps.tsx",
+      "pattern": "className=\"robots-rule-code seo-notice-text\"",
+      "reason": "The code of the same suggested Sitemap row, shown as the line it would write."
+    },
+    {
+      "file": "src/features/robots/RobotsSitemaps.tsx",
+      "pattern": "data-robots-sitemap-no-site>",
+      "reason": "The Sitemaps list's own empty state when the site has no address to point a Sitemap line at; its explanation is a tooltip."
+    },
+    {
+      "file": "src/features/robots/RobotsSitemaps.tsx",
+      "pattern": "<span className=\"seo-muted seo-notice-text\" tabIndex={0}>",
+      "reason": "The short label of the same empty state, the anchor its tooltip opens from."
+    },
+    {
+      "file": "src/features/projectSettings/SecretsSchema.tsx",
+      "pattern": "<span className=\"secrets-missing-note\">",
+      "reason": "A row of the Secrets list for a variable astro.config declares and the file lacks: the row's own description beside its Add button, not a notice appended to the panel."
+    },
+    {
+      "file": "src/features/palette/InsertPreview.tsx",
+      "pattern": "insert-surface-note-text",
+      "reason": "The one short line of the same preview tile state, at the picture's height; its full reason is the tile's tooltip."
     }
   ]
 }
