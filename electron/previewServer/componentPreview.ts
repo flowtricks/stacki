@@ -698,6 +698,7 @@ if (selected) {
             l = Math.min(l, q.left); t = Math.min(t, q.top);
             r = Math.max(r, q.right); b = Math.max(b, q.bottom);
           };
+          var painted = false;
           var range = document.createRange();
           var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
           var seen = 0;
@@ -712,23 +713,31 @@ if (selected) {
             }
             var style = getComputedStyle(node);
             if (style.display === 'none' || style.visibility === 'hidden') continue;
-            if (paints(node, style)) add(node.getBoundingClientRect());
+            if (paints(node, style)) {
+              painted = true;
+              add(node.getBoundingClientRect());
+            }
           }
-          return isFinite(l) ? { left: l, top: t, right: r, bottom: b } : null;
+          return isFinite(l) ? { left: l, top: t, right: r, bottom: b, painted: painted } : null;
         }
         function bbox(el) {
           var l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+          var textOnly = true;
           for (var i = 0; i < el.children.length; i++) {
             var child = el.children[i];
             var q = child.getBoundingClientRect();
             if (!q.width && !q.height) continue;
             var own = paints(child, getComputedStyle(child)) ? null : contentRect(child);
+            if (!own || own.painted) textOnly = false;
             var rect = own || q;
             l = Math.min(l, rect.left); t = Math.min(t, rect.top);
             r = Math.max(r, rect.right); b = Math.max(b, rect.bottom);
           }
-          return isFinite(l) ? { l: l, t: t, w: r - l, h: b - t } : null;
+          return isFinite(l) ? { l: l, t: t, w: r - l, h: b - t, textOnly: textOnly } : null;
         }
+        // Text alone (a paragraph, rich text) is laid out at a reading width, not across the 1200 px stage: a line that
+        // long is fitted to a card so small that it cannot be read.
+        var READING_WIDTH = 640;
         var scheduled = false;
         var lastStatus = '';
         var lastBox = null;
@@ -1121,7 +1130,7 @@ if (selected) {
           inlineResources(clone, liveImages, absoluteCSS(used.css)).then(function (css) {
             var doc = '<!doctype html><html' + attrText(document.documentElement) + '><head><meta charset="utf-8"><base href="' + origin + '/">' + used.links +
               '<style>' + css.replace(/<\\/style/gi, '<\\\\/style') + '</style><style>html,body{margin:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}</style></head><body' +
-              attrText(document.body) + '>' + defsMarkup + '<div id="avb-stage" style="position:absolute;visibility:visible;width:1200px;left:0;top:0">' +
+              attrText(document.body) + '>' + defsMarkup + '<div id="avb-stage" style="position:absolute;visibility:visible;width:' + (stage.style.width || '1200px') + ';left:0;top:0">' +
               clone.innerHTML + '</div></body></html>';
             doc = doc.split(origin).join('__AVB_ORIGIN__');
             window.parent.postMessage({
@@ -1158,6 +1167,23 @@ if (selected) {
           var closed = stage.querySelectorAll('dialog:not([open]), details:not([open])');
           for (var i = 0; i < closed.length && i < 256; i++) closed[i].setAttribute('open', '');
         }
+        // Whether the stage holds elements, all of them of the kind that goes in <head>.
+        var HEAD_TAGS = /^(meta|link|title|base|script|style|noscript|template)$/;
+        function headOnly() {
+          var all = stage.querySelectorAll('*');
+          var found = 0;
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (el.id === 'avb-attempt' || el.id === 'avb-error' || el.id === 'avb-empty') continue;
+            if (!HEAD_TAGS.test(el.localName)) return false;
+            found++;
+          }
+          return found > 0;
+        }
+        function snapshotMode() {
+          var layoutMeta = document.querySelector('meta[name="avb-layout"]');
+          return layoutMeta ? layoutMeta.getAttribute('content') === 'snapshot' : false;
+        }
         function fit() {
           scheduled = false;
           var layoutMeta = document.querySelector('meta[name="avb-layout"]');
@@ -1170,6 +1196,10 @@ if (selected) {
           reveal();
           unfix();
           var box = bbox(stage);
+          if (snapshotMode() && box && box.textOnly && box.w > READING_WIDTH) {
+            stage.style.width = READING_WIDTH + 'px';
+            box = bbox(stage);
+          }
           if (!box || box.w < 1 || box.h < 1) {
             // Before the page has loaded its styles and pictures, an empty stage is not an answer yet: load fits again.
             if (document.readyState !== 'complete') return;
@@ -1177,8 +1207,9 @@ if (selected) {
             stage.style.visibility = 'hidden';
             var note = document.getElementById('avb-empty');
             var failure = document.getElementById('avb-error');
-            // A throw says what threw; the rest say why nothing showed.
-            reportStatus('empty', failure ? failure.getAttribute('data-message') : note && note.textContent ? note.textContent.trim() : 'The component rendered nothing.');
+            // A throw says what threw; a component that renders only what belongs in <head> (meta, links, a title)
+            // has nothing to draw and is not a failure; the rest say why nothing showed.
+            reportStatus('empty', failure ? failure.getAttribute('data-message') : headOnly() ? 'Head only: the component adds to <head>.' : note && note.textContent ? note.textContent.trim() : 'The component rendered nothing.');
             return;
           }
           document.body.classList.remove('avb-is-empty');

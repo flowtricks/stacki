@@ -126,6 +126,7 @@ export const messages = {
   'palette.preview.needsProps': '次の値が必要です：{names}。プレビューするには、ページ上のインスタンスを開いてください。',
   'palette.preview.noFile': 'このコンポーネントには、プレビューで読み込めるファイルがありません。',
   'palette.preview.noServer': 'プロジェクトの開発サーバーが実行されていません。',
+  'palette.preview.headOnly': '<head> に追加されます。表示するものはありません',
   'palette.preview.rendered': 'コンポーネントは何もレンダリングしませんでした。',
   'palette.preview.retry': 'サンプルデータで試す',
   'palette.preview.silent':

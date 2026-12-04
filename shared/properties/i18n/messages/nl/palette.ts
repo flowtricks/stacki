@@ -130,6 +130,7 @@ export const messages = {
   'palette.preview.needsProps': 'Heeft een waarde nodig voor: {names}. Open een instantie op een pagina om een preview te zien.',
   'palette.preview.noFile': 'Dit component heeft geen bestand dat de preview kan laden.',
   'palette.preview.noServer': 'De devserver van het project draait niet.',
+  'palette.preview.headOnly': 'Voegt toe aan <head>, niets om te tonen',
   'palette.preview.rendered': 'Het component heeft niets gerenderd.',
   'palette.preview.retry': 'Proberen met voorbeelddata',
   'palette.preview.silent':

@@ -126,6 +126,7 @@ export const messages = {
   'palette.preview.needsProps': 'Needs a value for: {names}. Open an instance on a page to preview it.',
   'palette.preview.noFile': 'This component has no file the preview can load.',
   'palette.preview.noServer': 'The project dev server is not running.',
+  'palette.preview.headOnly': 'Adds to <head>, nothing to show',
   'palette.preview.rendered': 'The component rendered nothing.',
   'palette.preview.retry': 'Try with sample data',
   'palette.preview.silent': 'The preview page loaded but did not render the component; it may have thrown an error. Open it on a page to see the error.',

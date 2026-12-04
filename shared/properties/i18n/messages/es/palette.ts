@@ -127,6 +127,7 @@ export const messages = {
   'palette.preview.needsProps': 'Necesita un valor para: {names}. Abre una instancia en una página para verlo.',
   'palette.preview.noFile': 'Este componente no tiene un archivo que la vista previa pueda cargar.',
   'palette.preview.noServer': 'El servidor de desarrollo del proyecto no está en marcha.',
+  'palette.preview.headOnly': 'Añade al <head>, nada que mostrar',
   'palette.preview.rendered': 'El componente no mostró nada.',
   'palette.preview.retry': 'Probar con datos de ejemplo',
   'palette.preview.silent':

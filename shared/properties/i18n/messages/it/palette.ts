@@ -131,6 +131,7 @@ export const messages = {
   'palette.preview.needsProps': 'Richiede un valore per: {names}. Apri un’istanza in una pagina per vederne l’anteprima.',
   'palette.preview.noFile': 'Questo componente non ha un file che l’anteprima possa caricare.',
   'palette.preview.noServer': 'Il server di sviluppo del progetto non è in esecuzione.',
+  'palette.preview.headOnly': 'Aggiunge a <head>, niente da mostrare',
   'palette.preview.rendered': 'Il componente non ha renderizzato nulla.',
   'palette.preview.retry': 'Prova con dati di esempio',
   'palette.preview.silent':

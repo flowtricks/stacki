@@ -372,6 +372,11 @@ export class PreviewSnapshotStore {
         };
         assert(held.bytes <= PREVIEW_SNAPSHOT_LIMITS.htmlCharsMax, 'A parsed snapshot is within its bound');
         if (!this.held.set(id, held, held.bytes)) {
+          if (this.live?.(id) === true) {
+            // Too large to keep as a still picture, but its live frame draws it: the card shows the frame.
+            this.dispatch(id, { kind: 'rendered', key: held.key, attempt: held.attempt });
+            return;
+          }
           this.dispatch(id, { kind: 'failed', reason: { kind: 'too-large' } });
           return;
         }

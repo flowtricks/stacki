@@ -125,6 +125,7 @@ export const messages = {
   'palette.preview.needsProps': '需要以下值：{names}。请在页面上打开一个实例进行预览。',
   'palette.preview.noFile': '此组件没有可供预览加载的文件。',
   'palette.preview.noServer': '项目开发服务器未运行。',
+  'palette.preview.headOnly': '添加到 <head>，没有可显示的内容',
   'palette.preview.rendered': '组件未渲染任何内容。',
   'palette.preview.retry': '使用示例数据重试',
   'palette.preview.silent': '预览页面已加载，但未渲染组件，可能抛出了错误。请在页面上打开以查看错误。',

@@ -125,6 +125,7 @@ export const messages = {
   'palette.preview.needsProps': '需要以下的值：{names}。請在頁面上開啟實例以預覽。',
   'palette.preview.noFile': '此元件沒有可供預覽載入的檔案。',
   'palette.preview.noServer': '專案的開發伺服器未執行。',
+  'palette.preview.headOnly': '加入到 <head>，沒有可顯示的內容',
   'palette.preview.rendered': '元件沒有算繪任何內容。',
   'palette.preview.retry': '使用範例資料試試看',
   'palette.preview.silent': '預覽頁面已載入但沒有算繪元件；它可能拋出了錯誤。請在頁面上開啟它以查看錯誤。',

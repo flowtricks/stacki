@@ -125,6 +125,7 @@ export const messages = {
   'palette.preview.needsProps': 'Memerlukan nilai untuk: {names}. Buka instance di halaman untuk mempratinjaunya.',
   'palette.preview.noFile': 'Komponen ini tidak memiliki file yang dapat dimuat pratinjau.',
   'palette.preview.noServer': 'Server dev proyek tidak berjalan.',
+  'palette.preview.headOnly': 'Menambah ke <head>, tidak ada yang ditampilkan',
   'palette.preview.rendered': 'Komponen tidak merender apa pun.',
   'palette.preview.retry': 'Coba dengan data contoh',
   'palette.preview.silent': 'Halaman pratinjau dimuat tetapi tidak merender komponen; mungkin terjadi galat. Buka di halaman untuk melihat galatnya.',

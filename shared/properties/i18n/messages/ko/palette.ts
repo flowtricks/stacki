@@ -125,6 +125,7 @@ export const messages = {
   'palette.preview.needsProps': '다음 값이 필요합니다: {names}. 미리 보려면 페이지에서 인스턴스를 여세요.',
   'palette.preview.noFile': '이 컴포넌트에는 미리보기에서 불러올 수 있는 파일이 없습니다.',
   'palette.preview.noServer': '프로젝트 개발 서버가 실행 중이 아닙니다.',
+  'palette.preview.headOnly': '<head>에 추가되며 표시할 내용이 없습니다',
   'palette.preview.rendered': '컴포넌트가 아무것도 렌더링하지 않았습니다.',
   'palette.preview.retry': '샘플 데이터로 시도',
   'palette.preview.silent': '미리보기 페이지는 로드되었지만 컴포넌트를 렌더링하지 않았습니다. 오류가 발생했을 수 있습니다. 페이지에서 열어 오류를 확인하세요.',

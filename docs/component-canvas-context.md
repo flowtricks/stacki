@@ -101,7 +101,7 @@ fill most cards have), then the component fades in; a frame still loading is nev
 come from its first answer and stay while it lives, and it shows only once fitted to its card; the frame's viewport
 keeps the 800 px height its page was laid out in (shrinking it to the box re-laid out viewport-sized rules and the card
 snapped from large to small as it scrolled in). A card draws the insert recipe: the saved one, else the starter recipes
-an insert uses when the project has saved none. A hover (a script that adds a note, a class) never moves or
+an insert uses when the project has saved none. The place is kept apart from the stored picture, which the memory budget may drop, and a card that has drawn keeps its last render if its frame goes, so it never turns blank. Text alone is laid out at a 640 px reading width, and a component that renders only <head> content says so quietly instead of failing. A hover (a script that adds a note, a class) never moves or
 rescales it, and the page takes no snapshot while the pointer is on it. A root that paints nothing of its own is
 measured by what it holds, not by its 1200 px block, so a paragraph or an aside is drawn readable rather than as tiny
 text in an empty card. The page also hands over a still snapshot, kept across sessions; it gives the card its

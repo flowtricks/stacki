@@ -149,6 +149,7 @@ export const messages = {
   'palette.preview.needsProps': 'Wymaga wartości dla: {names}. Otwórz instancję na stronie, aby zobaczyć podgląd.',
   'palette.preview.noFile': 'Ten komponent nie ma pliku, który podgląd mógłby wczytać.',
   'palette.preview.noServer': 'Serwer deweloperski projektu nie działa.',
+  'palette.preview.headOnly': 'Dodaje do <head>, nic do pokazania',
   'palette.preview.rendered': 'Komponent nic nie wyrenderował.',
   'palette.preview.retry': 'Spróbuj z przykładowymi danymi',
   'palette.preview.silent': 'Strona podglądu wczytała się, ale nie wyrenderowała komponentu; mógł zgłosić błąd. Otwórz go na stronie, aby zobaczyć błąd.',

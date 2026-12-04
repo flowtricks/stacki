@@ -131,6 +131,7 @@ export const messages = {
   'palette.preview.needsProps': 'Benötigt einen Wert für: {names}. Öffne eine Instanz auf einer Seite, um sie anzuzeigen.',
   'palette.preview.noFile': 'Diese Komponente hat keine Datei, die die Vorschau laden kann.',
   'palette.preview.noServer': 'Der Entwicklungsserver des Projekts läuft nicht.',
+  'palette.preview.headOnly': 'Ergänzt <head>, nichts anzuzeigen',
   'palette.preview.rendered': 'Die Komponente hat nichts gerendert.',
   'palette.preview.retry': 'Mit Beispieldaten versuchen',
   'palette.preview.silent':
