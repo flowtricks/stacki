@@ -133,7 +133,7 @@
     "electron": "44.11.6",
     "electron-builder": "26.15.3",
     "esbuild": "0.25.12",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^29.1.1",
     "known-css-properties": "^0.37.0",
