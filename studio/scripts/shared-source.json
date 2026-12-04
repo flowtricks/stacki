@@ -3254,6 +3254,7 @@
     "src/features/props/frontmatter/importFold.ts",
     "src/features/props/frontmatter/importOperations.ts",
     "src/features/props/frontmatter/managerHost.ts",
+    "src/features/props/frontmatter/markedQuery.ts",
     "src/features/props/frontmatter/managerProblems.ts",
     "src/features/props/frontmatter/rowElement.ts",
     "src/features/props/frontmatter/rowUsage.ts",

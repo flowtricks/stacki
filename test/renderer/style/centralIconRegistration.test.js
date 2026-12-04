@@ -42,6 +42,8 @@ export { centralIcon } from './src/ui/central/CentralIcon'`,
     ['shieldSearch', 'shield-search'],
     ['flowDiagram', 'flow-diagram'],
     ['mathScientific', 'math-scientific'],
+    // Frontmatter (JavaScript) variables, apart from CSS variables (VariablesSection.tsx, DataPicker.tsx).
+    ['mathNotes', 'mathNotes'],
     // The display value icons of the code editor's chips and the panel's display menu (keywordIcons.tsx).
     ['columnsThreeWide', 'columnsThreeWide'],
     ['gridBox', 'gridBox'],

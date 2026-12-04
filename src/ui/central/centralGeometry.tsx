@@ -6947,6 +6947,30 @@ const brandNetlifyDrawing = (
 // Figma component 14699:27765 ("netify").
 export const brandNetlify = { name: 'brand-netlify', compact: brandNetlifyDrawing, standard: brandNetlifyDrawing };
 
+export const mathNotes = {
+  name: 'mathNotes',
+  // "math-notes, function" (file ZzsjnrZ9Xq5MxLHjuvrYLm, central-icon-system-v1.35; component set 11191:25873): the x and
+  // y of a plotted function, a value held by a name. Stacki's frontmatter (JavaScript) variables; CSS variables keep `variables`.
+  // Figma variant 11191:25946.
+  compact: (
+    <>
+      <path d="M12 3.75V20.25M3.75 12H20.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.75 19.25C12 19.25 12 4.75 20.25 4.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5.25 5.25L7 6.96429M7 6.96429L8.75 5.25M7 6.96429V9.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15.25 15.25L18.75 18.75M18.75 15.25L15.25 18.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // Figma variant 11191:25991.
+  standard: (
+    <>
+      <path d="M12 3.5V20.5M3.5 12H20.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.5 19.5C12 19.5 12 4.5 20.5 4.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 5L7 6.92857M7 6.92857L9 5M7 6.92857V9.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 15L19 19M19 15L15 19" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+};
+
 export const mathScientific = {
   name: 'math-scientific',
   // Figma variant 11191:25803 ("math-scientific, function"), a value that is a function.

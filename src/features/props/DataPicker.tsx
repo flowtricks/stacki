@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
-import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon } from '../../ui/Icons';
+import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon, FrontmatterVariableIcon } from '../../ui/Icons';
 import { pathSteps, previewText, treeKindLabel } from '../../editor/dataSample';
 import type { TypedMessageRef, Translator } from '../../../shared/properties/i18n/messageRef';
 import { useTranslate, useTranslateRef } from '../../lib/i18n/useTranslate';
@@ -1055,6 +1055,10 @@ function SectionIcon({ section }: { readonly section: string | undefined }) {
   }
   if (section === 'collections') {
     return <ContentCollectionIcon size={11} className="dp-section-icon" />;
+  }
+  // The page's own frontmatter variables wear the Frontmatter manager's Variables mark, never the CSS variables' one.
+  if (section === 'frontmatter') {
+    return <FrontmatterVariableIcon size={11} className="dp-section-icon" />;
   }
   if (section === PROJECT_DATA_SECTION || section === PROJECT_FILES_GROUP) {
     return <FileIcon size={11} className="dp-section-icon" />;
