@@ -567,13 +567,14 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: var(--bg-input);
+  /* Opaque, so the code under it never shows through: the field's tint laid on the panel it sits on. */
+  background: linear-gradient(var(--bg-input), var(--bg-input)), var(--bg-panel);
   overflow: hidden;
   cursor: text;
 }
 .html-field:hover .rich-html-preview,
 .html-field:focus-within .rich-html-preview {
-  background: var(--bg-active);
+  background: linear-gradient(var(--bg-active), var(--bg-active)), var(--bg-panel);
 }
 .rich-html-preview iframe {
   display: block;
