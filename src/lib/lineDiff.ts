@@ -89,6 +89,84 @@ export function compactRows(rows: readonly DiffRow[], context: number): readonly
   return out;
 }
 
+/** One replacement in `before`'s character offsets, as an editor applies it. */
+export interface LineChange {
+  readonly from: number;
+  readonly to: number;
+  readonly insert: string;
+}
+
+/**
+ * The replacements that turn `before` into `after`, one per block of changed lines, in order and not overlapping. Why
+ * not one replacement from the first difference to the last: an editor keeps a caret and a scroll position outside
+ * the lines that change, so a reformatted file keeps them on the lines that stayed the same.
+ */
+export function lineChanges(before: string, after: string): readonly LineChange[] {
+  if (before === after) {
+    return [];
+  }
+  if (before === '' || after === '') {
+    return [{ from: 0, to: before.length, insert: after }];
+  }
+  const left = before.split('\n');
+  // Where each of `before`'s lines starts; one past the last line is the text's length plus one.
+  const starts: number[] = [0];
+  for (const line of left) {
+    starts.push((starts.at(-1) ?? 0) + line.length + 1);
+  }
+  const changes: LineChange[] = [];
+  const close = (block: { readonly fromLine: number; readonly toLine: number; readonly lines: readonly string[] }): void => {
+    if (block.toLine < left.length) {
+      // Whole lines with their line breaks, so the replacement is lines too.
+      changes.push({ from: starts[block.fromLine] ?? 0, to: starts[block.toLine] ?? 0, insert: block.lines.map((line) => line + '\n').join('') });
+    } else {
+      // The block runs to the end, which has no line break after it: the one before the block goes instead.
+      const joined = block.fromLine > 0;
+      changes.push({
+        from: (starts[block.fromLine] ?? 0) - (joined ? 1 : 0),
+        to: before.length,
+        insert: block.lines.length === 0 ? '' : (joined ? '\n' : '') + block.lines.join('\n'),
+      });
+    }
+  };
+  let line = 0;
+  let block: { fromLine: number; toLine: number; lines: string[] } | undefined;
+  for (const row of diffRows(before, after).rows) {
+    if (row.kind === 'context') {
+      if (block !== undefined) {
+        close(block);
+        block = undefined;
+      }
+      line += 1;
+      continue;
+    }
+    block ??= { fromLine: line, toLine: line, lines: [] };
+    if (row.kind === 'deleted') {
+      line += 1;
+      block.toLine = line;
+    } else {
+      block.lines.push(row.text);
+    }
+  }
+  if (block !== undefined) {
+    close(block);
+  }
+  assert(line === left.length, 'lineChanges: every line of before is read once');
+  assert(applyLineChanges(before, changes) === after, 'lineChanges: the replacements turn before into after');
+  return changes;
+}
+
+function applyLineChanges(text: string, changes: readonly LineChange[]): string {
+  let out = '';
+  let at = 0;
+  for (const change of changes) {
+    assert(change.from >= at, 'lineChanges: replacements are in order and do not overlap');
+    out += text.slice(at, change.from) + change.insert;
+    at = change.to;
+  }
+  return out + text.slice(at);
+}
+
 /** A stretch of both sides still to align, and the line numbers (counted from 1) it starts at. */
 interface Region {
   readonly left: readonly string[];

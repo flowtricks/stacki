@@ -293,6 +293,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variabili, easing, ombre, gradienti e clip-path nel codice CSS compaiono come chip che aprono i rispettivi editor. Disattivato: CSS semplice.',
   'settings.editor.code.chips.label': 'Mostra i chip CSS nel codice',
+  'settings.editor.code.formatOnSave.info':
+    'Quando salvi un file da un editor di codice, il Prettier del progetto lo formatta prima, con le impostazioni del progetto. I progetti senza Prettier salvano il testo così com’è. Le modifiche sulla tela non vengono mai riformattate.',
+  'settings.editor.code.formatOnSave.label': 'Formatta con Prettier al salvataggio',
   'settings.editor.loading': 'Caricamento delle preferenze…',
   'settings.editor.preferences': 'Preferenze dell’app',
   'settings.editor.privacy.hideDetails.info': 'Le app vedono solo un ID per progetto, non il tuo nome Git, l’email o l’account GitHub.',

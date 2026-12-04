@@ -282,6 +282,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'Snapshot before & after each AI change',
   'settings.editor.code.chips.info': 'Variables, easings, shadows, gradients and clip-paths in CSS code show as chips that open their editors. Off: plain CSS.',
   'settings.editor.code.chips.label': 'Show CSS chips in code',
+  'settings.editor.code.formatOnSave.info':
+    'When you save from a code editor, the project’s own Prettier formats the file first. Projects without Prettier save as written. Edits on the canvas are never reformatted.',
+  'settings.editor.code.formatOnSave.label': 'Format with Prettier when saving',
   'settings.editor.loading': 'Loading preferences…',
   'settings.editor.preferences': 'App preferences',
   'settings.editor.privacy.hideDetails.info': 'Apps see only a per-project ID, not your Git name, email or GitHub account.',

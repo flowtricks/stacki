@@ -29,6 +29,8 @@ export interface AppSettings {
   readonly codeChips: boolean;
   /** Always show the preview's server status dot beside the address; off (the default): it shows only while the server needs a look. */
   readonly showServerStatus: boolean;
+  /** Format a file with the project's own Prettier when it is saved from a code editor; on unless turned off. */
+  readonly formatOnSave: boolean;
   /** The interface language the renderer last chose (docs/i18n-playbook.md, "Main process"); "system" follows the operating system. */
   readonly localePreference: LocalePreference;
   /** The last one-time HTTP cache cleanup that finished (electron/app/httpCacheCleanup.ts); 0: none. */
@@ -51,6 +53,7 @@ export function parseSettings(input: unknown): AppSettings {
     aiAutoCompactPercent: optional(parseAutoCompactPercent), // Strict: the in-app setter relies on it (main.ts withAutoCompactPercent).
     codeChips: defaultWhenInvalid(boolean),
     showServerStatus: defaultWhenInvalid(boolean),
+    formatOnSave: defaultWhenInvalid(boolean),
     localePreference: defaultWhenInvalid(parseLocalePreferenceValue),
     // Housekeeping: a damaged value reads as never run, and the cleanup runs again.
     httpCacheCleanupVersion: defaultWhenInvalid(count),
@@ -71,6 +74,7 @@ export function parseSettings(input: unknown): AppSettings {
     aiReviewChanges: value.aiReviewChanges ?? false,
     codeChips: value.codeChips ?? true,
     showServerStatus: value.showServerStatus ?? false,
+    formatOnSave: value.formatOnSave ?? true,
     localePreference: value.localePreference ?? 'system',
     httpCacheCleanupVersion: value.httpCacheCleanupVersion ?? 0,
     ...(value.usageLastAttemptDay === undefined ? {} : { usageLastAttemptDay: value.usageLastAttemptDay }),

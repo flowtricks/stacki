@@ -17,7 +17,7 @@ import type { PendingStyleMove, StyleMoveResolution } from '../properties/styleM
 import type { AiResults } from './aiChat';
 import type { ClaudeBillingReply } from './claudeBillingChannel';
 import type { AgentResults } from './projectAgentChannels';
-import type { CodeIntelReply } from './codeIntel';
+import type { CodeFormatReply, CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';
 import type { DesignSessionResults } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import type { AppFileAnswer } from '../properties/appFiles';
@@ -186,6 +186,7 @@ export type WirePageEdit =
 export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, DesignSessionResults {
   readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
+  readonly 'code:format': CodeFormatReply;
   readonly 'project:createDefaultsCanvas': { readonly file: string };
   readonly 'project:removeDefaultsCanvas': undefined;
   readonly 'instructions:create': InstructionWriteResult;

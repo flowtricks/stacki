@@ -297,6 +297,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variablen, Easings, Schatten, Verläufe und clip-paths in CSS-Code erscheinen als Chips, die ihre Editoren öffnen. Aus: reines CSS.',
   'settings.editor.code.chips.label': 'CSS-Chips im Code anzeigen',
+  'settings.editor.code.formatOnSave.info':
+    'Wenn du eine Datei aus einem Code-Editor speicherst, formatiert sie zuerst das Prettier des Projekts, mit dessen Einstellungen. Projekte ohne Prettier speichern den Text unverändert. Änderungen auf der Arbeitsfläche werden nie neu formatiert.',
+  'settings.editor.code.formatOnSave.label': 'Beim Speichern mit Prettier formatieren',
   'settings.editor.loading': 'Einstellungen werden geladen …',
   'settings.editor.preferences': 'App-Einstellungen',
   'settings.editor.privacy.hideDetails.info': 'Apps sehen nur eine ID pro Projekt, nicht deinen Git-Namen, deine E-Mail oder dein GitHub-Konto.',

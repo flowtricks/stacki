@@ -4100,3 +4100,28 @@ Without installed dependencies only mistakes in the writing itself are reported.
 and `.mdx` components are typed as taking any props. `public/` is taken to be the public folder,
 since reading another from `astro.config` would mean running it. Studio has no intelligence process:
 its editors pass no extension and are unchanged.
+
+### Formatting with the project's Prettier
+
+`code:format` (same file, `CodeFormatRequest` and `CodeFormatReply`) asks for the Files editor's text formatted by
+the project's own Prettier. The request is the project, the file's path inside it and the editor's whole text, bounded
+by `CODE_INTEL_LIMITS.documentCharsMax`; the reply is the formatted text or why there is none: `unchanged`,
+`no-prettier`, `ignored` (named in the project's `.prettierignore`), `unsupported` (no parser or installed plugin
+reads this kind of file), `syntax` (with the line Prettier names, counted from 1, when it names one) or `failed`.
+Main and the renderer both parse the reply.
+
+The work runs in a fresh utility process per request (`electron/lib/codeFormat/`), stopped after
+`CODE_FORMAT_LIMITS.timeoutMs`, because a project's Prettier and its plugins are the project's code: it never runs
+in main. A project uses Prettier when its `package.json` lists `prettier` in `dependencies` or `devDependencies`,
+and that Prettier is loaded from the project's `node_modules`; Stacki ships none. Its config, `.editorconfig`,
+plugins and `.prettierignore` decide the result, as the project's `prettier` command would.
+
+Format acts only on code shown in a code editor (the Files editor and the Code panel, `src/ui/useCodeFormat.ts`):
+Shift+Option+F is a binding of the editor (`CodeEditor`'s `onFormat`), so it acts only while that editor has the
+cursor, and both editors offer Format in their right-click menu. The renderer applies a formatted text as one
+undoable edit of only the changed lines (`lineChanges`, `src/lib/lineDiff.ts`), and only when nothing was typed while
+Prettier ran; in the Code panel that edit takes the path of a typed edit. Format on save (`formatOnSave`,
+`shared/ipc/preferences.ts`, on by default) formats before Cmd+S or Save in the Files editor; a save from closing or
+switching files, the Code panel's own saves as you type, and every edit made on the visual canvas write the text as
+it is. A failed format never stops a save. The
+channel is outside the Design mode fence, like `codeIntel:request`. Studio has no Format.

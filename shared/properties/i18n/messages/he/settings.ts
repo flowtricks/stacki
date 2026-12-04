@@ -281,6 +281,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'Snapshot לפני ואחרי כל שינוי של AI',
   'settings.editor.code.chips.info': 'משתנים, easings, צללים, גרדיאנטים ו-clip-path בקוד CSS מופיעים כצ׳יפים שפותחים את העורכים שלהם. כבוי: CSS רגיל.',
   'settings.editor.code.chips.label': 'הצגת צ׳יפים של CSS בקוד',
+  'settings.editor.code.formatOnSave.info':
+    'כששומרים קובץ מעורך קוד, ה־Prettier של הפרויקט מעצב אותו קודם לפי הגדרות הפרויקט. פרויקטים בלי Prettier שומרים את הטקסט כפי שהוא. שינויים על הקנבס אף פעם לא מעוצבים מחדש.',
+  'settings.editor.code.formatOnSave.label': 'עיצוב עם Prettier בשמירה',
   'settings.editor.loading': 'טוען העדפות…',
   'settings.editor.preferences': 'העדפות האפליקציה',
   'settings.editor.privacy.hideDetails.info': 'אפליקציות רואות רק מזהה לכל פרויקט, לא את שם ה־Git, האימייל או חשבון ה־GitHub שלך.',

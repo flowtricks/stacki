@@ -1072,6 +1072,7 @@ export function CodeTab({ app }: { readonly app: ShellView }) {
         extensions={[codeChips.extension ?? [], intelligence, changes.extension]}
         overlay={codeChips.overlay}
         onAddToChat={aiAvailable ? (request) => addCodeToChat(app, request, translate) : undefined}
+        format={changedFile === undefined ? undefined : { projectPath: app.project.path, path: changedFile, notify: app.showToast }}
       />
       {changedFile === undefined ? undefined : <FileChangePanelPortal bridge={changes} path={changedFile} />}
     </>

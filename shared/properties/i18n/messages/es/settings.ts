@@ -293,6 +293,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Las variables, easings, sombras, degradados y clip-paths del código CSS se muestran como chips que abren sus editores. Desactivado: CSS sin formato.',
   'settings.editor.code.chips.label': 'Mostrar chips de CSS en el código',
+  'settings.editor.code.formatOnSave.info':
+    'Al guardar un archivo desde un editor de código, el Prettier del proyecto lo formatea primero, con los ajustes del proyecto. Los proyectos sin Prettier guardan el texto tal cual. Los cambios en el lienzo nunca se reformatean.',
+  'settings.editor.code.formatOnSave.label': 'Formatear con Prettier al guardar',
   'settings.editor.loading': 'Cargando preferencias…',
   'settings.editor.preferences': 'Preferencias de la app',
   'settings.editor.privacy.hideDetails.info': 'Las apps solo ven un ID por proyecto, no tu nombre ni correo de Git ni tu cuenta de GitHub.',

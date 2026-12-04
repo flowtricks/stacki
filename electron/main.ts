@@ -1085,6 +1085,9 @@ const SETTINGS_DEFAULTS: AppSettings = {
   codeChips: true,
   // Off: the server status dot shows only while the preview starts slowly or has stopped.
   showServerStatus: false,
+  // On: a save from a code editor is formatted first by the project's Prettier, so a project with a formatter gets it without
+  // anyone finding a setting; a project without one saves as written either way.
+  formatOnSave: true,
   localePreference: LOCALE_PREFERENCE_DEFAULT,
   httpCacheCleanupVersion: 0,
 };
@@ -1131,6 +1134,7 @@ const publicSettings = () => ({
   aiReviewChanges: settings.aiReviewChanges,
   codeChips: settings.codeChips,
   showServerStatus: settings.showServerStatus,
+  formatOnSave: settings.formatOnSave,
 });
 ipcMain.handle('settings:get', publicSettings);
 ipcMain.handle('settings:set', (_event, { setting, enabled }) => {
@@ -1153,6 +1157,9 @@ ipcMain.handle('settings:set', (_event, { setting, enabled }) => {
     saved = writeSettings();
   } else if (setting === 'showServerStatus') {
     settings = { ...settings, showServerStatus: enabled };
+    saved = writeSettings();
+  } else if (setting === 'formatOnSave') {
+    settings = { ...settings, formatOnSave: enabled };
     saved = writeSettings();
   } else if (setting === 'appsPersonHidden') {
     settings = { ...settings, appsPersonHidden: enabled };
@@ -1584,8 +1591,9 @@ const fileExplorer = registerFileExplorerHandlers(host, {
     quitAfterSettle = false;
   },
 });
-// The code editor's intelligence: a separate process, started by the first question about a code file.
-const codeIntel = registerCodeIntelHandlers(host, { spawn: () => intelligenceProcess(utilityProcess) });
+// The code editor's intelligence: a separate process, started by the first question about a code file. Formatting with
+// the project's Prettier starts its own short-lived process per request.
+const codeIntel = registerCodeIntelHandlers(host, { spawn: () => intelligenceProcess(utilityProcess), utility: utilityProcess });
 registerDictationHandlers(host, { root: () => whisperRoot(app.getPath('userData')), fetch: (url, init) => fetch(url, init) });
 
 // ---------------------------------------------------------------------------

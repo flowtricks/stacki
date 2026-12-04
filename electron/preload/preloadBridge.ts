@@ -691,6 +691,7 @@ function eventBridge() {
     nativeRedo: invoke('native:redo'),
     // The Files panel (shared/ipc/fileExplorer.ts).
     codeIntel: invoke('codeIntel:request'),
+    codeFormat: invoke('code:format'),
     listFiles: invoke('files:list'),
     readFile: invoke('files:read'),
     writeFile: invoke('files:write'),
