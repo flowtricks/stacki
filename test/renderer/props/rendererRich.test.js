@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const loadRenderer = require('../../helpers/rendererModule');
+const { LIMITS } = require('#dist/shared/core/limits.js');
 const { domToNodes, nodesToHtml, isInlineOnly } = loadRenderer('src/features/props/richContentModel.ts');
 const dom = new JSDOM('<!doctype html><div id="host"></div>');
 const host = dom.window.document.getElementById('host');
@@ -44,7 +45,7 @@ host.textContent = 'x'.repeat(1000001);
 assert.deepEqual(domToNodes(host), [{ kind: 'text', value: 'x'.repeat(1000001) }]);
 host.textContent = '';
 let parent = host;
-for (let depth = 0; depth < 66; depth++) {
+for (let depth = 0; depth < LIMITS.treeDepthMax + 2; depth++) {
   const child = dom.window.document.createElement('span');
   parent.appendChild(child);
   parent = child;
