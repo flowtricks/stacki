@@ -80,3 +80,8 @@ Central's box, in the same tile, so rows align. Every mark sits on the one dark 
 darker brand colour just enough (ESLint stays purple), and draws a black or grey mark (Vercel, Bun) in a light
 neutral. Lenis's mark was supplied by the owner (its own 38 x 38 box, noted in NOTICE.md) and follows the same rule.
 Brand marks belong to their owners and only identify the package.
+
+Before the update check has run, one setup card stands in for the Packages card (owner, 2026-12-04): with security
+off, Central's shield, "Security check is off", one muted line and ONE blue Turn on (it allows the check and runs it at
+once, together with the update check, the line turning into a skeleton); with security on, "Not checked yet" and ONE Check now. Under 280px of room the
+action moves under the words, full width.

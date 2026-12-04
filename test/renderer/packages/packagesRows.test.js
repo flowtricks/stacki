@@ -281,13 +281,42 @@ test('none: the cards collapse into one calm line with a refresh; a check not ru
   assert.equal(security().querySelector('button').textContent, 'Turn on');
 });
 
-test('not checked yet: Check; security not run says so with a refresh', async (context) => {
+test('nothing checked, security off: one calm card with a shield, one line and ONE Turn on', async (context) => {
   await mount(context, state());
-  assert.equal(keep().dataset.keep, 'unchecked');
-  assert.equal(one('[data-keep-words]').textContent, 'Not checked yet');
-  assert.equal(card('packages').querySelector('.packages-card-action').textContent, 'Check');
-  await mount(context, state({}, { security: 'allowed', securityCheckedAt: NOW - 120_000, securityFailed: true }));
-  assert.equal(securityWords(), 'Security not checked');
+  const setup = card('setup');
+  assert.equal(setup.dataset.setup, 'security');
+  assert.equal(setup.querySelector('[data-keep-words]').textContent, 'Security check is off');
+  assert.equal(setup.querySelector('.packages-card-muted').textContent, 'Turn it on to hear about known issues in your packages');
+  assert.equal(setup.querySelector('.packages-card-icon [data-central-icon]')?.getAttribute('data-central-icon'), 'shield-search', 'Central’s security shield');
+  const buttons = [...setup.querySelectorAll('button')];
+  assert.deepEqual(
+    buttons.map((button) => button.textContent),
+    ['Turn on'],
+    'one action, never a second Check',
+  );
+  assert.ok(buttons[0].classList.contains('primary'));
+  assert.equal(card('packages'), undefined, 'the setup card stands in for the Packages card');
+});
+
+test('security on, updates not checked: "Not checked yet" with ONE Check now; a check in flight is a skeleton', async (context) => {
+  await mount(context, state({}, { security: 'allowed', securityCheckedAt: NOW - 120_000 }));
+  const setup = card('setup');
+  assert.equal(setup.dataset.setup, 'updates');
+  assert.equal(setup.querySelector('[data-keep-words]').textContent, 'Not checked yet');
+  assert.equal(setup.querySelector('.packages-card-muted').textContent, 'Check for updates and security issues');
+  assert.deepEqual(
+    [...setup.querySelectorAll('button')].map((button) => button.textContent),
+    ['Check now'],
+  );
+  let release;
+  await mount(context, state({}, { updates: 'allowed', security: 'allowed', securityCheckedAt: NOW - 120_000 }), undefined, {
+    check: () => new Promise((resolve) => (release = resolve)),
+  });
+  await click(card('setup').querySelector('button'));
+  assert.ok(card('setup').querySelector('[data-progress]'), 'the muted line becomes a skeleton while it checks');
+  assert.equal(card('setup').querySelector('button').disabled, true, 'the action waits');
+  await act(async () => release({ ok: true, value: state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW, securityCheckedAt: NOW }) }));
+  assert.equal(card('setup'), undefined, 'once checked, the setup card gives way');
 });
 
 test('problems: compact rows of their own, only when present, with no fill', async (context) => {
@@ -708,7 +737,7 @@ test('the registry notice is asked once per person; a second project is allowed 
   assert.ok(one('.packages-add-dialog'));
 });
 
-test('turning the security check on from the detail shows its result there afterwards', async (context) => {
+test('Turn on asks once for both checks, allows both and runs them, so the card goes straight to results', async (context) => {
   localStorage.clear();
   let current = state();
   await mount(context, current, undefined, {
@@ -718,18 +747,21 @@ test('turning the security check on from the detail shows its result there after
       return Promise.resolve({ ok: true, value: current });
     },
     check: () => {
-      current = state({}, { ...current.online, securityCheckedAt: Date.now() });
+      current = state({}, { ...current.online, securityCheckedAt: Date.now(), updatesCheckedAt: Date.now() });
       return Promise.resolve({ ok: true, value: current });
     },
   });
-  await click(security().querySelector('button'));
+  await click(card('setup').querySelector('[data-action=turn-on]'));
   await settle();
-  const notice = one('[data-consent=security]');
+  const notice = one('[data-consent="security updates"]');
   assert.ok(notice);
   await click([...notice.closest('dialog, .modal').querySelectorAll('button')].find((button) => button.textContent === 'Allow'));
   await settle();
   await settle();
-  assert.match(securityWords(), /^No known security issues · checked /, 'the box shows the answer in place');
+  assert.equal(current.online.security, 'allowed');
+  assert.equal(current.online.updates, 'allowed', 'Turn on allows the update check too');
+  assert.ok(current.online.securityCheckedAt !== undefined, 'and runs both at once');
+  assert.equal(card('setup'), undefined, 'the card goes straight to results: no second Check now');
 });
 
 // An opened package: its files with icons and short names, its parts, its facts, as the owner's screenshots asked.

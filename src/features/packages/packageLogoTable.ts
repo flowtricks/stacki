@@ -9,7 +9,6 @@ import type { BrandSlug } from '../../ui/brandLogos/brandLogoTable';
 
 /** Exact package names. */
 export const LOGO_NAMES: Readonly<Record<string, BrandSlug>> = {
-  '@biomejs/biome': 'biome',
   '@mdx-js/mdx': 'mdx',
   '@mdx-js/react': 'mdx',
   '@stripe/stripe-js': 'stripe',
@@ -44,6 +43,7 @@ export const LOGO_NAMES: Readonly<Record<string, BrandSlug>> = {
   prettier: 'prettier',
   'prettier-plugin-astro': 'prettier',
   'prettier-plugin-tailwindcss': 'prettier',
+  'typescript-eslint': 'eslint',
   react: 'react',
   'react-dom': 'react',
   sass: 'sass',
@@ -59,6 +59,8 @@ export const LOGO_NAMES: Readonly<Record<string, BrandSlug>> = {
   typescript: 'typescript',
   vercel: 'vercel',
   vite: 'vite',
+  // Vite+ draws Vite's mark, as the formatter dropdown does (shared/properties/formatting/formatterRegistry.ts).
+  'vite-plus': 'vite',
   vitest: 'vitest',
   vue: 'vuedotjs',
   wrangler: 'cloudflare',
@@ -69,6 +71,9 @@ export const LOGO_NAMES: Readonly<Record<string, BrandSlug>> = {
 /** Scopes and prefixes, tried in order after the exact names: the first that starts the name wins. */
 export const LOGO_PREFIXES: readonly (readonly [string, BrandSlug])[] = [
   ['@astrojs/', 'astro'],
+  ['@biomejs/', 'biome'],
+  ['@eslint/', 'eslint'],
+  ['@voidzero-dev/', 'vite'],
   ['lenis/', 'lenis'],
   ['@tailwindcss/', 'tailwindcss'],
   ['@sveltejs/', 'svelte'],

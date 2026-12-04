@@ -20,6 +20,7 @@ import {
   arrowUp as centralArrowUp,
   checkCircle as centralCheckCircle,
   globe as centralGlobe,
+  shieldSearch as centralShield,
 } from '../../ui/central/centralGeometry';
 import { Skeleton } from '../../ui/Skeleton';
 import TipAnchor from '../../ui/TipAnchor';
@@ -31,6 +32,8 @@ const CalmIcon = centralIcon(centralCheckCircle, 16);
 const UpdateIcon = centralIcon(centralArrowUp, 16);
 const OfflineIcon = centralIcon(centralGlobe, 16);
 const RefreshIcon = centralIcon(centralRefresh, 12);
+// Central's shield, its "security, safety, scan" icon: the one security mark the app's set has.
+const ShieldIcon = centralIcon(centralShield, 16);
 
 /** Where the update check stands, worked out from the checks; drawn by the Packages card. */
 export type KeepState =
@@ -112,6 +115,71 @@ function securityLine(
   }
 }
 
+/**
+ * What to set up before anything can be said, when the update check has not run: the security check while it is off
+ * ("Security check is off", Turn on, which allows the security and update checks together and runs both at once), else the update check ("Not
+ * checked yet", Check now). Undefined once updates were checked: the Packages card says what was found.
+ */
+export function setupOf(checks: HealthChecks): 'security' | 'updates' | undefined {
+  const updates = checks.updates.check.kind;
+  if (updates !== 'off' && updates !== 'unchecked') {
+    return undefined;
+  }
+  return checks.security.check.kind === 'off' ? 'security' : 'updates';
+}
+
+/**
+ * One calm row: an icon (Central's shield for security), a title, one muted line, and ONE primary action at the end;
+ * while its check runs the muted line becomes a skeleton and the action waits. On a narrow panel the action moves under
+ * the words, full width; the buttons never stack beside each other.
+ */
+function SetupCard({
+  setup,
+  pending,
+  disabled,
+  onRun,
+}: {
+  readonly setup: 'security' | 'updates';
+  readonly pending: boolean;
+  readonly disabled: boolean;
+  readonly onRun: () => void;
+}) {
+  const translate = useTranslate();
+  const security = setup === 'security';
+  return (
+    <div className="packages-card packages-card-setup" data-card="setup" data-setup={setup} aria-busy={pending}>
+      <span className="packages-card-icon" aria-hidden="true">
+        {security ? <ShieldIcon size={16} /> : <UpdateIcon size={14} />}
+      </span>
+      <span className="packages-card-words">
+        <span className="packages-card-title">
+          <span data-keep-words="">{translate(security ? 'packages.keep.securityOff' : 'packages.keep.unchecked')}</span>
+          <PackagesHelp topic={security ? 'security' : 'updateRisk'} />
+        </span>
+        {pending ? (
+          <span className="packages-card-skeleton" data-progress="">
+            <Skeleton width="80%" height="10px" />
+          </span>
+        ) : (
+          <span className="packages-card-muted">
+            <span className="packages-keep-words">{translate(security ? 'packages.keep.setupSecurity' : 'packages.keep.setupUpdates')}</span>
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        className="primary packages-card-action"
+        data-action={security ? 'turn-on' : 'check-now'}
+        disabled={pending || disabled}
+        {...helped(security ? 'security' : 'updateRisk')}
+        onClick={onRun}
+      >
+        {translate(security ? 'packages.health.turnOn' : 'packages.keep.checkNow')}
+      </button>
+    </div>
+  );
+}
+
 /** The small refresh at the end of a line: checks again (the security check, and updates with it). */
 function Refresh({ label, disabled, onClick }: { readonly label: string; readonly disabled: boolean; readonly onClick: () => void }) {
   return (
@@ -126,6 +194,8 @@ function Refresh({ label, disabled, onClick }: { readonly label: string; readonl
 export interface KeepActions extends HealthActions {
   /** Runs every check the person allowed again; undefined when none is allowed yet. */
   readonly checkAll: (() => void) | undefined;
+  /** Turns on the security and update checks together and runs both (the setup card's one action). */
+  readonly turnOnAll: () => Promise<void>;
 }
 
 export function KeepUpToDate({
@@ -204,6 +274,8 @@ export function KeepUpToDate({
       return exhaustive;
     }
   }
+  // Nothing checked yet: one calm card that sets checking up, the security check first (setupOf).
+  const setup = setupOf(checks);
   // Update Astro is blue only when it is the one thing to do; beside Review it steps back.
   const astroPrimary = action === undefined || !action.primary;
   const packagesTone = state.kind === 'offline' ? 'offline' : state.kind === 'found' ? 'update' : state.kind === 'current' ? 'calm' : 'quiet';
@@ -232,54 +304,58 @@ export function KeepUpToDate({
           </TipAnchor>
         </div>
       )}
-      <div className="packages-card" data-card="packages" data-tone={packagesTone}>
-        <span className="packages-card-icon" aria-hidden="true">
-          {state.kind === 'offline' ? <OfflineIcon size={14} /> : state.kind === 'current' ? <CalmIcon size={14} /> : <UpdateIcon size={14} />}
-        </span>
-        <span className="packages-card-words">
-          <span className="packages-card-title">
-            {words === undefined ? (
-              <span className="packages-card-skeleton" aria-busy="true">
-                <Skeleton width="60%" height="10px" />
-              </span>
-            ) : (
-              <span data-keep-words="">{words}</span>
-            )}
-            {state.kind === 'found' && <PackagesHelp topic="updateKinds" />}
-            {state.kind === 'offline' && <PackagesHelp topic="offline" />}
+      {setup !== undefined ? (
+        <SetupCard setup={setup} pending={checking} disabled={offline} onRun={setup === 'security' ? () => void actions.turnOnAll() : check} />
+      ) : (
+        <div className="packages-card" data-card="packages" data-tone={packagesTone}>
+          <span className="packages-card-icon" aria-hidden="true">
+            {state.kind === 'offline' ? <OfflineIcon size={14} /> : state.kind === 'current' ? <CalmIcon size={14} /> : <UpdateIcon size={14} />}
           </span>
-          <span className="packages-card-muted" data-keep-security={security.tone}>
-            <span className="packages-keep-words">{security.words}</span>
-            {security.action === 'turn-on' && (
-              <TipAnchor text={translate('packages.check.securityOffHelp')}>
-                <button
-                  type="button"
-                  className="site-link packages-keep-link"
-                  disabled={busy}
-                  {...helped('security')}
-                  onClick={() => void actions.turnOnSecurity()}
-                >
-                  {translate('packages.health.turnOn')}
-                </button>
-              </TipAnchor>
-            )}
-            {security.action === 'check' && <Refresh label={translate('packages.keep.checkAgain')} disabled={busy} onClick={again} />}
+          <span className="packages-card-words">
+            <span className="packages-card-title">
+              {words === undefined ? (
+                <span className="packages-card-skeleton" aria-busy="true">
+                  <Skeleton width="60%" height="10px" />
+                </span>
+              ) : (
+                <span data-keep-words="">{words}</span>
+              )}
+              {state.kind === 'found' && <PackagesHelp topic="updateKinds" />}
+              {state.kind === 'offline' && <PackagesHelp topic="offline" />}
+            </span>
+            <span className="packages-card-muted" data-keep-security={security.tone}>
+              <span className="packages-keep-words">{security.words}</span>
+              {security.action === 'turn-on' && (
+                <TipAnchor text={translate('packages.check.securityOffHelp')}>
+                  <button
+                    type="button"
+                    className="site-link packages-keep-link"
+                    disabled={busy}
+                    {...helped('security')}
+                    onClick={() => void actions.turnOnSecurity()}
+                  >
+                    {translate('packages.health.turnOn')}
+                  </button>
+                </TipAnchor>
+              )}
+              {security.action === 'check' && <Refresh label={translate('packages.keep.checkAgain')} disabled={busy} onClick={again} />}
+            </span>
           </span>
-        </span>
-        {action !== undefined && (
-          <TipAnchor text={action.off}>
-            <button
-              type="button"
-              className={action.primary ? 'primary packages-card-action' : 'packages-card-action'}
-              disabled={action.run === undefined || action.off !== undefined}
-              {...helped(action.primary ? 'updateKinds' : 'updateRisk')}
-              onClick={action.run}
-            >
-              {action.label}
-            </button>
-          </TipAnchor>
-        )}
-      </div>
+          {action !== undefined && (
+            <TipAnchor text={action.off}>
+              <button
+                type="button"
+                className={action.primary ? 'primary packages-card-action' : 'packages-card-action'}
+                disabled={action.run === undefined || action.off !== undefined}
+                {...helped(action.primary ? 'updateKinds' : 'updateRisk')}
+                onClick={action.run}
+              >
+                {action.label}
+              </button>
+            </TipAnchor>
+          )}
+        </div>
+      )}
       {(checks.problems.length > 0 || checks.astro.kind === 'missing') && (
         <div className="packages-problems" data-problems="">
           <ProblemLines checks={checks} actions={actions} />

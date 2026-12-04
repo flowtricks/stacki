@@ -85,21 +85,29 @@ function PackagesSkeleton() {
  * (registryNotice.ts), as the Fonts screen asks once; later projects are allowed quietly when the person acts.
  */
 async function askConsent(translate: Translator, check: OnlineCheck, state: PackagesState): Promise<boolean> {
-  if (hasSeenRegistryNotice(check)) {
+  return askConsents(translate, [check], state);
+}
+
+/** The notices for several checks in one window (the setup card's Turn on asks for security and updates together). */
+async function askConsents(translate: Translator, checks: readonly OnlineCheck[], state: PackagesState): Promise<boolean> {
+  const unseen = checks.filter((check) => !hasSeenRegistryNotice(check));
+  if (unseen.length === 0) {
     return true;
   }
+  const security = unseen.includes('security');
+  const updates = unseen.includes('updates');
   const names = state.packages.filter((row) => row.source === 'registry').map((row) => row.name);
   const answer = await confirmDialog({
-    title: translate(check === 'updates' ? 'packages.consent.updatesTitle' : 'packages.consent.securityTitle'),
+    title: translate(security ? 'packages.consent.securityTitle' : 'packages.consent.updatesTitle'),
     body: (
-      <div className="packages-consent" data-consent={check}>
-        <span>{translate(check === 'updates' ? 'packages.consent.updatesBody' : 'packages.consent.securityBody')}</span>
+      <div className="packages-consent" data-consent={unseen.join(' ')}>
+        {security && <span>{translate('packages.consent.securityBody')}</span>}
+        {updates && <span>{translate('packages.consent.updatesBody')}</span>}
         <span>{translate('packages.consent.private')}</span>
         <details className="packages-consent-sent">
           <summary>{translate('packages.consent.whatIsSent')}</summary>
-          <span className="packages-consent-names">
-            {check === 'updates' ? names.join(', ') : translate('packages.consent.securitySent', { count: names.length })}
-          </span>
+          {updates && <span className="packages-consent-names">{names.join(', ')}</span>}
+          {security && <span className="packages-consent-names">{translate('packages.consent.securitySent', { count: names.length })}</span>}
         </details>
       </div>
     ),
@@ -109,7 +117,9 @@ async function askConsent(translate: Translator, check: OnlineCheck, state: Pack
   if (answer === false) {
     return false;
   }
-  rememberRegistryNotice(check);
+  for (const check of unseen) {
+    rememberRegistryNotice(check);
+  }
   return true;
 }
 
@@ -172,6 +182,22 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
   const reason = lookReason(translate, state, host.access);
   // Why changes are off right now, for the tooltip on every control that would make one; undefined when they can run.
   const changeBlocked = reason?.help ?? (running ? translate('packages.details.busy') : undefined);
+  // The setup card's Turn on: both online checks at once, each notice shown once, then both run, so the card goes
+  // straight to results. Each check can still be turned on alone where it is offered on its own.
+  const onlineAll = async (): Promise<void> => {
+    const asked = (['security', 'updates'] as const).filter((check) => (check === 'updates' ? state.online.updates : state.online.security) !== 'allowed');
+    // One notice for both, never two windows in a row: a second confirmation opened while the first is still closing
+    // would be answered by the first one's close.
+    if (asked.length > 0 && !(await askConsents(translate, asked, state))) {
+      return;
+    }
+    for (const check of asked) {
+      if ((await screen.setConsent(check, true)) === undefined) {
+        return;
+      }
+    }
+    await screen.checkOnline();
+  };
   const online = async (check: OnlineCheck): Promise<void> => {
     const consent = check === 'updates' ? state.online.updates : state.online.security;
     if (consent !== 'allowed') {
@@ -254,6 +280,7 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
                   : undefined,
               checkUpdates: () => online('updates'),
               turnOnSecurity: () => online('security'),
+              turnOnAll: onlineAll,
               reveal: () => setReveal((count) => count + 1),
               checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
             }}

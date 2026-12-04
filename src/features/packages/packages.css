@@ -1511,3 +1511,19 @@ button.packages-file-row:focus-visible {
 .packages-card > .tip-anchor {
   margin-inline-start: auto;
 }
+
+/* On a narrow panel a card's action moves under its words and takes the full width; buttons never sit stacked side by side. */
+.packages-keep {
+  container-type: inline-size;
+}
+@container (max-width: 280px) {
+  .packages-card > .tip-anchor,
+  .packages-card > .packages-card-action {
+    flex: 1 0 100%;
+    margin-inline-start: 0;
+  }
+  .packages-card > .tip-anchor > .packages-card-action,
+  .packages-card > .packages-card-action {
+    width: 100%;
+  }
+}
