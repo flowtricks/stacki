@@ -1,5 +1,5 @@
-// Goal: the words a component prints from a prop draw no hover outline of their own (the pointer on them is the instance's hover:
-// docs/canvas-closed-component-text.md), and a click picks them with nothing selected, not only after the component is selected. A prop bound to code
+// Goal: the words a component prints from a prop draw their own hover outline and tag before the component is selected, and a click
+// picks those same words with nothing selected (docs/canvas-closed-component-text.md), not only after the component is selected. A prop bound to code
 // the editor cannot follow shows a refused look instead. Words a component writes itself (no prop
 // or slot of the instance reaches them) get nothing: they are the component's own hover.
 // Method: a JSDOM page tagged like a rendered Card and Button with per-element boxes, a stubbed
@@ -96,19 +96,21 @@ installTextMarks({
 });
 const move = (x, y) => window.dispatchEvent(new window.MouseEvent('pointermove', { clientX: x, clientY: y }));
 
-// A component's own words draw no outline of their own on hover (the pointer on them is the instance's hover), but a click still
-// picks them: the pick carries the box and the name.
+// Words a prop or the slot of the instance reaches are hovered with their own outline whether or not the instance is selected, and a
+// click picks exactly what was hovered: the pick carries the same box and the same name.
 const clickAt = (x, y) => {
   move(500, 250);
   window.dispatchEvent(new window.MouseEvent('click', { clientX: 500, clientY: 250 }));
   move(x, y);
-  // Only a selected instance's words carry a dashed mark, which turns into a hover outline; any other words draw none.
-  assert.equal(posted.at(-1).hover !== undefined, focus.has('0.1'), "a hover outline over a component's words only while it is selected");
+  const hover = posted.at(-1).hover;
+  assert.ok(hover, 'the words draw a hover outline of their own, selected or not');
   window.dispatchEvent(new window.MouseEvent('click', { clientX: x, clientY: y }));
-  return posted.at(-1).picked;
+  const picked = posted.at(-1).picked;
+  assert.deepEqual(picked, hover, 'what lights up under the pointer is what a click picks');
+  return picked;
 };
 
-test('prop text under the pointer draws no hover of its own, and a click picks it with nothing selected', () => {
+test('prop text under the pointer draws its own hover before selection, and a click picks it with nothing selected', () => {
   const picked = clickAt(40, 40);
   assert.ok(picked, 'the heading is picked before its Card is selected');
   assert.deepEqual([picked.kind, picked.x, picked.y, picked.w, picked.h], ['component', 20, 20, 300, 40], 'the pick is the words box, named for the component');
@@ -129,8 +131,9 @@ test('a prop bound to code the editor cannot follow shows the refused look', () 
 });
 
 test('words the page writes inside an unselected instance hover too (a Button label as its child text)', () => {
+  move(500, 250);
   move(40, 160);
-  assert.equal(posted.at(-1).hover, undefined, 'slot text draws no hover of its own');
+  assert.equal(posted.at(-1).hover?.y, 140, 'slot text draws a hover of its own');
   const picked = clickAt(40, 160);
   assert.ok(picked, 'a click picks slot text before selection');
   assert.equal(picked.y, 140);
@@ -140,6 +143,8 @@ test('words the page writes inside an unselected instance hover too (a Button la
 test('words a component draws that no prop or slot reaches get no outline, no label and no double click', () => {
   move(40, 230);
   assert.equal(posted.at(-1).hover, undefined, "the pointer on them is the component's own hover");
+  window.dispatchEvent(new window.MouseEvent('click', { clientX: 40, clientY: 230 }));
+  assert.equal(posted.at(-1).picked, undefined, 'a click picks no words there: it selects the instance (frameTargets.ts)');
   const words = document.querySelector('[data-avb-p="Input.astro|0.0.1"]');
   assert.equal(findTextHit(CATALOG, { target: words, clientX: 40, clientY: 230 }), undefined, 'a double click opens no editor on them');
 });
@@ -167,7 +172,7 @@ test('nothing is hovered while a button is held down: a drag or a resize is in f
   window.dispatchEvent(new window.MouseEvent('pointermove', { clientX: 40, clientY: 40, buttons: 1 }));
   assert.equal(posted.at(-1).hover, undefined);
   move(40, 40);
-  assert.equal(posted.at(-1).hover, undefined, 'and still no hover of its own once the button is up');
+  assert.equal(posted.at(-1).hover?.label, 'Heading', 'and the words are hovered again once the button is up');
 });
 
 test('one click on hovered prop text picks it at once, whatever is selected, and keeps it when the selection arrives', () => {

@@ -42,11 +42,18 @@ file's path (`File.astro|0.1`). A closed component has no way to produce a blue 
 - **Only the selected copy is marked.** An instance in a loop renders once per item and every copy has the same path, so
   `avb:text-focus` also carries the copy the selection outline is drawn on (`occurrence`, the overlay's `selOcc`; a Navigator
   pick is the first copy). The frame marks, hovers and picks in that copy alone (`copyNodesOf`).
-- **An unselected instance's own direct text draws no outline of its own on hover.** Prop text, slot text its root or its wrapper (`.text`,
-  `.heading`, `.button_main_text`) prints: the pointer on it is the **instance's** hover (green outline, component tag), and the
-  frame reports no text hover (for such an instance `avb:text-marks` carries `hover` only for refused prop text, which says why a
-  double click does nothing). A click still picks the words and a double click still edits them. Only a **separate child tag** the page wrote into the
-  slot (`strong`, `em`, `span`, `a`, `br`) has an outline of its own, and it is blue (page-owned) with its own tag.
+- **Words a prop or the slot reaches hover before their instance is selected.** Prop text and slot text inside an unselected
+  instance (a section's heading printed from its `heading` prop) draw their own hover outline and tag, and the instance around
+  them takes the faint `field` look with no tag of its own, so one label is drawn. One click picks exactly those words (the hover
+  is what a click picks), with the instance selected as their owner in the same step; a double click edits them. Words no prop or
+  slot reaches stay the instance's own hover, and a click there selects the instance. A component that is only its words (a
+  Heading's `<h2><slot /></h2>`) keeps the component's hover. This is how the canvas behaved before 1.4.17, when the hover report
+  for an unselected instance's words was dropped (9a8b3da15) and the click alone still picked them.
+- **A copy with no box keeps its number.** In a loop whose copies a script hides with `display: none` (a campus filter), the frame
+  reports a hidden box for each such copy (`rectsForPath` in `frameMeasure.ts`), as it does for a `visibility: hidden` copy, so the
+  copy a click or hover names (counted by marker run) is the copy whose box is drawn. Dropping it drew the selected instance's
+  outline and label on the copy above while the hover was on the right one: two labels for one instance
+  (`test/renderer/preview/loopHiddenCopyOutline.test.js`).
 - **Bare text among tagged siblings is no hover target.** In `Our wild<br><strong>work</strong>` the plain words have no tag: a
   hover on them is their owner's (`textOwner` in `nodeAt`, `reportHover` in `frameTargets.ts`; corpus case
   `plain-text-among-tagged-children`), while a click on them still selects the text node as before.

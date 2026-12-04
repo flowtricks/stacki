@@ -195,6 +195,9 @@ const paintsNothing = (nodes: readonly Node[]): boolean => {
 // The copy's box, marked when it paints nothing. The box stays in the list, so the copies keep their numbers.
 const shownAs = (rect: Rect, nodes: readonly Node[]): Rect => (paintsNothing(nodes) ? { ...rect, hidden: true } : rect);
 
+// The box of a copy that has none: drawn nowhere, counted all the same.
+const hiddenCopy = (): Rect => ({ x: 0, y: 0, w: 0, h: 0, hidden: true });
+
 export const rectsForPath = (nodePath: string): Rect[] | undefined => {
   // A ::before or ::after layer (shared/page/pseudoPath.ts) is measured on its element.
   const pseudo = splitPseudoPath(nodePath);
@@ -214,6 +217,7 @@ export const rectsForPath = (nodePath: string): Rect[] | undefined => {
     return inline.length ? inline : (rectsFromDescendants(nodePath) ?? collapsedRects(nodePath, tagged));
   }
   const out: Rect[] = [];
+  let measured = 0;
   for (const run of runs) {
     let acc: Box | undefined = undefined;
     for (const node of run) {
@@ -221,8 +225,15 @@ export const rectsForPath = (nodePath: string): Rect[] | undefined => {
     }
     if (acc) {
       out.push(shownAs(toRect(acc), run));
+      measured += 1;
+    } else {
+      // A copy with no box at all (`display: none`, a campus filter hiding every campus but one) keeps its place in the list
+      // as a hidden box: a click and a hover number copies by run (occurrenceOf), so dropping it shifted every later copy's
+      // outline onto the copy before it.
+      out.push(hiddenCopy());
     }
   }
+  assert(out.length === runs.length, 'rectsForPath: one box per copy, so copy numbers match the runs');
   // A single node can still be many elements on the page — see PATH_ATTR:
   // a split paragraph's original element covers only its last line, and
   // the rest of it lives in clones. Union every tagged piece back into one
@@ -235,9 +246,10 @@ export const rectsForPath = (nodePath: string): Rect[] | undefined => {
       return [shownAs(toRect(acc), [...(runs[0] ?? []), ...elementsWithPath(nodePath)])];
     }
   }
-  if (out.length) {
+  if (measured > 0) {
     return out;
   }
+  out.length = 0;
   // Every run measured nothing, yet the node may well be on screen: a page
   // script can replace the recorded nodes outright (a marquee that clones its
   // track, a slider that rebuilds slides). The tag survives on the clones, so

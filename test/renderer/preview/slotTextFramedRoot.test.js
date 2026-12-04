@@ -101,15 +101,16 @@ installTextMarks({
   visible: () => true,
   post: (message) => posted.push(message),
 });
-// Hovering words draws no outline of their own (a component's own words are the instance's hover), so what the frame says about
-// words is read from the pick a click makes; the hover is asserted to stay empty.
+// Hovering words draws their own outline before their instance is selected, and it is exactly what a click there picks: the hover
+// is returned after checking that the pick a click makes names the same box.
 const hoverAt = (x, y) => {
   window.dispatchEvent(new window.MouseEvent('click', { clientX: 5000, clientY: 5000 }));
   window.dispatchEvent(new window.MouseEvent('pointermove', { clientX: 5000, clientY: 5000 }));
   window.dispatchEvent(new window.MouseEvent('pointermove', { clientX: x, clientY: y }));
-  assert.equal(posted.at(-1)?.hover, undefined, 'no hover outline of its own over words');
+  const hover = posted.at(-1)?.hover;
   window.dispatchEvent(new window.MouseEvent('click', { clientX: x, clientY: y }));
-  return posted.at(-1)?.picked;
+  assert.deepEqual(posted.at(-1)?.picked, hover, 'what lights up under the pointer is what a click picks');
+  return hover;
 };
 
 test('slot words reach the instance through its slot, so they are offered', () => {
