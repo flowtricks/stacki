@@ -5,6 +5,7 @@
 // `{}` on the field's label (cms/RichFieldFrame.tsx), or the Instructions view's Source.
 import { useMemo, useRef } from 'react';
 import { assert } from '../../shared/core/assert';
+import { useAstroVersion } from './useAstroVersion';
 import { useAssetEntries } from './AssetField';
 import { sourceCandidates } from './AssetThumb';
 import HtmlField from './HtmlField';
@@ -31,12 +32,17 @@ interface Props {
 }
 
 export default function MarkdownField(props: Props) {
-  return props.project === undefined ? <MarkdownEditor {...props} images={undefined} /> : <ProjectMarkdownEditor {...props} project={props.project} />;
+  return props.project === undefined ? (
+    <MarkdownEditor {...props} images={undefined} astroVersion={undefined} />
+  ) : (
+    <ProjectMarkdownEditor {...props} project={props.project} />
+  );
 }
 
 function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Props['project']> }) {
   const { path, folder } = props.project;
   const entries = useAssetEntries(path);
+  const astroVersion = useAstroVersion(path);
   const images = useMemo<RichImages>(
     () => ({
       folder,
@@ -45,7 +51,7 @@ function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Pr
     }),
     [folder, entries],
   );
-  return <MarkdownEditor {...props} images={images} />;
+  return <MarkdownEditor {...props} images={images} astroVersion={astroVersion} />;
 }
 
 function MarkdownEditor({
@@ -54,9 +60,17 @@ function MarkdownEditor({
   extensions = 'commonmark',
   images,
   capabilities = MARKDOWN_CAPABILITIES,
+  astroVersion,
   onChange,
-}: Props & { readonly images: RichImages | undefined }) {
-  const parsed = useMemo(() => parseMarkdown(value, { extensions }), [value, extensions]);
+}: Props & { readonly images: RichImages | undefined; readonly astroVersion: string | undefined }) {
+  const format = capabilities.format === 'mdx' ? 'mdx' : 'md';
+  const parsed = useMemo(() => parseMarkdown(value, { extensions, format }), [value, extensions, format]);
+  // GFM's tools where the body reads GFM (Astro's Markdown and MDX; Markdoc has no task lists or footnotes), and the
+  // optimized image where the format holds components (MDX), as richTextFormat.ts says.
+  const scope = useMemo(
+    () => ({ gfm: extensions === 'gfm' && capabilities.format !== 'mdoc', mdx: capabilities.features.has('component'), astroVersion }),
+    [extensions, capabilities, astroVersion],
+  )
   // The Markdown this field last wrote and the HTML it came from: while the value is
   // still that Markdown, the editor keeps its own HTML, so writing never moves the caret.
   const emitted = useRef<{ readonly markdown: string; readonly html: string }>();
@@ -71,6 +85,7 @@ function MarkdownEditor({
       images={images}
       pasteAs="markdown"
       body={body}
+      markdown={scope}
       onChange={(next) => {
         const markdown = markdownFromHTML(next, parsed, document);
         emitted.current = { markdown, html: next };

@@ -19,12 +19,29 @@
 // as it is read, so a block the person does edit is written the way the rest of
 // the document is.
 //
-// With `extensions: 'gfm'` (the Instructions panel), GitHub's tables and task
-// list items are shown as what they are: a table as a table whose rows keep
-// their own bytes, a `- [ ]` item as a checkbox (the class `task`, `done` when
-// ticked). A table whose rows disagree on their cell count stays kept as
-// written, so an edit can never drop a cell. The CMS reads CommonMark, as it did.
+// With `extensions: 'gfm'` (the Instructions panel, and a CMS body: Astro turns
+// GFM on by default), GitHub's tables, task list items, footnotes and bare links
+// are shown as what they are: a table as a table whose rows keep their own bytes,
+// a `- [ ]` item as a checkbox (the class `task`, `done` when ticked), a `[^1]`
+// as a note reference and its note as a block (markdownAstro.ts). A table whose
+// rows disagree on their cell count stays kept as written, so an edit can never
+// drop a cell. A figure that captions an image is shown as one, and in MDX
+// (`format: 'mdx'`) so is Astro's `<Image />`.
 import { assert } from '../core/assert';
+import {
+  ASTRO_IMAGE_ATTRIBUTE,
+  NOTE_ATTRIBUTE,
+  NOTE_CLASS,
+  NOTE_DEFINITION,
+  NOTE_REF_CLASS,
+  NOTE_REFERENCE,
+  astroImageData,
+  defaultImports,
+  figureParts,
+  literalLink,
+  noteEnd,
+  parseAstroImageTag,
+} from './markdownAstro';
 import { safePasteLink as safeHTMLLink } from './paste/pasteModel';
 
 export const MARKDOWN_LIMITS = {
@@ -45,11 +62,13 @@ export const KEPT_CLASS = 'stacki-markdown-kept';
  */
 export const HTML_BLOCK_CLASS = 'stacki-markdown-html';
 
-export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'kept';
+export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'kept';
 
-/** What the reader understands beyond CommonMark: `gfm` adds tables and task list items. */
+/** What the reader understands beyond CommonMark: `gfm` adds tables, task list items, footnotes and bare links. */
 export interface MarkdownReadOptions {
   readonly extensions: 'commonmark' | 'gfm';
+  /** An `.mdx` body: Astro's `<Image />` is shown as an image. Markdown when absent. */
+  readonly format?: 'md' | 'mdx';
 }
 
 /** The class of a task list item, and of a ticked one beside it. */
@@ -101,6 +120,10 @@ export interface MarkdownStyle {
   readonly autolinks: ReadonlySet<string>;
   /** An image's shown address and title (`imageKey`) → how the document writes the images that have them. */
   readonly images: ReadonlyMap<string, readonly MarkdownImage[]>;
+  /** Addresses the document writes as bare links (`www.example.com`), GFM's autolink literals. */
+  readonly literals: ReadonlySet<string>;
+  /** An MDX body's default imports: path → the name it is imported as. */
+  readonly imports: ReadonlyMap<string, string>;
 }
 
 /** An image as the body writes it, so one the person did not change is written back byte for byte. */
@@ -138,8 +161,14 @@ export function parseMarkdown(markdown: string, options: MarkdownReadOptions = {
   const style = newStyleBuilder();
   const lines = splitLines(markdown);
   const references = linkDefinitions(lines.map((line) => line.text));
-  const context: RenderContext = { style, references, depth: 0, gfm: options.extensions === 'gfm' };
-  const scanned = scanBlocks(lines.map((line) => line.text));
+  const texts = lines.map((line) => line.text);
+  const mdx = options.format === 'mdx';
+  const imports = mdx ? defaultImports(texts) : new Map<string, string>();
+  for (const [name, path] of imports) {
+    style.imports.set(path, name);
+  }
+  const context: RenderContext = { style, references, depth: 0, gfm: options.extensions === 'gfm', mdx, imports };
+  const scanned = withFigures(scanBlocks(texts), texts);
   const blocks: MarkdownPlacedBlock[] = [];
   let previousEnd = 0;
   let lead = '';
@@ -195,7 +224,8 @@ function splitLines(markdown: string): readonly Line[] {
   return lines;
 }
 
-type ScanKind = 'paragraph' | 'setext' | 'heading' | 'fence' | 'indented' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'definition' | 'esm';
+type ScanKind =
+  'paragraph' | 'setext' | 'heading' | 'fence' | 'indented' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'definition' | 'note' | 'figure' | 'esm';
 
 /** A block's lines, `first` up to (not including) `end`. */
 interface Scan {
@@ -345,6 +375,48 @@ function scanBlocks(lines: readonly string[]): readonly Scan[] {
   return scans;
 }
 
+// A figure is read as one block: `<figure>`, the image between blank lines, then the HTML up to `</figure>` (at most a
+// caption and the closing tag). Whether it holds what a figure may is decided when it is shown (figureParts).
+function withFigures(scans: readonly Scan[], lines: readonly string[]): readonly Scan[] {
+  const grouped: Scan[] = [];
+  let index = 0;
+  while (index < scans.length) {
+    const scan = scans[index];
+    assert(scan !== undefined, 'withFigures: a scan in range');
+    const closing =
+      scan.kind === 'html' && scan.end === scan.first + 1 && (lines[scan.first] ?? '').trim() === '<figure>' ? figureClose(scans, index, lines) : undefined;
+    if (closing === undefined) {
+      grouped.push(scan);
+      index += 1;
+    } else {
+      const last = scans[closing];
+      assert(last !== undefined, 'withFigures: the figure closes on a scan');
+      grouped.push({ kind: 'figure', first: scan.first, end: last.end });
+      index = closing + 1;
+    }
+  }
+  assert(grouped.length <= scans.length, 'withFigures: grouping never adds a block');
+  return grouped;
+}
+
+// The scan that closes the figure opened at `open`: an HTML block ending `</figure>`, two or three blocks on.
+function figureClose(scans: readonly Scan[], open: number, lines: readonly string[]): number | undefined {
+  const image = scans[open + 1];
+  if (image === undefined || (image.kind !== 'paragraph' && image.kind !== 'html')) {
+    return undefined;
+  }
+  for (let at = open + 2; at < Math.min(open + 4, scans.length); at += 1) {
+    const scan = scans[at];
+    if (scan === undefined || scan.kind !== 'html') {
+      return undefined;
+    }
+    if ((lines[scan.end - 1] ?? '').trim() === '</figure>') {
+      return at;
+    }
+  }
+  return undefined;
+}
+
 // The block starting at a line that is not blank.
 function scanBlock(lines: readonly string[], index: number): Scan {
   const line = lines[index] ?? '';
@@ -380,6 +452,9 @@ function scanLeaf(lines: readonly string[], index: number): Scan {
   }
   if (ESM.test(line)) {
     return { kind: 'esm', first: index, end: runEnd(lines, index) };
+  }
+  if (NOTE_DEFINITION.test(line)) {
+    return { kind: 'note', first: index, end: noteEnd(lines, index) };
   }
   if (DEFINITION.test(line)) {
     return { kind: 'definition', first: index, end: index + 1 };
@@ -561,6 +636,8 @@ interface StyleBuilder {
   readonly references: Map<string, string>;
   readonly autolinks: Set<string>;
   readonly images: Map<string, MarkdownImage[]>;
+  readonly literals: Set<string>;
+  readonly imports: Map<string, string>;
 }
 
 interface Definition {
@@ -573,8 +650,12 @@ interface RenderContext {
   readonly style: StyleBuilder;
   readonly references: ReadonlyMap<string, Definition>;
   readonly depth: number;
-  /** Tables and task list items are shown, not kept. */
+  /** Tables, task list items, footnotes and bare links are shown, not kept. */
   readonly gfm: boolean;
+  /** Astro's `<Image />` is shown as an image. */
+  readonly mdx: boolean;
+  /** An MDX body's default imports: name → path. */
+  readonly imports: ReadonlyMap<string, string>;
 }
 
 function newStyleBuilder(): StyleBuilder {
@@ -593,6 +674,8 @@ function newStyleBuilder(): StyleBuilder {
     references: new Map(),
     autolinks: new Set(),
     images: new Map(),
+    literals: new Set(),
+    imports: new Map(),
   };
 }
 
@@ -613,6 +696,8 @@ function finishStyle(style: StyleBuilder): MarkdownStyle {
     references: style.references,
     autolinks: style.autolinks,
     images: style.images,
+    literals: style.literals,
+    imports: style.imports,
   };
 }
 
@@ -740,6 +825,11 @@ function renderScan(
       return table === undefined ? undefined : { kind: 'table', html: table };
     }
     case 'html':
+      return context.mdx ? renderAstroImage(lines.join('\n'), context) : undefined;
+    case 'figure':
+      return renderFigure(lines, context);
+    case 'note':
+      return context.gfm ? renderNote(lines, context) : undefined;
     case 'definition':
     case 'esm':
       return undefined;
@@ -748,6 +838,75 @@ function renderScan(
       return exhaustive;
     }
   }
+}
+
+// An MDX `<Image />` on its own lines, shown as the image it renders.
+function renderAstroImage(source: string, context: RenderContext): { readonly kind: MarkdownBlockKind; readonly html: string } | undefined {
+  const html = astroImageHTML(source, context);
+  return html === undefined ? undefined : { kind: 'paragraph', html: `<p>${html}</p>` };
+}
+
+function astroImageHTML(source: string, context: RenderContext): string | undefined {
+  const tag = parseAstroImageTag(source, context.imports);
+  if (tag === undefined) {
+    return undefined;
+  }
+  const shown = shownAddress(tag.address, 'image', context);
+  if (shown === undefined) {
+    return undefined;
+  }
+  const data = escapeHTML(astroImageData(tag.importName, tag.props));
+  return `<img src="${escapeHTML(shown)}" alt="${escapeHTML(tag.alt)}" ${ASTRO_IMAGE_ATTRIBUTE}="${data}">`;
+}
+
+const FIGURE_IMAGE = /^(?:<a [^<>]*>)?<img [^<>]*>(?:<\/a>)?$/;
+
+// A figure holding one image (linked or not) and a caption of plain text.
+function renderFigure(lines: readonly string[], context: RenderContext): { readonly kind: MarkdownBlockKind; readonly html: string } | undefined {
+  const parts = figureParts(lines);
+  if (parts === undefined) {
+    return undefined;
+  }
+  const text = paragraphText(parts.image);
+  const image = context.mdx && text.startsWith('<Image') ? astroImageHTML(text, context) : renderInline(text, context, 0);
+  if (image === undefined || !FIGURE_IMAGE.test(image)) {
+    return undefined;
+  }
+  // The caption is HTML already: its entities stay as written, and it holds no tag (figureParts).
+  const caption = parts.caption.replace(/&(?![A-Za-z][A-Za-z0-9]{1,31};|#\d{1,7};|#[xX][0-9A-Fa-f]{1,6};)/g, '&amp;').replace(/>/g, '&gt;');
+  assert(!caption.includes('<'), 'A caption holds no tag');
+  return { kind: 'figure', html: `<figure>${image}<figcaption>${caption}</figcaption></figure>` };
+}
+
+// A footnote's note: its label, then its paragraphs. A note holding anything else is kept as written.
+function renderNote(lines: readonly string[], context: RenderContext): { readonly kind: MarkdownBlockKind; readonly html: string } | undefined {
+  const match = NOTE_DEFINITION.exec(lines[0] ?? '');
+  assert(match !== null, 'A note opens on its label');
+  const label = match[1] ?? '';
+  const body = [match[2] ?? '', ...lines.slice(1).map((line) => dedent(line, 4))];
+  const paragraphs: string[] = [];
+  let current: string[] = [];
+  for (const line of body) {
+    if (isBlank(line)) {
+      paragraphs.push(current.join('\n'));
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+  paragraphs.push(current.join('\n'));
+  let html = '';
+  for (const paragraph of paragraphs.filter((text) => text.trim() !== '')) {
+    if (scanBlocks(paragraph.split('\n')).some((scan) => scan.kind !== 'paragraph')) {
+      return undefined;
+    }
+    const inline = renderInline(paragraphText(paragraph.split('\n')), context, 0);
+    if (inline === undefined) {
+      return undefined;
+    }
+    html += `<p>${inline}</p>`;
+  }
+  return { kind: 'note', html: `<div class="${NOTE_CLASS}" ${NOTE_ATTRIBUTE}="${escapeHTML(label)}">${html === '' ? '<p><br></p>' : html}</div>` };
 }
 
 function paragraphText(lines: readonly string[]): string {
@@ -1038,8 +1197,14 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
       return codeSpan(text, index);
     case '!':
       return text[index + 1] === '[' ? linkOrText(linkStep(text, index + 1, context, depth, 'image'), '!', index) : { html: '!', next: index + 1 };
-    case '[':
+    case '[': {
+      const note = context.gfm ? (NOTE_REFERENCE.exec(text.slice(index, index + 210)) ?? undefined) : undefined;
+      if (note !== undefined) {
+        const label = escapeHTML(note[1] ?? '');
+        return { html: `<sup class="${NOTE_REF_CLASS}" ${NOTE_ATTRIBUTE}="${label}" contenteditable="false">${label}</sup>`, next: index + note[0].length };
+      }
       return linkOrText(linkStep(text, index, context, depth, 'link'), '[', index);
+    }
     case '*':
     case '_':
     case '~':
@@ -1055,8 +1220,22 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
     case ' ':
       return spaceStep(text, index);
     default:
-      return plainStep(text, index);
+      return (context.gfm ? literalStep(text, index, context) : undefined) ?? plainStep(text, index);
   }
+}
+
+// A bare link where a word starts: GFM's `www.example.com`, `https://…` or an email address.
+function literalStep(text: string, index: number, context: RenderContext): Step | undefined {
+  const before = text[index - 1];
+  if (before !== undefined && !/[\s(*_~]/.test(before)) {
+    return undefined;
+  }
+  const link = literalLink(text.slice(index, index + 2_048));
+  if (link === undefined || !safeHTMLLink(link.href)) {
+    return undefined;
+  }
+  context.style.literals.add(link.href);
+  return { html: `<a href="${escapeHTML(link.href)}">${escapeHTML(link.text)}</a>`, next: index + link.text.length };
 }
 
 function plainStep(text: string, index: number): Step {

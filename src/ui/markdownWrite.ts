@@ -11,6 +11,19 @@
 // pairs them, so a block moved, inserted or removed leaves the others matched.
 import { assert } from '../../shared/core/assert';
 import {
+  ASTRO_IMAGE_ATTRIBUTE,
+  NOTE_ATTRIBUTE,
+  NOTE_CLASS,
+  NOTE_REF_CLASS,
+  astroImageTag,
+  figureMarkdown,
+  importNameFor,
+  importedAddress,
+  importsImage,
+  parseAstroImageData,
+} from '../../shared/page/markdownAstro';
+import { alignedTable, isAlignedTable, type TableAlign } from './markdownTables';
+import {
   HTML_BLOCK_CLASS,
   KEPT_CLASS,
   TASK_CLASS,
@@ -41,12 +54,15 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
     originals,
     units.map((unit) => unit.key),
   );
-  const writer: Writer = { style: base.style, items: reusableItems(base, document), delimiters: tableDelimiters(base), replaced: '' };
+  const imports: ImportPlan = { known: base.style.imports, added: new Map(), components: new Set() };
+  const writer: Writer = { style: base.style, items: reusableItems(base, document), delimiters: tableDelimiters(base), replaced: '', imports };
   // A Windows file keeps its line endings in the blocks an edit rewrites too.
   const eol = printDocument(base).includes('\r\n') ? '\r\n' : '\n';
   const matchedOriginals = new Set(matches.values());
   let markdown = base.lead;
   let previous: number | undefined;
+  // Set after a block that stood in no original's place: the next original is not "together" with the one before it.
+  let afterNew = false;
   let written = 0;
   for (const [at, unit] of units.entries()) {
     const matched = matches.get(at);
@@ -61,13 +77,14 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
       continue;
     }
     // Two blocks that stood together keep the lines between them; anything else is one blank line.
-    const together = placed !== undefined && original !== undefined && (previous === undefined ? original === 0 : original === previous + 1);
+    const together = !afterNew && placed !== undefined && original !== undefined && (previous === undefined ? original === 0 : original === previous + 1);
     // A kept block ends on its own `\r`; the line break after it is only the `\n`.
     const ending = markdown.endsWith('\r');
     const gap =
       written === 0 ? '' : together ? (eol === '\r\n' && placed.gap.startsWith('\n') && !ending ? '\r' : '') + placed.gap : (ending ? '\n' : eol) + eol;
     markdown += gap + text;
-    previous = original;
+    previous = original ?? previous;
+    afterNew = original === undefined;
     written += 1;
   }
   assert(matchedOriginals.size === matches.size, 'Each original block matches at most one unit');
@@ -78,6 +95,30 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
   if (matches.size === base.blocks.length && matches.size === units.length) {
     assert(result === printDocument(base), 'An unchanged body writes back byte for byte');
   }
+  return withImports(result, base, imports, eol);
+}
+
+// The imports an `<Image />` the edit wrote needs and the body lacks: Astro's component, and each file it shows. They go
+// ahead of the body's first block, beside the imports it has.
+function withImports(markdown: string, base: MarkdownDocument, imports: ImportPlan, eol: string): string {
+  const lines: string[] = [];
+  if (imports.components.has('Image')) {
+    if (!importsImage(markdown)) {
+      lines.push("import { Image } from 'astro:assets';");
+    }
+  }
+  for (const [address, name] of imports.added) {
+    lines.push(`import ${name} from '${address.replace(/'/g, "\\'")}';`);
+  }
+  if (lines.length === 0) {
+    return markdown;
+  }
+  const head = markdown.slice(0, base.lead.length);
+  const body = markdown.slice(base.lead.length);
+  const separator = /^import[ \t]/.test(body) ? eol : eol + eol;
+  const result = head + lines.join(eol) + (body === '' ? eol : separator + body);
+  assert(result.length > markdown.length, 'withImports: imports are added, never taken');
+  assert(result.endsWith(body), 'withImports: the body follows its imports unchanged');
   return result;
 }
 
@@ -197,6 +238,18 @@ interface Writer {
   readonly delimiters: ReadonlyMap<string, string>;
   /** The source of the block being rewritten, whose own spellings come first; empty for a new block. */
   readonly replaced: string;
+  /** The imports an MDX body has, and the ones the edit adds: shared by every block of one write. */
+  readonly imports: ImportPlan;
+}
+
+/** The one mutable part of a write: it is created by markdownFromHTML and filled as `<Image />`s are written. */
+interface ImportPlan {
+  /** Path → name, as the body imports them. */
+  readonly known: ReadonlyMap<string, string>;
+  /** Path → name, imports the write adds. */
+  readonly added: Map<string, string>;
+  /** Holds `Image` once a written `<Image />` needs Astro's component imported. */
+  readonly components: Set<'Image'>;
 }
 
 // An image's own bytes pass through a paragraph's layout as one word: its spaces and
@@ -280,13 +333,55 @@ function blockMarkdown(element: Element, writer: Writer, depth: number): string 
       return writer.style.rule;
     case 'table':
       return tableMarkdown(element, writer);
-    default:
-      // A paragraph, or a `div` the editor made: holding blocks, it is written as them.
-      if (children.some((child) => isElement(child) && BLOCK_TAGS.has(child.localName))) {
-        return blocksMarkdown(children, writer, depth + 1);
+    case 'figure':
+      return figureBlock(element, writer);
+    case 'div':
+      if (element.classList.contains(NOTE_CLASS)) {
+        return noteMarkdown(element, writer);
       }
-      return paragraphMarkdown(children, writer, 0);
+      return defaultBlock(element, children, writer, depth);
+    default:
+      return defaultBlock(element, children, writer, depth);
   }
+}
+
+// A paragraph, or a `div` the editor made: holding blocks, it is written as them.
+function defaultBlock(element: Element, children: readonly Node[], writer: Writer, depth: number): string {
+  assert(element.localName !== 'figure', 'defaultBlock: a figure is written as one');
+  if (children.some((child) => isElement(child) && BLOCK_TAGS.has(child.localName))) {
+    return blocksMarkdown(children, writer, depth + 1);
+  }
+  return paragraphMarkdown(children, writer, 0);
+}
+
+// A figure: its image as Markdown (or an `<Image />`) set apart by blank lines, then its caption as HTML text.
+function figureBlock(figure: Element, writer: Writer): string {
+  const caption = figure.querySelector('figcaption');
+  const image = [...figure.childNodes].filter((node) => node !== caption);
+  const written = unheld(inlineMarkdown(image, writer, 0)).trim();
+  if (written === '') {
+    return '';
+  }
+  const text = collapse(caption?.textContent ?? '').trim();
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/[{}]/g, (brace) => `{'${brace}'}`);
+  return figureMarkdown(written, escaped);
+}
+
+// A footnote's note: `[^label]: ` and its first paragraph, then each other paragraph indented four spaces.
+function noteMarkdown(note: Element, writer: Writer): string {
+  const label = note.getAttribute(NOTE_ATTRIBUTE) ?? '';
+  assert(label !== '', 'A note has its label');
+  const paragraphs = [...note.children].filter((child) => child.localName === 'p' || child.localName === 'div');
+  const texts = (paragraphs.length === 0 ? [note] : paragraphs)
+    .map((paragraph) => unheld(inlineMarkdown([...paragraph.childNodes], writer, 0)).trim())
+    .filter((text) => text !== '');
+  const [first = '', ...rest] = texts;
+  const continued = rest.map((text) => text.replace(/^/gm, '    '));
+  return [`[^${label}]: ${first}`.trimEnd(), ...continued].join('\n\n');
 }
 
 function blocksMarkdown(nodes: readonly Node[], writer: Writer, depth: number): string {
@@ -473,7 +568,7 @@ function tableMarkdown(table: Element, writer: Writer): string {
   if (header === undefined) {
     return '';
   }
-  const aligns = [...header.children].map((cell) => /(?:^|\s)align-(left|center|right)(?:\s|$)/.exec(cell.getAttribute('class') ?? '')?.[1]);
+  const aligns = [...header.children].map((cell) => cellAlign(cell.getAttribute('class') ?? ''));
   const columns = aligns.length;
   assert(columns > 0, 'A table row has a cell');
   const line = (row: Element): string => {
@@ -487,12 +582,25 @@ function tableMarkdown(table: Element, writer: Writer): string {
     }
     return `| ${cells.join(' | ')} |`;
   };
+  if (writer.replaced === '' || isAlignedTable(writer.replaced)) {
+    // A new table, or one the document lines up: every row is printed again, padded to its columns.
+    const cells = rows.map((row) => {
+      const written = [...row.children].slice(0, columns).map((cell) => cellMarkdown(cell, writer));
+      return [...written, ...Array.from({ length: columns - written.length }, () => '')];
+    });
+    return alignedTable(cells, aligns);
+  }
   const delimiter =
     writer.delimiters.get(tableKey(aligns)) ??
     `| ${aligns.map((align) => (align === 'center' ? ':---:' : align === 'right' ? '---:' : align === 'left' ? ':---' : '---')).join(' | ')} |`;
   const lines = [line(header), delimiter, ...rows.slice(1).map(line)];
   assert(lines.length === rows.length + 1, 'Every row and the delimiter are written');
   return lines.join('\n');
+}
+
+function cellAlign(classes: string): TableAlign {
+  const align = /(?:^|\s)align-(left|center|right)(?:\s|$)/.exec(classes)?.[1];
+  return align === 'left' || align === 'center' || align === 'right' ? align : undefined;
 }
 
 // A cell is one line of Markdown: a break inside it is written as the `<br>` a cell may hold, so lines stay apart.
@@ -630,7 +738,13 @@ function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
     case 'a':
       return linkMarkdown(node, inner(), style);
     case 'img':
-      return imageMarkdown(node, writer);
+      return node.hasAttribute(ASTRO_IMAGE_ATTRIBUTE) ? astroImageMarkdown(node, writer) : imageMarkdown(node, writer);
+    case 'sup':
+      if (node.classList.contains(NOTE_REF_CLASS)) {
+        const label = node.getAttribute(NOTE_ATTRIBUTE) ?? '';
+        return label === '' ? '' : `[^${label}]`;
+      }
+      return `<sup>${inner()}</sup>`;
     case 'br':
       return '\n';
     default:
@@ -683,6 +797,10 @@ function linkMarkdown(element: Element, inner: string, style: MarkdownStyle): st
     return inner;
   }
   const address = style.addresses.get(href) ?? href;
+  // A bare link stays bare while its text is still the address it shows.
+  if (style.literals.has(href) && (text === href || `http://${text}` === href || `mailto:${text}` === href)) {
+    return text;
+  }
   if (style.autolinks.has(href)) {
     if (text === href) {
       return `<${href}>`;
@@ -720,4 +838,39 @@ function imageMarkdown(element: Element, writer: Writer): string {
     return `![${escaped}]${held(same.tail)}`;
   }
   return `![${escaped}](${destination(writer.style.addresses.get(source) ?? source)}${titlePart(element)})`;
+}
+
+// An MDX image written as Astro's `<Image />`: a file in the project is imported (once) and named, a public or remote
+// address is written as a string. Its other settings stay in the order the body wrote them.
+function astroImageMarkdown(element: Element, writer: Writer): string {
+  const shown = element.getAttribute('src') ?? '';
+  if (shown === '') {
+    return '';
+  }
+  const data = parseAstroImageData(element.getAttribute(ASTRO_IMAGE_ATTRIBUTE) ?? '');
+  assert(data !== undefined, 'An Astro image carries the settings the reader wrote');
+  const address = writer.style.addresses.get(shown) ?? shown;
+  const alt = element.getAttribute('alt') ?? '';
+  writer.imports.components.add('Image');
+  if (!importedAddress(address)) {
+    return held(astroImageTag({ address }, alt, data.props));
+  }
+  const name = importName(address, data.importName, writer.imports);
+  return held(astroImageTag({ name }, alt, data.props));
+}
+
+// The name a file is imported as: the body's own import of it, else a new one the write adds.
+function importName(address: string, written: string | undefined, imports: ImportPlan): string {
+  const known = imports.known.get(address) ?? imports.added.get(address);
+  if (known !== undefined) {
+    return known;
+  }
+  const taken = new Set([...imports.known.values(), ...imports.added.values()]);
+  const name =
+    written !== undefined && !taken.has(written) && [...imports.known.keys()].every((path) => imports.known.get(path) !== written)
+      ? written
+      : importNameFor(address, taken);
+  imports.added.set(address, name);
+  assert(imports.added.get(address) === name, 'importName: the new import is planned');
+  return name;
 }

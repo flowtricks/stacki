@@ -66,7 +66,7 @@ test('Google Docs: headings, marks from styles, nested lists, a table and both i
       'We ship **in spring** with _care_, ~~not haste~~. See [the plan](https://example.com/plan).',
       '- Design\n  - Icons\n- Build',
       '1. First',
-      '| Phase | Owner |\n| --- | ---: |\n| Alpha \\| beta | Ana<br>and Bo |',
+      '| Phase         |         Owner |\n| ------------- | ------------: |\n| Alpha \\| beta | Ana<br>and Bo |',
     ].join('\n\n'),
   );
   const result = written(parts, HTML);
@@ -86,7 +86,7 @@ test('Word: fake list paragraphs become nested lists, markers and mso markup go,
   const markdown = asMarkdown(parts);
   assert.ok(markdown.startsWith('# Quarterly report\n\n## Highlights\n\nRevenue was **up** and costs _down_, ~~mostly~~ entirely.'), markdown);
   assert.ok(markdown.includes('- North region\n  - Stores\n    - Online\n- South region\n\n3. Third step\n4. Fourth step'), markdown);
-  assert.ok(markdown.includes('| Totals |  | Note |\n| --- | --- | --- |\n| 10 | 20 | • audited<br>final |'), markdown);
+  assert.ok(markdown.includes('| Totals |     | Note               |\n| ------ | --- | ------------------ |\n| 10     | 20  | • audited<br>final |'), markdown);
   assert.ok(markdown.includes('> Measured twice.'), markdown);
   assert.ok(!/[·§]|mso|<o:p|_ftn/i.test(markdown), markdown);
   const html = written(parts, HTML).html;
@@ -142,7 +142,7 @@ test('Markdown as plain text keeps its structure; a path it names is never taken
     '1. One\n2. Two\n   - Nested a\n   - Nested b',
     '> A quote over two lines',
     '```ts\nconst x: number = 1; // **not bold**\n```',
-    '| Name | Qty |\n| :--- | ---: |\n| Tea | 2 |',
+    '| Name |  Qty |\n| :--- | ---: |\n| Tea  |    2 |',
     '- [x] done\n- [ ] todo',
   ]) {
     assert.ok(markdown.includes(expected), `${expected}\n---\n${markdown}`);
