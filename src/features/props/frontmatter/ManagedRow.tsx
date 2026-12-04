@@ -44,6 +44,8 @@ export interface ManagedRowProps {
   readonly onDelete?: (() => void) | undefined;
   /** Commits a rename; the row asks for it from its menu or F2. Undefined for a row that cannot be renamed. */
   readonly onRename?: ((next: string) => void) | undefined;
+  /** What the rename box starts with when the row's name is not the bare name (`{ getEntry }` renames `getEntry`). */
+  readonly renameValue?: string | undefined;
   /** Set to start renaming from outside (the menu); the row clears it through onRenameDone. */
   readonly renaming?: boolean;
   readonly onRenameDone?: (() => void) | undefined;
@@ -115,7 +117,12 @@ export default function ManagedRow(props: ManagedRowProps) {
         {props.leading}
       </span>
       {renaming ? (
-        <RenameBox name={props.name} label={translate('frontmatter.renameLabel', { name: props.name })} onDone={stopRenaming} onCommit={props.onRename} />
+        <RenameBox
+          name={props.renameValue ?? props.name}
+          label={translate('frontmatter.renameLabel', { name: props.renameValue ?? props.name })}
+          onDone={stopRenaming}
+          onCommit={props.onRename}
+        />
       ) : (
         <span className="fm-row-main">
           <span className="fm-row-name">{props.name}</span>

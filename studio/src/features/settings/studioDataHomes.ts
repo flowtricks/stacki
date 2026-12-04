@@ -30,6 +30,18 @@ export interface StudioDataHomeView {
   readonly setPanel: (panel: Panel | undefined) => void;
 }
 
+/** Opens the Collections panel on a project content collection, at one entry when `entry` names it (the Frontmatter manager's query rows). */
+export function collectionOpener(view: StudioDataHomeView): (collection: string, entry: string | undefined) => void {
+  return (collection, entry) => {
+    // The entry's id stands in for its title until the panel reads the entry itself.
+    view.setCms({
+      kind: 'remote',
+      selection: { connection: ASTRO_CONTENT_SOURCE, collection, item: entry === undefined ? undefined : { id: entry, title: entry } },
+    });
+    view.setPanel('collections');
+  };
+}
+
 /** The host for the open file, or undefined for a file outside the project. */
 export function useStudioDataHomes(file: string, view: StudioDataHomeView): DataHomeHost | undefined {
   const { setCms, setPanel } = view;

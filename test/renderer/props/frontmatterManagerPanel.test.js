@@ -107,7 +107,6 @@ function hostOf(file, written) {
     thumbnailPath: undefined,
     openFile: () => undefined,
     openPackages: () => undefined,
-    openExternal: () => undefined,
     selectNode: undefined,
     openCode: undefined,
   };
@@ -154,20 +153,17 @@ test('each file wears the Files panel icon of its type', () => {
   assert.doesNotMatch(iconOf('astro:content'), /data-file-type/, 'An Astro module wears Astro’s mark');
 });
 
-test('a package opens the Packages screen at its name; an Astro module opens the docs; neither is a file', () => {
+test('a package opens the Packages screen at its name; an Astro module has no file or docs to open', () => {
   const inventory = modules.readInventory(fileOf(PAGE));
   const opened = [];
-  const host = { ...hostOf(fileOf(PAGE), []), openPackages: (name) => opened.push(['packages', name]), openExternal: (url) => opened.push(['docs', url]) };
+  const host = { ...hostOf(fileOf(PAGE), []), openPackages: (name) => opened.push(['packages', name]) };
   const gsap = inventory.imports.find((entry) => entry.spec === 'gsap');
   const content = inventory.imports.find((entry) => entry.spec === 'astro:content');
   const packageAction = modules.openAction(host, gsap);
-  const docsAction = modules.openAction(host, content);
   assert.equal(packageAction.label, 'frontmatter.open.package');
-  assert.equal(docsAction.label, 'frontmatter.open.docs');
+  assert.equal(modules.openAction(host, content), undefined, 'An Astro module opens no docs: its row edits the page code');
   packageAction.run();
-  docsAction.run();
   assert.deepEqual(opened[0], ['packages', 'gsap']);
-  assert.equal(opened[1][0], 'docs');
   assert.equal(modules.openAction({ ...host, openPackages: undefined }, gsap), undefined, 'No Packages screen, no action');
 });
 

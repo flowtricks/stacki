@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Add file import',
   'frontmatter.add.variable': 'Add variable',
   'frontmatter.delete.confirm': 'Delete',
+  'frontmatter.collection.cms': 'Open {collection} in CMS',
+  'frontmatter.collection.source': 'Edit {collection} source code',
   'frontmatter.delete.line': 'Line {line}',
   'frontmatter.delete.more': { one: 'and 1 more', other: 'and {count} more' },
   'frontmatter.delete.title': 'Delete {name}?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Text',
   'frontmatter.notSource': 'Only files inside src/ can be imported. Choose one from src/.',
   'frontmatter.omitted': { one: '1 more is in the code.', other: '{count} more are in the code.' },
-  'frontmatter.open.docs': 'Open Astro docs',
   'frontmatter.open.file': 'Open file',
   'frontmatter.open.instance': 'Select the first instance',
   'frontmatter.open.package': 'Open in Packages',
@@ -87,7 +88,6 @@ export const messages = {
   'frontmatter.unused': 'Not used on this page',
   'frontmatter.usage.instances': { one: '1 instance', other: '{count} instances' },
   'frontmatter.usage.times': { one: 'Used once', other: 'Used {count} times' },
-  'frontmatter.virtualTip': 'Provided by Astro itself: there is no file to switch. The docs say what it offers.',
 } as const satisfies CatalogOf<`frontmatter.${string}`>;
 
 export type MessageKey = keyof typeof messages;

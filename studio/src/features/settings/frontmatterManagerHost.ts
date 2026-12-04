@@ -17,6 +17,7 @@ export function useStudioFrontmatterHost(input: {
   readonly enabled: boolean;
   readonly change: (edit: (source: string) => string) => void;
   readonly openCode: (() => void) | undefined;
+  readonly openCollection: ((collection: string, entry: string | undefined) => void) | undefined;
 }): FrontmatterManagerHost | undefined {
   const { source, enabled } = input;
   const origin = useMemo(() => {
@@ -55,9 +56,9 @@ export function useStudioFrontmatterHost(input: {
     thumbnailPath: undefined,
     openFile: undefined,
     openPackages: undefined,
-    openExternal: (url) => void window.open(url, '_blank', 'noopener'),
     selectNode: undefined,
     openCode: input.openCode,
+    openCollection: input.openCollection,
   };
 }
 

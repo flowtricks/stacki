@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': '파일 가져오기 추가',
   'frontmatter.add.variable': '변수 추가',
   'frontmatter.delete.confirm': '삭제',
+  'frontmatter.collection.cms': 'CMS에서 {collection} 열기',
+  'frontmatter.collection.source': '{collection} 소스 코드 편집',
   'frontmatter.delete.line': '{line}행',
   'frontmatter.delete.more': { other: '외 {count}개' },
   'frontmatter.delete.title': '{name}을(를) 삭제할까요?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': '텍스트',
   'frontmatter.notSource': 'src/ 안의 파일만 가져올 수 있습니다. src/에서 선택하세요.',
   'frontmatter.omitted': { other: '{count}개가 더 코드에 있습니다.' },
-  'frontmatter.open.docs': 'Astro 문서 열기',
   'frontmatter.open.file': '파일 열기',
   'frontmatter.open.instance': '첫 번째 인스턴스 선택',
   'frontmatter.open.package': '패키지에서 열기',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': '이 페이지에서 사용 안 함',
   'frontmatter.usage.instances': { other: '인스턴스 {count}개' },
   'frontmatter.usage.times': { other: '{count}번 사용됨' },
-  'frontmatter.virtualTip': 'Astro가 직접 제공합니다. 전환할 파일이 없습니다. 제공 내용은 문서를 참고하세요.',
 } as const satisfies CatalogOf<MessageKey>;

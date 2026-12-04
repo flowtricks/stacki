@@ -32,7 +32,7 @@ import { EditorHeader } from '../features/project/EditorHeader';
 import { SyncNotice } from '../features/github/SyncNotice';
 import { PreviewCanvas } from '../features/preview/PreviewCanvas';
 import { Settings } from '../features/settings/Settings';
-import { useStudioDataHomes } from '../features/settings/studioDataHomes';
+import { collectionOpener, useStudioDataHomes } from '../features/settings/studioDataHomes';
 import { EditorSidebar } from './EditorSidebar';
 import { EditorRail } from './EditorRail';
 import { StudioGitProvider } from '../features/history/GitPanel';
@@ -370,7 +370,7 @@ function Inspector({
             project={props.project}
             selected={model.selected}
             nodes={model.nodes}
-            {...(client ? {} : { openCode, dataHomes })}
+            {...(client ? {} : { openCode, dataHomes, openCollection: collectionOpener(props.view) })}
             error={props.report}
           />
         </KeptTabPanel>

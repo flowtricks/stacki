@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'ファイルのインポートを追加',
   'frontmatter.add.variable': '変数を追加',
   'frontmatter.delete.confirm': '削除',
+  'frontmatter.collection.cms': '{collection} を CMS で開く',
+  'frontmatter.collection.source': '{collection} のソースコードを編集',
   'frontmatter.delete.line': '{line} 行目',
   'frontmatter.delete.more': { other: 'ほか {count} 件' },
   'frontmatter.delete.title': '{name} を削除しますか？',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'テキスト',
   'frontmatter.notSource': 'インポートできるのは src/ 内のファイルだけです。src/ から選んでください。',
   'frontmatter.omitted': { other: 'ほか {count} 件はコード内にあります。' },
-  'frontmatter.open.docs': 'Astro のドキュメントを開く',
   'frontmatter.open.file': 'ファイルを開く',
   'frontmatter.open.instance': '最初のインスタンスを選択',
   'frontmatter.open.package': 'パッケージで開く',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': 'このページでは未使用',
   'frontmatter.usage.instances': { other: '{count} 件のインスタンス' },
   'frontmatter.usage.times': { other: '{count} 回使用' },
-  'frontmatter.virtualTip': 'Astro 自体が提供するものです。切り替えるファイルはありません。提供内容はドキュメントを参照してください。',
 } as const satisfies CatalogOf<MessageKey>;

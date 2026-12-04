@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { assert } from '../../shared/core/assert';
 import { tooltipAnchor, tooltipHost, TOOLTIP_DELAY_MS, type TooltipAnchor } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
+import { onLayersChange, openLayerBoxes } from './menuLayer';
 import './infoHint.css';
 
 // Longer text is a paragraph, not a tip; it is cut at the boundary so one runaway label cannot fill the window.
@@ -37,7 +38,7 @@ export default function GlobalTooltip() {
     return undefined;
   }
   return createPortal(
-    <FittedTooltip className="settings-info-tip global-tip" id={id} role="tooltip" anchor={tip.anchor}>
+    <FittedTooltip className="settings-info-tip global-tip" id={id} role="tooltip" anchor={tip.anchor} control={tip.control}>
       {tip.text}
     </FittedTooltip>,
     tooltipHost(tip.control),
@@ -157,6 +158,15 @@ function listenForTips(root: Document, show: (tip: ShownTip | undefined) => void
       }
     }
   };
+  // Opening a menu hides the tip on screen: it named what is now under the menu (menuLayer.ts).
+  let layerCount = openLayerBoxes().length;
+  const stopLayers = onLayersChange(() => {
+    const now = openLayerBoxes().length;
+    if (now > layerCount && current !== undefined) {
+      hide();
+    }
+    layerCount = now;
+  });
   root.addEventListener('mouseover', over);
   root.addEventListener('mouseout', out);
   root.addEventListener('focusin', focusIn);
@@ -168,6 +178,7 @@ function listenForTips(root: Document, show: (tip: ShownTip | undefined) => void
   root.addEventListener('scroll', hide, true);
   return () => {
     hide();
+    stopLayers();
     root.removeEventListener('mouseover', over);
     root.removeEventListener('mouseout', out);
     root.removeEventListener('focusin', focusIn);

@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'Ajouter un import de fichier',
   'frontmatter.add.variable': 'Ajouter une variable',
   'frontmatter.delete.confirm': 'Supprimer',
+  'frontmatter.collection.cms': 'Ouvrir {collection} dans le CMS',
+  'frontmatter.collection.source': 'Modifier le code source de {collection}',
   'frontmatter.delete.line': 'Ligne {line}',
   'frontmatter.delete.more': { one: 'et 1 autre', other: 'et {count} autres' },
   'frontmatter.delete.title': 'Supprimer {name} ?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'Texte',
   'frontmatter.notSource': 'Seuls les fichiers de src/ peuvent être importés. Choisissez-en un dans src/.',
   'frontmatter.omitted': { one: '1 autre se trouve dans le code.', other: '{count} autres se trouvent dans le code.' },
-  'frontmatter.open.docs': 'Ouvrir la documentation d’Astro',
   'frontmatter.open.file': 'Ouvrir le fichier',
   'frontmatter.open.instance': 'Sélectionner la première instance',
   'frontmatter.open.package': 'Ouvrir dans Paquets',
@@ -88,5 +89,4 @@ export const messages = {
   'frontmatter.unused': 'Non utilisé sur cette page',
   'frontmatter.usage.instances': { one: '1 instance', other: '{count} instances' },
   'frontmatter.usage.times': { one: 'Utilisé une fois', other: 'Utilisé {count} fois' },
-  'frontmatter.virtualTip': 'Fourni par Astro lui-même : il n’y a aucun fichier à changer. La documentation indique ce qu’il offre.',
 } as const satisfies CatalogOf<MessageKey>;

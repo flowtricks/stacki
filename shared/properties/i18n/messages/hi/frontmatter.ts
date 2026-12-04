@@ -9,6 +9,8 @@ export const messages = {
   'frontmatter.add.file': 'फ़ाइल इम्पोर्ट जोड़ें',
   'frontmatter.add.variable': 'वैरिएबल जोड़ें',
   'frontmatter.delete.confirm': 'हटाएँ',
+  'frontmatter.collection.cms': '{collection} को CMS में खोलें',
+  'frontmatter.collection.source': '{collection} का सोर्स कोड संपादित करें',
   'frontmatter.delete.line': 'पंक्ति {line}',
   'frontmatter.delete.more': { one: 'और 1 अन्य', other: 'और {count} अन्य' },
   'frontmatter.delete.title': '{name} हटाएँ?',
@@ -37,7 +39,6 @@ export const messages = {
   'frontmatter.kind.text': 'टेक्स्ट',
   'frontmatter.notSource': 'केवल src/ के अंदर की फ़ाइलें इम्पोर्ट की जा सकती हैं। src/ में से कोई चुनें।',
   'frontmatter.omitted': { one: '1 और कोड में है।', other: '{count} और कोड में हैं।' },
-  'frontmatter.open.docs': 'Astro दस्तावेज़ खोलें',
   'frontmatter.open.file': 'फ़ाइल खोलें',
   'frontmatter.open.instance': 'पहला इंस्टेंस चुनें',
   'frontmatter.open.package': 'पैकेज में खोलें',
@@ -87,5 +88,4 @@ export const messages = {
   'frontmatter.unused': 'इस पेज पर उपयोग नहीं हुआ',
   'frontmatter.usage.instances': { one: '1 इंस्टेंस', other: '{count} इंस्टेंस' },
   'frontmatter.usage.times': { one: 'एक बार उपयोग हुआ', other: '{count} बार उपयोग हुआ' },
-  'frontmatter.virtualTip': 'Astro स्वयं देता है: बदलने के लिए कोई फ़ाइल नहीं है। दस्तावेज़ बताते हैं कि वह क्या देता है।',
 } as const satisfies CatalogOf<MessageKey>;

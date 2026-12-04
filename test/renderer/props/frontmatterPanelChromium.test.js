@@ -58,7 +58,6 @@ const host = {
   thumbnailPath: () => undefined,
   openFile: noop,
   openPackages: noop,
-  openExternal: noop,
   selectNode: noop,
   openCode: noop,
 };
