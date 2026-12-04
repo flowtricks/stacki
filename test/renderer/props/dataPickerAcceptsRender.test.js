@@ -24,6 +24,8 @@ for (const name of ['Node', 'Element', 'HTMLElement', 'MutationObserver', 'DOMRe
   global[name] = dom.window[name];
 }
 global.IS_REACT_ACT_ENVIRONMENT = true;
+// Only matching off, as the person can turn it: these checks read the dimmed rows the full tree shows.
+global.sessionStorage = { getItem: () => 'off', setItem: () => {} };
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 const React = require('react');
 const { act } = React;

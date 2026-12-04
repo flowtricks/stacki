@@ -148,9 +148,11 @@ test('opened from services?.[3].data.title: the tree opens to it on page 4/6, li
   assert.equal(keyOf(lit[0]), 'title');
   assert.equal(lit[0].getAttribute('aria-selected'), 'true');
   const keys = [...container.querySelectorAll('.dp-row')].map(keyOf);
-  for (const ancestor of ['services', '3', 'data']) {
+  for (const ancestor of ['services', 'data']) {
     assert.ok(keys.includes(ancestor), `${ancestor} is open on the way`);
   }
+  // The pager chooses the item; its fields sit right under the list, with no row for the item itself.
+  assert.ok(!keys.includes('3'), 'no row for the item between the list and its fields');
   assert.ok(!keys.includes('0'), 'the list shows the page holding the item, not the first');
   assert.equal(container.querySelector('.dp-item-count').textContent, '4/6');
   // Scrolled so the row sits in the middle of the list.
@@ -235,7 +237,6 @@ test('every row at every depth leads with its kind icon from the chip table', as
   );
   const expected = {
     services: 'list',
-    0: 'entry',
     id: 'text',
     body: 'text',
     collection: 'text',

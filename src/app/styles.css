@@ -3673,6 +3673,42 @@ body > .embed-editor_provenance {
 .dp-item-nav .dp-step:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
+/* The words naming the item a pager shows ("Dogs"): its own row is not drawn, so it is said beside the number. */
+.dp-item-label {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 10.5px;
+}
+/* Only matching, at the end of the search row: small words and the app's switch. */
+.dp-only-matching {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+.dp-only-matching-label {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+/* Nothing the field takes: one muted line, its way back to everything at its end. */
+.dp-empty-fit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dp-empty-action {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  color: var(--text);
+  font-size: 10.5px;
+}
 .dp-item-count {
   font-size: 10px;
   color: var(--text-faint);

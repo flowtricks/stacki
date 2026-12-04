@@ -134,10 +134,13 @@ export function DataTreeRow(props: DataTreeRowProps) {
 export function ItemNavigation({
   path,
   nav,
+  label,
   onStepItem,
 }: {
   readonly path: string;
   readonly nav: ItemPosition;
+  /** The words that name the item shown ("Dogs"), beside its number: the item's own row is not drawn. */
+  readonly label?: string | undefined;
   /** `index` is the item shown now, which the step starts from. */
   readonly onStepItem: (path: string, step: -1 | 1, count: number, index: number) => void;
 }) {
@@ -159,6 +162,11 @@ export function ItemNavigation({
       <span className="dp-item-count">
         {nav.index + 1}/{nav.count}
       </span>
+      {label !== undefined && (
+        <span className="dp-item-label" data-tooltip={label}>
+          {label}
+        </span>
+      )}
       <button
         type="button"
         className="dp-step"
@@ -180,6 +188,7 @@ export function DataSearch({
   activeId,
   onEnter,
   onChange,
+  end,
 }: {
   readonly value: string;
   readonly label: string;
@@ -188,6 +197,8 @@ export function DataSearch({
   readonly activeId?: string | undefined;
   readonly onEnter?: (() => void) | undefined;
   readonly onChange: (value: string) => void;
+  /** A control at the end of the search row, about what the list shows (the picker's Only matching). */
+  readonly end?: ReactNode;
 }) {
   const translate = useTranslate();
   return (
@@ -209,6 +220,7 @@ export function DataSearch({
         }}
         onChange={(event) => onChange(event.target.value)}
       />
+      {end}
     </div>
   );
 }
