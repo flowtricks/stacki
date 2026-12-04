@@ -3264,7 +3264,12 @@
     "src/features/props/TypedValueControls.tsx",
     "src/features/props/entryChoices.ts",
     "src/features/props/typedValues.ts",
-    "src/features/props/typedValueControls.css"
+    "src/features/props/typedValueControls.css",
+    "shared/properties/valueShape.ts",
+    "src/features/props/ShapeValueField.tsx",
+    "src/features/props/literalValue.ts",
+    "src/features/props/shapeTemplates.ts",
+    "src/features/props/shapeValueField.css"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

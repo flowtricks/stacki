@@ -103,6 +103,7 @@ function sampleMember(member: PropMember, label: string, depth: number, parent =
 }
 
 function sampleControl(control: PropControl, member: PropMember, label: string, depth: number, parent: string): PreviewJSON | undefined {
+  assert(depth <= LIMITS.treeDepthMax, 'sampleControl: a sample nests no deeper than the page tree');
   switch (control.kind) {
     case 'text':
       return sampleText(member, control.format, label, parent);
@@ -136,6 +137,14 @@ function sampleControl(control: PropControl, member: PropMember, label: string, 
       return '2025-01-15';
     case 'image':
       return sampleImageMetadata();
+    case 'record':
+      // Fields of any kind read as the fields a card reads; fields of one kind start empty.
+      return control.value === undefined ? genericBag(label) : {};
+    case 'union': {
+      // The first shape the type offers, as a designer's first pick would be.
+      const first = control.branches[0];
+      return first === undefined ? false : sampleControl(first, member, label, depth + 1, parent);
+    }
     case 'code':
       return sampleCode(member, label);
     default: {

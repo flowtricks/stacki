@@ -19,6 +19,7 @@ import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 import { PROP_TAG_LIMITS } from './propTags';
+import { SHAPE_OFF, type ShapeOff } from './valueShape';
 import {
   PROP_FIELD_USAGES,
   PROP_ITEM_VARIANTS_MAX,
@@ -89,6 +90,11 @@ export type PropControl =
   | { readonly kind: 'date' }
   // An imported picture's `ImageMetadata`, written as the import: the image picker.
   | { readonly kind: 'image' }
+  // Fields the designer names: `Record<string, T>`, `{ [key: string]: T }`, `object`. `value` absent: any value.
+  | { readonly kind: 'record'; readonly value?: PropControl }
+  // Different shapes of data (`Record<string, unknown> | Record<string, unknown>[] | false`): one is picked, then filled.
+  // `off` is the "nothing" written (`false`, `null`); absent when only leaving the prop out means nothing.
+  | { readonly kind: 'union'; readonly branches: readonly PropControl[]; readonly off?: ShapeOff }
   | { readonly kind: 'code'; readonly reason: CodeReason };
 export type PropControlKind = PropControl['kind'];
 export const PROP_CONTROL_KINDS = [
@@ -103,6 +109,8 @@ export const PROP_CONTROL_KINDS = [
   'entry',
   'date',
   'image',
+  'record',
+  'union',
   'code',
 ] as const satisfies readonly PropControlKind[];
 
@@ -273,6 +281,23 @@ function parseControl(input: unknown, where: string, depth: number): PropControl
     case 'date':
     case 'image':
       return { kind };
+    case 'record': {
+      const inner = value['value'] === undefined ? undefined : parseControl(value['value'], `${where}.value`, depth + 1);
+      return inner === undefined ? { kind } : { kind, value: inner };
+    }
+    case 'union': {
+      const branches = modelArray(value['branches'], `${where}.branches`, PROP_MODEL_LIMITS.propVariantsMax).map((branch, index) =>
+        parseControl(branch, `${where}.branches[${index}]`, depth + 1),
+      );
+      const off = value['off'] === undefined ? undefined : oneOf(value['off'], `${where}.off`, SHAPE_OFF);
+      if (branches.length + (off === undefined ? 0 : 1) < 2) {
+        fail(`${where}.branches`, 'a union has two shapes, or a shape and off');
+      }
+      if (branches.some((branch) => branch.kind === 'union')) {
+        fail(`${where}.branches`, 'a union is flat');
+      }
+      return off === undefined ? { kind, branches } : { kind, branches, off };
+    }
     case 'code':
       return { kind, reason: oneOf(value['reason'], `${where}.reason`, CODE_REASONS) };
     default: {

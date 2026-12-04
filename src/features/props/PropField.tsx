@@ -24,6 +24,7 @@ import {
   EntryControl,
   DateValueControl,
   ExpectedTypeControl,
+  ShapeControl,
 } from './PropControls';
 import { PropFieldPill, PropFieldMenu, PropFieldLabelRow, PropFieldPicker } from './PropFieldLabel';
 import { ConditionalField } from './ConditionalValue';
@@ -199,6 +200,10 @@ function typedControl(view: PropControlState) {
     return undefined;
   }
   const value = view.value;
+  // Structured data reads its own value, whatever it holds: a literal is edited as its shape, other code is shown as code.
+  if (valueType.kind === 'shape') {
+    return <ShapeControl state={view} />;
+  }
   if (value !== undefined && value.type !== 'expr') {
     return undefined;
   }

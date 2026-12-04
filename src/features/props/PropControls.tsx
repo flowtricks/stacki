@@ -29,6 +29,7 @@ import InlineHtmlField from '../../ui/InlineHtmlField';
 import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
 import { DateValueField, EntryField, ExpectedTypeField } from './TypedValueControls';
+import { ShapeValueField } from './ShapeValueField';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
 import SegSwitch from './SegSwitch';
@@ -708,6 +709,10 @@ export function DateValueControl({ state }: { readonly state: PropControlState }
 }
 export function ExpectedTypeControl({ state }: { readonly state: PropControlState }) {
   return <ExpectedTypeField state={state} />;
+}
+// Structured data built by hand: a choice of shapes, named fields, lists (ShapeValueField.tsx).
+export function ShapeControl({ state }: { readonly state: PropControlState }) {
+  return <ShapeValueField state={state} />;
 }
 
 export function TextControl({ state }: { readonly state: PropControlState }) {

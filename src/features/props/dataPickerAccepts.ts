@@ -121,6 +121,11 @@ function acceptsOfType(
       if (field.valueType?.kind === 'image') {
         return 'image';
       }
+      if (field.valueType?.kind === 'shape') {
+        // Fields take an object and a list a list; a choice of shapes takes any of them.
+        const shape = field.valueType.shape;
+        return shape.kind === 'record' || shape.kind === 'group' ? 'object' : shape.kind === 'list' ? 'list' : undefined;
+      }
       // A value typed only in code: an image's ImageMetadata when the name says so, anything otherwise.
       if (field.codeKind === undefined) {
         return image ? 'image' : undefined;
