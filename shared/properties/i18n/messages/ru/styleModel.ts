@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Следовать размеру холста (0)',
   'styleModel.embed.card.followCanvasHold': 'Не следовать размеру холста (0)',
   'styleModel.embed.card.other': 'Другое',
+  'styleModel.embed.card.pinNamed': 'Закрепить {location}',
+  'styleModel.embed.card.pinRowTip': 'Закрепить: продолжать записывать стили сюда, пока вы выбираете другие элементы (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Стили закреплены за {location}. Щёлкните, чтобы открепить',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Закреплено за {location}, но этот запрос записан в {current}, поэтому стили идут туда. Щёлкните, чтобы открепить',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Закреплено за {location}, но там нельзя хранить стили для этого выделения, поэтому стили идут в {current}. Щёлкните, чтобы открепить',
+  'styleModel.embed.card.unpinNamed': 'Открепить {location}',
+  'styleModel.embed.card.unpinRowTip': 'Закреплено: стили идут сюда. Щёлкните, чтобы открепить (Shift+Enter)',
   'styleModel.embed.card.context': 'Контекст стиля',
   'styleModel.embed.card.editQuery': 'Изменить {query}',
   'styleModel.embed.card.fetching': 'Загрузка вставок…',

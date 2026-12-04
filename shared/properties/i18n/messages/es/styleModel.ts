@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Seguir el tamaño del lienzo (0)',
   'styleModel.embed.card.followCanvasHold': 'Dejar de seguir el tamaño del lienzo (0)',
   'styleModel.embed.card.other': 'Otras',
+  'styleModel.embed.card.pinNamed': 'Fijar {location}',
+  'styleModel.embed.card.pinRowTip': 'Fijar: seguir escribiendo los estilos aquí mientras seleccionas otros elementos (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Los estilos están fijados en {location}. Haz clic para dejar de fijar',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Fijado en {location}, pero esta consulta está escrita en {current}, así que los estilos van allí. Haz clic para dejar de fijar',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Fijado en {location}, que no puede contener estilos para esta selección, así que los estilos van a {current}. Haz clic para dejar de fijar',
+  'styleModel.embed.card.unpinNamed': 'Dejar de fijar {location}',
+  'styleModel.embed.card.unpinRowTip': 'Fijado: los estilos van aquí. Haz clic para dejar de fijar (Shift+Enter)',
   'styleModel.embed.card.context': 'Contexto de estilo',
   'styleModel.embed.card.editQuery': 'Editar {query}',
   'styleModel.embed.card.fetching': 'Obteniendo incrustaciones…',

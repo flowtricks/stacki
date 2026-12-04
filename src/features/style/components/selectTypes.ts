@@ -66,7 +66,14 @@ export type SelectOption<T extends string> = {
    *  menu and runs `onSelect` WITHOUT choosing the option: it acts on the option
    *  rather than picking it. Shown on the hovered/active row only. */
   action?: { icon: ReactNode; label: string; onSelect: () => void };
+  /** A pin at the row's end, in the status dot's column: it shows in place of the dot while the
+   *  row is highlighted, and stays, filled, while the row is pinned. Pressing it (or Shift+Enter
+   *  on the highlighted row) toggles the pin WITHOUT choosing the option or closing the list. */
+  pin?: SelectPin;
 };
+
+/** A row's pin: whether it is pinned, its accessible name and tooltip, and the toggle. */
+export type SelectPin = { readonly pinned: boolean; readonly label: string; readonly tip: string; readonly onToggle: () => void };
 
 /** An option's source chip: its name, an icon, and a tone token the consumer's
  *  CSS colours it by (`data-tone`). */

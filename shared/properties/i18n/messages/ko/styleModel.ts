@@ -160,6 +160,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': '캔버스 크기 따르기(0)',
   'styleModel.embed.card.followCanvasHold': '캔버스 크기 따르기 중지(0)',
   'styleModel.embed.card.other': '기타',
+  'styleModel.embed.card.pinNamed': '{location} 고정',
+  'styleModel.embed.card.pinRowTip': '고정: 다른 요소를 선택해도 스타일을 계속 여기에 씁니다 (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': '스타일이 {location}에 고정되어 있습니다. 클릭하여 고정 해제',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    '{location}에 고정되어 있지만 이 쿼리가 {current}에 작성되어 있어 스타일이 그곳에 들어갑니다. 클릭하여 고정 해제',
+  'styleModel.embed.card.pinUnreachableTip':
+    '{location}에 고정되어 있지만 이 선택 항목의 스타일을 담을 수 없어 스타일이 {current}에 들어갑니다. 클릭하여 고정 해제',
+  'styleModel.embed.card.unpinNamed': '{location} 고정 해제',
+  'styleModel.embed.card.unpinRowTip': '고정됨: 스타일이 여기에 들어갑니다. 클릭하여 고정 해제 (Shift+Enter)',
   'styleModel.embed.card.context': '스타일 컨텍스트',
   'styleModel.embed.card.editQuery': '{query} 편집',
   'styleModel.embed.card.fetching': '임베드 가져오는 중…',

@@ -3519,6 +3519,36 @@
   white-space: nowrap;
 }
 
+/* The pin beside the location button while a location is pinned (StyleCard.tsx SourcePinButton):
+   filled while writes go there, outlined and dimmed where this selection cannot take it. One press
+   unpins. Fills on hover and press, never a border. */
+.embed-editor_source-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.embed-editor_source-pin.is-pinned svg path {
+  fill: currentColor;
+}
+.embed-editor_source-pin.is-not-here {
+  color: var(--color-text-tertiary);
+}
+.embed-editor_source-pin:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+.embed-editor_source-pin:active {
+  background: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+
 /* A spinner beside the (still-usable) source picker while embeds keep fetching. */
 .embed-editor_source-loading {
   display: inline-flex;

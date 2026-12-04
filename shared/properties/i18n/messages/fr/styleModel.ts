@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Suivre la taille du canevas (0)',
   'styleModel.embed.card.followCanvasHold': 'Ne plus suivre la taille du canevas (0)',
   'styleModel.embed.card.other': 'Autres',
+  'styleModel.embed.card.pinNamed': 'Épingler {location}',
+  'styleModel.embed.card.pinRowTip': 'Épingler : continuer d’écrire les styles ici pendant que vous sélectionnez d’autres éléments (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Les styles sont épinglés à {location}. Cliquez pour désépingler',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Épinglé à {location}, mais cette requête est écrite dans {current}, donc les styles y vont. Cliquez pour désépingler',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Épinglé à {location}, qui ne peut pas contenir de styles pour cette sélection, donc les styles vont dans {current}. Cliquez pour désépingler',
+  'styleModel.embed.card.unpinNamed': 'Désépingler {location}',
+  'styleModel.embed.card.unpinRowTip': 'Épinglé : les styles vont ici. Cliquez pour désépingler (Shift+Enter)',
   'styleModel.embed.card.context': 'Contexte de style',
   'styleModel.embed.card.editQuery': 'Modifier {query}',
   'styleModel.embed.card.fetching': 'Récupération des intégrations…',

@@ -160,6 +160,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Der Leinwandgröße folgen (0)',
   'styleModel.embed.card.followCanvasHold': 'Der Leinwandgröße nicht mehr folgen (0)',
   'styleModel.embed.card.other': 'Andere',
+  'styleModel.embed.card.pinNamed': '{location} anheften',
+  'styleModel.embed.card.pinRowTip': 'Anheften: Stile weiter hier schreiben, während du andere Elemente auswählst (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Stile sind an {location} angeheftet. Klicke zum Lösen',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'An {location} angeheftet, aber diese Abfrage steht in {current}, daher gehen die Stile dorthin. Klicke zum Lösen',
+  'styleModel.embed.card.pinUnreachableTip':
+    'An {location} angeheftet, das keine Stile für diese Auswahl aufnehmen kann, daher gehen die Stile an {current}. Klicke zum Lösen',
+  'styleModel.embed.card.unpinNamed': '{location} lösen',
+  'styleModel.embed.card.unpinRowTip': 'Angeheftet: Stile gehen hierhin. Klicke zum Lösen (Shift+Enter)',
   'styleModel.embed.card.context': 'Stilkontext',
   'styleModel.embed.card.editQuery': '{query} bearbeiten',
   'styleModel.embed.card.fetching': 'Einbettungen werden abgerufen …',

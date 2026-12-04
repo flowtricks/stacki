@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Podążaj za rozmiarem kanwy (0)',
   'styleModel.embed.card.followCanvasHold': 'Przestań podążać za rozmiarem kanwy (0)',
   'styleModel.embed.card.other': 'Inne',
+  'styleModel.embed.card.pinNamed': 'Przypnij {location}',
+  'styleModel.embed.card.pinRowTip': 'Przypnij: zapisuj style tutaj, gdy zaznaczasz inne elementy (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Style są przypięte do {location}. Kliknij, aby odpiąć',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Przypięto do {location}, ale to zapytanie jest zapisane w {current}, więc style trafiają tam. Kliknij, aby odpiąć',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Przypięto do {location}, ale tam nie można zapisać stylów dla tego zaznaczenia, więc style trafiają do {current}. Kliknij, aby odpiąć',
+  'styleModel.embed.card.unpinNamed': 'Odepnij {location}',
+  'styleModel.embed.card.unpinRowTip': 'Przypięto: style trafiają tutaj. Kliknij, aby odpiąć (Shift+Enter)',
   'styleModel.embed.card.context': 'Kontekst stylów',
   'styleModel.embed.card.editQuery': 'Edytuj {query}',
   'styleModel.embed.card.fetching': 'Pobieranie osadzeń…',

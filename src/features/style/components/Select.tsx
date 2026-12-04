@@ -126,6 +126,14 @@ function useSelectState<T extends string>(props: Props<T>) {
     openMenu: menu.openMenu,
     move: menu.move,
     runTypeahead,
+    togglePin: (index: number): boolean => {
+      const pin = displayed[index]?.pin;
+      if (pin === undefined) {
+        return false;
+      }
+      pin.onToggle();
+      return true;
+    },
   };
 }
 
@@ -747,6 +755,8 @@ type KeyInput = {
   readonly choose: (index: number) => void;
   readonly cancelMenu: () => void;
   readonly runTypeahead: (key: string) => boolean;
+  /** Toggle the pin of the row at `index`; false when the row has none. */
+  readonly togglePin: (index: number) => boolean;
   readonly setActiveIndex: (index: number) => void;
   readonly setOpen: (open: boolean) => void;
   readonly refs: SelectRefs;
@@ -826,6 +836,15 @@ function navigateByKey(event: KeyboardEvent<HTMLElement>, input: KeyInput): bool
     case 'Enter':
     case ' ':
       event.preventDefault();
+      // Shift+Enter toggles the highlighted row's pin, the keyboard's way to its pin button,
+      // which the listbox keeps out of the tab order (SelectViews.tsx RowPin).
+      if (event.key === 'Enter') {
+        if (event.shiftKey) {
+          if (input.togglePin(input.activeIndex)) {
+            return true;
+          }
+        }
+      }
       input.choose(input.activeIndex);
       return true;
     case 'Escape':

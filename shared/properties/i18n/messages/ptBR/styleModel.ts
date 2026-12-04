@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Seguir o tamanho da tela (0)',
   'styleModel.embed.card.followCanvasHold': 'Parar de seguir o tamanho da tela (0)',
   'styleModel.embed.card.other': 'Outras',
+  'styleModel.embed.card.pinNamed': 'Fixar {location}',
+  'styleModel.embed.card.pinRowTip': 'Fixar: continuar escrevendo os estilos aqui enquanto você seleciona outros elementos (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Os estilos estão fixados em {location}. Clique para desafixar',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Fixado em {location}, mas esta consulta está escrita em {current}, então os estilos vão para lá. Clique para desafixar',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Fixado em {location}, que não pode conter estilos para esta seleção, então os estilos vão para {current}. Clique para desafixar',
+  'styleModel.embed.card.unpinNamed': 'Desafixar {location}',
+  'styleModel.embed.card.unpinRowTip': 'Fixado: os estilos vão aqui. Clique para desafixar (Shift+Enter)',
   'styleModel.embed.card.context': 'Contexto de estilo',
   'styleModel.embed.card.editQuery': 'Editar {query}',
   'styleModel.embed.card.fetching': 'Buscando embeds…',

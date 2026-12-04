@@ -19,6 +19,7 @@ import { embedSourceClassSuffix, type EmbedDocument } from '../model/webflow';
 import { type SetProp, type PropWrite, type LiveSetProp, EMPTY_RESOLVED, EMPTY_RULE_MODEL } from './EditorBasics';
 import { isSupportedCssValue } from './ResolvedRows';
 import { type SourceOption } from './LayoutRows';
+import type { PinnedSource, SourcePinView } from './usePinnedSource';
 import { useBusyState, useScanState, useSelectionState, useNativeState } from './useEditorFoundation';
 import { useRefresh } from './useEditorScanning';
 import { usePropEdits, useLiveEdits, useRuleActions, useOpenEmbed, useElementTokens } from './useEditorRuleEdits';
@@ -482,7 +483,7 @@ export function useSourceCard(
   const { manualSourcePickRef, pendingKeys, selectionKeyRef, setSourceSelection } = nativeState;
   const { resolving } = refreshHook;
   const { onRemoveRule, onSaveCssRule } = ruleActions;
-  const { effectiveSourceSelection } = nativeTarget;
+  const { effectiveSourceSelection, pinnedSource } = nativeTarget;
   const { selectedRule } = writeNewRuleHook;
   const { setProp } = setPropHook;
   const { clearProp } = clearPropHook;
@@ -493,10 +494,16 @@ export function useSourceCard(
     sourceValue: effectiveSourceSelection,
     sourceOptions,
     onSourceChange: (value: string) => {
+      // Choosing another location is a choice made now: it replaces the pin rather than being
+      // overruled by it. Choosing the pinned row again keeps the pin.
+      if (pinnedSource.pin !== undefined && !pinnedSource.isPinned(value)) {
+        pinnedSource.unpin();
+      }
       manualSourcePickRef.current = { selectionKey: selectionKeyRef.current, sourceKey: value };
       setSourceSelection(value);
       saveEmbedSource(value);
     },
+    sourcePin: sourcePinView(pinnedSource),
     sourceNote,
     nativeStyleName,
     loading: phase === 'scanning' || scanningMore,
@@ -514,6 +521,18 @@ export function useSourceCard(
     onRemoveRule,
   };
   return { cardSource, cardWrites };
+}
+
+// What the location menu and its button show of the pin, and the actions they call.
+function sourcePinView(pinnedSource: PinnedSource): SourcePinView {
+  const { pin, resolution } = pinnedSource;
+  const status: SourcePinView['status'] =
+    pin === undefined
+      ? { kind: 'none' }
+      : resolution.kind === 'not-here'
+        ? { kind: 'not-here', label: pin.label, reason: resolution.reason }
+        : { kind: 'applies', label: pin.label };
+  return { status, isPinned: pinnedSource.isPinned, canPin: pinnedSource.canPin, togglePin: pinnedSource.togglePin, unpin: pinnedSource.unpin };
 }
 
 /**
