@@ -213,6 +213,7 @@ function TextEditor(props: {
     <>
       {/* `display: contents` keeps the editor's own layout; the wrapper only hears the right click. */}
       <div
+        className="files-editor-menu-area"
         style={{ display: 'contents' }}
         onContextMenu={(event) => {
           event.preventDefault();
