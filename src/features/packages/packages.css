@@ -45,7 +45,7 @@
   background: var(--bg-hover);
 }
 .packages-keep-head,
-.packages-keep-status {
+.packages-keep-line {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -78,22 +78,55 @@
 .packages-keep-head .packages-help {
   flex: 0 0 auto;
 }
-.packages-keep-more-wrap {
-  display: inline-flex;
-  margin-inline-start: auto;
+/* Every line under the title starts past the icon's column, so the words line up with the title. */
+.packages-keep-line,
+.packages-keep > .packages-line {
+  min-height: 24px;
+  padding-inline-start: 20px;
 }
-.packages-keep-more {
+.packages-keep-strong {
+  color: var(--text);
+}
+.packages-keep-muted .packages-keep-words {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.packages-keep-muted[data-keep-security='problem'] .packages-keep-words {
+  color: var(--amber);
+}
+.packages-keep-small {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 22px;
+  min-width: 22px;
   height: 22px;
-  padding: 0;
-  color: var(--text-faint);
+  padding-inline: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
 }
-.packages-keep-status {
-  /* The words line up under the title, past the icon's column. */
-  padding-inline-start: 20px;
+/* A problem line inside the box: spacing only, never a fill of its own (no box in the box); its action is small. */
+.packages-keep > .packages-line[data-tone] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 0;
+  padding-inline-end: 0;
+  background: transparent;
+  font-size: 11.5px;
+}
+.packages-keep > .packages-line .packages-line-action,
+.packages-keep > .packages-line .packages-line-words + button {
+  flex: 0 0 auto;
+  height: 22px;
+  padding-inline: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.packages-keep > .packages-line .packages-line-icon {
+  margin-inline-start: -20px;
+  width: 14px;
 }
 /* The status is words, not a control: it may take a second line at the narrowest width rather than lose its counts. */
 .packages-keep-words {
@@ -956,7 +989,7 @@ button.packages-file-row:focus-visible {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   min-height: 0;
   padding: 2px 12px 14px 16px;
   overflow: auto;
@@ -967,9 +1000,6 @@ button.packages-file-row:focus-visible {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-hover);
 }
 .packages-details-heading {
   display: flex;
@@ -1219,4 +1249,129 @@ button.packages-file-row:focus-visible {
   flex-direction: column;
   justify-content: center;
   min-width: 0;
+}
+
+/* A package's details: one surface. The purpose leads; the facts are one aligned list in two columns. */
+.packages-details-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.packages-fact-list {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  row-gap: 6px;
+  margin: 0;
+}
+.packages-fact {
+  display: contents;
+}
+.packages-fact-list .packages-fact[data-group-start='true'] > * {
+  margin-block-start: 10px;
+}
+.packages-fact-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+.packages-fact-list .packages-fact-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.packages-fact-arrow {
+  color: var(--text-faint);
+}
+.packages-fact-newest {
+  color: var(--accent);
+}
+.packages-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding-inline: 7px 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--amber);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.packages-fact-helper {
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+.packages-details-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.packages-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.packages-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-control, var(--bg-hover));
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+}
+.packages-link-button:hover {
+  background: var(--surface-control-hover, var(--bg-active));
+}
+.packages-link-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+/* A major update's note, with Update: calm, an amber icon and one line, on its own line above the buttons. */
+.modal-footer.packages-details-foot {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.packages-details-foot button {
+  white-space: nowrap;
+}
+.packages-major-callout {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.packages-major-callout > svg {
+  flex: 0 0 auto;
+  color: var(--amber);
+}
+.packages-major-callout-text {
+  min-width: 0;
+}
+.packages-major-callout-link {
+  flex: 0 0 auto;
+  color: var(--accent);
+  text-decoration: none;
+}
+.packages-major-callout-link:hover {
+  text-decoration: underline;
+}
+
+/* Under a callout the buttons keep the end of the foot. */
+.packages-major-callout + .tip-anchor {
+  margin-inline-start: auto;
 }

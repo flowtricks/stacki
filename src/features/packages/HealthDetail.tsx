@@ -1,10 +1,9 @@
-// The health detail the summary pill opens (docs/packages-screen.md): problems that stop the site running first,
-// in plain words, then one line per check — Astro's version, package updates, security — each with its own state,
-// its own action and its own "Checked 2 minutes ago" (healthChecks.ts). A check that is running shows a skeleton
-// in its own line; a failed one says it was not checked (the error itself was a toast). Reasons are tooltips on the
-// lines, never paragraphs. Node.js is never installed by Stacki: when it is too old the row shows how to update it.
-import { useState, type ReactNode } from 'react';
-import type { AstroLine, CheckState, HealthChecks } from '../../../shared/properties/packages/healthChecks';
+// The project's problems, drawn inside "Keep things up to date" (owner, 2026-12-03: no popover, no "…"): what stops
+// the site running (Node.js, the package manager) and packages that need a look, in plain words, one line each,
+// reasons as tooltips, never paragraphs. Node.js is never installed by Stacki: when it is too old the line shows how
+// to update it. The checks themselves (Astro, updates, security) are the box's own lines (KeepUpToDate.tsx).
+import { useState } from 'react';
+import type { HealthChecks } from '../../../shared/properties/packages/healthChecks';
 import type { HealthRow } from '../../../shared/properties/packages/projectHealth';
 import { packageManagerLabel } from '../../../shared/properties/packageManager';
 import { shortVersion } from '../../../shared/properties/packages/semver';
@@ -19,7 +18,6 @@ import {
 } from '../../ui/central/centralGeometry';
 import { CodeInline } from '../../ui/CodeBlock';
 import Popup from '../../ui/Popup';
-import { Skeleton } from '../../ui/Skeleton';
 import { anchoredBox } from './anchoredBox';
 import { HoverTip } from './StatusMark';
 
@@ -33,16 +31,11 @@ export interface HealthActions {
   /** Both may ask first (the one-time notice); they settle once the check has its answer. */
   readonly checkUpdates: () => Promise<void>;
   readonly turnOnSecurity: () => Promise<void>;
-  /** Opens and shows the list's "Needs attention" section. */
+  /** Opens every section and shows the first package with a mark (a problem line's Show). */
   readonly reveal: () => void;
 }
 
 type LineTone = 'calm' | 'problem' | 'danger' | 'update' | 'off';
-
-interface Action {
-  readonly label: string;
-  readonly run: () => void;
-}
 
 function problemWords(
   translate: Translator,
@@ -122,200 +115,6 @@ function LineIcon({ tone }: { readonly tone: LineTone }) {
   }
 }
 
-/** One line of the detail: an icon, what it is about, its state, when it last ran, and its one action. */
-function Line({
-  id,
-  tone,
-  title,
-  status,
-  help,
-  when,
-  action,
-  busy,
-}: {
-  readonly id: string;
-  readonly tone: LineTone;
-  readonly title: string;
-  readonly status: string | undefined;
-  readonly help: string | undefined;
-  readonly when: string | undefined;
-  readonly action: Action | undefined;
-  readonly busy: boolean;
-}) {
-  return (
-    <div className="packages-line" data-line={id} data-tone={tone} aria-busy={busy}>
-      <span className="packages-line-icon">
-        <LineIcon tone={tone} />
-      </span>
-      <span className="packages-line-words">
-        <HoverTip title={help === undefined ? undefined : title} help={help} className="packages-line-title">
-          {title}
-        </HoverTip>
-        {busy ? (
-          <Skeleton width="60%" height="10px" />
-        ) : (
-          <span className="packages-line-status">{[status, when].filter((part): part is string => part !== undefined).join(' · ')}</span>
-        )}
-      </span>
-      {action !== undefined && !busy && (
-        <button type="button" className="site-link packages-line-action" onClick={action.run}>
-          {action.label}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function whenOf(translate: Translator, check: CheckState, relative: (at: number) => string): string | undefined {
-  switch (check.kind) {
-    case 'done':
-      return translate('packages.check.checkedAt', { when: relative(check.at) });
-    case 'failed':
-      return check.at === undefined ? undefined : translate('packages.health.lastChecked', { when: relative(check.at) });
-    case 'off':
-    case 'unchecked':
-      return undefined;
-    default: {
-      const exhaustive: never = check;
-      return exhaustive;
-    }
-  }
-}
-
-function astroLineProps(
-  translate: Translator,
-  astro: AstroLine,
-  actions: HealthActions,
-): Pick<Parameters<typeof Line>[0], 'tone' | 'title' | 'status' | 'help' | 'action'> {
-  if (astro.kind === 'missing') {
-    return {
-      tone: 'problem',
-      title: translate('packages.health.astroMissing'),
-      status: undefined,
-      help: translate('packages.health.astroMissingHelp'),
-      action: undefined,
-    };
-  }
-  const title = translate('packages.check.astroTitle', { version: shortVersion(astro.installed) });
-  if (astro.check.kind !== 'done') {
-    return { tone: 'off', title, status: translate('packages.check.notChecked'), help: undefined, action: undefined };
-  }
-  if (astro.newer === undefined) {
-    return { tone: 'calm', title, status: translate('packages.check.upToDate'), help: undefined, action: undefined };
-  }
-  const version = astro.newer.version;
-  return {
-    tone: 'update',
-    title,
-    status: translate('packages.check.astroNewer', { version: shortVersion(version) }),
-    help: astro.newer.major ? translate('packages.majorHelp') : undefined,
-    action: actions.updateAstro === undefined ? undefined : { label: translate('packages.update'), run: () => actions.updateAstro?.(version) },
-  };
-}
-
-function CheckLines({ checks, checking, actions }: { readonly checks: HealthChecks; readonly checking: boolean; readonly actions: HealthActions }) {
-  const translate = useTranslate();
-  const format = useFormat();
-  const relative = (at: number): string => format.formatRelativeTime(at, Date.now());
-  const { updates, security } = checks;
-  const found = updates.small + updates.major;
-  const updatesLine = ((): Pick<Parameters<typeof Line>[0], 'tone' | 'status' | 'help' | 'action'> => {
-    switch (updates.check.kind) {
-      case 'off':
-      case 'unchecked':
-        return {
-          tone: 'off',
-          status: translate('packages.check.notChecked'),
-          help: translate('packages.health.updatesUncheckedHelp'),
-          action: { label: translate('packages.health.checkUpdates'), run: () => void actions.checkUpdates() },
-        };
-      case 'failed':
-        return {
-          tone: 'off',
-          status: translate('packages.check.notChecked'),
-          help: undefined,
-          action: { label: translate('packages.retry'), run: () => void actions.checkUpdates() },
-        };
-      case 'done':
-        return found === 0
-          ? { tone: 'calm', status: translate('packages.check.updatesNone'), help: undefined, action: undefined }
-          : {
-              tone: 'update',
-              status: translate('packages.health.updates', { count: found }),
-              help: updates.major > 0 ? translate('packages.health.updatesMajor', { count: updates.major }) : undefined,
-              action: { label: translate('packages.health.show'), run: actions.reveal },
-            };
-      default: {
-        const exhaustive: never = updates.check;
-        return exhaustive;
-      }
-    }
-  })();
-  const securityLine = ((): Pick<Parameters<typeof Line>[0], 'tone' | 'status' | 'help' | 'action'> => {
-    switch (security.check.kind) {
-      case 'off':
-        return {
-          tone: 'off',
-          status: translate('packages.health.securityUnchecked'),
-          help: translate('packages.check.securityOffHelp'),
-          action: { label: translate('packages.health.turnOn'), run: () => void actions.turnOnSecurity() },
-        };
-      case 'unchecked':
-        return {
-          tone: 'off',
-          status: translate('packages.check.securityNotChecked'),
-          help: undefined,
-          action: { label: translate('packages.check.checkNow'), run: () => void actions.turnOnSecurity() },
-        };
-      case 'failed':
-        return {
-          tone: 'off',
-          status: translate('packages.check.securityNotChecked'),
-          help: undefined,
-          action: { label: translate('packages.retry'), run: () => void actions.turnOnSecurity() },
-        };
-      case 'done':
-        return security.count === 0
-          ? { tone: 'calm', status: translate('packages.check.securityNone'), help: undefined, action: undefined }
-          : {
-              tone: 'danger',
-              status: translate('packages.summary.security', { count: security.count }),
-              help: translate('packages.health.securityHelp'),
-              action: { label: translate('packages.health.show'), run: actions.reveal },
-            };
-      default: {
-        const exhaustive: never = security.check;
-        return exhaustive;
-      }
-    }
-  })();
-  return (
-    <>
-      <Line
-        id="astro"
-        {...astroLineProps(translate, checks.astro, actions)}
-        when={undefined}
-        busy={checking && checks.astro.kind === 'installed' && updates.check.kind !== 'off'}
-      />
-      <Line
-        id="updates"
-        title={translate('packages.check.updatesTitle')}
-        {...updatesLine}
-        when={whenOf(translate, updates.check, relative)}
-        busy={checking && updates.check.kind !== 'off'}
-      />
-      <Line
-        id="security"
-        title={translate('packages.check.securityTitle')}
-        {...securityLine}
-        when={whenOf(translate, security.check, relative)}
-        busy={checking && security.check.kind !== 'off'}
-      />
-    </>
-  );
-}
-
-/** How to get a newer Node.js: steps in a small window, never done by Stacki itself. */
 function NodeSteps({ row }: { readonly row: Extract<HealthRow, { readonly kind: 'node-old' | 'node-missing' }> }) {
   const translate = useTranslate();
   const [anchor, setAnchor] = useState<HTMLElement | undefined>(undefined);
@@ -349,34 +148,34 @@ function NodeSteps({ row }: { readonly row: Extract<HealthRow, { readonly kind: 
   );
 }
 
-export function HealthDetail({
-  checks,
-  checking,
-  actions,
-  made,
-  footer,
-}: {
-  readonly checks: HealthChecks;
-  readonly checking: boolean;
-  readonly actions: HealthActions;
-  /** "npm · package-lock.json". */
-  readonly made: string;
-  readonly footer: ReactNode;
-}) {
+/**
+ * The project's problems (Node.js, the package manager, packages that need a look), one line each, drawn inside
+ * "Keep things up to date" (owner, 2026-12-03: no popover). Each line says what is wrong, with how to fix it as its
+ * tooltip, and its one action; lines are set apart by spacing, never by fills.
+ */
+export function ProblemLines({ checks, actions }: { readonly checks: HealthChecks; readonly actions: Pick<HealthActions, 'reveal'> }) {
   const translate = useTranslate();
   const format = useFormat();
   const list = (items: readonly string[]): string => format.formatList(items, 'and');
   return (
-    <div className="packages-health" data-health="" data-plain="health">
-      <div className="packages-health-head">
-        <span className="packages-health-title">{translate('packages.health.title')}</span>
-        <span className="packages-health-made">{made}</span>
-      </div>
+    <>
+      {checks.astro.kind === 'missing' && (
+        <div className="packages-line" data-line="astro-missing" data-tone="problem" data-plain="health">
+          <span className="packages-line-icon">
+            <LineIcon tone="problem" />
+          </span>
+          <span className="packages-line-words">
+            <HoverTip title={translate('packages.health.astroMissing')} help={translate('packages.health.astroMissingHelp')} className="packages-line-title">
+              {translate('packages.health.astroMissing')}
+            </HoverTip>
+          </span>
+        </div>
+      )}
       {checks.problems.map((row) => {
         const words = problemWords(translate, row, list);
         const tone: LineTone = row.kind === 'changes-other-manager' ? 'off' : 'problem';
         return (
-          <div key={row.kind} className="packages-line" data-line={row.kind} data-tone={tone}>
+          <div key={row.kind} className="packages-line" data-line={row.kind} data-tone={tone} data-plain="health">
             <span className="packages-line-icon">
               <LineIcon tone={tone} />
             </span>
@@ -394,8 +193,6 @@ export function HealthDetail({
           </div>
         );
       })}
-      <CheckLines checks={checks} checking={checking} actions={actions} />
-      {footer}
-    </div>
+    </>
   );
 }

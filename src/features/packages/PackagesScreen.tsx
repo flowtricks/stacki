@@ -236,7 +236,6 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
             checks={checks}
             checking={screen.checking}
             offline={screen.offline}
-            made={madeLine(translate, state)}
             onReview={candidates.length === 0 ? undefined : () => setReview({ kind: 'update-all' })}
             reviewBlocked={changeBlocked}
             actions={{

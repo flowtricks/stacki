@@ -344,8 +344,8 @@ async function states() {
   };
 }
 
-/** The panel widths the redesign is held to: its 280px minimum, a mid width, and the Settings panel's usual width. */
-const WIDTHS = [280, 340, 380];
+/** The panel widths the redesign is held to: its 280px minimum, the right panel's 322px, a mid width, and the Settings panel's usual width. */
+const WIDTHS = [280, 322, 340, 380];
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
@@ -396,7 +396,7 @@ app.whenReady().then(async () => { try {
   await js('(() => { const style = document.createElement("style"); style.textContent = ".toast-stack { display: none !important; }"; document.head.append(style); return true; })()');
   await steady('document.querySelectorAll("[data-panel] .brand-logo img").length');
   // Offline panels: Check runs and comes back offline.
-  await js('[...document.querySelectorAll("[data-panel^=offline] .packages-keep-action")].forEach((b) => b.click()); true');
+  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep-security] button")].forEach((b) => b.click()); true');
   await until('[...document.querySelectorAll("[data-panel^=offline] [data-keep]")].every((k) => k.dataset.keep === "offline")');
   await motionSettled();
 
@@ -459,14 +459,20 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector("[data-pick][data-kind=major] input").click()');
   dialogs.updateAllButtonMajor = await until('document.querySelector("[data-action=update-all]").textContent.startsWith("Review") && document.querySelector("[data-action=update-all]").textContent');
   await close();
-  await js('document.querySelector("[data-panel=big-380] [data-package=gsap] .packages-row-head").click()');
-  await until('document.querySelector("dialog[open] [data-links] [data-link=homepage]")');
+  await js('document.querySelector("[data-panel=big-380] [data-package=lenis] .packages-row-head").click()');
+  await until('document.querySelector("dialog[open] [data-links] [data-link=homepage]") && document.querySelector("dialog[open] [data-fact=license]")');
+  win.setContentSize(380, 760);
+  await until('innerWidth === 380');
   await motionSettled();
   dialogs.details = await steady(DIALOG);
   dialogs.detailsLinks = await js('[...document.querySelectorAll("[data-links] [data-link]")].map((a) => a.dataset.link + "=" + a.getAttribute("href"))');
   dialogs.removeStillUsed = await js('document.querySelector("[data-action=remove]").dataset.stillUsed');
+  // Every fact's value starts at one x (a single label column), and nothing in the window draws a fill inside a fill.
+  dialogs.detailsLayout = await js('(() => { const d = document.querySelector("dialog[open] .modal"); const lefts = [...d.querySelectorAll("[data-fact] > dd")].map((v) => Math.round(v.getBoundingClientRect().left)); const clear = (e) => { const c = getComputedStyle(e).backgroundColor; return c === "rgba(0, 0, 0, 0)" || c === "transparent"; }; const filled = [...d.querySelectorAll(".packages-details-body *")].filter((e) => !clear(e) && !e.closest("button, a, input, .brand-logo, .packages-fact-chip, .packages-use-chip, .packages-flag, .code-inline, .packages-files-tabs, .ui-search, .packages-mark, .packages-badge, [role=tab], .skeleton")); const nested = filled.filter((e) => filled.some((other) => other !== e && other.contains(e))).map((e) => e.className); return { lefts, facts: [...d.querySelectorAll("[data-fact]")].map((f) => f.dataset.fact), nested, filled: filled.map((e) => e.className), callout: d.querySelector("[data-callout=major]")?.textContent, calloutInFoot: !!d.querySelector("[data-details-foot] [data-callout=major]"), changes: d.querySelector("[data-link=changes]")?.getAttribute("href"), major: !!d.querySelector("[data-fact=version] [data-chip=major]"), helps: d.querySelectorAll("[data-facts] .prop-tip-icon").length }; })()');
   await shot('dialog-details', 'dialog[open] .modal');
   await close();
+  win.setContentSize(1100, 760);
+  await until('innerWidth === 1100');
   await js('document.querySelector("[data-panel=big-380] .packages-add").click()');
   await until('document.querySelector("dialog[open] .packages-add-dialog [data-results=integrations]")');
   await js('(() => { const input = document.querySelector("dialog[open] input[type=search]"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "astro icon"); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
@@ -483,11 +489,7 @@ app.whenReady().then(async () => { try {
   dialogs.outputHighlighted = await js('document.querySelectorAll("dialog[open] [data-output] .code-token").length');
   await shot('dialog-output', 'dialog[open] .modal');
   await close();
-  await js('document.querySelector("[data-panel=attention-380]").scrollIntoView(); document.querySelector("[data-panel=attention-380] .packages-keep-more").click()');
-  await until('document.querySelector(".packages-health-popover [data-line]")');
-  await motionSettled();
-  dialogs.healthLines = await js('[...document.querySelectorAll(".packages-health-popover [data-line]")].map((l) => l.dataset.line)');
-  await shot('popover-health', '.packages-health-popover');
+  dialogs.keepLines = await js('[...document.querySelectorAll("[data-panel=attention-380] [data-keep] > div")].map((l) => l.dataset.line || Object.keys(l.dataset).filter((k) => k.startsWith("keep")).join(",")).filter(Boolean)');
   const asked = await js('window.packagesAsked');
   console.log('RESULT ' + JSON.stringify({ measured, dialogs, failureToast, asked, shots }));
   win.destroy();
@@ -620,10 +622,28 @@ app.whenReady().then(async () => { try {
         JSON.stringify([dialogs.updateAllButton, dialogs.updateAllButtonMajor]),
       );
       check(
-        'details: the README summary, links and a still-used Remove',
+        'details: the README summary leads, three link buttons, a still-used Remove',
         dialogs.details.text.includes('Animate anything') && dialogs.detailsLinks.length === 3 && dialogs.removeStillUsed === 'true',
         JSON.stringify([dialogs.detailsLinks, dialogs.removeStillUsed]),
       );
+      const layout = dialogs.detailsLayout;
+      check('details: one aligned value column for every fact', layout.lefts.length >= 6 && new Set(layout.lefts).size === 1, JSON.stringify(layout));
+      check(
+        'details: one surface, no fill inside a fill',
+        layout.nested.length === 0 && layout.filled.length === 0,
+        JSON.stringify([layout.nested, layout.filled]),
+      );
+      check(
+        'details: facts in order',
+        JSON.stringify(layout.facts) === JSON.stringify(['version', 'range', 'used-by', 'security', 'license', 'size', 'downloads']),
+        JSON.stringify(layout.facts),
+      );
+      check(
+        'details: a major update has its chip, and a calm callout by Update with the releases link',
+        layout.major && layout.calloutInFoot && layout.changes === 'https://github.com/greensock/GSAP/releases',
+        JSON.stringify(layout),
+      );
+      check('details: a "?" only on the range and the Major chip', layout.helps === 2, String(layout.helps));
       check(
         'Add: results keep the whole name, mark integrations and show version and downloads',
         dialogs.addResults.every((hit) => !hit.nameCut) &&
@@ -634,9 +654,9 @@ app.whenReady().then(async () => { try {
       check('output: the command is highlighted apart from the log', dialogs.outputHighlighted > 0, String(dialogs.outputHighlighted));
       check('a failed change is a toast that says everything was put back', typeof seen.failureToast === 'string', String(seen.failureToast));
       check(
-        'the health detail lists problems first, then Astro, updates and security',
-        dialogs.healthLines[0] === 'node-old' && dialogs.healthLines.includes('security'),
-        JSON.stringify(dialogs.healthLines),
+        'Keep things up to date holds Astro first, then the status, the problems and security, with no popover',
+        JSON.stringify(dialogs.keepLines) === JSON.stringify(['keepAstro', 'keepStatus', 'node-old', 'package-warnings', 'keepSecurity']),
+        JSON.stringify(dialogs.keepLines),
       );
       if (seen.shots.length > 0) {
         console.log(`packages-screen: ${seen.shots.length} screenshots in ${process.env.PACKAGES_SHOTS}`);
