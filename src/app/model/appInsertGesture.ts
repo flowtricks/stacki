@@ -22,6 +22,8 @@ export interface AppInsertEdit {
   readonly replacedId: string | undefined;
   /** The page's imports once the new node's are added; undefined when it needs none. */
   readonly imports: readonly ImportDecl[] | undefined;
+  /** The page's frontmatter code once a required entry chosen for the node is read (requiredChoices.ts); undefined when unchanged. */
+  readonly extraFrontmatter?: string | undefined;
 }
 
 /**
@@ -31,7 +33,7 @@ export interface AppInsertEdit {
  * same frontmatter write that adds the new node's imports.
  */
 export function appInsertGesture(model: EditorModel, insert: AppInsertEdit): EditGesture {
-  const { node, place, replacedId, imports } = insert;
+  const { node, place, replacedId, imports, extraFrontmatter } = insert;
   assert(node.id !== replacedId, 'A new node has an id of its own');
   assert(place.index >= 0, 'A new node goes at a place in a list');
   const urgent = { coalesceKey: undefined, urgency: true };
@@ -39,7 +41,8 @@ export function appInsertGesture(model: EditorModel, insert: AppInsertEdit): Edi
   const nodes = replacedId === undefined ? inserted : replacement(model, inserted, replacedId);
   const after = nodes.apply(model);
   const frontmatter = (pageModel: EditorModel): EditorModel => {
-    const imported = imports === undefined ? pageModel : { ...pageModel, imports };
+    const withImports = imports === undefined ? pageModel : { ...pageModel, imports };
+    const imported = extraFrontmatter === undefined ? withImports : { ...withImports, extraFrontmatter };
     return replacedId === undefined ? imported : prunedAfterRemoval(imported).model;
   };
   return frontmatterOf(frontmatter(after)) === frontmatterOf(after) ? nodes : sequence(nodes, frontmatterGesture(after, urgent, frontmatter));
