@@ -27,6 +27,14 @@ export function visibleRows(count: number, top: number): { readonly first: numbe
   return { first, last: Math.max(first, last) };
 }
 
+/** A result's quiet second word: free for commercial use where the provider says so, else its kind; nothing for none. */
+function metaOf(family: CatalogFamily, free: string): string {
+  if (family.license === 'itf-ffl' || family.license === 'ofl') {
+    return free;
+  }
+  return family.category === 'other' ? '' : family.category;
+}
+
 function Results({
   found,
   picked,
@@ -59,9 +67,7 @@ function Results({
             onClick={() => onPick(family)}
           >
             <span className="fonts-result-name">{family.family}</span>
-            <span className="seo-muted fonts-result-meta">
-              {family.license === 'itf-ffl' || family.license === 'ofl' ? translate('fontProviders.freeCommercial') : family.category}
-            </span>
+            <span className="seo-muted fonts-result-meta">{metaOf(family, translate('fontProviders.freeCommercial'))}</span>
           </button>
         ))}
       </div>

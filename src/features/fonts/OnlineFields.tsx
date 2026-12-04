@@ -180,11 +180,13 @@ export function OnlineFields({ host, draft, update }: { readonly host: FontsHost
         <Dropdown<OnlineProvider>
           ariaLabel={translate('fonts.online.provider')}
           className="fonts-provider-dropdown"
+          menuClassName="fonts-provider-menu"
           value={draft.provider}
           options={providers}
           onChange={(provider) => {
             setShownProject(undefined);
-            update((current) => ({ ...current, provider, picked: undefined }));
+            // A family picked from the last provider's list is that provider's; a typed name carries over.
+            update((current) => ({ ...current, provider, picked: undefined, family: current.picked === undefined ? current.family : '' }));
           }}
         />
       </div>

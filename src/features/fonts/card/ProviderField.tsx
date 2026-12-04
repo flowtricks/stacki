@@ -47,6 +47,7 @@ export function ProviderField({ context, family }: { readonly context: CardConte
       <Dropdown<string>
         ariaLabel={translate('fonts.advanced.provider')}
         className="fonts-provider-dropdown"
+        menuClassName="fonts-provider-menu"
         value={family.provider}
         disabled={!context.canChange || custom}
         options={options}
