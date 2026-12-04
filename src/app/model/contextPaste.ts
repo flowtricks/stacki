@@ -21,11 +21,6 @@ import { chooseImportPath } from './pageModelGestures';
 import { frontmatterOf, newId } from './nodeFactory';
 import { styleTagNode } from './pageGestures';
 
-export const CONTEXT_PASTE_LIMITS = {
-  /** Lines of "What changed" the dialog lists; the rest are counted. */
-  changesListedMax: 40,
-} as const satisfies Record<string, number>;
-
 /** What a copy remembers of its file, taken at copy time: by paste time the file may be closed. */
 export function pasteSourceOf(
   model: EditorModel,
@@ -230,7 +225,7 @@ export function pasteSummary(changes: readonly PasteChange[], translate: Transla
   return translate(attention ? 'editor.paste.broughtCheck' : 'editor.paste.brought', { list: parts.join(', ') });
 }
 
-/** One plain sentence per change, for "What changed". */
+/** One plain sentence per change, for "What changed": every change, however many (the dialog's list scrolls). */
 export function pasteChangeLines(changes: readonly PasteChange[], translate: Translator): readonly string[] {
   const lines = changes.map((change): string => {
     switch (change.kind) {
@@ -258,11 +253,8 @@ export function pasteChangeLines(changes: readonly PasteChange[], translate: Tra
       }
     }
   });
-  if (lines.length <= CONTEXT_PASTE_LIMITS.changesListedMax) {
-    return lines;
-  }
-  const more = lines.length - CONTEXT_PASTE_LIMITS.changesListedMax;
-  return [...lines.slice(0, CONTEXT_PASTE_LIMITS.changesListedMax), translate('editor.paste.change.more', { count: more })];
+  assert(lines.length === changes.length, 'Every change has its line');
+  return lines;
 }
 
 /** Why the paste needs a choice, in a designer's words: one line per value that cannot travel. */

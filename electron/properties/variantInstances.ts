@@ -3,11 +3,9 @@
 // `pressed` alone, `{true}`), or code the writer does not judge. The variant
 // rule plan (variantRulePlan.ts) refuses an edit that would make one of them a
 // type error, naming its file.
-import { parse } from '@astrojs/compiler/sync';
-import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import { assert } from '../../shared/core/assert';
-import { err, ok, type Result } from '../../shared/core/result';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { ok, type Result } from '../../shared/core/result';
+import { parseCountedTemplate, queueTemplateChildren, type TemplateAttribute, type TemplateNode } from './templateWalk';
 
 /** What an instance passes for one prop: an option it names, or code. */
 export type PassedValue = { readonly kind: 'literal'; readonly value: string } | { readonly kind: 'code' };
@@ -18,21 +16,13 @@ export interface PassingInstance {
 
 /** Every instance in `source` of a component named one of `names` that passes `prop`; one with a spread passes it only if it says so. */
 export function instancesPassing(source: string, names: ReadonlySet<string>, prop: string): Result<readonly PassingInstance[]> {
-  let root: Node;
-  try {
-    const result = parse(source, { position: true });
-    const diagnostic = result.diagnostics.find((entry) => entry.severity === 1);
-    if (diagnostic !== undefined) {
-      return err({ code: 'syntax', message: diagnostic.text });
-    }
-    root = result.ast;
-  } catch (caught: unknown) {
-    return err({ code: 'syntax', message: String(caught) });
+  const template = parseCountedTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const found: PassingInstance[] = [];
-  const pending: Node[] = [root];
+  const pending: TemplateNode[] = [template.value.root];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'instancesPassing: the node walk is bounded');
     const node = pending[index];
     assert(node !== undefined, 'instancesPassing: a queued node exists');
     if (node.type === 'component' && names.has(node.name)) {
@@ -42,13 +32,13 @@ export function instancesPassing(source: string, names: ReadonlySet<string>, pro
       }
     }
     if ('children' in node && !(node.type === 'element' && ['script', 'style'].includes(node.name))) {
-      pending.push(...node.children);
+      queueTemplateChildren(pending, node.children, template.value.nodeCount, (child) => child);
     }
   }
   return ok(found);
 }
 
-function passedOf(attribute: AttributeNode): readonly (readonly [string, PassedValue])[] {
+function passedOf(attribute: TemplateAttribute): readonly (readonly [string, PassedValue])[] {
   switch (attribute.kind) {
     case 'quoted':
       return [[attribute.name, { kind: 'literal', value: attribute.value }]];

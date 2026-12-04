@@ -1,7 +1,6 @@
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
 import type { PropertyEditing } from '../../shared/properties/propertyEditing';
 import { isAstroProps, propertyKey, syntaxNodes } from './propertySyntax';
 import type { PropertySyntax } from './propertySyntax';
@@ -51,15 +50,16 @@ export function readPropertyContracts(document: PropertySyntax): PropertyContrac
       }
     }
   }
-  const assertions = syntaxNodes(document.syntax)
-    .filter(ts.isAsExpression)
-    .filter((node) => isAstroProps(node.expression));
+  // Counted once: the frontmatter's own node count bounds each contract walk, whatever the component declares.
+  const nodes = syntaxNodes(document.syntax);
+  const assertions = nodes.filter(ts.isAsExpression).filter((node) => isAstroProps(node.expression));
   const attributes = htmlAttributeImports(document.syntax);
   const imports = importedTypeNames(document.syntax);
-  const publicContract = readContract(declarations.get('Props'), declarations, attributes, imports);
+  const scope = { declarations, attributes, imports, nodeCount: nodes.length };
+  const publicContract = readContract(declarations.get('Props'), scope);
   // Other types the props are checked against: a cast (`Astro.props as All`), an annotation
   // (`const { a }: Shape = Astro.props`), and a second declaration of `Props` that merges with the first.
-  const annotations = syntaxNodes(document.syntax)
+  const annotations = nodes
     .filter(ts.isVariableDeclaration)
     .filter((node) => isAstroProps(node.initializer) && node.type !== undefined)
     .flatMap((node) => (node.type === undefined ? [] : [node.type]));
@@ -69,9 +69,7 @@ export function readPropertyContracts(document: PropertySyntax): PropertyContrac
       statement.name.text === 'Props' &&
       statement !== declarations.get('Props'),
   );
-  const runtimeContracts = [...assertions.map((node) => node.type), ...annotations, ...merged].map((root) =>
-    readContract(root, declarations, attributes, imports),
-  );
+  const runtimeContracts = [...assertions.map((node) => node.type), ...annotations, ...merged].map((root) => readContract(root, scope));
   const contracts = [publicContract, ...runtimeContracts];
   const primary = new Map<string, ts.PropertySignature>();
   const declared = new Map<string, readonly ts.PropertySignature[]>();
@@ -82,7 +80,7 @@ export function readPropertyContracts(document: PropertySyntax): PropertyContrac
     primary.set(name, first);
     declared.set(name, [first, ...members.filter((member) => member !== first)]);
   }
-  assert(primary.size <= PROPERTY_LIMITS.fieldsMax, 'Contract fields are bounded');
+  assert(primary.size <= nodes.length, 'Contract fields are frontmatter nodes');
   return {
     names: new Set(contracts.flatMap((contract) => [...contract.names])),
     primary,
@@ -116,26 +114,43 @@ function inheritedAttributeCanOverride(name: string, contracts: readonly Contrac
   return contracts.every((contract) => contract.inheritedAttributes && !contract.members.has(name));
 }
 
-function readContract(
-  root: ts.Node | undefined,
-  declarations: ReadonlyMap<string, Declaration>,
-  attributes: ReadonlySet<string>,
-  imports: ReadonlySet<string>,
-): Contract {
+interface ContractScope {
+  readonly declarations: ReadonlyMap<string, Declaration>;
+  readonly attributes: ReadonlySet<string>;
+  readonly imports: ReadonlySet<string>;
+  /** The frontmatter's syntax nodes: the bound of a contract walk. */
+  readonly nodeCount: number;
+}
+
+/**
+ * The members a contract declares, walking its declarations, unions and references. A node is expanded at most once
+ * as common and once as conditional (a declaration two branches share is read once per state, not once per path), and
+ * each expansion queues at most its children and one declaration it references, so the walk takes at most four steps
+ * per frontmatter node, one root aside: a bound taken from the file, never a fixed count.
+ */
+function readContract(root: ts.Node | undefined, scope: ContractScope): Contract {
+  const { declarations, attributes, imports } = scope;
   const work: Work[] = root ? [{ node: root, conditional: false, path: [] }] : [];
   const members = new Map<string, readonly Usage[]>();
   const names = new Set<string>();
   const branches: (readonly Branch[])[] = [];
+  const expanded = { common: new Set<ts.Node>(), conditional: new Set<ts.Node>() };
+  const stepsMax = 4 * scope.nodeCount + 1;
   let inheritedAttributes = false;
-  for (let count = 0; count < PROPERTY_LIMITS.nodesMax && work.length > 0; count++) {
+  for (let count = 0; work.length > 0; count++) {
+    assert(count < stepsMax, 'Contract traversal expands each frontmatter node once per state');
     const item = work.pop();
     assert(item !== undefined, 'Contract traversal has a work item');
+    const seen = item.conditional ? expanded.conditional : expanded.common;
+    if (seen.has(item.node)) {
+      continue;
+    }
+    seen.add(item.node);
     inheritedAttributes ||= isInheritedAstroAttributes(item.node, declarations, attributes);
     if (ts.isPropertySignature(item.node)) {
       const name = propertyKey(item.node.name);
       if (name) {
         const usages = members.get(name) ?? [];
-        assert(usages.length < PROPERTY_LIMITS.fieldsMax, 'Contract field usages are bounded');
         members.set(name, [...usages, { member: item.node, conditional: item.conditional }]);
       }
     } else {
@@ -148,13 +163,14 @@ function readContract(
       const children = contractChildren(item, declarations, attributes, imports);
       // A computed or cyclic part adds no members this scan can see; the rest still counts.
       if (children !== undefined && children !== 'opaque') {
-        work.push(...children);
+        for (const child of children) {
+          work.push(child);
+        }
       }
     }
-    assert(work.length <= PROPERTY_LIMITS.nodesMax, 'Contract traversal queue is bounded');
   }
-  assert(work.length === 0, 'Contract traversal completes within its budget');
-  assert(members.size <= PROPERTY_LIMITS.fieldsMax, 'Contract field count is bounded');
+  assert(expanded.common.size <= scope.nodeCount, 'Contract traversal expands frontmatter nodes only');
+  assert(members.size <= scope.nodeCount, 'Contract fields are frontmatter nodes');
   return { members, names, branches, inheritedAttributes };
 }
 
@@ -184,7 +200,8 @@ function contractChildren(
 ): ContractChildren {
   const { node } = item;
   if (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) {
-    if (item.path.includes(node.name.text) || item.path.length >= 64) {
+    // A path names each declaration once, so it is no longer than the file's declarations.
+    if (item.path.includes(node.name.text)) {
       return undefined;
     }
     // Other files may import an exported declaration, so its members are not this file's to edit.
@@ -316,12 +333,12 @@ function unionBranches(node: ts.UnionTypeNode): readonly Branch[] {
   }));
 }
 
+// A branch's fields, through its intersections and parentheses: a walk down the branch's own syntax, each child inside
+// its parent's span, so it ends within the branch's nodes.
 function branchFields(root: ts.TypeNode): ReadonlyMap<string, ts.PropertySignature> {
   const work = [root];
   const fields = new Map<string, ts.PropertySignature>();
-  for (let count = 0; count < PROPERTY_LIMITS.nodesMax && work.length; count++) {
-    const node = work.pop();
-    assert(node !== undefined, 'Variant branch work item exists');
+  for (let node = work.pop(); node !== undefined; node = work.pop()) {
     if (ts.isTypeLiteralNode(node)) {
       for (const member of node.members) {
         if (ts.isPropertySignature(member)) {
@@ -332,12 +349,16 @@ function branchFields(root: ts.TypeNode): ReadonlyMap<string, ts.PropertySignatu
         }
       }
     } else if (ts.isIntersectionTypeNode(node)) {
-      work.push(...node.types);
+      for (const type of node.types) {
+        assert(type.end <= node.end, 'Variant branch parts lie inside their intersection');
+        work.push(type);
+      }
     } else if (ts.isParenthesizedTypeNode(node)) {
+      assert(node.type.end <= node.end, 'Variant branch types lie inside their parentheses');
       work.push(node.type);
     }
   }
-  assert(work.length === 0, 'Variant branch traversal is bounded');
+  assert(work.length === 0, 'Variant branch traversal is complete');
   return fields;
 }
 
@@ -362,6 +383,6 @@ function contractConditions(contract: Contract, name: string): readonly Describe
           : described(`props.contract.condition.numbered${state}`, { number: branch.condition.number });
       }),
     );
-  assert(conditions.length <= PROPERTY_LIMITS.fieldsMax, 'Property variant conditions are bounded');
+  assert(conditions.length <= contract.branches.reduce((total, branches) => total + branches.length, 0), 'Property variant conditions are one per branch');
   return conditions;
 }

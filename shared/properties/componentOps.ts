@@ -13,7 +13,7 @@
 import { assert } from '../core/assert';
 import { record } from '../core/boundary';
 import { parseComponentPath, type ComponentRule } from './componentAccess';
-import { DEFAULT_LIMITS, type ComponentDefaults, type ComponentRecipe, type RecipeChild } from './componentDefaults';
+import { RECIPE_WALK_LIMITS, type ComponentDefaults, type ComponentRecipe, type RecipeChild } from './componentDefaults';
 
 export const COMPONENT_OP_LIMITS = {
   /** Names tried for a copy (`FooCopy`, `FooCopy2`, ...) before the operation gives up. */
@@ -122,7 +122,6 @@ export function copyName(stem: string, isTaken: (candidate: string) => boolean):
 /** What deleting `file` removes from component defaults: its recipe, and every nested reference to it. */
 export function dropDefaultsFor(config: ComponentDefaults, owns: (file: string) => boolean): ComponentDefaults {
   assert(config.version === 1, 'Cleanup reads the current recipe format');
-  assert(Object.keys(config.components).length <= DEFAULT_LIMITS.componentsMax, 'Cleanup starts from bounded parsed configuration');
   const kept = Object.entries(config.components).filter(([file]) => !owns(file));
   const cleaned = kept.map(([file, recipe]) => [file, withoutChildren(recipe, 0, owns)] as const);
   assert(cleaned.length <= Object.keys(config.components).length, 'Cleanup never adds a recipe');
@@ -130,7 +129,7 @@ export function dropDefaultsFor(config: ComponentDefaults, owns: (file: string) 
 }
 
 function withoutChildren(recipe: ComponentRecipe, depth: number, owns: (file: string) => boolean): ComponentRecipe {
-  assert(depth <= DEFAULT_LIMITS.depthMax, 'Recipe nesting is bounded by the recipe parser');
+  assert(depth <= RECIPE_WALK_LIMITS.depthMax, 'Cleanup follows the stored nesting');
   if (recipe.children === undefined) {
     return recipe;
   }

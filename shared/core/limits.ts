@@ -5,10 +5,11 @@
 // Stacki has NO product size limit: a page, a file or a project of any size
 // opens and edits (owner requirement). A bound below is therefore one of two
 // things. Either it is the platform's real ceiling (PLATFORM_LIMITS, stated
-// once, with its reason), or it is structural (nesting depth, the width of a
-// name, queue depth), which does not grow with the input. Work that is
-// proportional to the input scales by slicing instead: it yields between slices
-// and bounds the work of one slice or frame, never the size of the input.
+// once, with its reason; a page's nesting depth is the browser's), or it is
+// structural (the width of a name, queue depth), which does not grow with the
+// input. Work that is proportional to the input scales by slicing instead: it
+// yields between slices and bounds the work of one slice or frame, never the
+// size of the input.
 
 /**
  * The ceilings the runtime itself imposes. Every size and count bound below
@@ -37,13 +38,26 @@ export const PLATFORM_LIMITS = {
    * compare with; no input comes near it.
    */
   safeIntegerMax: Number.MAX_SAFE_INTEGER,
+  /**
+   * Element nesting depth an HTML page can render as written. Blink's and
+   * WebKit's HTML parsers stop nesting at 512 open elements
+   * (kMaximumHTMLParserDOMTreeDepth) and attach anything deeper as a sibling,
+   * so the canvas, which is Chromium, cannot show a deeper page the way its
+   * source says. Every published browser does the same to the built site.
+   */
+  htmlTreeDepthMax: 512,
 } as const satisfies Record<string, number>;
 
 export const LIMITS = {
   /** Nodes in one page tree: bounded only by what an array holds. */
   treeNodesMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** Nesting depth of one page tree. Hand-written markup rarely exceeds 20. */
-  treeDepthMax: 64,
+  /**
+   * Nesting depth of one page tree: the browser's own ceiling. A page nested
+   * deeper cannot render as written (PLATFORM_LIMITS.htmlTreeDepthMax), so it is
+   * the one depth Stacki refuses; every walk below it works without a stack
+   * limit of its own.
+   */
+  treeDepthMax: PLATFORM_LIMITS.htmlTreeDepthMax,
   /** Length of a tag or component name. */
   tagNameCharsMax: 128,
   /** Length of a single attribute name or value: bounded only by the string. */

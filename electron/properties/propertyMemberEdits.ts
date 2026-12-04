@@ -30,9 +30,6 @@ export interface MemberComment {
 /** The parts of a property that its declaration in a type states. */
 export type DeclaredFields = Pick<ComponentProperty, 'name' | 'type' | 'required' | 'readonly' | 'description'>;
 
-// Comments above one member; a member preceded by more is generated text.
-const MEMBER_COMMENTS_MAX = 256;
-
 /** Whether two properties state the same source: what a save compares before writing anything. */
 export function sameProperty(left: ComponentProperty, right: ComponentProperty): boolean {
   return sameDeclaration(left, right) && left.defaultValue.trim() === right.defaultValue.trim();
@@ -64,7 +61,8 @@ export function memberComment(frontmatter: string, member: ts.PropertySignature)
     ...(ts.getTrailingCommentRanges(frontmatter, member.getFullStart()) ?? []),
     ...(ts.getLeadingCommentRanges(frontmatter, member.getFullStart()) ?? []),
   ];
-  assert(ranges.length <= MEMBER_COMMENTS_MAX, 'memberComment: the comments above a member are bounded');
+  // Each comment takes at least two characters of the frontmatter, so however many precede a member, they fit in it.
+  assert(ranges.length <= Math.floor(frontmatter.length / 2), 'memberComment: the comments above a member lie in the frontmatter');
   const last = ranges.at(-1);
   if (last === undefined) {
     return undefined;

@@ -188,7 +188,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'पेस्ट हो गया। साथ में लाया गया: {list}। कुछ मान खाली से शुरू होते हैं: “क्या बदला” देखें।',
   'editor.paste.change.filled': '{name} साथ नहीं आ सका, इसलिए यह {value} से शुरू होता है।',
   'editor.paste.change.import': '{name} को {path} से इम्पोर्ट किया गया।',
-  'editor.paste.change.more': { one: '…और {count} बदलाव।', other: '…और {count} बदलाव।' },
   'editor.paste.change.propDefault': '{name} को {value} पर सेट किया गया, जो कंपोनेंट में तब होता है जब कुछ और न दिया जाए।',
   'editor.paste.change.propPlaceholder': '{name} कंपोनेंट की सेटिंग से आया था, इसलिए यह {value} से शुरू होता है। इसे कोड पैनल में सेट करें।',
   'editor.paste.change.renamed': '{from} का नाम बदलकर {to} किया गया, क्योंकि इस फ़ाइल में पहले से {from} है।',

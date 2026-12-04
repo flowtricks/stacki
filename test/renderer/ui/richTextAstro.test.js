@@ -269,7 +269,8 @@ test('a custom id is the author’s, read-only, and never counted by the slugger
   assert.deepEqual(astro.customHeading('Braces {not an id}'), { text: 'Braces {not an id}', custom: undefined });
 });
 
-test('too many headings is a programmer error, not a silent cut', () => {
-  const many = Array.from({ length: astro.HEADING_SLUG_LIMITS.headingsMax + 1 }, () => ({ text: 'a', custom: undefined }));
-  assert.throws(() => astro.headingIds(many), /a bounded number of headings/);
+test('every heading gets an id, however many (AGENTS.md rule 11)', () => {
+  // Past the old 2,000: each heading is worked out once.
+  const many = Array.from({ length: 5_000 }, () => ({ text: 'a', custom: undefined }));
+  assert.equal(astro.headingIds(many).length, 5_000);
 });

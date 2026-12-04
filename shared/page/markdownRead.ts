@@ -28,6 +28,7 @@
 // drop a cell. A figure that captions an image is shown as one, and in MDX
 // (`format: 'mdx'`) so is Astro's `<Image />`.
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 import {
   ASTRO_IMAGE_ATTRIBUTE,
   NOTE_ATTRIBUTE,
@@ -89,8 +90,8 @@ export const MDX_INLINE_COMPONENT_CLASS = 'stacki-mdx-inline';
 export const MDX_EXPRESSION_CLASS = 'stacki-mdx-expression';
 
 export const MDX_READ_LIMITS = {
-  /** How deep braces nest inside one expression before the text is read as plain. */
-  braceDepthMax: 64,
+  /** How deep braces nest inside one expression: any depth (AGENTS.md rule 11), counted, never recursed. */
+  braceDepthMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 /** The class of a task list item, and of a ticked one beside it. */

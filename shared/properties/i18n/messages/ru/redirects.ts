@@ -120,7 +120,6 @@ export const messages = {
   'redirects.made.file': 'Сохранено в {file}',
   'redirects.made.netlifyHelp': 'Ваш сайт публикуется на Netlify, который читает этот файл и отвечает настоящими редиректами.',
   'redirects.menu': 'Другие действия с редиректом',
-  'redirects.more': { one: 'ещё {count}', few: 'ещё {count}', many: 'ещё {count}', other: 'ещё {count}' },
   'redirects.moved': 'Редирект перемещён',
   'redirects.noMatch': 'Подходящих редиректов нет',
   'redirects.offer.action': 'Добавить редирект',

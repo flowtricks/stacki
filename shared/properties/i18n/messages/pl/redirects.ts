@@ -120,7 +120,6 @@ export const messages = {
   'redirects.made.file': 'Zapisane w {file}',
   'redirects.made.netlifyHelp': 'Twoja witryna publikuje się w Netlify, który czyta ten plik i odpowiada prawdziwymi przekierowaniami.',
   'redirects.menu': 'Więcej działań na przekierowaniu',
-  'redirects.more': { one: '{count} więcej', few: '{count} więcej', many: '{count} więcej', other: '{count} więcej' },
   'redirects.moved': 'Przekierowanie przeniesione',
   'redirects.noMatch': 'Brak pasujących przekierowań',
   'redirects.offer.action': 'Dodaj przekierowanie',

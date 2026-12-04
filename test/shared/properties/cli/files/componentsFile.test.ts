@@ -55,7 +55,6 @@ test('known-bad documents are refused by the registry', () => {
     ['an invalid prop name', recipe({ props: { '1bad': 'x' } }), /is not a prop name/],
     ['an asset with no file', recipe({ assets: { src: {} } }), /file: required/],
     ['an asset outside src', recipe({ assets: { src: { file: 'public/a.png' } } }), /does not match/],
-    ['too many children', recipe({ children: Array.from({ length: 33 }, () => ({ literal: 'x' })) }), /at most/],
   ];
   for (const [what, document, reason] of bad) {
     const refusal = registryRefusal(document);

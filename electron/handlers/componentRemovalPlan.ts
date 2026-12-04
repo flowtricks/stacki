@@ -22,7 +22,6 @@
 // dev server's graph.
 import path from 'node:path';
 import ts from 'typescript';
-import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import type { ComponentOpError } from '../../shared/properties/componentOps';
@@ -36,7 +35,8 @@ import { aliasMap, resolveSpec, type Alias } from '../content/cmsRefs';
 import { translateMain, translateMainDescribed } from '../lib/mainLocale';
 import { comparablePath } from '../lib/platform';
 import { projectSources, readBoundedSource } from '../properties/propertyConsumers';
-import { lineAt, parseAstroTemplate } from '../properties/propertyReads';
+import { lineAt, parseTemplate } from '../properties/propertyReads';
+import { parseCountedTemplate, type TemplateAttribute, type TemplateNode, type TemplateTree } from '../properties/templateWalk';
 
 /** One file's text before and after the deletion; `file` is absolute. */
 export interface RemovalText {
@@ -201,7 +201,7 @@ function planAstro(file: string, source: string, context: Context): FileOutcome 
   if (!analysis.readable) {
     return unreadable(source, context);
   }
-  const root = parseAstroTemplate(source);
+  const root = parseCountedTemplate(source);
   if (!root.ok) {
     return unreadable(source, context);
   }
@@ -226,19 +226,21 @@ interface TemplateUses {
 }
 
 // The instances of the component in a template, and every other use of its names there.
-function templateUses(source: string, root: Node, analysis: CodeAnalysis): TemplateUses {
-  const offsets = utf8Offsets(source);
+function templateUses(source: string, tree: TemplateTree, analysis: CodeAnalysis): TemplateUses {
   const edits: Edit[] = [];
   const reviews: Review[] = [];
   let instances = 0;
-  const pending: { readonly node: Node; readonly inExpression: boolean; readonly removed: boolean }[] = [{ node: root, inExpression: false, removed: false }];
+  const pending: { readonly node: TemplateNode; readonly inExpression: boolean; readonly removed: boolean }[] = [
+    { node: tree.root, inExpression: false, removed: false },
+  ];
   for (let visited = 0; pending.length > 0; visited += 1) {
-    assert(visited <= COMPONENT_REMOVAL_PLAN_LIMITS.nodesMax, 'A template walk is bounded');
+    // The tree holds each node once, so the walk ends after the nodes the reader counted.
+    assert(visited < tree.nodeCount, 'A template walk visits each node once');
     const entry = pending.pop();
     assert(entry !== undefined, 'A non-empty list has a last entry');
     const { node } = entry;
     let removed = entry.removed;
-    const start = node.position === undefined ? 0 : offsets(node.position.start.offset);
+    const start = node.start;
     if (node.type === 'component' && analysis.bindings.has(node.name)) {
       instances += 1;
       if (!removed) {
@@ -259,7 +261,7 @@ function templateUses(source: string, root: Node, analysis: CodeAnalysis): Templ
     if ('attributes' in node) {
       for (const attribute of node.attributes) {
         if (attributeMentions(attribute, analysis)) {
-          reviews.push({ kind: 'value', offset: attribute.position === undefined ? start : offsets(attribute.position.start.offset) });
+          reviews.push({ kind: 'value', offset: attribute.start });
         }
       }
     }
@@ -279,9 +281,8 @@ function templateUses(source: string, root: Node, analysis: CodeAnalysis): Templ
 
 /**
  * The instance's own text, `<Div …>` through its closing `</Div>` (or its own `/>`); undefined when the text there is not
- * that tag. The parser's position only says where to look: its offsets are not exact for tags (a self-closing tag at the
- * top of a template starts one past its `<` and has no end; one with attributes ends inside them), so the tag is read
- * from the text itself, quotes and `{…}` included.
+ * that tag. The template reader gives the tag's `<`; the two characters before it are still tried, so a caller holding
+ * an offset from another reader finds the tag too. The tag is read from the text itself, quotes and `{…}` included.
  */
 export function instanceSpan(source: string, approximate: number, name: string): { readonly start: number; readonly end: number } | undefined {
   const opener = `<${name}`;
@@ -402,7 +403,7 @@ function namesValue(name: string, analysis: CodeAnalysis): boolean {
   return name.includes('.') && analysis.bindings.has(head);
 }
 
-function attributeMentions(attribute: AttributeNode, analysis: CodeAnalysis): boolean {
+function attributeMentions(attribute: TemplateAttribute, analysis: CodeAnalysis): boolean {
   switch (attribute.kind) {
     case 'expression':
     case 'spread':
@@ -892,7 +893,7 @@ export function applyEdits(source: string, edits: readonly Edit[]): string {
 export function reparses(file: string, after: string): boolean {
   if (file.endsWith('.astro')) {
     const fence = ASTRO_FENCE.exec(after);
-    return parseAstroTemplate(after).ok && transpiles(fence?.[2] ?? '', 'source.ts');
+    return parseTemplate(after).ok && transpiles(fence?.[2] ?? '', 'source.ts');
   }
   if (CODE_FILE.test(file)) {
     return transpiles(after, /\.(?:[jt]sx|js|mjs|cjs)$/.test(file) ? 'source.tsx' : 'source.ts');
@@ -914,18 +915,6 @@ function unreadable(source: string, context: Context): FileOutcome {
   const names = context.targets.map((target) => path.basename(target));
   const at = names.map((name) => source.indexOf(name)).find((index) => index >= 0);
   return { after: source, instances: 0, imports: 0, reviews: at === undefined ? [] : [{ kind: 'unreadable', offset: at }] };
-}
-
-/** The Astro parser's UTF-8 byte offsets as UTF-16 offsets into `source`, for any number of lookups on one file. */
-function utf8Offsets(source: string): (bytes: number) => number {
-  const encoded = Buffer.from(source, 'utf8');
-  if (encoded.length === source.length) {
-    return (bytes) => bytes;
-  }
-  return (bytes) => {
-    assert(bytes <= encoded.length, 'An Astro position is inside the file');
-    return encoded.subarray(0, bytes).toString('utf8').length;
-  };
 }
 
 function escapeRegExp(text: string): string {

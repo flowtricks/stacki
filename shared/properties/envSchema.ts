@@ -5,6 +5,7 @@
 // schema and "Check secrets on start" live with the .env values (settingHomes.ts), not in Config.
 import { boolean, list, optional, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 export const ENV_FIELD_TYPES = ['string', 'number', 'boolean', 'enum'] as const;
 export type EnvFieldType = (typeof ENV_FIELD_TYPES)[number];
@@ -15,11 +16,12 @@ export type EnvContext = (typeof ENV_CONTEXTS)[number];
 export const ENV_ACCESS = ['public', 'secret'] as const;
 export type EnvAccess = (typeof ENV_ACCESS)[number];
 
+// A project's env schema is listed whole, every variable and any name (AGENTS.md rule 11): the bounds are the platform's.
 export const ENV_SCHEMA_LIMITS = {
-  /** Variables listed; a schema with more is described by its first ones. */
-  fieldsMax: 128,
-  /** A variable's name. */
-  nameCharsMax: 128,
+  /** Variables listed: as many as an array holds. */
+  fieldsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A variable's name: the string ceiling. */
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 export type EnvField =

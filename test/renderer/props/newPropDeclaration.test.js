@@ -126,11 +126,14 @@ test('an option prop is a union of its words, and its default is one of them', (
   assert.equal(declared('', { key: 'variant', kind: 'option', options: ['a'], defaultText: 'b' }).error, 'The default has to be one of the options.');
 });
 
-test('a taken name, a type alias and an oversized frontmatter are refused, not rewritten', () => {
+test('a taken name and a type alias are refused, not rewritten; a frontmatter of any size is declared into', () => {
   assert.equal(declared('const { label } = Astro.props;\n', { key: 'label', kind: 'string' }).error, 'This component already has a label property.');
   assert.equal(declared('interface Props {\n  label?: string;\n}\n', { key: 'label', kind: 'string' }).error, 'This component already has a label property.');
   assert.match(declared('type Props = { a: string };\n', { key: 'label', kind: 'string' }).error, /declares its props as a type/);
-  assert.match(declared('x'.repeat(2 * 1024 * 1024 + 1), { key: 'label', kind: 'string' }).error, /too long/);
+  // Rule 11: past the old 2 MiB refusal, a large frontmatter still takes the new prop.
+  const large = declared('const a = 1;\n'.repeat(250_000), { key: 'label', kind: 'string' });
+  assert.ok(large.ok, 'a 3 MiB frontmatter is declared into');
+  assert.match(large.value.frontmatter, /label/);
   assert.throws(() => declared('', { key: '1bad', kind: 'string' }), /named by an identifier/, 'the form validates names before they get here');
 });
 
@@ -341,7 +344,8 @@ test('a new prop starts from the field’s label, deduplicated and validated', (
   assert.equal(model.propNameProblem('my-prop', host), 'Use letters and numbers, starting with a letter.');
   assert.equal(model.propNameProblem('text', host), 'This component already has a text property.');
   assert.equal(model.propNameProblem('rest', host), 'This component already has a rest property.');
-  assert.equal(model.propNameProblem('x'.repeat(129), host), 'That name is too long.');
+  // Rule 11: a prop name of any length is a name; 129 characters was once refused.
+  assert.equal(model.propNameProblem('x'.repeat(129), host), undefined);
   assert.equal(model.propNameProblem('label', host), undefined);
   assert.equal(model.newPropTitle('text'), 'Plain Text');
   assert.equal(model.newPropTitle('content'), 'Text');

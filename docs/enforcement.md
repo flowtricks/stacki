@@ -92,6 +92,7 @@ an allow (`withRootAsDot` in `scripts/agent/core.mts`; issue #78).
 | 8 | Two error channels | lint: `only-throw-error`, `no-floating-promises`, `no-misused-promises`; review for channel choice |
 | 9 | A limit on everything | lint: `stacki/no-unbounded-loop`, `stacki/bounded-recursion`; review for queues and caches |
 | 10 | Assert invariants | lint: `stacki/no-compound-assert`; review for whether an assertion can fail (no check counts assertions: the `shared/` average floor was removed on 2026-12-01, decision D1 in `docs/engineering-plan.md`) |
+| 11 | No limit on user content | lint: `stacki/no-fixed-user-content-cap` (an `assert` or an `if` that returns, throws or breaks, comparing an index, count or `.length` against a literal of 16 or more, a `*_MAX` constant or a `*Max` member of a limits object) in `shared/page/`, `shared/properties/`, `electron/parse/`, `electron/properties/`, `electron/previewServer/` and `src/` via `eslint.config.mjs`, and in `studio/src/` via `studio/eslint.config.ts`; a bound at a platform ceiling (`PLATFORM_LIMITS`, or a constant the type checker reads as one) passes; each outside-world limit that stays is listed with its reason in `test/helpers/userContentCapAllowlist.json`; review for caps of other shapes (a `slice`, a loop condition) |
 
 ### Configuration
 

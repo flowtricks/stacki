@@ -109,7 +109,6 @@ export const messages = {
   'redirects.made.file': '{file}에 저장됨',
   'redirects.made.netlifyHelp': '내 사이트는 Netlify에 게시되며, Netlify가 이 파일을 읽고 진짜 리디렉션으로 응답합니다.',
   'redirects.menu': '리디렉션 작업 더 보기',
-  'redirects.more': { other: '{count}개 더' },
   'redirects.moved': '리디렉션을 옮겼습니다',
   'redirects.noMatch': '일치하는 리디렉션 없음',
   'redirects.offer.action': '리디렉션 추가',

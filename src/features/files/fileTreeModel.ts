@@ -16,24 +16,19 @@ import {
   type ExplorerPath,
 } from '../../../shared/ipc/fileExplorer';
 
-/** Rows the tree draws at most: past this the deepest open folders show their first entries only. */
-export const VISIBLE_ROWS_MAX = 100_000;
-
-export type TreeRow =
-  | {
-      readonly kind: 'entry';
-      readonly path: ExplorerPath;
-      readonly name: string;
-      readonly entryKind: ExplorerEntryKind;
-      readonly depth: number;
-      /** For a folder: whether it is open; undefined for anything else. */
-      readonly open: boolean | undefined;
-      /** For an open folder whose listing has not arrived yet. */
-      readonly loading: boolean;
-      /** `.git` and `.stacki/io`: listed and readable, never changed from the panel. */
-      readonly protected: boolean;
-    }
-  | { readonly kind: 'more'; readonly path: ExplorerPath; readonly hidden: number; readonly depth: number };
+export interface TreeRow {
+  readonly kind: 'entry';
+  readonly path: ExplorerPath;
+  readonly name: string;
+  readonly entryKind: ExplorerEntryKind;
+  readonly depth: number;
+  /** For a folder: whether it is open; undefined for anything else. */
+  readonly open: boolean | undefined;
+  /** For an open folder whose listing has not arrived yet. */
+  readonly loading: boolean;
+  /** `.git` and `.stacki/io`: listed and readable, never changed from the panel. */
+  readonly protected: boolean;
+}
 
 export interface TreeShape {
   readonly listings: ReadonlyMap<ExplorerPath, ExplorerListing>;
@@ -42,25 +37,29 @@ export interface TreeShape {
   readonly failed?: ReadonlySet<ExplorerPath>;
 }
 
-/** The rows on screen: the root's entries, and inside every open folder its entries, depth first. */
+/**
+ * The rows of the tree: the root's entries, and inside every open folder its entries, depth first. Every entry of every
+ * open folder is a row, however many there are (AGENTS.md rule 11); the tree draws only the rows in view.
+ */
 export function visibleRows(shape: TreeShape): readonly TreeRow[] {
   const rows: TreeRow[] = [];
   const root = shape.listings.get(EXPLORER_ROOT);
   if (root === undefined) {
     return rows;
   }
+  // The walk's bound comes from its input: each listing is pushed at most once and each entry visited once, so the
+  // steps are at most the entries plus the listings held.
+  let stepsLeft = listedEntries(shape.listings) + shape.listings.size;
   // An explicit stack instead of recursion: a deep tree cannot exhaust the call stack.
   const stack: { readonly listing: ExplorerListing; readonly depth: number; index: number }[] = [{ listing: root, depth: 0, index: 0 }];
-  while (stack.length > 0 && rows.length < VISIBLE_ROWS_MAX) {
+  while (stack.length > 0) {
+    assert(stepsLeft > 0, 'visibleRows: the walk visits each listed entry once');
+    stepsLeft -= 1;
     const frame = stack[stack.length - 1];
     assert(frame !== undefined, 'visibleRows: a frame is on the stack');
     const entry = frame.listing.entries[frame.index];
     if (entry === undefined) {
       stack.pop();
-      const hidden = frame.listing.totalCount - frame.listing.entries.length;
-      if (hidden > 0) {
-        rows.push({ kind: 'more', path: frame.listing.path, hidden, depth: frame.depth });
-      }
       continue;
     }
     frame.index += 1;
@@ -82,8 +81,17 @@ export function visibleRows(shape: TreeShape): readonly TreeRow[] {
       stack.push({ listing, depth: frame.depth + 1, index: 0 });
     }
   }
-  assert(rows.length <= VISIBLE_ROWS_MAX + 1, 'visibleRows: the rows are bounded');
+  assert(stepsLeft >= 0, 'visibleRows: the walk stayed within its input');
   return rows;
+}
+
+// Every entry the listings hold: the most rows the tree can have.
+function listedEntries(listings: ReadonlyMap<ExplorerPath, ExplorerListing>): number {
+  let total = 0;
+  for (const listing of listings.values()) {
+    total += listing.entries.length;
+  }
+  return total;
 }
 
 /** The row's path, for a row that has one to select. */
@@ -219,9 +227,6 @@ export function clickSelection(
 export function dropFolderOf(row: TreeRow | undefined): ExplorerPath {
   if (row === undefined) {
     return EXPLORER_ROOT;
-  }
-  if (row.kind === 'more') {
-    return row.path;
   }
   if (isFolderKind(row.entryKind)) {
     return row.path;

@@ -115,9 +115,6 @@ export const messages = {
   'workspace.files.git.renamedFrom': '{from}에서 이름이 바뀌었거나 이동됨',
   'workspace.files.git.tooMany': '변경된 파일이 {limit}개를 넘어 파일 패널에 Git 표시가 나타나지 않습니다. 생성되는 폴더를 .gitignore에 추가하세요.',
   'workspace.files.git.untracked': '추적되지 않음: Git이 아직 추적하지 않는 새 파일',
-  'workspace.files.more': {
-    other: '항목 {count}개가 더 있지만 표시되지 않음',
-  },
   'workspace.files.name': '이름',
   'workspace.files.nameProblem.control': '이름에는 제어 문자를 쓸 수 없습니다',
   'workspace.files.nameProblem.empty': '이름을 입력하세요',

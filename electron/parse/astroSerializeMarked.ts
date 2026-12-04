@@ -177,7 +177,31 @@ function markedText(node: ParserNode, indent: string, place: MarkedPlace): strin
     return body;
   }
   const slotAttr = route.slotAttr;
-  return markedGlue(body, markerFor(path, 's', { inSlotContent: inSlot, slotAttr }), markerFor(path, 'e', { inSlotContent: inSlot, slotAttr }));
+  const start = markerFor(path, 's', { inSlotContent: inSlot, slotAttr });
+  const end = markerFor(path, 'e', { inSlotContent: inSlot, slotAttr });
+  if (printsPairedTag(node, place.depth)) {
+    // Its text opens with `<` and closes with `>`, so there is no whitespace
+    // to keep outside the markers. Reading the text to find that out flattens
+    // the whole subtree's text once per level: quadratic in a deep page.
+    return start + body + end;
+  }
+  return markedGlue(body, start, end);
+}
+
+// Whether markedBody prints `node` as its own tags around its marked children.
+function printsPairedTag(
+  node: ParserNode,
+  depth: number,
+): node is Extract<ParserNode, { readonly kind: 'component' | 'element' }> & { readonly children: ParserNode[] } {
+  if (node.kind !== 'component' && node.kind !== 'element') {
+    return false;
+  }
+  if (node.chunkFile || node.chunkAggregate || !Array.isArray(node.children)) {
+    return false;
+  }
+  // Inline runs serialize as one line — markers between words would break
+  // spacing (each marker's surrounding newlines render as a space).
+  return node.children.length === 0 || !isInlineRun(node.children, depth + 1);
 }
 
 type MarkedRoute = ReturnType<typeof serializeNodeMarkedRoute>;
@@ -188,15 +212,7 @@ function markedBody(node: ParserNode, indent: string, place: MarkedPlace, route:
   // Serialized with the path attribute already on it (see above). <Fragment>
   // and <slot> are left out: neither puts an element on the page, so there is
   // nothing for the attribute to ride on.
-  if (
-    (node.kind === 'component' || node.kind === 'element') &&
-    !node.chunkFile &&
-    !node.chunkAggregate &&
-    Array.isArray(node.children) &&
-    // Inline runs serialize as one line — markers between words would break
-    // spacing (each marker's surrounding newlines render as a space).
-    !(node.children.length > 0 && isInlineRun(node.children, depth + 1))
-  ) {
+  if (printsPairedTag(node, depth)) {
     const children = node.children;
     const open = `<${node.name}${serializeAttrs(route.markedProps, route.attrOrder)}>`;
     const close = `</${node.name}>`;
@@ -270,7 +286,15 @@ function markedSiblings(
   assert(nodes.length <= LIMITS.treeNodesMax, 'markedSiblings: node limit');
   // A chunk group is synthetic, not in the page source: it prints nothing and
   // has no gap of its own. Indexes still count it, since paths do.
-  const printed = nodes.flatMap((node, index) => (node.kind === 'chunk-group' ? [] : [{ node, text: markedText(node, layout.indent, placeOf(index)) }]));
+  // A plain loop, not flatMap: this function recurses once per level of the
+  // tree, and a builtin with a callback adds two large frames to every level
+  // of a page as deep as a browser renders (LIMITS.treeDepthMax).
+  const printed: { readonly node: ParserNode; readonly text: string }[] = [];
+  for (const [index, node] of nodes.entries()) {
+    if (node.kind !== 'chunk-group') {
+      printed.push({ node, text: markedText(node, layout.indent, placeOf(index)) });
+    }
+  }
   if (printed.length === 0) {
     return '';
   }

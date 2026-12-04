@@ -10,12 +10,10 @@
 // Keys (`{ direction: 1 }`, `x.direction`) are not reads. CSS, client scripts,
 // markup text and comments are never parsed as code, so `flex-direction` and a
 // word in a paragraph do not count.
-import { parse } from '@astrojs/compiler/sync';
-import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
-import { err, ok, type Result } from '../../shared/core/result';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
+import { ok, type Result } from '../../shared/core/result';
+import { parseCountedTemplate, queueTemplateChildren, sourceLineAt, type TemplateAttribute, type TemplateNode } from './templateWalk';
 import { isAstroProps, readPropertySyntax, syntaxNodes, type SourceEdit } from './propertySyntax';
 
 /**
@@ -78,30 +76,14 @@ function originalOffset(position: number, removed: readonly SourceEdit[]): numbe
 export function lineAt(source: string, position: number): number {
   assert(position >= 0, 'A line is asked for inside the source');
   assert(position <= source.length, 'A line is asked for inside the source');
-  let line = 1;
-  for (let index = source.indexOf('\n'); index >= 0 && index < position; index = source.indexOf('\n', index + 1)) {
-    line += 1;
-  }
-  return line;
+  // Line starts are found once per source, so many reads in a large page cost a search each, not a scan.
+  return sourceLineAt(source, position);
 }
 
-/** The Astro parser's UTF-8 byte offset of a node, as a UTF-16 offset into `source`. */
-export function astroOffset(source: string, node: { readonly position?: Node['position'] }): number {
-  const position = node.position?.start.offset;
-  assert(position !== undefined, 'Astro parser supplies requested source positions');
-  assert(position <= Buffer.byteLength(source), 'Astro source position is in bounds');
-  return Buffer.from(source).subarray(0, position).toString('utf8').length;
-}
-
-/** The template's syntax tree, or the parser's first error. */
-export function parseAstroTemplate(source: string): Result<Node> {
-  try {
-    const result = parse(source, { position: true });
-    const diagnostic = result.diagnostics.find((entry) => entry.severity === 1);
-    return diagnostic ? err({ code: 'syntax', message: diagnostic.text }) : ok(result.ast);
-  } catch (error: unknown) {
-    return err({ code: 'syntax', message: String(error) });
-  }
+/** The template's syntax tree, or the reader's first error. */
+export function parseTemplate(source: string): Result<TemplateNode> {
+  const template = parseCountedTemplate(source);
+  return template.ok ? ok(template.value.root) : template;
 }
 
 // Offsets, into `code`, of every read in a piece of TypeScript.
@@ -153,16 +135,15 @@ function identifierReads(node: ts.Identifier): boolean {
 
 // Offsets, into `source`, of every read in the template: expressions and the attributes of elements and components.
 function templateReads(source: string, target: PropertyReadTarget): Result<readonly number[]> {
-  const root = parseAstroTemplate(source);
-  if (!root.ok) {
-    return root;
+  const template = parseCountedTemplate(source);
+  if (!template.ok) {
+    return template;
   }
   const offsets: number[] = [];
-  const pending: { readonly node: Node; readonly expression: boolean }[] = [{ node: root.value, expression: false }];
+  const pending: { readonly node: TemplateNode; readonly expression: boolean }[] = [{ node: template.value.root, expression: false }];
   for (let index = 0; index < pending.length; index += 1) {
-    assert(pending.length <= PROPERTY_LIMITS.nodesMax, 'Astro read scan node budget');
     const entry = pending[index];
-    assert(entry !== undefined, 'Queued Astro node exists');
+    assert(entry !== undefined, 'Queued template node exists');
     const node = entry.node;
     if ('attributes' in node) {
       for (const attribute of node.attributes) {
@@ -170,23 +151,22 @@ function templateReads(source: string, target: PropertyReadTarget): Result<reado
       }
     }
     if (entry.expression && node.type === 'text') {
-      offsets.push(...fragmentReads(node.value, astroOffset(source, node), target));
+      offsets.push(...fragmentReads(node.value, node.start, target));
     }
     if ('children' in node) {
       // A client script and a style sheet never see the frontmatter's names.
       if (node.type === 'element' && ['script', 'style'].includes(node.name)) {
         continue;
       }
-      for (const child of node.children) {
-        pending.push({ node: child, expression: node.type === 'expression' });
-      }
+      const expression = node.type === 'expression';
+      queueTemplateChildren(pending, node.children, template.value.nodeCount, (child) => ({ node: child, expression }));
     }
   }
   return ok(offsets);
 }
 
-function attributeReads(source: string, attribute: AttributeNode, target: PropertyReadTarget): readonly number[] {
-  const start = astroOffset(source, attribute);
+function attributeReads(source: string, attribute: TemplateAttribute, target: PropertyReadTarget): readonly number[] {
+  const start = attribute.start;
   switch (attribute.kind) {
     case 'shorthand':
       return attribute.name === target.local ? [start] : [];

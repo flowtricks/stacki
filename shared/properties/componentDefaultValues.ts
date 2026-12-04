@@ -13,19 +13,24 @@
 // "src/assets/hero.png" } }`, and each of those names is an import wherever the value is written.
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
+import { PLATFORM_LIMITS } from '../core/limits';
 import type { ComponentDefaults, ComponentRecipe, DefaultValue, RecipeChild, ResolvedNode } from './componentDefaults';
 
 export const DEFAULT_VALUE_LIMITS = {
-  /** Assets, or literals, on one recipe node (the same as its props). */
-  entriesMax: 64,
+  /** Assets, or literals, on one recipe node: as many as the user writes (AGENTS.md rule 11), an object's own ceiling. */
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
   pathCharsMax: 500,
-  literalCharsMax: 16_384,
-  literalDepthMax: 12,
-  literalTokensMax: 4096,
-  literalImportsMax: 32,
-  /** Recipe levels and nodes one walk visits: the stored limits of componentDefaults.ts. */
-  walkDepthMax: 13,
-  walkNodesMax: 4096,
+  /**
+   * Levels a literal default (a list of lists, an object in a list) nests. The reader recurses once per level, so this
+   * is a call-stack bound, not a size: a literal of any length, any number of items and any number of imports is read
+   * (AGENTS.md rule 11); only nesting past what a thread's stack holds is refused.
+   */
+  literalDepthMax: 512,
+  /**
+   * Recipe levels one walk descends. A recipe nests as deep as the user writes it (AGENTS.md rule 11); a level holds at
+   * least one node and nodes are array elements, so the array ceiling is the honest bound (RECIPE_WALK_LIMITS).
+   */
+  walkDepthMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 const PROP_NAME = /^[A-Za-z_][\w:-]{0,99}$/;
@@ -75,9 +80,6 @@ function parseAsset(input: unknown): AssetDefault {
 
 function parseEntries<T>(input: unknown, parse: (value: unknown) => T): Readonly<Record<string, T>> {
   const entries = Object.entries(record(input));
-  if (entries.length > DEFAULT_VALUE_LIMITS.entriesMax) {
-    throw new Error('Too many default props');
-  }
   const parsed = Object.fromEntries(
     entries.map(([name, value]) => {
       if (!PROP_NAME.test(name)) {
@@ -103,8 +105,8 @@ function parseLiteral(input: unknown): LiteralDefault {
   }
   const source = text(value['source']);
   const entries = Object.entries(record(value['imports']));
-  if (entries.length === 0 || entries.length > DEFAULT_VALUE_LIMITS.literalImportsMax) {
-    throw new Error('A literal default names between one and 32 imports');
+  if (entries.length === 0) {
+    throw new Error('A literal default with imports names at least one');
   }
   const imports = Object.fromEntries(
     entries.map(([name, input]) => {
@@ -332,18 +334,16 @@ interface LiteralReading {
 }
 
 function literalTokens(source: string): readonly LiteralToken[] | undefined {
-  if (source.length > DEFAULT_VALUE_LIMITS.literalCharsMax) {
-    return undefined;
-  }
   const tokens: LiteralToken[] = [];
   let at = 0;
   // Every token is at least one character, so this ends within the source's length.
   while (at < source.length) {
     LITERAL_TOKEN.lastIndex = at;
     const found = LITERAL_TOKEN.exec(source)?.[0];
-    if (found === undefined || tokens.length > DEFAULT_VALUE_LIMITS.literalTokensMax) {
+    if (found === undefined) {
       return undefined;
     }
+    assert(tokens.length < source.length, 'literalTokens: a token per character at most');
     assert(found.length > 0, 'literalTokens: every token moves the reading on');
     if (!/^(?:\s|\/\*|\/\/)/.test(found)) {
       tokens.push({ text: found, start: at });
@@ -435,11 +435,10 @@ export interface AssetDefaultUse {
 
 export function defaultAssetUses(config: ComponentDefaults): readonly AssetDefaultUse[] {
   const uses: AssetDefaultUse[] = [];
-  let visited = 0;
+  // Each stored node is visited once: the walk follows the stored recipes, never their expansion.
   const walk = (owner: string, recipe: ComponentRecipe, depth: number): void => {
-    visited += 1;
+    assert(depth >= 0, 'Recipes are walked from their owner');
     assert(depth <= DEFAULT_VALUE_LIMITS.walkDepthMax, 'Recipes are walked to their stored depth');
-    assert(visited <= DEFAULT_VALUE_LIMITS.walkNodesMax, 'Recipes are walked to their stored node count');
     for (const [prop, asset] of Object.entries(recipe.assets ?? {})) {
       uses.push({ owner, prop, file: asset.file });
     }
@@ -510,16 +509,28 @@ export function withoutMissingAssets<T extends ResolvedNode>(
     }
     return found;
   };
+  // A resolved recipe shares the children of a component's own recipe wherever it is inserted: each shared list is
+  // pruned once and shared again, so the work follows the resolved recipes, not their expansion.
+  const pruned = new Map<readonly ResolvedNode[], readonly ResolvedNode[]>();
+  const pruneChildren = (children: readonly ResolvedNode[], depth: number): readonly ResolvedNode[] => {
+    const known = pruned.get(children);
+    if (known !== undefined) {
+      return known;
+    }
+    const next = children.map((child) => prune(child, depth + 1));
+    assert(next.length === children.length, 'Pruning keeps every child');
+    pruned.set(children, next);
+    return next;
+  };
   const prune = <N extends ResolvedNode>(node: N, depth: number): N => {
-    assert(depth <= DEFAULT_VALUE_LIMITS.walkDepthMax, 'A resolved instance has bounded depth');
+    assert(depth <= DEFAULT_VALUE_LIMITS.walkDepthMax, 'A resolved instance is walked to its own depth');
     if ('literal' in node) {
       return node;
     }
     const assets = Object.entries(node.assets ?? {}).filter(([, asset]) => there(asset.file));
     // A list naming a missing file goes whole: there is no item to drop without guessing what the list means.
     const literals = Object.entries(node.literals ?? {}).filter(([, literal]) => Object.values(literalImports(literal)).map(there).every(Boolean));
-    const content =
-      node.content.kind === 'children' ? { kind: 'children' as const, children: node.content.children.map((child) => prune(child, depth + 1)) } : node.content;
+    const content = node.content.kind === 'children' ? { kind: 'children' as const, children: pruneChildren(node.content.children, depth) } : node.content;
     return {
       ...node,
       content,

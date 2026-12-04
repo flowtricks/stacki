@@ -103,7 +103,6 @@ export const messages = {
   'redirects.made.file': '儲存在 {file}',
   'redirects.made.netlifyHelp': '你的網站發布到 Netlify，它會讀取此檔案並回應真正的重新導向。',
   'redirects.menu': '更多重新導向動作',
-  'redirects.more': { other: '另外 {count} 個' },
   'redirects.moved': '重新導向已移動',
   'redirects.noMatch': '沒有符合的重新導向',
   'redirects.offer.action': '新增重新導向',

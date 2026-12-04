@@ -2,6 +2,7 @@
 // Pure: main gathers the facts (root names, package.json, small config files) within bounds; this decides.
 
 import { assert } from '../../core/assert';
+import { PLATFORM_LIMITS } from '../../core/limits';
 import { toRecord } from '../../core/record';
 import { mergedStyle, styleFromBiomeSource, styleFromEditorConfig, styleFromOxfmtSource, styleFromPrettierOptions, styleFromPrettierSource } from './codeStyle';
 import { FORMATTERS, FORMATTER_IDS, type CodeStyle, type FormatterId } from './formatterRegistry';
@@ -22,7 +23,8 @@ export interface FormatterFacts {
 
 export const FORMATTER_FACT_LIMITS = {
   rootNamesMax: 256,
-  configBytesMax: 65_536,
+  /** A formatter's config of any size is read (AGENTS.md rule 11): the string ceiling. */
+  configBytesMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 export { OTHER_FORMATTERS } from './formattingTypes';
@@ -43,14 +45,13 @@ export function factFileNames(): readonly string[] {
       names.add(file);
     }
   }
-  assert(names.size <= FORMATTER_FACT_LIMITS.rootNamesMax, 'factFileNames: the names fit the bound');
   assert(!names.has('package.json'), 'factFileNames: the manifest is read on its own');
   return [...names];
 }
 
 /** The formatter the project uses, in the documented order: own config, a formatter Stacki does not run, the manifest. */
 export function detectFormatter(facts: FormatterFacts): FormatterDetection {
-  assert(facts.rootNames.length <= FORMATTER_FACT_LIMITS.rootNamesMax, 'detectFormatter: the root listing is bounded');
+  assert(facts.rootNames.length <= factFileNames().length, 'detectFormatter: the root listing names only fact files');
   const names = new Set(facts.rootNames);
   const manifest = toRecord(facts.packageJson);
   for (const id of FORMATTER_IDS) {

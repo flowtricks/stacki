@@ -671,13 +671,14 @@ function bindingFor(definitions: Definitions, name: string): string {
       .map((node) => node.text),
   );
   const base = bindingLocal(name);
-  for (let attempt = 1; attempt <= PROPERTY_LIMITS.fieldsMax; attempt++) {
+  // Every attempt is a different name and at most `taken.size` of them are taken, so one more finds a free one.
+  for (let attempt = 1; attempt <= taken.size + 1; attempt++) {
     const candidate = attempt === 1 ? base : `prop${base.charAt(0).toUpperCase()}${base.slice(1)}${attempt === 2 ? '' : String(attempt)}`;
     if (!taken.has(candidate)) {
       return candidate;
     }
   }
-  assert(false, 'A free local name is found within the field bound');
+  assert(false, 'A free local name is found within one more attempt than the names taken');
   return base;
 }
 

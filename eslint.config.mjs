@@ -15,6 +15,10 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
 import stacki from './scripts/eslintPlugin/index.mts';
 import { eslintIgnoresFor, localExcludedPaths } from './scripts/policy/gitExcludes.mts';
+import { readFileSync } from 'node:fs';
+
+// AGENTS.md rule 11: the fixed bounds the outside world imposes on user content, each with its reason.
+const USER_CONTENT_CAP_ALLOWLIST = JSON.parse(readFileSync(new URL('./test/helpers/userContentCapAllowlist.json', import.meta.url), 'utf8'));
 
 // AGENTS.md §12: no abbreviations. Word → what to write instead. Checked word
 // by word on every declared name (scripts/eslintPlugin/naming.mts). Loop
@@ -495,6 +499,19 @@ export default [
   {
     files: ['electron/**/*.ts'],
     rules: { 'stacki/source-layers': ['error', ELECTRON_AREAS] },
+  },
+  {
+    // AGENTS.md rule 11: no fixed cap on user content in the folders that read, walk and write it. The allowlist
+    // names each outside-world limit that stays, with its reason (docs/enforcement.md).
+    files: [
+      'shared/page/**/*.{ts,tsx}',
+      'shared/properties/**/*.{ts,tsx}',
+      'electron/parse/**/*.ts',
+      'electron/properties/**/*.ts',
+      'electron/previewServer/**/*.ts',
+      'src/**/*.{ts,tsx}',
+    ],
+    rules: { 'stacki/no-fixed-user-content-cap': ['error', USER_CONTENT_CAP_ALLOWLIST] },
   },
   {
     files: ['shared/**/*.ts'],

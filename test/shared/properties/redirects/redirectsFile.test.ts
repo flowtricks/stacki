@@ -179,3 +179,21 @@ test('other hosting files are read tolerantly and never trusted', () => {
     { from: '^x$', to: '/y', status: 301 },
   ]);
 });
+
+test('a redirects file of any size is read whole, fast (AGENTS.md rule 11)', () => {
+  // Past the old 512 KiB, 4,000 lines and 2,000 rules: 50,000 rules in each format.
+  const count = 50_000;
+  const lines = Array.from({ length: count }, (_, index) => `/old-${index}  /new-${index}  301`).join('\n');
+  assert.ok(lines.length > 512 * 1024, 'the file is past the old size bound');
+  const started = performance.now();
+  const file = parseRedirectsFile(lines);
+  assert.equal(file.lines.length, count);
+  const vercel = vercelRules(JSON.stringify({ redirects: Array.from({ length: count }, (_, index) => ({ source: `/o${index}`, destination: `/n${index}` })) }));
+  assert.equal(vercel.rules.length, count);
+  const netlify = netlifyRules(Array.from({ length: count }, (_, index) => `[[redirects]]\nfrom = "/o${index}"\nto = "/n${index}"`).join('\n'));
+  assert.equal(netlify.rules.length, count);
+  const apache = htaccessRules(Array.from({ length: count }, (_, index) => `Redirect 301 /o${index} /n${index}`).join('\n'));
+  assert.equal(apache.rules.length, count);
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 10_000, `read in ${elapsedMs.toFixed(0)} ms`);
+});

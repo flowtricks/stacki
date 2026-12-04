@@ -1,6 +1,5 @@
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
 import type { PropertyOrigin, PropertySource } from '../../shared/properties/propertyEditing';
 import { propertyKey, syntaxNodes } from './propertySyntax';
 import type { PropertySyntax } from './propertySyntax';
@@ -24,18 +23,20 @@ export function readPropertyOrigins(document: PropertySyntax): PropertyOrigins {
       declarations.set(statement.name.text, statement);
     }
   }
+  // The frontmatter's own node count bounds every walk below: a component may declare any number of props.
+  const nodes = syntaxNodes(document.syntax);
   const roots = [
     'Props',
-    ...syntaxNodes(document.syntax)
+    ...nodes
       .filter(ts.isAsExpression)
       .filter((node) => node.expression.getText() === 'Astro.props')
       .map((node) => node.type.getText()),
   ];
   const members = new Map<string, readonly ts.PropertySignature[]>();
   const sources = new Map<string, readonly PropertySource[]>();
-  assert(roots.length <= PROPERTY_LIMITS.nodesMax, 'Property origin roots are bounded');
+  assert(roots.length <= nodes.length + 1, "Property origin roots are Props and the frontmatter's own assertions");
   for (const root of new Set(roots)) {
-    const found = readOriginMembers(declarations.get(root), declarations);
+    const found = readOriginMembers(declarations.get(root), declarations, nodes.length);
     for (const [name, entries] of found) {
       if (!members.has(name)) {
         members.set(
@@ -49,7 +50,7 @@ export function readPropertyOrigins(document: PropertySyntax): PropertyOrigins {
       }
     }
   }
-  assert(members.size <= PROPERTY_LIMITS.fieldsMax, 'Property origin fields are bounded');
+  assert(members.size <= nodes.length, 'Property origin fields are frontmatter nodes');
   return {
     members,
     origin: (name, binding) => ({
@@ -67,11 +68,22 @@ interface OriginMember {
   readonly member: ts.PropertySignature;
   readonly owner: string;
 }
-function readOriginMembers(root: Declaration | undefined, declarations: ReadonlyMap<string, Declaration>): ReadonlyMap<string, readonly OriginMember[]> {
+/**
+ * The members `root` declares, followed through aliases, unions and `extends`. `nodeCount` is the frontmatter's node
+ * count: each node is expanded once (`seen`), and each queues at most its children and one declaration it references,
+ * so the queue takes at most twice the nodes in, one root aside, and the walk ends there, whatever the file's size.
+ */
+function readOriginMembers(
+  root: Declaration | undefined,
+  declarations: ReadonlyMap<string, Declaration>,
+  nodeCount: number,
+): ReadonlyMap<string, readonly OriginMember[]> {
   const work: Work[] = root ? [{ node: root, owner: root.name.text }] : [];
   const seen = new Set<ts.Node>();
   const members = new Map<string, readonly OriginMember[]>();
-  for (let count = 0; count < PROPERTY_LIMITS.nodesMax && work.length > 0; count++) {
+  const stepsMax = 2 * nodeCount + 1;
+  for (let count = 0; work.length > 0; count++) {
+    assert(count < stepsMax, 'Property origin traversal visits each frontmatter node once');
     const item = work.pop();
     assert(item !== undefined, 'A property origin work item exists');
     if (seen.has(item.node)) {
@@ -82,15 +94,17 @@ function readOriginMembers(root: Declaration | undefined, declarations: Readonly
       const name = propertyKey(item.node.name);
       if (name) {
         const previous = members.get(name) ?? [];
-        assert(previous.length < PROPERTY_LIMITS.fieldsMax, 'Property source count is bounded');
+        assert(previous.length < nodeCount, 'Property sources are frontmatter nodes');
         members.set(name, [...previous, { member: item.node, owner: item.owner }]);
       }
     } else {
-      work.push(...originChildren(item, declarations).reverse());
-      assert(work.length <= PROPERTY_LIMITS.nodesMax, 'Property origin queue is bounded');
+      for (const child of originChildren(item, declarations).reverse()) {
+        work.push(child);
+      }
+      assert(work.length <= stepsMax, 'Property origin queue holds no more than the frontmatter can queue');
     }
   }
-  assert(work.length === 0, 'Property origin traversal completes within bounds');
+  assert(seen.size <= nodeCount, 'Property origin traversal expands frontmatter nodes only');
   return members;
 }
 

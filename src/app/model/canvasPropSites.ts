@@ -20,6 +20,7 @@
 import type { Attr, ImportDecl } from '../../../shared/page/pageNode';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { componentReference } from './componentReference';
 import { readPropsDestructure } from '../../editor/loopProps';
 
@@ -309,8 +310,8 @@ function loopSite(node: PropNode, parent: PropNode | undefined, read: SiteReadin
 
 // The names an expression reads that are not properties of something else (`a.b` reads `a`) nor inside a string.
 const READ_NAME = /(?<![\w$.])[A-Za-z_$][\w$]*/g;
-// Characters of an expression read for the props it uses; a longer one is code nobody would call a prop's text.
-const SHOWN_EXPRESSION_CHARS_MAX = 2_048;
+// Characters of an expression read for the props it uses: any length (AGENTS.md rule 11), each read once.
+const SHOWN_EXPRESSION_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /**
  * The prop an expression shows: the prop itself (`heading`), or a value worked out from exactly one prop
@@ -344,8 +345,6 @@ function propsRead(code: string, propOf: PropOf): ReadonlySet<string> | undefine
   return new Set((unquoted.match(READ_NAME) ?? []).map(propOf).filter((prop): prop is string => prop !== undefined));
 }
 
-// Frontmatter values read before a component's template, at most this many: a section rarely works out more than a few.
-const DERIVED_LOCALS_MAX = 64;
 const LOCAL_DECLARATION = /(?:^|\n)[ \t]*(?:const|let)[ \t]+([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?=(?!=)/g;
 
 /**
@@ -354,12 +353,10 @@ const LOCAL_DECLARATION = /(?:^|\n)[ \t]*(?:const|let)[ \t]+([A-Za-z_$][\w$]*)[ 
  * from another such value (`const shown = title.trim()`) is the same prop's. A value reading two props, or none, is nobody's.
  */
 export function derivedLocals(frontmatter: string, propOf: PropOf): PropOf {
+  // Every declaration is read, however many (AGENTS.md rule 11): the frontmatter's own length bounds the walk.
   const derived = new Map<string, string>();
   let count = 0;
   for (const match of frontmatter.matchAll(LOCAL_DECLARATION)) {
-    if (count >= DERIVED_LOCALS_MAX) {
-      break;
-    }
     count += 1;
     const name = match[1];
     const start = (match.index ?? 0) + match[0].length;
@@ -373,7 +370,7 @@ export function derivedLocals(frontmatter: string, propOf: PropOf): PropOf {
       derived.set(name, prop);
     }
   }
-  assert(derived.size <= DERIVED_LOCALS_MAX, 'derivedLocals: within its bound');
+  assert(derived.size <= count, 'derivedLocals: one value at most per declaration');
   return (name) => derived.get(name);
 }
 

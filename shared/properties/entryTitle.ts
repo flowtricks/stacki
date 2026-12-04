@@ -71,7 +71,6 @@ export function titleFieldsOf(schema: unknown): TitleFields {
  * column in place of a separate Name column, so the name never shows twice.
  */
 export function nameFieldOf(textFields: readonly string[]): string | undefined {
-  assert(textFields.length <= ENTRY_TITLE_FIELDS_MAX * 10, 'nameFieldOf: the fields are a bounded list');
   const field = [...NAME_KEYS, ...ASTRO_NAME_KEYS].find((key) => textFields.includes(key));
   assert(field === undefined || textFields.includes(field), 'nameFieldOf: the name field is one of the fields');
   return field;

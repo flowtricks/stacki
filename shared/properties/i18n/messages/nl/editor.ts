@@ -191,7 +191,6 @@ export const messages = {
   'editor.paste.broughtCheck': 'Geplakt. Ook meegenomen: {list}. Sommige waarden beginnen leeg: zie Wat er is gewijzigd.',
   'editor.paste.change.filled': '{name} kon niet mee, dus begint als {value}.',
   'editor.paste.change.import': '{name} geïmporteerd uit {path}.',
-  'editor.paste.change.more': { one: '…en nog {count} wijziging.', other: '…en nog {count} wijzigingen.' },
   'editor.paste.change.propDefault': '{name} is ingesteld op {value}, de waarde die het in het component heeft als er niets anders wordt opgegeven.',
   'editor.paste.change.propPlaceholder': '{name} kwam uit de instellingen van het component, dus begint als {value}. Stel het in via het paneel Code.',
   'editor.paste.change.renamed': '{from} hernoemd naar {to}, omdat dit bestand al een {from} heeft.',

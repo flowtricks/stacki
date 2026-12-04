@@ -29,9 +29,16 @@ test('palette components and tree nodes parse; the component wins when both are 
 
 test('empty, foreign and oversized drag data is no drop', () => {
   const over = 'x'.repeat(LIMITS.tagNameCharsMax + 1);
-  for (const data of [{}, { 'text/plain': 'Hero' }, { 'avb/component': over }, { 'avb/node': over }]) {
+  for (const data of [{}, { 'text/plain': 'Hero' }, { 'avb/component': over }]) {
     assert.equal(parseNavigatorDrop(transfer(data)), undefined);
   }
+});
+
+test('a node id is its path, as long as the tree is deep', () => {
+  // A node at the depth bound has an id longer than any name: it is still dragged.
+  const deepest = 'n0' + '.0'.repeat(LIMITS.treeDepthMax);
+  assert.ok(deepest.length > LIMITS.tagNameCharsMax);
+  assert.deepEqual(parseNavigatorDrop(transfer({ 'avb/node': deepest })), { kind: 'node', id: deepest });
 });
 
 test('component paths distinguish identical names and remain bounded', () => {

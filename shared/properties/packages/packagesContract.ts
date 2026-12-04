@@ -399,14 +399,14 @@ export function parsePackageSection(input: unknown): PackageSection {
   return oneOf(PACKAGE_SECTIONS, input, 'package section');
 }
 
-/** "Update all"'s list: 2 to updateNamesMax packages, each named once, each to an exact version. */
+/** "Update all"'s list: two or more packages, as many as the project has, each named once, each to an exact version. */
 function parsePackageUpdates(input: unknown): readonly PackageUpdate[] {
   if (!Array.isArray(input)) {
     throw new Error('Update all names a list of packages');
   }
   const items: readonly unknown[] = input;
   if (items.length < 2 || items.length > PACKAGES_LIMITS.updateNamesMax) {
-    throw new Error(`Update all names 2 to ${PACKAGES_LIMITS.updateNamesMax} packages`);
+    throw new Error('Update all names two or more packages');
   }
   const updates = items.map((item) => {
     const entry = record(item);

@@ -14,7 +14,6 @@
 // conditions (propertyContracts.ts).
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
-import { PROPERTY_LIMITS } from '../../shared/properties/propertyEditing';
 import { VARIANT_LIMITS } from '../../shared/properties/variantRules';
 import type { VariantGroup, VariantGroupReason, VariantOption, VariantRule } from '../../shared/properties/variantRules';
 import { isAstroProps, propertyKey, readPropertySyntax, syntaxNodes } from './propertySyntax';
@@ -136,8 +135,10 @@ export function readVariantGroups(source: string): readonly VariantGroup[] {
 
 export function readVariantSyntax(document: PropertySyntax): VariantSyntax {
   const declarations = localDeclarations(document.syntax);
-  const runtime = readRuntime(document.syntax, declarations);
-  const patterns = syntaxNodes(document.syntax)
+  // Counted once: the frontmatter's own node count bounds the type walks below, whatever the component declares.
+  const nodes = syntaxNodes(document.syntax);
+  const runtime = readRuntime(nodes, declarations);
+  const patterns = nodes
     .filter(ts.isVariableDeclaration)
     .filter((node) => isAstroProps(node.initializer))
     .map((node) => node.name)
@@ -182,11 +183,11 @@ export function readVariantSyntax(document: PropertySyntax): VariantSyntax {
     };
   }
   const groups: VariantGroupSyntax[] = [];
-  const parts = propsParts(props, declarations);
+  const parts = propsParts(props, declarations, nodes.length);
   for (const candidate of parts.candidates) {
     const group = readGroup(candidate, declarations);
     if (group !== undefined) {
-      assert(groups.length < VARIANT_LIMITS.groupsMax, 'readVariantSyntax: variant groups are bounded');
+      assert(groups.length < parts.candidates.length, 'readVariantSyntax: each group is one of the unions Props combines');
       const reason = group.reason ?? runtimeReason(group, runtime, patterns.length);
       groups.push({ ...group, reason });
     }
@@ -248,7 +249,7 @@ function controllerCandidates(
       candidates.push({ controller, field: shared ? field : undefined, values: options.values, spelling: options.spelling, optional, fallback });
     }
   }
-  assert(candidates.length <= PROPERTY_LIMITS.fieldsMax, 'controllerCandidates: candidates are bounded');
+  assert(candidates.length <= declared.size, 'controllerCandidates: each candidate is a declared prop');
   return candidates;
 }
 
@@ -317,8 +318,9 @@ export function variantGroupsOf(syntax: VariantSyntax): readonly VariantGroup[] 
       editing: group.reason === undefined ? { kind: 'editable' } : { kind: 'readonly', reason: group.reason },
     };
   });
-  // A candidate is drawn as a group with no rules yet: choosing it for a prop creates the group.
-  const candidates = syntax.candidates.slice(0, Math.max(0, VARIANT_LIMITS.groupsMax - groups.length)).map((candidate): VariantGroup => ({
+  // A candidate is drawn as a group with no rules yet: choosing it for a prop creates the group. Every one is drawn,
+  // however many the component offers.
+  const candidates = syntax.candidates.map((candidate): VariantGroup => ({
     controller: candidate.controller,
     props: [],
     attachable: attachableProps(syntax).filter((name) => name !== candidate.controller),
@@ -326,7 +328,8 @@ export function variantGroupsOf(syntax: VariantSyntax): readonly VariantGroup[] 
     optionKind: candidate.spelling.kind,
     editing: { kind: 'candidate' },
   }));
-  assert(groups.length <= VARIANT_LIMITS.groupsMax, 'variantGroupsOf: groups are bounded');
+  assert(groups.length === syntax.groups.length, 'variantGroupsOf: one group for each the syntax read');
+  assert(candidates.length === syntax.candidates.length, 'variantGroupsOf: one candidate for each the syntax read');
   return [...groups, ...candidates];
 }
 
@@ -410,7 +413,11 @@ function localDeclarations(syntax: ts.SourceFile): ReadonlyMap<string, Declarati
 // The unions `Props` intersects, through local aliases: `Props = A & Tag & Kind`
 // or `Props = Kind`. A union nested deeper (inside a member) belongs to that
 // member, and makes its own group read-only instead (readMember).
-function propsParts(props: ts.TypeAliasDeclaration, declarations: ReadonlyMap<string, Declaration>): PropsParts {
+//
+// A node is expanded at most once as exported and once as not (an alias two parts share is read once per state, not
+// once per path), and each expansion queues its children or the one alias it names, so the walk takes at most four
+// steps per frontmatter node, one root aside: a bound taken from the file, never a fixed count.
+function propsParts(props: ts.TypeAliasDeclaration, declarations: ReadonlyMap<string, Declaration>, nodeCount: number): PropsParts {
   const candidates: Candidate[] = [];
   const common = new Map<string, ts.PropertySignature>();
   const inherited = new Map<string, ts.PropertySignature>();
@@ -426,15 +433,27 @@ function propsParts(props: ts.TypeAliasDeclaration, declarations: ReadonlyMap<st
   const work: { readonly node: ts.TypeNode; readonly exported: boolean; readonly path: readonly string[] }[] = [
     { node: props.type, exported: isExported(props), path: ['Props'] },
   ];
-  for (let steps = 0; steps < PROPERTY_LIMITS.nodesMax && work.length > 0; steps++) {
+  const expanded = { exported: new Set<ts.Node>(), local: new Set<ts.Node>() };
+  const stepsMax = 4 * nodeCount + 1;
+  for (let steps = 0; work.length > 0; steps++) {
+    assert(steps < stepsMax, 'propsParts: each frontmatter node is expanded once per state');
     const item = work.pop();
     assert(item !== undefined, 'propsParts: a work item exists');
     const node = item.node;
+    const seen = item.exported ? expanded.exported : expanded.local;
+    if (seen.has(node)) {
+      continue;
+    }
+    seen.add(node);
     if (ts.isParenthesizedTypeNode(node)) {
       work.push({ ...item, node: node.type });
     } else if (ts.isIntersectionTypeNode(node)) {
       // Pushed in reverse, so the parts are met in the order they are written.
-      work.push(...[...node.types].reverse().map((type) => ({ ...item, node: type })));
+      for (let index = node.types.length - 1; index >= 0; index -= 1) {
+        const type = node.types[index];
+        assert(type !== undefined, 'propsParts: an intersection part exists');
+        work.push({ ...item, node: type });
+      }
     } else if (ts.isUnionTypeNode(node)) {
       candidates.push({ union: node, exported: item.exported });
     } else if (ts.isTypeLiteralNode(node) && item.exported) {
@@ -459,10 +478,9 @@ function propsParts(props: ts.TypeAliasDeclaration, declarations: ReadonlyMap<st
         inherit(declaration.members);
       }
     }
-    assert(work.length <= PROPERTY_LIMITS.nodesMax, 'propsParts: the queue is bounded');
   }
-  assert(work.length === 0, 'propsParts: the walk finishes within its budget');
-  assert(common.size <= PROPERTY_LIMITS.fieldsMax, 'propsParts: shared props are bounded');
+  assert(expanded.local.size + expanded.exported.size <= 2 * nodeCount, 'propsParts: only frontmatter nodes are expanded');
+  assert(common.size <= nodeCount, 'propsParts: shared props are frontmatter nodes');
   assert(inherited.size >= common.size, 'propsParts: every shared prop is inherited');
   return { candidates, common, inherited, commonLiterals };
 }
@@ -518,14 +536,19 @@ function readGroup(
 function readMember(member: ts.TypeNode, declarations: ReadonlyMap<string, Declaration>): MemberReading {
   const literals: ts.TypeLiteralNode[] = [];
   let reason: VariantGroupReason | undefined;
+  // A walk down the member's own syntax, each child inside its parent's span: it ends within the member's nodes.
   const work: ts.TypeNode[] = [member];
-  for (let steps = 0; steps < PROPERTY_LIMITS.nodesMax && work.length > 0; steps++) {
-    const node = work.pop();
-    assert(node !== undefined, 'readMember: a work item exists');
+  for (let node = work.pop(); node !== undefined; node = work.pop()) {
     if (ts.isParenthesizedTypeNode(node)) {
+      assert(node.type.end <= node.end, 'readMember: a parenthesized type lies inside its parentheses');
       work.push(node.type);
     } else if (ts.isIntersectionTypeNode(node)) {
-      work.push(...[...node.types].reverse());
+      for (let index = node.types.length - 1; index >= 0; index -= 1) {
+        const type = node.types[index];
+        assert(type !== undefined, 'readMember: an intersection part exists');
+        assert(type.end <= node.end, 'readMember: an intersection part lies inside its intersection');
+        work.push(type);
+      }
     } else if (ts.isTypeLiteralNode(node)) {
       literals.push(node);
       reason ??= node.members.every((field) => ts.isPropertySignature(field) && plainName(field) !== undefined) ? undefined : 'shape';
@@ -537,7 +560,7 @@ function readMember(member: ts.TypeNode, declarations: ReadonlyMap<string, Decla
       reason ??= 'shape';
     }
   }
-  assert(work.length === 0, 'readMember: the walk finishes within its budget');
+  assert(work.length === 0, 'readMember: the walk is complete');
   return { literals, reason };
 }
 
@@ -545,28 +568,30 @@ function readMember(member: ts.TypeNode, declarations: ReadonlyMap<string, Decla
 // (an import or a global, which cannot name the group's props as locals do),
 // or `Omit`/`Pick` of one.
 function passThrough(reference: ts.TypeReferenceNode, declarations: ReadonlyMap<string, Declaration>): boolean {
+  // `Omit<Pick<…>>` nests wrappers; each step moves to the first type argument, inside the wrapper's span, so the walk
+  // ends within the wrappers the source wrote, however many.
   let node: ts.TypeNode = reference;
-  // `Omit<Pick<…>>` nests a wrapper or two; deeper is not a designer's type.
-  for (let depth = 0; depth < PASS_THROUGH_DEPTH_MAX; depth++) {
-    if (!ts.isTypeReferenceNode(node)) {
-      return false;
-    }
-    const name = node.typeName.getText();
+  for (let wrapper = typeReferenceOf(node); wrapper !== undefined; wrapper = typeReferenceOf(node)) {
+    const name = wrapper.typeName.getText();
     if (declarations.has(name.split('.')[0] ?? name)) {
       return false;
     }
     if (name !== 'Omit' && name !== 'Pick') {
       return true;
     }
-    const inner = node.typeArguments?.[0];
+    const inner = wrapper.typeArguments?.[0];
     if (inner === undefined) {
       return false;
     }
+    assert(inner.end <= wrapper.end, 'passThrough: a type argument lies inside its reference');
     node = inner;
   }
   return false;
 }
-const PASS_THROUGH_DEPTH_MAX = 8;
+
+function typeReferenceOf(node: ts.TypeNode): ts.TypeReferenceNode | undefined {
+  return ts.isTypeReferenceNode(node) ? node : undefined;
+}
 
 function fieldsOf(literals: readonly ts.TypeLiteralNode[]): ReadonlyMap<string, ts.PropertySignature> {
   const fields = new Map<string, ts.PropertySignature>();
@@ -578,7 +603,7 @@ function fieldsOf(literals: readonly ts.TypeLiteralNode[]): ReadonlyMap<string, 
       }
     }
   }
-  assert(fields.size <= PROPERTY_LIMITS.fieldsMax, 'fieldsOf: a member declares a bounded number of props');
+  assert(fields.size <= literals.reduce((total, literal) => total + literal.members.length, 0), 'fieldsOf: each field is a member');
   return fields;
 }
 
@@ -659,7 +684,7 @@ function groupProps(members: readonly VariantMemberSyntax[], controller: string)
       }
     }
   }
-  assert(props.length <= PROPERTY_LIMITS.fieldsMax, 'groupProps: a group rules a bounded number of props');
+  assert(props.length <= members.reduce((total, member) => total + member.fields.size, 0), 'groupProps: each prop is a member field');
   assert(!props.includes(controller), 'groupProps: the controller is not one of its own props');
   return props;
 }
@@ -681,10 +706,12 @@ interface RuntimeReading {
 // The type `Astro.props` is asserted as, when it is not `Props`: the flat
 // runtime declarations (`type AllProps = HTMLAttributes<"button"> & { variant?: "main" | "play"; … }`)
 // the component destructures. An edit to the union is mirrored in them.
-function readRuntime(syntax: ts.SourceFile, declarations: ReadonlyMap<string, Declaration> | undefined): RuntimeReading {
-  const assertions = syntaxNodes(syntax)
-    .filter(ts.isAsExpression)
-    .filter((node) => isAstroProps(node.expression));
+//
+// Each alias is followed once: reached a second time, its members would be declared twice, which no flat runtime type
+// does, so the type is unreadable. The walk then expands each frontmatter node at most once and queues its children or
+// the one alias it names: at most two steps per node, one root aside.
+function readRuntime(nodes: readonly ts.Node[], declarations: ReadonlyMap<string, Declaration> | undefined): RuntimeReading {
+  const assertions = nodes.filter(ts.isAsExpression).filter((node) => isAstroProps(node.expression));
   if (assertions.length === 0) {
     return { syntax: undefined, unreadable: false };
   }
@@ -699,14 +726,21 @@ function readRuntime(syntax: ts.SourceFile, declarations: ReadonlyMap<string, De
   let literal: ts.TypeLiteralNode | undefined;
   let unreadable = false;
   const work: { readonly node: ts.TypeNode; readonly path: readonly string[] }[] = [{ node: first.type, path: [] }];
-  for (let steps = 0; steps < PROPERTY_LIMITS.nodesMax && work.length > 0; steps++) {
+  const followed = new Set<Declaration>();
+  const stepsMax = 2 * nodes.length + 1;
+  for (let steps = 0; work.length > 0; steps++) {
+    assert(steps < stepsMax, 'readRuntime: each frontmatter node is expanded once');
     const item = work.pop();
     assert(item !== undefined, 'readRuntime: a work item exists');
     const node = item.node;
     if (ts.isParenthesizedTypeNode(node)) {
       work.push({ ...item, node: node.type });
     } else if (ts.isIntersectionTypeNode(node)) {
-      work.push(...[...node.types].reverse().map((type) => ({ ...item, node: type })));
+      for (let index = node.types.length - 1; index >= 0; index -= 1) {
+        const type = node.types[index];
+        assert(type !== undefined, 'readRuntime: an intersection part exists');
+        work.push({ ...item, node: type });
+      }
     } else if (ts.isTypeLiteralNode(node)) {
       literal = node;
       for (const field of node.members) {
@@ -723,7 +757,10 @@ function readRuntime(syntax: ts.SourceFile, declarations: ReadonlyMap<string, De
       if (declaration !== undefined && ts.isTypeAliasDeclaration(declaration) && !item.path.includes(declaration.name.text)) {
         if (declaration.typeParameters !== undefined || isExported(declaration)) {
           unreadable = true;
+        } else if (followed.has(declaration)) {
+          unreadable = true;
         } else {
+          followed.add(declaration);
           work.push({ node: declaration.type, path: [...item.path, declaration.name.text] });
         }
       } else if (declaration !== undefined) {
@@ -731,7 +768,7 @@ function readRuntime(syntax: ts.SourceFile, declarations: ReadonlyMap<string, De
       }
     }
   }
-  assert(work.length === 0, 'readRuntime: the walk finishes within its budget');
+  assert(followed.size <= nodes.length, 'readRuntime: only frontmatter aliases are followed');
   return { syntax: { members, literal }, unreadable };
 }
 

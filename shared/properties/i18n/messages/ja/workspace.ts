@@ -116,9 +116,6 @@ export const messages = {
   'workspace.files.git.tooMany':
     '{limit}件を超えるファイルが変更されたため、「ファイル」にGitのマークは表示されません。生成されるフォルダーは.gitignoreに追加してください。',
   'workspace.files.git.untracked': '未追跡：Gitがまだ追跡していない新しいファイル',
-  'workspace.files.more': {
-    other: 'ほか{count}件の項目は表示されていません',
-  },
   'workspace.files.name': '名前',
   'workspace.files.nameProblem.control': '名前に制御文字は使えません',
   'workspace.files.nameProblem.empty': '名前を入力してください',

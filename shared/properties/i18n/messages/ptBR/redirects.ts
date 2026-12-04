@@ -113,7 +113,6 @@ export const messages = {
   'redirects.made.file': 'Salvo em {file}',
   'redirects.made.netlifyHelp': 'Seu site é publicado na Netlify, que lê este arquivo e responde com redirecionamentos reais.',
   'redirects.menu': 'Mais ações de redirecionamento',
-  'redirects.more': { one: 'mais {count}', other: 'mais {count}' },
   'redirects.moved': 'Redirecionamento movido',
   'redirects.noMatch': 'Nenhum redirecionamento corresponde',
   'redirects.offer.action': 'Adicionar redirecionamento',

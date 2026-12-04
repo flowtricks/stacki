@@ -49,7 +49,7 @@ dom.window.avb = {
   platform: 'darwin',
   listFiles: async ({ path: folder }) => {
     const entries = (disk.get(folder) ?? []).map((name) => ({ name: name.replace(/\/$/, ''), kind: name.endsWith('/') ? 'directory' : 'file' }));
-    return { ok: true, value: { path: folder, entries, totalCount: entries.length } };
+    return { ok: true, value: { path: folder, entries } };
   },
   fileGitStatus: () => {
     main.reads += 1;

@@ -3,8 +3,9 @@
 // node of it reaches an editor. Formatting is told from tags and from the few inline styles the source apps say it
 // with; everything else about a node is left behind.
 //
-// The walk is a stack of frames, not recursion over the source: a source nested past the depth bound is read as its
-// words, never refused.
+// The walk is a stack of frames, not recursion over the source: it visits each node of the paste once, so the paste's
+// own size bounds it, whatever that size is. Structure (a list, a quote, a table) recurses once a level, which the
+// HTML parser's own depth bounds (PASTE_LIMITS.sourceDepthMax); past it, a source is read as its words, never refused.
 /// <reference lib="dom" />
 import { assert } from '../../core/assert';
 import {
@@ -79,27 +80,9 @@ interface CodeLine {
 
 type Raw = PasteBlock | ListLine | CodeLine;
 
-// What one reading has used of its bounds.
+// What one reading knows beside the source: the pictures Word's RTF holds for its local images.
 class Reading {
-  private nodes = 0;
-  private cells = 0;
-
   constructor(readonly pictures: ReadonlyMap<Element, PasteImageSource>) {}
-
-  /** Counts one node walked; false once the paste holds more than are read. */
-  node(): boolean {
-    this.nodes += 1;
-    return this.nodes <= PASTE_LIMITS.nodesMax;
-  }
-
-  cellsLeft(): number {
-    return PASTE_LIMITS.tableCellsMax - this.cells;
-  }
-
-  takeCells(count: number): void {
-    this.cells += count;
-    assert(this.cells <= PASTE_LIMITS.tableCellsMax, 'Paste: table cells are within their bound');
-  }
 }
 
 export interface PasteHTML {
@@ -110,7 +93,6 @@ export interface PasteHTML {
 
 /** The blocks pasted HTML holds. `parser` is the window's own DOMParser, whose documents are inert. */
 export function readPastedHTML(paste: PasteHTML, parser: DOMParser): readonly PasteBlock[] {
-  assert(paste.html.length <= PASTE_LIMITS.htmlCharsMax, 'Paste: the HTML is within its bound');
   const document = parser.parseFromString(paste.html, 'text/html');
   const reading = new Reading(wordImageSources(document, paste.rtf));
   const plain: Context = { marks: new Set(), href: undefined, mono: false };
@@ -174,8 +156,8 @@ class Builder {
 type Task = { readonly kind: 'node'; readonly node: Node; readonly context: Context } | { readonly kind: 'end' };
 
 function readBlocks(reading: Reading, nodes: readonly Node[], context: Context, depth: number): readonly PasteBlock[] {
-  // This is the one recursion over the source: every caller stops at the bound and reads deeper content as words.
-  assert(depth <= PASTE_LIMITS.depthMax, 'Paste: blocks are read no deeper than the bound');
+  // This is the one recursion over the source: every caller stops at the parser's depth and reads deeper content as words.
+  assert(depth <= PASTE_LIMITS.sourceDepthMax, 'Paste: blocks are read no deeper than the parser nests');
   const builder = new Builder();
   walk(reading, builder, nodes, context, depth);
   return gathered(builder.take());
@@ -197,9 +179,6 @@ function walk(reading: Reading, builder: Builder, nodes: readonly Node[], contex
     if (task.kind === 'end') {
       builder.end();
       continue;
-    }
-    if (!reading.node()) {
-      return;
     }
     const { node } = task;
     if (node.nodeType === 3) {
@@ -253,7 +232,7 @@ function ownBlock(reading: Reading, builder: Builder, element: Element, context:
     }
     return true;
   }
-  if (depth >= PASTE_LIMITS.depthMax) {
+  if (depth >= PASTE_LIMITS.sourceDepthMax) {
     addText(builder, element.textContent ?? '', context);
     return true;
   }
@@ -290,7 +269,7 @@ function containerLine(reading: Reading, builder: Builder, element: Element, con
   if (list === null && !/\bMso(?:Title|Subtitle|Quote|IntenseQuote)\b/.test(named) && !context.mono && !hasMonospace(element)) {
     return false;
   }
-  if (element.querySelector('table, ul, ol, pre, blockquote') !== null || depth >= PASTE_LIMITS.depthMax) {
+  if (element.querySelector('table, ul, ol, pre, blockquote') !== null || depth >= PASTE_LIMITS.sourceDepthMax) {
     return false;
   }
   const marker = list === null ? undefined : wordMarker(element);
@@ -306,7 +285,7 @@ function containerLine(reading: Reading, builder: Builder, element: Element, con
     builder.block({
       kind: 'listLine',
       list: list[1] ?? 'l0',
-      level: Math.min(Math.max(Number(list[2] ?? 1), 1), PASTE_LIMITS.nestingMax),
+      level: Math.min(Math.max(Number(list[2] ?? 1), 1), PASTE_LIMITS.wordListLevelsMax),
       ...markerKind(marker ?? ''),
       content: first.content,
     });
@@ -325,9 +304,7 @@ function containerLine(reading: Reading, builder: Builder, element: Element, con
 function hasMonospace(element: Element): boolean {
   return (
     MONOSPACE.test(styleValue(element, 'font-family')) ||
-    Array.from(element.querySelectorAll('[style]'))
-      .slice(0, 200)
-      .some((child) => MONOSPACE.test(styleValue(child, 'font-family')))
+    Array.from(element.querySelectorAll('[style]')).some((child) => MONOSPACE.test(styleValue(child, 'font-family')))
   );
 }
 
@@ -335,7 +312,8 @@ function hasMonospace(element: Element): boolean {
 function monospaceOnly(element: Element): boolean {
   const pending: { readonly node: Node; readonly mono: boolean }[] = [{ node: element, mono: MONOSPACE.test(styleValue(element, 'font-family')) }];
   let words = 0;
-  for (let visited = 0; pending.length > 0 && visited < PASTE_LIMITS.nodesMax; visited += 1) {
+  // Each node of the paragraph is queued once: its own size bounds the walk.
+  while (pending.length > 0) {
     const next = pending.pop();
     assert(next !== undefined, 'Paste: a node was queued');
     if (next.node.nodeType === 3) {
@@ -348,7 +326,10 @@ function monospaceOnly(element: Element): boolean {
     } else if (isElement(next.node)) {
       const family = styleValue(next.node, 'font-family');
       const mono = family === '' ? next.mono : MONOSPACE.test(family);
-      pending.push(...Array.from(next.node.childNodes, (node) => ({ node, mono })));
+      // One push a child: spreading a node's children as arguments fails past the engine's argument count.
+      for (const node of Array.from(next.node.childNodes)) {
+        pending.push({ node, mono });
+      }
     }
   }
   return words > 0;
@@ -382,7 +363,7 @@ function addText(builder: Builder, value: string, context: Context): void {
 function styleValue(element: Element, property: string): string {
   const style = element.getAttribute('style') ?? '';
   let found = '';
-  for (const declaration of style.split(';').slice(0, 200)) {
+  for (const declaration of style.split(';')) {
     const colon = declaration.indexOf(':');
     if (colon > 0 && declaration.slice(0, colon).trim().toLowerCase() === property) {
       found = declaration.slice(colon + 1).trim();
@@ -534,7 +515,8 @@ function taskOf(item: Element): 'open' | 'done' | undefined {
 function codeBlock(element: Element): PasteBlock | undefined {
   let text = '';
   const pending: Node[] = [element];
-  for (let visited = 0; pending.length > 0 && visited < PASTE_LIMITS.nodesMax; visited += 1) {
+  // Each node of the block is queued once: its own size bounds the walk.
+  while (pending.length > 0) {
     const node = pending.pop();
     assert(node !== undefined, 'Paste: a node was queued');
     if (node.nodeType === 3) {
@@ -545,7 +527,13 @@ function codeBlock(element: Element): PasteBlock | undefined {
       if ((node.localName === 'div' || node.localName === 'p') && text !== '' && !text.endsWith('\n')) {
         text += '\n';
       }
-      pending.push(...Array.from(node.childNodes).reverse());
+      // One push a child, last first: spreading a node's children as arguments fails past the engine's argument count.
+      const children = node.childNodes;
+      for (let index = children.length - 1; index >= 0; index -= 1) {
+        const child = children[index];
+        assert(child !== undefined, 'Paste: a child exists at its index');
+        pending.push(child);
+      }
     }
   }
   const trimmed = text.replaceAll('\r\n', '\n').replaceAll('\u00a0', ' ').replace(/\n+$/, '');
@@ -564,14 +552,13 @@ function tableBlocks(reading: Reading, table: Element, context: Context, depth: 
   const rows = Array.from(table.querySelectorAll('tr')).filter((row) => row.closest('table') === table);
   const cellsOf = (row: Element) => Array.from(row.children).filter((child) => child.localName === 'td' || child.localName === 'th');
   const count = rows.reduce((total, row) => total + cellsOf(row).length, 0);
-  const layout = count <= 1 || table.getAttribute('role') === 'presentation' || table.querySelector('table') !== null || count > reading.cellsLeft();
+  const layout = count <= 1 || table.getAttribute('role') === 'presentation' || table.querySelector('table') !== null;
   const readCell = (cell: Element) => readBlocks(reading, Array.from(cell.childNodes), contextOf(cell, context), depth + 1);
   if (layout) {
     const own = Array.from(table.children).filter((child) => child.localName !== 'tbody' && child.localName !== 'thead' && child.localName !== 'tfoot');
     const loose = own.filter((child) => child.localName !== 'tr').flatMap((child) => readBlocks(reading, [child], context, depth + 1));
     return [...loose, ...rows.flatMap((row) => cellsOf(row).flatMap(readCell))];
   }
-  reading.takeCells(count);
   const written = rows
     .map((row) =>
       cellsOf(row).map((cell): PasteCell => ({
@@ -589,11 +576,13 @@ function tableBlocks(reading: Reading, table: Element, context: Context, depth: 
   return written.length === 0 ? [] : [{ kind: 'table', rows: written, caption }];
 }
 
+// A merged cell's run as a browser reads it: HTML itself bounds each attribute.
 function spanOf(cell: Element, name: 'colspan' | 'rowspan'): number {
   const value = Number(cell.getAttribute(name) ?? '1');
-  const span = Number.isSafeInteger(value) && value > 1 ? Math.min(value, PASTE_LIMITS.spanMax) : 1;
+  const spanMax = name === 'colspan' ? PASTE_LIMITS.columnSpanMax : PASTE_LIMITS.rowSpanMax;
+  const span = Number.isSafeInteger(value) && value > 1 ? Math.min(value, spanMax) : 1;
   assert(span >= 1, 'Paste: a cell covers at least its own place');
-  assert(span <= PASTE_LIMITS.spanMax, 'Paste: a merged cell covers a bounded run');
+  assert(span <= spanMax, 'Paste: a merged cell covers no more than HTML lets it');
   return span;
 }
 
@@ -630,7 +619,7 @@ function imageOf(reading: Reading, element: Element): PasteImage | undefined {
   }
   // An image copied from this editor says the address it is written with beside the one it is shown at.
   const written = element.getAttribute('data-stacki-src') ?? element.getAttribute('src') ?? '';
-  const alt = (element.getAttribute('alt') ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, PASTE_LIMITS.altCharsMax);
+  const alt = (element.getAttribute('alt') ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ');
   const source = reading.pictures.get(element) ?? imageSource(written);
   return source === undefined ? undefined : { alt, source, width: width ?? 0, height: height ?? 0 };
 }
@@ -700,9 +689,9 @@ export function tidyInline(content: readonly PasteInline[]): readonly PasteInlin
     }
   }
   trimEnd(joined);
-  while (joined[0]?.kind === 'break') {
-    joined.shift();
-  }
+  // Leading breaks go in one cut: shifting them one at a time moves every inline after them each time.
+  const firstShown = joined.findIndex((inline) => inline.kind !== 'break');
+  joined.splice(0, firstShown < 0 ? joined.length : firstShown);
   while (joined.at(-1)?.kind === 'break') {
     joined.pop();
     trimEnd(joined);
@@ -801,7 +790,7 @@ function listsOf(lines: readonly ListLine[]): readonly PasteBlock[] {
     }
     assert(current.level === line.level, 'Paste: a line joins the list of its own level');
     current.block.items.push({ blocks: [{ kind: 'paragraph', content: line.content }], task: undefined });
-    assert(open.length <= PASTE_LIMITS.nestingMax, 'Paste: lists nest within their bound');
+    assert(open.length <= PASTE_LIMITS.wordListLevelsMax, "Paste: Word's lists nest no deeper than its levels");
   }
   assert(top.length > 0, 'Paste: list lines make at least one list');
   return top;

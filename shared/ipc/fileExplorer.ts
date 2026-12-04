@@ -17,14 +17,20 @@ import { PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type Result } from '../core/result';
 
 export const FILE_EXPLORER_LIMITS = {
-  /** Entries one folder listing returns, folders first; a folder with more reports its total beside these. */
-  listEntriesMax: 5_000,
-  /** UTF-16 units of one file or folder name: every common filesystem stops at 255. */
+  /**
+   * Entries one folder listing may hold. A user's folder may hold any number (AGENTS.md rule 11), so this is the
+   * platform's array ceiling, not a choice: the listing is one array. The panel draws only the rows in view.
+   */
+  listEntriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** UTF-16 units of one file or folder name: a filesystem limit (APFS, ext4, NTFS and FAT all stop at 255). */
   nameCharsMax: 255,
-  /** Segments of one project-relative path. */
-  pathSegmentsMax: 128,
-  /** UTF-16 units of one project-relative path. */
+  /** UTF-16 units of one project-relative path: a filesystem limit (Linux PATH_MAX is 4,096; macOS stops at 1,024). */
   pathCharsMax: 4_096,
+  /**
+   * Segments of one project-relative path: as many as a path of `pathCharsMax` units can spell (a one-unit name and its
+   * slash each), so folder depth is held only by the filesystem's own path limit.
+   */
+  pathSegmentsMax: 2_048,
   /**
    * Bytes a file may have and still open as text in the editor. A user's file may be any size, so this is the
    * platform's ceiling, not a choice: UTF-8 decodes to at most one UTF-16 unit per byte, and the runtime holds no
@@ -236,10 +242,8 @@ export interface ExplorerEntry {
 
 export interface ExplorerListing {
   readonly path: ExplorerPath;
-  /** Folders first, then files, each in natural order (`file2` before `file10`), at most `listEntriesMax`. */
+  /** Everything the folder holds, dotfiles included: folders first, then files, each in natural order (`file2` before `file10`). */
   readonly entries: readonly ExplorerEntry[];
-  /** Everything the folder holds, dotfiles included: more than `entries` holds when the folder passes the bound. */
-  readonly totalCount: number;
 }
 
 /** Whether an entry of this kind can be expanded like a folder. */
@@ -252,7 +256,7 @@ export function isFileKind(kind: ExplorerEntryKind): boolean {
   return kind === 'file' || kind === 'link-file';
 }
 
-// One collator for every host, so main's truncation and the renderer's order agree.
+// One collator for every host, so main's order and the renderer's order agree.
 const NATURAL_ORDER = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 /** Folders first, then the rest, each in natural order; ties by code unit, so the order is total. */
@@ -292,14 +296,9 @@ export function parseExplorerEntry(input: unknown): ExplorerEntry {
 export function parseExplorerListing(input: unknown): ExplorerListing {
   const value = record(input);
   const entries = list(parseExplorerEntry)(value['entries']);
-  if (entries.length > FILE_EXPLORER_LIMITS.listEntriesMax) {
-    throw new Error('Explorer listing exceeds its entry bound');
-  }
-  const totalCount = count(value['totalCount']);
-  if (totalCount < entries.length) {
-    throw new Error('Explorer listing: the total is below the entries it holds');
-  }
-  return { path: parseExplorerPath(value['path']), entries, totalCount };
+  // `list` holds the array to the platform's ceiling, which is `listEntriesMax`: a folder of any size crosses whole.
+  assert(entries.length <= FILE_EXPLORER_LIMITS.listEntriesMax, 'An explorer listing is one array');
+  return { path: parseExplorerPath(value['path']), entries };
 }
 
 // ---------------------------------------------------------------------------

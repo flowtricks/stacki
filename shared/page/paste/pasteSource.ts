@@ -24,9 +24,8 @@ export interface PasteReaders {
 }
 
 export function clipboardContent(data: DataTransfer): ClipboardContent {
-  const files = Array.from(data.files ?? [])
-    .filter((file) => file.type.startsWith('image/'))
-    .slice(0, PASTE_LIMITS.imagesMax + 1);
+  // Every image file is taken, however many: the editor saves them in batches (pasteImagePrepare.ts).
+  const files = Array.from(data.files ?? []).filter((file) => file.type.startsWith('image/'));
   return {
     html: data.getData('text/html'),
     text: data.getData('text/plain'),
@@ -37,15 +36,12 @@ export function clipboardContent(data: DataTransfer): ClipboardContent {
 }
 
 export function clipboardBlocks(clipboard: ClipboardContent, readers: PasteReaders): readonly PasteBlock[] {
-  const text = clipboard.text.slice(0, PASTE_LIMITS.textCharsMax);
+  const { text } = clipboard;
   const language = editorLanguage(clipboard);
   if (language !== undefined) {
     return sourceBlocks(text, language, readers);
   }
-  const rich =
-    clipboard.html !== '' && clipboard.html.length <= PASTE_LIMITS.htmlCharsMax
-      ? readPastedHTML({ html: clipboard.html, rtf: clipboard.rtf }, readers.parser)
-      : [];
+  const rich = clipboard.html === '' ? [] : readPastedHTML({ html: clipboard.html, rtf: clipboard.rtf }, readers.parser);
   if (clipboard.files.length > 0 && (rich.length === 0 || isOneImage(rich))) {
     // A copied file's text is its name; words that are anything else are what was copied.
     if (rich.length > 0 || text.trim() === '' || namesFiles(text, clipboard.files)) {

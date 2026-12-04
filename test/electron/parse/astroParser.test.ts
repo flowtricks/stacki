@@ -172,7 +172,7 @@ test('producer tree invariants reject missing ids and over-deep trees, and accep
   for (let index = 1; index <= LIMITS.treeDepthMax + 1; index++) {
     tree = { kind: 'element', id: `n${index}`, name: 'div', children: [tree] };
   }
-  assert.throws(() => assertTreeInvariants([tree]), /Tree invariant violated: exceeds depth 64/);
+  assert.throws(() => assertTreeInvariants([tree]), new RegExp(`Tree invariant violated: exceeds depth ${LIMITS.treeDepthMax}`));
 });
 
 test('an empty loop saves as code that builds and reads back empty', () => {

@@ -8,6 +8,7 @@
 // a wrong value is worse than none, because it reads as fact.
 
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { codeMarker, imageMarker, marker } from './dataSample';
 import type { ImportLike } from './dataSource';
 import { parseExpression, type Js } from './loopSyntax';
@@ -20,8 +21,8 @@ export const WRITTEN_VALUE_LIMITS = {
   depthMax: 6,
   /** Items or fields read from one list or object. */
   entriesMax: 200,
-  /** Characters of an expression parsed at all; a longer one is shown as code. */
-  sourceCharsMax: 20_000,
+  /** Characters of an expression parsed: any length (AGENTS.md rule 11), the string ceiling. */
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 // An image file a default import reads: `import heroPet from "../assets/hero-pet.webp"`.

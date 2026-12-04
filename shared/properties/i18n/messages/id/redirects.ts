@@ -111,7 +111,6 @@ export const messages = {
   'redirects.made.file': 'Disimpan di {file}',
   'redirects.made.netlifyHelp': 'Situs Anda dipublikasikan ke Netlify, yang membaca file ini dan menjawab dengan pengalihan sungguhan.',
   'redirects.menu': 'Tindakan pengalihan lainnya',
-  'redirects.more': { other: '{count} lagi' },
   'redirects.moved': 'Pengalihan dipindahkan',
   'redirects.noMatch': 'Tidak ada pengalihan yang cocok',
   'redirects.offer.action': 'Tambah pengalihan',

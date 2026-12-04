@@ -135,3 +135,17 @@ test('no edit touches an integrations list that is overridden or changed later',
     false,
   );
 });
+
+test('a config of any size is read, its settings plain, fast (AGENTS.md rule 11)', () => {
+  // Past the old 1,000,000-character and 200,000-node bounds: a config with a large literal table beside its settings.
+  const table = Array.from({ length: 80_000 }, (_, index) => `  ['/old-page-${index}', '/new-page-${index}'],`).join('\n');
+  const text = `const table = [\n${table}\n];\nexport default { site: 'https://example.com', base: '/docs' };\n`;
+  assert.ok(text.length > 2_000_000, 'the file is past 2 MB');
+  const started = performance.now();
+  const read = tree(text);
+  assert.deepEqual(settingOf(read, read.options, 'site'), plain('https://example.com'));
+  assert.deepEqual(settingOf(read, read.options, 'base'), plain('/docs'));
+  assert.notEqual(read.changed, 'all', 'a large file is still read key by key, not all as code');
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 15_000, `read in ${elapsedMs.toFixed(0)} ms`);
+});

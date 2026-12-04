@@ -59,7 +59,10 @@ export interface ExplorerDisk {
 // Reading
 // ---------------------------------------------------------------------------
 
-/** One folder's entries, dotfiles and `.git` included, folders first in natural order, at most `listEntriesMax`. */
+/**
+ * Every entry of one folder, dotfiles and `.git` included, folders first in natural order. A folder of any size is
+ * listed whole (AGENTS.md rule 11): the work is one stat per entry and one sort, and the panel draws only what is in view.
+ */
 export function listFolder(root: ExplorerRoot, folder: ExplorerPath): ExplorerResult<ExplorerListing> {
   const resolved = resolveForRead(root, folder);
   if (!resolved.ok) {
@@ -79,9 +82,9 @@ export function listFolder(root: ExplorerRoot, folder: ExplorerPath): ExplorerRe
     entries.push({ name: dirent.name, kind: entryKind(root, path.join(resolved.value.real, dirent.name), dirent) });
   }
   entries.sort(compareEntries);
-  const shown = entries.slice(0, FILE_EXPLORER_LIMITS.listEntriesMax);
-  assert(shown.length <= FILE_EXPLORER_LIMITS.listEntriesMax, 'listFolder: the listing is bounded');
-  return ok({ path: folder, entries: shown, totalCount: entries.length });
+  assert(entries.length === dirents.length, 'listFolder: every entry the folder holds is listed');
+  assert(entries.length <= FILE_EXPLORER_LIMITS.listEntriesMax, 'listFolder: the listing fits one array');
+  return ok({ path: folder, entries });
 }
 
 // What one entry is. A link is followed only to learn its kind, and counts as a folder or file only when it lands

@@ -5,7 +5,7 @@
 //
 // A paste inside the file it was copied from is the ordinary paste, untouched.
 
-import { useCallback } from 'react';
+import { createElement, useCallback } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { preflightVerdict } from '../../../shared/engine/preflight';
 import { preflightRefusalText } from '../../../shared/ipc/preflightMessages';
@@ -193,7 +193,8 @@ function announce(bundle: PasteBundle, translate: Translator, ticket: ToastTicke
         run: async () => {
           await confirmDialog({
             title: translate('editor.paste.whatChangedTitle'),
-            body: lines.map((line) => `• ${line}`).join('\n'),
+            // Every change is listed; a long list scrolls inside the dialog rather than running off the window.
+            body: createElement('div', { className: 'paste-changes' }, lines.map((line) => `• ${line}`).join('\n')),
             cancelLabel: translate('ui.close'),
           });
         },

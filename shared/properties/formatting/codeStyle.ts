@@ -4,12 +4,13 @@
 // TOML, .editorconfig). A value outside its bound is ignored, never trusted, so a malformed config only costs the hint.
 
 import { assert } from '../../core/assert';
+import { PLATFORM_LIMITS } from '../../core/limits';
 import { toRecord } from '../../core/record';
 import type { CodeStyle } from './formatterRegistry';
 
 export const CODE_STYLE_LIMITS = {
-  /** A config file longer than this is not read for style. */
-  sourceCharsMax: 65_536,
+  /** A config file of any length is read for style (AGENTS.md rule 11): the string ceiling. */
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   tabWidthMin: 1,
   tabWidthMax: 16,
   printWidthMin: 20,

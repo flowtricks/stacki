@@ -7,13 +7,7 @@
 // and each unwrap failure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  CODE_STYLE_LIMITS,
-  parseJsonc,
-  styleFromBiomeSource,
-  styleFromEditorConfig,
-  styleFromPrettierSource,
-} from '#dist/shared/properties/formatting/codeStyle.js';
+import { parseJsonc, styleFromBiomeSource, styleFromEditorConfig, styleFromPrettierSource } from '#dist/shared/properties/formatting/codeStyle.js';
 import { unwrapFragment, wrapFragment } from '#dist/shared/properties/formatting/formatFragment.js';
 
 test('Prettier config in each data form', () => {
@@ -31,7 +25,8 @@ test('Prettier config in each data form', () => {
   );
   assert.deepEqual(styleFromPrettierSource('tabWidth = 6\nuseTabs = true\n', '.prettierrc.toml'), { tabWidth: 6, useTabs: true });
   assert.deepEqual(styleFromPrettierSource('{ broken', '.prettierrc.json'), {});
-  assert.deepEqual(styleFromPrettierSource(`{"tabWidth": 4, "x": "${'y'.repeat(CODE_STYLE_LIMITS.sourceCharsMax)}"}`, '.prettierrc.json'), {});
+  // A config of any length is read for style (AGENTS.md rule 11): past the old 65,536 characters.
+  assert.deepEqual(styleFromPrettierSource(`{"tabWidth": 4, "x": "${'y'.repeat(100_000)}"}`, '.prettierrc.json'), { tabWidth: 4 });
 });
 
 test('JSONC keeps // inside strings and allows trailing commas', () => {

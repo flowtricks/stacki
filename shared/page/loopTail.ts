@@ -8,14 +8,15 @@
 // asks it what to say about a tail the parser accepted, so the two can never disagree.
 
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 export const LOOP_TAIL_LIMITS = {
   /** Steps in one tail. A real page writes one or two; past this the expression stays code. */
   stepsMax: 8,
-  /** Characters in one tail, its whitespace included. */
-  charsMax: 2000,
-  /** Characters in a join's separator string, its quotes included. */
-  separatorCharsMax: 200,
+  /** Characters in one tail, its whitespace included: any the platform holds (AGENTS.md rule 11). */
+  charsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Characters in a join's separator string, its quotes included: any the platform holds (AGENTS.md rule 11). */
+  separatorCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /** One step of a tail: what it does to the list of rendered items. */

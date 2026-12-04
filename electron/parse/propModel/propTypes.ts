@@ -351,7 +351,8 @@ const STRUCTURED: ReadonlySet<PropControl['kind']> = new Set(['record', 'list', 
 function unionControl(parts: readonly TypePart[], values: readonly TypePart[], scope: TypeScope, walk: TypeWalk): PropControl | undefined {
   const isFalse = (part: TypePart): boolean => literalOf(part)?.text === 'false';
   const rest = values.filter((part) => !isFalse(part));
-  if (rest.length === 0 || rest.length > PROP_MODEL_LIMITS.propVariantsMax) {
+  // A union of any number of shapes is modelled (AGENTS.md rule 11): each part is read once.
+  if (rest.length === 0) {
     return undefined;
   }
   if (walk.depth + 1 > PROP_MODEL_LIMITS.propNestingDepthMax) {

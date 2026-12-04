@@ -13,8 +13,11 @@ Each entry answers three questions: **Does** (what it does for Stacki), **Why no
 
 ### `@astrojs/compiler`
 
-**Does:** parses `.astro` files into the AST the page tree is built from (`electron/parse/astroParser.ts`),
-and prints one as TSX with a source map for the code editor's type checker (`electron/lib/codeIntel/`).
+**Does:** prints an `.astro` file as TSX with a source map for the code editor's type checker
+(`electron/lib/codeIntel/`, in the code intelligence utility process only), and is the reference the
+tests hold Stacki's own readers to. Main never loads it: its 2 GiB WebAssembly heap runs out on pages
+of a few hundred kilobytes, so the property walks read pages through `electron/parse/astroTemplateTree.ts`,
+and a trap in the utility process is contained (`electron/lib/codeIntel/compilerTrap.ts`).
 **Why not the platform:** Astro's grammar (frontmatter, expressions, components) has no platform
 parser; this is the reference implementation. **Cost:** WASM payload; its AST shape is a contract we
 pin with round-trip tests.

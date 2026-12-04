@@ -1,6 +1,8 @@
 // The bounds of the Packages screen (Settings > Packages), each checked where its values enter: what the host reads
 // from a project's package.json, lockfile and installed packages, what the public registry sends back, and what a
 // request or a reply may carry (AGENTS.md §10). Why each number is what it is sits beside it.
+import { PLATFORM_LIMITS } from '../../core/limits';
+
 export const PACKAGES_LIMITS = {
   /** A package name: npm's own limit is 214 characters. */
   nameCharsMax: 214,
@@ -87,7 +89,7 @@ export const PACKAGES_LIMITS = {
    * Packages one "Update all" may take: every direct package (AGENTS.md rule 11, user content is never capped below
    * what the project holds). One command names at most updateCommandNamesMax of them.
    */
-  updateNamesMax: 400,
+  updateNamesMax: PLATFORM_LIMITS.arrayLengthMax,
   /**
    * Packages named by one manager command: keeps a command line well under Windows' 8,191 characters (cmd.exe runs
    * it there) at npm's 214-character name limit for real names, which are a few tens of characters.

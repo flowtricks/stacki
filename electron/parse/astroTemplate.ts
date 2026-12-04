@@ -28,6 +28,7 @@ import {
   type TemplateTagResult,
   parseTemplateAt,
   type TemplateTagOpen,
+  type PairedTagOpen,
   parseTemplateWithinBounds,
 } from './astroParseState';
 import { isInlineRun } from './astroSerialize';
@@ -501,113 +502,216 @@ export function parseTemplate(template: string, base: number | undefined = undef
   }
 }
 
+// Element nesting is read with a stack of frames, not by recursion: a page as
+// deep as a browser renders (LIMITS.treeDepthMax, 512) took about 650 KB of call
+// stack when each paired tag recursed, too close to the 1 MB a thread has. A
+// frame reads one template (the page's, or a paired tag's inner text); a paired
+// tag pauses its parent and opens a frame for its inner text, and the finished
+// frame becomes the tag's children. Expressions (loops, conditions, functions)
+// still recurse through parseTemplate, as each adds its own layer of syntax.
 function parseTemplateBody(template: string, base: number | undefined): ParsedTemplate {
-  const nodes: ParserNode[] = [];
-  let position = 0;
-  // Blank lines between nodes are the author's paragraphing. They are not
-  // nodes themselves — the whitespace they live in is dropped — so they are
-  // counted here and carried on whatever comes next, to be written back out
-  // in front of it. Without this a save closed up every gap in the file.
-  let pendingBlank = 0;
+  const root = new TemplateFrame(template, base, undefined);
+  const stack: TemplateFrame[] = [root];
+  let opened = 0;
+  try {
+    // Every turn opens a frame past a `<` its parent consumed, closes a frame,
+    // or ends the parse, so the template's length bounds the turns.
+    const turnsMax = template.length * 2 + 2;
+    for (let turn = 0; turn < turnsMax; turn++) {
+      const frame = required(stack[stack.length - 1], 'A template frame is open while the parse runs');
+      const stop = frame.advance();
+      switch (stop.kind) {
+        case 'bail': {
+          // The innermost frame names the problem; the page keeps what its own frame read.
+          bail([], frame.template, stop.at, stop.what);
+          return { nodes: root.partial(), clean: false };
+        }
+        case 'open': {
+          // The depth a recursive parseTemplate call for the inner text checked.
+          if (parseState.depth > LIMITS.treeDepthMax) {
+            bail([], stop.inner, 0, 'markup exceeding the nesting limit');
+            return { nodes: root.partial(), clean: false };
+          }
+          parseState.depth++;
+          opened++;
+          stack.push(new TemplateFrame(stop.inner, stop.open.base === undefined ? undefined : stop.open.base + stop.open.afterOpen, stop));
+          break;
+        }
+        case 'done': {
+          const finished = frame.finish();
+          if (frame.paired === undefined) {
+            assert(stack.length === 1, 'Only the template itself has no paired tag');
+            return { nodes: finished.nodes, clean: true, trailingBlank: finished.trailingBlank };
+          }
+          stack.pop();
+          parseState.depth--;
+          opened--;
+          const parent = required(stack[stack.length - 1], 'A paired tag has the frame it was read in');
+          const closed = parseTemplateTagClose(frame.paired, finished.nodes, finished.trailingBlank);
+          parent.placeClosed(closed.node, closed.end);
+          break;
+        }
+        default: {
+          const exhaustive: never = stop;
+          return exhaustive;
+        }
+      }
+    }
+    throw new Error(`Assertion failed: the template parse ended within ${turnsMax} turns`);
+  } finally {
+    parseState.depth -= opened;
+    assert(parseState.depth >= 0, 'Template frames unwind to their caller');
+  }
+}
+
+type TemplateFrameStop = { readonly kind: 'done' } | { readonly kind: 'bail'; readonly at: number; readonly what: string } | PairedTagOpen;
+
+// One template being read: its text, where it sits in the file, and what has
+// been read of it so far. `paired` is the tag whose inner text it is.
+class TemplateFrame {
+  private readonly nodes: ParserNode[] = [];
   // Where whitespace-only text sat between two nodes. It carries no words, so
   // it is no node — except in an inline run, where the newline and indent
   // between `</a>` and `<span>` is the space the page shows between them. The
   // run's shape isn't known until every sibling is in, so the positions are
   // noted here and the spaces put back at the end.
-  const gaps: { readonly index: number; readonly from: number; readonly to: number }[] = [];
-  const emit = (node: ParserNode): void => {
-    const placed = pendingBlank ? { ...node, blankBefore: pendingBlank } : node;
-    pendingBlank = 0;
-    nodes.push(placed);
-    parseState.nodes++;
-  };
-
-  // Tags a node with its source range and returns it — a no-op when offsets
-  // weren't asked for.
-  const at = (node: ParserNode, from: number, to: number): ParserNode => parseTemplateAt(node, base, from, to);
-
+  private readonly gaps: { readonly index: number; readonly from: number; readonly to: number }[] = [];
+  // Blank lines between nodes are the author's paragraphing. They are not
+  // nodes themselves — the whitespace they live in is dropped — so they are
+  // counted here and carried on whatever comes next, to be written back out
+  // in front of it. Without this a save closed up every gap in the file.
+  private pendingBlank = 0;
+  private position = 0;
   // Searching afresh every iteration rescanned the same text once per tag
   // whenever the next brace was far away — quadratic in a brace-free region.
-  let found = NOT_YET_FOUND;
-  while (position < template.length) {
-    if (parseState.nodes >= LIMITS.treeNodesMax) {
-      return bail(nodes, template, position, 'markup exceeding the node limit');
-    }
-    found = nextDelimiters(template, position, found);
-    const { lt, br, next } = found;
+  private found = NOT_YET_FOUND;
+  private finished = false;
 
-    // Trailing / inter-tag text. Boundary whitespace collapses to a single
-    // space rather than vanishing — "people <strong>" must keep its space
-    // (HTML renders a newline+indent boundary as one space too).
-    const textEnd = next === -1 ? template.length : next;
-    const text = template.slice(position, textEnd);
-    if (!text.trim() && text) {
-      // Whitespace only: no node, but remember any blank line inside it.
-      const breaks = (text.match(/\n/g) || []).length;
-      if (breaks > 1) {
-        pendingBlank = Math.max(pendingBlank, breaks - 1);
-      }
-      if (nodes.length) {
-        gaps.push({ index: nodes.length, from: position, to: textEnd });
-      }
-    }
-    if (text.trim()) {
-      // `source` when the collapsed value isn't the whole truth: a slice that
-      // spans lines (the serializer hands those lines back if nothing has
-      // edited the node since), and one written with entities in it — `&copy;`
-      // and `©` are the same character to a reader and not to a diff, and the
-      // file's own spelling is the file's to keep.
-      const node: ParserNode = { id: makeId(), kind: 'text', value: textValue(text) };
-      if (text.includes('\n') || /&[#a-zA-Z]/.test(text)) {
-        node.source = text;
-      }
-      emit(at(node, position, textEnd));
-    }
-    if (next === -1) {
-      break;
-    }
+  constructor(
+    readonly template: string,
+    readonly base: number | undefined,
+    readonly paired: PairedTagOpen | undefined,
+  ) {}
 
-    // {expression} — a recognized .map() becomes a structural loop node and a
-    // recognized ternary/&& becomes a condition; anything else is kept
-    // verbatim as an opaque node (may contain JSX).
-    if (next === br && (lt === -1 || br < lt)) {
-      const close = findMatchingBrace(template, br);
-      if (close === -1) {
-        return bail(nodes, template, br, 'an unclosed { … } expression');
+  // Reads the template from where it stopped until it ends, fails, or meets a
+  // paired tag whose inner text needs a frame of its own.
+  advance(): TemplateFrameStop {
+    assert(!this.finished, 'A finished frame reads no further');
+    const { template, base } = this;
+    // Tags a node with its source range and returns it — a no-op when offsets
+    // weren't asked for.
+    const at = (node: ParserNode, from: number, to: number): ParserNode => parseTemplateAt(node, base, from, to);
+    // Each pass of the loop moves the position forward past text, an expression or a tag.
+    while (this.position < template.length) {
+      if (parseState.nodes >= LIMITS.treeNodesMax) {
+        return { kind: 'bail', at: this.position, what: 'markup exceeding the node limit' };
       }
-      const exprText = template.slice(br, close + 1);
-      // `{/* … */}` is a comment that happens to be written the way markup
-      // requires inside JSX. It is the same thing as `<!-- … -->` to everyone
-      // reading the file — and to this app, where a comment above a node is
-      // that node's note — so it is one here too, remembering which of the two
-      // forms it was written in so it goes back the same way.
-      const node = parseTemplateExpression(exprText, base === undefined ? undefined : base + br);
-      emit(at(node, br, close + 1));
-      position = close + 1;
-      continue;
-    }
+      const position = this.position;
+      this.found = nextDelimiters(template, position, this.found);
+      const { lt, br, next } = this.found;
 
-    const tag = parseTemplateMarkup(template, lt, base);
-    switch (tag.kind) {
-      case 'bail':
-        return bail(nodes, template, lt, tag.what);
-      case 'child-bail':
-        return { nodes, clean: false };
-      case 'tag':
-        emit(tag.node);
-        position = tag.end;
+      // Trailing / inter-tag text. Boundary whitespace collapses to a single
+      // space rather than vanishing — "people <strong>" must keep its space
+      // (HTML renders a newline+indent boundary as one space too).
+      const textEnd = next === -1 ? template.length : next;
+      const text = template.slice(position, textEnd);
+      if (!text.trim() && text) {
+        // Whitespace only: no node, but remember any blank line inside it.
+        const breaks = (text.match(/\n/g) || []).length;
+        if (breaks > 1) {
+          this.pendingBlank = Math.max(this.pendingBlank, breaks - 1);
+        }
+        if (this.nodes.length) {
+          this.gaps.push({ index: this.nodes.length, from: position, to: textEnd });
+        }
+      }
+      if (text.trim()) {
+        // `source` when the collapsed value isn't the whole truth: a slice that
+        // spans lines (the serializer hands those lines back if nothing has
+        // edited the node since), and one written with entities in it — `&copy;`
+        // and `©` are the same character to a reader and not to a diff, and the
+        // file's own spelling is the file's to keep.
+        const node: ParserNode = { id: makeId(), kind: 'text', value: textValue(text) };
+        if (text.includes('\n') || /&[#a-zA-Z]/.test(text)) {
+          node.source = text;
+        }
+        this.emit(at(node, position, textEnd));
+      }
+      if (next === -1) {
+        this.position = template.length;
         break;
+      }
+
+      // {expression} — a recognized .map() becomes a structural loop node and a
+      // recognized ternary/&& becomes a condition; anything else is kept
+      // verbatim as an opaque node (may contain JSX).
+      if (next === br && (lt === -1 || br < lt)) {
+        const close = findMatchingBrace(template, br);
+        if (close === -1) {
+          return { kind: 'bail', at: br, what: 'an unclosed { … } expression' };
+        }
+        const exprText = template.slice(br, close + 1);
+        // `{/* … */}` is a comment that happens to be written the way markup
+        // requires inside JSX. It is the same thing as `<!-- … -->` to everyone
+        // reading the file — and to this app, where a comment above a node is
+        // that node's note — so it is one here too, remembering which of the two
+        // forms it was written in so it goes back the same way.
+        const node = parseTemplateExpression(exprText, base === undefined ? undefined : base + br);
+        this.emit(at(node, br, close + 1));
+        this.position = close + 1;
+        continue;
+      }
+
+      const tag = parseTemplateMarkup(template, lt, base);
+      switch (tag.kind) {
+        case 'bail':
+          return { kind: 'bail', at: lt, what: tag.what };
+        case 'open':
+          return tag;
+        case 'tag':
+          this.emit(tag.node);
+          assert(tag.end > position, 'A tag moves the parse forward');
+          this.position = tag.end;
+          break;
+        default: {
+          const exhaustive: never = tag;
+          return exhaustive;
+        }
+      }
     }
+    return { kind: 'done' };
   }
 
-  // The gaps that turned out to be inside an inline run become the single
-  // space a browser renders them as. Without this, editing anything in
-  // `<a>Docs</a> <span>/</span>` — which the serializer writes back as one
-  // line — closed the words up into `Docs/`, on the page as well as in the
-  // panel. A gap after the last node is the indent before the closing tag and
-  // renders as nothing, so it is left out.
-  parseTemplateGaps(nodes, gaps, base);
-  return { nodes, clean: true, trailingBlank: pendingBlank };
+  // A paired tag this frame paused for, now read whole: the parse goes on after its closing tag.
+  placeClosed(node: ParserNode, end: number): void {
+    assert(!this.finished, 'A finished frame takes no more nodes');
+    assert(end > this.position, 'A closed tag moves its frame forward');
+    this.emit(node);
+    this.position = end;
+  }
+
+  // What the frame read, once it has read everything: its nodes, with the
+  // spaces of an inline run put back, and the blank lines it ended with. The
+  // frame hands its list over and reads no further.
+  finish(): { readonly nodes: ParserNode[]; readonly trailingBlank: number } {
+    assert(!this.finished, 'A frame finishes once');
+    assert(this.position >= this.template.length, 'A frame finishes at the end of its template');
+    this.finished = true;
+    parseTemplateGaps(this.nodes, this.gaps, this.base);
+    return { nodes: this.nodes, trailingBlank: this.pendingBlank };
+  }
+
+  // What the frame read before the parse gave up.
+  partial(): ParserNode[] {
+    return [...this.nodes];
+  }
+
+  private emit(node: ParserNode): void {
+    const placed = this.pendingBlank ? { ...node, blankBefore: this.pendingBlank } : node;
+    this.pendingBlank = 0;
+    this.nodes.push(placed);
+    parseState.nodes++;
+  }
 }
 
 function parseTemplateTag(template: string, lt: number, base: number | undefined): TemplateTagResult {
@@ -816,23 +920,29 @@ function parseTemplateGaps(
     }
   }
 }
+// A paired tag's open half: where it closes and the inner text a frame of its
+// own reads (parseTemplateBody). parseTemplateTagClose builds the node.
 function parseTemplateTagPaired(open: TemplateTagOpen): TemplateTagResult {
-  const { template, lt, base, name, fields, afterOpen, shorthand, kind } = open;
+  const { template, name, afterOpen, shorthand } = open;
   const closeIndex = shorthand ? findMatchingFragmentClose(template, afterOpen) : findMatchingClose(template, afterOpen, name);
   if (closeIndex === -1) {
     return { kind: 'bail', what: `an unclosed <${shorthand ? '' : name}> tag` };
   }
-  const inner = template.slice(afterOpen, closeIndex);
-  const innerResult = parseTemplate(inner, base === undefined ? undefined : base + afterOpen);
-  if (!innerResult.clean) {
-    return { kind: 'child-bail' };
-  } // the inner frame recorded the cause
+  assert(closeIndex >= afterOpen, 'A closing tag follows its opening tag');
+  return { kind: 'open', open, closeIndex, inner: template.slice(afterOpen, closeIndex) };
+}
+
+// A paired tag's node, from the children its frame read and the blank lines
+// that ended its inner text.
+function parseTemplateTagClose(paired: PairedTagOpen, children: ParserNode[], trailingBlank: number): { readonly node: ParserNode; readonly end: number } {
+  const { open, closeIndex, inner } = paired;
+  const { template, lt, base, name, fields, shorthand, kind } = open;
   // A run written across several lines keeps its raw inner. The tree can't
   // hold it: whitespace-only text between the tags is dropped, so the break
   // before a closing tag exists nowhere else, and the serializer needs it to
   // put a hand-wrapped paragraph back the way it found it.
-  const source = inner.includes('\n') && (isInlineRun(innerResult.nodes, 0) || innerResult.nodes.length === 0) ? inner : undefined;
-  const blankAfter = innerResult.trailingBlank || 0;
+  const source = inner.includes('\n') && (isInlineRun(children, 0) || children.length === 0) ? inner : undefined;
+  const blankAfter = trailingBlank;
   // The close tag may contain whitespace: </Name >
   const closeEnd = template.indexOf('>', closeIndex) + 1;
   // Kept when it is written across lines — the style that hangs the bracket
@@ -840,7 +950,6 @@ function parseTemplateTagPaired(open: TemplateTagOpen): TemplateTagResult {
   // file's to undo.
   const closeText = template.slice(closeIndex, closeEnd);
   return {
-    kind: 'tag',
     node: parseTemplateAt(
       {
         id: makeId(),
@@ -851,7 +960,7 @@ function parseTemplateTagPaired(open: TemplateTagOpen): TemplateTagResult {
         ...(blankAfter ? { blankAfter } : {}),
         ...fields,
         ...(closeText.includes('\n') ? { closeSource: closeText } : {}),
-        children: innerResult.nodes,
+        children,
       },
       base,
       lt,

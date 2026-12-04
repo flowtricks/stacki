@@ -8,15 +8,19 @@ import type { RichPasteOutcome } from '../../shared/page/richPaste';
 import type { PasteImportImage } from '../../shared/properties/pasteImport';
 import { parseRichImageReply } from '../../shared/properties/canvasText';
 
-/** The host's own bounds end a save well inside this; past it, an image is taken as not brought in. */
+/**
+ * The host's own bounds end a save of one batch well inside this; past it, an image is taken as not brought in. Each
+ * image's clock starts when its batch is sent, so a paste of many batches never times out its later ones.
+ */
 const ANSWER_MS_MAX = 60_000;
-/** Images one frame waits on at once, across its editors. */
-const WAITING_MAX = 300;
 
 /** Marks a placeholder in HTML read while its image is still on the way, to be filled when it arrives. */
 export const HELD_IMAGE_ATTRIBUTE = 'data-stacki-pending';
 
+// One entry an image the frame's pastes set aside and the host has not answered: those pastes bound it, and each entry
+// leaves when answered or timed out.
 const waiting = new Map<string, (address: string | undefined) => void>();
+const clocks = new Map<string, ReturnType<typeof setTimeout>>();
 
 /** Takes the host's answer about one image; false for any other message. */
 export function receiveRichImage(input: unknown): boolean {
@@ -48,7 +52,7 @@ export function createFrameImagePaste(
   const answers = new Map<string, Promise<string | undefined>>();
   let open = 0;
   const expect = (token: string, element: HTMLImageElement | undefined) => {
-    assert(waiting.size < WAITING_MAX, 'The images waited on are bounded');
+    assert(!waiting.has(token), 'An image is waited on once');
     open += 1;
     answers.set(
       token,
@@ -57,7 +61,8 @@ export function createFrameImagePaste(
           if (!waiting.delete(token)) {
             return;
           }
-          clearTimeout(timer);
+          clearTimeout(clocks.get(token));
+          clocks.delete(token);
           open -= 1;
           // The element is settled even when an undo has taken it out: a redo brings the same one back.
           if (element !== undefined) {
@@ -68,20 +73,40 @@ export function createFrameImagePaste(
           }
           resolve(address);
         };
-        const timer = setTimeout(() => done(undefined), ANSWER_MS_MAX);
         waiting.set(token, done);
       }),
     );
+  };
+  // A batch at a time, the next prepared once the host has answered every image of the one before: a paste of any
+  // number of images holds one batch's bytes, and the host is never handed more than one batch of this paste at once.
+  const sendInBatches = async (outcome: RichPasteOutcome, files: readonly File[]): Promise<void> => {
+    let dropped = outcome.dropped;
+    for (let from = 0; from < outcome.pending.length;) {
+      const prepared = await preparePastedImages(outcome.pending, files, from);
+      assert(prepared.next > from, 'Every batch of images moves on');
+      from = prepared.next;
+      prepared.refused.forEach((token) => waiting.get(token)?.(undefined));
+      for (const { token } of prepared.images) {
+        clocks.set(
+          token,
+          setTimeout(() => waiting.get(token)?.(undefined), ANSWER_MS_MAX),
+        );
+      }
+      host.send(prepared.images, dropped + prepared.refused.length);
+      dropped = 0;
+      await Promise.all(prepared.images.map(async ({ token }) => answers.get(token)));
+    }
+    if (dropped > 0) {
+      // A paste with no image to send still says what it left out.
+      host.send([], dropped);
+    }
   };
   return {
     take: (outcome, files) => {
       for (const { token } of outcome.pending) {
         expect(token, pendingImageElement(container, token));
       }
-      void preparePastedImages(outcome.pending, files).then((prepared) => {
-        prepared.refused.forEach((token) => waiting.get(token)?.(undefined));
-        host.send(prepared.images, outcome.dropped + prepared.refused.length);
-      });
+      void sendInBatches(outcome, files);
     },
     pending: () => open > 0,
     settled: async () => new Map(await Promise.all(Array.from(answers, async ([token, answer]) => [token, await answer] as const))),

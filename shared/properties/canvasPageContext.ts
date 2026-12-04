@@ -25,7 +25,7 @@ export const CANVAS_CONTEXT_LIMITS = {
   attributeValueCharsMax: 2048,
   /** Inline <style> blocks kept from the page. */
   stylesMax: 32,
-  /** Their CSS together: the canvas page holds it as text and is itself bounded (DEFAULT_LIMITS.sourceCharsMax). */
+  /** Their CSS together: the canvas page holds it as text. */
   styleCharsMax: 96 * 1024,
   /** The component a question names: a project-relative path. */
   componentCharsMax: 1024,

@@ -4,6 +4,7 @@
 // answer finds its way back. Only characters the two texts share are mapped: printed scaffolding maps nowhere.
 import { convertToTSX } from '@astrojs/compiler/sync';
 import type { DiagnosticMessage } from '@astrojs/compiler/types';
+import { err, ok, type Result } from '../../../shared/core/result';
 
 export interface AstroDocument {
   readonly code: string;
@@ -22,15 +23,15 @@ const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
 
 export function astroDocument(source: string, fileName: string): AstroDocument {
   const printed = print(source, fileName);
-  if (printed === undefined) {
-    return emptyDocument();
+  if (!printed.ok) {
+    return emptyDocument(source, printed.error.message);
   }
-  const tables = offsetTables(source, printed.code, printed.mappings);
+  const tables = offsetTables(source, printed.value.code, printed.value.mappings);
   return {
-    code: withGenericProps(printed.code),
+    code: withGenericProps(printed.value.code),
     toGenerated: (offset) => generatedCursor(source, tables.originalToGenerated, offset),
     toOriginal: (from, to) => originalRange(tables.generatedToOriginal, from, to),
-    problems: problemsIn(source, printed.diagnostics),
+    problems: problemsIn(source, printed.value.diagnostics),
   };
 }
 
@@ -49,22 +50,36 @@ function withGenericProps(code: string): string {
   return at === -1 ? code : `${code.slice(0, at)}AstroGlobal<Props<${any}>, ${code.slice(at + 'AstroGlobal<Props, '.length)}`;
 }
 
-// A file the compiler cannot print at all is read as an empty component: no answers, never a crash.
-function emptyDocument(): AstroDocument {
+// A file the compiler cannot print at all is read as an empty component: no answers, never a crash. Why is told on the
+// file's first line, where the code editor shows a problem, so the missing answers are not a mystery.
+function emptyDocument(source: string, reason: string): AstroDocument {
+  const firstLineEnd = source.indexOf('\n');
   return {
     code: 'export default function Component__AstroComponent_(_props: Record<string, any>): any {}\n',
     toGenerated: () => undefined,
     toOriginal: () => undefined,
-    problems: [],
+    problems: [{ from: 0, to: firstLineEnd < 0 ? source.length : firstLineEnd, message: reason }],
   };
 }
 
-function print(source: string, fileName: string) {
+interface Printed {
+  readonly code: string;
+  readonly mappings: string;
+  readonly diagnostics: readonly DiagnosticMessage[];
+}
+
+// The compiler's TSX, or why there is none. A trap (its WebAssembly heap running out on a file of megabytes) is an
+// expected failure here, not a crash: the compiler's sync module drops the dead instance, so the next file starts a
+// fresh one, and the dead one's late timer errors are contained by compilerTrap.ts.
+function print(source: string, fileName: string): Result<Printed> {
   try {
     const result = convertToTSX(source, { filename: fileName, sourcemap: 'external', includeScripts: false, includeStyles: false });
-    return { code: result.code, mappings: result.map.mappings, diagnostics: result.diagnostics };
-  } catch {
-    return undefined;
+    return ok({ code: result.code, mappings: result.map.mappings, diagnostics: result.diagnostics });
+  } catch (caught: unknown) {
+    return err({
+      code: 'compiler',
+      message: `Type information is off for this file: the Astro compiler could not read it (${caught instanceof Error ? caught.message : String(caught)}).`,
+    });
   }
 }
 

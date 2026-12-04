@@ -12,16 +12,18 @@
 //
 // These helpers are pure: markdownRead.ts calls them while it reads, markdownWrite.ts while it writes.
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 
+// A person's tags and captions are read whole, however long (AGENTS.md rule 11): their bounds are the platform's.
 export const MARKDOWN_ASTRO_LIMITS = {
-  /** The longest `<Image />` tag read, in characters. */
-  imageTagCharsMax: 4_000,
-  /** The most attributes one `<Image />` tag may have. */
-  imagePropsMax: 32,
+  /** The longest `<Image />` tag read, in characters: the string ceiling. */
+  imageTagCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** The most attributes one `<Image />` tag may have: as many as an array holds. */
+  imagePropsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** The longest footnote label. */
   noteLabelCharsMax: 200,
-  /** The longest caption, in characters. */
-  captionCharsMax: 2_000,
+  /** The longest caption, in characters: the string ceiling. */
+  captionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 /** A footnote's note (its definition), shown as a block. */
@@ -202,7 +204,8 @@ const WHOLE_VALUE = new RegExp(`${ATTRIBUTE_VALUE.source}$`);
 function jsxAttributes(text: string): readonly AstroImageProp[] | undefined {
   const attributes: AstroImageProp[] = [];
   let index = 0;
-  for (let guard = 0; guard <= MARKDOWN_ASTRO_LIMITS.imagePropsMax; guard += 1) {
+  // Each attribute read takes at least one character, so the tag's length bounds the walk.
+  for (let guard = 0; guard <= text.length; guard += 1) {
     while (index < text.length && /\s/.test(text[index] ?? '')) {
       index += 1;
     }

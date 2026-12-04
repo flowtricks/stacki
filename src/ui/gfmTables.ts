@@ -6,15 +6,16 @@
 //
 // Pure DOM work on copies: the caller swaps the built table in as one step of the editor's history (GfmTableTools.tsx).
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import type { TableAlign } from './markdownTables';
 
 export const GFM_TABLE_LIMITS = {
   /** The largest table the size picker inserts, per side. */
   pickRowsMax: 8,
   pickColumnsMax: 8,
-  /** The most rows or columns an edit leaves a table with; GFM has no limit, the editor stays quick. */
-  rowsMax: 500,
-  columnsMax: 64,
+  /** Rows or columns an edit leaves a table with: GFM has no limit, and neither has the editor (AGENTS.md rule 11). */
+  rowsMax: PLATFORM_LIMITS.arrayLengthMax,
+  columnsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
 
 export const GFM_TABLE_ACTIONS = [

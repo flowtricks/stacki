@@ -174,7 +174,7 @@ export function withFailure(view: FilesView, folder: ExplorerPath): FilesView {
 }
 
 function sameListing(left: ExplorerListing, right: ExplorerListing): boolean {
-  if (left.totalCount !== right.totalCount || left.entries.length !== right.entries.length) {
+  if (left.entries.length !== right.entries.length) {
     return false;
   }
   return left.entries.every((entry, index) => {

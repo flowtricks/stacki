@@ -169,7 +169,8 @@ test('every kind has its own reason, said in the props namespace', () => {
 test('an unknown kind and an over-deep tree are programmer errors', () => {
   assert.throws(() => rowFitsOf([LEAVES.text], 'date'), /rowFitsOf: a known kind/);
   let deep = leaf('deep', 'text');
-  for (let depth = 0; depth < 70; depth++) {
+  // Past the tree depth bound, the browser's own nesting limit (512).
+  for (let depth = 0; depth < 600; depth++) {
     deep = branch(`d${depth}`, 'object', [deep]);
   }
   assert.throws(() => rowFitsOf([deep], 'text'), /rowFitsOf: depth limit exceeded/);

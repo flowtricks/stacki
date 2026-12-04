@@ -80,7 +80,6 @@ export function writePaste(blocks: readonly PasteBlock[], profile: PasteProfile,
           .filter((line) => line !== '')
           .join('<br>')
       : blocksHTML(writing, blocks, 0);
-  assert(writing.pending.length <= PASTE_LIMITS.imagesMax, 'Paste: the images saved are bounded');
   assert(
     writing.pending.every((entry) => html.includes(`"${entry.token}"`)),
     'Paste: every image set aside has its placeholder in what was written',
@@ -109,10 +108,8 @@ function blocksHTML(writing: Writing, blocks: readonly PasteBlock[], depth: numb
 }
 
 function blockHTML(writing: Writing, block: PasteBlock, depth: number): string {
-  // Past the bound, structure gives way to lines of words.
-  if (depth > PASTE_LIMITS.nestingMax) {
-    return paragraphs(writing, linesOf([block], 0));
-  }
+  // Every level the reader made is written: the parser bounds how deep the tree goes, and with it this recursion.
+  assert(depth <= PASTE_LIMITS.treeDepthMax, 'Paste: the tree is no deeper than the parser nests');
   switch (block.kind) {
     case 'paragraph':
       return wrapped('p', inlineHTML(writing, block.content));
@@ -219,13 +216,21 @@ function htmlTable(writing: Writing, table: Table, depth: number): string {
 }
 
 /**
- * The table's cells laid on a grid: a merged cell's content in its first place, the places it covers empty. Every cell
- * has a place: once merged cells have covered all the grid allows, the rest cover only their own. Undefined for a table
- * whose rows and columns make a grid past the bound, which a few wide rows among thousands of narrow ones would.
+ * How many empty places a Markdown table may pad for each place the source's own cells cover. A Markdown table makes
+ * every row as wide as the widest, so a few wide rows among thousands of narrow ones would write millions of empty
+ * cells: past this ratio the table is written as lines instead, every word kept. It is a ratio of the input, never a
+ * cap on it: a table of any size whose rows are about as wide as each other is written as a table.
+ */
+const GRID_PADDING_RATIO_MAX = 16;
+
+/**
+ * The table's cells laid on a grid: a merged cell's content in its first place, the places it covers empty. Undefined
+ * for a table whose grid would be mostly padding (GRID_PADDING_RATIO_MAX).
  */
 export function tableGrid(table: Table): readonly (readonly (PasteCell | undefined)[])[] | undefined {
   const grid: (PasteCell | undefined)[][] = [];
   const taken: boolean[][] = [];
+  // The places the source's cells cover, their own and the merged ones: what the grid is measured against.
   let covered = 0;
   let cellCount = 0;
   table.rows.forEach((cells, rowIndex) => {
@@ -235,28 +240,23 @@ export function tableGrid(table: Table): readonly (readonly (PasteCell | undefin
         column += 1;
       }
       cellCount += 1;
-      (taken[rowIndex] ??= [])[column] = true;
       (grid[rowIndex] ??= [])[column] = cell;
       // A cell never reaches past the table's last row.
       const down = Math.min(cell.rows, table.rows.length - rowIndex);
-      const area = down * cell.columns - 1;
-      const spread = covered + area <= PASTE_LIMITS.tableGridMax;
-      if (spread) {
-        covered += area;
-        for (let below = 0; below < down; below += 1) {
-          for (let along = 0; along < cell.columns; along += 1) {
-            if (below > 0 || along > 0) {
-              (taken[rowIndex + below] ??= [])[column + along] = true;
-            }
-          }
+      covered += down * cell.columns;
+      for (let below = 0; below < down; below += 1) {
+        const row = (taken[rowIndex + below] ??= []);
+        for (let along = 0; along < cell.columns; along += 1) {
+          row[column + along] = true;
         }
       }
-      column += spread ? cell.columns : 1;
+      column += cell.columns;
     }
   });
+  assert(covered >= cellCount, 'Paste: every cell covers at least its own place');
   // As wide as what is covered, so a merged cell at a row's end still has its columns.
   const width = taken.reduce((widest, row) => Math.max(widest, row?.length ?? 0), 0);
-  if (width * table.rows.length > PASTE_LIMITS.tableGridMax) {
+  if (width * table.rows.length - covered > covered * GRID_PADDING_RATIO_MAX) {
     return undefined;
   }
   const laid = table.rows.map((_, row) => Array.from({ length: width }, (_unused, column) => grid[row]?.[column]));
@@ -307,11 +307,9 @@ function words(text: string): PasteInline {
 /** Blocks as lines of words, every word kept: list items under their bullets, a table's rows with their cells apart. */
 export function linesOf(blocks: readonly PasteBlock[], depth: number): readonly (readonly PasteInline[])[] {
   const lines: (readonly PasteInline[])[] = [];
+  // Every level the reader made is kept: the parser bounds how deep the tree goes, and with it this recursion.
+  assert(depth <= PASTE_LIMITS.treeDepthMax, 'Paste: the tree is no deeper than the parser nests');
   for (const block of blocks) {
-    // The reader bounds how deep a paste nests, so this never recurses past it.
-    if (depth > PASTE_LIMITS.depthMax) {
-      break;
-    }
     switch (block.kind) {
       case 'paragraph':
       case 'heading':
@@ -438,10 +436,7 @@ function imageHTML(writing: Writing, image: PasteImage): string {
       assert(decision.address !== '', 'Paste: a kept image has an address');
       return `<img src="${escapeAttribute(decision.address)}" alt="${escapeAttribute(image.alt)}">`;
     case 'pending': {
-      if (writing.pending.length >= PASTE_LIMITS.imagesMax) {
-        writing.drop();
-        return '';
-      }
+      // Every image is set aside, however many: the editor sends them to its host in batches (pasteImagePrepare.ts).
       // Only an image the host can be handed is set aside: a path or a refused source never goes to it.
       assert(image.source.kind !== 'address', 'Paste: an address is kept or left out, never saved');
       assert(image.source.kind !== 'refused', 'Paste: a refused image is never saved');

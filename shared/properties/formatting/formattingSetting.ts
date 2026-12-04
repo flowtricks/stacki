@@ -4,6 +4,7 @@
 // Unknown keys and every other shape are refused, so a hand edit Stacki cannot read is never overwritten by a guess.
 
 import { assert } from '../../core/assert';
+import { PLATFORM_LIMITS } from '../../core/limits';
 import { err, ok, type Result } from '../../core/result';
 import { toRecord } from '../../core/record';
 import { FORMATTER_IDS, type FormatterId } from './formatterRegistry';
@@ -20,7 +21,7 @@ export interface FormattingSetting {
 
 export const FORMATTING_SETTING_DEFAULT: FormattingSetting = { formatter: 'project' };
 
-const SOURCE_CHARS_MAX = 4_096;
+const SOURCE_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 const KEYS = ['version', 'formatter'] as const;
 
 export function parseFormatterChoice(input: unknown): FormatterChoice {

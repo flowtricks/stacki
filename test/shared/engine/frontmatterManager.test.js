@@ -20,7 +20,6 @@ const { importGroupOf, isLocalSpec, packageNameOf } = load('shared/engine/frontm
 const { styleOf, specFor, pageStyle, targetOf } = load('shared/engine/frontmatterManager/importSpec.ts');
 const { uniqueBindingName } = load('shared/engine/frontmatterManager/bindingNames.ts');
 const { propMismatch, readModuleExports, missingExports } = load('shared/engine/frontmatterManager/switchChecks.ts');
-const { FRONTMATTER_MANAGER_LIMITS } = load('shared/engine/frontmatterManager/managerLimits.ts');
 const { frontmatterManagerGesture } = load('src/editor/frontmatterManagerGesture.ts');
 const { sendGesture } = load('src/editor/pageEdits.ts');
 
@@ -163,14 +162,15 @@ test('a page without frontmatter, and a Markdown page, show nothing', () => {
   }
 });
 
-test('bounds: imports past the bound are counted, not listed', () => {
+test('bounds: every import is listed, however many (AGENTS.md rule 11)', () => {
+  // Past the old 500.
   const lines = [];
-  for (let index = 0; index < FRONTMATTER_MANAGER_LIMITS.importsMax + 3; index++) {
+  for (let index = 0; index < 1_200; index++) {
     lines.push(`import a${index} from "./a${index}.svg";`);
   }
   const inventory = readInventory(fileOf(`---\n${lines.join('\n')}\n---\n<p/>\n`));
-  assert.equal(inventory.imports.length, FRONTMATTER_MANAGER_LIMITS.importsMax);
-  assert.equal(inventory.importsOmitted, 3);
+  assert.equal(inventory.imports.length, 1_200);
+  assert.equal(inventory.importsOmitted, 0);
 });
 
 // --- Rename --------------------------------------------------------------------------------

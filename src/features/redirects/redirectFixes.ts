@@ -4,6 +4,7 @@
 // the redirect's window instead. Pure: it takes the rule and its problem and returns what to do.
 import { assert } from '../../../shared/core/assert';
 import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
+import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectStatus } from '../../../shared/properties/redirects/redirectValues';
 import type { RedirectEdit, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 
@@ -15,7 +16,7 @@ export function editableStatus(status: number | undefined): RedirectStatus {
 }
 
 export function fixFor(rule: RedirectView, problem: RedirectProblem): RedirectFix {
-  assert(problem.detail.length <= 2048, 'A problem names a bounded address');
+  assert(problem.detail.length <= REDIRECT_LIMITS.addressCharsMax, 'A problem names a bounded address');
   if (rule.lock !== undefined) {
     // Only its own file can change a rule kept as written; its window says why.
     return { kind: 'open' };

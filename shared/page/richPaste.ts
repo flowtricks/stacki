@@ -6,7 +6,7 @@
 // that may sit inside a <p>) and a table cell take blocks as lines, and code takes the plain text as it is.
 /// <reference lib="dom" />
 import { assert } from '../core/assert';
-import { PASTE_LIMITS, safePasteLink, type PasteImage } from './paste/pasteModel';
+import { safePasteLink, type PasteImage } from './paste/pasteModel';
 import { clipboardBlocks, plainBlocks, type ClipboardContent } from './paste/pasteSource';
 import { writePaste, type PasteImageDecision, type PasteProfile, type PendingPasteImage } from './paste/pasteWrite';
 import { insertRichBlocks, isBlockElement, richCaret, type RichHistory } from './richBlockDom';
@@ -54,7 +54,7 @@ const NOTHING: RichPasteOutcome = { pending: [], dropped: 0 };
 export function pasteRichText(target: RichPasteTarget, paste: RichPaste): RichPasteOutcome {
   assert(target.kind === 'rich' || target.images === undefined, 'A line of words holds no images');
   const document = target.host.ownerDocument;
-  const text = paste.clipboard.text.slice(0, PASTE_LIMITS.textCharsMax);
+  const { text } = paste.clipboard;
   const address = text.trim();
   const range = richCaret(target.host);
   assert(target.host.contains(range.commonAncestorContainer), 'The paste goes into the editor');

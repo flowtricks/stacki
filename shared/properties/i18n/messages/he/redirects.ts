@@ -108,7 +108,6 @@ export const messages = {
   'redirects.made.file': 'נשמר ב-{file}',
   'redirects.made.netlifyHelp': 'האתר שלכם מתפרסם ב-Netlify, שקורא את הקובץ הזה ועונה בהפניות אמיתיות.',
   'redirects.menu': 'פעולות נוספות להפניה',
-  'redirects.more': { one: '{count} נוספת', two: '{count} נוספות', other: '{count} נוספות' },
   'redirects.moved': 'ההפניה הוזזה',
   'redirects.noMatch': 'אין הפניות תואמות',
   'redirects.offer.action': 'הוספת הפניה',

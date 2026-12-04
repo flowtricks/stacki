@@ -2,6 +2,7 @@
 // download (Bunny Fonts, Fontshare, an Adobe Fonts web project), and the font packages the project installs for the
 // npm provider. Each arrives `unknown` and is parsed here, with its lists bounded, before either side uses it.
 import { assert } from '../../core/assert';
+import { PLATFORM_LIMITS } from '../../core/limits';
 import { CATALOG_LIMITS } from './fontCatalog';
 import { FONT_STYLES, type FontStyle } from './fontsContract';
 import { isFamilyName } from './fontNames';
@@ -11,16 +12,16 @@ import { isAdobeProjectId, isPackageName, NETWORK_CATALOGS, type NetworkCatalog 
 export type CatalogRequest = { readonly catalog: Exclude<NetworkCatalog, 'adobe-kit'> } | { readonly catalog: 'adobe-kit'; readonly project: string };
 
 export const PACKAGE_FONT_LIMITS = {
-  /** Font packages listed from one project. */
-  packagesMax: 60,
-  /** Families one package's stylesheet declares that are read. */
-  familiesMax: 16,
+  /** Font packages listed from one project: every one it installs (AGENTS.md rule 11). */
+  packagesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Families one package's stylesheet declares that are read: every one. */
+  familiesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** One package's stylesheet read for its `@font-face` rules. */
   stylesheetBytesMax: 512 * 1024,
-  /** Dependencies read from package.json. */
-  dependenciesMax: 2_000,
-  /** A version as written in package.json. */
-  versionCharsMax: 100,
+  /** Dependencies read from package.json: every one. */
+  dependenciesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A version as written in package.json: any length. */
+  versionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /** A family a package's stylesheet declares, with the weights and styles its `@font-face` rules give. */

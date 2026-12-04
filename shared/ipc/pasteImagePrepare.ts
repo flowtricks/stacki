@@ -1,5 +1,8 @@
 // An editor's pending images made ready for its host: each one's bytes (carried by the paste, or a clipboard file's) or
-// its https address, with a name to save it under. An image over the bounds is not sent; the editor reports it.
+// its https address, with a name to save it under. A paste may hold any number of images (AGENTS.md rule 11); they go
+// to the host in batches, each within what one message to the host takes (PASTE_IMPORT_LIMITS: its images, and their
+// bytes together), so memory and the host's work are bounded per batch, never the paste. An image the host cannot take
+// at all (too large, or at no address it may fetch) is not sent; the editor reports it.
 /// <reference lib="dom" />
 import { assert } from '../core/assert';
 import { PASTE_IMPORT_LIMITS, base64CharsFor, type PasteImportImage, type PasteImportSource } from '../properties/pasteImport';
@@ -9,29 +12,46 @@ export interface PreparedImages {
   readonly images: readonly PasteImportImage[];
   /** The tokens of images that cannot be sent. */
   readonly refused: readonly string[];
+  /** Where in `pending` the next batch starts: `pending.length` once every image is prepared. */
+  readonly next: number;
 }
 
-/** `files` are the clipboard's own, taken off the paste event while it was alive. */
-export async function preparePastedImages(pending: readonly PendingPasteImage[], files: readonly File[]): Promise<PreparedImages> {
-  assert(pending.length <= PASTE_IMPORT_LIMITS.imagesMax, 'Paste: the images saved are bounded');
+/**
+ * The batch of `pending` that starts at `from`: as many images as one message to the host takes. `files` are the
+ * clipboard's own, taken off the paste event while it was alive. Call again from `next` until it reaches the end.
+ */
+export async function preparePastedImages(pending: readonly PendingPasteImage[], files: readonly File[], from: number): Promise<PreparedImages> {
+  assert(from >= 0, 'Paste: a batch starts inside the images');
+  assert(from < pending.length, 'Paste: a batch starts before the last image');
+  // One image always fits a batch of its own, so every batch moves on by at least one.
+  assert(PASTE_IMPORT_LIMITS.imageBytesMax <= PASTE_IMPORT_LIMITS.totalBytesMax, 'Paste: one image fits a batch');
   const images: PasteImportImage[] = [];
   const refused: string[] = [];
   let characters = 0;
-  for (const { token, image } of pending) {
-    const source = await importSource(image.source, files);
-    const size = source?.kind === 'bytes' ? source.base64.length : 0;
-    if (source === undefined || characters + size > base64CharsFor(PASTE_IMPORT_LIMITS.totalBytesMax)) {
-      refused.push(token);
+  let next = from;
+  for (; next < pending.length && images.length < PASTE_IMPORT_LIMITS.imagesMax; next += 1) {
+    const entry = pending[next];
+    assert(entry !== undefined, 'Paste: an image exists at its index');
+    const source = await importSource(entry.image.source, files);
+    if (source === undefined) {
+      refused.push(entry.token);
       continue;
     }
+    const size = source.kind === 'bytes' ? source.base64.length : 0;
     assert(size <= base64CharsFor(PASTE_IMPORT_LIMITS.imageBytesMax), 'Paste: no image sent is over the bound the host parses');
+    if (characters + size > base64CharsFor(PASTE_IMPORT_LIMITS.totalBytesMax)) {
+      // Full: this image starts the next batch.
+      break;
+    }
     characters += size;
-    images.push({ token, name: suggestedName(image.alt, source), source });
+    images.push({ token: entry.token, name: suggestedName(entry.image.alt, source), source });
   }
-  assert(images.length + refused.length === pending.length, 'Paste: every image is sent or refused');
+  assert(next > from, 'Paste: every batch takes at least one image');
+  assert(images.length + refused.length === next - from, 'Paste: every image of the batch is sent or refused');
+  assert(images.length <= PASTE_IMPORT_LIMITS.imagesMax, 'Paste: a batch holds no more images than the host takes');
   assert(characters <= base64CharsFor(PASTE_IMPORT_LIMITS.totalBytesMax), 'Paste: the images sent are within their bound together');
   assert(new Set(images.map((image) => image.token)).size === images.length, 'Paste: a token names one image');
-  return { images, refused };
+  return { images, refused, next };
 }
 
 async function importSource(source: PendingPasteImage['image']['source'], files: readonly File[]): Promise<PasteImportSource | undefined> {
