@@ -67,3 +67,28 @@ test('names map exactly, scopes by prefix, fonts to the font icon, and anything 
   assert.deepEqual(of('__proto__'), { kind: 'box' });
   assert.throws(() => of(''), /a package has a name/);
 });
+
+test('the tools a site and its formatter use map to their marks: Vite+, Vite, Astro, TypeScript, Prettier, Biome, ESLint, Tailwind', () => {
+  const of = table.packageLogoOf;
+  const expected = {
+    'vite-plus': 'vite',
+    vite: 'vite',
+    '@voidzero-dev/vite-plus-core': 'vite',
+    astro: 'astro',
+    '@astrojs/check': 'astro',
+    '@astrojs/sitemap': 'astro',
+    typescript: 'typescript',
+    prettier: 'prettier',
+    '@biomejs/biome': 'biome',
+    '@biomejs/cli-darwin-arm64': 'biome',
+    eslint: 'eslint',
+    '@eslint/js': 'eslint',
+    'typescript-eslint': 'eslint',
+    tailwindcss: 'tailwindcss',
+    '@tailwindcss/vite': 'tailwindcss',
+  };
+  for (const [name, slug] of Object.entries(expected)) {
+    assert.deepEqual(of(name), { kind: 'mark', slug }, name);
+  }
+  assert.deepEqual(of('vite-plus-something-else'), { kind: 'box' }, 'only the exact name, never a lookalike');
+});

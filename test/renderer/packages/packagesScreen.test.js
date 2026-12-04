@@ -287,6 +287,12 @@ async function states() {
     panels.push(
       { name: `attention-${width}`, state: attentionState.value, mode: 'normal', width },
       { name: `calm-${width}`, state: calmState.value, mode: 'normal', width },
+      {
+        name: `unchecked-${width}`,
+        state: { ...calmState.value, online: { ...calmState.value.online, updates: 'unasked', updatesCheckedAt: undefined } },
+        mode: 'normal',
+        width,
+      },
       { name: `astro-${width}`, state: { ...calmState.value, astro: { ...calmState.value.astro, latest: '7.4.14' } }, mode: 'normal', width },
       { name: `pnpm-${width}`, state: pnpmState.value, mode: 'look', width },
       { name: `big-${width}`, state: bigState.value, mode: 'normal', width },
@@ -422,7 +428,7 @@ app.whenReady().then(async () => { try {
       const lowContrast = [...panel.querySelectorAll('.packages-card-title, .packages-card-muted, .packages-calm-words, .packages-keep-words, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-badge, .packages-add, .packages-keep-action, .packages-progress-title, .packages-progress-step, .ui-empty-state-title, .ui-empty-state-description')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && !e.classList.contains('primary')).map((e) => [e.className.split(' ').find((c) => c.startsWith('packages') || c.startsWith('ui-')) || e.className, contrast(e)]).filter(([, ratio]) => ratio < 4.5).map(([name, ratio]) => name + ':' + ratio.toFixed(2));
       const borders = [...panel.querySelectorAll('*')].filter((e) => !e.closest('button, input, .ui-search, .prop-tip-icon')).filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none'); }).map((e) => e.className).slice(0, 10);
       const longName = panel.querySelector('[data-package^="@studio-freight"] .packages-name, [data-package^="an-extremely"] .packages-name');
-      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, cards: [...panel.querySelectorAll('[data-card]')].map((c) => c.dataset.card), problems: [...panel.querySelectorAll('[data-problems] [data-line]')].map((l) => l.dataset.line), nested: [...panel.querySelectorAll('[data-card] *, [data-problems] *')].filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' && !e.closest('button, .brand-logo, .skeleton, .prop-tip-icon'); }).map((e) => e.className), words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
+      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, cards: [...panel.querySelectorAll('[data-card]')].map((c) => c.dataset.card), setup: (() => { const c = panel.querySelector('[data-card=setup]'); if (!c) { return undefined; } const b = c.querySelector('button').getBoundingClientRect(); const w = c.querySelector('.packages-card-words').getBoundingClientRect(); return { kind: c.dataset.setup, buttons: [...c.querySelectorAll('button')].map((x) => x.textContent), below: b.top >= w.bottom - 1, fullWidth: Math.abs(b.width - (c.clientWidth - 20)) <= 2, sameRow: Math.abs((b.top + b.bottom) / 2 - (w.top + w.bottom) / 2) <= 2 }; })(), problems: [...panel.querySelectorAll('[data-problems] [data-line]')].map((l) => l.dataset.line), nested: [...panel.querySelectorAll('[data-card] *, [data-problems] *')].filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' && !e.closest('button, .brand-logo, .skeleton, .prop-tip-icon'); }).map((e) => e.className), words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
     }
     return out;
   } + ')()';
@@ -601,7 +607,26 @@ app.whenReady().then(async () => { try {
             JSON.stringify(at('attention').problems) === JSON.stringify(['node-old', 'package-warnings']),
           JSON.stringify([at('attention').cards, at('attention').problems]),
         );
-        for (const name of ['calm', 'astro', 'big', 'attention', 'pnpm', 'offline']) {
+        const narrow = width < 300;
+        check(
+          `pnpm-${width}: nothing checked, security off: one shield card with Turn on only`,
+          at('pnpm').setup?.kind === 'security' && JSON.stringify(at('pnpm').setup.buttons) === JSON.stringify(['Turn on']),
+          JSON.stringify(at('pnpm').setup),
+        );
+        check(
+          `unchecked-${width}: security on, updates not checked: Not checked yet with Check now only`,
+          at('unchecked').setup?.kind === 'updates' && JSON.stringify(at('unchecked').setup.buttons) === JSON.stringify(['Check now']),
+          JSON.stringify(at('unchecked').setup),
+        );
+        for (const name of ['pnpm', 'unchecked']) {
+          const setup = at(name).setup;
+          check(
+            `${name}-${width}: ${narrow ? 'the action moves under the words, full width' : 'the action sits at the end of the row'}`,
+            setup !== undefined && (narrow ? setup.below && setup.fullWidth : setup.sameRow),
+            JSON.stringify(setup),
+          );
+        }
+        for (const name of ['calm', 'astro', 'big', 'attention', 'pnpm', 'offline', 'unchecked']) {
           check(`${name}-${width}: no fill inside a card or a problem row`, at(name).nested.length === 0, JSON.stringify(at(name).nested));
         }
         check(

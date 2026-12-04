@@ -303,6 +303,7 @@ export const messages = {
   'packages.keep.astroYouHave': 'لديك {version}',
   'packages.keep.check': 'فحص',
   'packages.keep.checkAgain': 'فحص مجددًا',
+  'packages.keep.checkNow': 'افحص الآن',
   'packages.keep.failed': 'تعذّر الفحص',
   'packages.keep.major': {
     zero: 'لا تحديثات رئيسية',
@@ -325,6 +326,8 @@ export const messages = {
   },
   'packages.keep.securityNone': 'لا توجد مشكلات أمان معروفة · فُحص {when}',
   'packages.keep.securityOff': 'فحص الأمان متوقف',
+  'packages.keep.setupSecurity': 'شغّله لتعرف بالمشكلات المعروفة في حزمك',
+  'packages.keep.setupUpdates': 'افحص التحديثات ومشكلات الأمان',
   'packages.keep.title': 'أبقِ كل شيء محدّثًا',
   'packages.keep.unchecked': 'لم يُفحص بعد',
   'packages.keep.updateAstro': 'تحديث Astro',
