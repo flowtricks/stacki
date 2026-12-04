@@ -8,8 +8,11 @@ import { RENDER_TIMEOUT_MS, type ProduceOutcome, type Producer, type TileSource 
 // and number at most the store's concurrency, so producing pictures in the background costs the editor
 // no more than one extra page load at a time.
 
-/** After its page loads, how long a frame may stay silent before it is taken for an error page. */
-export const SILENT_AFTER_LOAD_MS = 6000;
+/**
+ * After its page loads, how long a frame may stay silent before it is taken for an error page. Above the page's own
+ * bounded waits (its page context, 4 s, then its pictures, 3 s), so a slow but working page is never given up on.
+ */
+export const SILENT_AFTER_LOAD_MS = 10_000;
 
 /** Where the producing frames sit: in the viewport (so they are painted), unseen and untouchable. */
 export const FRAME_CONTAINER_STYLE = 'position:fixed;left:0;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1';

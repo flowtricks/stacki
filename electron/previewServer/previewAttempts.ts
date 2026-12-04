@@ -1,9 +1,10 @@
 // The ways the preview route tries to draw one component, best first, and the key of the result. The project's
 // insertion recipe (.stacki/components.json) is the truest picture: the card shows what inserting the component
-// writes. Without one, the component draws itself from its own prop defaults, with sample values only for the
-// required props nothing else gives; then its first real instance; then sample props from its own types and sample
-// content in its slots; when that throws, plainer inputs; the last attempt has no slot at all. The route renders them as nested guards (componentPreview.ts), so the first that renders wins and a
-// throw in one costs a render, not a preview. Pure: it reads text and returns JSON.
+// writes. Without one, the first real use of the component on a page; then the component on its own prop defaults;
+// then sample props from its own types and sample content in its slots; when that throws, plainer inputs; the last
+// attempt has no slot at all. Every attempt is given the props the component requires, sampled where nothing else
+// gives them. The route renders the attempts as nested guards (componentPreview.ts), so the first that renders wins
+// and a throw in one costs a render, not a preview. Pure: it reads text and returns JSON.
 
 import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
@@ -49,7 +50,6 @@ export interface AuthoredInputs<S> {
   readonly origin: AuthoredOrigin;
   readonly props: Readonly<Record<string, PreviewJSON>>;
   readonly slot: S;
-  readonly complete: boolean;
 }
 
 export function buildPreviewAttempts<S extends { readonly kind: string }>(input: AttemptInputs<S>): readonly PreviewAttempt<S>[] {
@@ -59,20 +59,21 @@ export function buildPreviewAttempts<S extends { readonly kind: string }>(input:
       attempts.push(attempt);
     }
   };
-  const authored = input.authored !== undefined && input.authored.complete ? input.authored : undefined;
-  if (authored !== undefined && authored.origin === 'recipe') {
-    add({ label: 'authored', props: authored.props, slot: authored.slot });
-  }
   const required = sampleInputs(input.model, input.name, 'required').props;
   const illustrative = sampleInputs(input.model, input.name, 'illustrative').props;
   const hasSlot = /<slot\b/.test(input.source) || parseSlots(input.source).length > 0;
   const rich = hasSlot ? sampleSlot(input.source) : ({ kind: 'none' } as const);
+  // Required props are always given before the first render: what the recipe or the instance leaves out is sampled
+  // (an entry is the collection's own), so no attempt draws a component that drops its markup for want of data.
+  const authored = input.authored;
+  const authoredProps = authored === undefined ? {} : { ...required, ...authored.props };
+  if (authored !== undefined) {
+    // The recipe is what an insert writes; without one, the first real use on a page.
+    add({ label: authored.origin === 'recipe' ? 'authored' : 'instance', props: authoredProps, slot: authored.slot });
+  }
   // Its own defaults: nothing is set but what it cannot render without, so every default the author wrote draws it.
   add({ label: 'defaults', props: { ...required, ...input.baseProps }, slot: rich });
-  if (authored !== undefined && authored.origin === 'instance') {
-    add({ label: 'instance', props: authored.props, slot: authored.slot });
-  }
-  const real = input.authored?.props ?? input.baseProps;
+  const real = authored === undefined ? input.baseProps : authoredProps;
   const realSlot = input.authored !== undefined && input.authored.slot.kind !== 'name' ? input.authored.slot : rich;
   add({ label: 'sample', props: { ...illustrative, ...real }, slot: realSlot });
   add({ label: 'sample-minimal', props: { ...required, ...input.baseProps }, slot: hasSlot ? { kind: 'name' } : { kind: 'none' } });

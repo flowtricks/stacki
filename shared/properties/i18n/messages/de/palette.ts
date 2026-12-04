@@ -125,6 +125,7 @@ export const messages = {
   'palette.panel.title': 'Komponenten',
   'palette.pick.itemHint': 'Klicken, um zu dieser Komponente zu wechseln',
   'palette.pick.prompt': 'Wähle die Komponente, die {name} ersetzt',
+  'palette.preview.couldNotRender': 'Konnte nicht gerendert werden: {reason}',
   'palette.preview.clientOnly': 'Diese Komponente funktioniert nur im Browser und kann nicht vorab gezeichnet werden.',
   'palette.preview.loading': 'Vorschau wird geladen …',
   'palette.preview.needsProps': 'Benötigt einen Wert für: {names}. Öffne eine Instanz auf einer Seite, um sie anzuzeigen.',

@@ -11,7 +11,7 @@ import { readPropModel } from '../parse/propModel/readPropModel';
 import { previewRendersNoContent, previewRendersOnlyName, SAMPLE_ATTEMPT_LABELS } from '../../shared/properties/previewSnapshot';
 import { ATTEMPT_LIMITS, buildPreviewAttempts, previewDependencySources, previewKey, type AuthoredOrigin, type PreviewAttempt } from './previewAttempts';
 import { previewTypePrelude, readPathAliases, type PreludeFiles } from './previewTypePrelude';
-import { PREVIEW_DATE_TAG } from './previewSampleProps';
+import { PREVIEW_DATE_TAG, PREVIEW_ENTRY_TAG, PREVIEW_IMAGE_TAG } from './previewSampleProps';
 import { PAGES_FOLDER, foldersFor, isWithin, type ProjectFolders } from '../../shared/properties/projectFolders';
 import {
   componentPreviewContextModule,
@@ -262,6 +262,9 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
       const config = readPreviewDefaults(root);
       const recipe = config === undefined ? undefined : componentPreviewRecipe(root, relative, config);
       let authored: AuthoredPreview | undefined;
+      // The page the card takes its layout's styles and scripts from: the first that uses the component.
+      const found = componentPreviewSample(projectIndex(), relative);
+      const context = previewContextRoute(found?.host);
       if (recipe !== undefined) {
         // The owner is this module's own file; the components it nests are watched here.
         for (const file of recipe.files.filter((candidate) => candidate !== relative)) {
@@ -269,7 +272,6 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
         }
         authored = { origin: 'recipe', inputs: componentPreviewInputs(source, name, undefined, recipe) };
       } else {
-        const found = componentPreviewSample(projectIndex(), relative);
         if (found !== undefined) {
           // Editing the sampled instance changes what the preview should show.
           addWatchFile(this, path.join(root, found.host));
@@ -278,9 +280,28 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
           authored = { origin: 'instance', inputs: componentPreviewInputs(source, name, instance === undefined ? found.sample : undefined, instance) };
         }
       }
-      return previewModuleSource(previewModuleData(root, file, relative, source, name, authored, projectStyles(), pathAliases(), files), recipe?.code);
+      const data = previewModuleData(root, file, relative, source, name, authored, projectStyles(), pathAliases(), files);
+      return previewModuleSource({ ...data, context }, recipe?.code);
     },
   };
+}
+
+/**
+ * The address of the page a card takes its context from (`src/pages/clinics.astro` is `/clinics`, an `index` its
+ * folder). A page with a parameter in its path, or none at all, gives the home page: every page shares its layout.
+ */
+export function previewContextRoute(host: string | undefined): string {
+  if (host === undefined || !host.startsWith(PAGES_FOLDER + '/')) {
+    return '/';
+  }
+  const route = host.slice(PAGES_FOLDER.length).replace(/\.(astro|mdx?)$/i, '');
+  if (/[[\]]/.test(route) || !/^[\w/.-]+$/.test(route)) {
+    return '/';
+  }
+  const address = route === '/index' ? '/' : route.endsWith('/index') ? route.slice(0, -'/index'.length) : route;
+  assert(address.startsWith('/'), 'A context route is a path on the dev server');
+  assert(!address.startsWith('//'), 'A context route never names another host');
+  return address;
 }
 
 function instanceRecipe(index: PreviewProjectIndex, relative: string, host: string, sample: PreviewSample): PreviewRecipe | undefined {
@@ -334,10 +355,7 @@ export function previewModuleData(
     source,
     name,
     model,
-    authored:
-      authored === undefined
-        ? undefined
-        : { origin: authored.origin, props: authored.inputs.props, slot: authored.inputs.slot, complete: authored.inputs.missing.length === 0 },
+    authored: authored === undefined ? undefined : { origin: authored.origin, props: authored.inputs.props, slot: authored.inputs.slot },
     baseProps: base.props,
   });
   const dependencies = previewDependencySources(file, source, aliases, files);
@@ -396,6 +414,8 @@ export function renderComponentPreviewAttempt(): string {
   );
   return PREVIEW_ATTEMPT.replace('__STACKI_PREVIEW_RECIPE__', PREVIEW_RECIPE_FILE)
     .replace('__STACKI_DATE_TAG__', PREVIEW_DATE_TAG)
+    .replace('__STACKI_ENTRY_TAG__', PREVIEW_ENTRY_TAG)
+    .replace('__STACKI_IMAGE_TAG__', PREVIEW_IMAGE_TAG)
     .replace('__STACKI_PREVIEW_GUARD__', PREVIEW_GUARD_FILE)
     .replace('__STACKI_NAMED_POSITIONS__', () => positions.join('\n      '));
 }
@@ -496,6 +516,8 @@ let C = null;
 let attempts = [];
 let missing = [];
 let key = '';
+// The page whose styles, SVG definitions and scripts the component is drawn with: one that uses it, else the home page.
+let context = '';
 // The components a recipe nests inside an attempt, loaded before rendering: the node component renders synchronously.
 const recipeModules = {};
 // A snapshot request that names the key the host already holds gets a page that only confirms it, without
@@ -503,7 +525,7 @@ const recipeModules = {};
 const known = Astro.url.searchParams.get('known') || '';
 let unchanged = false;
 if (selected) {
-  ({ attempts, missing, key } = await inputs[selected]());
+  ({ attempts, missing, key, context } = await inputs[selected]());
   // "Try with sample data": skip the project's own recipe, defaults and instance, and draw from the component's types.
   if (Astro.url.searchParams.get('attempts') === 'sample') {
     const sampled = attempts.filter((attempt) => __STACKI_SAMPLE_LABELS__.includes(attempt.label));
@@ -529,6 +551,7 @@ if (selected) {
     <meta charset="utf-8" />
     <meta name="avb-layout" content={layout} />
     <meta name="avb-key" content={key} />
+    <meta name="avb-context" content={context} />
     <meta name="avb-unchanged" content={unchanged ? '1' : ''} />
     {/* Inline: the stage's own rules, kept as written. A processed style is scoped and served as a CSS module of
         this generated page, which Astro cannot find when the project root is reached through a symlink. */}
@@ -656,15 +679,282 @@ if (selected) {
           }
           return text;
         }
+
+        // The page the component lives on gives it more than its own styles: a layout's stylesheets, SVG definitions
+        // (a clipPath or filter used by id) and the layout's own scripts (one that shapes every button). The canvas
+        // carries them from the live page (docs/component-canvas-context.md); a card reads the same from the page that
+        // uses the component (else the home page), injects them, waits for the scripts (bounded) and only then captures.
+        var CONTEXT_MS_MAX = 4000;
+        var DEFINITION_TAGS = ['filter', 'clippath', 'mask', 'lineargradient', 'radialgradient', 'pattern', 'marker', 'symbol'];
+        var contextReady = false;
+        function contextDone() {
+          if (contextReady) return;
+          contextReady = true;
+          refit();
+        }
+        function cleanDefinition(node) {
+          var all = [node].concat(Array.prototype.slice.call(node.querySelectorAll('*')));
+          for (var i = 0; i < all.length && i < 2000; i++) {
+            var el = all[i];
+            if (/^(script|foreignobject|iframe|object|embed|style)$/i.test(el.localName)) { el.remove(); continue; }
+            for (var n = el.attributes.length - 1; n >= 0; n--) {
+              var a = el.attributes[n];
+              var name = a.name.toLowerCase();
+              var linked = (name === 'href' || name === 'xlink:href') && !(a.value.charAt(0) === '#' || a.value.indexOf('data:image/') === 0);
+              if (name.indexOf('on') === 0 || linked) el.removeAttribute(a.name);
+            }
+          }
+          return node;
+        }
+        function injectContext(html) {
+          var page = new DOMParser().parseFromString(html, 'text/html');
+          var head = document.head;
+          var anchor = head.querySelector('style, link[rel~="stylesheet"]');
+          var styles = page.querySelectorAll('style, link[rel~="stylesheet"][href]');
+          for (var i = 0; i < styles.length && i < 512; i++) {
+            var source = styles[i];
+            if (/^(avb-|stacki-)/.test(source.id || '')) continue;
+            var copy;
+            if (source.localName === 'style') {
+              copy = document.createElement('style');
+              copy.textContent = source.textContent;
+            } else {
+              copy = document.createElement('link');
+              copy.rel = 'stylesheet';
+              copy.href = new URL(source.getAttribute('href'), location.href).href;
+            }
+            copy.setAttribute('data-avb-context', '');
+            // Before the route's own styles: the page's come first on the page too, and the component's own win ties.
+            head.insertBefore(copy, anchor);
+          }
+          var holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          holder.setAttribute('id', 'avb-defs');
+          holder.setAttribute('aria-hidden', 'true');
+          holder.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
+          var definitions = page.querySelectorAll('svg [id]');
+          for (var d = 0; d < definitions.length && d < 512; d++) {
+            var definition = definitions[d];
+            if (DEFINITION_TAGS.indexOf(definition.localName.toLowerCase()) < 0) continue;
+            if (document.getElementById(definition.id)) continue;
+            holder.appendChild(cleanDefinition(document.importNode(definition, true)));
+          }
+          if (holder.childNodes.length > 0) document.body.insertBefore(holder, document.body.firstChild);
+          var classes = [[page.documentElement, document.documentElement], [page.body, document.body]];
+          for (var c = 0; c < classes.length; c++) {
+            if (classes[c][0]) {
+              for (var t = 0; t < classes[c][0].classList.length && t < 64; t++) classes[c][1].classList.add(classes[c][0].classList[t]);
+            }
+          }
+          // The project's own module scripts only (a layout's bundled <script>, served from /src/): inline and
+          // third-party scripts are where analytics and tag managers live, as on the canvas.
+          var present = {};
+          var own = document.querySelectorAll('script[src]');
+          for (var o = 0; o < own.length; o++) present[own[o].getAttribute('src')] = true;
+          var scripts = page.querySelectorAll('script[type="module"][src]');
+          var waiting = 0;
+          for (var s = 0; s < scripts.length && s < 64; s++) {
+            var address = scripts[s].getAttribute('src') || '';
+            if (!/^\\/src\\//.test(address) || /type=style|\\.(css|scss|sass|less|styl|pcss)(\\?|$)/.test(address) || present[address]) continue;
+            present[address] = true;
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = address;
+            script.setAttribute('data-avb-context', '');
+            waiting++;
+            script.onload = script.onerror = function () {
+              waiting--;
+              // A script's work after it loads (a frame, a timer) gets a moment before the capture.
+              if (waiting === 0) setTimeout(contextDone, 150);
+            };
+            document.body.appendChild(script);
+          }
+          if (waiting === 0) contextDone();
+        }
+        function loadContext() {
+          var meta = document.querySelector('meta[name="avb-context"]');
+          var route = meta ? meta.getAttribute('content') : '';
+          if (!route || route.charAt(0) !== '/' || route.charAt(1) === '/') { contextDone(); return; }
+          setTimeout(contextDone, CONTEXT_MS_MAX);
+          // A site that ends every address with a slash answers the bare one with an error: then the slashed one. An
+          // error page is still the site's layout (a component used only on the 404 page), so it is kept if nothing
+          // better answers.
+          var read = function (address) {
+            return fetch(address, { credentials: 'same-origin' }).then(function (response) {
+              return response.text().then(function (html) { return { ok: response.ok, html: html }; });
+            });
+          };
+          read(route)
+            .then(function (first) {
+              if (first.ok || route.charAt(route.length - 1) === '/') return first.html;
+              return read(route + '/').then(function (second) { return second.ok ? second.html : first.html; });
+            })
+            .then(function (html) { if (html && !contextReady) injectContext(html); else contextDone(); })
+            .catch(contextDone);
+        }
+        // Pictures load eagerly and are decoded before a capture (bounded): a lazy image below the frame's fold, or one
+        // still decoding, would be captured as nothing.
+        var IMAGES_MS_MAX = 3000;
+        function whenImagesReady(done) {
+          var images = stage.querySelectorAll('img');
+          var pending = [];
+          for (var i = 0; i < images.length && i < 512; i++) {
+            if (images[i].getAttribute('loading') === 'lazy') images[i].setAttribute('loading', 'eager');
+            if (!images[i].complete) pending.push(images[i]);
+          }
+          if (pending.length === 0) { done(); return; }
+          var finished = false;
+          function finish() { if (!finished) { finished = true; done(); } }
+          setTimeout(finish, IMAGES_MS_MAX);
+          Promise.all(pending.map(function (image) {
+            return new Promise(function (resolve) {
+              image.addEventListener('load', resolve, { once: true });
+              image.addEventListener('error', resolve, { once: true });
+            });
+          })).then(finish);
+        }
+        // A picture is shown inside the editor, whose policy refuses a <base>: every address in it is made absolute.
+        function absoluteURL(value) {
+          try { return new URL(value, location.href).href; } catch (e) { return value; }
+        }
+        function absoluteSrcset(value) {
+          return value.split(',').map(function (candidate) {
+            var parts = candidate.trim().split(/\\s+/);
+            if (parts[0]) parts[0] = absoluteURL(parts[0]);
+            return parts.join(' ');
+          }).join(', ');
+        }
+        function absoluteCSS(text) {
+          return text.replace(/url\\(\\s*(['"]?)([^'")]+)\\1\\s*\\)/g, function (whole, quote, address) {
+            if (/^(data:|#)/i.test(address)) return whole;
+            var absolute = absoluteURL(address);
+            // The browser writes a reference into this page (url(#wave), a clipPath or filter by id) as this page's
+            // address and the id; in the picture it is the id alone, so it finds the definition the picture carries.
+            var hash = absolute.indexOf('#');
+            if (hash > 0 && absolute.slice(0, hash) === location.href.split('#')[0]) return 'url("' + absolute.slice(hash) + '")';
+            return 'url("' + absolute + '")';
+          });
+        }
+        function absoluteAddresses(root) {
+          var all = root.querySelectorAll('[src], [srcset], [poster], [style], image[href], use[href]');
+          for (var i = 0; i < all.length && i < 20000; i++) {
+            var el = all[i];
+            if (el.hasAttribute('src')) el.setAttribute('src', absoluteURL(el.getAttribute('src')));
+            if (el.hasAttribute('srcset')) el.setAttribute('srcset', absoluteSrcset(el.getAttribute('srcset')));
+            if (el.hasAttribute('poster')) el.setAttribute('poster', absoluteURL(el.getAttribute('poster')));
+            if (el.hasAttribute('style')) el.setAttribute('style', absoluteCSS(el.getAttribute('style')));
+            var href = el.getAttribute('href');
+            if ((el.localName === 'image' || el.localName === 'use') && href && href.charAt(0) !== '#') el.setAttribute('href', absoluteURL(href));
+          }
+        }
+
+        // A picture is shown by the editor, another origin than the dev server, and Astro's dev server refuses a
+        // subresource asked for by another origin (its Sec-Fetch check answers 403): every image, font and background a
+        // tile named by address came out broken. So the capture carries them as data, read here where the dev server
+        // is this page's own origin. Bounded: an image is drawn at most IMAGE_SIDE_MAX pixels on its long side, a file
+        // past INLINE_ITEM_CHARS_MAX keeps its address, and all of it together stops at INLINE_CHARS_MAX.
+        var IMAGE_SIDE_MAX = 1200;
+        var INLINE_CHARS_MAX = 1500000;
+        var INLINE_ITEM_CHARS_MAX = 600000;
+        var INLINE_MS_MAX = 3000;
+        function sameOrigin(address) {
+          try { return new URL(address, location.href).origin === location.origin; } catch (e) { return false; }
+        }
+        function imageData(image) {
+          try {
+            var width = image.naturalWidth;
+            var height = image.naturalHeight;
+            if (!width || !height) return '';
+            // Twice the size it is drawn at is sharp in any tile; never past its own pixels or the bound.
+            var drawn = Math.max(image.clientWidth, image.clientHeight) * 2;
+            var side = Math.min(IMAGE_SIDE_MAX, drawn > 0 ? drawn : IMAGE_SIDE_MAX);
+            var scale = Math.min(1, side / Math.max(width, height));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            // WebP keeps transparency and stays small.
+            return canvas.toDataURL('image/webp', 0.85);
+          } catch (e) {
+            return '';
+          }
+        }
+        function fileData(address) {
+          if (!sameOrigin(address)) return Promise.resolve('');
+          return fetch(address, { credentials: 'same-origin' })
+            .then(function (response) { return response.ok ? response.blob() : null; })
+            .then(function (blob) {
+              if (!blob || blob.size * 1.4 > INLINE_ITEM_CHARS_MAX) return '';
+              return new Promise(function (resolve) {
+                var reader = new FileReader();
+                reader.onload = function () { resolve(String(reader.result)); };
+                reader.onerror = function () { resolve(''); };
+                reader.readAsDataURL(blob);
+              });
+            })
+            .catch(function () { return ''; });
+        }
+        // Each <img> of the copy becomes its live twin's pixels; every url() in the styles becomes its file's data.
+        function inlineResources(clone, liveImages, cssText) {
+          var budget = { left: INLINE_CHARS_MAX };
+          var images = clone.querySelectorAll('img');
+          for (var i = 0; i < images.length && i < liveImages.length && i < 512; i++) {
+            var data = imageData(liveImages[i]);
+            if (!data || data.length > budget.left) continue;
+            budget.left -= data.length;
+            images[i].setAttribute('src', data);
+            images[i].removeAttribute('srcset');
+            images[i].removeAttribute('sizes');
+            var picture = images[i].parentElement;
+            if (picture && picture.localName === 'picture') {
+              var sources = picture.querySelectorAll('source');
+              for (var k = 0; k < sources.length; k++) sources[k].remove();
+            }
+          }
+          var styled = clone.querySelectorAll('[style]');
+          var addresses = [];
+          var found = function (text) {
+            text.replace(/url\\("([^"]+)"\\)/g, function (whole, address) {
+              // A reference by id (#wave) is a definition the picture carries, not a file.
+              if (/^(#|data:)/.test(address)) return whole;
+              if (addresses.indexOf(address) < 0 && sameOrigin(address) && addresses.length < 256) addresses.push(address);
+              return whole;
+            });
+          };
+          found(cssText);
+          for (var j = 0; j < styled.length; j++) found(styled[j].getAttribute('style'));
+          var replaced = {};
+          var work = Promise.all(addresses.map(function (address) {
+            return fileData(address).then(function (data) {
+              if (data && data.length <= budget.left) {
+                budget.left -= data.length;
+                replaced[address] = data;
+              }
+            });
+          }));
+          var late = new Promise(function (resolve) { setTimeout(resolve, INLINE_MS_MAX); });
+          return Promise.race([work, late]).then(function () {
+            var swap = function (text) {
+              return text.replace(/url\\("([^"]+)"\\)/g, function (whole, address) {
+                return replaced[address] ? 'url("' + replaced[address] + '")' : whole;
+              });
+            };
+            for (var m = 0; m < styled.length; m++) styled[m].setAttribute('style', swap(styled[m].getAttribute('style')));
+            return swap(cssText);
+          });
+        }
         // The stage as a standalone document with no script: what the host shows in a tile without the dev
         // server. The origin is a token the host replaces, since the dev server's port changes between runs.
         function capture() {
           captureTimer = 0;
+          whenImagesReady(captureNow);
+        }
+        function captureNow() {
           var box = lastBox;
           if (!box || captures >= 3) return;
           captures++;
           capturedBox = box;
           var clone = stage.cloneNode(true);
+          var liveImages = stage.querySelectorAll('img');
           var drop = clone.querySelectorAll('script,noscript,iframe,link');
           for (var i = 0; i < drop.length; i++) drop[i].remove();
           var all = clone.querySelectorAll('*');
@@ -675,27 +965,34 @@ if (selected) {
             }
             if (el.hasAttribute('loading')) el.removeAttribute('loading');
           }
+          absoluteAddresses(clone);
+          var defs = document.getElementById('avb-defs');
+          var defsMarkup = defs ? defs.outerHTML : '';
           var used = usedCSS();
           var keyMeta = document.querySelector('meta[name="avb-key"]');
           var marker = document.getElementById('avb-attempt');
           var origin = location.origin;
-          var doc = '<!doctype html><html' + attrText(document.documentElement) + '><head><meta charset="utf-8"><base href="' + origin + '/">' + used.links +
-            '<style>' + used.css.replace(/<\\/style/gi, '<\\\\/style') + '</style><style>html,body{margin:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}</style></head><body' +
-            attrText(document.body) + '><div id="avb-stage" style="position:absolute;visibility:visible;width:1200px;left:0;top:0">' +
-            clone.innerHTML + '</div></body></html>';
-          doc = doc.split(origin).join('__AVB_ORIGIN__');
-          window.parent.postMessage({
-            type: 'avb:component-preview-snapshot',
-            key: keyMeta ? keyMeta.getAttribute('content') : '',
-            html: doc,
-            box: { left: box.l, top: box.t, width: Math.ceil(box.w), height: Math.ceil(box.h) },
-            attempt: marker ? marker.getAttribute('data-label') : 'authored'
-          }, '*');
+          var label = marker ? marker.getAttribute('data-label') : 'authored';
+          inlineResources(clone, liveImages, absoluteCSS(used.css)).then(function (css) {
+            var doc = '<!doctype html><html' + attrText(document.documentElement) + '><head><meta charset="utf-8"><base href="' + origin + '/">' + used.links +
+              '<style>' + css.replace(/<\\/style/gi, '<\\\\/style') + '</style><style>html,body{margin:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}</style></head><body' +
+              attrText(document.body) + '>' + defsMarkup + '<div id="avb-stage" style="position:absolute;visibility:visible;width:1200px;left:0;top:0">' +
+              clone.innerHTML + '</div></body></html>';
+            doc = doc.split(origin).join('__AVB_ORIGIN__');
+            window.parent.postMessage({
+              type: 'avb:component-preview-snapshot',
+              key: keyMeta ? keyMeta.getAttribute('content') : '',
+              html: doc,
+              box: { left: box.l, top: box.t, width: Math.ceil(box.w), height: Math.ceil(box.h) },
+              attempt: label
+            }, '*');
+          });
         }
         // Wait for the page to settle (load, fonts, a steady box), then capture; again if it changes later, three times at most.
         function scheduleCapture() {
           if (captures >= 3) return;
           if (document.readyState !== 'complete') return;
+          if (!contextReady) return;
           if (capturedBox && Math.abs(capturedBox.w - lastBox.w) < 2 && Math.abs(capturedBox.h - lastBox.h) < 2) return;
           if (captureTimer) clearTimeout(captureTimer);
           captureTimer = setTimeout(capture, 150);
@@ -776,6 +1073,7 @@ if (selected) {
           return;
         }
         fit();
+        loadContext();
         // The page is a live picture: the pointer reaches it, so :hover, hover-driven scripts and
         // focus-visible styles answer as on the real page, but it never acts. Presses, clicks, drags,
         // context menus and submits stop here, before the component's own handlers, so a link or a
@@ -890,21 +1188,73 @@ const { component: C, attempts, index, name, modules } = Astro.props;
 const attempt = attempts[index];
 const next = index + 1 < attempts.length;
 const slot = attempt.slot;
-// Sample dates arrive tagged (JSON has no Date) and become real dates here; the depth is the sample's own bound.
-const revive = (value, depth) => {
-  if (depth > 8 || typeof value !== 'object' || value === null) return value;
-  if (Array.isArray(value)) return value.map((item) => revive(item, depth + 1));
-  const tagged = value['__STACKI_DATE_TAG__'];
-  if (typeof tagged === 'string' && Object.keys(value).length === 1) return new Date(tagged);
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, revive(item, depth + 1)]));
+// Samples JSON cannot carry arrive tagged and become real values here: a date becomes a Date, and an entry of a
+// content collection becomes the project's own entry at that index (the entries the prop's "Choose a…" dropdown lists),
+// or the sample stand-in when the collection has none. The depth is the sample's own bound.
+const collections = new Map();
+const entriesOf = async (collection) => {
+  if (!collections.has(collection)) {
+    let entries = [];
+    try {
+      const content = await import('astro:content');
+      entries = (await content.getCollection(collection)) ?? [];
+    } catch {
+      entries = [];
+    }
+    collections.set(collection, Array.isArray(entries) ? entries : []);
+  }
+  return collections.get(collection);
 };
-const props = revive(attempt.props, 0);
+// A list of entries holds each of the collection's entries once: a collection of two gives a list of two, not of three
+// that repeats the first. A single entry past the end wraps instead.
+const PAST_END = Symbol('past the end');
+// A picture of the project's own for a prop that wants an imported image: the first raster file under src/, sorted, so
+// every card picks the same one. Only that one file is loaded.
+const pictures = import.meta.glob('/src/**/*.{jpg,jpeg,png,webp,avif}', { import: 'default' });
+let picture;
+const projectPicture = async () => {
+  if (picture === undefined) {
+    const first = Object.keys(pictures).sort()[0];
+    try {
+      picture = first ? await pictures[first]() : null;
+    } catch {
+      picture = null;
+    }
+  }
+  return picture ?? undefined;
+};
+const revive = async (value, depth, inList = false) => {
+  if (depth > 8 || typeof value !== 'object' || value === null) return value;
+  if (Array.isArray(value)) {
+    const items = await Promise.all(value.map((item) => revive(item, depth + 1, true)));
+    return items.filter((item) => item !== PAST_END);
+  }
+  const only = Object.keys(value).length === 1;
+  const date = value['__STACKI_DATE_TAG__'];
+  if (only && typeof date === 'string') return new Date(date);
+  const image = value['__STACKI_IMAGE_TAG__'];
+  if (only && typeof image === 'object' && image !== null) {
+    const picture = await projectPicture();
+    return picture ?? revive(image.fallback, depth + 1);
+  }
+  const entry = value['__STACKI_ENTRY_TAG__'];
+  if (only && typeof entry === 'object' && entry !== null && typeof entry.collection === 'string') {
+    const entries = await entriesOf(entry.collection);
+    const at = Number.isSafeInteger(entry.index) && entry.index >= 0 ? entry.index : 0;
+    if (entries.length === 0) return revive(entry.fallback, depth + 1);
+    if (inList && at >= entries.length) return PAST_END;
+    return entries[at % entries.length];
+  }
+  const pairs = await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await revive(item, depth + 1)]));
+  return Object.fromEntries(pairs);
+};
+const props = await revive(attempt.props, 0);
 const named = slot.kind === 'sample' ? slot.named : [];
 const namedName = (position) => (named[position] ? named[position].name : 'stacki-unused-' + position);
 const namedHtml = (position) => (named[position] ? named[position].html : '');
 ---
 <Guard name={name} label={attempt.label} last={!next}>
-  {slot.kind === 'recipe' ? <RecipeNode node={slot.node} modules={modules} />
+  {slot.kind === 'recipe' ? <RecipeNode node={{ ...slot.node, props }} modules={modules} />
     : slot.kind === 'html' ? <C {...props}><Fragment set:html={slot.html} /></C>
     : slot.kind === 'sample' ? <C {...props}><Fragment set:html={slot.html} />
       __STACKI_NAMED_POSITIONS__

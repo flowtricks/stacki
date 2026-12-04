@@ -14,6 +14,7 @@ const {
   renderComponentPreviewAttempt,
   renderComponentPreviewGuard,
   renderComponentPreviewPage,
+  previewContextRoute,
   previewSupportFiles,
 } = require('#dist/electron/previewServer/componentPreview.js');
 
@@ -182,7 +183,8 @@ test('generated Astro route keeps its default slot and loads the selected source
   assert.match(attempt, /<C \{\.\.\.props\}>\{name\}<\/C>/);
   assert.match(attempt, /<C \{\.\.\.props\}><Fragment set:html=\{slot\.html\} \/>/, 'sampled plain children fill the slot');
   assert.match(attempt, /<C \{\.\.\.props\} \/>/, 'a self-closing instance renders without slot content');
-  assert.match(attempt, /const props = revive\(attempt\.props, 0\);/, 'sample dates become real dates before the component reads them');
+  assert.match(attempt, /const props = await revive\(attempt\.props, 0\);/, 'sample dates and entries become real values before the component reads them');
+  assert.match(attempt, /await import\('astro:content'\)/, "an entry is the project's own, read from its collection");
   assert.match(attempt, /<Fragment slot="fallback">/, "the next attempt is the guard's fallback");
   assert.doesNotMatch(attempt, /__STACKI_/);
   const guard = renderComponentPreviewGuard();
@@ -333,6 +335,72 @@ test('the preview page answers the pointer but never acts: clicks, presses and s
     await new Promise((resolve) => setTimeout(resolve, 20));
     const gestures = posted.filter((data) => data.type === 'avb:component-preview-gesture').map((data) => data.gesture);
     assert.deepEqual(gestures, ['pointer', 'click'], 'the pointer coming in once, then the click; a move inside says nothing new');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('a card takes its context from the page that uses the component, else the home page', () => {
+  assert.equal(previewContextRoute(undefined), '/');
+  assert.equal(previewContextRoute('src/pages/index.astro'), '/');
+  assert.equal(previewContextRoute('src/pages/clinics.astro'), '/clinics');
+  assert.equal(previewContextRoute('src/pages/clinics/index.astro'), '/clinics');
+  assert.equal(previewContextRoute('src/pages/blog/post.md'), '/blog/post');
+  assert.equal(previewContextRoute('src/pages/blog/[slug].astro'), '/', 'a page with a parameter has no one address');
+  assert.equal(previewContextRoute('src/components/Nav.astro'), '/', 'a use inside another component');
+  assert.equal(previewContextRoute('src/pages/a b.astro'), '/', 'an address that would need escaping');
+});
+
+test("a snapshot carries its page's context: styles, SVG definitions and scripts, then pictures as data, before it captures", async () => {
+  // The page a component lives on shapes it (a layout's clipPath that a layout script puts on every button), and the
+  // editor that shows a picture is another origin than the dev server, which refuses it the files. Here the context page
+  // is answered by a stub of fetch, the layout script is a module the stub page names, and the capture is read back.
+  const { JSDOM } = require('jsdom');
+  const script = renderComponentPreviewPage().match(/<script is:inline>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, 'the test runs the generated page script itself');
+  const dom = new JSDOM(
+    `<head><meta name="avb-layout" content="snapshot"><meta name="avb-key" content="k"><meta name="avb-context" content="/clinics"><style>#avb-stage{}</style></head><body><div id="avb-stage"><button class="button_wrap" style="background: url(/bg.png)">Go</button></div><div id="avb-empty"></div></body>`,
+    { url: 'http://localhost:4321/__avb/preview?p=x', runScripts: 'outside-only' },
+  );
+  try {
+    const { window } = dom;
+    const asked = [];
+    const contextPage =
+      '<html class="theme-dark"><head><style data-vite-dev-id="/site/src/styles/shapes.css">.button_wrap{clip-path:url(#wave)}</style>' +
+      '<script type="module" src="/src/layouts/Layout.astro?astro&type=script&index=0&lang.ts"></script>' +
+      '<script type="module" src="https://tags.example.com/analytics.js"></script></head>' +
+      '<body><svg width="0" height="0"><defs><clipPath id="wave" onclick="x()"><path d="M0 0h1v1z"/><script>alert(1)</script></clipPath></defs></svg></body></html>';
+    window.fetch = (address) => {
+      asked.push(String(address));
+      if (String(address) === '/clinics') {
+        return Promise.resolve({ ok: true, text: () => Promise.resolve(contextPage) });
+      }
+      return Promise.resolve({ ok: false, blob: () => Promise.resolve(undefined) });
+    };
+    window.requestAnimationFrame = (callback) => setTimeout(callback, 0);
+    window.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, right: 120, bottom: 40, width: 120, height: 40 });
+    const posted = [];
+    window.addEventListener('message', (event) => posted.push(event.data));
+    window.eval(script);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const added = [...window.document.querySelectorAll('script[data-avb-context]')].map((element) => element.getAttribute('src'));
+    assert.deepEqual(added, ['/src/layouts/Layout.astro?astro&type=script&index=0&lang.ts'], "the project's own script runs; a third-party one does not");
+    assert.equal(posted.filter((data) => data.type === 'avb:component-preview-snapshot').length, 0, 'no capture while the script loads');
+    // The layout script runs: here, by hand, what it would do.
+    window.document.querySelector('.button_wrap').setAttribute('data-wave', 'on');
+    window.document.querySelector('script[data-avb-context]').dispatchEvent(new window.Event('load'));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const snapshot = posted.find((data) => data.type === 'avb:component-preview-snapshot');
+    assert.ok(snapshot, 'captured once the script has run');
+    assert.deepEqual(asked.slice(0, 1), ['/clinics'], 'the context is read from the page that uses the component');
+    assert.match(snapshot.html, /data-wave="on"/, "the script's work is in the picture");
+    assert.match(
+      snapshot.html,
+      /<clipPath id="wave"><path d="M0 0h1v1z"><\/path><\/clipPath>/,
+      'the definition travels with the picture, without script or handler',
+    );
+    assert.match(snapshot.html, /class="theme-dark/, "the page's theme class");
+    assert.match(snapshot.html, /url\(&quot;__AVB_ORIGIN__\/bg\.png&quot;\)/, 'an address the dev server could not give is made absolute');
   } finally {
     dom.window.close();
   }

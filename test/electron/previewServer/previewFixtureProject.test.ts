@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { componentPreviewPlugin } from '#dist/electron/previewServer/componentPreview.js';
-import { PREVIEW_DATE_TAG, SAMPLE_DATE } from '#dist/electron/previewServer/previewSampleProps.js';
+import { PREVIEW_DATE_TAG, PREVIEW_ENTRY_TAG, SAMPLE_DATE } from '#dist/electron/previewServer/previewSampleProps.js';
 
 const FILES: Readonly<Record<string, string>> = {
   'tsconfig.json': '{ "compilerOptions": { "paths": { "@lib/*": ["./src/lib/*"] } } }',
@@ -219,6 +219,55 @@ const { date, title, tone = 'b' } = Astro.props;
   assert.equal(first.props['title'], 'Dated');
   assert.deepEqual(first.props['date'], { [PREVIEW_DATE_TAG]: SAMPLE_DATE }, 'a date is tagged, and the route makes it a Date');
   assert.equal(Object.hasOwn(first.props, 'tone'), false, 'the authored default stands');
+});
+
+test('a recipe that leaves out a required prop still draws first, with the gap sampled', (context) => {
+  const root = project(context);
+  fs.writeFileSync(
+    path.join(root, 'src/components/Cta.astro'),
+    '---\ninterface Props { href: string }\nconst { href } = Astro.props;\n---\n<a href={href}><slot /></a>',
+  );
+  fs.mkdirSync(path.join(root, '.stacki'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.stacki/components.json'),
+    JSON.stringify({ version: 1, components: { 'src/components/Cta.astro': { text: 'BUTTON TEXT' } } }),
+  );
+  const first = load(root, 'Cta').attempts[0];
+  assert.ok(first);
+  assert.equal(first.label, 'authored', 'the recipe is drawn, not passed over for the sample text');
+  assert.equal(first.slot.kind, 'html');
+  assert.equal(first.props['href'], '#', 'the required link the recipe does not give is sampled');
+  assert.match(firstAttemptText(root, 'Cta'), /BUTTON TEXT/);
+});
+
+test('with no recipe, the first use on a page comes before the defaults, and a required entry is one of the collection', (context) => {
+  const root = project(context);
+  fs.writeFileSync(
+    path.join(root, 'src/components/SectionHours.astro'),
+    '---\nimport type { CollectionEntry } from "astro:content";\ninterface Props { clinic: CollectionEntry<"clinics">; tone?: "light" | "dark" }\nconst { clinic, tone = "light" } = Astro.props;\n---\n<section class={tone}><h2>Hours</h2>{clinic && <p>{clinic.data.name}</p>}</section>',
+  );
+  fs.mkdirSync(path.join(root, 'src/pages'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'src/pages/clinics.astro'),
+    '---\nimport SectionHours from "../components/SectionHours.astro";\nimport { getEntry } from "astro:content";\nconst clinic = await getEntry("clinics", "east");\n---\n<SectionHours clinic={clinic} tone="dark" />',
+  );
+  const attempts = load(root, 'SectionHours').attempts;
+  assert.deepEqual(
+    attempts.slice(0, 2).map((attempt) => attempt.label),
+    ['instance', 'defaults'],
+  );
+  const [instance, defaults] = attempts;
+  assert.ok(instance && defaults);
+  assert.equal(instance.props['tone'], 'dark', "the page's literal props");
+  for (const attempt of [instance, defaults]) {
+    // The page's clinic is a query the preview cannot run: the collection's first entry stands in, before any render.
+    const clinic = attempt.props['clinic'];
+    assert.ok(typeof clinic === 'object' && clinic !== null, attempt.label);
+    const tag: unknown = Reflect.get(clinic, PREVIEW_ENTRY_TAG);
+    assert.ok(typeof tag === 'object' && tag !== null, attempt.label);
+    assert.equal(Reflect.get(tag, 'collection'), 'clinics');
+    assert.equal(Reflect.get(tag, 'index'), 0);
+  }
 });
 
 test('a recipe in .stacki/components.json is drawn first: its props and its nested children, then the defaults', (context) => {

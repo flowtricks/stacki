@@ -2080,6 +2080,17 @@ html[data-platform='win32'] .titlebar {
   color: var(--text-faint);
   font-size: 11.5px;
 }
+/* The reason a tile has no picture, in at most three lines: the whole of it is the tile's tooltip. */
+.insert-surface-note-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 100%;
+  padding-inline: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .insert-footer {
   display: flex;
   justify-content: flex-end;

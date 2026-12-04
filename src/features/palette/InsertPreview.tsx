@@ -159,6 +159,30 @@ export function unavailableText(reason: TileUnavailable, translate: Translator):
   }
 }
 
+/**
+ * The words on a tile with no picture. A component that was tried and failed says so with its reason ("Couldn't
+ * render: …"), clamped to the tile and whole in the tooltip; with no server or no file nothing was tried.
+ */
+export function noteText(reason: TileUnavailable, explained: string, translate: Translator): string {
+  switch (reason.kind) {
+    case 'no-server':
+    case 'no-file':
+      return translate('palette.preview.unavailable');
+    case 'threw':
+      return translate('palette.preview.couldNotRender', { reason: reason.message });
+    case 'needs-props':
+    case 'client-only':
+    case 'rendered-nothing':
+    case 'timeout':
+    case 'too-large':
+      return translate('palette.preview.couldNotRender', { reason: explained });
+    default: {
+      const exhaustive: never = reason;
+      return exhaustive;
+    }
+  }
+}
+
 function PreviewNote({
   icon,
   reason,
@@ -176,7 +200,7 @@ function PreviewNote({
     <TipAnchor text={text}>
       <div className="insert-surface-note">
         <span className="insert-surface-note-icon">{icon}</span>
-        <span>{translate('palette.preview.unavailable')}</span>
+        <span className="insert-surface-note-text">{noteText(reason, text, translate)}</span>
         {onRetry !== undefined && (
           <button
             type="button"

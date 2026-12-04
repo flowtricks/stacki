@@ -120,6 +120,7 @@ export const messages = {
   'palette.panel.title': 'कंपोनेंट',
   'palette.pick.itemHint': 'इस कंपोनेंट पर स्विच करने के लिए क्लिक करें',
   'palette.pick.prompt': 'वह कंपोनेंट चुनें जो {name} की जगह लेगा',
+  'palette.preview.couldNotRender': 'रेंडर नहीं हो सका: {reason}',
   'palette.preview.clientOnly': 'यह कंपोनेंट सिर्फ़ ब्राउज़र में काम करता है, इसलिए इसे पहले से नहीं बनाया जा सकता।',
   'palette.preview.loading': 'प्रीव्यू लोड हो रहा है…',
   'palette.preview.needsProps': 'इनके लिए मान चाहिए: {names}। प्रीव्यू देखने के लिए किसी पेज पर इंस्टेंस खोलें।',

@@ -119,6 +119,7 @@ export const messages = {
   'palette.panel.title': '컴포넌트',
   'palette.pick.itemHint': '클릭하여 이 컴포넌트로 전환',
   'palette.pick.prompt': '{name}을(를) 대체할 컴포넌트를 선택하세요',
+  'palette.preview.couldNotRender': '렌더링할 수 없음: {reason}',
   'palette.preview.clientOnly': '이 컴포넌트는 브라우저에서만 작동하므로 미리 그릴 수 없습니다.',
   'palette.preview.loading': '미리보기 불러오는 중…',
   'palette.preview.needsProps': '다음 값이 필요합니다: {names}. 미리 보려면 페이지에서 인스턴스를 여세요.',
