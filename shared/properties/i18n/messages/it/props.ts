@@ -309,6 +309,8 @@ export const messages = {
   'props.element.looseText': 'Testo accanto agli elementi figli qui sotto',
   'props.element.resetHint': '⌥ + clic per ripristinare il valore predefinito',
   'props.element.settings': 'Impostazioni',
+  'props.entry.chooseA': 'Scegli {name}',
+  'props.entry.chooseAn': 'Scegli {name}',
   'props.field.actionInCode': 'Azione, impostata nel codice',
   'props.field.chooseColor': 'Scegli il colore per {name}',
   'props.field.clickForOptions': 'Clicca per le opzioni',
@@ -723,4 +725,7 @@ export const messages = {
   'props.templateCode.declares': 'Dichiara',
   'props.templateCode.title': 'Codice',
   'props.textConnect.disconnectHint': 'Clicca per scollegare, ⌥ + clic scollega subito',
+  'props.typed.bindToData': 'Collega ai dati…',
+  'props.typed.expects': 'Previsto:',
+  'props.typed.noEntries': 'Nessuna voce da scegliere in {collection}',
 } as const satisfies CatalogOf<MessageKey>;

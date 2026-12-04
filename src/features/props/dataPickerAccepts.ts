@@ -69,7 +69,7 @@ export function rowFitsOf(tree: readonly AcceptNode[], accepts: BindingAccepts |
 
 /** The kind of value a field takes, from its prop's declared type and name; undefined when it takes anything or the type does not say. */
 export function acceptsOfField(
-  field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly doc?: string | undefined },
+  field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly valueType?: PropField['valueType']; readonly doc?: string | undefined },
 ): BindingAccepts | undefined {
   assert(field.name.length <= LIMITS.attrCharsMax, 'acceptsOfField: a field name is bounded');
   const accepts = acceptsOfType(field);
@@ -106,12 +106,21 @@ export function acceptsReasonKey(accepts: BindingAccepts): MessageKey {
 // often a name as a picture, and a video's address is text to an image field.
 const IMAGE_WORDS: ReadonlySet<string> = new Set(['src', 'image', 'poster', 'logo', 'avatar', 'thumb', 'thumbnail', 'photo', 'banner', 'cover']);
 
-function acceptsOfType(field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly doc?: string | undefined }): BindingAccepts | undefined {
+function acceptsOfType(
+  field: Pick<PropField, 'type' | 'name' | 'codeKind' | 'numeric'> & { readonly valueType?: PropField['valueType']; readonly doc?: string | undefined },
+): BindingAccepts | undefined {
   const image = IMAGE_WORDS.has(mediaWord(field.name));
   switch (field.type) {
     case 'string':
       return acceptsOfString(field.name, formatOf(field.doc));
     case 'other':
+      // A collection's entry is an object; an imported picture an image; a Date nothing the tree names as one.
+      if (field.valueType?.kind === 'entry') {
+        return 'object';
+      }
+      if (field.valueType?.kind === 'image') {
+        return 'image';
+      }
       // A value typed only in code: an image's ImageMetadata when the name says so, anything otherwise.
       if (field.codeKind === undefined) {
         return image ? 'image' : undefined;

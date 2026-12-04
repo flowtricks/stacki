@@ -136,6 +136,12 @@ function sampleControl(control: PropControl, member: PropMember, label: string, 
       return sampleGroup(control.fields, label, depth, member.name);
     case 'callback':
       return undefined;
+    case 'entry':
+      return sampleEntry(control.collection, label);
+    case 'date':
+      return '2025-01-15';
+    case 'image':
+      return sampleImageMetadata();
     case 'code':
       return sampleCode(member, label);
     default: {
@@ -279,6 +285,16 @@ function sampleNamedType(typeName: string, name: string, label: string): Preview
     return sampleImageMetadata();
   }
   return genericBag(label);
+}
+
+/**
+ * An entry of a content collection as Astro hands one over: its id, its collection and its data, the data
+ * the generic bag of fields a card reads. The preview cannot read the project's entries (nothing here runs
+ * its code), so the instance draws as a sample until an entry is chosen.
+ */
+function sampleEntry(collection: string, label: string): PreviewJSON {
+  assert(collection.length > 0, 'sampleEntry: the collection is named');
+  return { id: 'sample', collection, data: genericBag(label), body: SAMPLE_PARAGRAPH };
 }
 
 /** The fields components most often read from an item they are handed; enough for most cards, rows and links. */

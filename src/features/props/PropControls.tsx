@@ -28,6 +28,7 @@ import HtmlField from '../../ui/HtmlField';
 import InlineHtmlField from '../../ui/InlineHtmlField';
 import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
+import { DateValueField, EntryField, ExpectedTypeField } from './TypedValueControls';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
 import SegSwitch from '../../ui/SegSwitch';
@@ -696,6 +697,17 @@ function useColorCommit(commit: (color: string) => void): React.RefObject<HTMLIn
     return () => element.removeEventListener('change', settle);
   }, []);
   return input;
+}
+
+// A collection entry, a Date, and a type no control fills (TypedValueControls.tsx).
+export function EntryControl({ state }: { readonly state: PropControlState }) {
+  return <EntryField state={state} />;
+}
+export function DateValueControl({ state }: { readonly state: PropControlState }) {
+  return <DateValueField state={state} />;
+}
+export function ExpectedTypeControl({ state }: { readonly state: PropControlState }) {
+  return <ExpectedTypeField state={state} />;
 }
 
 export function TextControl({ state }: { readonly state: PropControlState }) {

@@ -304,6 +304,8 @@ export const messages = {
   'props.element.looseText': '아래 하위 요소와 함께 있는 텍스트',
   'props.element.resetHint': '⌥-클릭하여 기본값으로 초기화',
   'props.element.settings': '설정',
+  'props.entry.chooseA': '{name} 선택',
+  'props.entry.chooseAn': '{name} 선택',
   'props.field.actionInCode': '액션, 코드에서 설정됨',
   'props.field.chooseColor': '{name}의 색상 선택',
   'props.field.clickForOptions': '클릭하여 옵션 보기',
@@ -704,4 +706,7 @@ export const messages = {
   'props.templateCode.declares': '선언',
   'props.templateCode.title': '코드',
   'props.textConnect.disconnectHint': '클릭하여 연결 해제, ⌥-클릭하면 바로 해제',
+  'props.typed.bindToData': '데이터에 바인딩…',
+  'props.typed.expects': '예상 형식:',
+  'props.typed.noEntries': '{collection}에 선택할 항목이 없습니다',
 } as const satisfies CatalogOf<MessageKey>;

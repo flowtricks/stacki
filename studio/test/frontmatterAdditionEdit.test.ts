@@ -8,11 +8,12 @@
 // Method: a page with an import and markup goes through dataImportEdit and
 // collectionQueryEdit, and the source that comes out is compared with the page
 // expected; the name each answers is the name the binding then reads. An edit
-// already made answers the page untouched, and a page that does not parse is
+// already made answers the page untouched. An entry a CollectionEntry prop
+// chooses goes through entryQueryEdit the same way, and a page that does not parse is
 // refused with its reason.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collectionQueryEdit, dataImportEdit } from '../src/features/settings/frontmatterAdditionEdit';
+import { collectionQueryEdit, dataImportEdit, entryQueryEdit } from '../src/features/settings/frontmatterAdditionEdit';
 
 const PAGE = `---
 import { NAV } from "@/consts";
@@ -50,6 +51,16 @@ test('a collection is read through one marked query', () => {
   assert.match(added.source, /const statsEntries = await getCollection\('stats'\); \/\/ stacki:query\n---\n/);
   assert.ok(added.source.endsWith(BODY));
   assert.equal(collectionQueryEdit(added.source, 'stats').source, added.source, 'the same collection is the same query');
+});
+
+test('a collection entry for a CollectionEntry prop is read through one marked getEntry line, as Desktop writes it', () => {
+  const added = entryQueryEdit(PAGE, { collection: 'clinics', id: 'east-austin' });
+  assert.equal(added.name, 'clinicsEastAustin');
+  assert.match(added.source, /import \{ getEntry \} from 'astro:content';/);
+  assert.match(added.source, /const clinicsEastAustin = await getEntry\('clinics', 'east-austin'\); \/\/ stacki:query\n---\n/);
+  assert.ok(added.source.endsWith(BODY));
+  assert.equal(entryQueryEdit(added.source, { collection: 'clinics', id: 'east-austin' }).source, added.source, 'the same entry is the same line');
+  assert.throws(() => entryQueryEdit(PAGE, { collection: 'clinics', id: "o'brien" }), /entry id/);
 });
 
 test('a page that does not parse is refused with its reason', () => {

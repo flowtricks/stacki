@@ -1,0 +1,66 @@
+/* A collection entry's picture beside its title, in the dropdown and on the chosen field. */
+.typed-entry-thumb {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+}
+/* Stated on the thumbnail itself, so it wins over the Assets panel's framed tile: the picture fills the square. */
+.typed-entry-thumb.asset-thumb {
+  aspect-ratio: auto;
+  border: 0;
+}
+.typed-entry-thumb.asset-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.typed-entry-thumb.is-placeholder {
+  color: var(--text-faint);
+}
+/* Rows with pictures: taller, with the check at the end so every picture starts at one edge. */
+.typed-entry-menu .dd-option {
+  min-height: 30px;
+  gap: 8px;
+}
+.typed-entry-menu .dd-check {
+  order: 1;
+  margin-inline-start: auto;
+}
+.typed-entry-trigger {
+  width: 100%;
+}
+
+/* What a code-only value expects, under its field: the type as code, then the way to bind it. */
+.typed-value-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.typed-value-type {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.typed-value-bind {
+  margin-inline-start: auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.typed-value-bind:hover {
+  background: var(--bg-hover);
+}

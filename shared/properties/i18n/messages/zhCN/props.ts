@@ -301,6 +301,8 @@ export const messages = {
   'props.element.looseText': '与下方子元素并列的文本',
   'props.element.resetHint': '按住 ⌥ 点击可重置为默认值',
   'props.element.settings': '设置',
+  'props.entry.chooseA': '选择 {name}',
+  'props.entry.chooseAn': '选择 {name}',
   'props.field.actionInCode': '操作，在代码中设置',
   'props.field.chooseColor': '为 {name} 选择颜色',
   'props.field.clickForOptions': '点击查看选项',
@@ -698,4 +700,7 @@ export const messages = {
   'props.templateCode.declares': '声明',
   'props.templateCode.title': '代码',
   'props.textConnect.disconnectHint': '点击断开连接，按住 ⌥ 点击立即断开',
+  'props.typed.bindToData': '绑定到数据…',
+  'props.typed.expects': '预期：',
+  'props.typed.noEntries': '{collection} 中没有可选的条目',
 } as const satisfies CatalogOf<MessageKey>;

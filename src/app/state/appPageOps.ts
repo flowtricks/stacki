@@ -20,6 +20,7 @@ import { toComponentName } from '../../features/palette/componentName';
 import { cleanError } from '../../lib/cleanError';
 import { entrySampleKey, type ImportNeed } from '../../editor/dataSample';
 import { withCollectionQuery, withDataImport } from '../../editor/frontmatterAdditions';
+import { withEntryQuery, type EntryRead } from '../../editor/entryQuery';
 import type { FieldDefinition } from '../../features/props/propRules';
 import type { ComponentCreationSource } from '../../features/palette/PaletteDialogs';
 import { loadMoveStyleCandidates } from './componentStyleChoices';
@@ -401,6 +402,16 @@ export function useSelectionModel(
     }
     return added.name;
   };
+  // Choosing a collection entry for a prop typed `CollectionEntry<"…">`: its
+  // `getEntry` line is written here and held for the field's edit, as a
+  // collection's query is, and the field names what it reads as.
+  const ensureEntryQuery = (entry: EntryRead): string => {
+    const added = withEntryQuery(model ?? { imports: [], extraFrontmatter: '' }, entry);
+    if (model !== undefined && added.model !== model) {
+      holdForNextEdit(frontmatterGesture(model, { coalesceKey: undefined, urgency: false }, (shown) => withEntryQuery(shown, entry).model));
+    }
+    return added.name;
+  };
   // A prop declared from the binding picker of an open component: held for
   // the field's edit that binds it, so Create is one undo step, and answered
   // with the name the field binds.
@@ -431,6 +442,7 @@ export function useSelectionModel(
     createBoundProp,
     releaseRestProp,
     ensureCollectionQuery,
+    ensureEntryQuery,
     ensureDataImport,
     frontmatterCode,
     requestCollectionSample,
