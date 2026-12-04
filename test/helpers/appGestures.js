@@ -113,6 +113,8 @@ async function mountApp(root, files, build, options = {}) {
       pendingProject: async () => undefined,
       // As main answers a project with no "Move styles" journal (styleMove:pending).
       pendingStyleMove: async () => ({ pending: undefined }),
+      // As main answers a project whose packages are installed (deps:ensure, features/dependencies).
+      ensureDependencies: async () => ({ kind: 'ready' }),
       scanProject: async () => files.scan,
       projectMetadata: async (input) => require('#dist/electron/project/projectMetadata.js').readProjectMetadata(input.projectPath, input.kind),
       writeProjectMetadata: async (input) => require('#dist/electron/project/projectMetadata.js').writeProjectMetadata(input.projectPath, input.write),
