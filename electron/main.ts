@@ -61,7 +61,7 @@ import {
 import * as path from 'path';
 import * as fs from 'fs';
 import { pathToFileURL } from 'url';
-import { stopAllServices } from './content/contentConfig';
+import { stopAllServices, stopService } from './content/contentConfig';
 import * as thumbs from './project/thumbs';
 import { HEIGHT_PX_MIN, WIDTH_PX_MIN, openingBounds } from './app/windowBounds';
 import { fitWindowState, type FittedWindowState } from './app/windowState';
@@ -126,6 +126,9 @@ import { allowLoopbackFraming } from './app/previewFraming';
 import { registerPageTemplateHandlers } from './handlers/pageTemplateHandlers';
 import { registerPreviewHandlers } from './handlers/previewHandlers';
 import { registerProjectHandlers } from './handlers/projectHandlers';
+import { dependencyAwareSend, registerDependencyHandlers } from './handlers/dependencyHandlers';
+import { registerGitHubStartHandlers } from './handlers/githubStartHandlers';
+import { dependencyInstalls } from './project/dependencies/dependencyInstalls';
 import { registerProjectScanHandlers } from './handlers/projectScanHandlers';
 import { registerStyleSourceHandlers } from './handlers/styleSourceHandlers';
 import { registerAppPageFilesHandlers } from './handlers/appPageFilesHandlers';
@@ -1448,8 +1451,11 @@ ipcMain.handle('watch:start', async (_event, projectPath) => {
     // Without it the panel still lists on open and on focus; the editor keeps working.
     console.warn(`Instructions watcher unavailable: ${String(error)}`);
   }
-  // Without it the preview is not restarted after a config or package change; Restart preview still is.
-  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send });
+  // Without it the preview is not restarted after a config or package change; Restart preview still is. A package
+  // change also re-reads the content config (an install run in Stacki's terminal is picked up with no reload).
+  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send: dependencyAwareSend(send, projectPath) });
+  // An open (View › Reload Stacki included) reads the packages as they are now, never what a reader held before.
+  stopService(projectPath);
   noteUsageActivity();
   return { ok: true as const };
 });
@@ -1520,6 +1526,7 @@ registerStyleMoveHandlers(
 );
 registerContentHandlers(host, {
   restartForNewContentConfig: (devUrl) => devServers.restartForNewContentConfig(devUrl),
+  dependenciesInstalling: (projectPath) => dependencyInstalls()?.output(projectPath).running === true,
   sheetFetch: safeFetch,
   devUrlOf: (projectPath) => {
     const server = devServers.current();
@@ -1548,6 +1555,8 @@ registerPageTemplateHandlers(
 );
 registerPreviewHandlers(host);
 registerProjectHandlers(host);
+registerDependencyHandlers(host);
+registerGitHubStartHandlers(host);
 registerProjectMetadataHandlers(host);
 registerInstructionHandlers(host);
 registerAgentHandlers(host);

@@ -3,6 +3,7 @@ import { useComponentEditing, type ComponentEditingLookup } from './state/useCom
 import { useCallback, useMemo } from 'react';
 import Settings from './settings/LazySettings';
 import { useProjectRoles } from './roles/useProjectRoles';
+import { DependencyInstallHost } from '../features/dependencies/DependencyInstallHost';
 import { type ProjectIdentity } from './appTypes';
 import { useAppScope } from './state/appComposers';
 import { lazy, Suspense, useState } from 'react';
@@ -62,6 +63,8 @@ export default function App() {
         onRecordUndo={app.pushCommand}
         componentFiles={componentFiles}
       />
+      {/* Installs the project's packages when it opens without them (shared/ipc/dependencyInstall.ts). */}
+      <DependencyInstallHost projectPath={app.project?.path} />
     </CodeFormatProject.Provider>
   );
 }

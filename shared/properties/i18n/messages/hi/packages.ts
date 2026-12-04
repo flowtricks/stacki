@@ -44,6 +44,15 @@ export const messages = {
   'packages.add.weekly': 'हफ़्ते में डाउनलोड',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm की सुरक्षा सेवा से, अंग्रेज़ी में। प्रभावित वर्शन: {range}',
+  'packages.autoInstall.done': 'डिपेंडेंसी इंस्टॉल हो गईं',
+  'packages.autoInstall.failed': 'डिपेंडेंसी इंस्टॉल नहीं हुईं: {detail}',
+  'packages.autoInstall.managerMissing': 'यह प्रोजेक्ट {manager} इस्तेमाल करता है, जो इंस्टॉल नहीं है। उसे इंस्टॉल करें, फिर से कोशिश करें।',
+  'packages.autoInstall.offline': 'ऑफ़लाइन रहते हुए डिपेंडेंसी इंस्टॉल नहीं हो सकतीं। इंटरनेट से कनेक्ट करें, फिर से कोशिश करें।',
+  'packages.autoInstall.outputEmpty': 'अभी तक कुछ प्रिंट नहीं हुआ।',
+  'packages.autoInstall.outputTitle': 'डिपेंडेंसी इंस्टॉल हो रही हैं',
+  'packages.autoInstall.running': '{manager} से डिपेंडेंसी इंस्टॉल हो रही हैं…',
+  'packages.autoInstall.runningOutdated': '{manager} से डिपेंडेंसी अपडेट हो रही हैं…',
+  'packages.autoInstall.tryAgain': 'फिर से कोशिश करें',
   'packages.back': 'वापस',
   'packages.block.lockConflict': 'दो तरह की लॉकफ़ाइल',
   'packages.block.lockConflictHelp':

@@ -42,6 +42,15 @@ export const messages = {
   'packages.add.weekly': 'הורדות בשבוע',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'משירות האבטחה של npm, באנגלית. גרסאות מושפעות: {range}',
+  'packages.autoInstall.done': 'התלויות הותקנו',
+  'packages.autoInstall.failed': 'התלויות לא הותקנו: {detail}',
+  'packages.autoInstall.managerMissing': 'הפרויקט הזה משתמש ב־{manager}, שלא מותקן. התקינו אותו ואז נסו שוב.',
+  'packages.autoInstall.offline': 'אי אפשר להתקין תלויות במצב לא מקוון. התחברו לאינטרנט ואז נסו שוב.',
+  'packages.autoInstall.outputEmpty': 'עדיין לא הודפס דבר.',
+  'packages.autoInstall.outputTitle': 'מתקין תלויות',
+  'packages.autoInstall.running': 'מתקין תלויות עם {manager}…',
+  'packages.autoInstall.runningOutdated': 'מעדכן תלויות עם {manager}…',
+  'packages.autoInstall.tryAgain': 'ניסיון חוזר',
   'packages.back': 'חזרה',
   'packages.block.lockConflict': 'שני סוגי קובץ נעילה',
   'packages.block.lockConflictHelp':

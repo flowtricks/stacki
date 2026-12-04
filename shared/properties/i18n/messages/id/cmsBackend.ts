@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection} tidak ada di collections pada konfigurasi konten.',
   'cmsBackend.config.tooLarge': 'Konfigurasi konten terlalu besar untuk diedit di sini.',
   'cmsBackend.connection.cannotTest': 'Koneksi ini tidak dapat diuji.',
+  'cmsBackend.content.installing': 'Memasang dependensi… Koleksi konten dimuat setelah selesai.',
   'cmsBackend.content.unreadable': 'Koleksi konten tidak dapat dibaca.',
   'cmsBackend.data.parseFailed': '{file} tidak dapat diurai — {detail}',
   'cmsBackend.data.readFailed': 'Tidak dapat membaca {file} — {detail}',

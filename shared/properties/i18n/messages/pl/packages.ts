@@ -56,6 +56,15 @@ export const messages = {
   'packages.add.weekly': 'Pobrania tygodniowo',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Z usługi bezpieczeństwa npm, po angielsku. Dotknięte wersje: {range}',
+  'packages.autoInstall.done': 'Zależności zainstalowane',
+  'packages.autoInstall.failed': 'Zależności się nie zainstalowały: {detail}',
+  'packages.autoInstall.managerMissing': 'Ten projekt używa {manager}, który nie jest zainstalowany. Zainstaluj go, a potem spróbuj ponownie.',
+  'packages.autoInstall.offline': 'Zależności nie da się zainstalować bez połączenia z internetem. Połącz się z internetem, a potem spróbuj ponownie.',
+  'packages.autoInstall.outputEmpty': 'Nic jeszcze nie wypisano.',
+  'packages.autoInstall.outputTitle': 'Instalowanie zależności',
+  'packages.autoInstall.running': 'Instalowanie zależności za pomocą {manager}…',
+  'packages.autoInstall.runningOutdated': 'Aktualizowanie zależności za pomocą {manager}…',
+  'packages.autoInstall.tryAgain': 'Spróbuj ponownie',
   'packages.back': 'Wstecz',
   'packages.block.lockConflict': 'Dwa rodzaje lockfile',
   'packages.block.lockConflictHelp':

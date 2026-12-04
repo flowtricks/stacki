@@ -42,6 +42,15 @@ export const messages = {
   'packages.add.weekly': 'Haftalık indirme',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm’in güvenlik hizmetinden, İngilizce. Etkilenen sürümler: {range}',
+  'packages.autoInstall.done': 'Bağımlılıklar yüklendi',
+  'packages.autoInstall.failed': 'Bağımlılıklar yüklenemedi: {detail}',
+  'packages.autoInstall.managerMissing': 'Bu proje {manager} kullanıyor, ancak yüklü değil. Yükleyin, ardından tekrar deneyin.',
+  'packages.autoInstall.offline': 'Çevrimdışıyken bağımlılıklar yüklenemez. İnternete bağlanın, ardından tekrar deneyin.',
+  'packages.autoInstall.outputEmpty': 'Henüz bir çıktı yok.',
+  'packages.autoInstall.outputTitle': 'Bağımlılıklar yükleniyor',
+  'packages.autoInstall.running': 'Bağımlılıklar {manager} ile yükleniyor…',
+  'packages.autoInstall.runningOutdated': 'Bağımlılıklar {manager} ile güncelleniyor…',
+  'packages.autoInstall.tryAgain': 'Tekrar dene',
   'packages.back': 'Geri',
   'packages.block.lockConflict': 'İki tür lockfile',
   'packages.block.lockConflictHelp':

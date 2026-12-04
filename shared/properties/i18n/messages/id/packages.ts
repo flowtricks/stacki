@@ -43,6 +43,15 @@ export const messages = {
   'packages.add.weekly': 'Unduhan per minggu',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Dari layanan keamanan npm, dalam bahasa Inggris. Versi terdampak: {range}',
+  'packages.autoInstall.done': 'Dependensi terpasang',
+  'packages.autoInstall.failed': 'Dependensi gagal dipasang: {detail}',
+  'packages.autoInstall.managerMissing': 'Proyek ini memakai {manager}, yang belum terpasang. Pasang dulu, lalu coba lagi.',
+  'packages.autoInstall.offline': 'Dependensi tidak bisa dipasang saat Anda offline. Sambungkan ke internet, lalu coba lagi.',
+  'packages.autoInstall.outputEmpty': 'Belum ada keluaran.',
+  'packages.autoInstall.outputTitle': 'Memasang dependensi',
+  'packages.autoInstall.running': 'Memasang dependensi dengan {manager}…',
+  'packages.autoInstall.runningOutdated': 'Memperbarui dependensi dengan {manager}…',
+  'packages.autoInstall.tryAgain': 'Coba lagi',
   'packages.back': 'Kembali',
   'packages.block.lockConflict': 'Dua jenis lockfile',
   'packages.block.lockConflictHelp':

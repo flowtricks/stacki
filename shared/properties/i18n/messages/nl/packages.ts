@@ -43,6 +43,16 @@ export const messages = {
   'packages.add.weekly': 'Downloads per week',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Van de beveiligingsdienst van npm, in het Engels. Getroffen versies: {range}',
+  'packages.autoInstall.done': 'Afhankelijkheden geïnstalleerd',
+  'packages.autoInstall.failed': 'Afhankelijkheden zijn niet geïnstalleerd: {detail}',
+  'packages.autoInstall.managerMissing': 'Dit project gebruikt {manager}, dat niet is geïnstalleerd. Installeer het en probeer het dan opnieuw.',
+  'packages.autoInstall.offline':
+    'Afhankelijkheden kunnen niet worden geïnstalleerd zolang je offline bent. Maak verbinding met internet en probeer het dan opnieuw.',
+  'packages.autoInstall.outputEmpty': 'Nog niets weergegeven.',
+  'packages.autoInstall.outputTitle': 'Afhankelijkheden installeren',
+  'packages.autoInstall.running': 'Afhankelijkheden installeren met {manager}…',
+  'packages.autoInstall.runningOutdated': 'Afhankelijkheden bijwerken met {manager}…',
+  'packages.autoInstall.tryAgain': 'Opnieuw proberen',
   'packages.back': 'Terug',
   'packages.block.lockConflict': 'Twee soorten lockfile',
   'packages.block.lockConflictHelp':
