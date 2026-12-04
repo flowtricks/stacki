@@ -17,6 +17,8 @@ import { currentRole } from '../../lib/currentRole';
 import { appInsertGesture, withStringProps } from '../model/appInsertGesture';
 import { componentInstancePlacement, loadComponentInstance, resolveInstanceImports } from '../model/componentInstances';
 import { sayMissingAssets } from './missingDefaultAssets';
+import { readFirstEntries } from './requiredEntryReads';
+import { requiredEntryCollections } from '../model/requiredChoices';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { newId } from '../model/nodeFactory';
 import { insertedNode } from '../model/pageGestures';
@@ -48,6 +50,8 @@ export function useAppInsert(coreState: ReturnType<typeof useCoreState>, history
       }
       // A component's starting markup and imports are read from disk before the page is looked at again.
       let prepared: { readonly node: EditorNode; readonly imports: readonly ImportDecl[] | undefined } | undefined = undefined;
+      // The `getEntry` line of a required entry chosen for a component (requiredChoices.ts), written with its imports.
+      let frontmatter: string | undefined = undefined;
       let component: ScanComponent | undefined = undefined;
       if (item.kind === 'component') {
         component = insertables.find((entry) => entry.name === item.name);
@@ -60,6 +64,7 @@ export function useAppInsert(coreState: ReturnType<typeof useCoreState>, history
         }
         const instance = await loadComponentInstance(component, insertables, projectPath);
         const resolved = await resolveInstanceImports(instance, projectPath, (target) => findImportPath(projectPath, pagePath, target));
+        const firstEntries = await readFirstEntries(projectPath, requiredEntryCollections(instance.node, instance.components));
         // Never apply a pending insert to a page or project opened while those reads ran.
         if (pageStateRef.current.currentPage?.path !== pagePath || projectRef.current?.path !== projectPath) {
           return { applied: false, reason: 'The open page changed before the component was inserted' };
@@ -68,8 +73,9 @@ export function useAppInsert(coreState: ReturnType<typeof useCoreState>, history
         if (state?.editable !== true) {
           return { applied: false, reason: 'The open page cannot be edited' };
         }
-        const placed = componentInstancePlacement(state.model, instance, resolved);
+        const placed = componentInstancePlacement(state.model, instance, resolved, firstEntries);
         const imports = placed.imports.length === state.model.imports.length ? undefined : placed.imports;
+        frontmatter = placed.extraFrontmatter === (state.model.extraFrontmatter ?? '') ? undefined : placed.extraFrontmatter;
         sayMissingAssets(instance.missing, translate);
         prepared = { node: withStringProps(placed.node, item.props), imports };
       }
@@ -101,7 +107,9 @@ export function useAppInsert(coreState: ReturnType<typeof useCoreState>, history
         return { applied: false, reason: `The place cannot take that node (${refused.reason})` };
       }
       const replacedId = place.kind === 'replace' ? place.nodeId : undefined;
-      const committed = commitEdit(appInsertGesture(state.model, { node: prepared.node, place: target.target, replacedId, imports: prepared.imports }));
+      const committed = commitEdit(
+        appInsertGesture(state.model, { node: prepared.node, place: target.target, replacedId, imports: prepared.imports, extraFrontmatter: frontmatter }),
+      );
       if (!committed) {
         return { applied: false, reason: REFUSED_EDIT };
       }

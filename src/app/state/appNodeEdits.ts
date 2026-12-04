@@ -59,6 +59,8 @@ import { prunedAfterRemoval } from '../model/pageQueries';
 import { structuralSelection } from '../model/selectionStructure';
 import { loadComponentInstance, componentInstancePlacement, resolveInstanceImports } from '../model/componentInstances';
 import { sayMissingAssets } from './missingDefaultAssets';
+import { readFirstEntries } from './requiredEntryReads';
+import { requiredEntryCollections } from '../model/requiredChoices';
 import { appShortcutRoute } from '../../features/apps/appsRuntime';
 import { runShortcutCommand } from '../../features/apps/appCommands';
 import { useCoreState } from './appLifecycle';
@@ -167,6 +169,8 @@ export function useAddComponent(
       assertCanAddComponent(currentRole(), comp);
       const instance = await loadComponentInstance(comp, insertables, projectPath);
       const resolved = await resolveInstanceImports(instance, projectPath, resolveImportPath);
+      // A required collection entry starts on the collection's first entry (requiredChoices.ts), read here so the insert is one edit.
+      const firstEntries = await readFirstEntries(projectPath, requiredEntryCollections(instance.node, instance.components));
       // Import lookup is asynchronous; never apply a pending insertion to a
       // different page or project that was opened while those reads ran.
       if (pageStateRef.current.currentPage?.path !== page.path) {
@@ -179,7 +183,7 @@ export function useAddComponent(
       if (!state?.editable) {
         return;
       }
-      const { node, imports } = componentInstancePlacement(state.model, instance, resolved);
+      const { node, imports, extraFrontmatter } = componentInstancePlacement(state.model, instance, resolved, firstEntries);
       // The one placement rule: a refusal writes nothing, and the nearest valid place is used, with a note saying so.
       const environment = { insertables, document: documentOfPath(page.path) };
       const subject = placementNodeOfItem({ type: 'component', name: comp.name }, environment);
@@ -199,14 +203,17 @@ export function useAddComponent(
       const showStandIn = (): void => {
         showInsertOnCanvas(state.model, landing, node, (nodeId) => canvasPathForRef.current(nodeId));
       };
-      if (imports.length === state.model.imports.length) {
+      const frontmatterChanged = extraFrontmatter !== (state.model.extraFrontmatter ?? '');
+      if (imports.length === state.model.imports.length && !frontmatterChanged) {
         if (commitEdit(insert)) {
           showStandIn();
         }
       } else {
+        // The imports, and the `getEntry` line of a required entry chosen for it: one step with the insert.
         const imported = (model: EditorModel): EditorModel => ({
           ...model,
           imports,
+          ...(frontmatterChanged ? { extraFrontmatter } : {}),
         });
         const options = { coalesceKey: undefined, urgency: true };
         if (commitEdit(sequence(frontmatterGesture(state.model, options, imported), insert))) {
