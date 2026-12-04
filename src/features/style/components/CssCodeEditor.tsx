@@ -10,6 +10,7 @@ import { lockedEdgeExtensions, type CodeEditorLockedEdges } from '../../../ui/co
 import { type CodeVariableScope } from '../model/codeVariableScope';
 import { useCodeVariables } from './CodeVariables';
 import { useCodeChips } from '../codeChips/CodeChips';
+import { snippetTarget, useFieldFormat } from '../../../ui/codeFormat/fieldFormat';
 import './CssCodeEditor.css';
 
 type CodeEditorLanguage = 'css';
@@ -197,6 +198,14 @@ export function CodeEditor({
   const chipExtension = codeChips.extension;
   const prefixLength = lockedEdges?.prefixLength ?? 0;
   const suffixLength = lockedEdges?.suffixLength ?? 0;
+  // Format (Shift+Alt+F) with the project's formatter: rules as a stylesheet, a declaration list inside a rule. A field
+  // with locked edges or no edits formats nothing: its locked text is not the field's to rewrite (docs/formatting.md).
+  const formatExtension = useFieldFormat((text) => {
+    if (readOnly || prefixLength > 0 || suffixLength > 0 || language !== 'css') {
+      return undefined;
+    }
+    return snippetTarget(text.includes('{') ? 'css' : 'declarations', 'css');
+  });
   const extensions = useMemo(() => {
     const highlights = tokenHighlights
       .filter((highlight) => highlight.from >= 0 && highlight.to > highlight.from && highlight.to <= value.length)
@@ -205,19 +214,41 @@ export function CodeEditor({
     const locked = lockedEdgeExtensions({ prefixLength, suffixLength });
     const wrapping = lineOverflow === 'wrap' ? [EditorView.lineWrapping] : [];
     if (!highlights.length) {
-      return [...codeEditorExtensions[language], ...wrapping, variableExtension, chipExtension, ...locked, ...selectionExtensions, ...extraExtensions];
+      return [
+        ...codeEditorExtensions[language],
+        ...wrapping,
+        variableExtension,
+        chipExtension,
+        formatExtension,
+        ...locked,
+        ...selectionExtensions,
+        ...extraExtensions,
+      ];
     }
     return [
       ...codeEditorExtensions[language],
       ...wrapping,
       variableExtension,
       chipExtension,
+      formatExtension,
       ...locked,
       highlightDecorations(highlights),
       ...selectionExtensions,
       ...extraExtensions,
     ];
-  }, [language, lineOverflow, onSelectionChange, prefixLength, suffixLength, tokenHighlights, value.length, variableExtension, chipExtension, extraExtensions]);
+  }, [
+    language,
+    lineOverflow,
+    onSelectionChange,
+    prefixLength,
+    suffixLength,
+    tokenHighlights,
+    value.length,
+    variableExtension,
+    chipExtension,
+    formatExtension,
+    extraExtensions,
+  ]);
 
   // The frame holds the bind dot in the editor's top-left corner, shown on
   // hover as it is over every value field (embed-editor_varconnect's rules).

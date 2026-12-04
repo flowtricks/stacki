@@ -419,6 +419,8 @@ interface InvokeChannels {
   readonly fileCommittedText: 'files:committedText';
   readonly guardFilesClose: 'files:guardClose';
   readonly allowFilesClose: 'files:allowClose';
+  readonly formatInfo: 'format:info';
+  readonly addAstroSupport: 'format:addAstroSupport';
 }
 
 type InvokeSurface = {

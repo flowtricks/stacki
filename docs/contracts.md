@@ -4125,3 +4125,18 @@ Prettier ran; in the Code panel that edit takes the path of a typed edit. Format
 switching files, the Code panel's own saves as you type, and every edit made on the visual canvas write the text as
 it is. A failed format never stops a save. The
 channel is outside the Design mode fence, like `codeIntel:request`. Studio has no Format.
+
+### The project's formatter
+
+`code:format` formats with the formatter the project uses (docs/formatting.md): main asks `routeCodeFormat`
+(`electron/project/formatting/formatService.ts`) first. Prettier goes to the utility process above; Biome and Vite+ run
+their package's own bin with the text on stdin (`formatRunner.ts`, bounded in time and output without capping the
+file); the rest is answered at once with four more replies: `off` (No formatter chosen for the project), `not-installed`
+(with the formatter's name), `other-formatter` (dprint or deno fmt, named) and `needs-astro-plugin` (an `.astro` file,
+Prettier without `prettier-plugin-astro` in its config). `shared/ipc/formatting.ts` adds `format:info` (the setting,
+what detection found, what runs, the code style, the extensions, the formatters installed, `prettierAstro`) and
+`format:addAstroSupport` (install the plugin with the project's manager through the safe installer, then register it
+in the config's own form, or return the lines to add to a config written as code). Both replies are parsed in the
+renderer. The per-project choice is the metadata kind `formatting` (`.stacki/formatting.json`).
+`project:createAstro` and `project:createStarter` take an optional `formatter` (`CreateFormatter`, default
+`prettier`).

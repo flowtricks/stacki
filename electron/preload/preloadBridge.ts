@@ -707,6 +707,9 @@ function eventBridge() {
     fileCommittedText: invoke('files:committedText'),
     guardFilesClose: invoke('files:guardClose'),
     allowFilesClose: invoke('files:allowClose'),
+    // The project's formatter (shared/ipc/formatting.ts).
+    formatInfo: invoke('format:info'),
+    addAstroSupport: invoke('format:addAstroSupport'),
     onFilesChanged: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('files:changed', listener);

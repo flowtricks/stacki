@@ -39,6 +39,8 @@ export const METADATA_ACCESS: Readonly<Record<MetadataKind, readonly AccessFeatu
   componentSources: ['settings:folders'],
   components: ['component:edit'],
   folders: ['settings:folders'],
+  // The project's formatter is part of how its code is written.
+  formatting: ['code:edit'],
   // Column guides are a view preference kept with the project; anyone who sees the canvas sets them.
   guide: undefined,
   instructions: ['settings:instructions', 'instructions:edit'],
