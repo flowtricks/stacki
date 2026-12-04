@@ -101,6 +101,7 @@ import type { PreviewVerdict } from '../page/previewToken';
 import type { Result } from '../core/result';
 import type { Digest } from '../core/brand';
 import type { Data } from '../core/boundary';
+import type { GitHubStartInspection, GitHubStartProblem, GitHubStartRepository } from './githubStart';
 import type { DependencyInstallState } from './dependencyInstall';
 import {
   type WireAssetEntry,
@@ -617,6 +618,10 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
     | { readonly canceled: false; readonly projectPath: string }
     | { readonly canceled: false; readonly nested: NestedSitesChoice };
   readonly 'git:connect': IpcResults['git:publish'];
+  readonly 'github:startStatus': { readonly connected: boolean };
+  readonly 'github:startRepositories': readonly GitHubStartRepository[];
+  readonly 'github:startInspect': Result<GitHubStartInspection, GitHubStartProblem>;
+  readonly 'github:startCreate': Result<{ readonly projectPath: string }, GitHubStartProblem>;
   readonly 'deps:ensure': DependencyInstallState;
   readonly 'deps:retry': DependencyInstallState;
   readonly 'deps:output': { readonly log: string; readonly running: boolean };

@@ -544,6 +544,7 @@
     "shared/ipc/folderOpen.ts",
     "shared/ipc/gitCommitDiff.ts",
     "shared/ipc/githubRepository.ts",
+    "shared/ipc/githubStart.ts",
     "shared/ipc/githubUserSearch.ts",
     "shared/ipc/ipcContract.ts",
     "shared/ipc/ipcPayloads.ts",

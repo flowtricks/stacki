@@ -126,6 +126,7 @@ import { registerPageTemplateHandlers } from './handlers/pageTemplateHandlers';
 import { registerPreviewHandlers } from './handlers/previewHandlers';
 import { registerProjectHandlers } from './handlers/projectHandlers';
 import { dependencyAwareSend, registerDependencyHandlers } from './handlers/dependencyHandlers';
+import { registerGitHubStartHandlers } from './handlers/githubStartHandlers';
 import { dependencyInstalls } from './project/dependencies/dependencyInstalls';
 import { registerProjectScanHandlers } from './handlers/projectScanHandlers';
 import { registerStyleSourceHandlers } from './handlers/styleSourceHandlers';
@@ -1535,6 +1536,7 @@ registerPageTemplateHandlers(
 registerPreviewHandlers(host);
 registerProjectHandlers(host);
 registerDependencyHandlers(host);
+registerGitHubStartHandlers(host);
 registerProjectMetadataHandlers(host);
 registerInstructionHandlers(host);
 registerAgentHandlers(host);

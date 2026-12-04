@@ -263,6 +263,10 @@ interface InvokeChannels {
   readonly gitRepositories: 'git:repositories';
   readonly gitClone: 'git:clone';
   readonly gitConnect: 'git:connect';
+  readonly githubStartStatus: 'github:startStatus';
+  readonly githubStartRepositories: 'github:startRepositories';
+  readonly githubStartInspect: 'github:startInspect';
+  readonly githubStartCreate: 'github:startCreate';
   readonly ensureDependencies: 'deps:ensure';
   readonly retryDependencies: 'deps:retry';
   readonly dependencyOutput: 'deps:output';

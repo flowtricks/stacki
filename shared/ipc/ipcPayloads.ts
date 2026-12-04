@@ -132,6 +132,7 @@ import { parseRestRequest } from '../properties/cmsSources/rest/restSourceContra
 // Complete invoke-channel inventory. Every main-process listener receives the
 // parsed shape below; payload field names retain the existing renderer protocol.
 import { object, text, pathText, boolean, count, optional, nullable, list, dictionary, data, digest, record } from '../core/boundary';
+import { parseGitHubSourceWire, parseGitHubStartRequest } from './githubStart';
 import type { Parsed } from '../core/boundary';
 import { toArray } from '../core/record';
 
@@ -542,6 +543,11 @@ export const IPC_PAYLOADS = {
   'git:park': object({ ...project }),
   'git:repositories': nothing,
   'git:clone': object({ repository: parseGitHubRepository }),
+  // Start from GitHub (shared/ipc/githubStart.ts).
+  'github:startStatus': nothing,
+  'github:startRepositories': nothing,
+  'github:startInspect': object({ source: parseGitHubSourceWire }),
+  'github:startCreate': parseGitHubStartRequest,
   // The dependency install on open (shared/ipc/dependencyInstall.ts).
   'deps:ensure': object({ ...project }),
   'deps:retry': object({ ...project }),
