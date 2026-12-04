@@ -277,7 +277,9 @@ window.steps = (() => {
         borders: ours.filter(ownBorder).map((element) => element.className).slice(0, 6),
         selects: editor.querySelectorAll('select').length,
         past,
-        sideways: editor.scrollWidth > editor.clientWidth + 1,
+        // The panel (the scroll container) never scrolls sideways. The editor itself may reach into the panel's padding:
+        // the robots rows' hover fill does, by design (robots.css .robots-visitors).
+        sideways: panel.scrollWidth > panel.clientWidth + 1,
         generatedView: editor.querySelector('[data-seo-generated-view]') !== null,
         nothing: editor.querySelector('[data-seo-nothing]') !== null,
         emptyStates: editor.querySelectorAll('.ui-empty-state').length,
