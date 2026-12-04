@@ -17,14 +17,14 @@ export const messages = {
   'formatting.choice.project': 'Dari proyek ini',
   'formatting.choice.projectDetected': 'Dari proyek ini ({formatter})',
   'formatting.choice.projectNothing': 'Dari proyek ini (tidak ditemukan)',
-  'formatting.create.label': 'Formatter',
+  'formatting.create.label': 'Formatter', // same
   'formatting.formatterFallback': 'Formatter',
   'formatting.reason.astroSupport': 'Prettier memerlukan plugin Astro-nya untuk memformat file .astro.',
   'formatting.reason.notInstalled': '{formatter} belum terpasang di proyek ini. Pasang, lalu coba lagi.',
   'formatting.reason.other': 'Proyek ini diformat dengan {formatter}, yang belum dapat dijalankan Stacki.',
   'formatting.reason.setting': 'Pemformatan dimatikan untuk proyek ini di Pengaturan > Pengaturan editor.',
   'formatting.settings.formatter.info': 'Memformat kode dengan formatter yang terpasang di proyek ini, memakai pengaturannya sendiri. Pintasan: {shortcut}.',
-  'formatting.settings.formatter.label': 'Formatter',
+  'formatting.settings.formatter.label': 'Formatter', // same
   'formatting.settings.saveFailed': 'Stacki tidak dapat menyimpan pengaturan formatter.',
   'formatting.settings.unreadable': 'Pengaturan formatter proyek tidak dapat dibaca, jadi nilai bawaan dipakai. Perubahan di sini akan menggantinya.',
 } as const satisfies CatalogOf<MessageKey>;

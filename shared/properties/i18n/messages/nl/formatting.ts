@@ -17,7 +17,7 @@ export const messages = {
   'formatting.choice.project': 'Uit dit project',
   'formatting.choice.projectDetected': 'Uit dit project ({formatter})',
   'formatting.choice.projectNothing': 'Uit dit project (geen gevonden)',
-  'formatting.create.label': 'Formatter',
+  'formatting.create.label': 'Formatter', // same
   'formatting.formatterFallback': 'De formatter',
   'formatting.reason.astroSupport': 'Prettier heeft zijn Astro-plug-in nodig om .astro-bestanden te formatteren.',
   'formatting.reason.notInstalled': '{formatter} is niet geïnstalleerd in dit project. Installeer het en probeer het opnieuw.',
@@ -25,7 +25,7 @@ export const messages = {
   'formatting.reason.setting': 'Formatteren is voor dit project uitgeschakeld in Instellingen > Editorinstellingen.',
   'formatting.settings.formatter.info':
     'Formatteert code met de formatter die in dit project is geïnstalleerd, met de eigen instellingen ervan. Sneltoets: {shortcut}.',
-  'formatting.settings.formatter.label': 'Formatter',
+  'formatting.settings.formatter.label': 'Formatter', // same
   'formatting.settings.saveFailed': 'Stacki kon de formatterinstelling niet opslaan.',
   'formatting.settings.unreadable':
     'De formatterinstelling van het project kon niet worden gelezen, dus de standaardwaarden zijn actief. Een wijziging hier vervangt ze.',
