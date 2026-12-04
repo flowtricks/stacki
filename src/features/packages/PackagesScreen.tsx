@@ -208,7 +208,8 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
   };
   const astro = state.packages.find((row) => row.name === 'astro');
   const checks = healthChecks(state);
-  const candidates = updateCandidates(state.packages);
+  // Astro has a card of its own, so Update packages lists the rest.
+  const candidates = updateCandidates(state.packages).filter((candidate) => candidate.name !== 'astro');
   const anyAllowed = state.online.updates === 'allowed' || state.online.security === 'allowed';
   const detailsRow = details === undefined ? undefined : state.packages.find((row) => row.name === details);
   const job = screen.job;
@@ -239,8 +240,18 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
             onReview={candidates.length === 0 ? undefined : () => setReview({ kind: 'update-all' })}
             reviewBlocked={changeBlocked}
             actions={{
+              // A small Astro update runs at once, with Undo in the toast; a major one is reviewed first.
               updateAstro:
-                changeBlocked === undefined && astro !== undefined ? (version) => openReview({ kind: 'update', name: 'astro', version }, 'blocked') : undefined,
+                changeBlocked === undefined && astro !== undefined
+                  ? (version) => {
+                      const change: PackageChange = { kind: 'update', name: 'astro', version };
+                      if (checks.astro.kind === 'installed' && checks.astro.newer?.major === true) {
+                        openReview(change, 'blocked');
+                      } else {
+                        void runNow(change);
+                      }
+                    }
+                  : undefined,
               checkUpdates: () => online('updates'),
               turnOnSecurity: () => online('security'),
               reveal: () => setReveal((count) => count + 1),

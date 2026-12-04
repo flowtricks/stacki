@@ -204,44 +204,42 @@ const keep = () => one('[data-keep]');
 const security = () => one('[data-keep-security]');
 const securityWords = () => security().querySelector('.packages-keep-words').textContent;
 
-test('"Keep things up to date" holds every check in place: updates with Review, problems, and security last, no popover', async (context) => {
-  await mount(context, busyState());
-  assert.equal(keep().dataset.tone, 'problem');
-  assert.equal(one('[data-keep-words]').textContent, '1 update');
-  const review = one('[data-keep-status] .packages-keep-action');
+const card = (name) => one(`[data-card=${name}]`);
+const checked = (version, update) => ({ kind: 'checked', version, update, deprecated: false });
+const withUpdates = (fields = {}, online = {}) =>
+  state(
+    {
+      packages: [
+        row('astro', { installed: '7.4.13', uses: ['astro'] }),
+        row('gsap', { installed: '3.12.5', latest: checked('3.13.0', 'small') }),
+        row('lenis', { latest: checked('2.0.0', 'major') }),
+        row('zod', { latest: checked('1.4.0', 'small') }),
+      ],
+      ...fields,
+    },
+    { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 60_000, securityCheckedAt: NOW - 86_400_000, ...online },
+  );
+const newerAstro = (latest) => ({ astro: { installed: '7.4.13', wanted: '^7.4.13', latest } });
+
+test('packages only: one card, "3 updates · 1 major" with Review, security its muted second line with a refresh', async (context) => {
+  await mount(context, withUpdates());
+  assert.equal(card('astro'), undefined, 'no Astro card without a newer Astro');
+  assert.equal(card('packages').querySelector('[data-keep-words]').textContent, '3 updates · 1 major');
+  const review = card('packages').querySelector('.packages-card-action');
   assert.equal(review.textContent, 'Review');
-  assert.ok(review.classList.contains('primary'), 'Review is the blue button while updates wait');
-  assert.equal(security().dataset.keepSecurity, 'problem');
-  assert.match(securityWords(), /^1 security issue · checked 1 minute ago$/);
-  assert.equal(one('.packages-keep-more'), undefined, 'no "…" button');
+  assert.ok(review.classList.contains('primary'));
+  assert.equal(securityWords(), 'No known security issues · checked yesterday');
+  assert.equal(security().querySelector('button').getAttribute('aria-label'), 'Check again', 'the small refresh ends the line');
+  assert.equal(one('.packages-keep-more'), undefined, 'no "…"');
   assert.equal(one('.packages-health-popover'), undefined, 'no popover');
   assert.ok(!keep().textContent.includes('package-lock.json'), 'the manager is said only in the footer');
 });
 
-test('not checked yet: Check; security off says so with Turn on', async (context) => {
-  await mount(context, state());
-  assert.equal(keep().dataset.keep, 'unchecked');
-  assert.equal(one('[data-keep-words]').textContent, 'Not checked yet');
-  assert.equal(one('[data-keep-status] .packages-keep-action').textContent, 'Check');
-  assert.equal(securityWords(), 'Security check is off');
-  assert.equal(security().querySelector('button').textContent, 'Turn on');
-});
-
-test('up to date: a calm line with its time; security is a muted line with its own time and a small Check again', async (context) => {
-  await mount(context, state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 3_600_000, securityCheckedAt: NOW - 120_000 }));
-  assert.equal(keep().dataset.tone, 'calm');
-  assert.equal(one('[data-keep-words]').textContent, 'Up to date · 1 hour ago');
-  assert.equal(one('[data-keep-status] .packages-keep-action'), undefined, 'nothing to do: no button on the status line');
-  assert.equal(security().dataset.keepSecurity, 'calm');
-  assert.equal(securityWords(), 'No known security issues · checked 2 minutes ago');
-  assert.equal(security().querySelector('button').getAttribute('aria-label'), 'Check again');
-});
-
-test('a newer Astro is its own line first, with an inline Update', async (context) => {
+test('Astro only: its card with "Update Astro", blue as the one thing to do; the packages are up to date', async (context) => {
   const planned = [];
   await mount(
     context,
-    state({ astro: { installed: '7.4.13', wanted: '^7.4.13', latest: '7.4.14' } }, { updates: 'allowed', updatesCheckedAt: NOW - 60_000 }),
+    state({ ...newerAstro('7.4.14') }, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 60_000, securityCheckedAt: NOW - 60_000 }),
     undefined,
     {
       plan: (request) => {
@@ -250,17 +248,63 @@ test('a newer Astro is its own line first, with an inline Update', async (contex
       },
     },
   );
-  const astro = one('[data-keep-astro]');
-  assert.equal(astro.textContent, 'Astro 7.4.13 → 7.4.14 is availableUpdate');
-  assert.equal(keep().querySelector('[data-keep-astro] + [data-keep-status]') !== null, true, 'Astro comes before the status line');
-  await click(astro.querySelector('button'));
-  assert.deepEqual(planned, [{ kind: 'update', name: 'astro', version: '7.4.14' }]);
+  assert.equal(card('astro').querySelector('.packages-card-title').textContent, 'Astro 7.4.14 is available');
+  assert.equal(card('astro').querySelector('.packages-card-muted').textContent, 'You have 7.4.13');
+  const update = card('astro').querySelector('[data-action=update-astro]');
+  assert.equal(update.textContent, 'Update Astro');
+  assert.ok(update.classList.contains('primary'), 'the only action is blue');
+  assert.equal(card('packages').querySelector('[data-keep-words]').textContent, 'Packages are up to date');
+  await click(update);
+  assert.deepEqual(planned, [{ kind: 'update', name: 'astro', version: '7.4.14' }], 'a small Astro update runs at once (planned, then started)');
 });
 
-test('security on but failed: "Security not checked" with Check again', async (context) => {
+test('both: Update Astro steps back beside Review; a major Astro update says so and is reviewed first', async (context) => {
+  await mount(context, withUpdates(newerAstro('7.4.14')));
+  assert.equal(card('astro').querySelector('[data-action=update-astro]').classList.contains('primary'), false, 'secondary beside Review');
+  assert.ok(card('packages').querySelector('.packages-card-action.primary'));
+  await mount(context, withUpdates(newerAstro('8.0.0')), undefined, { plan: () => new Promise(() => undefined) });
+  assert.equal(card('astro').querySelector('.packages-card-muted').textContent, 'Major update · you have 7.4.13');
+  await click(card('astro').querySelector('[data-action=update-astro]'));
+  await settle();
+  assert.ok(one('.packages-review-dialog'), 'a major Astro update opens Review changes');
+});
+
+test('none: the cards collapse into one calm line with a refresh; a check not run is never summed up as all clear', async (context) => {
+  await mount(context, state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 86_400_000, securityCheckedAt: NOW - 86_400_000 }));
+  assert.equal(keep().dataset.keep, 'all-current');
+  assert.equal(one('[data-keep-words]').textContent, 'Everything is up to date · checked yesterday');
+  assert.equal(all('[data-card]').length, 0, 'no cards');
+  assert.equal(one('[data-keep=all-current] button').getAttribute('aria-label'), 'Check again');
+  await mount(context, state({}, { updates: 'allowed', updatesCheckedAt: NOW - 60_000 }));
+  assert.equal(keep().dataset.keep, 'current', 'security off: the Packages card stays and says so');
+  assert.equal(securityWords(), 'Security check is off');
+  assert.equal(security().querySelector('button').textContent, 'Turn on');
+});
+
+test('not checked yet: Check; security not run says so with a refresh', async (context) => {
+  await mount(context, state());
+  assert.equal(keep().dataset.keep, 'unchecked');
+  assert.equal(one('[data-keep-words]').textContent, 'Not checked yet');
+  assert.equal(card('packages').querySelector('.packages-card-action').textContent, 'Check');
   await mount(context, state({}, { security: 'allowed', securityCheckedAt: NOW - 120_000, securityFailed: true }));
   assert.equal(securityWords(), 'Security not checked');
-  assert.equal(security().querySelector('button').getAttribute('aria-label'), 'Check again');
+});
+
+test('problems: compact rows of their own, only when present, with no fill', async (context) => {
+  const needsLook = withUpdates({
+    packages: [
+      row('astro', { installed: '7.4.13', uses: ['astro'] }),
+      row('needs-react', { warnings: [{ kind: 'peer-missing', peer: 'react', range: '^18' }] }),
+    ],
+  });
+  await mount(context, needsLook);
+  const problem = one('[data-problems] [data-line=package-warnings]');
+  assert.ok(problem, 'packages that need a look');
+  assert.equal(problem.closest('[data-card]') ?? undefined, undefined, 'a problem is a row of its own, outside the cards');
+  await mount(context, busyState());
+  assert.match(securityWords(), /^1 security issue · checked 1 minute ago$/);
+  await mount(context, withUpdates());
+  assert.equal(one('[data-problems]'), undefined, 'no problems: no rows');
 });
 
 test('rows are one line: logo, name, marks, version; the purpose is a description, stripped of Markdown', async (context) => {
@@ -468,7 +512,7 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
   await mount(context, state({ manager: { ...state().manager, lockfile: undefined, lockRead: 'missing' }, block: 'no-lockfile' }));
   assert.equal(one('[data-foot] .packages-foot-made').textContent, 'npm · no lockfile');
   assert.equal(one('[data-foot] [data-help-tip]').dataset.helpTip, 'manager');
-  assert.ok(one('[data-keep] [data-line=manager-no-lockfile]'), 'a problem is a line in the box');
+  assert.ok(one('[data-problems] [data-line=manager-no-lockfile]'), 'a problem is a compact row of its own');
   const many = Array.from({ length: 400 }, (_, index) =>
     row(`package-${index}`, { group: index % 2 === 0 ? 'site' : 'build', section: index % 2 === 0 ? 'dependencies' : 'devDependencies' }),
   );
