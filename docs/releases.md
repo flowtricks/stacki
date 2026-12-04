@@ -64,6 +64,183 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.25
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.25.
+- **Features**
+  - parse: read a loop with trailing join steps as a visual loop
+  - props: show a loop's trailing steps as a read-only Then row
+  - ui: one app tooltip for every data-tooltip element
+  - formatting: format .astro with Prettier's Astro plugin
+  - robots: calm one-line rows, summary, presets and dialogs
+  - seo: keep a failed build's words and link editors to robots.txt
+  - i18n: add the Sitemap panel's strings in every language
+  - redirects: test an address, paste a list, move rules
+  - ui: app undo for Redirects, custom tooltip on MoreMenu
+  - redirects: redesign the panel as one calm, fixable list
+  - code: format code with the project's own Prettier
+  - packages: update several packages as one change; registry facts
+  - formatting: add the formatter registry, detection and setting
+  - formatting: route code:format by the project's formatter
+  - formatting: format every code editor; Formatter in Settings
+  - packages: lead with Add and "Keep things up to date"
+  - studio: list Packages as a Desktop-only notice
+  - packages: list every package, a window at a time when long
+  - fonts: read and write every Astro font provider from one registry
+  - fonts: browse Bunny, Fontshare, Adobe projects and font packages
+  - fonts: offer every provider in the provider lists, with marks
+  - fonts: draw Google Fonts, Fontsource and Fontshare by their marks
+  - packages: one-surface details; checks in place, no popover
+  - lint: reject fixed caps on user content (rule 11)
+  - parse: read an Astro template's tree without the compiler
+  - robots: pick rule paths from the site's pages, no control tips
+  - props: type-driven editors for collection entries, dates, types
+  - cms: `{}` only where it works: lists and groups as YAML or JSON
+  - redirects: pick From and To from the site's pages and folders
+  - packages: install a project's dependencies when it opens
+  - config: constants edited in place; page addresses; multi-pick
+  - props: open paged lists onto their item, show only fitting rows
+  - packages: split the up-to-date box into calm cards
+  - welcome: start a new site from a GitHub repository
+  - config: a set value is a blue label with its reset menu
+  - fonts: offer in Advanced only what the font supports
+  - packages: one calm setup card; Vite+ and tool logos
+  - config: image patterns editor; empty never looks disabled
+  - config: constant resets in place; image widths as tags
+  - markdown: read GFM footnotes, bare links, figures and MDX Image
+  - palette: live component cards, kept frames, band fill
+  - packages: compact Astro, Updates and Security cards
+  - props: build records, lists and shape unions by hand
+  - richtext: format gating, code and HTML blocks, heading ids
+  - richtext: image popover, GFM tables, task lists and footnotes
+  - richtext: drag table rows and columns; flat image settings
+  - richtext: MDX components and expressions; menu, ranking, previews
+  - style: pin a style location so every write goes there
+  - richtext: MDX imports row, flat cards, inline chips, search
+- **Fixes**
+  - formatting: keep Studio in budget and match the chord by key
+  - props: keep image imports pickable for a src field
+  - assets: collapse glyph pairs with expand on panel toggles
+  - ui: replace every native title with the app's own tooltip
+  - props: import the moved PropTip in the loop Then row
+  - cms-table: reorder sorts by dragging, never with arrows
+  - cms-table: hang the Grid/Table toggle's tips below it
+  - cms-table: custom tips instead of native title tooltips
+  - ui: catch titles in string markup and editor decorations
+  - cms-table: one-surface cell editors, columns never rest clipped
+  - cms-table: the table's back and close buttons use custom tips
+  - redirects: open each window on its field, not its "?"
+  - redirects: never cap a list; read whole, draw a window
+  - merge: clear the static gate findings the merges left
+  - studio: leave Desktop-only words out of Studio's catalogs
+  - merge: align the suites with the merged branches
+  - rich-text: bound rich DOM walks by the content, not 20,000 nodes
+  - paste: list every change in What changed, not the first 40
+  - paste: read and write pastes of any size
+  - props: bound prop walks by the source, not 200,000 nodes
+  - props: hold prop sources, names and lists to the platform only
+  - props: read any number of variant groups and options
+  - props: read every doc comment and shared type a prop has
+  - files: list every entry of a folder, however many
+  - i18n: mark Formatter as the same word in Dutch and Indonesian
+  - parse: read and write deep pages without recursing per level
+  - limits: let a page nest as deep as the browser renders
+  - recipes: resolve recipes of any size, memoised, cycles by name
+  - files: size the editor inside the Format menu's wrapper
+  - merge: register formatting.json and clear the Windows risk findings
+  - fonts: fixes from the provider capture: tiles, ID row, carry-over
+  - config: read astro.config and redirects of any size
+  - robots: one help tip, whole names and an edge-bound Presets menu
+  - cms: one app tip for a formatted cell, never the preview's own too
+  - fonts: flatten Advanced, align disclosures, On | Off for switches
+  - cms: show a collection's own name field as the table's title column
+  - palette: draw every component card, recipe and defaults first
+  - canvas: fit the drawn frames, not the world's padded box
+  - project: treat a project opened through a symlink as its real path
+  - frontmatter: give asset thumbnails room inside their rows
+  - seo: keep a notice's action button compact, centred in its card
+  - properties: walk large pages with Stacki's reader, not the compiler
+  - props: show an instance's values at every depth of the picker
+  - create: swap the template's formatter for the chosen one
+  - code-intel: contain an Astro compiler trap in the utility process
+  - sitemap: real build progress, no skeleton bars or one-tab control
+  - ui: quiet first focus in dialogs, keyboard-only tips, still rows
+  - create: rewrite the template's formatter scripts on a swap
+  - richtext: place a chosen image, and draw the code view as the field
+  - canvas: show edits ahead of the write over a port
+  - save: send a discrete edit's write before the editor re-renders
+  - main: tell the dev server of a write before parsing the reply
+  - config: no title tip on open, a nameless code shown once
+  - robots: give a Custom path its own line in the narrow left panel
+  - config: keep a dialog's edits when opening code; quiet first focus
+  - robots: whole crawler names in the 260px left panel
+  - canvas: outline a prop's text however its component shows it
+  - content: bundle the content config in a process of its own
+  - canvas: send a prop pick's preview over the fast lane too
+  - palette: real entries, page context and pictures in cards
+  - ui: no tooltip over an open menu; Astro module rows edit code
+  - packages: check dependencies once main knows the open project
+  - palette: no dark box around a shaped button on a card
+  - canvas: hover prop text before selecting; keep hidden copies
+  - packages: Turn on allows both online checks and runs them
+  - insert: start required props on their first choice
+  - canvas: pick HTML prop text, keep section tint, no list dashes
+  - canvas: blue ring on picked prop, keep owner fill, read defaults
+  - richtext: an HTML block's preview hides the code under it
+  - frontmatter: code variable icon; Stacki query lines shown
+  - props: flat rows for records, literals indented under their tag
+  - props: import SegSwitch from src/ui after the fonts move
+  - palette: component cards appear once and hold still on hover
+  - ui: read a modal's first focus with the window's HTMLElement
+  - ui: rich text tools and computed answers survive a bare document
+  - i18n: translate or mark the strings left as English in 1.4.25
+  - welcome: say how to reach a private repository in a tip
+  - studio: review schema.org in the client's external hosts
+  - palette: cards draw the insert recipe and never snap in size
+  - palette: rendered cards never turn blank; head-only and text cards
+  - deps: keep node-gyp on tar 7 so a Linux npm ci builds node-pty
+  - windows: settle a stopped run after its tree ends; hold fonts open
+  - candidate: smoke the app page; let the preview exit before idling
+- **Performance**
+  - trace: measure which panels render per edit, and for how long
+  - panels: render each editor panel only when its data changes
+  - style: the hidden Style panel sleeps until it is shown
+  - panels: keep the shown tree when the reply shows the same one
+  - navigator: an edit redraws only the rows whose node changed
+  - navigator: a selection redraws only the rows it moved between
+- **Changes under the hood**
+  - config: one field layout, one language home, quiet code rows
+  - ui: share the props "?" help tip as HelpTip
+  - sitemap: redesign the panel around the real built sitemap
+  - config: small topics, language picker, env with Secrets
+  - fonts: name the font provider marks fontProviderLogos.tsx
+  - i18n: name the Fonts screen's provider strings fontOrigins
+- **Documentation**
+  - contracts: state MapNode.tail and the steps it may hold
+  - tooltips: write the AGENTS.md rule and lint rule for approval
+  - agents: hover text is always the app tooltip
+  - rule-11: record what fix/rule-11-caps converted
+  - perf: edit latency before and after, and its regression test
+  - richtext: what an Astro body can hold, by format
+  - perf: panel redraws before and after
+  - perf: panel redraws after the second round
+- **CI and build**
+  - studio: raise the release byte target to 31,800,000
+  - studio: stop vendoring nine shared files Studio never imports
+  - apps: regenerate the app UI kit after the Popup focus fix
+- **Maintenance**
+  - canvas: Frame settings in the Props look; Fit fills beside it
+  - frontmatter: one calm list at Navigator density
+  - canvas: Background value takes its field's fill, not black
+  - deps: upgrade ESLint 9 to 10.16 in Desktop and Studio
+  - preview: merge config polish
+  - preview: merge 73fe537ee
+  - preview: merge rich text Astro core
+  - preview: merge rich text images and tables
+  - preview: merge rich text MDX components and polish
+- **Reverts**
+  - formatting: take out the first code formatting merge
+
 ## 1.4.24
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.24.
