@@ -43,7 +43,7 @@ import {
   type LiteralValue,
 } from './literalValue';
 import type { PropControlState } from './propFieldModel';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { templatesFor, templateValue, type ShapeTemplateId } from './shapeTemplates';
 import './shapeValueField.css';
 
